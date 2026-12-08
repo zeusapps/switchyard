@@ -5,7 +5,7 @@
 - [x] 1.1 Adapt the agent roles, templates, delegation workflow, client agent files and `AGENTS.md` from Bell Tower; verify that a search finds no Bell Tower-specific commands, paths or rules
 - [ ] 1.2 Add `.gitignore`, `.gitattributes`, `.editorconfig`, `global.json`, `Directory.Build.props` and the solution with the three projects and a test project; verify that `dotnet build` passes with warnings as errors
 - [ ] 1.3 Create the Angular project in `ui/` with exact dependency versions and embed its production build in the server; verify that one `dotnet build` from a clean checkout produces both
-- [x] 1.4 Add the PM role, the delivery loop with its user gates, and the `pm-loop` skill for both clients; verify that the links resolve and that both copies of the skill match
+- [x] 1.4 Add the PM role, the delivery loop with its user gates, and the Claude Code `PM` output style as the project default; verify that the links resolve and that a new Claude Code session reports the style as active
 
 ## 2. Core
 

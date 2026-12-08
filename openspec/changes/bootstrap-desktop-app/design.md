@@ -105,7 +105,7 @@ Theme colors are CSS custom properties, adapted from WorkLog's tokens so that th
 
 The roles, templates and delegation workflow are copied from Bell Tower and adapted: commands, layout, safety rules and parity scope change, and Bell Tower's tray, hook and session rules are removed. This comes first, so that the rest of the change is delivered through it.
 
-A PM role is added *(requested by the user on 2026-12-08)*. The main session takes it, because it is the one that talks to the user and launches specialists; a PM subagent could only pass messages along. Review depth follows WorkLog's newer tiers, so that a small fix does not need two full reviews.
+A PM role is added *(requested by the user on 2026-12-08)*. The main session takes it, because it is the one that talks to the user and launches specialists; a PM subagent could only pass messages along. In Claude Code the role is an output style, which is part of the system prompt and leaves the specialists alone. A skill would apply only when invoked, and the `agent` setting would replace Claude Code's whole system prompt. Codex gets the role through `AGENTS.md`. Review depth follows WorkLog's newer tiers, so that a small fix does not need two full reviews.
 
 ## Risks / Trade-offs
 

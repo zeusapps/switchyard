@@ -21,7 +21,14 @@ roadmap step -> PM plans -> [you approve] -> developer builds -> QA + code analy
 next step <- PM merges and archives <- [you approve push and merge] <- PM accepts
 ```
 
-Run `/pm-loop` in Claude Code or `$pm-loop` in Codex to start or resume it. It finds its place from the roadmap, the change and the findings ledger, so it can continue in a new session or in the other client. The PM is the main session, not a subagent.
+The main session is the PM from its first message, so there is no command to run. Say "continue" to start or resume the loop. The PM finds its place from the roadmap, the change and the findings ledger, so it can continue in a new session or in the other client.
+
+| Client | How the main session becomes PM |
+| --- | --- |
+| Claude Code | The `PM` output style ([.claude/output-styles/pm.md](../.claude/output-styles/pm.md)), selected for this project in [.claude/settings.json](../.claude/settings.json). It is part of the system prompt and does not apply to the specialists. For a session without it, run `/output-style default`, which saves your choice in `.claude/settings.local.json`; `/output-style pm` switches back. |
+| Codex | [AGENTS.md](../AGENTS.md) points to [pm.md](../.agents/roles/pm.md) |
+
+Claude Code reads style files at startup, so restart it after editing one.
 
 ## Start and activate
 
