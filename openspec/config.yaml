@@ -1,0 +1,15 @@
+schema: spec-driven
+
+context: |
+  A small desktop git client for one user: commit graph, drag-and-drop merges, and review of code and rendered Markdown diffs.
+  Planned stack: .NET 10 backend that runs the installed git, Angular UI, replaceable webview window host. Windows first, macOS supported.
+  The roadmap in docs/roadmaps/v1.md owns the step order and the shared decisions. Read it before creating any artifact.
+
+rules:
+  proposal:
+    - Name the roadmap step this change delivers and link to docs/roadmaps/v1.md
+    - Include a "Non-goals" section that names the later steps left out
+  design:
+    - Do not restate the roadmap's shared decisions; record only step-specific decisions and justified exceptions
+  tasks:
+    - End with a task that updates the step's status in docs/roadmaps/v1.md
