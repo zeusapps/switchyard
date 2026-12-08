@@ -1,0 +1,52 @@
+// Colors for both themes, adapted from the WorkLog dashboard so that the apps look related.
+// Text tokens must keep a contrast of at least 4.5:1 on the surfaces; theme-contrast.spec.ts checks this.
+
+@mixin dark-tokens {
+  color-scheme: dark;
+  --page: #101920;
+  --surface: #15222d;
+  --surface-subtle: #1a2732;
+  --surface-muted: #1d2c38;
+  --hover: #223341;
+  --text: #cfdae3;
+  --ink: #e8f0f5;
+  --text-secondary: #c0ced9;
+  --muted: #a4b3c1;
+  --accent: #7acdbb;
+  --accent-bg: #19352f;
+  --border: #30414f;
+  --success: #82cbb3;
+  --success-bg: #19352f;
+  --warning: #dfbf82;
+  --warning-bg: #362f21;
+  --warning-border: #665334;
+  --danger: #f0aa99;
+  --danger-bg: #3c2928;
+  --danger-border: #70463e;
+  --scrim: #00000066;
+}
+
+@mixin light-tokens {
+  color-scheme: light;
+  --page: #f6f8fa;
+  --surface: #ffffff;
+  --surface-subtle: #f0f4f7;
+  --surface-muted: #eef3f5;
+  --hover: #e4ecf0;
+  --text: #263541;
+  --ink: #17262f;
+  --text-secondary: #455c6b;
+  --muted: #566b79;
+  --accent: #14645e;
+  --accent-bg: #e1f1ee;
+  --border: #d3dce2;
+  --success: #3d6b5a;
+  --success-bg: #edf5f2;
+  --warning: #70591f;
+  --warning-bg: #fdf8e9;
+  --warning-border: #e3d3a6;
+  --danger: #8f4535;
+  --danger-bg: #fff1ee;
+  --danger-border: #f0d8d1;
+  --scrim: #ffffff66;
+}

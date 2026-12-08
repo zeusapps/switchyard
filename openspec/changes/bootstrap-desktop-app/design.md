@@ -39,17 +39,24 @@ ui/                        Angular project
 tests/                     xUnit tests; Playwright tests live in ui/e2e
 ```
 
-All projects target `net10.0`, not `net10.0-windows`, so that Windows-only calls cannot slip in unnoticed. Only `Desktop` references InfiniFrame, behind one small interface: run until closed, pick a folder, read and restore window placement.
+All projects target `net10.0`, not `net10.0-windows`, so that Windows-only calls cannot slip in unnoticed. Only `Desktop` references Photino, behind one small interface: run until closed, pick a folder, read and restore window placement.
 
 *Alternative:* a single project, as in WorkLog. Rejected because the compiler would not then keep the window library out of the rest.
 
-### 2. InfiniFrame, pinned to an exact version
+### 2. Photino, pinned to an exact version
 
-It passed the trial above. Photino stays the fallback, and the interface in decision 1 limits a switch to one project. The InfiniFrame web server and JavaScript bridge packages are not used directly: messages go over HTTP and SignalR, which work in any host and in a plain browser during tests.
+*(Replaces InfiniFrame, the first choice; decided on 2026-12-08 during the change.)* InfiniFrame 0.62.1 passed the Windows trial above, but it is not usable on macOS:
 
-*Alternatives:* WebView2 in WPF has no macOS version. Electron and Tauri would add a second backend runtime or language next to C#.
+- A user reported that on Apple Silicon its window never appears ([issue 437](https://github.com/InfiniLore/InfiniFrame/issues/437)), and no fixed version is released.
+- Its source explains why: it never starts the macOS application event loop, which also delivers mouse and keyboard input. Page loading does not need that loop, so a smoke test could pass with an unusable window.
 
-The fallback is used if the macOS window check (decision 6) fails and cannot be fixed within this change.
+Photino 4.0.16 starts the event loop. The same trial on Windows 11 passed: page, cookie, WebSocket, dark theme, window position, webview data folder and closing, with 0.7 s from creating the window to the page's reply. It has not been run on macOS by us.
+
+The price is a library with no release since January 2025. The interface in decision 1 limits another switch to one project, and InfiniFrame can be reconsidered when a version fixes macOS. Like InfiniFrame, Photino downloads and runs the WebView2 installer when it finds no runtime, so the app's own check stays.
+
+Messages go over HTTP and SignalR, not the library's bridge. They work in any host and in a plain browser during tests.
+
+*Alternatives:* starting the macOS event loop ourselves around InfiniFrame would mean maintaining native macOS code without a Mac. WebView2 in WPF has no macOS version. Electron and Tauri would add a second backend runtime or language next to C#.
 
 ### 3. Connecting the window
 
@@ -78,7 +85,7 @@ Two startup options serve tests:
 - `--no-window` runs only the server and prints the connect address, for Playwright. This is the only case in which a token is printed, and it is single-use.
 - `--smoke-test` opens the real window, waits until the interface reports over the live connection that it is ready, closes the window, and returns 0, or 1 after a timeout.
 
-CI runs the smoke test on Windows and macOS. This shows that the window opens and connects. It does not cover appearance, drag and drop or dialogs; those stay open until the trial at milestone C. Playwright runs Chromium on Windows and WebKit on macOS. WebKit is close to the macOS webview but not identical.
+CI runs the smoke test on Windows and macOS. This shows that the window's page loads and connects. On macOS, CI also checks that the window is on screen and tries to send it one key press or click that the page must report. If the hosted machine does not allow that, real input on macOS stays unverified until the milestone C trial. It does not cover appearance, drag and drop or dialogs; those stay open until the trial at milestone C. Playwright runs Chromium on Windows and WebKit on macOS. WebKit is close to the macOS webview but not identical.
 
 ### 7. Interface
 
@@ -109,8 +116,8 @@ A PM role is added *(requested by the user on 2026-12-08)*. The main session tak
 
 ## Risks / Trade-offs
 
-- [InfiniFrame is pre-1.0 and changes its API] → Exact version, one project that uses it, Photino as fallback.
-- [InfiniFrame downloads and runs the WebView2 installer from the current folder when it finds no runtime] → The app checks for the runtime first, and reports it as missing without calling the library.
+- [Photino may be abandoned] → Exact version, one project that uses it, InfiniFrame as a later candidate.
+- [Photino downloads and runs the WebView2 installer from the current folder when it finds no runtime] → The app checks for the runtime first, and reports it as missing without calling the library.
 - [The macOS window fails in ways CI cannot show] → Smoke test now, WebKit tests from the start, and a planned round of fixes after the milestone C trial.
 - [CI machines may not allow a window] → If the smoke test cannot run on the hosted macOS machine, record the exact reason and ask the user whether to accept the gap or try the friend's Mac earlier.
 - [110 MB build] → Acceptable for personal use; step 12 can look at trimming.

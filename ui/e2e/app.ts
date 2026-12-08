@@ -1,4 +1,4 @@
-import { test as base, type BrowserContextOptions, type Page } from "@playwright/test";
+import { test as base, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -33,7 +33,12 @@ async function stop(running: Running): Promise<void> {
 
 type Session = Exclude<BrowserContextOptions["storageState"], string | undefined>;
 
-export const test = base.extend<{ signedIn: Page }, { backend: Running; session: Session }>({
+const defaults = { theme: "system", sidebarWidth: 280, detailsWidth: 360 };
+
+/** Opens the interface in a new signed-in browser context. `prepare` runs before the first page load, for example to intercept requests. */
+export type OpenApp = (prepare?: (page: Page) => Promise<void>, options?: BrowserContextOptions) => Promise<Page>;
+
+export const test = base.extend<{ signedIn: Page; openApp: OpenApp }, { backend: Running; session: Session }>({
   backend: [
     async ({}, use) => {
       const dataDirectory = mkdtempSync(join(tmpdir(), "switchyard-e2e-"));
@@ -55,12 +60,22 @@ export const test = base.extend<{ signedIn: Page }, { backend: Running; session:
     },
     { scope: "worker" },
   ],
-  signedIn: async ({ browser, session, backend }, use) => {
-    const context = await browser.newContext({ storageState: session, baseURL: new URL(backend.connectUrl).origin });
-    const page = await context.newPage();
-    await page.goto("/");
-    await use(page);
-    await context.close();
+  openApp: async ({ browser, session, backend }, use) => {
+    const contexts: BrowserContext[] = [];
+    await use(async (prepare, options) => {
+      const context = await browser.newContext({ storageState: session, baseURL: new URL(backend.connectUrl).origin, ...options });
+      contexts.push(context);
+      // The backend lives as long as the worker, so every test starts from the default preferences.
+      await context.request.put("/api/preferences", { data: defaults });
+      const page = await context.newPage();
+      await prepare?.(page);
+      await page.goto("/");
+      return page;
+    });
+    for (const context of contexts) await context.close();
+  },
+  signedIn: async ({ openApp }, use) => {
+    await use(await openApp());
   },
 });
 

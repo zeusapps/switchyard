@@ -1,0 +1,32 @@
+import { TestBed } from "@angular/core/testing";
+import { signalStore } from "@ngrx/signals";
+import { ApiClient } from "../core/api-client";
+import { withAppInfo } from "./with-app-info";
+
+const Store = signalStore({ providedIn: "root" }, withAppInfo());
+
+function setup(info: () => Promise<{ name: string; version: string }>) {
+  TestBed.configureTestingModule({ providers: [{ provide: ApiClient, useValue: { info } }] });
+  return TestBed.inject(Store);
+}
+
+describe("withAppInfo", () => {
+  it("loads the name and version", async () => {
+    const store = setup(async () => ({ name: "Switchyard", version: "1.2.3 (abc1234)" }));
+
+    await store.loadInfo();
+
+    expect(store.name()).toBe("Switchyard");
+    expect(store.version()).toBe("1.2.3 (abc1234)");
+    expect(store.infoStatus()).toBe("ready");
+  });
+
+  it("shows a failure as a status instead of throwing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const store = setup(() => Promise.reject(new Error("401")));
+
+    await store.loadInfo();
+
+    expect(store.infoStatus()).toBe("failed");
+  });
+});

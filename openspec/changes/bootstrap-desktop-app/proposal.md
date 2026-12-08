@@ -38,6 +38,6 @@ None.
 ## Impact
 
 - New .NET solution, Angular project, tests, scripts and CI workflow. There is no existing code to change.
-- New dependencies: InfiniFrame 0.62.1 (window), Angular 21, SignalR client, Playwright (tests only).
+- New dependencies: Photino 4.0.16 (window), Angular 21, SignalR client, Playwright (tests only).
 - Windows needs the WebView2 runtime, which is part of Windows 11.
 - CI needs a GitHub repository, which does not exist yet. Creating it needs the user's approval.

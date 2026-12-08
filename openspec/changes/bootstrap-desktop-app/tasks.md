@@ -22,7 +22,7 @@
 
 ## 4. Window
 
-- [ ] 4.1 Implement the window host with InfiniFrame, including startup, shutdown and startup failure; verify on Windows that closing the window ends the process and the server
+- [ ] 4.1 Implement the window host with Photino, including startup, shutdown and startup failure; verify on Windows that closing the window ends the process and the server
 - [ ] 4.2 Save and restore window placement; verify the off-screen rule with unit tests and a restart by hand
 - [ ] 4.3 Try the folder dialog and HTML drag and drop in the real window on Windows; record the results in `docs/architecture.md`
 - [ ] 4.4 Add `--no-window` and `--smoke-test`; verify that the smoke test returns 0 normally and 1 when the interface cannot connect
@@ -37,7 +37,7 @@
 ## 6. Builds and CI
 
 - [ ] 6.1 Add the build script that produces the self-contained Windows folder and zip with the commit in the version; verify by running the smoke test from a copy outside the repository, with .NET and Node.js removed from `PATH`
-- [ ] 6.2 Add the CI workflow for Windows and macOS: locked restore, build, unit tests, Playwright, format check and smoke test; verify locally that each command passes on Windows
+- [ ] 6.2 Add the CI workflow for Windows and macOS: locked restore, build, unit tests, Playwright, format check and smoke test, plus the on-screen and input check on macOS from design decision 6; verify locally that each command passes on Windows
 - [ ] 6.3 Ask the user to approve creating the GitHub repository and its visibility, then push; verify that CI passes on both systems
 
 ## 7. Completion

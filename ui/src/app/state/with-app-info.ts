@@ -1,15 +1,23 @@
 import { inject } from "@angular/core";
 import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/signals";
-import { Backend } from "../core/backend";
+import { ApiClient } from "../core/api-client";
+
+export type InfoStatus = "loading" | "ready" | "failed";
 
 export function withAppInfo() {
   return signalStoreFeature(
-    withState({ name: "", version: "" }),
-    withMethods((store, backend = inject(Backend)) => ({
+    withState({ name: "", version: "", infoStatus: "loading" as InfoStatus }),
+    withMethods((store, api = inject(ApiClient)) => ({
+      /** Never throws: a failure is shown as the status, so that the other parts keep working. */
       async loadInfo(): Promise<void> {
-        const info = await backend.info();
-        patchState(store, { name: info.name, version: info.version });
-        document.title = info.name;
+        try {
+          const info = await api.info();
+          patchState(store, { name: info.name, version: info.version, infoStatus: "ready" });
+          document.title = info.name;
+        } catch (error) {
+          console.error(error);
+          patchState(store, { infoStatus: "failed" });
+        }
       },
     })),
   );

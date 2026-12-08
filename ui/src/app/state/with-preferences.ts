@@ -1,0 +1,74 @@
+import { inject } from "@angular/core";
+import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/signals";
+import { ApiClient, PreferencesChange, Theme } from "../core/api-client";
+
+export const DEFAULT_SIDEBAR_WIDTH = 280;
+export const DEFAULT_DETAILS_WIDTH = 360;
+
+/** A drag changes a width many times a second; the save waits until the changes have stopped for this long. */
+export const SAVE_DELAY_MS = 300;
+
+export function withPreferences() {
+  return signalStoreFeature(
+    withState({
+      theme: "system" as Theme,
+      sidebarWidth: DEFAULT_SIDEBAR_WIDTH,
+      detailsWidth: DEFAULT_DETAILS_WIDTH,
+      /** The last save failed. The values in use stay as they are and are saved again with the next change or when the connection returns. */
+      saveFailed: false,
+    }),
+    withMethods((store, api = inject(ApiClient)) => {
+      let pending: PreferencesChange = {};
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let saving = false;
+
+      async function flush(): Promise<void> {
+        clearTimeout(timer);
+        timer = undefined;
+        if (saving) return;
+        saving = true;
+        try {
+          while (Object.keys(pending).length > 0) {
+            const change = pending;
+            pending = {};
+            try {
+              await api.savePreferences(change);
+              patchState(store, { saveFailed: false });
+            } catch (error) {
+              console.error(error);
+              pending = { ...change, ...pending };
+              patchState(store, { saveFailed: true });
+              return;
+            }
+          }
+        } finally {
+          saving = false;
+        }
+      }
+
+      function change(update: PreferencesChange): void {
+        patchState(store, update);
+        pending = { ...pending, ...update };
+        clearTimeout(timer);
+        timer = setTimeout(() => void flush(), SAVE_DELAY_MS);
+      }
+
+      return {
+        /** Reads the saved values. Without an answer the defaults stay in use. */
+        async loadPreferences(): Promise<void> {
+          try {
+            const saved = await api.preferences();
+            patchState(store, { theme: saved.theme, sidebarWidth: saved.sidebarWidth, detailsWidth: saved.detailsWidth });
+          } catch (error) {
+            console.error(error);
+          }
+        },
+        setTheme: (theme: Theme) => change({ theme }),
+        setSidebarWidth: (width: number) => change({ sidebarWidth: Math.round(width) }),
+        setDetailsWidth: (width: number) => change({ detailsWidth: Math.round(width) }),
+        /** Saves what is waiting now, for example when the page is being closed or the connection returned. */
+        savePending: flush,
+      };
+    }),
+  );
+}

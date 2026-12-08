@@ -1,0 +1,22 @@
+<div class="grid" [style.grid-template-columns]="sidebarWidth() + 'px 0 minmax(0, 1fr) 0 ' + detailsWidth() + 'px'">
+  <app-sidebar />
+  <app-resize-handle
+    label="Resize sidebar"
+    [value]="sidebarWidth()"
+    [min]="sidebarLimits().min"
+    [max]="sidebarUpTo()"
+    (valueChange)="store.setSidebarWidth($event)"
+    (reset)="resetSidebar()"
+  />
+  <app-main-view />
+  <app-resize-handle
+    label="Resize details panel"
+    [direction]="-1"
+    [value]="detailsWidth()"
+    [min]="detailsLimits().min"
+    [max]="detailsUpTo()"
+    (valueChange)="store.setDetailsWidth($event)"
+    (reset)="resetDetails()"
+  />
+  <app-details-panel />
+</div>

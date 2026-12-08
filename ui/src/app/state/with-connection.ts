@@ -1,22 +1,24 @@
 import { inject } from "@angular/core";
 import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/signals";
-import { Backend } from "../core/backend";
+import { LiveConnection } from "../core/live-connection";
 
-export type ConnectionStatus = "connecting" | "ready" | "failed";
+/** "lost" covers a connection that could not be made yet as well as one that dropped; both keep retrying. */
+export type ConnectionStatus = "connecting" | "connected" | "lost";
 
 export function withConnection() {
   return signalStoreFeature(
     withState({ connection: "connecting" as ConnectionStatus }),
-    withMethods((store, backend = inject(Backend)) => ({
-      async connect(): Promise<void> {
-        try {
-          await backend.connectLive();
-          patchState(store, { connection: "ready" });
-        } catch (error) {
-          console.error(error);
-          patchState(store, { connection: "failed" });
-          throw error;
-        }
+    withMethods((store, live = inject(LiveConnection)) => ({
+      /** Starts the live connection. `restored` is called each time it comes back after a loss. */
+      connect(restored: () => void): void {
+        live.open({
+          connected: () => {
+            const wasLost = store.connection() === "lost";
+            patchState(store, { connection: "connected" });
+            if (wasLost) restored();
+          },
+          lost: () => patchState(store, { connection: "lost" }),
+        });
       },
     })),
   );

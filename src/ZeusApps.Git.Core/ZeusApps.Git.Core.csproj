@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <StampVersion>true</StampVersion>
+  </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ZeusApps.Git.Tests" />
   </ItemGroup>

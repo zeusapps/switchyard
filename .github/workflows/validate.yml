@@ -1,0 +1,126 @@
+name: Validate
+on:
+  pull_request:
+  push:
+    branches: ['**']
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.13.0'
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Restore locked dependencies
+        run: dotnet restore --locked-mode
+      - name: Install interface dependencies
+        working-directory: ui
+        run: npm ci --no-audit --no-fund
+      - name: Build
+        run: dotnet build -c Release --no-restore
+      - name: .NET tests
+        run: dotnet test -c Release --no-build --no-restore --logger trx
+      - name: Interface unit tests
+        working-directory: ui
+        run: npm test
+      # The installed Microsoft Edge shares its engine with the window's WebView2.
+      - name: Browser tests
+        working-directory: ui
+        run: npm run test:e2e
+      - name: Formatting
+        shell: pwsh
+        run: ./scripts/format.ps1 -Verify
+      - name: Development build
+        shell: pwsh
+        run: ./scripts/build.ps1
+      - name: Smoke test of the built folder in a real window
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $executable = Get-ChildItem artifacts -Recurse -Filter switchyard.exe | Select-Object -First 1
+          ./scripts/smoke-test.ps1 -Executable $executable.FullName
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: windows-logs
+          if-no-files-found: ignore
+          path: |
+            **/TestResults/*.trx
+            ui/playwright-report
+            ui/test-results
+            artifacts/smoke
+  macos:
+    # An Apple silicon machine (arm64).
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.13.0'
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Restore locked dependencies
+        run: dotnet restore --locked-mode
+      - name: Install interface dependencies
+        working-directory: ui
+        run: npm ci --no-audit --no-fund
+      - name: Build
+        run: dotnet build -c Release --no-restore
+      - name: .NET tests
+        run: dotnet test -c Release --no-build --no-restore --logger trx
+      - name: Interface unit tests
+        working-directory: ui
+        run: npm test
+      # WebKit is the engine of the macOS webview, though not an identical build.
+      - name: Install WebKit for the browser tests
+        working-directory: ui
+        run: npx playwright install webkit
+      - name: Browser tests
+        working-directory: ui
+        run: npm run test:e2e
+      - name: Formatting
+        shell: pwsh
+        run: ./scripts/format.ps1 -Verify
+      # On macOS the executable is an ordinary program, not a GUI one, so the script starts it the same way as on Windows
+      # and collects its exit code, its output and the app's own log file.
+      - name: Smoke test in a real window
+        shell: pwsh
+        timeout-minutes: 5
+        run: ./scripts/smoke-test.ps1 -Executable src/ZeusApps.Git.Desktop/bin/Release/net10.0/switchyard
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: macos-logs
+          if-no-files-found: ignore
+          path: |
+            **/TestResults/*.trx
+            ui/playwright-report
+            ui/test-results
+            artifacts/smoke

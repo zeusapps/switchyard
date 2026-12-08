@@ -1,0 +1,21 @@
+<Project>
+  <!--
+    Puts the version and the commit into the assembly: "0.1.0 (58dc2e5)", or "0.1.0 (58dc2e5, modified)" when the working tree has
+    uncommitted changes or untracked files that are not ignored. Outside a git checkout, or without git, the plain version is used.
+    Only projects that set StampVersion run it. Git runs without optional locks, so it never gets in the way of other programs.
+  -->
+  <Target Name="StampVersion" BeforeTargets="GetAssemblyVersion" Condition="'$(StampVersion)' == 'true'">
+    <Exec Command="git --no-optional-locks rev-parse --short=7 HEAD" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_StampCommit" />
+      <Output TaskParameter="ExitCode" PropertyName="_StampCommitExit" />
+    </Exec>
+    <Exec Condition="'$(_StampCommitExit)' == '0'" Command="git --no-optional-locks status --porcelain" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_StampChanges" />
+    </Exec>
+    <PropertyGroup Condition="'$(_StampCommitExit)' == '0' And '$(_StampCommit)' != ''">
+      <_StampModified Condition="'$(_StampChanges.Trim())' != ''">, modified</_StampModified>
+      <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+      <InformationalVersion>$(Version) ($(_StampCommit.Trim())$(_StampModified))</InformationalVersion>
+    </PropertyGroup>
+  </Target>
+</Project>

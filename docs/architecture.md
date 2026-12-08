@@ -1,8 +1,73 @@
 # Architecture
 
-This page records what was found by trying the window host. Step 1 (`bootstrap-desktop-app`) adds the rest of the page when its documentation task is done.
+Switchyard is a desktop window around an Angular interface that talks to a C# backend on the same machine. The shared decisions are in the [version 1 roadmap](roadmaps/v1.md); how to build and test is in [development.md](development.md).
 
-## Window host trial (task 4.3)
+```
+window (WebView2 on Windows, WKWebView on macOS)
+  Angular interface
+      |  HTTP and SignalR on 127.0.0.1, secret per launch
+      v
+  local server (ASP.NET Core)  ->  Core: git runner, git search, preferences
+```
+
+## Projects
+
+| Project | Holds | May depend on |
+|---|---|---|
+| `src/ZeusApps.Git.Core` | process runner, git search and version check, preferences, app name and version | nothing but .NET |
+| `src/ZeusApps.Git.Server` | local server, access rules, live hub, the embedded interface | Core, ASP.NET Core |
+| `src/ZeusApps.Git.Desktop` | the `switchyard` executable: startup, shutdown, window host | Server, the window library |
+| `ui/` | Angular interface and its browser tests (`ui/e2e`) | |
+| `tests/` | xUnit tests | |
+
+All projects target `net10.0`, so that Windows-only calls cannot slip in. Only Desktop references the window library, behind `IWindowHost`. The window host is replaceable: it opens a window, shows native dialogs and loads an address, and holds no product logic. The library is Photino. The trial below was made with InfiniFrame, which Photino replaces after a macOS check showed that InfiniFrame's window does not appear there.
+
+The display name, Switchyard, is defined once in `AppInfo` and sent to the interface. The executable is `switchyard`; namespaces and the data folder stay `ZeusApps.Git`.
+
+## Connecting the window
+
+1. The server listens on `127.0.0.1` with a free port.
+2. The host opens `/connect?token=...`. The token works once and expires after 60 seconds.
+3. The server answers with an HTTP-only, `SameSite=Strict` cookie whose name contains a random ID of the run (cookies are shared between ports of one address), and redirects to `/`.
+
+Every `/api` request needs that cookie. The server also checks `Host`, `Origin` and fetch metadata, and sets a content security policy that allows only the app itself. Secrets live in memory and never in logs or process arguments. The live connection accepts only WebSockets without negotiation.
+
+## Data
+
+Preferences are one JSON file in the data folder (`ZeusApps.Git` under local application data, or `--data-dir`), with the logs and the webview's files. The interface saves them through the server, because the port, and so the browser's own storage, changes at every start. Unknown fields written by a newer build are kept.
+
+## Interface
+
+```
+ui/src/app/
+  app/          arranges the areas
+  core/         ApiClient (HTTP) and LiveConnection (SignalR): the only code that talks to the backend
+  state/        AppStore, made of with-app-info, with-git-status, with-preferences and with-connection
+  layout/       tab-bar, workspace (sidebar, main-view, details-panel), git-missing, status-bar
+  shared/       resize-handle and theme-picker: inputs and outputs only
+```
+
+- Container components inject `AppStore`; presentational components use only `input()` and `output()`. The rules are decision 12 of the roadmap.
+- The store's state is protected and derived values are `computed`. Each feature is independent: a failing git check shows its own state and does not stop the live connection, which also tells the backend that the interface is ready.
+- Preferences load before the first paint (an app initializer waits for them). A change applies at once and is saved after 300 ms without further changes, so a drag makes one request. A failed save shows "Settings not saved" in the status bar and keeps the running value; it is saved again with the next change or when the connection returns.
+- Themes are CSS custom properties in `ui/src/styles/_tokens.scss`, adapted from WorkLog. "System" sets no attribute, so the style sheet follows the operating system by itself; light and dark set `data-theme` on the document. `color-scheme` makes native controls and scrollbars match. A unit test keeps text at a contrast of 4.5:1 or more.
+- The layout copes with a window smaller than the 800 by 500 that the host asks for: limits shrink in proportion, and the main view keeps room.
+- The live connection retries with growing delays (0.5 s doubling up to 15 s) and never gives up. When it returns, the store reads the app info and git status again.
+
+## Rules for later steps
+
+- Reads are requests. They stop when the request stops.
+- Writes and network commands are started by a request that returns at once. They belong to the repository's queue, keyed by git's common folder so that all worktrees share it, and report progress and results over the live connection. Cancelling a write is an explicit action.
+
+## Versions and builds
+
+The assembly version is `Version` from `Directory.Build.props` plus the commit, for example `0.1.0 (58dc2e5)`, or `0.1.0 (58dc2e5, modified)` when the working tree has uncommitted changes or untracked files that are not ignored (`Directory.Build.targets`). Without git or outside a checkout it is the plain version. `scripts/build.ps1` produces the self-contained `win-x64` folder and zip, with the licenses of the bundled packages in `licenses/`.
+
+## Testing the window
+
+`--no-window` runs only the server and prints the connect address, for Playwright. `--smoke-test` opens the real window, waits until the interface reports ready over the live connection, closes it and exits with 0, or 1 after a timeout. CI runs it on Windows and macOS. It shows that the window opens and connects, not how it looks. Playwright uses the installed Edge on Windows and WebKit on macOS. On macOS only CI has run the app so far; the first trial on a real Mac is at milestone C.
+
+## Window host trial
 
 Tried on Windows 11 with InfiniFrame 0.62.1 on .NET 10, in a real window that was started by a throwaway program outside the repository. The program served a test page from its own local address and used the app's own window host class (`InfiniFrameWindowHost`) to show it. The page and the program are not part of the product. Display scaling was 150 percent.
 

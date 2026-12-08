@@ -1,0 +1,16 @@
+<main>
+  @if (gitUnavailable()) {
+    <app-git-missing
+      [failed]="store.gitResult() === 'failed'"
+      [problem]="store.gitProblem()"
+      [checking]="store.gitChecking()"
+      [stillMissing]="store.gitChecks() > 1"
+      (checkAgain)="store.checkGit()"
+    />
+  } @else if (store.gitResult() !== "unknown") {
+    <section class="empty" data-testid="no-repository">
+      <h1>No repository open</h1>
+      <p>Opening a repository is not available yet.</p>
+    </section>
+  }
+</main>

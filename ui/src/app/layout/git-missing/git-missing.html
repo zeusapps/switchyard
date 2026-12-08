@@ -1,0 +1,25 @@
+<section class="notice" data-testid="git-missing" [attr.aria-busy]="checking()">
+  @if (failed()) {
+    <h2>Git could not be checked</h2>
+    <p>The check did not finish. Choose Check again to try once more.</p>
+  } @else {
+    <h2>Git is required</h2>
+    <p>Switchyard uses the git that is installed on this computer, and could not find it. Install git, then choose Check again. You do not need to restart.</p>
+    @if (problem()) {
+      <p class="detail">{{ problem() }}</p>
+    }
+  }
+  <div class="actions">
+    <button type="button" data-testid="check-again" [disabled]="checking()" (click)="checkAgain.emit()">
+      @if (checking()) {
+        <span class="spinner" aria-hidden="true"></span>
+        Checking
+      } @else {
+        Check again
+      }
+    </button>
+    @if (stillMissing() && !checking() && !failed()) {
+      <span class="result" role="status">Git was still not found.</span>
+    }
+  </div>
+</section>

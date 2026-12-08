@@ -1,19 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
-import { MainView } from "./layout/main-view";
-import { StatusBar } from "./layout/status-bar";
-import { AppStore } from "./state/app.store";
+import { ChangeDetectionStrategy, Component } from "@angular/core";
+import { StatusBar } from "./layout/status-bar/status-bar";
+import { TabBar } from "./layout/tab-bar/tab-bar";
+import { Workspace } from "./layout/workspace/workspace";
 
+/** Arranges the areas of the window and does nothing else. */
 @Component({
   selector: "app-root",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MainView, StatusBar],
-  template: `
-    <app-main-view />
-    <app-status-bar />
-  `,
+  imports: [TabBar, Workspace, StatusBar],
+  templateUrl: "./app.html",
+  styleUrl: "./app.scss",
 })
-export class App {
-  constructor() {
-    void inject(AppStore).start();
-  }
-}
+export class App {}
