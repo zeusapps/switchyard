@@ -43,5 +43,4 @@
 ## 7. Completion
 
 - [ ] 7.1 Write `docs/architecture.md` and `docs/development.md` and update `README.md`; verify that the documented commands work as written
-- [ ] 7.2 Ask the user to start the build on the work machine; record whether it runs
-- [ ] 7.3 Record the window host decision and the macOS result in `docs/roadmaps/v1.md`, and set step 1 to done
+- [ ] 7.2 Record the window host decision and the macOS result in `docs/roadmaps/v1.md`, and set step 1 to done
