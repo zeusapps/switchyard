@@ -121,4 +121,4 @@ A PM role is added *(requested by the user on 2026-12-08)*. The main session tak
 - [The macOS window fails in ways CI cannot show] → Smoke test now, WebKit tests from the start, and a planned round of fixes after the milestone C trial.
 - [CI machines may not allow a window] → If the smoke test cannot run on the hosted macOS machine, record the exact reason and ask the user whether to accept the gap or try the friend's Mac earlier.
 - [110 MB build] → Acceptable for personal use; step 12 can look at trimming.
-- [A work machine may block unsigned programs] → Try the step 1 folder there early, since milestone B depends on it.
+- [A work machine may block unsigned programs] → Not checked in this change. The roadmap asks for a try at milestone A, when the app is useful there.
