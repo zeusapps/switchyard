@@ -1,0 +1,17 @@
+#Requires -Version 7.0
+param([switch]$Verify)
+
+$ErrorActionPreference = 'Stop'
+Push-Location (Split-Path $PSScriptRoot -Parent)
+try {
+    $formatArguments = @('format', 'ZeusApps.Git.slnx', '--no-restore', '--verbosity', 'minimal')
+    if ($Verify) {
+        $formatArguments += '--verify-no-changes'
+    }
+    dotnet @formatArguments
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Formatting check failed. Run scripts/format.ps1 to apply the configured style.'
+    }
+} finally {
+    Pop-Location
+}
