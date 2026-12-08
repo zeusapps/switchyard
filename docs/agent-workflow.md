@@ -4,11 +4,24 @@ How to run the delegated OpenSpec workflow from Claude Code or Codex. This page 
 
 | What | Where |
 | --- | --- |
+| PM: the delivery loop, user gates, product ownership | [.agents/roles/pm.md](../.agents/roles/pm.md) |
 | Orchestrator policy (assignment, triage, completion, commits, models, mixed-client) | [.agents/workflows/openspec-delegation.md](../.agents/workflows/openspec-delegation.md) |
 | Specialist rules (developer, QA, code analyzer) and the shared [project-facts.md](../.agents/roles/project-facts.md) (commands, layout, scope, safety) | [.agents/roles/](../.agents/roles) |
 | Report and ledger formats | [QA](../.agents/templates/qa-report.md), [analysis](../.agents/templates/analysis-report.md), [findings](../.agents/templates/findings.md) |
 | Product policies and entry point | [AGENTS.md](../AGENTS.md) |
 | Build, test, and format conventions | [development.md](development.md) |
+
+## The loop
+
+```
+roadmap step -> PM plans -> [you approve] -> developer builds -> QA + code analyzer review
+                                                  ^                        |
+                                                  +---- PM sends fixes ----+
+                                                                           |
+next step <- PM merges and archives <- [you approve push and merge] <- PM accepts
+```
+
+Run `/pm-loop` in Claude Code or `$pm-loop` in Codex to start or resume it. It finds its place from the roadmap, the change and the findings ledger, so it can continue in a new session or in the other client. The PM is the main session, not a subagent.
 
 ## Start and activate
 
@@ -43,7 +56,7 @@ Two clients can work on different changes at the same time. Do not have two orch
 ## Targets, commits, and versions
 
 - Identify a dirty working tree with the Review identity command in [project-facts.md](../.agents/roles/project-facts.md). It only reads Git state and prints a manifest and hashes.
-- Specialists never commit. The orchestrator commits verified work on a change branch after both reviews, and pushing needs your separate approval.
+- Specialists never commit. The orchestrator commits verified work on a change branch after the required reviews, and pushing needs your separate approval.
 - Discovery and execution trials are recorded in each change's reports; anything not yet trialled stays unverified.
 - Reviewers' write limits and the no-nesting rule are behavioral instructions in the role files. Whether a client enforces them natively is documented only after a recorded probe.
 

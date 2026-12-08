@@ -5,6 +5,7 @@
 - [x] 1.1 Adapt the agent roles, templates, delegation workflow, client agent files and `AGENTS.md` from Bell Tower; verify that a search finds no Bell Tower-specific commands, paths or rules
 - [ ] 1.2 Add `.gitignore`, `.gitattributes`, `.editorconfig`, `global.json`, `Directory.Build.props` and the solution with the three projects and a test project; verify that `dotnet build` passes with warnings as errors
 - [ ] 1.3 Create the Angular project in `ui/` with exact dependency versions and embed its production build in the server; verify that one `dotnet build` from a clean checkout produces both
+- [x] 1.4 Add the PM role, the delivery loop with its user gates, and the `pm-loop` skill for both clients; verify that the links resolve and that both copies of the skill match
 
 ## 2. Core
 
@@ -28,7 +29,8 @@
 
 ## 5. Interface
 
-- [ ] 5.1 Build the layout with resizable sidebar and details panel and the "no repository open" state; verify with Playwright, including resizing by keyboard
+- [ ] 5.0 Set up the NgRx `AppStore` with its app info, git status, preferences and connection features, and the services they call; verify each feature with unit tests that use fake services, and that no component calls HTTP or the live connection directly
+- [ ] 5.1 Build the layout from separate components with resizable sidebar and details panel and the "no repository open" state; verify with Playwright, including resizing by keyboard
 - [ ] 5.2 Add system, light and dark themes; verify switching and persistence with Playwright, and review screenshots of both themes
 - [ ] 5.3 Show the app version, git version, missing-git message with "check again", and lost connection; verify each state with Playwright
 

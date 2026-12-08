@@ -24,7 +24,7 @@ The README on the project's main branch no longer matches the 0.62.1 API, so upg
 - Evidence that the window works on macOS without owning a Mac.
 
 **Non-Goals:**
-- A general plugin, command or state framework. Step 2 adds structure when there is data to hold.
+- A general plugin or command framework. Store features for repository data come with step 2.
 - Protection from programs already running as the same user with access to the app's memory or files.
 
 ## Decisions
@@ -82,7 +82,20 @@ CI runs the smoke test on Windows and macOS. This shows that the window opens an
 
 ### 7. Interface
 
-Angular 21, standalone components, signals and SCSS, as in WorkLog. Theme colors are CSS custom properties, adapted from WorkLog's tokens so that the apps look related. The production build is embedded in the server assembly, as WorkLog does. The display name, Switchyard, is defined once in C# and sent to the interface. The executable is `switchyard`; namespaces and the data folder stay `ZeusApps.Git`.
+Angular 21, standalone components, signals and SCSS, as in WorkLog. Component and state rules are shared decision 12 of the roadmap. For this step:
+
+```
+ui/src/app/
+  app                      arranges the areas, nothing else
+  core/                    API client, live connection
+  state/                   AppStore and its features: app info, git status, preferences, connection
+  layout/                  tab bar, sidebar, main view, details panel, status bar
+  shared/                  reusable presentational parts: resize handle, theme picker
+```
+
+The store is one root `signalStore` composed of `with<Name>` features, so steps 2-11 add features without reshaping it. NgRx's action and reducer store (`@ngrx/store`) was considered; SignalStore needs less code for the same separation and matches WorkLog.
+
+Theme colors are CSS custom properties, adapted from WorkLog's tokens so that the apps look related. The production build is embedded in the server assembly, as WorkLog does. The display name, Switchyard, is defined once in C# and sent to the interface. The executable is `switchyard`; namespaces and the data folder stay `ZeusApps.Git`.
 
 ### 8. Line endings and scripts
 
@@ -91,6 +104,8 @@ Angular 21, standalone components, signals and SCSS, as in WorkLog. Theme colors
 ### 9. Agent workflow
 
 The roles, templates and delegation workflow are copied from Bell Tower and adapted: commands, layout, safety rules and parity scope change, and Bell Tower's tray, hook and session rules are removed. This comes first, so that the rest of the change is delivered through it.
+
+A PM role is added *(requested by the user on 2026-12-08)*. The main session takes it, because it is the one that talks to the user and launches specialists; a PM subagent could only pass messages along. Review depth follows WorkLog's newer tiers, so that a small fix does not need two full reviews.
 
 ## Risks / Trade-offs
 

@@ -13,7 +13,7 @@ Every later step of the [version 1 roadmap](../../../docs/roadmaps/v1.md) needs 
 - A local server that only the app's own window can use.
 - A build script that produces a self-contained folder to copy to another Windows machine.
 - Automatic builds and tests on Windows and macOS, including opening the real window on both.
-- The agent roles and OpenSpec delegation workflow from Bell Tower, adapted to this repository.
+- The agent roles and OpenSpec delegation workflow from Bell Tower, adapted to this repository, plus a PM role and a delivery loop that follows the roadmap.
 
 ## Non-goals
 

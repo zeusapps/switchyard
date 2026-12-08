@@ -1,6 +1,6 @@
 # Orchestrator workflow for delegated OpenSpec work
 
-This policy is for the orchestrator, the main agent in either Claude Code or Codex. Specialists (developer, QA, code analyzer) do not read it: each follows its role file and `project-facts.md` in `.agents/roles/`, with the report template for reviewers. Each rule lives in one place; this file owns assignment, triage, completion, commits, model selection, and mixed-client operation.
+This policy is for the orchestrator, the main agent in either Claude Code or Codex, acting as [PM](../roles/pm.md). The PM role owns what to work on, the loop and the user gates; this file owns how work is delegated. Specialists (developer, QA, code analyzer) do not read it: each follows its role file and `project-facts.md` in `.agents/roles/`, with the report template for reviewers. Each rule lives in one place; this file owns assignment, triage, completion, commits, model selection, and mixed-client operation.
 
 ## Planning and authorization
 
@@ -27,7 +27,10 @@ Before launching a specialist, supply:
 
 - Reserve report filenames and finding IDs in `reports/findings.md` before concurrent reviewers start. Number reports per role and change, continuing across sessions and clients. Reserve `QA-001` and `ANALYSIS-001` finding IDs independently of report numbers, and never reuse an ID or an allocation after interruption.
 - Use one developer writer per shared scope or checkout and one ledger owner per change. Parallel developers need disjoint ownership or an isolated checkout that contains the assigned revision and the relevant user and untracked work. Do not assume a default-branch worktree holds the current implementation.
-- Every implementation receives both QA and code analysis, even a small documentation or configuration fix. Scale depth to the affected behavior. Start reviews on a stable developer handoff; QA and analysis may run concurrently on distinct reserved outputs.
+- Review depth follows the target tier. Start reviews on a stable developer handoff; when both roles run, they may run concurrently on distinct reserved outputs.
+  - **Milestone** (a completed task group or groups, or the final completion target): both QA and code analysis.
+  - **Fix** (a gated finding's correction): one reviewer, which is QA for functional findings and the analyzer for structural ones. The reviewer reads the finding, the diff and the evidence, not the whole change history.
+  - **Harness or docs** (test fixtures, scripts, configuration, documentation, with no product source changed): one light QA review limited to correctness and safety. The next milestone review covers it again.
 - Subagents cannot take over orchestration. Route their additional delegation needs through yourself, and never let a specialist's inspection select another main session's change.
 
 ## Review target identity
@@ -60,15 +63,15 @@ Severities are `critical`, `warning`, `suggestion`; record blocking disposition 
 
 - Severity gate: only `critical` findings and `warning`s that break agreed acceptance or safety get a fix round. Record every `suggestion` as a deferred follow-up in the ledger with no fix or recheck unless the user asks.
 - A gated finding with a clear fix has an expected result in agreed acceptance criteria, stays in scope, and needs no unresolved behavior or architecture choice. Assign it directly to the developer with the finding ID and recheck expectation; do not ask the user for routine approval.
-- A recheck assignment names only its finding IDs plus regression. A docs-only or config-only target gets a light review from both roles, limited to correctness and safety.
-- After two fix-and-recheck cycles on one change, stop. Escalate any open findings to the user with evidence and a recommendation instead of starting a third cycle.
+- A recheck assignment names only its finding IDs plus regression.
+- After two failed fix-and-recheck cycles on the same finding, stop. Escalate that finding to the user with evidence and a recommendation instead of starting a third cycle. Other findings continue.
 - For uncertainty, request bounded investigation. Escalate remaining decisions to the user with evidence, options, recommendation, and impact. Continue independent work meanwhile; silence is not approval.
 - Link duplicates to the canonical ID and preserve both reports. Record dismissal rationale. Optional deferrals need rationale and a follow-up destination or reconsideration condition. Deferring required behavior or coverage needs explicit user agreement and coherent OpenSpec updates.
 - Developer fixes enter `awaiting-verification`. QA rechecks correctness and functional findings; the analyzer rechecks its own. Cross-cutting fixes may need both. Only the orchestrator marks a finding `verified`, using independent report evidence; a developer cannot approve its own fix.
 
 ## Model selection
 
-Concrete model values and reasoning effort are declared only in the native role definitions ([.claude/agents/](../../.claude/agents), [.codex/agents/](../../.codex/agents)): developer and QA use a cost-efficient model, and the code analyzer uses the strongest reasoning model with high effort. A specialist runs on its role default unless the assignment records an override. To override one assignment where the client honors it, pass the per-invocation model setting and record the model and rationale in that assignment's ledger row; Codex pinned roles do not honor it (see [Known client restrictions](../../docs/agent-workflow.md#known-client-restrictions)), so record that no override was applied. Do not change `CLAUDE_CODE_SUBAGENT_MODEL` or other personal settings. For a docs-only or config-only target on a client that honors overrides the orchestrator may run the analyzer on the developer/QA cost-efficient default as a recorded override (unavailable on Codex); both reviews remain required. Reports record the resolved model ID, not only the alias. If a client lacks per-role model configuration, its roles inherit the parent model and the gap is recorded under the restriction-evidence rules in [AGENTS.md](../../AGENTS.md).
+Concrete model values and reasoning effort are declared only in the native role definitions ([.claude/agents/](../../.claude/agents), [.codex/agents/](../../.codex/agents)): developer and QA use a cost-efficient model, and the code analyzer uses the strongest reasoning model with high effort. A specialist runs on its role default unless the assignment records an override. To override one assignment where the client honors it, pass the per-invocation model setting and record the model and rationale in that assignment's ledger row; Codex pinned roles do not honor it (see [Known client restrictions](../../docs/agent-workflow.md#known-client-restrictions)), so record that no override was applied. Do not change `CLAUDE_CODE_SUBAGENT_MODEL` or other personal settings. Reports record the resolved model ID, not only the alias. If a client lacks per-role model configuration, its roles inherit the parent model and the gap is recorded under the restriction-evidence rules in [AGENTS.md](../../AGENTS.md).
 
 ## Mixed-client operation
 
