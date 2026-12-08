@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>switchyard</AssemblyName>
+    <RootNamespace>ZeusApps.Git.Desktop</RootNamespace>
+    <!-- A GUI program on Windows, so that no console window appears. It still writes to redirected output. -->
+    <OutputType>Exe</OutputType>
+    <OutputType Condition="$([MSBuild]::IsOSPlatform('Windows')) And !$(RuntimeIdentifier.StartsWith('osx'))">WinExe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="InfiniLore.InfiniFrame" Version="0.62.1" />
+    <ProjectReference Include="../ZeusApps.Git.Server/ZeusApps.Git.Server.csproj" />
+    <InternalsVisibleTo Include="ZeusApps.Git.Tests" />
+  </ItemGroup>
+</Project>

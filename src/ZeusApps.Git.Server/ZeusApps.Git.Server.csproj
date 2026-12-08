@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UiRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../ui'))</UiRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../ZeusApps.Git.Core/ZeusApps.Git.Core.csproj" />
+    <InternalsVisibleTo Include="ZeusApps.Git.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <UiInput Include="$(UiRoot)/src/**/*;$(UiRoot)/package.json;$(UiRoot)/package-lock.json;$(UiRoot)/angular.json;$(UiRoot)/tsconfig*.json" />
+  </ItemGroup>
+  <!-- One dotnet build also builds the interface; npm ci runs only when node_modules is missing. -->
+  <Target Name="BuildUi" BeforeTargets="PrepareForBuild" Inputs="@(UiInput)" Outputs="$(UiRoot)/dist/ui/build.stamp">
+    <Exec WorkingDirectory="$(UiRoot)" Command="npm ci --no-audit --no-fund" Condition="!Exists('$(UiRoot)/node_modules/.package-lock.json')" />
+    <Exec WorkingDirectory="$(UiRoot)" Command="npm run build" />
+  </Target>
+  <Target Name="CollectUiAssets" BeforeTargets="AssignTargetPaths" DependsOnTargets="BuildUi">
+    <Error Condition="!Exists('$(UiRoot)/dist/ui/browser/index.html')" Text="The interface build output is missing. Run npm run build in ui." />
+    <ItemGroup>
+      <UiAsset Include="$(UiRoot)/dist/ui/browser/**/*" />
+      <EmbeddedResource Include="@(UiAsset)" LogicalName="ZeusApps.Git.Ui/%(UiAsset.RecursiveDir)%(UiAsset.Filename)%(UiAsset.Extension)" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,125 @@
+using System.Text.Json;
+
+namespace ZeusApps.Git.Tests;
+
+public sealed class PreferencesTests
+{
+    [Fact]
+    public void A_new_data_folder_gives_defaults()
+    {
+        using var folder = new TempFolder();
+
+        var store = new PreferencesStore(folder.File("preferences.json"));
+
+        Assert.Equal(new Preferences(), store.Current);
+        Assert.Equal(Themes.System, store.Current.Theme);
+    }
+
+    [Fact]
+    public void Changes_survive_a_restart()
+    {
+        using var folder = new TempFolder();
+        var path = folder.File("preferences.json");
+        new PreferencesStore(path).Update(p => p with { Theme = Themes.Dark, SidebarWidth = 321, Window = new SavedWindow(10, 20, 900, 700, true, 1.5) });
+
+        var reloaded = new PreferencesStore(path).Current;
+
+        Assert.Equal(Themes.Dark, reloaded.Theme);
+        Assert.Equal(321, reloaded.SidebarWidth);
+        Assert.Equal(new SavedWindow(10, 20, 900, 700, true, 1.5), reloaded.Window);
+    }
+
+    [Fact]
+    public void An_unreadable_file_is_copied_aside_and_defaults_are_used()
+    {
+        using var folder = new TempFolder();
+        var path = folder.File("preferences.json");
+        File.WriteAllText(path, "{ this is not json");
+
+        var store = new PreferencesStore(path, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero)));
+
+        Assert.Equal(new Preferences(), store.Current);
+        Assert.NotNull(store.UnreadableCopy);
+        Assert.Equal("{ this is not json", File.ReadAllText(store.UnreadableCopy));
+    }
+
+    [Fact]
+    public void Settings_of_a_newer_build_are_kept_when_this_build_saves()
+    {
+        using var folder = new TempFolder();
+        var path = folder.File("preferences.json");
+        File.WriteAllText(path, """{"theme":"light","fontScale":1.25,"future":{"a":[1,2]}}""");
+
+        var store = new PreferencesStore(path);
+        store.Update(p => p with { SidebarWidth = 300 });
+
+        using var saved = JsonDocument.Parse(File.ReadAllText(path));
+        Assert.Equal("light", saved.RootElement.GetProperty("theme").GetString());
+        Assert.Equal(1.25, saved.RootElement.GetProperty("fontScale").GetDouble());
+        Assert.Equal(2, saved.RootElement.GetProperty("future").GetProperty("a")[1].GetInt32());
+    }
+
+    [Fact]
+    public void An_unknown_theme_falls_back_to_system()
+    {
+        using var folder = new TempFolder();
+        var path = folder.File("preferences.json");
+        File.WriteAllText(path, """{"theme":"sepia","sidebarWidth":250}""");
+
+        var store = new PreferencesStore(path);
+
+        Assert.Equal(Themes.System, store.Current.Theme);
+        Assert.Equal(250, store.Current.SidebarWidth);
+    }
+
+    [Fact]
+    public async Task Saves_from_different_threads_do_not_overwrite_each_others_fields()
+    {
+        using var folder = new TempFolder();
+        var store = new PreferencesStore(folder.File("preferences.json"));
+        var window = Task.Run(() =>
+        {
+            for (var i = 1; i <= 100; i++)
+            {
+                store.Update(p => p with { Window = new SavedWindow(i, i, 800 + i, 600, false) });
+            }
+        });
+        var theme = Task.Run(() =>
+        {
+            for (var i = 1; i <= 100; i++)
+            {
+                store.Update(p => p with { Theme = i % 2 == 0 ? Themes.Dark : Themes.Light, DetailsWidth = 100 + i });
+            }
+        });
+        await Task.WhenAll(window, theme);
+
+        var reloaded = new PreferencesStore(folder.File("preferences.json")).Current;
+
+        Assert.Equal(new SavedWindow(100, 100, 900, 600, false), reloaded.Window);
+        Assert.Equal(200, reloaded.DetailsWidth);
+        Assert.Equal(Themes.Dark, reloaded.Theme);
+        Assert.Empty(Directory.GetFiles(folder.Path, "*.tmp"));
+    }
+
+    [Fact]
+    public void Two_data_folders_are_independent()
+    {
+        using var first = new TempFolder();
+        using var second = new TempFolder();
+        new PreferencesStore(first.File("preferences.json")).Update(p => p with { Theme = Themes.Dark });
+
+        Assert.Equal(Themes.System, new PreferencesStore(second.File("preferences.json")).Current.Theme);
+        Assert.False(File.Exists(second.File("preferences.json")));
+    }
+
+    [Fact]
+    public void The_default_data_folder_is_ZeusApps_Git_under_the_platform_application_data()
+    {
+        Assert.Equal(
+            Path.Combine("local", "ZeusApps.Git"),
+            DataFolder.DefaultPath(HostPlatform.Windows, "local", "home"));
+        Assert.Equal(
+            Path.Combine("home", "Library", "Application Support", "ZeusApps.Git"),
+            DataFolder.DefaultPath(HostPlatform.MacOS, "local", "home"));
+    }
+}
