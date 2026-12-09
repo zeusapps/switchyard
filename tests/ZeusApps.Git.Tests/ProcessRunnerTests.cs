@@ -64,7 +64,8 @@ public sealed class ProcessRunnerTests
 
         var result = await RunAsync(Helped("cwd") with { WorkingDirectory = folder.Path });
 
-        Assert.Equal(Path.GetFullPath(folder.Path), Path.GetFullPath(result.StandardOutputText));
+        // The temporary folder can be reached through a link (macOS: /var is /private/var), so compare the unique last segment, not the whole path.
+        Assert.Equal(Path.GetFileName(Path.TrimEndingDirectorySeparator(folder.Path)), Path.GetFileName(Path.TrimEndingDirectorySeparator(result.StandardOutputText)));
     }
 
     [Fact]

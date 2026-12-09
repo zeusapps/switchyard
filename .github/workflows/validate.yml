@@ -114,6 +114,12 @@ jobs:
         shell: pwsh
         timeout-minutes: 5
         run: ./scripts/smoke-test.ps1 -Executable src/ZeusApps.Git.Desktop/bin/Release/net10.0/switchyard
+      # Needs the assistive access permission for System Events. When the hosted machine does not give it, the script says why in a warning
+      # and the gap stays open until the trial on a real Mac at milestone C.
+      - name: Window on the screen and input in the real window
+        shell: pwsh
+        timeout-minutes: 5
+        run: ./scripts/macos-window-check.ps1 -Executable src/ZeusApps.Git.Desktop/bin/Release/net10.0/switchyard
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -124,3 +130,4 @@ jobs:
             ui/playwright-report
             ui/test-results
             artifacts/smoke
+            artifacts/macos-window

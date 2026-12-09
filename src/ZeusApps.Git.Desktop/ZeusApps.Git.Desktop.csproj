@@ -7,7 +7,7 @@
     <OutputType Condition="$([MSBuild]::IsOSPlatform('Windows')) And !$(RuntimeIdentifier.StartsWith('osx'))">WinExe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="InfiniLore.InfiniFrame" Version="0.62.1" />
+    <PackageReference Include="Photino.NET" Version="[4.0.16]" />
     <ProjectReference Include="../ZeusApps.Git.Server/ZeusApps.Git.Server.csproj" />
     <InternalsVisibleTo Include="ZeusApps.Git.Tests" />
   </ItemGroup>

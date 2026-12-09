@@ -5,6 +5,7 @@ import { HUB_FACTORY, LiveConnection, LiveHandlers, reconnectDelay } from "./liv
 class FakeHub {
   startResults: Array<"ok" | "fail"> = [];
   invoked: string[] = [];
+  failInvokes = new Set<string>();
   private reconnecting?: () => void;
   private reconnected?: () => void;
 
@@ -13,6 +14,7 @@ class FakeHub {
   }
   async invoke(method: string): Promise<void> {
     this.invoked.push(method);
+    if (this.failInvokes.has(method)) throw new Error("not connected");
   }
   async stop(): Promise<void> {}
   onreconnecting(callback: () => void): void {
@@ -50,6 +52,51 @@ describe("reconnectDelay", () => {
 describe("LiveConnection", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
+
+  it("tells the backend about the first key press, once", async () => {
+    const hub = new FakeHub();
+    const { live, handlers } = setup(hub);
+    live.open(handlers);
+    await vi.advanceTimersByTimeAsync(0);
+
+    document.dispatchEvent(new KeyboardEvent("keydown"));
+    await vi.advanceTimersByTimeAsync(0);
+    document.dispatchEvent(new KeyboardEvent("keydown"));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(hub.invoked.filter((method) => method === "InputSeen")).toHaveLength(1);
+  });
+
+  it("reports a later key press when the first one came before the hub was connected", async () => {
+    const hub = new FakeHub();
+    hub.failInvokes.add("InputSeen");
+    const { live, handlers } = setup(hub);
+    live.open(handlers);
+    await vi.advanceTimersByTimeAsync(0);
+
+    document.dispatchEvent(new KeyboardEvent("keydown"));
+    await vi.advanceTimersByTimeAsync(0);
+    hub.failInvokes.clear();
+    document.dispatchEvent(new KeyboardEvent("keydown"));
+    await vi.advanceTimersByTimeAsync(0);
+    document.dispatchEvent(new KeyboardEvent("keydown"));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(hub.invoked.filter((method) => method === "InputSeen")).toHaveLength(2);
+  });
+
+  it("does not report pointer input", async () => {
+    const hub = new FakeHub();
+    const { live, handlers } = setup(hub);
+    live.open(handlers);
+    await vi.advanceTimersByTimeAsync(0);
+
+    document.dispatchEvent(new MouseEvent("pointerdown"));
+    document.dispatchEvent(new MouseEvent("click"));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(hub.invoked).not.toContain("InputSeen");
+  });
 
   it("keeps trying after failed first attempts, then reports ready to the backend", async () => {
     const hub = new FakeHub();

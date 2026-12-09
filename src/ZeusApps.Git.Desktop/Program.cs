@@ -19,17 +19,25 @@ internal static class Program
             return ExitStartupFailure;
         }
 
-        var dataFolder = DataFolder.Resolve(options.DataDirectory);
-        using var logs = new FileLoggerProvider(DataFolder.LogFile(dataFolder));
-        using var loggers = LoggerFactory.Create(builder => builder.AddProvider(logs));
-        var log = loggers.CreateLogger("Startup");
         try
         {
-            return Run(options, dataFolder, logs, log);
+            // A data folder that cannot be created ends here, with the same message and exit code as any other startup failure.
+            var dataFolder = DataFolder.Resolve(options.DataDirectory);
+            using var logs = new FileLoggerProvider(DataFolder.LogFile(dataFolder));
+            using var loggers = LoggerFactory.Create(builder => builder.AddProvider(logs));
+            var log = loggers.CreateLogger("Startup");
+            try
+            {
+                return Run(options, dataFolder, logs, log);
+            }
+            catch (Exception e)
+            {
+                log.LogCritical(e, "{App} could not start", AppInfo.DisplayName);
+                throw;
+            }
         }
         catch (Exception e)
         {
-            log.LogCritical(e, "{App} could not start", AppInfo.DisplayName);
             Console.Error.WriteLine($"{AppInfo.DisplayName} could not start: {e.Message}");
             return ExitStartupFailure;
         }
@@ -61,8 +69,8 @@ internal static class Program
 
     private static int RunWithWindow(StartupOptions options, string dataFolder, LocalServer server, PreferencesStore preferences, ILogger log)
     {
-        var host = new InfiniFrameWindowHost(preferences, DataFolder.WebViewFolder(dataFolder), log);
-        var url = options.SmokeWithBadToken ? $"{server.Address}/connect?token=refused" : server.CreateConnectUrl();
+        var host = new PhotinoWindowHost(preferences, DataFolder.WebViewFolder(dataFolder), log);
+        var url = server.CreateConnectUrl();
         if (!options.SmokeTest)
         {
             host.Run(url);
@@ -71,7 +79,7 @@ internal static class Program
 
         var result = Task.Run(async () =>
         {
-            var code = await SmokeTest.WaitAsync(server.Readiness.WhenReady, TimeSpan.FromSeconds(options.SmokeTimeoutSeconds), TimeProvider.System);
+            var code = await SmokeTest.WaitAsync(server.Readiness.WhenReady, SmokeTest.Timeout, TimeProvider.System);
             host.Close();
             return code;
         });

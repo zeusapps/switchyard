@@ -1,3 +1,4 @@
+import { DOCUMENT } from "@angular/common";
 import { Injectable, InjectionToken, inject } from "@angular/core";
 import { HttpTransportType, HubConnection, HubConnectionBuilder } from "@microsoft/signalr";
 
@@ -31,6 +32,7 @@ export const HUB_FACTORY = new InjectionToken<() => HubConnection>("HUB_FACTORY"
 @Injectable({ providedIn: "root" })
 export class LiveConnection {
   private readonly createHub = inject(HUB_FACTORY);
+  private readonly document = inject(DOCUMENT);
   private hub?: HubConnection;
 
   /** Starts connecting in the background. Progress is reported through the handlers. */
@@ -46,6 +48,7 @@ export class LiveConnection {
       void this.connectFirst(hub, handlers);
     });
     void this.connectFirst(hub, handlers);
+    this.reportFirstInput(hub);
   }
 
   async close(): Promise<void> {
@@ -65,6 +68,22 @@ export class LiveConnection {
         await new Promise((done) => setTimeout(done, reconnectDelay(attempt)));
       }
     }
+  }
+
+  /**
+   * Tells the backend about the first key press in the window. The macOS check in CI sends one and reads this from the app's log,
+   * because a window can show its page and still ignore the keyboard. The listener stays until the report has been delivered, so a
+   * key press before the connection is up does not use it up. Only the keyboard is reported: a synthetic click may not pass through
+   * the window's own event loop.
+   */
+  private reportFirstInput(hub: HubConnection): void {
+    const report = () => {
+      hub.invoke("InputSeen").then(
+        () => this.document.removeEventListener("keydown", report, true),
+        () => undefined,
+      );
+    };
+    this.document.addEventListener("keydown", report, true);
   }
 
   private async announce(hub: HubConnection, handlers: LiveHandlers): Promise<void> {

@@ -20,7 +20,7 @@ window (WebView2 on Windows, WKWebView on macOS)
 | `ui/` | Angular interface and its browser tests (`ui/e2e`) | |
 | `tests/` | xUnit tests | |
 
-All projects target `net10.0`, so that Windows-only calls cannot slip in. Only Desktop references the window library, behind `IWindowHost`. The window host is replaceable: it opens a window, shows native dialogs and loads an address, and holds no product logic. The library is Photino. The trial below was made with InfiniFrame, which Photino replaces after a macOS check showed that InfiniFrame's window does not appear there.
+All projects target `net10.0`, so that Windows-only calls cannot slip in. Only Desktop references the window library, behind `IWindowHost`. The window host is replaceable: it opens a window, shows native dialogs and loads an address, and holds no product logic. The library is Photino, pinned to an exact version (`Photino.NET` 4.0.16). The trial below was made with InfiniFrame, which Photino replaces because InfiniFrame never starts the macOS event loop. The library's own log is switched off, because it prints the connect address, and its defaults for certificate errors and browser permissions are switched off too.
 
 The display name, Switchyard, is defined once in `AppInfo` and sent to the interface. The executable is `switchyard`; namespaces and the data folder stay `ZeusApps.Git`.
 
@@ -65,11 +65,11 @@ The assembly version is `Version` from `Directory.Build.props` plus the commit, 
 
 ## Testing the window
 
-`--no-window` runs only the server and prints the connect address, for Playwright. `--smoke-test` opens the real window, waits until the interface reports ready over the live connection, closes it and exits with 0, or 1 after a timeout. CI runs it on Windows and macOS. It shows that the window opens and connects, not how it looks. Playwright uses the installed Edge on Windows and WebKit on macOS. On macOS only CI has run the app so far; the first trial on a real Mac is at milestone C.
+`--no-window` runs only the server and prints the connect address, for Playwright. `--smoke-test` opens the real window, waits until the interface reports ready over the live connection, closes it and exits with 0, or 1 after 30 seconds. CI runs it on Windows and macOS. It shows that the window opens and connects, not how it looks. On macOS, CI also runs `scripts/macos-window-check.ps1`: it asks System Events for the window's position, sends one key press, and checks that the interface reported input (the line "The interface received input" in the app's log). If the hosted machine refuses System Events access, the script says why in a CI warning and the input check stays open until the trial on a real Mac. Playwright uses the installed Edge on Windows and WebKit on macOS. On macOS only CI has run the app so far; the first trial on a real Mac is at milestone C.
 
 ## Window host trial
 
-Tried on Windows 11 with InfiniFrame 0.62.1 on .NET 10, in a real window that was started by a throwaway program outside the repository. The program served a test page from its own local address and used the app's own window host class (`InfiniFrameWindowHost`) to show it. The page and the program are not part of the product. Display scaling was 150 percent.
+Tried on Windows 11 with InfiniFrame 0.62.1 on .NET 10 (before Photino replaced it; the checks that depend on the library, such as the folder dialog, still have to be repeated with Photino), in a real window that was started by a throwaway program outside the repository. The program served a test page from its own local address and used the app's own window host class (then `InfiniFrameWindowHost`, now `PhotinoWindowHost`) to show it. The page and the program are not part of the product. Display scaling was 150 percent.
 
 | Checked | Result |
 |---|---|
@@ -87,5 +87,6 @@ Start a build of the app with a disposable data folder and, once the step that a
 ### Things that are easy to get wrong
 
 - **The WebView2 runtime must be checked before the window library is called.** When it finds no runtime, the library downloads a setup program into the current folder and runs it, waiting without limit. The app asks the loader for the runtime first (`WebViewRuntime`) and stops with a message that says where to get the runtime. Tests and trials never reach the library's installer path.
+- **Photino creates the native window only when `WaitForClose` starts.** The screens can be asked, and the saved position applied, only in the window-created handler; before that the library throws "The Photino window hasn't been initialized yet". The window's minimum size is in physical pixels on Windows, so the host asks for 800 by 500 logical units times the display scale.
 - **The main thread must be an STA thread.** In a trial without `[STAThread]` the window opened but never loaded its page.
 - **A GUI program is not waited for by a shell.** On Windows `switchyard` has no console: start it with `Start-Process -Wait -PassThru` to get its exit code. With `--no-window`, the connect address is printed only when standard output is redirected.

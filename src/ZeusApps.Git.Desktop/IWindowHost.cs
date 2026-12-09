@@ -2,7 +2,7 @@ namespace ZeusApps.Git.Desktop;
 
 /// <summary>
 /// The window, as far as the rest of the app needs it. Only this project references the window library, so replacing it
-/// (the fallback is Photino) changes only the implementation of this interface.
+/// changes only the implementation of this interface.
 /// </summary>
 public interface IWindowHost
 {

@@ -10,8 +10,7 @@ ordinary program, and the same start works.
 #>
 param(
     [Parameter(Mandatory)][string]$Executable,
-    [string]$LogDirectory = (Join-Path (Split-Path $PSScriptRoot -Parent) 'artifacts/smoke'),
-    [int]$InterfaceTimeoutSeconds = 45
+    [string]$LogDirectory = (Join-Path (Split-Path $PSScriptRoot -Parent) 'artifacts/smoke')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,11 +22,11 @@ $errors = Join-Path $LogDirectory 'smoke-error.txt'
 
 try {
     $process = Start-Process -FilePath $Executable `
-        -ArgumentList '--smoke-test', '--smoke-timeout', $InterfaceTimeoutSeconds, '--data-dir', $dataDirectory `
+        -ArgumentList '--smoke-test', '--data-dir', $dataDirectory `
         -PassThru -RedirectStandardOutput $output -RedirectStandardError $errors
     if ($IsWindows) { $null = $process.Handle } # keeps the handle, so that the exit code is still known after the process ended
-    # The app ends itself after its own timeout; this limit only stops a window that hangs.
-    if (-not $process.WaitForExit(($InterfaceTimeoutSeconds + 30) * 1000)) {
+    # The app ends itself after 30 seconds; this limit only stops a window that hangs.
+    if (-not $process.WaitForExit(60 * 1000)) {
         $process.Kill($true)
         $process.WaitForExit()
         $exitCode = -1

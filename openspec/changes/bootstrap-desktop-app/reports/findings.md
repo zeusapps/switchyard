@@ -5,9 +5,9 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 ## Current orchestrator
 
 - Client / version: Claude Code 2.1.339
-- Session identity: initial project session
-- Since (UTC): 2026-12-08T20:35Z
-- Previous owner: none
+- Session identity: resumed session after the token limit
+- Since (UTC): 2026-12-09
+- Previous owner: initial project session (same user, ended by the token limit)
 
 ## Assignments and reservations
 
@@ -16,7 +16,13 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | D0 | orchestrator | Claude Code / claude-opus-5-5 | the delegation rules did not exist before this task | 1.1 | none | none | returned |
 | D1 | developer | Claude Code / sonnet | none: role default, run as a general-purpose agent because the role files were added during this session | 1.2-4.4 | none | none | returned; 4.3 partial |
 | D2 | developer | Claude Code / sonnet | none: role default | 5.0-5.3, 6.1, 6.2, 7.1 | `screenshots/dev-*.png` | none | returned |
-| D3 | developer | Claude Code / sonnet | none: role default | Photino switch (4.1-4.4), macOS window check (6.2), ANALYSIS-001, 002, 003, 004, 009, 011, 017, QA-002, 003, 005 | none | none | running |
+| D3 | developer | Claude Code / sonnet | none: role default | Photino switch (4.1-4.4), macOS window check (6.2), ANALYSIS-001, 002, 003, 004, 009, 011, 017, QA-002, 003, 005 | none | none | interrupted 2026-12-09 when the session ran out of tokens; partial work left uncommitted (diff 476265f07319), continued by D4 |
+| D4 | developer | Claude Code / sonnet | none: role default | continues D3 from its partial tree, same scope | `screenshots/dev-d4-photino-window.png` | none | returned; Windows checks pass, macOS not run; target diff=7ea636e3b3bb untracked=2/e9e10ed09854 |
+| Q2 | qa | Claude Code / sonnet | none: role default | milestone review of the D4 target (fixes, Photino host, 6.2) | `reports/qa-002.md`, `screenshots/qa-002-*.png` | QA-020 to QA-039 | returned; identity matched before and after; 022 to 039 unused |
+| A2 | code-analyzer | Claude Code / opus | none: role default | milestone review of the D4 target | `reports/analysis-002.md` (saved by the orchestrator: client refused the write) | ANALYSIS-020 to ANALYSIS-039 | returned; identity matched before and after; 027 to 039 unused |
+| D5 | developer | Claude Code / sonnet | none: role default | QA-020, QA-021, ANALYSIS-021, ANALYSIS-022 | none | none | returned partial: fixes done, Windows checks pass; key press only as posted window messages; macOS script parsed, not run; target diff=d30140ad25e9 untracked=2/02d481f29206 |
+| Q3 | qa | Claude Code / sonnet | none: role default | fix recheck of QA-020, QA-021 plus regression, D5 target | `reports/qa-003.md` (no screenshots: capture failed on the scaled display, none needed) | QA-040 to QA-049 | returned; identity matched before and after; 040 to 049 unused |
+| A3 | code-analyzer | Claude Code / opus | none: role default | fix recheck of ANALYSIS-021, ANALYSIS-022, D5 target | `reports/analysis-003.md` (saved by the orchestrator: client refused the write) | ANALYSIS-040 to ANALYSIS-049 | returned; identity matched before and after; 041 to 049 unused |
 | Q1 | qa | Claude Code / sonnet | none: role default | 1.1-4.4 at the checkpoint commit, in a separate worktree | `reports/qa-001.md` | QA-001 to QA-019 | returned; 006 to 019 unused |
 | A1 | code-analyzer | Claude Code / opus | none: role default | 1.1-4.4 at the checkpoint commit, in a separate worktree | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-019 | returned; 018 and 019 unused |
 
@@ -26,31 +32,46 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 - Task 4.3: a drag with the real mouse and choosing a folder in the dialog were not exercised. They need the user.
 - The foundation is committed as an unreviewed checkpoint on the change branch, so that reviews and D2 can run at the same time. Tasks are marked done after review.
 
+- 2026-12-09: task 4.4's refused-token case has real-window evidence from the developer's D4 trial (token changed temporarily, exit 1 after 30 s) plus the fake-clock unit test. The PM accepts this; QA could not repeat it because the test option was removed under ANALYSIS-011.
+- 2026-12-09: analysis-002 was saved by the orchestrator from the reviewer's returned text, because its client refused the write.
+- 2026-12-09: analysis-003 was saved by the orchestrator from the reviewer's returned text. The client's refusal message was quoted this time and is recorded in the report header.
+
 ## Summary
 
 | ID | Source report(s) | Task / requirement | Severity | Fix in this change / rationale | Status | Owner | Latest verification |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | [analysis-001](analysis-001.md) | 3.1, 3.3 | critical | yes: breaks per-launch credentials | assigned | D3 | pending |
-| ANALYSIS-002 | [analysis-001](analysis-001.md) | 3.1, 3.2 | warning | yes: can add a listening address or stop the start | assigned | D3 | pending |
-| ANALYSIS-003 | [analysis-001](analysis-001.md) | 4.1, 4.4, 7.3 | warning | yes: confirmed in the library source and by its issue 437; switch to Photino (design decision 2) | assigned | D3 | pending |
-| ANALYSIS-004 | [analysis-001](analysis-001.md) | 2.1, 6.3 | warning | yes: would fail the macOS CI run | assigned | D3 | pending |
+| ANALYSIS-001 | [analysis-001](analysis-001.md) | 3.1, 3.3 | critical | yes: breaks per-launch credentials | verified | D4 | verified: qa-002 and analysis-002, Windows |
+| ANALYSIS-002 | [analysis-001](analysis-001.md) | 3.1, 3.2 | warning | yes: can add a listening address or stop the start | verified | D4 | verified: qa-002 and analysis-002 |
+| ANALYSIS-003 | [analysis-001](analysis-001.md) | 4.1, 4.4, 7.3 | warning | yes: confirmed in the library source and by its issue 437; switch to Photino (design decision 2) | verified | D4 | verified on Windows (qa-002, analysis-002); macOS input not run |
+| ANALYSIS-004 | [analysis-001](analysis-001.md) | 2.1, 6.3 | warning | yes: would fail the macOS CI run | verified | D4 | verified by reading and on Windows; macOS not run |
 | ANALYSIS-005 | [analysis-001](analysis-001.md) | 4.2 | suggestion | no; step 2, with the window host | deferred | unassigned | pending |
 | ANALYSIS-006 | [analysis-001](analysis-001.md) | 2.3 | suggestion | no; step 2, before tabs are stored | deferred | unassigned | pending |
 | ANALYSIS-007 | [analysis-001](analysis-001.md) | 2.1 | suggestion | no; step 6, before AI clients are run | deferred | unassigned | pending |
 | ANALYSIS-008 | [analysis-001](analysis-001.md) | 2.1 | suggestion | no; step 5, before hooks run | deferred | unassigned | pending |
-| ANALYSIS-009 | [analysis-001](analysis-001.md) | 7.1 | suggestion | yes: the PM adopts the rule now, as it is expensive to change later | assigned | D3 | pending |
+| ANALYSIS-009 | [analysis-001](analysis-001.md) | 7.1 | suggestion | yes: the PM adopts the rule now, as it is expensive to change later | verified | D4 | verified: analysis-002 |
 | ANALYSIS-010 | [analysis-001](analysis-001.md) | 5.0, 5.3 | suggestion | no separate fix: already required in assignment D2 | awaiting-verification | D2 | pending |
-| ANALYSIS-011 | [analysis-001](analysis-001.md) | 4.4 | suggestion | yes: the design names only two options | assigned | D3 | pending |
+| ANALYSIS-011 | [analysis-001](analysis-001.md) | 4.4 | suggestion | yes: the design names only two options | verified | D4 | verified: qa-002 and analysis-002 |
 | ANALYSIS-012 | [analysis-001](analysis-001.md) | 3.4 | suggestion | no; optional cleanup | deferred | unassigned | pending |
 | ANALYSIS-013 | [analysis-001](analysis-001.md) | several | suggestion | no; optional cleanup | deferred | unassigned | pending |
 | ANALYSIS-014 | [analysis-001](analysis-001.md) | several | suggestion | no; optional cleanup | deferred | unassigned | pending |
 | ANALYSIS-015 | [analysis-001](analysis-001.md) | 1.3 | suggestion | no; step 2, at the next package change | deferred | unassigned | pending |
 | ANALYSIS-016 | [analysis-001](analysis-001.md) | 4.1 | suggestion | recheck with Photino; milestone C trial | deferred | unassigned | pending |
-| ANALYSIS-017 | [analysis-001](analysis-001.md) | 4.1 | suggestion | yes: one line, and the window host is being replaced anyway | assigned | D3 | pending |
+| ANALYSIS-017 | [analysis-001](analysis-001.md) | 4.1 | suggestion | yes: one line, and the window host is being replaced anyway | verified | D4 | verified by source and build only |
 | QA-001 | [qa-001](qa-001.md) | 3.1, 3.3 | critical | duplicate of ANALYSIS-001, found independently | duplicate | ANALYSIS-001 | pending |
-| QA-002 | [qa-001](qa-001.md) | 3.1 | warning | yes: a test that fails at random makes CI unreliable | assigned | D3 | pending |
-| QA-003 | [qa-001](qa-001.md) | 2.3, 4.1 | suggestion | yes: small, and the same startup code is being changed | assigned | D3 | pending |
+| QA-002 | [qa-001](qa-001.md) | 3.1 | warning | yes: a test that fails at random makes CI unreliable | verified | D4 | verified: qa-002, 6 runs |
+| QA-003 | [qa-001](qa-001.md) | 2.3, 4.1 | suggestion | yes: small, and the same startup code is being changed | verified | D4 | verified: qa-002 |
 | QA-004 | [qa-001](qa-001.md) | 2.1 | suggestion | no; the wait is a duplicate of ANALYSIS-008 (step 5); starting when already cancelled goes to step 2 | deferred | unassigned | pending |
-| QA-005 | [qa-001](qa-001.md) | 4.2 | suggestion | recheck with Photino, then decide | assigned | D3 | pending |
+| QA-005 | [qa-001](qa-001.md) | 4.2 | suggestion | recheck with Photino, then decide | verified | D4 | verified: qa-002, real window at 150 percent |
+
+| QA-020 | [qa-002](qa-002.md) | 6.2 | warning | yes: the macOS check passes without evidence, so 6.2 gives none for design decision 6 | verified | D5 | verified: qa-003 by reading; macOS not run |
+| ANALYSIS-020 | [analysis-002](analysis-002.md) | 6.2 | warning | duplicate of QA-020, found independently | duplicate | QA-020 | pending |
+| QA-021 | [qa-002](qa-002.md) | 6.2 | suggestion | yes, raised by the PM: a lost early key press would fail the macOS CI run that task 6.3 must pass; same flow as QA-020 | verified | D5 | verified: qa-003, spec test and real key press and click trials on Windows; macOS not run |
+| ANALYSIS-023 | [analysis-002](analysis-002.md) | 6.2 | suggestion | duplicate of QA-021 | duplicate | QA-021 | pending |
+| ANALYSIS-021 | [analysis-002](analysis-002.md) | 6.2 | suggestion | yes, raised by the PM: a Finder refusal fails the macOS CI run that task 6.3 must pass; same script | verified | D5 | verified by reading: analysis-003; macOS not run |
+| ANALYSIS-022 | [analysis-002](analysis-002.md) | 6.2 | suggestion | yes, raised by the PM: without it the check may pass while real input is lost, which defeats 6.2; removes code | verified | D5 | verified by reading: analysis-003; macOS not run |
+| ANALYSIS-024 | [analysis-002](analysis-002.md) | 7.1 | suggestion | no separate fix: done under task 7.1 in this change | deferred | task 7.1 | pending |
+| ANALYSIS-025 | [analysis-002](analysis-002.md) | 4.2 | suggestion | no; hypothesis. Reconsider if a start by hand with a saved maximized placement shows the window moving | deferred | unassigned | pending |
+| ANALYSIS-026 | [analysis-002](analysis-002.md) | 4.4 | suggestion | no; optional cleanup | deferred | unassigned | pending |
+| ANALYSIS-040 | [analysis-003](analysis-003.md) | 6.2, 6.3 | suggestion | no change now: possible false failure, not a false pass. Reconsider if the first macOS CI run fails with "did not report any input"; fallback is one unscored focus click | deferred | task 6.3 | pending |
 
 Details of each finding are in its source report.

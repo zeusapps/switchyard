@@ -19,11 +19,22 @@ public sealed class WindowPlacementTests
     [Fact]
     public void A_position_that_is_on_a_screen_is_kept()
     {
-        var saved = new SavedWindow(2100, 100, 1000, 700, false, 1.5);
+        var saved = new SavedWindow(2100, 100, 1500, 900, false, 1.5);
 
         var placement = WindowPlacementRules.Resolve(saved, [Main, Right], physicalPixels: true);
 
-        Assert.Equal(new Bounds(2100, 100, 1000, 700), placement.Bounds);
+        Assert.Equal(new Bounds(2100, 100, 1500, 900), placement.Bounds);
+    }
+
+    [Fact]
+    public void A_saved_size_below_the_minimum_is_raised_to_it_and_the_minimum_follows_the_display_scale()
+    {
+        var saved = new SavedWindow(2100, 100, 300, 200, false, 1.5);
+
+        var placement = WindowPlacementRules.Resolve(saved, [Main, Right], physicalPixels: true);
+
+        Assert.Equal(new Bounds(2100, 100, 1200, 750), placement.Bounds);
+        Assert.Equal((1200, 750), (placement.MinimumWidth, placement.MinimumHeight));
     }
 
     [Fact]

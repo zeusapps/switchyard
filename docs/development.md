@@ -56,4 +56,4 @@ Always pass `--data-dir` with a disposable folder when you run the app by hand o
 
 ## Continuous integration
 
-`.github/workflows/validate.yml` runs on Windows and macOS: locked restore, build, .NET and interface tests, browser tests, format check and the smoke test. Windows also runs `build.ps1` and smoke-tests the built folder. Logs and Playwright output are uploaded when a job fails.
+`.github/workflows/validate.yml` runs on Windows and macOS: locked restore, build, .NET and interface tests, browser tests, format check and the smoke test. Windows also runs `build.ps1` and smoke-tests the built folder. macOS also runs `scripts/macos-window-check.ps1` (window on the screen, and one key press that the page must report). Logs and Playwright output are uploaded when a job fails.

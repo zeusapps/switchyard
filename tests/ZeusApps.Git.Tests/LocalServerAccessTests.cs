@@ -66,11 +66,19 @@ public sealed class LocalServerAccessTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await app.GetAsync("/connect")).StatusCode);
     }
 
+    // Routing ignores case and decodes the path, so the credential check must see the path as routing does.
     [Theory]
     [InlineData("GET", "/api/info")]
-    [InlineData("GET", "/api/git")]
-    [InlineData("GET", "/api/preferences")]
+    [InlineData("GET", "/API/info")]
+    [InlineData("GET", "/Api/Info")]
+    [InlineData("GET", "/%41pi/info")]
+    [InlineData("GET", "/api/%69nfo")]
+    [InlineData("GET", "/API/git")]
+    [InlineData("GET", "/API/preferences")]
     [InlineData("PUT", "/api/preferences")]
+    [InlineData("PUT", "/API/preferences")]
+    [InlineData("GET", "/API/nothing")]
+    [InlineData("GET", "/api")]
     public async Task A_data_request_without_a_credential_gets_401_and_no_data(string method, string path)
     {
         await using var app = await TestServer.StartAsync();
@@ -85,6 +93,26 @@ public sealed class LocalServerAccessTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Empty(await response.Content.ReadAsStringAsync());
         Assert.Equal(Themes.System, app.Preferences.Current.Theme);
+    }
+
+    [Fact]
+    public async Task Only_the_connect_exchange_and_the_interface_files_work_without_a_credential_and_every_other_route_refuses_every_method()
+    {
+        await using var app = await TestServer.StartAsync();
+
+        var routes = app.Server.Routes;
+
+        Assert.Equal(["/connect", "/{**path}"], routes.Where(route => route.Public).Select(route => route.Pattern).Order(StringComparer.Ordinal));
+        foreach (var route in routes.Where(route => !route.Public))
+        {
+            var path = route.Pattern.Replace("{**rest}", "anything", StringComparison.Ordinal);
+            foreach (var method in new[] { "GET", "POST", "PUT", "DELETE" })
+            {
+                // The page's own Origin, because the live connection asks for one before it asks for the credential.
+                using var request = new HttpRequestMessage(new HttpMethod(method), path);
+                Assert.Equal(HttpStatusCode.Unauthorized, (await app.SendAsync(request, configure: r => r.Headers.Add("Origin", app.Server.Address))).StatusCode);
+            }
+        }
     }
 
     [Fact]
@@ -209,10 +237,19 @@ public sealed class LocalServerAccessTests
         var cookie = await app.SignInAsync();
         var origin = app.Server.Address;
 
-        Assert.Equal(HttpStatusCode.Unauthorized, await ConnectStatusAsync(app, cookie: null, origin));
-        Assert.Equal(HttpStatusCode.Forbidden, await ConnectStatusAsync(app, cookie, "https://example.com"));
-        Assert.Equal(HttpStatusCode.Forbidden, await ConnectStatusAsync(app, cookie, origin: null));
-        Assert.Equal(HttpStatusCode.Unauthorized, await ConnectStatusAsync(app, cookie[..^1] + "0", origin));
+        // The last character is changed to a different one, so that the wrong cookie never equals the right one.
+        var wrongCookie = cookie[..^1] + (cookie[^1] == '0' ? '1' : '0');
+
+        foreach (var path in new[] { "/api/live", "/API/live", "/%41pi/live" })
+        {
+            using var negotiate = new HttpRequestMessage(HttpMethod.Post, path + "/negotiate?negotiateVersion=1");
+            Assert.Equal(HttpStatusCode.Unauthorized, (await app.SendAsync(negotiate, configure: r => r.Headers.Add("Origin", origin))).StatusCode);
+
+            Assert.Equal(HttpStatusCode.Unauthorized, await ConnectStatusAsync(app, path, cookie: null, origin));
+            Assert.Equal(HttpStatusCode.Forbidden, await ConnectStatusAsync(app, path, cookie, "https://example.com"));
+            Assert.Equal(HttpStatusCode.Forbidden, await ConnectStatusAsync(app, path, cookie, origin: null));
+            Assert.Equal(HttpStatusCode.Unauthorized, await ConnectStatusAsync(app, path, wrongCookie, origin));
+        }
 
         using var socket = new ClientWebSocket();
         socket.Options.SetRequestHeader("Cookie", cookie);
@@ -227,7 +264,7 @@ public sealed class LocalServerAccessTests
         await app.Server.Readiness.WhenReady.WaitAsync(cancel.Token);
     }
 
-    private static async Task<HttpStatusCode> ConnectStatusAsync(TestServer app, string? cookie, string? origin)
+    private static async Task<HttpStatusCode> ConnectStatusAsync(TestServer app, string path, string? cookie, string? origin)
     {
         using var socket = new ClientWebSocket();
         socket.Options.CollectHttpResponseDetails = true;
@@ -242,7 +279,7 @@ public sealed class LocalServerAccessTests
         }
 
         using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        await Assert.ThrowsAsync<WebSocketException>(() => socket.ConnectAsync(new Uri($"ws://127.0.0.1:{app.Port}/api/live"), cancel.Token));
+        await Assert.ThrowsAsync<WebSocketException>(() => socket.ConnectAsync(new Uri($"ws://127.0.0.1:{app.Port}{path}"), cancel.Token));
         return socket.HttpStatusCode;
     }
 

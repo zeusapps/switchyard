@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -45,12 +46,21 @@ public sealed class LocalServer : IAsyncDisposable
 
     public string Address => BoundAddresses.Single();
 
+    /// <summary>Every route of the server, with whether it works without the session cookie. For the test that guards the default.</summary>
+    internal IReadOnlyList<(string Pattern, bool Public)> Routes => [.. app.Services.GetRequiredService<EndpointDataSource>().Endpoints
+        .OfType<RouteEndpoint>()
+        .Select(endpoint => (endpoint.RoutePattern.RawText ?? string.Empty, endpoint.Metadata.GetMetadata<PublicEndpoint>() is not null))];
+
     /// <summary>The address that signs the window in. The token in it is single use and expires.</summary>
     public string CreateConnectUrl() => $"{Address}/connect?token={Access.IssueToken()}";
 
     public static async Task<LocalServer> StartAsync(LocalServerOptions options, CancellationToken cancellationToken = default)
     {
-        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { Args = [] });
+        // The empty builder reads no settings file, environment variable or command line, so nothing outside the app can change
+        // the address, the logging or the allowed hosts of a server that guards repositories.
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions { Args = [], ContentRootPath = AppContext.BaseDirectory });
+        builder.WebHost.UseKestrelCore();
+        builder.Services.AddRoutingCore();
         var access = new LocalAccess(options.TimeProvider);
         var readiness = new ClientReadiness();
         builder.Logging.ClearProviders();
@@ -72,7 +82,9 @@ public sealed class LocalServer : IAsyncDisposable
 
         var app = builder.Build();
         var log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger<LocalServer>();
-        app.Use((context, next) => CheckRequestAsync(context, next, access, log));
+        app.Use((context, next) => CheckSenderAsync(context, next, log));
+        app.UseRouting();
+        app.Use((context, next) => CheckEndpointAsync(context, next, access, log));
         MapEndpoints(app, access, options);
         await app.StartAsync(cancellationToken);
         var server = new LocalServer(app, access, readiness);
@@ -88,7 +100,8 @@ public sealed class LocalServer : IAsyncDisposable
 
     public async ValueTask DisposeAsync() => await app.DisposeAsync();
 
-    private static async Task CheckRequestAsync(HttpContext context, RequestDelegate next, LocalAccess access, ILogger log)
+    /// <summary>Headers, and the checks that apply to every request, whichever endpoint it reaches: who sent it and to which address.</summary>
+    private static async Task CheckSenderAsync(HttpContext context, RequestDelegate next, ILogger log)
     {
         var port = context.Connection.LocalPort;
         var expectedOrigin = $"http://127.0.0.1:{port}";
@@ -100,8 +113,6 @@ public sealed class LocalServer : IAsyncDisposable
             + $"connect-src 'self' ws://127.0.0.1:{port}; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
 
         var request = context.Request;
-        var path = request.Path.Value ?? "/";
-        var isLive = path.StartsWith(LivePath, StringComparison.Ordinal);
         var origin = request.Headers.Origin.ToString();
         var site = request.Headers["Sec-Fetch-Site"].ToString();
 
@@ -109,20 +120,43 @@ public sealed class LocalServer : IAsyncDisposable
         string? refusal =
             request.Host.Host != "127.0.0.1" || request.Host.Port != port ? "unexpected Host"
             : origin.Length > 0 && origin != expectedOrigin ? "foreign Origin"
-            : isLive && origin.Length == 0 ? "live connection without Origin"
             : site.Length > 0 && site is not ("same-origin" or "none") ? "foreign fetch metadata"
             : null;
         if (refusal is not null)
         {
-            log.LogWarning("Refused {Method} {Path}: {Reason}", request.Method, path, refusal);
+            log.LogWarning("Refused {Method} {Path}: {Reason}", request.Method, request.Path.Value, refusal);
             response.StatusCode = StatusCodes.Status403Forbidden;
             return;
         }
 
-        if (path.StartsWith("/api/", StringComparison.Ordinal) && !access.IsValidSession(request.Cookies[access.CookieName]))
+        await next(context);
+    }
+
+    /// <summary>
+    /// Runs after routing, so the decision is about the endpoint that was matched, not about how the path is spelled. An endpoint
+    /// needs the session cookie unless it is marked <see cref="PublicEndpoint"/>; a request that matched nothing needs it too.
+    /// </summary>
+    private static async Task CheckEndpointAsync(HttpContext context, RequestDelegate next, LocalAccess access, ILogger log)
+    {
+        var metadata = context.GetEndpoint()?.Metadata;
+        if (metadata?.GetMetadata<PublicEndpoint>() is not null)
         {
-            log.LogWarning("Refused {Method} {Path}: no valid session", request.Method, path);
-            response.StatusCode = StatusCodes.Status401Unauthorized;
+            await next(context);
+            return;
+        }
+
+        var request = context.Request;
+        if (metadata?.GetMetadata<RequiresOrigin>() is not null && request.Headers.Origin.Count == 0)
+        {
+            log.LogWarning("Refused {Method} {Path}: live connection without Origin", request.Method, request.Path.Value);
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+
+        if (!access.IsValidSession(request.Cookies[access.CookieName]))
+        {
+            log.LogWarning("Refused {Method} {Path}: no valid session", request.Method, request.Path.Value);
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
         }
 
@@ -147,9 +181,9 @@ public sealed class LocalServer : IAsyncDisposable
                 IsEssential = true,
                 Path = "/",
             });
-            log.LogInformation("A connect token was accepted");
+            log.LogInformation(LogLines.ConnectTokenAccepted);
             return Results.Redirect("/");
-        });
+        }).WithMetadata(new PublicEndpoint());
 
         app.MapGet("/api/info", () => new InfoResponse(AppInfo.DisplayName, AppInfo.Version));
         app.MapGet("/api/git", async (CancellationToken cancellationToken) =>
@@ -167,11 +201,19 @@ public sealed class LocalServer : IAsyncDisposable
 
             return Results.Ok(PreferencesResponse.From(options.Preferences.Update(change.ApplyTo)));
         });
-        app.MapHub<AppHub>(LivePath, hub => hub.Transports = HttpTransportType.WebSockets);
+        app.MapHub<AppHub>(LivePath, hub => hub.Transports = HttpTransportType.WebSockets).WithMetadata(new RequiresOrigin());
         app.Map("/api/{**rest}", () => Results.NotFound());
-        app.MapFallback("/{**path}", (HttpContext context) => EmbeddedInterface.Find(context.Request.Path.Value ?? "/"));
+
+        // Public: the connect exchange above and the interface files here. Every other endpoint, and any path that matches none, needs the cookie.
+        app.MapFallback("/{**path}", (HttpContext context) => EmbeddedInterface.Find(context.Request.Path.Value ?? "/")).WithMetadata(new PublicEndpoint());
     }
 }
+
+/// <summary>Marks an endpoint that works without the session cookie. Nothing else does, so a new endpoint is protected until someone says otherwise.</summary>
+internal sealed record PublicEndpoint;
+
+/// <summary>Marks an endpoint that only a browser page of this app may call: the request must carry the app's own Origin.</summary>
+internal sealed record RequiresOrigin;
 
 internal sealed record InfoResponse(string Name, string Version);
 
