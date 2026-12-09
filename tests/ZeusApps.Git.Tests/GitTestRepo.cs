@@ -1,0 +1,148 @@
+using ZeusApps.Git.Processes;
+using ZeusApps.Git.Repositories;
+
+namespace ZeusApps.Git.Tests;
+
+/// <summary>
+/// A temporary repository for tests, isolated from the global and system git configuration. Identity and dates are set
+/// through the environment, so nothing is written to any configuration.
+/// </summary>
+internal sealed class GitTestRepo : IDisposable
+{
+    private static readonly Lazy<string> GitPath = new(() =>
+        new GitLocator().FindAsync().GetAwaiter().GetResult() ?? throw new InvalidOperationException("git is needed to run these tests"));
+
+    private static readonly DateTimeOffset Start = new(2024, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly TempFolder folder = new();
+    private int clock;
+
+    public GitTestRepo(bool init = true)
+    {
+        File.WriteAllText(folder.File("empty.gitconfig"), string.Empty);
+        Path = folder.File("repo");
+        Directory.CreateDirectory(Path);
+        if (init)
+        {
+            Run("init", "-q", "-b", "main");
+        }
+    }
+
+    /// <summary>The working tree.</summary>
+    public string Path { get; }
+
+    /// <summary>A folder next to the repository for clones and worktrees.</summary>
+    public string Sibling(string name) => folder.File(name);
+
+    public GitClient Client => new(GitPath.Value, environment: BaseEnvironment());
+
+    public Dictionary<string, string> BaseEnvironment() => new()
+    {
+        ["GIT_CONFIG_GLOBAL"] = folder.File("empty.gitconfig"),
+        ["GIT_CONFIG_NOSYSTEM"] = "1",
+        ["GIT_AUTHOR_NAME"] = "Test Author",
+        ["GIT_AUTHOR_EMAIL"] = "author@example.com",
+        ["GIT_COMMITTER_NAME"] = "Test Committer",
+        ["GIT_COMMITTER_EMAIL"] = "committer@example.com",
+    };
+
+    public string Run(params string[] arguments) => RunIn(Path, arguments);
+
+    /// <summary>Runs another program, for example to make a directory junction.</summary>
+    public void RunProgram(string program, params string[] arguments)
+    {
+        var result = new ProcessRunner().RunAsync(new ProcessRequest(program, arguments)).GetAwaiter().GetResult();
+        if (result.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"{program} failed: {result.StandardOutputText}{result.StandardErrorText}");
+        }
+    }
+
+    public string RunIn(string directory, params string[] arguments) => RunWith(directory, null, arguments);
+
+    public string RunWith(string directory, IReadOnlyDictionary<string, string>? extra, params string[] arguments)
+    {
+        var environment = BaseEnvironment();
+        foreach (var (name, value) in extra ?? new Dictionary<string, string>())
+        {
+            environment[name] = value;
+        }
+
+        var result = new ProcessRunner()
+            .RunAsync(new ProcessRequest(GitPath.Value, arguments) { WorkingDirectory = directory, Environment = environment })
+            .GetAwaiter().GetResult();
+        if (result.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"git {string.Join(' ', arguments)} failed: {result.StandardErrorText}");
+        }
+
+        return result.StandardOutputText.Trim();
+    }
+
+    /// <summary>Commits one change to a file, one minute after the previous commit unless a time is given.</summary>
+    public string Commit(string message, string file = "file.txt", DateTimeOffset? at = null, string? content = null, string? authorName = null, string? authorEmail = null)
+    {
+        WriteFile(file, content ?? message + "\n");
+        Run("add", "--", file);
+        return CommitStaged(message, at, authorName, authorEmail);
+    }
+
+    public string CommitStaged(string message, DateTimeOffset? at = null, string? authorName = null, string? authorEmail = null)
+    {
+        var time = (at ?? Start.AddMinutes(++clock)).ToString("o");
+        var extra = new Dictionary<string, string> { ["GIT_AUTHOR_DATE"] = time, ["GIT_COMMITTER_DATE"] = time };
+        if (authorName is not null)
+        {
+            extra["GIT_AUTHOR_NAME"] = authorName;
+        }
+
+        if (authorEmail is not null)
+        {
+            extra["GIT_AUTHOR_EMAIL"] = authorEmail;
+        }
+
+        RunWith(Path, extra, "commit", "-q", "-m", message);
+        return Run("rev-parse", "HEAD");
+    }
+
+    /// <summary>The time of the n-th commit made without an explicit time, plus any fraction of a minute.</summary>
+    public static DateTimeOffset At(double minutes) => Start.AddMinutes(minutes);
+
+    public string Stash(string message, DateTimeOffset at, bool untracked = false)
+    {
+        var time = at.ToString("o");
+        var extra = new Dictionary<string, string> { ["GIT_AUTHOR_DATE"] = time, ["GIT_COMMITTER_DATE"] = time };
+        RunWith(Path, extra, untracked ? ["stash", "push", "-q", "-u", "-m", message] : ["stash", "push", "-q", "-m", message]);
+        return Run("rev-parse", "stash@{0}");
+    }
+
+    /// <summary>Merges a branch with a merge commit, at a time after the previous commit.</summary>
+    public string Merge(string branch, string message)
+    {
+        var time = Start.AddMinutes(++clock).ToString("o");
+        RunWith(Path, new Dictionary<string, string> { ["GIT_AUTHOR_DATE"] = time, ["GIT_COMMITTER_DATE"] = time }, "merge", "-q", "--no-ff", "-m", message, branch);
+        return Run("rev-parse", "HEAD");
+    }
+
+    public void WriteFile(string name, string content)
+    {
+        var full = System.IO.Path.Combine(Path, name);
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(full)!);
+        File.WriteAllText(full, content);
+    }
+
+    /// <summary>The path as git reports it. On macOS the temporary folder is reached through a symbolic link.</summary>
+    public static string Real(string path) =>
+        OperatingSystem.IsMacOS() && !path.StartsWith("/private/", StringComparison.Ordinal) ? "/private" + path : path;
+
+    public void Dispose()
+    {
+        // Git writes its object files read-only, which blocks deleting them on Windows.
+        foreach (var file in Directory.EnumerateFiles(folder.Path, "*", SearchOption.AllDirectories))
+        {
+            File.SetAttributes(file, FileAttributes.Normal);
+        }
+
+        folder.Dispose();
+    }
+}
