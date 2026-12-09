@@ -265,7 +265,7 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 
 - 2026-12-09: the PM viewed qa-008's tall-sidebar screenshot: the graph and sidebar run under the status bar, confirming QA-110. QA-112 is raised to required behavior, because search must take the user to a matching commit. The fix round waits for A9. The PM removed QA's disposable folder `D:\qa8tmp` after checking it held only test caches and test repositories. About 80 leftover `switchyard-e2e-repos-*` folders in the system temp folder come from the failing test cleanup (QA-111); they are removed after A9 finishes, because A9 may be using the temp folder.
 
-- 2026-12-09, handoff at the user's request (usage limit near). State for the next session:
+- 2026-12-09, handoff at the user's request (usage limit near). The full handoff for a fresh session is [handoff-2026-12-09.md](handoff-2026-12-09.md). State for the next session:
   - Committed checkpoints: groups 1-3 and tasks 4.1-4.3 (last `41a832a`). Nothing is pushed.
   - Uncommitted: D9's implementation of 4.4-4.6 and the groundwork findings (identity `head=41a832a baseline=41a832a files=32 diff=1c8172ad1f76 untracked=6/fc80120a3796`), plus this ledger, qa-008 and screenshots.
   - A9 was stopped mid-run without a report; no Switchyard process was left running. Next session: rerun A9 on the D9 target (or resume it), then send QA-110, QA-111, QA-112 and any blocking A9 findings to the developer as D10, then recheck with QA (qa-009) and the analyzer, tick 4.4-4.6 and commit.
