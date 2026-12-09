@@ -30,11 +30,11 @@ The display name, Switchyard, is defined once in `AppInfo` and sent to the inter
 2. The host opens `/connect?token=...`. The token works once and expires after 60 seconds.
 3. The server answers with an HTTP-only, `SameSite=Strict` cookie whose name contains a random ID of the run (cookies are shared between ports of one address), and redirects to `/`.
 
-Every `/api` request needs that cookie. The server also checks `Host`, `Origin` and fetch metadata, and sets a content security policy that allows only the app itself. Secrets live in memory and never in logs or process arguments. The live connection accepts only WebSockets without negotiation.
+Every endpoint needs that cookie unless it is marked `PublicEndpoint`. Only the connect exchange and the embedded interface files are marked public; a request that matches no endpoint needs the cookie too. The server also checks `Host`, `Origin` and fetch metadata, and sets a content security policy that allows only the app itself. Secrets live in memory and never in logs or process arguments. The live connection accepts only WebSockets without negotiation.
 
 ## Data
 
-Preferences are one JSON file in the data folder (`ZeusApps.Git` under local application data, or `--data-dir`), with the logs and the webview's files. The interface saves them through the server, because the port, and so the browser's own storage, changes at every start. Unknown fields written by a newer build are kept.
+Preferences are one JSON file in the data folder (`ZeusApps.Git` under local application data, or `--data-dir`), with the logs and the webview's files. The interface saves them through the server, because the port, and so the browser's own storage, changes at every start. Unknown fields written by a newer build are kept. Known limitation: on macOS the webview keeps its own data (cookies, cache, local storage) in the user's Library folder, not in the data folder, so deleting the data folder does not clear it.
 
 ## Interface
 
@@ -61,11 +61,11 @@ ui/src/app/
 
 ## Versions and builds
 
-The assembly version is `Version` from `Directory.Build.props` plus the commit, for example `0.1.0 (58dc2e5)`, or `0.1.0 (58dc2e5, modified)` when the working tree has uncommitted changes or untracked files that are not ignored (`Directory.Build.targets`). Without git or outside a checkout it is the plain version. `scripts/build.ps1` produces the self-contained `win-x64` folder and zip, with the licenses of the bundled packages in `licenses/`.
+The assembly version is `Version` from `Directory.Build.props` plus the commit, for example `0.1.0 (58dc2e5)`, or `0.1.0 (58dc2e5, modified)` when the working tree has uncommitted changes or untracked files that are not ignored (`Directory.Build.targets`). Without git or outside a checkout it is the plain version. `scripts/build.ps1` produces the self-contained `win-x64` folder and zip.
 
 ## Testing the window
 
-`--no-window` runs only the server and prints the connect address, for Playwright. `--smoke-test` opens the real window, waits until the interface reports ready over the live connection, closes it and exits with 0, or 1 after 30 seconds. CI runs it on Windows and macOS. It shows that the window opens and connects, not how it looks. On macOS, CI also runs `scripts/macos-window-check.ps1`: it asks System Events for the window's position, sends one key press, and checks that the interface reported input (the line "The interface received input" in the app's log). If the hosted machine refuses System Events access, the script says why in a CI warning and the input check stays open until the trial on a real Mac. Playwright uses the installed Edge on Windows and WebKit on macOS. On macOS only CI has run the app so far; the first trial on a real Mac is at milestone C.
+`--no-window` runs only the server and prints the connect address, for Playwright. `--smoke-test` opens the real window, waits until the interface reports ready over the live connection, closes it and exits with 0, or 1 after 30 seconds. CI is set up to run it on Windows and macOS; no CI run has happened yet. It shows that the window opens and connects, not how it looks. On macOS, CI is also set up to run `scripts/macos-window-check.ps1`: it asks System Events for the window's position, sends one key press, and checks that the interface reported input (the line "The interface received input" in the app's log). If the hosted machine refuses System Events access, the script says why in a CI warning and the input check stays open until the trial on a real Mac. Playwright uses the installed Edge on Windows and WebKit on macOS. The app has not run on macOS at all so far (the CI jobs are planned but have not run); the first trial on a real Mac is at milestone C.
 
 ## Window host trial
 

@@ -7,7 +7,7 @@ export type GitResult = "unknown" | "found" | "missing" | "failed";
 
 export function withGitStatus() {
   return signalStoreFeature(
-    withState({ gitResult: "unknown" as GitResult, gitVersion: null as string | null, gitProblem: null as string | null, gitChecking: false, gitChecks: 0 }),
+    withState({ gitResult: "unknown" as GitResult, gitVersion: null as string | null, gitProblem: null as string | null, gitChecking: false }),
     withComputed((store) => ({
       gitFound: computed(() => store.gitResult() === "found"),
     })),
@@ -23,7 +23,7 @@ export function withGitStatus() {
           console.error(error);
           patchState(store, { gitResult: "failed", gitVersion: null, gitProblem: null });
         } finally {
-          patchState(store, { gitChecking: false, gitChecks: store.gitChecks() + 1 });
+          patchState(store, { gitChecking: false });
         }
       },
     })),

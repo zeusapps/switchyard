@@ -10,6 +10,11 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
     private readonly NormalBoundsTracker tracker = new();
     private PhotinoWindow? window;
 
+#if DEBUG
+    /// <summary>Shows the hand-trial panel instead of the app's page. Debug builds only.</summary>
+    public bool TrialHostFeatures { get; init; }
+#endif
+
     public void Run(string startUrl)
     {
         // Before any window library call: the library would download and run an installer when the runtime is missing.
@@ -32,8 +37,18 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
             .SetMinSize(estimate.MinimumWidth, estimate.MinimumHeight)
             .RegisterSizeChangedHandler((_, _) => Observe())
             .RegisterLocationChangedHandler((_, _) => Observe())
-            .RegisterWindowClosingHandler((_, _) => Save())
-            .Load(startUrl);
+            .RegisterWindowClosingHandler((_, _) => Save());
+#if DEBUG
+        if (TrialHostFeatures)
+        {
+            ZeusApps.Git.Desktop.TrialHostFeatures.Show(created, this);
+        }
+        else
+#endif
+        {
+            created.Load(startUrl);
+        }
+
         window = created;
 
         // The screens can be asked only once the native window exists, which is when the library calls this handler.

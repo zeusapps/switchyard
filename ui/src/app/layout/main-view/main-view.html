@@ -4,8 +4,8 @@
       [failed]="store.gitResult() === 'failed'"
       [problem]="store.gitProblem()"
       [checking]="store.gitChecking()"
-      [stillMissing]="store.gitChecks() > 1"
-      (checkAgain)="store.checkGit()"
+      [stillMissing]="checkedAgain()"
+      (checkAgain)="checkAgain()"
     />
   } @else if (store.gitResult() !== "unknown") {
     <section class="empty" data-testid="no-repository">

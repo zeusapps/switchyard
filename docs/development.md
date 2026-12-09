@@ -22,7 +22,7 @@ Run from the repository root unless it says `ui/`.
 | Smoke test | `./scripts/smoke-test.ps1 -Executable <path to switchyard>`: opens the real window and returns 0 when the interface connects |
 | Run for development | `dotnet run -c Release --project src/ZeusApps.Git.Desktop -- --data-dir <a disposable folder>` |
 
-Always pass `--data-dir` with a disposable folder when you run the app by hand or in a test. Without it the app uses your real preferences. `--no-window` runs only the server, prints its connect address when standard output is redirected, and ends when standard input closes. The app is a GUI program on Windows: start it with `Start-Process -Wait -PassThru` to get its exit code.
+Always pass `--data-dir` with a disposable folder when you run the app by hand or in a test. Without it the app uses your real preferences. `--no-window` runs only the server, prints its connect address when standard output is redirected, and ends when standard input closes. In Debug builds only, `--trial-host-features` replaces the page with a panel for trying the folder dialog and file drops by hand (TrialHostFeatures.cs, temporary). The app is a GUI program on Windows: start it with `Start-Process -Wait -PassThru` to get its exit code.
 
 `dotnet restore --locked-mode` together with `-r` fails (NU1004), which is why `build.ps1` restores first and then publishes with `--no-restore`.
 
@@ -39,7 +39,7 @@ Always pass `--data-dir` with a disposable folder when you run the app by hand o
 ### Interface
 
 - Angular standalone components with signals and SCSS. No component library and no web fonts. Icons are inline SVG, only where they help.
-- Every component has its own folder with `.ts`, `.html` and `.scss` files, and its unit spec next to it.
+- Every component has its own folder with `.ts`, `.html` and `.scss` files, and its unit spec next to it when it has logic of its own.
 - Container components inject `AppStore` and call its methods. Presentational components (`shared/`, and parts of `layout/`) use only `input()` and `output()`. The root component only arranges areas.
 - State that one component needs alone (an open menu, a drag in progress) stays in that component.
 - Shared state is NgRx SignalStore: one `with-*` feature per concern in `state/`, composed in `AppStore`. State is protected; derived values are `computed`. HTTP and the live connection live in `core/` services that features call, never in components.
@@ -56,4 +56,4 @@ Always pass `--data-dir` with a disposable folder when you run the app by hand o
 
 ## Continuous integration
 
-`.github/workflows/validate.yml` runs on Windows and macOS: locked restore, build, .NET and interface tests, browser tests, format check and the smoke test. Windows also runs `build.ps1` and smoke-tests the built folder. macOS also runs `scripts/macos-window-check.ps1` (window on the screen, and one key press that the page must report). Logs and Playwright output are uploaded when a job fails.
+`.github/workflows/validate.yml` runs on every push to any branch, on Windows and macOS: locked restore, build, .NET and interface tests, browser tests and the smoke test. Only Windows checks the formatting. No run has happened yet. Windows also runs `build.ps1` and smoke-tests the built folder. macOS also runs `scripts/macos-window-check.ps1` (window on the screen, and one key press that the page must report). Logs and Playwright output are uploaded when a job fails.

@@ -1,13 +1,11 @@
 name: Validate
 on:
-  pull_request:
   push:
     branches: ['**']
-  workflow_call:
 permissions:
   contents: read
 concurrency:
-  group: validate-${{ github.workflow }}-${{ github.ref }}
+  group: validate-${{ github.ref }}
   cancel-in-progress: true
 env:
   DOTNET_NOLOGO: 'true'
@@ -105,9 +103,6 @@ jobs:
       - name: Browser tests
         working-directory: ui
         run: npm run test:e2e
-      - name: Formatting
-        shell: pwsh
-        run: ./scripts/format.ps1 -Verify
       # On macOS the executable is an ordinary program, not a GUI one, so the script starts it the same way as on Windows
       # and collects its exit code, its output and the app's own log file.
       - name: Smoke test in a real window

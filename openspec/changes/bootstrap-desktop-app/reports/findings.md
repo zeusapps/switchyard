@@ -22,6 +22,11 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | A2 | code-analyzer | Claude Code / opus | none: role default | milestone review of the D4 target | `reports/analysis-002.md` (saved by the orchestrator: client refused the write) | ANALYSIS-020 to ANALYSIS-039 | returned; identity matched before and after; 027 to 039 unused |
 | D5 | developer | Claude Code / sonnet | none: role default | QA-020, QA-021, ANALYSIS-021, ANALYSIS-022 | none | none | returned partial: fixes done, Windows checks pass; key press only as posted window messages; macOS script parsed, not run; target diff=d30140ad25e9 untracked=2/02d481f29206 |
 | Q3 | qa | Claude Code / sonnet | none: role default | fix recheck of QA-020, QA-021 plus regression, D5 target | `reports/qa-003.md` (no screenshots: capture failed on the scaled display, none needed) | QA-040 to QA-049 | returned; identity matched before and after; 040 to 049 unused |
+| Q4 | qa | Claude Code / sonnet | none: role default | milestone review of tasks 5.0-5.3, 6.1, 6.2, 7.1 at 79fc2af; recheck ANALYSIS-010 | `reports/qa-004.md`, `screenshots/qa-004-*.png` | QA-050 to QA-069 | returned; no findings; identity matched; 050 to 069 unused |
+| A4 | code-analyzer | Claude Code / opus | none: role default | milestone review of tasks 5.0-5.3, 6.1, 6.2, 7.1 at 79fc2af; recheck ANALYSIS-010 | `reports/analysis-004.md` (saved by the orchestrator: client refused the write) | ANALYSIS-050 to ANALYSIS-069 | returned; identity matched; 057 to 069 unused |
+| D6 | developer | Claude Code / sonnet | none: role default | ANALYSIS-024, 050, 053, 054, 056; task 4.3 trial preparation | none | none | returned; Windows checks pass; trial aid Debug-only; macOS not run; target diff=768c99702975 untracked=2/78ba82ed75bf |
+| Q5 | qa | Claude Code / sonnet | none: role default | recheck ANALYSIS-050 plus regression of D6 (build script, CI, trial aid, docs commands) | `reports/qa-005.md`, `screenshots/qa-005-*.png` | QA-070 to QA-079 | returned; no findings; identity matched; 070 to 079 unused |
+| A5 | code-analyzer | Claude Code / opus | none: role default | recheck ANALYSIS-024, 053, 054, 056 and the trial aid structure | `reports/analysis-005.md` (saved by the orchestrator: client refused the write) | ANALYSIS-070 to ANALYSIS-079 | returned; no findings; identity matched; 070 to 079 unused |
 | A3 | code-analyzer | Claude Code / opus | none: role default | fix recheck of ANALYSIS-021, ANALYSIS-022, D5 target | `reports/analysis-003.md` (saved by the orchestrator: client refused the write) | ANALYSIS-040 to ANALYSIS-049 | returned; identity matched before and after; 041 to 049 unused |
 | Q1 | qa | Claude Code / sonnet | none: role default | 1.1-4.4 at the checkpoint commit, in a separate worktree | `reports/qa-001.md` | QA-001 to QA-019 | returned; 006 to 019 unused |
 | A1 | code-analyzer | Claude Code / opus | none: role default | 1.1-4.4 at the checkpoint commit, in a separate worktree | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-019 | returned; 018 and 019 unused |
@@ -35,6 +40,8 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 - 2026-12-09: task 4.4's refused-token case has real-window evidence from the developer's D4 trial (token changed temporarily, exit 1 after 30 s) plus the fake-clock unit test. The PM accepts this; QA could not repeat it because the test option was removed under ANALYSIS-011.
 - 2026-12-09: analysis-002 was saved by the orchestrator from the reviewer's returned text, because its client refused the write.
 - 2026-12-09: analysis-003 was saved by the orchestrator from the reviewer's returned text. The client's refusal message was quoted this time and is recorded in the report header.
+- 2026-12-09: the fix round is committed as checkpoint 79fc2af. Tasks 1.2, 1.3, 2.1-2.3, 3.1-3.4, 4.1, 4.2 and 4.4 are marked done on qa-001/analysis-001 plus the verified fixes in qa-002/003 and analysis-002/003. Task 4.3 waits for the user's hand trial. Tasks 5.0-5.3, 6.1, 6.2 and 7.1 have had no milestone review yet: Q4 and A4.
+- 2026-12-09: the PM decided to remove the Debug-only trial aid once task 4.3's results are recorded. Step 2 will open folders through the server and the existing PickFolderAsync, so the aid is evidence, not code to keep. Milestone C tests the real features instead.
 
 ## Summary
 
@@ -49,7 +56,7 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | ANALYSIS-007 | [analysis-001](analysis-001.md) | 2.1 | suggestion | no; step 6, before AI clients are run | deferred | unassigned | pending |
 | ANALYSIS-008 | [analysis-001](analysis-001.md) | 2.1 | suggestion | no; step 5, before hooks run | deferred | unassigned | pending |
 | ANALYSIS-009 | [analysis-001](analysis-001.md) | 7.1 | suggestion | yes: the PM adopts the rule now, as it is expensive to change later | verified | D4 | verified: analysis-002 |
-| ANALYSIS-010 | [analysis-001](analysis-001.md) | 5.0, 5.3 | suggestion | no separate fix: already required in assignment D2 | awaiting-verification | D2 | pending |
+| ANALYSIS-010 | [analysis-001](analysis-001.md) | 5.0, 5.3 | suggestion | no separate fix: already required in assignment D2 | verified | D2 | verified: qa-004 and analysis-004 |
 | ANALYSIS-011 | [analysis-001](analysis-001.md) | 4.4 | suggestion | yes: the design names only two options | verified | D4 | verified: qa-002 and analysis-002 |
 | ANALYSIS-012 | [analysis-001](analysis-001.md) | 3.4 | suggestion | no; optional cleanup | deferred | unassigned | pending |
 | ANALYSIS-013 | [analysis-001](analysis-001.md) | several | suggestion | no; optional cleanup | deferred | unassigned | pending |
@@ -69,9 +76,16 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | ANALYSIS-023 | [analysis-002](analysis-002.md) | 6.2 | suggestion | duplicate of QA-021 | duplicate | QA-021 | pending |
 | ANALYSIS-021 | [analysis-002](analysis-002.md) | 6.2 | suggestion | yes, raised by the PM: a Finder refusal fails the macOS CI run that task 6.3 must pass; same script | verified | D5 | verified by reading: analysis-003; macOS not run |
 | ANALYSIS-022 | [analysis-002](analysis-002.md) | 6.2 | suggestion | yes, raised by the PM: without it the check may pass while real input is lost, which defeats 6.2; removes code | verified | D5 | verified by reading: analysis-003; macOS not run |
-| ANALYSIS-024 | [analysis-002](analysis-002.md) | 7.1 | suggestion | no separate fix: done under task 7.1 in this change | deferred | task 7.1 | pending |
+| ANALYSIS-024 | [analysis-002](analysis-002.md) | 7.1 | suggestion | yes: task 7.1 requires the docs to be correct | verified | D6 | verified: analysis-005; design decision 5 corrected by the PM |
 | ANALYSIS-025 | [analysis-002](analysis-002.md) | 4.2 | suggestion | no; hypothesis. Reconsider if a start by hand with a saved maximized placement shows the window moving | deferred | unassigned | pending |
 | ANALYSIS-026 | [analysis-002](analysis-002.md) | 4.4 | suggestion | no; optional cleanup | deferred | unassigned | pending |
 | ANALYSIS-040 | [analysis-003](analysis-003.md) | 6.2, 6.3 | suggestion | no change now: possible false failure, not a false pass. Reconsider if the first macOS CI run fails with "did not report any input"; fallback is one unscored focus click | deferred | task 6.3 | pending |
+| ANALYSIS-050 | [analysis-004](analysis-004.md) | 5.3 | suggestion | yes, raised by the PM: after a reconnect the app tells the user "Git was still not found" for a check they did not ask for, which misstates the app-shell git detection behavior | verified | D6 | verified: qa-005 (spec fails on old code; browser trial with simulated missing git) |
+| ANALYSIS-051 | [analysis-004](analysis-004.md) | 5.0 | suggestion | no; optional cleanup | deferred | unassigned | pending |
+| ANALYSIS-052 | [analysis-004](analysis-004.md) | 5.0-5.3 | suggestion | no; optional cleanup | deferred | unassigned | pending |
+| ANALYSIS-053 | [analysis-004](analysis-004.md) | 6.2, 6.3 | suggestion | user decided 2026-12-09: CI on every branch push, no separate pull_request trigger; also drop workflow_call and the macOS format step | verified | D6 | verified: analysis-005 and qa-005 |
+| ANALYSIS-054 | [analysis-004](analysis-004.md) | 6.1 | suggestion | user decided 2026-12-09: remove from development builds, move to step 12 (roadmap updated) | verified | D6 | verified: analysis-005 and qa-005 |
+| ANALYSIS-055 | [analysis-004](analysis-004.md) | 1.3 | suggestion | no; low value, hypothesis unchecked | deferred | unassigned | pending |
+| ANALYSIS-056 | [analysis-004](analysis-004.md) | 7.1, 7.2 | suggestion | yes: task 7.1 requires the docs to be correct; with ANALYSIS-024 | verified | D6 | verified: analysis-005; 7.2 updates the macOS sentences after the first CI run |
 
 Details of each finding are in its source report.

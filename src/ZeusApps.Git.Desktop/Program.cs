@@ -69,7 +69,12 @@ internal static class Program
 
     private static int RunWithWindow(StartupOptions options, string dataFolder, LocalServer server, PreferencesStore preferences, ILogger log)
     {
-        var host = new PhotinoWindowHost(preferences, DataFolder.WebViewFolder(dataFolder), log);
+        var host = new PhotinoWindowHost(preferences, DataFolder.WebViewFolder(dataFolder), log)
+        {
+#if DEBUG
+            TrialHostFeatures = options.TrialHostFeatures,
+#endif
+        };
         var url = server.CreateConnectUrl();
         if (!options.SmokeTest)
         {

@@ -76,7 +76,7 @@ The process runner takes an argument list, a working folder, a cancellation toke
 
 ### 5. Preferences
 
-One JSON file in the data folder, written to a temporary file and then moved into place. The default folder is `ZeusApps.Git` under the user's local application data; `--data-dir` changes it. Webview files also go there, so that a test run cannot touch the user's profile. The interface saves preferences through the server, not in browser storage, because the port, and so the browser's storage area, changes at each start.
+One JSON file in the data folder, written to a temporary file and then moved into place. The default folder is `ZeusApps.Git` under the user's local application data; `--data-dir` changes it. On Windows, webview files also go there, so that a test run cannot touch the user's profile. On macOS, Photino offers no setting for WebKit's data store, so webview data stays under the user's Library folder; this is a known limitation. The interface saves preferences through the server, not in browser storage, because the port, and so the browser's storage area, changes at each start.
 
 ### 6. Testing the window without a Mac
 
