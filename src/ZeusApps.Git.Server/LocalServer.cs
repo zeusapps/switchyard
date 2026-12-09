@@ -24,9 +24,6 @@ public sealed record LocalServerOptions(PreferencesStore Preferences, GitVersion
     /// <summary>Opens the system folder dialog and returns the chosen folder, or null on cancel. Null when there is no window.</summary>
     public Func<CancellationToken, Task<string?>>? PickFolder { get; init; }
 
-    /// <summary>Restores and fronts the window, for a second launch. Null when there is no window.</summary>
-    public Func<CancellationToken, Task>? BringToFront { get; init; }
-
     /// <summary>Extra environment for every git process. Tests use it to isolate git from the user's configuration.</summary>
     public IReadOnlyDictionary<string, string>? GitEnvironment { get; init; }
 
@@ -42,12 +39,9 @@ public sealed class LocalServer : IAsyncDisposable
     private readonly WebApplication app;
     private readonly ILogger log;
 
-    private readonly LocalServerOptions options;
-
-    private LocalServer(WebApplication app, LocalAccess access, ClientReadiness readiness, LocalServerOptions options)
+    private LocalServer(WebApplication app, LocalAccess access, ClientReadiness readiness)
     {
         this.app = app;
-        this.options = options;
         Repositories = app.Services.GetRequiredService<RepositoryManager>();
         Access = access;
         Readiness = readiness;
@@ -62,9 +56,6 @@ public sealed class LocalServer : IAsyncDisposable
 
     /// <summary>Opens a folder as a tab and activates it, as the folder dialog does. For the command line and a second launch: a refusal is also sent to the interface as RepositoryOpenFailed.</summary>
     public Task<OpenOutcome> OpenFolderAsync(string path, CancellationToken cancellationToken = default) => Repositories.OpenFromOutsideAsync(path, cancellationToken);
-
-    /// <summary>Calls the window host's BringToFront callback, if there is one.</summary>
-    public Task BringToFrontAsync(CancellationToken cancellationToken = default) => options.BringToFront?.Invoke(cancellationToken) ?? Task.CompletedTask;
 
     public ClientReadiness Readiness { get; }
 
@@ -119,7 +110,7 @@ public sealed class LocalServer : IAsyncDisposable
         MapEndpoints(app, access, options);
         RepositoryEndpoints.Map(app, repositories, options);
         await app.StartAsync(cancellationToken);
-        var server = new LocalServer(app, access, readiness, options);
+        var server = new LocalServer(app, access, readiness);
         server.log.LogInformation("Local server started on {Address}", server.Address);
         return server;
     }

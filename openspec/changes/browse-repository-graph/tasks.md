@@ -22,7 +22,7 @@ Each numbered group is one milestone for review (QA and code analysis).
 ## 3. Window host (Desktop)
 
 - [ ] 3.1 Connect `IWindowHost.PickFolderAsync` to the server's callback. Verify on Windows by hand that choosing and cancelling in the real dialog opens or does not open a tab.
-- [ ] 3.2 Add the command-line folder argument and the single-instance pipe (decision 10). Verify with tests that a second start with the same data folder hands over the folder and exits 0, that a different data folder runs separately, and that the pipe is created for the current user only.
+- [x] 3.2 Add the command-line folder argument and the single-instance pipe (decision 10). Verify with tests that a second start with the same data folder hands over the folder and exits 0, that a different data folder runs separately, and that the pipe is created for the current user only.
 - [ ] 3.3 Add `BringToFront` with the Windows and macOS adapters (decision 10). Verify on Windows by hand that a second launch restores a minimized window and brings it to the front over another app. On macOS, verify in CI that a second launch exits 0 and the folder opens as a tab, and record bringing to the front as unverified until milestone C.
 
 ## 4. Interface

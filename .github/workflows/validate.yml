@@ -56,6 +56,12 @@ jobs:
         run: |
           $executable = Get-ChildItem artifacts -Recurse -Filter switchyard.exe | Select-Object -First 1
           ./scripts/smoke-test.ps1 -Executable $executable.FullName
+      - name: Second launch hands its folder over
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $executable = Get-ChildItem artifacts -Recurse -Filter switchyard.exe | Select-Object -First 1
+          ./scripts/second-launch-check.ps1 -Executable $executable.FullName
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -115,6 +121,12 @@ jobs:
         shell: pwsh
         timeout-minutes: 5
         run: ./scripts/macos-window-check.ps1 -Executable src/ZeusApps.Git.Desktop/bin/Release/net10.0/switchyard
+      # A second start with the same data folder and a folder: exits with 0, and the first copy opens the folder as a tab. Without a window,
+      # so this checks the pipe on macOS but not that the window comes to the front (unverified until the trial on a real Mac).
+      - name: Second launch hands its folder over
+        shell: pwsh
+        timeout-minutes: 5
+        run: ./scripts/second-launch-check.ps1 -Executable src/ZeusApps.Git.Desktop/bin/Release/net10.0/switchyard
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

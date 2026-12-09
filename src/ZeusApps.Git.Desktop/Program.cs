@@ -7,6 +7,9 @@ namespace ZeusApps.Git.Desktop;
 internal static class Program
 {
     private const int ExitStartupFailure = 2;
+    private const string FolderDialogTitle = "Open repository";
+    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan ExchangeTimeout = TimeSpan.FromSeconds(30);
 
     // The window library needs the main thread of the process, so nothing here is async.
     [STAThread]
@@ -23,17 +26,32 @@ internal static class Program
         {
             // A data folder that cannot be created ends here, with the same message and exit code as any other startup failure.
             var dataFolder = DataFolder.Resolve(options.DataDirectory);
-            using var logs = new FileLoggerProvider(DataFolder.LogFile(dataFolder));
-            using var loggers = LoggerFactory.Create(builder => builder.AddProvider(logs));
-            var log = loggers.CreateLogger("Startup");
+            var folder = options.Folder is null ? null : Path.GetFullPath(options.Folder);
+
+            // Before the log is opened and the server starts: a second copy only hands its folder over and leaves no trace in the first copy's files.
+            if (ConnectToOwner(SingleInstance.PipeName(dataFolder), folder, out var instance) is { } handedOver)
+            {
+                return handedOver;
+            }
+
             try
             {
-                return Run(options, dataFolder, logs, log);
+                using var logs = new FileLoggerProvider(DataFolder.LogFile(dataFolder));
+                using var loggers = LoggerFactory.Create(builder => builder.AddProvider(logs));
+                var log = loggers.CreateLogger("Startup");
+                try
+                {
+                    return Run(options, dataFolder, folder, instance!, logs, log);
+                }
+                catch (Exception e)
+                {
+                    log.LogCritical(e, "{App} could not start", AppInfo.DisplayName);
+                    throw;
+                }
             }
-            catch (Exception e)
+            finally
             {
-                log.LogCritical(e, "{App} could not start", AppInfo.DisplayName);
-                throw;
+                instance!.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
         }
         catch (Exception e)
@@ -43,7 +61,41 @@ internal static class Program
         }
     }
 
-    private static int Run(StartupOptions options, string dataFolder, ILoggerProvider logs, ILogger log)
+    /// <summary>Becomes the owner of the single-instance pipe (returns null), or hands the folder to the running copy and returns the exit code.</summary>
+    private static int? ConnectToOwner(string pipeName, string? folder, out SingleInstance? instance)
+    {
+        instance = SingleInstance.TryOwn(pipeName);
+        if (instance is not null)
+        {
+            return null;
+        }
+
+        try
+        {
+            SingleInstance.HandOverAsync(pipeName, folder, WindowActivation.AllowForeground, ConnectTimeout, ExchangeTimeout).GetAwaiter().GetResult();
+            return 0;
+        }
+        catch (TimeoutException) when (!OperatingSystem.IsWindows())
+        {
+            // Nobody answers: the owner was killed and left its socket file. Take over.
+            SingleInstance.RemoveStaleEndpoint(pipeName);
+            instance = SingleInstance.TryOwn(pipeName);
+            if (instance is not null)
+            {
+                return null;
+            }
+
+            Console.Error.WriteLine($"{AppInfo.DisplayName} is running, but does not answer.");
+            return ExitStartupFailure;
+        }
+        catch (Exception e)
+        {
+            Console.Error.WriteLine($"{AppInfo.DisplayName} is already running, but the folder could not be handed over: {e.Message}");
+            return ExitStartupFailure;
+        }
+    }
+
+    private static int Run(StartupOptions options, string dataFolder, string? folder, SingleInstance instance, ILoggerProvider logs, ILogger log)
     {
         log.LogInformation("{App} {Version} starting", AppInfo.DisplayName, AppInfo.Version);
         var preferences = new PreferencesStore(DataFolder.PreferencesFile(dataFolder));
@@ -52,12 +104,28 @@ internal static class Program
             log.LogWarning("The preferences file could not be read; a copy was kept and defaults are used");
         }
 
+        // The host exists before the server, so that the server's folder dialog callback can reach it. Without a window there is no callback.
+        IWindowHost? host = options.NoWindow ? null : new PhotinoWindowHost(preferences, DataFolder.WebViewFolder(dataFolder), log);
         var git = new GitVersionCheck(new GitLocator(), new ProcessRunner());
         using var stop = new CancellationTokenSource();
-        var server = LocalServer.StartAsync(new LocalServerOptions(preferences, git) { LogProvider = logs }, stop.Token).GetAwaiter().GetResult();
+        var server = LocalServer.StartAsync(
+            new LocalServerOptions(preferences, git)
+            {
+                LogProvider = logs,
+                PickFolder = host is null ? null : cancellationToken => host.PickFolderAsync(FolderDialogTitle, cancellationToken),
+            },
+            stop.Token).GetAwaiter().GetResult();
         try
         {
-            return options.NoWindow ? RunWithoutWindow(server) : RunWithWindow(options, dataFolder, server, preferences, log);
+            // The remembered tabs are restored by now, so this tab is added after them and becomes the active one.
+            if (folder is not null)
+            {
+                var outcome = server.OpenFolderAsync(folder).GetAwaiter().GetResult();
+                log.LogInformation("The folder from the command line: {Outcome}", outcome.Kind);
+            }
+
+            instance.Listen(log, path => OnOtherLaunchAsync(server, host, path, log));
+            return host is null ? RunWithoutWindow(server) : RunWithWindow(options, host, server, log);
         }
         finally
         {
@@ -67,9 +135,28 @@ internal static class Program
         }
     }
 
-    private static int RunWithWindow(StartupOptions options, string dataFolder, LocalServer server, PreferencesStore preferences, ILogger log)
+    /// <summary>Another launch of the app, for this user and data folder: front the window and open the folder it brought.</summary>
+    private static async Task OnOtherLaunchAsync(LocalServer server, IWindowHost? host, string? path, ILogger log)
     {
-        var host = new PhotinoWindowHost(preferences, DataFolder.WebViewFolder(dataFolder), log);
+        log.LogInformation("Another launch of the app was handed over to this one");
+        host?.BringToFront();
+        if (path is null)
+        {
+            return;
+        }
+
+        if (!Path.IsPathFullyQualified(path))
+        {
+            log.LogWarning("The folder from another launch is not an absolute path and was ignored");
+            return;
+        }
+
+        var outcome = await server.OpenFolderAsync(path);
+        log.LogInformation("The folder from another launch: {Outcome}", outcome.Kind);
+    }
+
+    private static int RunWithWindow(StartupOptions options, IWindowHost host, LocalServer server, ILogger log)
+    {
         var url = server.CreateConnectUrl();
         if (!options.SmokeTest)
         {

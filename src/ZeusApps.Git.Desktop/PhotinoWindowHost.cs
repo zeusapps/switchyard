@@ -8,7 +8,7 @@ namespace ZeusApps.Git.Desktop;
 public sealed class PhotinoWindowHost(PreferencesStore preferences, string webViewFolder, ILogger log) : IWindowHost
 {
     private readonly NormalBoundsTracker tracker = new();
-    private PhotinoWindow? window;
+    private volatile PhotinoWindow? window;
 
     public void Run(string startUrl)
     {
@@ -35,15 +35,37 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
             .RegisterWindowClosingHandler((_, _) => Save());
         created.Load(startUrl);
 
-        window = created;
-
-        // The screens can be asked only once the native window exists, which is when the library calls this handler.
-        created.RegisterWindowCreatedHandler((_, _) => Place(created, saved, physicalPixels));
+        // The screens can be asked only once the native window exists, which is when the library calls this handler. Until then, and
+        // after the message loop ends, there is no native window, and calling Invoke on it would crash or hang.
+        created.RegisterWindowCreatedHandler((_, _) =>
+        {
+            window = created;
+            Place(created, saved, physicalPixels);
+        });
         created.WaitForClose();
+        window = null;
         log.LogInformation("Window closed");
     }
 
-    public void Close() => window?.Invoke(() => window.Close());
+    public void Close()
+    {
+        var current = window;
+        current?.Invoke(current.Close);
+    }
+
+    public void BringToFront()
+    {
+        var current = window;
+        current?.Invoke(() =>
+        {
+            if (current.Minimized)
+            {
+                current.SetMinimized(false);
+            }
+
+            WindowActivation.Bring(current.WindowHandle);
+        });
+    }
 
     public async Task<string?> PickFolderAsync(string title, CancellationToken cancellationToken = default)
     {
