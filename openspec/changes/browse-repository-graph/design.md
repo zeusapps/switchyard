@@ -92,7 +92,7 @@ The columns follow GitKraken's order, which the user knows (screenshots of 2026-
 | Date | Local date and time in the system's format. |
 | Message | The subject, then the body preview in the dimmed text color, on one line with an ellipsis. |
 
-A local branch and its upstream at the same commit share one label with a local and a remote marker. When the labels do not fit, the cell shows the first ones and "+N", and a hover lists all of them. The checked-out branch comes first and is marked.
+A local branch and its upstream at the same commit share one label with a local and a remote marker. The backend joins them, because it already knows each branch's upstream: the page's local label carries the upstream's name, and that remote label is left out *(decided 2026-12-09 after ANALYSIS-031, so the graph feature does not depend on the sidebar feature)*. When the labels do not fit, the cell shows the first ones and "+N", and a hover lists all of them. The checked-out branch comes first and is marked.
 
 The graph column is as wide as the widest row on screen needs, up to 40 percent of the main view. Wider graphs are clipped there with a fade, because histories that wide are rare among the user's repositories.
 
@@ -102,7 +102,7 @@ The CDK is Angular's own package, released together with Angular, and it already
 
 ### 6. Watching for changes
 
-Each open tab watches its working tree and its git folder with `FileSystemWatcher`, and the shared common folder when it is a linked worktree. Tabs of the same repository share the watcher of the common folder. Events are collected until nothing has changed for 300 ms, or at most 2 s after the first event. Then the backend runs cheap checks and compares them with the last ones:
+Each open tab watches its working tree and its git folder with `FileSystemWatcher`, and the shared common folder when it is a linked worktree. Each tab has its own watchers, so a commit in one worktree notifies every open tab of that repository *(simplified during task 2.4 on 2026-12-09: sharing the common folder's watcher would only save watcher handles)*. A tab reads its first snapshot when the interface first asks for its graph, references or search, not when it opens, so restoring many remembered tabs stays cheap. Events are collected until nothing has changed for 300 ms, or at most 2 s after the first event. Then the backend runs cheap checks and compares them with the last ones:
 
 | Check | Command | When it differs |
 |---|---|---|
@@ -144,9 +144,11 @@ At start, Desktop tries to become the owner of a named pipe. Its name is derived
 
 When the pipe already has an owner, the new process sends one message with the absolute path of the command-line folder, if any, and exits with 0. The running app then:
 
-- restores and fronts its window through a new `IWindowHost.BringToFront`;
+- restores and fronts its window through a new `IWindowHost.BringToFront`, called directly by Desktop;
 - opens the folder through the same code as the folder dialog;
-- pushes the new tab list to the interface. A folder that arrives before the interface has connected waits for it.
+- pushes the new tab list to the interface. The tab list is also sent to every new connection, so a folder that arrives before the interface has connected needs no waiting code.
+
+A folder from the command line or a second launch that cannot be opened is reported in the window, the same way as a refusal from the folder dialog. The server keeps the latest such refusal (folder and message) and pushes it as a `RepositoryOpenFailed` live message. It sends it again to each new connection until the interface confirms that it has shown it *(decided 2026-12-09 after ANALYSIS-030)*.
 
 Bringing a window to the front from another process is restricted by both systems:
 
@@ -159,7 +161,7 @@ Bringing a window to the front from another process is restricted by both system
 
 ### 11. The folder dialog reaches the server through a callback
 
-`LocalServerOptions` gains an optional `PickFolder` callback that Desktop fills with `IWindowHost.PickFolderAsync`, and a `BringToFront` callback for decision 10's message. With `--no-window` there is no callback, and the endpoint answers that the dialog is not available. Browser tests open repositories by path instead (decision 1).
+`LocalServerOptions` gains an optional `PickFolder` callback that Desktop fills with `IWindowHost.PickFolderAsync`. Bringing the window to the front needs no callback, because the single-instance code and the window host both live in Desktop *(simplified 2026-12-09 after ANALYSIS-036; group 3 removes the unused callback)*. With `--no-window` there is no callback, and the endpoint answers that the dialog is not available. Browser tests open repositories by path instead (decision 1).
 
 ### 12. Interface state
 

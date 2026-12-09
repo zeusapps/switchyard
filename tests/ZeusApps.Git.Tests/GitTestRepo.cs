@@ -36,9 +36,11 @@ internal sealed class GitTestRepo : IDisposable
 
     public GitClient Client => new(GitPath.Value, environment: BaseEnvironment());
 
-    public Dictionary<string, string> BaseEnvironment() => new()
+    public Dictionary<string, string> BaseEnvironment() => IsolatedEnvironment(folder.File("empty.gitconfig"));
+
+    private static Dictionary<string, string> IsolatedEnvironment(string configFile) => new()
     {
-        ["GIT_CONFIG_GLOBAL"] = folder.File("empty.gitconfig"),
+        ["GIT_CONFIG_GLOBAL"] = configFile,
         ["GIT_CONFIG_NOSYSTEM"] = "1",
         ["GIT_AUTHOR_NAME"] = "Test Author",
         ["GIT_AUTHOR_EMAIL"] = "author@example.com",

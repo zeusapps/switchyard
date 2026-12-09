@@ -1,0 +1,376 @@
+using System.Runtime.CompilerServices;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using ZeusApps.Git.Repositories;
+
+namespace ZeusApps.Git.Server.Repositories;
+
+internal sealed record OpenRequest(string? Path);
+
+internal sealed record OrderRequest(string[]? Ids);
+
+internal sealed record OpenResponse(string Outcome, string? Id, string? Refusal, string? Message);
+
+/// <summary>A branch or tag label. A local label has Upstream when its upstream branch is at the same commit; that remote label is then left out.</summary>
+internal sealed record LabelDto(string Kind, string Name, bool IsHead, string? Upstream = null);
+
+internal sealed record RowDto(
+    string Kind,
+    string Hash,
+    IReadOnlyList<string> Parents,
+    string AuthorName,
+    string AuthorEmail,
+    DateTimeOffset AuthorTime,
+    DateTimeOffset CommitterTime,
+    string Subject,
+    string BodyPreview,
+    string? StashName,
+    bool IsDetachedHead,
+    IReadOnlyList<LabelDto> Labels);
+
+internal sealed record LineDto(int From, int To, int Color, bool Dashed);
+
+internal sealed record LayoutDto(int Column, int Color, bool MissingParent, IReadOnlyList<LineDto> Lines);
+
+internal sealed record HeadDto(string? Hash, string? Branch);
+
+internal sealed record GraphPageDto(
+    long Version,
+    int RowCount,
+    int ColumnCount,
+    int? HeadRow,
+    HeadDto Head,
+    int Start,
+    IReadOnlyList<RowDto> Rows,
+    IReadOnlyList<LayoutDto> Layout,
+    IReadOnlyList<LineDto>? LinesAbove);
+
+internal sealed record LookupDto(long Version, int? Row);
+
+internal sealed record SearchDto(long Version, int Count, IReadOnlyList<int> Rows);
+
+internal sealed record SignatureDto(string Name, string Email, DateTimeOffset Time);
+
+internal sealed record SummaryDto(string Kind, string Hash, IReadOnlyList<string> Parents, SignatureDto Author, SignatureDto Committer, string Message, string? StashName);
+
+internal sealed record LocalBranchDto(string Name, string TargetHash, bool IsHead, string? Upstream, int Ahead, int Behind, bool UpstreamGone);
+
+internal sealed record RemoteBranchDto(string Name, string FullName, string TargetHash);
+
+internal sealed record RemoteDto(string Name, IReadOnlyList<RemoteBranchDto> Branches);
+
+internal sealed record TagDto(string Name, string TargetHash);
+
+internal sealed record StashDto(string Name, string Hash, string? BaseHash, DateTimeOffset Time, string Message);
+
+internal sealed record WorktreeDto(string Path, string Name, string? Head, string? Branch, bool Missing, bool IsCurrent, string? TabId);
+
+internal sealed record SidebarDto(
+    long Version,
+    HeadDto Head,
+    IReadOnlyList<LocalBranchDto> Local,
+    IReadOnlyList<RemoteDto> Remotes,
+    IReadOnlyList<TagDto> Tags,
+    IReadOnlyList<StashDto> Stashes,
+    IReadOnlyList<WorktreeDto> Worktrees);
+
+internal sealed record StatusDto(int Modified, int Added, int Deleted, bool HasChanges);
+
+internal sealed record SidebarStateRequest(string[]? CollapsedSections, string[]? CollapsedFolders);
+
+internal sealed record CheckDto(IReadOnlyList<string> Parts);
+
+/// <summary>
+/// The repository endpoints. Every one needs the session cookie, because only the connect exchange and the interface files are
+/// marked public. Reads take the request's cancellation token, so a request that ends stops its git process.
+/// </summary>
+internal static class RepositoryEndpoints
+{
+    public const int DefaultPageSize = 200;
+    public const int MaximumPageSize = 500;
+    public const int MaximumStateEntries = 1000;
+
+    private static readonly ConditionalWeakTable<RepositorySnapshot, Dictionary<string, List<LabelDto>>> LabelCache = new();
+
+    public static void Map(WebApplication app, RepositoryManager manager, LocalServerOptions options)
+    {
+        app.MapGet("/api/repositories", () => manager.List());
+
+        app.MapPost("/api/repositories", async (OpenRequest request, CancellationToken cancellationToken) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Path) || !Path.IsPathFullyQualified(request.Path))
+            {
+                return Results.BadRequest(new { error = "An absolute folder path is needed." });
+            }
+
+            return Results.Ok(ToResponse(await manager.OpenAsync(request.Path, cancellationToken)));
+        });
+
+        // 501: this run has no window, so there is no dialog. Browser tests open repositories by path.
+        app.MapPost("/api/repositories/dialog", async (CancellationToken cancellationToken) =>
+            manager.DialogAvailable
+                ? Results.Ok(ToResponse(await manager.OpenFromDialogAsync(cancellationToken)))
+                : Results.Json(new { error = "The folder dialog is not available." }, statusCode: StatusCodes.Status501NotImplemented));
+
+        app.MapPut("/api/repositories/order", async (OrderRequest request) =>
+            request.Ids is not null && await manager.ReorderAsync(request.Ids)
+                ? Results.Ok(manager.List())
+                : Results.BadRequest(new { error = "The IDs must be exactly the open tabs." }));
+
+        app.MapPost("/api/repositories/{id}/activate", async (string id) =>
+            await manager.ActivateAsync(id) ? Results.Ok(manager.List()) : Results.NotFound());
+
+        app.MapDelete("/api/repositories/{id}", async (string id) =>
+            await manager.CloseAsync(id) ? Results.Ok(manager.List()) : Results.NotFound());
+
+        // For the window coming back to the foreground. A tab that is missing or in error is tried again.
+        app.MapPost("/api/repositories/{id}/check", async (string id, CancellationToken cancellationToken) =>
+            await manager.CheckNowAsync(id, cancellationToken) is { } parts ? Results.Ok(new CheckDto(parts)) : Results.NotFound());
+
+        app.MapGet("/api/repositories/{id}/graph", (string id, int? start, int? count, long? version, CancellationToken cancellationToken) =>
+            WithSnapshot(manager, id, version, cancellationToken, (tab, snapshot) => Results.Ok(Page(snapshot, start ?? 0, count ?? DefaultPageSize)), start is < 0 || count is < 0));
+
+        app.MapGet("/api/repositories/{id}/graph/lookup", (string id, string? hash, long? version, CancellationToken cancellationToken) =>
+            WithSnapshot(manager, id, version, cancellationToken, (_, snapshot) => Results.Ok(new LookupDto(snapshot.Version, hash is null ? null : snapshot.IndexOf(hash)))));
+
+        app.MapGet("/api/repositories/{id}/search", (string id, string? q, CancellationToken cancellationToken) =>
+            WithTab(manager, id, async tab =>
+            {
+                await tab.GetSnapshotAsync(cancellationToken);
+                var result = await tab.Repository!.SearchAsync(q ?? string.Empty, cancellationToken);
+                return Results.Ok(new SearchDto(result.SnapshotVersion, result.Count, result.Rows));
+            }));
+
+        app.MapGet("/api/repositories/{id}/commits/{hash}", (string id, string hash, CancellationToken cancellationToken) =>
+            WithTab(manager, id, async tab =>
+            {
+                var snapshot = await tab.GetSnapshotAsync(cancellationToken);
+                CommitSummary summary;
+                try
+                {
+                    summary = await tab.Repository!.ReadSummaryAsync(hash, cancellationToken);
+                }
+                catch (ArgumentException)
+                {
+                    return Results.BadRequest(new { error = "A full commit hash is needed." });
+                }
+
+                // A stash has hidden parents for the index and untracked files. Its row has only the commit it was made on.
+                var row = snapshot.IndexOf(summary.Hash) is { } index ? snapshot.Rows[index] : null;
+                var stash = row is { Kind: RowKind.Stash };
+                return Results.Ok(new SummaryDto(
+                    stash ? "stash" : "commit",
+                    summary.Hash,
+                    stash ? row!.Parents : summary.Parents,
+                    ToDto(summary.Author),
+                    ToDto(summary.Committer),
+                    summary.Message,
+                    row?.StashName));
+            }));
+
+        app.MapGet("/api/repositories/{id}/references", (string id, CancellationToken cancellationToken) =>
+            WithTab(manager, id, async tab =>
+            {
+                var snapshot = await tab.GetSnapshotAsync(cancellationToken);
+                var worktrees = await tab.Repository!.ReadWorktreesAsync(cancellationToken);
+                return Results.Ok(Sidebar(snapshot, worktrees, manager.Tabs));
+            }));
+
+        app.MapGet("/api/repositories/{id}/status", (string id, CancellationToken cancellationToken) =>
+            WithTab(manager, id, async tab =>
+            {
+                var status = await tab.Repository!.ReadStatusAsync(cancellationToken);
+                return Results.Ok(new StatusDto(status.Modified, status.Added, status.Deleted, status.HasChanges));
+            }));
+
+        app.MapGet("/api/repositories/{id}/sidebar-state", (string id) =>
+            manager.Find(id) is { } tab ? Results.Ok(manager.GetSidebarState(tab)) : Results.NotFound());
+
+        app.MapPut("/api/repositories/{id}/sidebar-state", (string id, SidebarStateRequest request) =>
+        {
+            if (manager.Find(id) is not { } tab)
+            {
+                return Results.NotFound();
+            }
+
+            if (request.CollapsedSections is null || request.CollapsedFolders is null
+                || request.CollapsedSections.Length > MaximumStateEntries || request.CollapsedFolders.Length > MaximumStateEntries)
+            {
+                return Results.BadRequest(new { error = "Both lists are needed, with at most " + MaximumStateEntries + " entries each." });
+            }
+
+            var state = new SidebarState(request.CollapsedSections, request.CollapsedFolders);
+            manager.SetSidebarState(tab, state);
+            return Results.Ok(state);
+        });
+    }
+
+    private static OpenResponse ToResponse(OpenOutcome outcome) => new(
+        outcome.Kind switch
+        {
+            OpenOutcomeKind.Opened => "opened",
+            OpenOutcomeKind.AlreadyOpen => "alreadyOpen",
+            OpenOutcomeKind.Cancelled => "cancelled",
+            _ => "refused",
+        },
+        outcome.Id,
+        outcome.Refusal switch
+        {
+            OpenRefusal.FolderMissing => "folderMissing",
+            OpenRefusal.NotARepository => "notARepository",
+            OpenRefusal.BareOrGitFolder => "bareOrGitFolder",
+            OpenRefusal.GitFailed => "gitFailed",
+            _ => null,
+        },
+        outcome.Message);
+
+    /// <summary>Runs a read for a tab, and answers 404 for an unknown ID and 409 for a tab that is not ready.</summary>
+    private static async Task<IResult> WithTab(RepositoryManager manager, string id, Func<RepositoryTab, Task<IResult>> read)
+    {
+        if (manager.Find(id) is not { } tab)
+        {
+            return Results.NotFound();
+        }
+
+        if (tab.State != TabState.Ready)
+        {
+            return Results.Json(new { error = tab.Message, state = tab.State.ToString().ToLowerInvariant() }, statusCode: StatusCodes.Status409Conflict);
+        }
+
+        try
+        {
+            return await read(tab);
+        }
+        catch (GitException e)
+        {
+            return Results.Json(new { error = e.Message }, statusCode: StatusCodes.Status500InternalServerError);
+        }
+    }
+
+    /// <summary>
+    /// Reads against the current snapshot. When the request names a snapshot version that is no longer current, the answer is
+    /// 409 with <c>code: "staleSnapshot"</c>, the current version and the row count, so the interface drops its cached pages.
+    /// </summary>
+    private static Task<IResult> WithSnapshot(RepositoryManager manager, string id, long? version, CancellationToken cancellationToken, Func<RepositoryTab, RepositorySnapshot, IResult> read, bool badRequest = false) =>
+        WithTab(manager, id, async tab =>
+        {
+            if (badRequest)
+            {
+                return Results.BadRequest(new { error = "Start and count must not be negative." });
+            }
+
+            var snapshot = await tab.GetSnapshotAsync(cancellationToken);
+            return version is { } requested && requested != snapshot.Version
+                ? Results.Json(new { code = "staleSnapshot", error = "The history changed.", currentVersion = snapshot.Version, rowCount = snapshot.RowCount }, statusCode: StatusCodes.Status409Conflict)
+                : read(tab, snapshot);
+        });
+
+    private static GraphPageDto Page(RepositorySnapshot snapshot, int start, int count)
+    {
+        count = Math.Min(count, MaximumPageSize);
+        var (rows, layout) = snapshot.GetPage(start, count);
+        var labels = Labels(snapshot);
+        var head = snapshot.References.Head;
+        var from = Math.Min(start, snapshot.RowCount);
+        return new GraphPageDto(
+            snapshot.Version,
+            snapshot.RowCount,
+            snapshot.Layout.ColumnCount,
+            snapshot.HeadRow,
+            new HeadDto(head.Hash, head.Branch),
+            from,
+            [.. rows.Select(row => new RowDto(
+                row.Kind == RowKind.Stash ? "stash" : "commit",
+                row.Hash,
+                row.Parents,
+                row.AuthorName,
+                row.AuthorEmail,
+                row.AuthorTime,
+                row.CommitterTime,
+                row.Subject,
+                row.BodyPreview,
+                row.StashName,
+                row.Kind == RowKind.Commit && head.Branch is null && row.Hash == head.Hash,
+                labels.TryGetValue(row.Hash, out var own) ? own : []))],
+            [.. layout.Select(ToDto)],
+            from > 0 && from <= snapshot.RowCount ? [.. snapshot.Layout.Rows[from - 1].Lines.Select(ToDto)] : null);
+    }
+
+    /// <summary>The branch and tag labels by commit hash, the checked-out branch first. Built once for each snapshot.</summary>
+    private static Dictionary<string, List<LabelDto>> Labels(RepositorySnapshot snapshot) =>
+        LabelCache.GetValue(snapshot, current =>
+        {
+            var byHash = new Dictionary<string, List<LabelDto>>(StringComparer.Ordinal);
+            var all = current.References.References.Where(reference => !reference.IsSymbolic).ToList();
+
+            // A local branch and its upstream at the same commit are one label; the remote label is left out.
+            var joined = all
+                .Where(local => local.Kind == ReferenceKind.LocalBranch && local.Upstream is not null)
+                .Select(local => (Local: local, Remote: all.FirstOrDefault(r => r.Kind == ReferenceKind.RemoteBranch && r.Name == local.Upstream && r.TargetHash == local.TargetHash)))
+                .Where(pair => pair.Remote is not null)
+                .ToDictionary(pair => pair.Local.Name, pair => pair.Remote!.Name);
+            var hidden = joined.Values.ToHashSet(StringComparer.Ordinal);
+            foreach (var reference in all
+                .Where(reference => reference.Kind != ReferenceKind.RemoteBranch || !hidden.Contains(reference.Name))
+                .OrderByDescending(reference => reference.IsHead)
+                .ThenBy(reference => reference.Kind)
+                .ThenBy(reference => reference.Name, StringComparer.Ordinal))
+            {
+                if (!byHash.TryGetValue(reference.TargetHash, out var list))
+                {
+                    byHash[reference.TargetHash] = list = [];
+                }
+
+                var upstream = reference.Kind == ReferenceKind.LocalBranch && joined.TryGetValue(reference.Name, out var remote) ? remote : null;
+                list.Add(new LabelDto(KindName(reference.Kind), reference.Name, reference.IsHead, upstream));
+            }
+
+            return byHash;
+        });
+
+    private static SidebarDto Sidebar(RepositorySnapshot snapshot, IReadOnlyList<WorktreeEntry> worktrees, IReadOnlyList<RepositoryTab> tabs)
+    {
+        var references = snapshot.References;
+        var remoteNames = references.Remotes.OrderByDescending(name => name.Length).ToList();
+        var remotes = references.Remotes.ToDictionary(name => name, _ => new List<RemoteBranchDto>());
+        foreach (var branch in references.References.Where(reference => reference.Kind == ReferenceKind.RemoteBranch && !reference.IsSymbolic))
+        {
+            var remote = remoteNames.FirstOrDefault(name => branch.Name.StartsWith(name + "/", StringComparison.Ordinal)) ?? branch.Name.Split('/')[0];
+            if (!remotes.TryGetValue(remote, out var list))
+            {
+                remotes[remote] = list = [];
+            }
+
+            list.Add(new RemoteBranchDto(branch.Name.Length > remote.Length ? branch.Name[(remote.Length + 1)..] : branch.Name, branch.Name, branch.TargetHash));
+        }
+
+        return new SidebarDto(
+            snapshot.Version,
+            new HeadDto(references.Head.Hash, references.Head.Branch),
+            [.. references.References.Where(reference => reference.Kind == ReferenceKind.LocalBranch)
+                .Select(branch => new LocalBranchDto(branch.Name, branch.TargetHash, branch.IsHead, branch.Upstream, branch.Ahead, branch.Behind, branch.UpstreamGone))],
+            [.. remotes.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => new RemoteDto(pair.Key, [.. pair.Value.OrderBy(branch => branch.Name, StringComparer.Ordinal)]))],
+            [.. references.References.Where(reference => reference.Kind == ReferenceKind.Tag).Select(tag => new TagDto(tag.Name, tag.TargetHash))],
+            [.. snapshot.Stashes.Select(stash => new StashDto(stash.Name, stash.Hash, stash.BaseHash, stash.Time, stash.Message))],
+            [.. worktrees.Select(entry =>
+            {
+                var trimmed = entry.Path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                var tab = tabs.FirstOrDefault(tab => RepositoryPath.AreSame(tab.Path, entry.Path));
+                return new WorktreeDto(entry.Path, Path.GetFileName(trimmed), entry.Head, entry.Branch, entry.Missing, entry.IsCurrent, tab?.Id);
+            })]);
+    }
+
+    private static string KindName(ReferenceKind kind) => kind switch
+    {
+        ReferenceKind.LocalBranch => "local",
+        ReferenceKind.RemoteBranch => "remote",
+        _ => "tag",
+    };
+
+    private static LineDto ToDto(LayoutLine line) => new(line.FromColumn, line.ToColumn, line.Color, line.Dashed);
+
+    private static LayoutDto ToDto(LayoutRow row) => new(row.Column, row.Color, row.MissingParent, [.. row.Lines.Select(ToDto)]);
+
+    private static SignatureDto ToDto(Signature signature) => new(signature.Name, signature.Email, signature.Time);
+}

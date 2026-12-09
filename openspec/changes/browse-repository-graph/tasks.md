@@ -14,10 +14,10 @@ Each numbered group is one milestone for review (QA and code analysis).
 
 ## 2. Repository endpoints and refresh (Server)
 
-- [ ] 2.1 Add the open-repositories model owned by the backend (decision 1): open by dialog and by path, activate, close, reorder, saved in preferences with unknown fields kept, and the tab list pushed over the live connection. Verify with endpoint tests for each `repository-tabs` scenario except the dialog and the command line, and a test that a request without the credential is refused.
-- [ ] 2.2 Add the `PickFolder` callback (decision 11). Verify with a test using a fake callback for a chosen folder and for cancel, and that without a callback the endpoint says the dialog is not available.
-- [ ] 2.3 Add the graph page, row-lookup, search, commit summary and references endpoints over the snapshot (decisions 3, 7 and 8). Verify with endpoint tests against a temporary repository, including a stale snapshot version.
-- [ ] 2.4 Add the repository watcher and change notices (decision 6). Verify with tests using an injected time provider: a commit, a new branch, an edited file, an ignored file that causes no reload, a burst that gives one notice, a commit in a second worktree that notifies both tabs, a failed refresh that keeps the last snapshot, and a deleted folder.
+- [x] 2.1 Add the open-repositories model owned by the backend (decision 1): open by dialog and by path, activate, close, reorder, saved in preferences with unknown fields kept, and the tab list pushed over the live connection. Verify with endpoint tests for each `repository-tabs` scenario except the dialog and the command line, and a test that a request without the credential is refused.
+- [x] 2.2 Add the `PickFolder` callback (decision 11). Verify with a test using a fake callback for a chosen folder and for cancel, and that without a callback the endpoint says the dialog is not available.
+- [x] 2.3 Add the graph page, row-lookup, search, commit summary and references endpoints over the snapshot (decisions 3, 7 and 8). Verify with endpoint tests against a temporary repository, including a stale snapshot version.
+- [x] 2.4 Add the repository watcher and change notices (decision 6). Verify with tests using an injected time provider: a commit, a new branch, an edited file, an ignored file that causes no reload, a burst that gives one notice, a commit in a second worktree that notifies both tabs, a failed refresh that keeps the last snapshot, and a deleted folder.
 
 ## 3. Window host (Desktop)
 

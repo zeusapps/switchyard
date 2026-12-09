@@ -3,9 +3,19 @@ using Microsoft.Extensions.Logging;
 
 namespace ZeusApps.Git.Server;
 
-/// <summary>The live connection. Step 1 only needs the interface to say that it has started; later steps add change notices.</summary>
-public sealed class AppHub(ClientReadiness readiness, ILogger<AppHub> log) : Hub
+/// <summary>The live connection. The interface says when it is ready; the backend pushes the tab list and change notices.</summary>
+public sealed class AppHub(ClientReadiness readiness, ILogger<AppHub> log, Repositories.RepositoryManager repositories) : Hub
 {
+    /// <summary>A new connection (also after a reconnect) gets the current tab list at once.</summary>
+    public override async Task OnConnectedAsync()
+    {
+        await repositories.SendTabsToAsync(Clients.Caller);
+        await base.OnConnectedAsync();
+    }
+
+    /// <summary>The interface has shown the "folder could not be opened" message for this folder, so it is not sent again.</summary>
+    public void ConfirmOpenFailed(string path) => repositories.ConfirmOpenFailure(path);
+
     public void Ready()
     {
         readiness.Report();

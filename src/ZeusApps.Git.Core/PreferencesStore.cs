@@ -83,6 +83,8 @@ public sealed class PreferencesStore
         Theme = Themes.IsValid(value.Theme) ? value.Theme : Themes.System,
         SidebarWidth = value.SidebarWidth > 0 ? value.SidebarWidth : Preferences.DefaultSidebarWidth,
         DetailsWidth = value.DetailsWidth > 0 ? value.DetailsWidth : Preferences.DefaultDetailsWidth,
+        LabelsWidth = value.LabelsWidth > 0 ? value.LabelsWidth : Preferences.DefaultLabelsWidth,
+        OpenRepositories = value.OpenRepositories ?? [],
         Window = value.Window is { Width: > 0, Height: > 0 } ? value.Window : null,
     };
 

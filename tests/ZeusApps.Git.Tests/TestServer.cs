@@ -30,15 +30,32 @@ internal sealed class TestServer : IAsyncDisposable
 
     public int Port => new Uri(Server.Address).Port;
 
-    public static async Task<TestServer> StartAsync(bool logToFile = false)
+    public string PreferencesFile => folder.File("preferences.json");
+
+    /// <summary>
+    /// Starts a server. Without <paramref name="gitEnvironment"/> git is not found. With it, the real git is used with that
+    /// environment, which isolates it from the user's configuration. <paramref name="seedPreferences"/> gets the preferences
+    /// file's path before the server reads it.
+    /// </summary>
+    public static async Task<TestServer> StartAsync(
+        bool logToFile = false,
+        IReadOnlyDictionary<string, string>? gitEnvironment = null,
+        Action<string>? seedPreferences = null,
+        Func<LocalServerOptions, LocalServerOptions>? configure = null)
     {
         var folder = new TempFolder();
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero));
+        seedPreferences?.Invoke(folder.File("preferences.json"));
         var preferences = new PreferencesStore(folder.File("preferences.json"), time);
         var git = new GitVersionCheck(
-            new GitLocator(new GitSearchEnvironment { PathVariable = () => null, FileExists = _ => false }),
+            gitEnvironment is null ? new GitLocator(new GitSearchEnvironment { PathVariable = () => null, FileExists = _ => false }) : new GitLocator(),
             new ZeusApps.Git.Processes.ProcessRunner());
-        var options = new LocalServerOptions(preferences, git) { TimeProvider = time };
+        var options = new LocalServerOptions(preferences, git) { TimeProvider = time, GitEnvironment = gitEnvironment };
+        if (configure is not null)
+        {
+            options = configure(options);
+        }
+
         if (logToFile)
         {
             options = options with { LogProvider = new FileLoggerProvider(DataFolder.LogFile(folder.Path)) };

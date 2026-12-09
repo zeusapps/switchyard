@@ -25,6 +25,11 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | D2 | developer | Claude Code / claude-sonnet-5-5 | none: role default | fixes QA-001, ANALYSIS-001, ANALYSIS-002 on the D1 target | none | none | interrupted by the user's usage limit mid-fix (partial tree untracked=18/61641455c3e9); resumed in the same agent after the reset; returned: 139 tests, build and format passed on Windows; macOS not run; target untracked=18/161e8903da9b |
 | Q2 | qa | Claude Code / sonnet | none: role default | fix recheck of QA-001 plus regression, D2 target | `reports/qa-002.md` | QA-020 to QA-029 | returned; identity matched; hygiene passed; no new findings; 020 to 029 unused |
 | A2 | code-analyzer | Claude Code / opus | none: role default | fix recheck of ANALYSIS-001 and ANALYSIS-002 plus regression, D2 target | `reports/analysis-002.md` (saved by the orchestrator: client refused the write) | ANALYSIS-020 to ANALYSIS-029 | returned; identity matched; no new findings; 020 to 029 unused |
+| D3 | developer | Claude Code / claude-sonnet-5-5 | none: role default | 2.1-2.4, baseline 31f2179 (group 1 checkpoint commit) | none | none | returned; Windows build, 179 tests and format passed; macOS not run; target diff=5432065a4972 untracked=8/840744fa8f82; two design deviations accepted (per-tab watchers, lazy first snapshot), design 6 updated |
+| Q3 | qa | Claude Code / sonnet | none: role default | milestone review of group 2 (2.1-2.4), D3 target | `reports/qa-003.md` | QA-030 to QA-049 | returned; identity matched; hygiene passed; live watcher probes on Windows; 033 to 049 unused |
+| A3 | code-analyzer | Claude Code / opus | none: role default | milestone review of group 2 (2.1-2.4), D3 target | `reports/analysis-003.md` (saved by the orchestrator: client refused the write) | ANALYSIS-030 to ANALYSIS-049 | returned; identity matched; 039 to 049 unused |
+| D4 | developer | Claude Code / sonnet | none: role default | fixes QA-030, ANALYSIS-030, ANALYSIS-031 on the D3 target | none | none | returned; 184 tests, build and format passed on Windows; macOS not run; target diff=0c651d9159e1 untracked=8/57e180623d65 |
+| Q4 | qa | Claude Code / sonnet | none: role default | fix recheck of QA-030, ANALYSIS-030, ANALYSIS-031 plus regression, D4 target | `reports/qa-004.md` | QA-050 to QA-059 | returned; identity matched; hygiene passed; no new findings; 050 to 059 unused |
 
 ## Summary
 
@@ -42,6 +47,18 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | ANALYSIS-007 | [analysis-001](analysis-001.md) | 2.3, 4.3; design 3 | suggestion | no: design decided, built in 2.3 | dismissed | PM | not needed |
 | ANALYSIS-008 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no | duplicate of QA-003 | none | not needed |
 | ANALYSIS-009 | [analysis-001](analysis-001.md) | 1.2, 1.4 | suggestion | no | deferred | none | not needed |
+| QA-030 | [qa-003](qa-003.md) | 2.4; repository-refresh "Working tree edited" | warning | yes: edits to tracked files such as `Cargo.lock` or `yarn.lock` are missed | verified | developer (D4) | [qa-004](qa-004.md) |
+| QA-031 | [qa-003](qa-003.md) | 2.4; repository-refresh "Missed notice" | suggestion | no | deferred | PM (group 4 assignment) | not needed |
+| QA-032 | [qa-003](qa-003.md) | 2.3; repository-refresh "Selected commit gone" | suggestion | no | deferred | PM (group 4 assignment) | not needed |
+| ANALYSIS-030 | [analysis-003](analysis-003.md) | 3.2, 4.2; repository-tabs "Folder that cannot be opened" | suggestion | yes: required behavior has no channel; missing required behavior cannot be downgraded | verified | developer (D4) | [qa-004](qa-004.md) |
+| ANALYSIS-031 | [analysis-003](analysis-003.md) | 4.3; commit-graph "Local and remote branch at the same commit" | suggestion | yes: required behavior would need a guess or a cross-feature dependency in group 4 | verified | developer (D4) | [qa-004](qa-004.md) |
+| ANALYSIS-032 | [analysis-003](analysis-003.md) | 2.4, 4.6 | suggestion | no | deferred | none | not needed |
+| ANALYSIS-033 | [analysis-003](analysis-003.md) | 2.3, 2.4; design 13 | suggestion | no | deferred | none | not needed |
+| ANALYSIS-034 | [analysis-003](analysis-003.md) | 2.3, 2.4 | suggestion | no | deferred | none | not needed |
+| ANALYSIS-035 | [analysis-003](analysis-003.md) | 2.1 | suggestion | no | deferred | none | not needed |
+| ANALYSIS-036 | [analysis-003](analysis-003.md) | 3.2, 3.3; design 10, 11 | suggestion | no: design simplified | deferred | PM (group 3 assignment) | not needed |
+| ANALYSIS-037 | [analysis-003](analysis-003.md) | 2.3, 2.4 | suggestion | no | deferred | none | not needed |
+| ANALYSIS-038 | [analysis-003](analysis-003.md) | 5.3 | suggestion | no | deferred | PM (task 5.3) | not needed |
 
 ## Finding details and history
 
@@ -105,6 +122,43 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | 2026-12-09 | assigned | awaiting-verification | developer | D2 handoff |
 | 2026-12-09 | awaiting-verification | verified | PM | analysis-002 |
 
+### QA-030: tracked files ending in `.lock` are ignored by the watcher
+
+- Sources and evidence: [qa-003](qa-003.md), probed live on Windows. The PM confirmed that `ChangeFilter.IsRelevant` drops every path ending in `.lock`, wherever it is.
+- Required behavior: editing a tracked file updates the uncommitted changes row (repository-refresh "Working tree edited").
+- Triage: blocking. Clear fix: apply the `.lock` rule only inside the git and common folders, and add a test.
+- Action / assignment: D4 (developer). Recheck by QA.
+
+| Date (UTC) | From | To | Actor | Evidence / decision |
+| --- | --- | --- | --- | --- |
+| 2026-12-09 | none | reported | PM | qa-003; source checked |
+| 2026-12-09 | reported | assigned | PM | D4 |
+| 2026-12-09 | assigned | verified | PM | qa-004: live watcher probe on Windows |
+
+### QA-031 and QA-032: interface-facing details of the check and summary endpoints
+
+- QA-031: `check` on a missing tab that is not active reopens it and makes it active. Deferred to the group 4 assignment: the interface calls `check` for the active tab only.
+- QA-032: the summary of an unknown hash answers 500 with git's text. Deferred to the group 4 assignment: after a refresh the interface clears a selection whose hash is gone (lookup) before asking for a summary, and treats a failed summary as nothing selected.
+- Reconsider either if group 4 cannot meet its scenarios this way.
+
+### ANALYSIS-030 and ANALYSIS-031: channels that required behavior needs
+
+- ANALYSIS-030: the spec requires that a folder from the command line that cannot be opened is explained in the window. Nothing could carry that message. Treated as blocking, because missing required behavior cannot be downgraded by severity. Decision (design 10): a `RepositoryOpenFailed` live message, kept and resent on connect until the interface confirms it. Assigned to D4. Recheck by QA.
+- ANALYSIS-031: the spec requires joined local and remote labels. Decision (design 5): the backend joins them. Assigned to D4. Recheck by QA.
+
+| Date (UTC) | From | To | Actor | Evidence / decision |
+| --- | --- | --- | --- | --- |
+| 2026-12-09 | none | assigned | PM | analysis-003; design 5 and 10 updated; D4 |
+| 2026-12-09 | assigned | verified | PM | qa-004: refusal delivery on connect and confirmation; joined, split and gone-upstream labels probed on Windows |
+
+### Deferred group 2 suggestions
+
+- ANALYSIS-032 (status counts inside the notice), 033 (repeated reads), 034 (first load outside the check queue; a narrow race the foreground check covers, plus idle checks on unshown tabs) and 035 (restore cost): deferred. Reconsider all four after task 5.1 and the trial in 5.2. ANALYSIS-034 is reconsidered at once if a missed refresh is seen.
+- ANALYSIS-036: deferred to the group 3 assignment, which removes the unused `BringToFront` callback. Design 11 is updated.
+- ANALYSIS-037: deferred clean-up.
+- ANALYSIS-038: a known-limitation line in `docs/architecture.md` with task 5.3.
+- The analyzer's guidance for groups 3 and 4 (create the window host before the server or pass a late callback; resolve relative folders in Desktop; ignore notices for unknown IDs; act on notices, not on the `check` response) is carried into those assignments.
+
 ### Deferred and closed analysis suggestions
 
 - ANALYSIS-003, 004 and 009 (small simplifications and memory): deferred under the severity gate. Reconsider if task 5.1 shows memory or time problems.
@@ -118,6 +172,10 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 - 2026-12-09: analysis-002 found that `for-each-ref` with the upstream atoms takes about 750 ms on a generated repository with 7,282 branches. git/git and the user's repositories have few branches, so no finding was raised. Task 5.1 reports the reference read separately, so this shows up if it matters.
 - 2026-12-09: QA noted in qa-002 that a raw 0x1f character inside a commit message shifts that row's fields. Real messages practically never contain it, so no finding was raised.
 - 2026-12-09: group 1 accepted on Windows. QA-001 and ANALYSIS-001 are verified. ANALYSIS-002 is verified on Windows and waits for macOS CI. Tasks 1.1-1.7 are checked.
+
+- 2026-12-09: QA observed in qa-003 that a generated 800,000-commit history took 8.2 s to the first page and about 2.5 GB of memory. That is ten times the target size, and the design sets no target for it. Task 5.1 must report memory for git/git.
+
+- 2026-12-09: group 2 accepted on Windows. QA-030, ANALYSIS-030 and ANALYSIS-031 are verified. Tasks 2.1-2.4 are checked. File watching on macOS waits for CI.
 
 ## Completion assessment
 

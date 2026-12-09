@@ -15,8 +15,16 @@ public static class Themes
 /// <summary>The size, position and state of the window. Sizes and positions are in the units the window component uses.</summary>
 public sealed record SavedWindow(int X, int Y, int Width, int Height, bool Maximized, double Scale = 1.0);
 
+/// <summary>Which sidebar sections and branch folders the user collapsed in one repository.</summary>
+public sealed record SidebarState(IReadOnlyList<string> CollapsedSections, IReadOnlyList<string> CollapsedFolders)
+{
+    public static SidebarState Empty { get; } = new([], []);
+}
+
 public sealed record Preferences
 {
+    public const int DefaultLabelsWidth = 220;
+
     public const int DefaultSidebarWidth = 280;
     public const int DefaultDetailsWidth = 360;
 
@@ -25,6 +33,18 @@ public sealed record Preferences
     public int SidebarWidth { get; init; } = DefaultSidebarWidth;
 
     public int DetailsWidth { get; init; } = DefaultDetailsWidth;
+
+    /// <summary>The width of the graph's labels column.</summary>
+    public int LabelsWidth { get; init; } = DefaultLabelsWidth;
+
+    /// <summary>The top folders of the open repositories, in tab order. The backend owns this list.</summary>
+    public IReadOnlyList<string> OpenRepositories { get; init; } = [];
+
+    /// <summary>The top folder of the active tab, or null.</summary>
+    public string? ActiveRepository { get; init; }
+
+    /// <summary>Sidebar state by repository top folder. Null until one is saved.</summary>
+    public Dictionary<string, SidebarState>? SidebarStates { get; init; }
 
     public SavedWindow? Window { get; init; }
 

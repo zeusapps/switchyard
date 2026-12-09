@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using ZeusApps.Git.Repositories;
+using ZeusApps.Git.Server.Repositories;
 
 namespace ZeusApps.Git.Server;
 
@@ -18,6 +20,18 @@ public sealed record LocalServerOptions(PreferencesStore Preferences, GitVersion
 
     /// <summary>Where log lines go. When null, nothing is logged.</summary>
     public ILoggerProvider? LogProvider { get; init; }
+
+    /// <summary>Opens the system folder dialog and returns the chosen folder, or null on cancel. Null when there is no window.</summary>
+    public Func<CancellationToken, Task<string?>>? PickFolder { get; init; }
+
+    /// <summary>Restores and fronts the window, for a second launch. Null when there is no window.</summary>
+    public Func<CancellationToken, Task>? BringToFront { get; init; }
+
+    /// <summary>Extra environment for every git process. Tests use it to isolate git from the user's configuration.</summary>
+    public IReadOnlyDictionary<string, string>? GitEnvironment { get; init; }
+
+    /// <summary>Makes the source of file change events for one repository. Tests replace it; the default watches the file system.</summary>
+    public Func<RepositoryLocation, IChangeSource>? ChangeSources { get; init; }
 }
 
 /// <summary>The app's local server: loopback only, one credential set per run, and the embedded interface.</summary>
@@ -28,9 +42,13 @@ public sealed class LocalServer : IAsyncDisposable
     private readonly WebApplication app;
     private readonly ILogger log;
 
-    private LocalServer(WebApplication app, LocalAccess access, ClientReadiness readiness)
+    private readonly LocalServerOptions options;
+
+    private LocalServer(WebApplication app, LocalAccess access, ClientReadiness readiness, LocalServerOptions options)
     {
         this.app = app;
+        this.options = options;
+        Repositories = app.Services.GetRequiredService<RepositoryManager>();
         Access = access;
         Readiness = readiness;
         log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger<LocalServer>();
@@ -38,6 +56,15 @@ public sealed class LocalServer : IAsyncDisposable
     }
 
     public LocalAccess Access { get; }
+
+    /// <summary>The open repositories. The window host and the single-instance code reach them through the methods below.</summary>
+    public RepositoryManager Repositories { get; }
+
+    /// <summary>Opens a folder as a tab and activates it, as the folder dialog does. For the command line and a second launch: a refusal is also sent to the interface as RepositoryOpenFailed.</summary>
+    public Task<OpenOutcome> OpenFolderAsync(string path, CancellationToken cancellationToken = default) => Repositories.OpenFromOutsideAsync(path, cancellationToken);
+
+    /// <summary>Calls the window host's BringToFront callback, if there is one.</summary>
+    public Task BringToFrontAsync(CancellationToken cancellationToken = default) => options.BringToFront?.Invoke(cancellationToken) ?? Task.CompletedTask;
 
     public ClientReadiness Readiness { get; }
 
@@ -73,6 +100,8 @@ public sealed class LocalServer : IAsyncDisposable
         builder.Logging.SetMinimumLevel(LogLevel.Information).AddFilter("Microsoft", LogLevel.Warning);
         builder.Services.AddSignalR();
         builder.Services.AddSingleton(readiness);
+        builder.Services.AddSingleton(options);
+        builder.Services.AddSingleton<RepositoryManager>();
         builder.Services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(3));
         builder.WebHost.ConfigureKestrel(kestrel =>
         {
@@ -85,9 +114,12 @@ public sealed class LocalServer : IAsyncDisposable
         app.Use((context, next) => CheckSenderAsync(context, next, log));
         app.UseRouting();
         app.Use((context, next) => CheckEndpointAsync(context, next, access, log));
+        var repositories = app.Services.GetRequiredService<RepositoryManager>();
+        await repositories.RestoreAsync(cancellationToken);
         MapEndpoints(app, access, options);
+        RepositoryEndpoints.Map(app, repositories, options);
         await app.StartAsync(cancellationToken);
-        var server = new LocalServer(app, access, readiness);
+        var server = new LocalServer(app, access, readiness, options);
         server.log.LogInformation("Local server started on {Address}", server.Address);
         return server;
     }
@@ -219,13 +251,13 @@ internal sealed record InfoResponse(string Name, string Version);
 
 internal sealed record GitResponse(bool Found, string? Version, string? Problem);
 
-internal sealed record PreferencesResponse(string Theme, int SidebarWidth, int DetailsWidth)
+internal sealed record PreferencesResponse(string Theme, int SidebarWidth, int DetailsWidth, int LabelsWidth)
 {
-    public static PreferencesResponse From(Preferences value) => new(value.Theme, value.SidebarWidth, value.DetailsWidth);
+    public static PreferencesResponse From(Preferences value) => new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth);
 }
 
 /// <summary>The fields the interface may change. Fields that are left out keep their value, and the window's fields are never touched.</summary>
-internal sealed record PreferencesChange(string? Theme, int? SidebarWidth, int? DetailsWidth)
+internal sealed record PreferencesChange(string? Theme, int? SidebarWidth, int? DetailsWidth, int? LabelsWidth = null)
 {
     private const int MinimumWidth = 100;
     private const int MaximumWidth = 4000;
@@ -234,6 +266,7 @@ internal sealed record PreferencesChange(string? Theme, int? SidebarWidth, int? 
         Theme is not null && !Themes.IsValid(Theme) ? "Unknown theme."
         : SidebarWidth is < MinimumWidth or > MaximumWidth ? "Sidebar width is out of range."
         : DetailsWidth is < MinimumWidth or > MaximumWidth ? "Details panel width is out of range."
+        : LabelsWidth is < MinimumWidth or > MaximumWidth ? "Labels width is out of range."
         : null;
 
     public Preferences ApplyTo(Preferences current) => current with
@@ -241,5 +274,6 @@ internal sealed record PreferencesChange(string? Theme, int? SidebarWidth, int? 
         Theme = Theme ?? current.Theme,
         SidebarWidth = SidebarWidth ?? current.SidebarWidth,
         DetailsWidth = DetailsWidth ?? current.DetailsWidth,
+        LabelsWidth = LabelsWidth ?? current.LabelsWidth,
     };
 }

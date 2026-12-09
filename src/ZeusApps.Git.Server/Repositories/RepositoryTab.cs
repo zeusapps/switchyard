@@ -1,0 +1,256 @@
+using Microsoft.Extensions.Logging;
+using ZeusApps.Git.Repositories;
+
+namespace ZeusApps.Git.Server.Repositories;
+
+public enum TabState
+{
+    /// <summary>The repository was identified and can be read.</summary>
+    Ready,
+
+    /// <summary>The folder does not exist (any more).</summary>
+    Missing,
+
+    /// <summary>Git refused to open it. <see cref="RepositoryTab.Message"/> is git's own message.</summary>
+    Error,
+}
+
+/// <summary>The parts of a tab that a change notice says have to be read again.</summary>
+public static class ChangeParts
+{
+    /// <summary>The history snapshot was read again; its version is new.</summary>
+    public const string Graph = "graph";
+
+    /// <summary>Branches, remotes, tags, stashes or worktrees changed.</summary>
+    public const string Sidebar = "sidebar";
+
+    /// <summary>The counts of uncommitted changes changed.</summary>
+    public const string Status = "status";
+}
+
+/// <summary>One open repository: its state, its snapshot and its watcher (decisions 1, 3 and 6).</summary>
+internal sealed class RepositoryTab : IDisposable
+{
+    private static readonly TimeSpan Quiet = TimeSpan.FromMilliseconds(300);
+    private static readonly TimeSpan Longest = TimeSpan.FromSeconds(2);
+
+    private readonly Func<RepositoryTab, IReadOnlyList<string>, Task> publish;
+    private readonly ILogger log;
+    private readonly SemaphoreSlim loading = new(1, 1);
+    private readonly CancellationTokenSource stopped = new();
+    private readonly Lock gate = new();
+    private Task tail = Task.CompletedTask;
+    private IChangeSource? source;
+    private Debouncer? debouncer;
+    private RepositoryCheck? baseline;
+
+    public RepositoryTab(string path, Func<RepositoryTab, IReadOnlyList<string>, Task> publish, Func<Task> tabsChanged, ILogger log)
+    {
+        Path = path;
+        this.publish = publish;
+        TabsChanged = tabsChanged;
+        this.log = log;
+    }
+
+    /// <summary>Valid until the app ends. Every repository endpoint takes it.</summary>
+    public string Id { get; } = Guid.NewGuid().ToString("N");
+
+    /// <summary>The top folder, or the remembered folder while the tab is missing or in error.</summary>
+    public string Path { get; private set; }
+
+    public TabState State { get; private set; }
+
+    public string? Message { get; private set; }
+
+    /// <summary>Git's message from the last failed refresh. The tab keeps its last good snapshot meanwhile.</summary>
+    public string? RefreshError { get; private set; }
+
+    public OpenRepository? Repository { get; private set; }
+
+    /// <summary>How many times the settled changes were checked. For tests.</summary>
+    public int ChecksRun { get; private set; }
+
+    private Func<Task> TabsChanged { get; }
+
+    internal Func<RepositoryLocation, IChangeSource> ChangeSources { get; set; } = location => new FileSystemChangeSource(location);
+
+    internal TimeProvider Time { get; set; } = TimeProvider.System;
+
+    public void MarkReady(OpenRepository repository)
+    {
+        StopWatching();
+        Repository = repository;
+        Path = repository.Location.TopFolder;
+        State = TabState.Ready;
+        Message = null;
+        RefreshError = null;
+        baseline = null;
+        StartWatching(repository.Location);
+    }
+
+    public void MarkMissing(string message)
+    {
+        StopWatching();
+        Repository = null;
+        State = TabState.Missing;
+        Message = message;
+        RefreshError = null;
+    }
+
+    public void MarkError(string message)
+    {
+        StopWatching();
+        Repository = null;
+        State = TabState.Error;
+        Message = message;
+        RefreshError = null;
+    }
+
+    /// <summary>The snapshot, read on first use. A cancelled request leaves nothing half done.</summary>
+    public async Task<RepositorySnapshot> GetSnapshotAsync(CancellationToken cancellationToken)
+    {
+        var repository = Repository ?? throw new InvalidOperationException("The repository is not open.");
+        if (repository.Snapshot is { } existing)
+        {
+            return existing;
+        }
+
+        await loading.WaitAsync(cancellationToken);
+        try
+        {
+            if (repository.Snapshot is { } loaded)
+            {
+                return loaded;
+            }
+
+            // The check comes first, so a change that happens while the history is read shows up as a difference later.
+            var first = await repository.CheckAsync(cancellationToken);
+            var snapshot = await repository.RefreshAsync(cancellationToken);
+            baseline = first;
+            return snapshot;
+        }
+        finally
+        {
+            loading.Release();
+        }
+    }
+
+    private void StartWatching(RepositoryLocation location)
+    {
+        debouncer = new Debouncer(Time, Quiet, Longest, () => _ = EnqueueAsync());
+        source = ChangeSources(location);
+        source.Changed += path =>
+        {
+            if (path is null || ChangeFilter.IsRelevant(location, path))
+            {
+                debouncer?.Notify();
+            }
+        };
+    }
+
+    private void StopWatching()
+    {
+        source?.Dispose();
+        debouncer?.Dispose();
+        source = null;
+        debouncer = null;
+    }
+
+    /// <summary>Waits until every check that was queued so far has finished. For tests.</summary>
+    public Task WhenIdleAsync()
+    {
+        lock (gate)
+        {
+            return tail;
+        }
+    }
+
+    /// <summary>Checks the repository now, after the queued checks, and returns the parts that changed.</summary>
+    public Task<IReadOnlyList<string>> EnqueueAsync()
+    {
+        lock (gate)
+        {
+            var next = tail.ContinueWith(_ => CheckAsync(), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
+            tail = next;
+            return next;
+        }
+    }
+
+    private async Task<IReadOnlyList<string>> CheckAsync()
+    {
+        if (Repository is not { } repository || stopped.IsCancellationRequested)
+        {
+            return [];
+        }
+
+        ChecksRun++;
+        if (!Directory.Exists(repository.Location.TopFolder))
+        {
+            MarkMissing("The folder no longer exists.");
+            await TabsChanged();
+            return [];
+        }
+
+        try
+        {
+            var check = await repository.CheckAsync(stopped.Token);
+            if (baseline is null)
+            {
+                // Nothing has been shown yet, so there is nothing to bring up to date.
+                baseline = check;
+                return [];
+            }
+
+            var graph = check.References != baseline.References || check.Stashes != baseline.Stashes;
+            var parts = new List<string>();
+            if (graph && repository.Snapshot is not null)
+            {
+                await repository.RefreshAsync(stopped.Token);
+                parts.Add(ChangeParts.Graph);
+            }
+
+            if (graph || check.Worktrees != baseline.Worktrees)
+            {
+                parts.Add(ChangeParts.Sidebar);
+            }
+
+            if (check.Status != baseline.Status)
+            {
+                parts.Add(ChangeParts.Status);
+            }
+
+            baseline = check;
+            var recovered = RefreshError is not null;
+            RefreshError = null;
+            if (parts.Count > 0)
+            {
+                await publish(this, parts);
+            }
+
+            if (recovered)
+            {
+                await TabsChanged();
+            }
+
+            return parts;
+        }
+        catch (Exception e) when (e is GitException or System.ComponentModel.Win32Exception or IOException)
+        {
+            // The last good snapshot stays. The baseline stays too, so the next change tries again.
+            log.LogWarning("Refreshing {Path} failed: {Message}", Path, e.Message);
+            RefreshError = e.Message;
+            await TabsChanged();
+            return [];
+        }
+        catch (OperationCanceledException) when (stopped.IsCancellationRequested)
+        {
+            return [];
+        }
+    }
+
+    public void Dispose()
+    {
+        stopped.Cancel();
+        StopWatching();
+    }
+}
