@@ -4,7 +4,7 @@ A small desktop git client for personal use: a commit graph, drag-and-drop merge
 
 ## Status
 
-Step 1 of the [version 1 roadmap](docs/roadmaps/v1.md): the window, the private local server, an empty layout (tabs, sidebar, main view, details panel), light, dark and system themes, remembered sizes and the git check. It cannot open a repository yet. Windows is the daily platform; macOS is planned to be built and tested in CI (the workflow has not run yet) and has not been tried on a real Mac.
+Step 1 of the [version 1 roadmap](docs/roadmaps/v1.md): the window, the private local server, an empty layout (tabs, sidebar, main view, details panel), light, dark and system themes, remembered sizes and the git check. It cannot open a repository yet. Windows is the daily platform; macOS is built and tested in CI, where the first runs passed, and has not been tried by hand on a real Mac.
 
 ## Build and run
 

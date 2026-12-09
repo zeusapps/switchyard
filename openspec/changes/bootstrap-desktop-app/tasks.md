@@ -38,7 +38,7 @@
 
 - [x] 6.1 Add the build script that produces the self-contained Windows folder and zip with the commit in the version; verify by running the smoke test from a copy outside the repository, with .NET and Node.js removed from `PATH`
 - [x] 6.2 Add the CI workflow for Windows and macOS: locked restore, build, unit tests, Playwright, format check and smoke test, plus the on-screen and input check on macOS from design decision 6; verify locally that each command passes on Windows
-- [ ] 6.3 Ask the user to approve creating the GitHub repository and its visibility, then push; verify that CI passes on both systems
+- [x] 6.3 Ask the user to approve creating the GitHub repository and its visibility, then push; verify that CI passes on both systems
 
 ## 7. Completion
 

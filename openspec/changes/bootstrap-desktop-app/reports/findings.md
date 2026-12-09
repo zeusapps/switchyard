@@ -29,6 +29,8 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | A5 | code-analyzer | Claude Code / opus | none: role default | recheck ANALYSIS-024, 053, 054, 056 and the trial aid structure | `reports/analysis-005.md` (saved by the orchestrator: client refused the write) | ANALYSIS-070 to ANALYSIS-079 | returned; no findings; identity matched; 070 to 079 unused |
 | D7 | developer | Claude Code / sonnet | none: role default | task 4.3: record the trial results in docs/architecture.md, remove the trial aid | none | none | returned; Debug build/test rerun by the PM after closing the trial window: passed |
 | Q6 | qa | Claude Code / sonnet | none: role default | light review of D7 | `reports/qa-006.md` | QA-080 to QA-089 | returned; identity matched; 081 to 089 unused |
+| D8 | developer | Claude Code / sonnet | none: role default | task 7.2 docs: replace the "no CI run yet" sentences with the real first CI result | none | none | returned; format check passed; target diff=960ab4796cb7 |
+| Q7 | qa | Claude Code / sonnet | none: role default | docs-tier light review of D8 and the PM's roadmap entry | `reports/qa-007.md` | QA-090 to QA-099 | returned; no findings; identity matched; the first run's macOS log was read by the PM (see the 2026-12-09 note) |
 | A3 | code-analyzer | Claude Code / opus | none: role default | fix recheck of ANALYSIS-021, ANALYSIS-022, D5 target | `reports/analysis-003.md` (saved by the orchestrator: client refused the write) | ANALYSIS-040 to ANALYSIS-049 | returned; identity matched before and after; 041 to 049 unused |
 | Q1 | qa | Claude Code / sonnet | none: role default | 1.1-4.4 at the checkpoint commit, in a separate worktree | `reports/qa-001.md` | QA-001 to QA-019 | returned; 006 to 019 unused |
 | A1 | code-analyzer | Claude Code / opus | none: role default | 1.1-4.4 at the checkpoint commit, in a separate worktree | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-019 | returned; 018 and 019 unused |
@@ -50,6 +52,8 @@ Orchestrator-owned ledger. Preserve entries and dated history.
   - Drag and drop from Explorer: the drop zone highlighted, and the page stayed put. A file, a folder and mixed items were listed with name, file or folder, and size; the data type was `Files`. No real path was exposed: `fullPath` was `/<name>`, `file.path` and `getFileSystemPath` were unavailable, and `webkitRelativePath` was empty.
   - Consequence: dropping a folder cannot open it as a repository through the webview. The roadmap open question was added for step 2.
 - 2026-12-09: Validate 48281319751: the Windows job passed; the macOS job is still queued.
+- 2026-12-09: Validate 48281319751 passed on both systems. The macOS window check really ran and was not skipped: "Window at 0,63, size 1024x674; main screen 1024x768." and "The window is on the screen and received input." ANALYSIS-040 did not occur. Validate 48283357997 on f8de5f4 also passed on both systems. Task 6.3 is done. This is a CI result, not a trial on a real Mac; milestone C keeps that trial.
+- 2026-12-09: the macOS queue delay of about 10 minutes was runner start-up, not billing.
 
 ## Summary
 
