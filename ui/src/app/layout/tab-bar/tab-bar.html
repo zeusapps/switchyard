@@ -1,5 +1,37 @@
 <header>
   <span class="name" data-testid="app-name">{{ store.name() }}</span>
-  <nav class="tabs" aria-label="Repository tabs"></nav>
+  <nav class="tabs" aria-label="Repository tabs">
+    <div class="list" role="tablist" cdkDropList cdkDropListOrientation="horizontal" (cdkDropListDropped)="dropped($event)">
+      @for (tab of store.tabs(); track tab.id) {
+        <div
+          class="tab"
+          cdkDrag
+          cdkDragLockAxis="x"
+          data-testid="tab"
+          [class.active]="tab.id === store.activeId()"
+          [class.problem]="tab.state !== 'ready'"
+          [attr.data-state]="tab.state"
+          [title]="tab.path"
+          (auxclick)="auxClick($event, tab.id)"
+        >
+          <button type="button" class="select" role="tab" [attr.aria-selected]="tab.id === store.activeId()" (click)="activate(tab.id)">
+            @if (tab.state !== "ready") {
+              <svg class="warn" viewBox="0 0 16 16" aria-label="Problem"><path d="M8 2l6.5 11.5h-13zM8 6.5v3M8 11.5v.01" /></svg>
+            }
+            <span class="label">{{ tab.name }}</span>
+            @if (isDuplicate(tab.name)) {
+              <span class="parent">{{ tab.parentName }}</span>
+            }
+          </button>
+          <button type="button" class="close" [attr.aria-label]="'Close ' + tab.name" (click)="close(tab.id)">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+          </button>
+        </div>
+      }
+    </div>
+  </nav>
+  <button type="button" class="open" data-testid="open-tab" aria-label="Open repository" [title]="'Open repository (' + shortcut + ')'" (click)="open()">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+  </button>
   <app-theme-picker [theme]="store.theme()" (themeChange)="store.setTheme($event)" />
 </header>

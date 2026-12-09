@@ -4,10 +4,11 @@
   "private": true,
   "scripts": {
     "build": "ng build && node scripts/stamp.mjs",
-    "test": "ng test --watch=false",
+    "test": "node scripts/check-boundaries.mjs && ng test --watch=false",
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@angular/cdk": "21.2.14",
     "@angular/common": "21.2.25",
     "@angular/compiler": "21.2.25",
     "@angular/core": "21.2.25",

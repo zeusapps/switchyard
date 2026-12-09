@@ -12,8 +12,14 @@ class FakeHub {
   async start(): Promise<void> {
     if (this.startResults.shift() === "fail") throw new Error("refused");
   }
-  async invoke(method: string): Promise<void> {
+  handlers = new Map<string, (payload: unknown) => void>();
+  invokedWith: unknown[][] = [];
+  on(name: string, callback: (payload: unknown) => void): void {
+    this.handlers.set(name, callback);
+  }
+  async invoke(method: string, ...args: unknown[]): Promise<void> {
     this.invoked.push(method);
+    this.invokedWith.push(args);
     if (this.failInvokes.has(method)) throw new Error("not connected");
   }
   async stop(): Promise<void> {}
@@ -121,5 +127,40 @@ describe("LiveConnection", () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(events).toEqual(["connected", "lost", "connected"]);
+  });
+
+  it("passes the repository messages to the handlers", () => {
+    const hub = new FakeHub();
+    const { live, handlers } = setup(hub);
+    const seen: unknown[] = [];
+    live.open({
+      ...handlers,
+      repositoriesChanged: (list) => seen.push(["tabs", list]),
+      repositoryChanged: (change) => seen.push(["changed", change]),
+      openFailed: (failure) => seen.push(["failed", failure]),
+    });
+
+    hub.handlers.get("RepositoriesChanged")!({ activeId: null, tabs: [] });
+    hub.handlers.get("RepositoryChanged")!({ id: "a", version: 2, parts: ["graph"] });
+    hub.handlers.get("RepositoryOpenFailed")!({ path: "x", message: "no" });
+
+    expect(seen).toEqual([
+      ["tabs", { activeId: null, tabs: [] }],
+      ["changed", { id: "a", version: 2, parts: ["graph"] }],
+      ["failed", { path: "x", message: "no" }],
+    ]);
+  });
+
+  it("confirms a shown open failure with the backend, and does not fail without a connection", async () => {
+    const hub = new FakeHub();
+    const { live, handlers } = setup(hub);
+    live.open(handlers);
+    await vi.advanceTimersByTimeAsync(0);
+
+    await live.confirmOpenFailed("C:/folder");
+    hub.failInvokes.add("ConfirmOpenFailed");
+    await expect(live.confirmOpenFailed("C:/other")).resolves.toBeUndefined();
+
+    expect(hub.invokedWith.filter((_, index) => hub.invoked[index] === "ConfirmOpenFailed")).toEqual([["C:/folder"], ["C:/other"]]);
   });
 });

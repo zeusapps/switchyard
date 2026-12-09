@@ -1,0 +1,173 @@
+/** The shapes the backend sends for repositories. They follow src/ZeusApps.Git.Server/Repositories/RepositoryEndpoints.cs. */
+
+export type TabState = "ready" | "missing" | "error";
+
+export interface RepositoryTab {
+  id: string;
+  path: string;
+  name: string;
+  parentName: string;
+  state: TabState;
+  message: string | null;
+  refreshError: string | null;
+}
+
+export interface TabList {
+  activeId: string | null;
+  tabs: RepositoryTab[];
+}
+
+export type OpenOutcome = "opened" | "alreadyOpen" | "cancelled" | "refused";
+
+export interface OpenResponse {
+  outcome: OpenOutcome;
+  id: string | null;
+  refusal: "folderMissing" | "notARepository" | "bareOrGitFolder" | "gitFailed" | null;
+  message: string | null;
+}
+
+/** A refusal that the backend keeps until the interface has shown it (a folder from the command line or a second launch). */
+export interface OpenFailure {
+  path: string;
+  message: string;
+}
+
+export interface RepositoryChange {
+  id: string;
+  version: number;
+  parts: string[];
+}
+
+export interface Label {
+  kind: "local" | "remote" | "tag";
+  name: string;
+  isHead: boolean;
+  /** The upstream branch at the same commit; that remote label is left out. */
+  upstream: string | null;
+}
+
+export interface GraphRow {
+  kind: "commit" | "stash";
+  hash: string;
+  parents: string[];
+  authorName: string;
+  authorEmail: string;
+  authorTime: string;
+  committerTime: string;
+  subject: string;
+  bodyPreview: string;
+  stashName: string | null;
+  isDetachedHead: boolean;
+  labels: Label[];
+}
+
+/** A line from a column of this row to a column of the next row. */
+export interface GraphLine {
+  from: number;
+  to: number;
+  color: number;
+  dashed: boolean;
+}
+
+export interface GraphLayout {
+  column: number;
+  color: number;
+  missingParent: boolean;
+  lines: GraphLine[];
+}
+
+export interface Head {
+  hash: string | null;
+  branch: string | null;
+}
+
+export interface GraphPage {
+  version: number;
+  rowCount: number;
+  columnCount: number;
+  headRow: number | null;
+  head: Head;
+  start: number;
+  rows: GraphRow[];
+  layout: GraphLayout[];
+  /** The lines of the row above the page, for the page's first row. Null for a page that starts at row 0. */
+  linesAbove: GraphLine[] | null;
+}
+
+export interface Signature {
+  name: string;
+  email: string;
+  time: string;
+}
+
+export interface CommitSummary {
+  kind: "commit" | "stash";
+  hash: string;
+  parents: string[];
+  author: Signature;
+  committer: Signature;
+  message: string;
+  stashName: string | null;
+}
+
+export interface WorkingTreeStatus {
+  modified: number;
+  added: number;
+  deleted: number;
+  hasChanges: boolean;
+}
+
+export interface LocalBranch {
+  name: string;
+  targetHash: string;
+  isHead: boolean;
+  upstream: string | null;
+  ahead: number;
+  behind: number;
+  upstreamGone: boolean;
+}
+
+export interface RemoteBranch {
+  name: string;
+  fullName: string;
+  targetHash: string;
+}
+
+export interface Remote {
+  name: string;
+  branches: RemoteBranch[];
+}
+
+export interface Stash {
+  name: string;
+  hash: string;
+  baseHash: string | null;
+  time: string;
+  message: string;
+}
+
+export interface Worktree {
+  path: string;
+  name: string;
+  head: string | null;
+  branch: string | null;
+  missing: boolean;
+  isCurrent: boolean;
+  tabId: string | null;
+}
+
+export interface References {
+  version: number;
+  head: Head;
+  local: LocalBranch[];
+  remotes: Remote[];
+  tags: { name: string; targetHash: string }[];
+  stashes: Stash[];
+  worktrees: Worktree[];
+}
+
+export interface SearchResult {
+  version: number;
+  count: number;
+  rows: number[];
+}

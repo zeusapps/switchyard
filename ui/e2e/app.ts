@@ -5,26 +5,27 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
-const executable = process.env["SWITCHYARD_EXECUTABLE"]
+export const executable = process.env["SWITCHYARD_EXECUTABLE"]
   ?? resolve(__dirname, "../../src/ZeusApps.Git.Desktop/bin/Release/net10.0", process.platform === "win32" ? "switchyard.exe" : "switchyard");
 
-interface Running {
+export interface Running {
   child: ChildProcess;
   connectUrl: string;
+  dataDirectory: string;
 }
 
 /** Starts the real backend without a window and a disposable data folder, and ends it by closing its standard input. */
-async function start(dataDirectory: string): Promise<Running> {
+export async function start(dataDirectory: string): Promise<Running> {
   const child = spawn(executable, ["--no-window", "--data-dir", dataDirectory], { stdio: ["pipe", "pipe", "inherit"], windowsHide: true });
   const lines = createInterface({ input: child.stdout! });
   const connectUrl = await new Promise<string>((done, fail) => {
     lines.once("line", done);
     child.once("exit", (code) => fail(new Error(`switchyard ended with code ${code} before printing its address`)));
   });
-  return { child, connectUrl };
+  return { child, connectUrl, dataDirectory };
 }
 
-async function stop(running: Running): Promise<void> {
+export async function stop(running: Running): Promise<void> {
   if (running.child.exitCode !== null) return;
   const ended = new Promise<void>((done) => running.child.once("exit", () => done()));
   running.child.stdin!.end();
@@ -33,7 +34,7 @@ async function stop(running: Running): Promise<void> {
 
 type Session = Exclude<BrowserContextOptions["storageState"], string | undefined>;
 
-const defaults = { theme: "system", sidebarWidth: 280, detailsWidth: 360 };
+const defaults = { theme: "system", sidebarWidth: 280, detailsWidth: 360, labelsWidth: 220 };
 
 /** Opens the interface in a new signed-in browser context. `prepare` runs before the first page load, for example to intercept requests. */
 export type OpenApp = (prepare?: (page: Page) => Promise<void>, options?: BrowserContextOptions) => Promise<Page>;
@@ -67,6 +68,9 @@ export const test = base.extend<{ signedIn: Page; openApp: OpenApp }, { backend:
       contexts.push(context);
       // The backend lives as long as the worker, so every test starts from the default preferences.
       await context.request.put("/api/preferences", { data: defaults });
+      // Tabs are kept by the backend too, so every test starts with none.
+      const open = (await (await context.request.get("/api/repositories")).json()) as { tabs: { id: string }[] };
+      for (const tab of open.tabs) await context.request.delete(`/api/repositories/${tab.id}`);
       const page = await context.newPage();
       await prepare?.(page);
       await page.goto("/");

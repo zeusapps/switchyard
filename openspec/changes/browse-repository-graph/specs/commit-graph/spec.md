@@ -72,7 +72,7 @@ When the working tree of the open tab has uncommitted changes, the graph SHALL s
 
 #### Scenario: Changes present
 - **WHEN** the working tree has modified, staged, deleted or untracked files
-- **THEN** the top row shows separate counts of modified, added and deleted files, where untracked files count as added, and is connected to the `HEAD` commit
+- **THEN** the top row shows separate counts of modified, added and deleted files, where untracked files count as added and a count of zero is left out, and is connected to the `HEAD` commit
 
 #### Scenario: Clean working tree
 - **WHEN** the working tree has no changes

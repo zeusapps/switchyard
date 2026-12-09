@@ -53,15 +53,19 @@ The app SHALL accept one folder as a command-line argument and open it as a tab,
 - **THEN** the app starts normally and says why the folder could not be opened
 
 ### Requirement: Repository tabs
-Each open repository SHALL have one tab labelled with its folder name and showing its full path on hover. The user SHALL be able to switch tabs and close them with the mouse and the keyboard. Two tabs with the same folder name SHALL be told apart by their parent folder.
+Each open repository SHALL have one tab labelled with its folder name and showing its full path on hover. The user SHALL be able to switch, close and reorder tabs with the mouse and the keyboard. Two tabs with the same folder name SHALL be told apart by their parent folder.
 
 #### Scenario: Switch
 - **WHEN** the user clicks a tab, or presses Ctrl+Tab or Ctrl+Shift+Tab
 - **THEN** that tab, or the next or previous one, becomes active and the sidebar, graph and details panel show its repository
 
 #### Scenario: Close
-- **WHEN** the user closes the active tab with its close button or Ctrl+W (Cmd+W on macOS)
+- **WHEN** the user closes the active tab with its close button, a middle click or Ctrl+W (Cmd+W on macOS)
 - **THEN** the tab is removed and the neighbouring tab becomes active, or the main view shows that no repository is open when it was the last one
+
+#### Scenario: Reorder
+- **WHEN** the user drags a tab to another place, or presses Ctrl+Shift+Page Up or Ctrl+Shift+Page Down
+- **THEN** the tab moves there, or one place left or right, and the new order is remembered
 
 #### Scenario: Same folder names
 - **WHEN** two open working trees have folders with the same name

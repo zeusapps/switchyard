@@ -17,6 +17,7 @@ export interface Preferences {
   theme: Theme;
   sidebarWidth: number;
   detailsWidth: number;
+  labelsWidth: number;
 }
 
 /** The request body for saving: fields that are left out keep their stored value. */

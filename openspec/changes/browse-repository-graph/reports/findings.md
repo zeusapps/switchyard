@@ -35,6 +35,12 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | A5 | code-analyzer | Claude Code / opus | none: role default | milestone review of group 3 (3.1-3.3), D5 target | `reports/analysis-005.md` (saved by the orchestrator: client refused the write) | ANALYSIS-050 to ANALYSIS-069 | returned; identity matched; 055 to 069 unused |
 | D6 | developer | Claude Code / sonnet | none: role default | fixes ANALYSIS-050 and ANALYSIS-052 on the D5 target | none | none | returned; 191 tests, build, format, smoke test and second-launch script passed on Windows; macOS not run; target diff=2c6d45f47c30 untracked=4/e538eba9121d |
 | A6 | code-analyzer | Claude Code / opus | none: role default | fix recheck of ANALYSIS-050 and ANALYSIS-052 plus regression, D6 target | `reports/analysis-006.md` (saved by the orchestrator: client refused the write) | ANALYSIS-070 to ANALYSIS-079 | returned; identity matched; 071 to 079 unused |
+| D7 | developer | Claude Code / sonnet | none: role default (new agent for the interface) | 4.1-4.3, baseline ea7da3a | `screenshots/dev-d7-*.png` | none | returned; 121 unit tests, 191 .NET tests, Playwright suite passed on Windows; macOS not run; target files=45 diff=00100229fe75 untracked=26/bae807571e66 |
+| Q6 | qa | Claude Code / sonnet | none: role default | milestone review of 4.1-4.3, D7 target | `reports/qa-006.md`, `screenshots/qa-006-*.png` | QA-080 to QA-099 | returned after one usage-limit interruption; identity matched; hygiene passed; dialog, real window and macOS not performed; 085 to 099 unused |
+| A7 | code-analyzer | Claude Code / opus | none: role default | milestone review of 4.1-4.3, D7 target | `reports/analysis-007.md` (saved by the orchestrator: client refused the write) | ANALYSIS-080 to ANALYSIS-099 | returned after one usage-limit interruption; identity matched; 086 to 099 unused |
+| D8 | developer | Claude Code / sonnet | none: role default (resumes D7) | fixes QA-080, QA-081, QA-082, ANALYSIS-080, ANALYSIS-081 on the D7 target | `screenshots/dev-d8-*.png` | none | returned; build, 123 unit tests, 61 Playwright tests passed on Windows; target files=46 diff=1c372c369b31 untracked=26/ef96f8b167c6 |
+| Q7 | qa | Claude Code / sonnet | none: role default (resumes Q6) | recheck of QA-080, QA-081, QA-082, ANALYSIS-080, ANALYSIS-081 plus regression, D8 target | `reports/qa-007.md`, `screenshots/qa-007-*.png` | QA-100 to QA-109 | returned; identity matched; hygiene passed; no new findings; 100 to 109 unused |
+| A8 | code-analyzer | Claude Code / opus | none: role default (resumes A7) | recheck of ANALYSIS-080 and ANALYSIS-081 plus regression of the touched store and graph code, D8 target | `reports/analysis-008.md` | ANALYSIS-100 to ANALYSIS-109 | returned; identity matched; saved by the orchestrator: client refused the write; 101 to 109 unused |
 
 ## Summary
 
@@ -70,6 +76,18 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | ANALYSIS-052 | [analysis-005](analysis-005.md) | 3.3; app-shell "Second launch", "Close" | warning | yes: a crash at start or a stuck process at close that blocks later launches | verified | developer (D6) | [analysis-006](analysis-006.md); real window in the user trial |
 | ANALYSIS-053 | [analysis-005](analysis-005.md) | 3.3, 5.4 | suggestion | no | deferred | none | not needed |
 | ANALYSIS-054 | [analysis-005](analysis-005.md) | 3.2 | suggestion | no | deferred | none | not needed |
+| QA-080 | [qa-006](qa-006.md) | 4.3; commit-graph columns | warning | yes: the message column disappears in windows up to about 1040 px wide, including the minimum window | verified | developer (D8) | [qa-007](qa-007.md) |
+| QA-081 | [qa-006](qa-006.md) | 4.3; commit-graph details | warning | yes: the hash wraps at the default panel width | verified | developer (D8) | [qa-007](qa-007.md) |
+| QA-082 | [qa-006](qa-006.md) | 4.3; commit-graph "+N" hover | suggestion, raised by the PM to required behavior | yes: for the last rows the hover list is cut off, so not all labels can be read | verified | developer (D8) | [qa-007](qa-007.md) |
+| ANALYSIS-080 | [analysis-007](analysis-007.md) | 4.3, 4.6; design 7 | warning | yes: a refresh scrolls away from the user's place and can hide a new commit | verified | developer (D8) | [qa-007](qa-007.md), [analysis-008](analysis-008.md) |
+| ANALYSIS-081 | [analysis-007](analysis-007.md) | 4.1, 4.6; commit-graph WIP row | warning | yes: a background tab's WIP row stays missing after it becomes active | verified | developer (D8) | [qa-007](qa-007.md), [analysis-008](analysis-008.md) |
+| ANALYSIS-082 | [analysis-007](analysis-007.md) | 4.1, 4.2 | suggestion | no | deferred to D9 guidance (one path for the tab list) | PM | not needed |
+| ANALYSIS-083 | [analysis-007](analysis-007.md) | 4.5, 4.6; design 7, 12 | suggestion | no | deferred to D9 guidance (per-tab place, search version) | PM | not needed |
+| ANALYSIS-084 | [analysis-007](analysis-007.md) | 4.2 | suggestion (decision) | no | resolved by the PM: kept and recorded in the repository-tabs spec | PM | not needed |
+| ANALYSIS-085 | [analysis-007](analysis-007.md) | 4.1, 4.3 | suggestion | no | deferred to D9 guidance (clean-up while there) | PM | not needed |
+| ANALYSIS-100 | [analysis-008](analysis-008.md) | 4.1, 4.4; regression of the ANALYSIS-081 fix | suggestion | not yet; it becomes visible with the sidebar | assigned into D9 (must be fixed with 4.4) | developer (D9) | pending |
+| QA-083 | [qa-006](qa-006.md) | 4.3; light theme | suggestion | no | deferred | none | not needed |
+| QA-084 | [qa-006](qa-006.md) | 4.3; accessibility | suggestion | no | deferred | none | not needed |
 | ANALYSIS-070 | [analysis-006](analysis-006.md) | 3.2; regression of the ANALYSIS-052 fix | suggestion | no | deferred | PM (next Desktop assignment) | not needed |
 
 ## Finding details and history
@@ -226,6 +244,16 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 - 2026-12-09: group 2 accepted on Windows. QA-030, ANALYSIS-030 and ANALYSIS-031 are verified. Tasks 2.1-2.4 are checked. File watching on macOS waits for CI.
 
 - 2026-12-09: group 3 accepted on Windows apart from its hand parts. Task 3.2 is checked. 3.1 (real dialog) and 3.3 (window to the front on Windows, and macOS CI) stay open until the user trial and the first push.
+
+- 2026-12-09: the PM looked at the four D7 screenshots. The layout matches decision 5. One visual point goes to QA: the full hash in the details panel wraps and leaves two characters on the next line. The PM accepted the developer's reading that zero counts are left out of the WIP row, and made the commit-graph scenario "Changes present" say so.
+
+- 2026-12-09: the PM viewed qa-006's minimum-window and error-tab screenshots. The message column is indeed missing at the minimum window. QA-082 is raised to required behavior because the spec's hover must list all labels. QA-083 (light-theme lane contrast) and QA-084 (accessible names) are deferred under the severity gate and reconsidered after the user trial. The fix round waits for A7 so the developer gets one batch.
+
+- 2026-12-09: ANALYSIS-084 decided by the PM: tab reorder by drag and by Ctrl+Shift+Page Up/Down, and middle-click close, stay. They fit the backend-owned order, and the bundle size does not matter for a local app. The repository-tabs spec now records them (requirement text, Close scenario, new Reorder scenario). ANALYSIS-082, 083 and 085 are not fix-round items; they go into the 4.4-4.6 assignment as groundwork, because 4.5 and 4.6 build on that state.
+
+- 2026-12-09: the PM viewed the D8 screenshots at the minimum window and the "+N" popover on the last row. At 800x500 the message column is about 130 px and readable; the labels column shrinks to chips. The popover flips above the chip and stays inside the window. Accepted for recheck.
+
+- 2026-12-09: 4.1-4.3 accepted on Windows after one fix round (Q7, A8). Tasks 4.1, 4.2 and 4.3 are checked. Not verified: macOS and WebKit, the real window, Cmd shortcuts. ANALYSIS-100 goes into D9 because the sidebar makes it visible.
 
 ## Completion assessment
 

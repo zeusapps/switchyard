@@ -1,0 +1,127 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
+import { GraphLine, WorkingTreeStatus } from "../../core/repository-types";
+import { RowView } from "../../state/with-graph";
+import { GRAPH_PADDING, ROW_CENTER, ROW_HEIGHT, NODE_RADIUS, initials, laneColor, laneX, linePath } from "./graph-geometry";
+import { DisplayLabel, MORE_WIDTH, visibleCount } from "./label-fit";
+
+/** The dull color of stash and uncommitted-changes lines and nodes. It is not one of the lane colors. */
+export const DULL_COLOR = "var(--muted)";
+
+export interface OverflowHover {
+  labels: DisplayLabel[];
+  /** Where the "+N" chip is, in window coordinates. */
+  x: number;
+  /** The bottom and the top of the chip. */
+  y: number;
+  top: number;
+}
+
+const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+const COMPACT_DATE_FORMAT = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+/** One row of the graph: the labels, the lanes, the date and the message. Also draws the uncommitted-changes row when `wip` is set. */
+@Component({
+  selector: "app-graph-row",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: "./graph-row.html",
+  styleUrl: "./graph-row.scss",
+  host: {
+    role: "option",
+    "[attr.aria-selected]": "wip() ? null : selected()",
+    "[attr.aria-label]": "wip() ? 'Uncommitted changes' : null",
+    "[class.selected]": "selected()",
+    "[class.stash]": "view()?.row?.kind === 'stash'",
+    "[class.wip]": "!!wip()",
+    "[class.placeholder]": "!wip() && !view()",
+    "[attr.aria-busy]": "!wip() && !view() ? true : null",
+    "[attr.data-kind]": "wip() ? 'wip' : (view()?.row?.kind ?? null)",
+    "[id]": "view() ? 'row-' + view()!.row.hash : null",
+    "(click)": "select.emit()",
+  },
+})
+export class GraphRow {
+  /** The row's data, or undefined while its page is being fetched. */
+  readonly view = input<RowView | undefined>(undefined);
+  /** Set for the uncommitted-changes row. */
+  readonly wip = input<WorkingTreeStatus | null>(null);
+  /** For the uncommitted-changes row and the rows below it: the lane of the HEAD commit, which the dashed line follows. */
+  readonly wipColumn = input(0);
+  /** "through" for rows between the WIP row and the HEAD commit, "end" for the HEAD commit's row. */
+  readonly wipLink = input<"through" | "end" | null>(null);
+  readonly selected = input(false);
+  /** A narrow list shows the date without the year. */
+  readonly compactDate = input(false);
+  /** The width of the labels column in pixels. */
+  readonly labelsWidth = input(220);
+  /** The width of the lanes in pixels, for the drawing. The column may be narrower and clips it. */
+  readonly lanesWidth = input(60);
+
+  readonly select = output<void>();
+  readonly overflowHover = output<OverflowHover | null>();
+
+  protected readonly rowHeight = ROW_HEIGHT;
+  protected readonly radius = NODE_RADIUS;
+  protected readonly center = ROW_CENTER;
+  protected readonly dull = DULL_COLOR;
+
+  protected readonly labels = computed<DisplayLabel[]>(() => {
+    const row = this.view()?.row;
+    if (!row) return [];
+    const list: DisplayLabel[] = row.isDetachedHead ? [{ kind: "head", name: "HEAD", isHead: true, upstream: null }] : [];
+    return [...list, ...row.labels.map((label) => ({ kind: label.kind, name: label.name, isHead: label.isHead, upstream: label.upstream }))];
+  });
+
+  protected readonly shown = computed(() => {
+    const labels = this.labels();
+    const available = this.labelsWidth() - 2 * 8 - 10;
+    return labels.slice(0, visibleCount(labels, available));
+  });
+
+  protected readonly hiddenCount = computed(() => this.labels().length - this.shown().length);
+  protected readonly moreText = computed(() => `${this.hiddenCount()} more: ${this.labels().map((label) => label.name).join(", ")}`);
+  protected readonly moreWidth = MORE_WIDTH;
+
+  protected readonly node = computed(() => {
+    const layout = this.view()?.layout;
+    return layout ? { x: laneX(layout.column), color: layout.color } : null;
+  });
+
+  protected readonly stash = computed(() => this.view()?.row.kind === 'stash');
+  protected readonly nodeColor = computed(() => (this.stash() ? DULL_COLOR : laneColor(this.node()?.color ?? 0)));
+  protected readonly initialsText = computed(() => (this.stash() ? "" : initials(this.view()?.row.authorName ?? "")));
+  protected readonly nodeTitle = computed(() => {
+    const row = this.view()?.row;
+    if (!row) return "";
+    return row.kind === "stash" ? `${row.stashName ?? "stash"} · ${row.hash.slice(0, 7)}` : `${row.authorName} · ${row.hash.slice(0, 7)}`;
+  });
+  protected readonly date = computed(() => {
+    const row = this.view()?.row;
+    return row ? (this.compactDate() ? COMPACT_DATE_FORMAT : DATE_FORMAT).format(new Date(row.authorTime)) : "";
+  });
+
+  protected readonly wipX = computed(() => laneX(this.wipColumn()));
+  protected readonly pad = GRAPH_PADDING;
+
+  protected path(line: GraphLine, shift: 0 | -1): string {
+    return linePath(line, shift);
+  }
+
+  protected stroke(line: GraphLine): string {
+    return line.dashed ? DULL_COLOR : laneColor(line.color);
+  }
+
+  protected dash(line: GraphLine): string | null {
+    return line.dashed ? "3 3" : null;
+  }
+
+  protected icon(kind: DisplayLabel["kind"]): string {
+    return kind;
+  }
+
+  protected hoverMore(event: MouseEvent | FocusEvent): void {
+    const target = event.currentTarget as HTMLElement;
+    const box = target.getBoundingClientRect();
+    this.overflowHover.emit({ labels: this.labels(), x: box.left, y: box.bottom, top: box.top });
+  }
+}

@@ -1,0 +1,100 @@
+@if (wip(); as status) {
+  <div class="cell labels">
+    <span class="chip wip-chip">WIP</span>
+    <span class="join dull"></span>
+  </div>
+  <div class="cell graph">
+    <svg [attr.width]="lanesWidth()" [attr.height]="rowHeight" aria-hidden="true">
+      <path class="line" [attr.d]="'M' + wipX() + ' ' + center + 'V' + rowHeight" [attr.stroke]="dull" stroke-dasharray="3 3" />
+      <path class="line" [attr.d]="'M0 ' + center + 'H' + (wipX() - radius)" [attr.stroke]="dull" stroke-dasharray="3 3" />
+      <circle class="node-wip" [attr.cx]="wipX()" [attr.cy]="center" [attr.r]="radius - 1" [attr.stroke]="dull" />
+    </svg>
+  </div>
+  <div class="cell date"></div>
+  <div class="cell message wip-counts">
+    <span class="wip-text">Uncommitted changes</span>
+    @if (status.modified > 0) {
+      <span class="count modified" data-testid="wip-modified" [attr.aria-label]="status.modified + ' modified'" [title]="status.modified + ' modified'">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l.6-3L11 2.6a1.4 1.4 0 0 1 2 2L5.6 12z" /></svg>{{ status.modified }}
+      </span>
+    }
+    @if (status.added > 0) {
+      <span class="count added" data-testid="wip-added" [attr.aria-label]="status.added + ' added'" [title]="status.added + ' added'">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>{{ status.added }}
+      </span>
+    }
+    @if (status.deleted > 0) {
+      <span class="count deleted" data-testid="wip-deleted" [attr.aria-label]="status.deleted + ' deleted'" [title]="status.deleted + ' deleted'">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" /></svg>{{ status.deleted }}
+      </span>
+    }
+  </div>
+} @else if (view(); as data) {
+  <div class="cell labels">
+    @if (shown().length > 0) {
+      <span class="chips">
+        @for (label of shown(); track label.kind + label.name) {
+          <span class="chip" [class]="label.kind" [class.checked-out]="label.isHead" [attr.data-testid]="'label'" [attr.data-kind]="label.kind" [attr.aria-current]="label.isHead ? 'true' : null" [title]="label.name + (label.upstream ? ' and ' + label.upstream : '')">
+            @if (label.kind === "tag") {
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h5l6 6-5 5-6-6z" /><circle cx="5.5" cy="5.5" r="0.8" /></svg>
+            } @else if (label.kind === "head") {
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" /></svg>
+            } @else {
+              @if (label.kind === "local" || label.upstream) {
+                <svg class="icon local-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="8" rx="1.5" /><path d="M6 14h4M8 11v3" /></svg>
+              }
+              @if (label.kind === "remote" || label.upstream) {
+                <svg class="icon remote-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 12.5h7a2.5 2.5 0 0 0 .3-4.98A3.5 3.5 0 0 0 5 6.6a3 3 0 0 0-.5 5.9z" /></svg>
+              }
+            }
+            <span class="name">{{ label.name }}</span>
+            @if (label.isHead) {
+              <svg class="check" viewBox="0 0 16 16" aria-label="checked out"><path d="M3 8.5l3.2 3L13 4.5" /></svg>
+            }
+          </span>
+        }
+        @if (hiddenCount() > 0) {
+          <span class="chip more" data-testid="labels-more" tabindex="0" [attr.aria-label]="moreText()" (mouseenter)="hoverMore($event)" (focus)="hoverMore($event)" (mouseleave)="overflowHover.emit(null)" (blur)="overflowHover.emit(null)">+{{ hiddenCount() }}</span>
+        }
+      </span>
+      <span class="join" [style.background]="nodeColor()"></span>
+    }
+  </div>
+  <div class="cell graph">
+    <svg [attr.width]="lanesWidth()" [attr.height]="rowHeight" aria-hidden="true">
+      @if (wipLink() === "through") {
+        <path class="line" [attr.d]="'M' + wipX() + ' 0V' + rowHeight" [attr.stroke]="dull" stroke-dasharray="3 3" />
+      } @else if (wipLink() === "end") {
+        <path class="line" [attr.d]="'M' + wipX() + ' 0V' + center" [attr.stroke]="dull" stroke-dasharray="3 3" />
+      }
+      @for (line of data.above; track $index) {
+        <path class="line" [attr.d]="path(line, -1)" [attr.stroke]="stroke(line)" [attr.stroke-dasharray]="dash(line)" />
+      }
+      @for (line of data.layout.lines; track $index) {
+        <path class="line" [attr.d]="path(line, 0)" [attr.stroke]="stroke(line)" [attr.stroke-dasharray]="dash(line)" />
+      }
+      @if (data.layout.missingParent) {
+        <path class="line" [attr.d]="'M' + node()!.x + ' ' + center + 'V' + (center + 9)" [attr.stroke]="dull" stroke-dasharray="2 2" />
+      }
+      @if (shown().length > 0 && !stash()) {
+        <path class="line join-line" [attr.d]="'M0 ' + center + 'H' + node()!.x" [attr.stroke]="nodeColor()" />
+      }
+      @if (node(); as at) {
+        <g class="node" [class.stash-node]="stash()" data-testid="node">
+          <title>{{ nodeTitle() }}</title>
+          <circle [attr.cx]="at.x" [attr.cy]="center" [attr.r]="radius" [attr.fill]="stash() ? 'var(--surface)' : nodeColor()" [attr.stroke]="stash() ? dull : nodeColor()" [attr.stroke-dasharray]="stash() ? '3 2' : null" />
+          @if (!stash()) {
+            <text [attr.x]="at.x" [attr.y]="center" dy="0.35em" text-anchor="middle">{{ initialsText() }}</text>
+          }
+        </g>
+      }
+    </svg>
+  </div>
+  <div class="cell date">{{ date() }}</div>
+  <div class="cell message">
+    <span class="subject">{{ data.row.subject }}</span>
+    @if (data.row.bodyPreview) {
+      <span class="body">{{ data.row.bodyPreview }}</span>
+    }
+  </div>
+}

@@ -16,6 +16,136 @@ header {
 }
 
 .tabs {
-  flex: 1;
+  flex: 0 1 auto;
   align-self: stretch;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.list {
+  display: flex;
+  height: 100%;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  min-width: 90px;
+  max-width: 220px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  color: var(--text-secondary);
+
+  &:hover {
+    background: var(--hover);
+  }
+
+  &.active {
+    background: var(--page);
+    border-color: var(--border);
+    color: var(--ink);
+    height: 31px;
+    margin-bottom: -1px;
+  }
+
+  &.problem .label {
+    color: var(--warning);
+  }
+}
+
+.select {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 10px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.parent {
+  flex: none;
+  max-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.warn {
+  flex: none;
+  color: var(--warning);
+}
+
+.close,
+.open {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-muted);
+    color: var(--ink);
+  }
+}
+
+.open {
+  width: 26px;
+  height: 26px;
+  margin: 0;
+}
+
+app-theme-picker {
+  margin-left: auto;
+}
+
+.cdk-drag-preview {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px var(--scrim);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+.cdk-drag-animating {
+  transition: transform 150ms ease;
 }

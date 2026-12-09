@@ -1,7 +1,9 @@
 import { TestBed } from "@angular/core/testing";
 import { ApiClient } from "../core/api-client";
 import { LiveConnection, LiveHandlers } from "../core/live-connection";
+import { RepositoryService } from "../core/repository-service";
 import { AppStore } from "./app.store";
+import { fakeService, tabs } from "./fake-repository-service";
 
 function setup(api: Partial<Record<"info" | "git", () => Promise<unknown>>>) {
   let handlers!: LiveHandlers;
@@ -72,5 +74,34 @@ describe("AppStore", () => {
     store.setTheme("system");
     TestBed.tick();
     expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
+  });
+});
+
+describe("AppStore and the tabs in the background", () => {
+  it("reads the status again when a tab that got a status notice in the background becomes active", async () => {
+    const status = vi.fn(async (_id: string) => ({ modified: 1, added: 0, deleted: 0, hasChanges: true }));
+    const references = { version: 1, head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [] };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ApiClient, useValue: {} },
+        { provide: LiveConnection, useValue: { open: () => undefined, confirmOpenFailed: async () => undefined } },
+        { provide: RepositoryService, useValue: fakeService({ status, references: async () => references }) },
+      ],
+    });
+    const store = TestBed.inject(AppStore);
+    store.applyTabList(tabs("a", "b"));
+    await vi.waitFor(() => expect(store.statuses()["a"]).toBeDefined());
+    store.applyTabList({ ...tabs("a", "b"), activeId: "b" });
+    await vi.waitFor(() => expect(store.statuses()["b"]).toBeDefined());
+    status.mockClear();
+
+    store.applyChange({ id: "a", version: 2, parts: ["status"] });
+    expect(status).not.toHaveBeenCalled();
+    expect(store.statuses()["a"]).toBeUndefined();
+    expect(store.graphs()["a"]).toBeDefined();
+    store.applyTabList(tabs("a", "b"));
+
+    await vi.waitFor(() => expect(store.statuses()["a"]).toBeDefined());
+    expect(status).toHaveBeenCalledWith("a");
   });
 });

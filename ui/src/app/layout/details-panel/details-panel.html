@@ -1,4 +1,46 @@
 <aside aria-labelledby="details-title">
   <h2 id="details-title">Details</h2>
-  <p>Nothing selected.</p>
+  @if (!selected()) {
+    <p data-testid="nothing-selected">Nothing selected.</p>
+  } @else if (summary(); as item) {
+    <section data-testid="summary" [attr.data-kind]="item.kind">
+      @if (isStash()) {
+        <p class="stash-name" data-testid="stash-name">{{ item.stashName }}</p>
+      }
+      <h3 class="subject" data-testid="subject">{{ subject() }}</h3>
+      @if (body()) {
+        <pre class="body" data-testid="body">{{ body() }}</pre>
+      }
+
+      <dl>
+        <dt>{{ isStash() ? "Made by" : "Author" }}</dt>
+        <dd data-testid="author">
+          {{ item.author.name }} <span class="email">&lt;{{ item.author.email }}&gt;</span>
+          <span class="time">{{ formatDate(item.author.time) }}</span>
+        </dd>
+        @if (!isStash()) {
+          <dt>Committer</dt>
+          <dd data-testid="committer">
+            {{ item.committer.name }} <span class="email">&lt;{{ item.committer.email }}&gt;</span>
+            <span class="time">{{ formatDate(item.committer.time) }}</span>
+          </dd>
+        }
+        <dt class="wide">{{ isStash() ? "Stash commit" : "Hash" }}</dt>
+        <dd class="hash-line">
+          <code data-testid="hash">{{ item.hash }}</code>
+          <button type="button" class="copy" data-testid="copy-hash" (click)="copyHash(item.hash)">{{ copied() ? "Copied" : "Copy hash" }}</button>
+        </dd>
+        <dt>{{ isStash() ? "Made on" : item.parents.length === 1 ? "Parent" : "Parents" }}</dt>
+        <dd>
+          @for (parent of item.parents; track parent) {
+            <button type="button" class="parent" data-testid="parent" [title]="parent" (click)="goToParent(parent)">{{ short(parent) }}</button>
+          } @empty {
+            <span class="none">None</span>
+          }
+        </dd>
+      </dl>
+    </section>
+  } @else {
+    <p aria-busy="true">Reading the commit</p>
+  }
 </aside>

@@ -1,12 +1,19 @@
 import { DOCUMENT } from "@angular/common";
 import { Injectable, InjectionToken, inject } from "@angular/core";
 import { HttpTransportType, HubConnection, HubConnectionBuilder } from "@microsoft/signalr";
+import { OpenFailure, RepositoryChange, TabList } from "./repository-types";
 
 export interface LiveHandlers {
   /** The connection was made, for the first time or again after a loss. */
   connected(): void;
   /** The connection could not be made or was lost. The service keeps trying. */
   lost(): void;
+  /** The list of open repositories changed. The backend also sends it to every new connection. */
+  repositoriesChanged?(list: TabList): void;
+  /** A repository's history, references or working tree changed. */
+  repositoryChanged?(change: RepositoryChange): void;
+  /** A folder from the command line or a second launch could not be opened. It is sent again until the interface confirms it. */
+  openFailed?(failure: OpenFailure): void;
 }
 
 const FIRST_DELAY_MS = 500;
@@ -39,6 +46,9 @@ export class LiveConnection {
   open(handlers: LiveHandlers): void {
     const hub = this.createHub();
     this.hub = hub;
+    hub.on("RepositoriesChanged", (list: TabList) => handlers.repositoriesChanged?.(list));
+    hub.on("RepositoryChanged", (change: RepositoryChange) => handlers.repositoryChanged?.(change));
+    hub.on("RepositoryOpenFailed", (failure: OpenFailure) => handlers.openFailed?.(failure));
     hub.onreconnecting(() => handlers.lost());
     hub.onreconnected(() => void this.announce(hub, handlers));
     // Automatic reconnection ends only if the policy gives up, which this one does not. If it ever happens, start over.
@@ -49,6 +59,15 @@ export class LiveConnection {
     });
     void this.connectFirst(hub, handlers);
     this.reportFirstInput(hub);
+  }
+
+  /** Tells the backend that the "folder could not be opened" message was shown, so it is not sent again. Without a connection it is sent again later. */
+  async confirmOpenFailed(path: string): Promise<void> {
+    try {
+      await this.hub?.invoke("ConfirmOpenFailed", path);
+    } catch {
+      // The backend keeps the message until a confirmation arrives, and sends it again after the next connection.
+    }
   }
 
   async close(): Promise<void> {

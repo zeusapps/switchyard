@@ -4,6 +4,7 @@ import { ApiClient, PreferencesChange, Theme } from "../core/api-client";
 
 export const DEFAULT_SIDEBAR_WIDTH = 280;
 export const DEFAULT_DETAILS_WIDTH = 360;
+export const DEFAULT_LABELS_WIDTH = 220;
 
 /** A drag changes a width many times a second; the save waits until the changes have stopped for this long. */
 export const SAVE_DELAY_MS = 300;
@@ -14,6 +15,7 @@ export function withPreferences() {
       theme: "system" as Theme,
       sidebarWidth: DEFAULT_SIDEBAR_WIDTH,
       detailsWidth: DEFAULT_DETAILS_WIDTH,
+      labelsWidth: DEFAULT_LABELS_WIDTH,
       /** The last save failed. The values in use stay as they are and are saved again with the next change or when the connection returns. */
       saveFailed: false,
     }),
@@ -58,7 +60,12 @@ export function withPreferences() {
         async loadPreferences(): Promise<void> {
           try {
             const saved = await api.preferences();
-            patchState(store, { theme: saved.theme, sidebarWidth: saved.sidebarWidth, detailsWidth: saved.detailsWidth });
+            patchState(store, {
+              theme: saved.theme,
+              sidebarWidth: saved.sidebarWidth,
+              detailsWidth: saved.detailsWidth,
+              labelsWidth: saved.labelsWidth ?? DEFAULT_LABELS_WIDTH,
+            });
           } catch (error) {
             console.error(error);
           }
@@ -66,6 +73,7 @@ export function withPreferences() {
         setTheme: (theme: Theme) => change({ theme }),
         setSidebarWidth: (width: number) => change({ sidebarWidth: Math.round(width) }),
         setDetailsWidth: (width: number) => change({ detailsWidth: Math.round(width) }),
+        setLabelsWidth: (width: number) => change({ labelsWidth: Math.round(width) }),
         /** Saves what is waiting now, for example when the page is being closed or the connection returned. */
         savePending: flush,
       };

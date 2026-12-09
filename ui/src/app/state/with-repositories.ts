@@ -1,0 +1,108 @@
+import { computed, inject } from "@angular/core";
+import { patchState, signalStoreFeature, withComputed, withMethods, withState } from "@ngrx/signals";
+import { LiveConnection } from "../core/live-connection";
+import { DialogUnavailableError, RepositoryService } from "../core/repository-service";
+import { OpenFailure, OpenResponse, RepositoryTab, TabList } from "../core/repository-types";
+
+/** What the user is told when a folder could not be opened. */
+export interface OpenMessage {
+  text: string;
+}
+
+export const DIALOG_UNAVAILABLE_TEXT = "The folder dialog is not available in this window.";
+
+/** The tabs that open repositories. The backend owns the list and the order: this feature changes it only through requests and mirrors what comes back. */
+export function withRepositories() {
+  return signalStoreFeature(
+    withState({
+      tabs: [] as RepositoryTab[],
+      activeId: null as string | null,
+      /** The first tab list has arrived, so "no repository open" is true and not just early. */
+      tabsKnown: false,
+      openMessage: null as OpenMessage | null,
+    }),
+    withComputed((store) => ({
+      activeTab: computed(() => store.tabs().find((tab) => tab.id === store.activeId()) ?? null),
+    })),
+    withMethods((store, service = inject(RepositoryService), live = inject(LiveConnection)) => {
+      function apply(list: TabList): void {
+        patchState(store, { tabs: list.tabs, activeId: list.activeId, tabsKnown: true });
+      }
+
+      function report(outcome: OpenResponse): void {
+        if (outcome.outcome === "refused") patchState(store, { openMessage: { text: outcome.message ?? "The folder could not be opened." } });
+        else if (outcome.outcome !== "cancelled") patchState(store, { openMessage: null });
+        // The new tab list comes over the live connection.
+      }
+
+      async function request(action: () => Promise<TabList>): Promise<void> {
+        try {
+          apply(await action());
+        } catch (error) {
+          console.error(error);
+        }
+      }
+
+      return {
+        /** The list of open repositories, from the live connection or from an answer. */
+        applyTabs: apply,
+
+        /** Opens the system folder dialog through the backend. Never throws. */
+        async openWithDialog(): Promise<void> {
+          try {
+            report(await service.openDialog());
+          } catch (error) {
+            if (error instanceof DialogUnavailableError) patchState(store, { openMessage: { text: DIALOG_UNAVAILABLE_TEXT } });
+            else console.error(error);
+          }
+        },
+
+        /** Opens a folder by path. Never throws. */
+        async openPath(path: string): Promise<void> {
+          try {
+            report(await service.openPath(path));
+          } catch (error) {
+            console.error(error);
+          }
+        },
+
+        /** A folder from the command line or a second launch could not be opened. It is shown, and the backend is told. */
+        showOpenFailure(failure: OpenFailure): void {
+          patchState(store, { openMessage: { text: `${failure.path}: ${failure.message}` } });
+          void live.confirmOpenFailed(failure.path);
+        },
+
+        dismissOpenMessage(): void {
+          patchState(store, { openMessage: null });
+        },
+
+        activate: (id: string) => (id === store.activeId() ? Promise.resolve() : request(() => service.activate(id))),
+        close: (id: string) => request(() => service.close(id)),
+        /** Shows the new order at once, so that a dragged tab does not jump back, and then asks the backend, whose list wins. */
+        reorder(ids: string[]): Promise<void> {
+          const byId = new Map(store.tabs().map((tab) => [tab.id, tab]));
+          if (ids.length === byId.size && ids.every((id) => byId.has(id))) patchState(store, { tabs: ids.map((id) => byId.get(id)!) });
+          return request(() => service.reorder(ids));
+        },
+
+        /** Makes the next (1) or previous (-1) tab active, wrapping around. */
+        async activateNeighbor(step: 1 | -1): Promise<void> {
+          const tabs = store.tabs();
+          const current = tabs.findIndex((tab) => tab.id === store.activeId());
+          if (tabs.length < 2 || current < 0) return;
+          await request(() => service.activate(tabs[(current + step + tabs.length) % tabs.length].id));
+        },
+
+        /** Moves the active tab one place left (-1) or right (1). */
+        async moveActive(step: 1 | -1): Promise<void> {
+          const ids = store.tabs().map((tab) => tab.id);
+          const from = ids.indexOf(store.activeId() ?? "");
+          const to = from + step;
+          if (from < 0 || to < 0 || to >= ids.length) return;
+          [ids[from], ids[to]] = [ids[to], ids[from]];
+          await request(() => service.reorder(ids));
+        },
+      };
+    }),
+  );
+}

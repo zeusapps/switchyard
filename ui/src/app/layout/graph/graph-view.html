@@ -1,0 +1,75 @@
+@let graph = data();
+<div class="head" role="presentation" [style.grid-template-columns]="columns()" [style.padding-right.px]="scrollbarWidth()">
+  <span class="h labels-h">Labels</span>
+  <span class="h">Graph</span>
+  <span class="h">Date</span>
+  <span class="h">Message</span>
+  <span class="handle" [style.left.px]="labelsWidth()">
+    <app-resize-handle
+      label="Resize labels column"
+      [value]="labelsWidth()"
+      [min]="minLabels()"
+      [max]="maxLabels()"
+      (valueChange)="setLabelsWidth($event)"
+      (reset)="resetLabelsWidth()"
+    />
+  </span>
+</div>
+
+@if (!graph || (graph.status === "loading" && graph.rowCount === 0)) {
+  <p class="note" role="status" data-testid="graph-loading">Reading the history</p>
+} @else if (graph.status === "failed") {
+  <div class="note" role="alert" data-testid="graph-failed">
+    <p>The history could not be read.</p>
+    @if (graph.error) {
+      <p class="detail">{{ graph.error }}</p>
+    }
+    <button type="button" (click)="retry()">Try again</button>
+  </div>
+} @else if (graph.rowCount === 0) {
+  <p class="note" data-testid="empty-repository">This repository has no commits yet.</p>
+}
+
+<cdk-virtual-scroll-viewport
+  [class.hidden]="!graph || graph.rowCount === 0"
+  [itemSize]="rowHeight"
+  minBufferPx="400"
+  maxBufferPx="800"
+  tabindex="0"
+  role="listbox"
+  aria-label="Commits"
+  [attr.aria-activedescendant]="activeDescendant()"
+  [attr.aria-rowcount]="graph?.rowCount ?? 0"
+  data-testid="graph"
+  [style.--graph-columns]="columns()"
+  (keydown)="keydown($event)"
+>
+  <app-graph-row
+    *cdkVirtualFor="let index of items(); trackBy: trackItem"
+    [view]="index < 0 ? undefined : viewFor(index)"
+    [wip]="index < 0 ? wip() : null"
+    [wipColumn]="wipColumn()"
+    [wipLink]="linkFor(index)"
+    [selected]="index >= 0 && selection()?.index === index"
+    [labelsWidth]="labelsWidth()"
+    [compactDate]="compactDate()"
+    [lanesWidth]="neededLanes()"
+    (select)="index >= 0 && select(index)"
+    (overflowHover)="overflow.set($event)"
+  />
+</cdk-virtual-scroll-viewport>
+
+@if (clipped()) {
+  <span class="fade" aria-hidden="true" [style.left.px]="labelsWidth() + graphColumn() - 24"></span>
+}
+
+@if (overflow(); as hover) {
+  <div class="popover" role="tooltip" data-testid="labels-popover" [style.left.px]="popover()!.left" [style.top.px]="popover()!.top" [style.max-height.px]="popover()!.maxHeight">
+    @for (label of hover.labels; track label.kind + label.name) {
+      <div class="entry" [attr.data-kind]="label.kind">
+        <span class="kind">{{ label.kind === "tag" ? "tag" : label.kind === "head" ? "head" : label.upstream ? "local + remote" : label.kind }}</span>
+        {{ label.name }}
+      </div>
+    }
+  </div>
+}

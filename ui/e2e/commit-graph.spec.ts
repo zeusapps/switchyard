@@ -1,0 +1,472 @@
+import type { Locator, Page } from "@playwright/test";
+import { test, expect } from "./app";
+import { Sandbox, createDemoRepository, createLongHistory, shallowClone } from "./repository";
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+
+const graph = (page: Page) => page.getByTestId("graph");
+const row = (page: Page, subject: string) => graph(page).locator("app-graph-row", { has: page.locator(".subject", { hasText: new RegExp(`^${subject}$`) }) });
+const stashRow = (page: Page) => graph(page).locator('app-graph-row[data-kind="stash"]');
+const selected = (page: Page) => graph(page).locator("app-graph-row.selected");
+const nodeX = async (rowLocator: Locator) => Number(await rowLocator.locator("circle").first().getAttribute("cx"));
+
+async function open(page: Page, path: string) {
+  await page.request.post("/api/repositories", { data: { path } });
+}
+
+async function openDemo(page: Page, name: string) {
+  const repo = createDemoRepository(sandbox, name);
+  await open(page, repo.path);
+  await expect(row(page, "Prepare version 1.1")).toBeVisible();
+  return repo;
+}
+
+test.describe("the commit graph", () => {
+  test("two branches that were merged run side by side from the split to the merge commit", async ({ signedIn: page }) => {
+    await openDemo(page, "graph-branches");
+
+    const merge = row(page, "Merge the login branch");
+    const login = row(page, "Add the login form");
+    const onMain = row(page, "Speed up the start of the application");
+    expect(await nodeX(login)).toBeGreaterThan(await nodeX(onMain));
+    expect(await nodeX(merge)).toBe(await nodeX(onMain));
+    await expect(merge.locator("path.line[d*='C']")).not.toHaveCount(0); // a curved line from the merge to its second parent
+    // Every row has a node, and the commits are newest first.
+    await expect(graph(page).locator('[data-testid="node"]')).toHaveCount(await graph(page).locator("app-graph-row:not(.wip)").count());
+    const dates = await graph(page).locator("app-graph-row:not(.wip):not(.stash) .date").allInnerTexts();
+    expect(dates.length).toBeGreaterThan(5);
+  });
+
+  test("labels are styled by kind, joined to the node, and the checked-out branch comes first and is marked", async ({ signedIn: page }) => {
+    await openDemo(page, "graph-labels");
+
+    const main = row(page, "Prepare version 1.1");
+    const chips = main.getByTestId("label");
+    await expect(chips.first()).toContainText("main");
+    await expect(chips.first()).toHaveAttribute("aria-current", "true");
+    await expect(chips.first()).toHaveAttribute("data-kind", "local");
+    await expect(chips.nth(1)).toHaveAttribute("data-kind", "tag");
+    await expect(chips.nth(1)).toContainText("v1.1");
+    await expect(main.locator(".join")).toBeVisible();
+    await expect(main.locator("path.join-line")).toHaveCount(1);
+
+    await expect(row(page, "Add the settings page").getByTestId("label")).toHaveAttribute("data-kind", "remote");
+    await expect(row(page, "Add the settings page").getByTestId("label")).toContainText("origin/release/1.0");
+    await expect(row(page, "Fix the layout of the header").getByTestId("label")).toHaveAttribute("data-kind", "tag");
+    // The marker of a branch that is not checked out is absent.
+    await expect(row(page, "Validate the password length").getByTestId("label")).not.toHaveAttribute("aria-current", "true");
+  });
+
+  test("a local branch and its upstream at the same commit share one label with both markers", async ({ signedIn: page }) => {
+    await openDemo(page, "graph-joined");
+
+    const main = row(page, "Prepare version 1.1").getByTestId("label").first();
+    await expect(main.locator(".local-icon")).toHaveCount(1);
+    await expect(main.locator(".remote-icon")).toHaveCount(1);
+    await expect(graph(page).getByTestId("label").filter({ hasText: "origin/main" })).toHaveCount(0);
+  });
+
+  test("labels that do not fit show a +N count and list all of them on hover", async ({ signedIn: page }) => {
+    await openDemo(page, "graph-more");
+    const first = row(page, "Start the project");
+
+    const more = first.getByTestId("labels-more");
+    await expect(more).toHaveText("+4");
+    await more.hover();
+    const popover = page.getByTestId("labels-popover");
+    for (const name of ["wip-ideas", "v0.1", "v0.2", "v0.3", "release-candidate-with-a-long-name"]) await expect(popover).toContainText(name);
+    await page.mouse.move(700, 700);
+    await expect(popover).toHaveCount(0);
+
+    // A wider labels column shows more of them.
+    await page.getByRole("separator", { name: "Resize labels column" }).focus();
+    await page.keyboard.press("End");
+    await expect(first.getByTestId("labels-more")).not.toHaveText("+4");
+    expect(await first.getByTestId("label").count()).toBeGreaterThan(1);
+  });
+
+  test("a message shows its subject and then the start of its body in a dimmer style on one line", async ({ signedIn: page }) => {
+    await openDemo(page, "graph-messages");
+
+    const message = row(page, "Fix the layout of the header").locator(".message");
+    const subject = message.locator(".subject");
+    const body = message.locator(".body");
+    await expect(body).toContainText("The header grew taller");
+    const [subjectBox, bodyBox] = [(await subject.boundingBox())!, (await body.boundingBox())!];
+    expect(bodyBox.x).toBeGreaterThan(subjectBox.x + subjectBox.width - 1);
+    expect(Math.abs(bodyBox.y - subjectBox.y)).toBeLessThan(3);
+    const colors = await Promise.all([subject, body].map((part) => part.evaluate((element) => getComputedStyle(element).color)));
+    expect(colors[0]).not.toBe(colors[1]);
+    await expect(row(page, "Add the settings page").locator(".body")).toHaveCount(0);
+  });
+
+  test("the node shows the author's initials, and the author and short hash on hover", async ({ signedIn: page }) => {
+    await openDemo(page, "graph-hover");
+
+    const node = row(page, "Fix the layout of the header").getByTestId("node");
+    await expect(node.locator("text")).toHaveText("LT");
+    await expect(node.locator("title")).toHaveText(/^Lee Tester · [0-9a-f]{7}$/);
+  });
+
+  test("a detached HEAD gets a HEAD label", async ({ signedIn: page }) => {
+    const repo = sandbox.create("graph-detached");
+    repo.commit("First");
+    repo.commit("Second");
+    repo.git("checkout", "--quiet", "--detach", "HEAD~1");
+    await open(page, repo.path);
+
+    const labels = row(page, "First").getByTestId("label");
+    await expect(labels.first()).toContainText("HEAD");
+    await expect(labels.first()).toHaveAttribute("data-kind", "head");
+    await expect(row(page, "Second").getByTestId("label")).toContainText("main");
+  });
+
+  test("an empty repository says it has no commits", async ({ signedIn: page }) => {
+    await open(page, sandbox.create("graph-empty").path);
+
+    await expect(page.getByTestId("empty-repository")).toHaveText("This repository has no commits yet.");
+    await expect(graph(page)).toBeHidden();
+  });
+
+  test("a shallow clone shows its commit and ends the line without an error", async ({ signedIn: page }) => {
+    const source = createDemoRepository(sandbox, "graph-source");
+    await open(page, shallowClone(sandbox, source, "graph-shallow"));
+
+    await expect(row(page, "Prepare version 1.1")).toBeVisible();
+    await expect(page.getByTestId("graph-failed")).toHaveCount(0);
+    await expect(graph(page).locator("app-graph-row:not(.wip):not(.stash)")).toHaveCount(1);
+  });
+
+  test("commits reachable only from notes or other references are not shown", async ({ signedIn: page }) => {
+    const repo = sandbox.create("graph-hidden");
+    repo.commit("Visible commit");
+    const hidden = repo.git("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "Hidden commit").trim();
+    repo.git("update-ref", "refs/custom/only-here", hidden);
+    repo.git("notes", "add", "-m", "A note", "HEAD");
+    await open(page, repo.path);
+
+    await expect(row(page, "Visible commit")).toBeVisible();
+    await expect(graph(page).locator("app-graph-row")).toHaveCount(1);
+    await expect(graph(page).getByText("Hidden commit")).toHaveCount(0);
+    await expect(graph(page).getByText("Notes added")).toHaveCount(0);
+  });
+});
+
+test.describe("stashes in the graph", () => {
+  test("a stash row has a dashed node and a dashed line, above the commit it was made on", async ({ signedIn: page }) => {
+    await openDemo(page, "stash-row");
+
+    const stash = stashRow(page);
+    await expect(stash).toHaveCount(1);
+    await expect(stash.locator(".message")).toContainText("Try a different parser");
+    await expect(stash.locator("g.stash-node circle")).toHaveAttribute("stroke-dasharray", /\d/);
+    await expect(stash.locator("path.line[stroke-dasharray]")).not.toHaveCount(0);
+    await expect(stash.locator("g.stash-node text")).toHaveCount(0);
+    // It sits directly above its base commit, so it is the row just before it.
+    const items = await graph(page).locator("app-graph-row").evaluateAll((rows) => rows.map((element) => element.getAttribute("data-kind") + ":" + (element.querySelector(".subject")?.textContent ?? "")));
+    expect(items.indexOf("stash:On main: Try a different parser") + 1).toBe(items.indexOf("commit:Prepare version 1.1"));
+  });
+
+  test("several stashes each have their own row", async ({ signedIn: page }) => {
+    const repo = sandbox.create("stash-several");
+    repo.commit("Base commit");
+    repo.write("notes.txt", "one\n");
+    repo.stash("First stash");
+    repo.write("notes.txt", "two\n");
+    repo.stash("Second stash");
+    await open(page, repo.path);
+
+    await expect(stashRow(page)).toHaveCount(2);
+    await expect(stashRow(page).nth(0).locator(".subject")).toContainText("Second stash");
+    await expect(stashRow(page).nth(1).locator(".subject")).toContainText("First stash");
+  });
+
+  test("selecting a stash shows its name, message, date and the commit it was made on", async ({ signedIn: page }) => {
+    await openDemo(page, "stash-select");
+
+    await stashRow(page).click();
+
+    const summary = page.getByTestId("summary");
+    await expect(summary).toHaveAttribute("data-kind", "stash");
+    await expect(page.getByTestId("stash-name")).toHaveText("stash@{0}");
+    await expect(page.getByTestId("subject")).toContainText("Try a different parser");
+    await expect(page.getByTestId("author")).toContainText("Nov");
+    await expect(page.getByTestId("parent")).toHaveCount(1); // only the commit it was made on, not the index and untracked commits
+    await page.getByTestId("parent").click();
+    await expect(selected(page).locator(".subject")).toHaveText("Prepare version 1.1");
+  });
+});
+
+test.describe("the uncommitted changes row", () => {
+  test("shows separate counts above every other row, and is joined to the HEAD commit", async ({ signedIn: page }) => {
+    await openDemo(page, "wip-dirty");
+
+    const wip = graph(page).locator("app-graph-row").first();
+    await expect(wip).toHaveAttribute("data-kind", "wip");
+    await expect(wip.getByTestId("wip-modified")).toHaveText("1");
+    await expect(wip.getByTestId("wip-added")).toHaveText("1");
+    await expect(wip.getByTestId("wip-deleted")).toHaveText("1");
+    await expect(wip.locator("path.line[stroke-dasharray]")).not.toHaveCount(0);
+    await expect(row(page, "Prepare version 1.1").locator("path.line[stroke-dasharray]")).not.toHaveCount(0); // the dashed line ends at the HEAD commit
+  });
+
+  test("is not shown for a clean working tree", async ({ signedIn: page }) => {
+    const repo = sandbox.create("wip-clean");
+    repo.commit("Only commit");
+    await open(page, repo.path);
+
+    await expect(row(page, "Only commit")).toBeVisible();
+    await expect(graph(page).locator("app-graph-row.wip")).toHaveCount(0);
+  });
+});
+
+test.describe("a long history", () => {
+  test("scrolling to the bottom and back shows every row with its content, and renders only the rows near the view", async ({ signedIn: page }) => {
+    await open(page, createLongHistory(sandbox, "long-scroll", 1200).path);
+    await expect(row(page, "Commit 1200")).toBeVisible();
+    const viewport = graph(page);
+    const rendered = () => viewport.locator("app-graph-row").count();
+    expect(await rendered()).toBeLessThan(80);
+
+    await viewport.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
+    await expect(row(page, "Commit 1")).toBeVisible();
+    await expect(viewport.locator("app-graph-row.placeholder")).toHaveCount(0);
+    await expect(viewport.locator(".body").last()).toContainText("The body of commit");
+    expect(await rendered()).toBeLessThan(80);
+
+    // The middle, which is on a page that was never asked for before.
+    await viewport.evaluate((element) => element.scrollTo({ top: element.scrollHeight / 2 }));
+    await expect(viewport.locator("app-graph-row.placeholder")).toHaveCount(0);
+    await expect(viewport.locator("app-graph-row .subject").first()).toContainText("Commit");
+
+    await viewport.evaluate((element) => element.scrollTo({ top: 0 }));
+    await expect(row(page, "Commit 1200")).toBeVisible();
+    await expect(viewport.locator("app-graph-row.placeholder")).toHaveCount(0);
+  });
+
+  test("a page that answers that the history changed is read again from the new snapshot", async ({ openApp }) => {
+    const repo = createLongHistory(sandbox, "long-stale", 600);
+    let refused = 0;
+    const page = await openApp(async (page) => {
+      await page.route(/\/graph\?start=200/, (route) => {
+        if (refused++ === 0) return route.fulfill({ status: 409, json: { code: "staleSnapshot", currentVersion: 99, rowCount: 600 } });
+        return route.continue();
+      });
+    });
+    await open(page, repo.path);
+    await expect(row(page, "Commit 600")).toBeVisible();
+
+    await graph(page).evaluate((element) => element.scrollTo({ top: 250 * 26 }));
+
+    await expect(row(page, "Commit 350")).toBeVisible(); // row 250 of 600, from the page that was refused once
+    expect(refused).toBeGreaterThan(1);
+    await expect(page.getByTestId("graph-failed")).toHaveCount(0);
+  });
+});
+
+test.describe("selecting a commit", () => {
+  test("says nothing is selected, then shows the commit that is clicked", async ({ signedIn: page }) => {
+    await openDemo(page, "select-click");
+    await expect(page.getByTestId("nothing-selected")).toBeVisible();
+
+    await row(page, "Fix the layout of the header").click();
+
+    await expect(selected(page)).toHaveCount(1);
+    await expect(selected(page).locator(".subject")).toHaveText("Fix the layout of the header");
+    await expect(page.getByTestId("subject")).toHaveText("Fix the layout of the header");
+    await expect(page.getByTestId("body")).toContainText("The header grew taller than the page on narrow windows.");
+    await expect(page.getByTestId("author")).toContainText("Lee Tester <lee@example.test>");
+    await expect(page.getByTestId("committer")).toContainText("Lee Tester <lee@example.test>");
+    await expect(page.getByTestId("hash")).toHaveText(/^[0-9a-f]{40}$/);
+    await expect(page.getByTestId("nothing-selected")).toHaveCount(0);
+  });
+
+  test("the arrow keys, Page Up and Down, Home and End move the selection and keep it in view", async ({ signedIn: page }) => {
+    await open(page, createLongHistory(sandbox, "select-keys", 1200).path);
+    await expect(row(page, "Commit 1200")).toBeVisible();
+    const subject = () => selected(page).locator(".subject");
+
+    await graph(page).focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(subject()).toHaveText("Commit 1200");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(subject()).toHaveText("Commit 1198");
+    await page.keyboard.press("ArrowUp");
+    await expect(subject()).toHaveText("Commit 1199");
+
+    await page.keyboard.press("PageDown");
+    const afterPage = Number((await subject().innerText()).replace("Commit ", ""));
+    expect(afterPage).toBeLessThan(1199 - 10);
+    await page.keyboard.press("PageUp");
+    await expect(subject()).toHaveText("Commit 1199");
+
+    await page.keyboard.press("End");
+    await expect(subject()).toHaveText("Commit 1");
+    await expect(page.getByTestId("subject")).toHaveText("Commit 1");
+    await page.keyboard.press("ArrowDown"); // already at the end
+    await expect(subject()).toHaveText("Commit 1");
+
+    await page.keyboard.press("Home");
+    await expect(subject()).toHaveText("Commit 1200");
+    const box = (await subject().boundingBox())!;
+    const area = (await graph(page).boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(area.y);
+  });
+
+  test("choosing a parent in the details panel selects it and scrolls it into view", async ({ signedIn: page }) => {
+    await openDemo(page, "select-parent");
+    await row(page, "Merge the login branch").click();
+    await expect(page.getByTestId("parent")).toHaveCount(2);
+
+    await page.getByTestId("parent").nth(1).click();
+
+    await expect(selected(page).locator(".subject")).toHaveText("Validate the password length");
+    await expect(page.getByTestId("subject")).toHaveText("Validate the password length");
+  });
+
+  test("copy hash puts the full hash on the clipboard", async ({ openApp }) => {
+    const page = await openApp(undefined, { permissions: ["clipboard-read", "clipboard-write"] });
+    await open(page, createDemoRepository(sandbox, "select-copy").path);
+    await row(page, "Speed up the start of the application").click();
+    const hash = await page.getByTestId("hash").innerText();
+
+    await page.getByTestId("copy-hash").click();
+
+    await expect(page.getByTestId("copy-hash")).toHaveText("Copied");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(hash);
+  });
+
+  test("the labels column can be resized and the width is remembered", async ({ signedIn: page }) => {
+    await openDemo(page, "labels-width");
+    const handle = page.getByRole("separator", { name: "Resize labels column" });
+    await expect(handle).toHaveAttribute("aria-valuenow", "220");
+
+    await handle.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+
+    await expect(handle).toHaveAttribute("aria-valuenow", "252");
+    await expect.poll(async () => (await page.request.get("/api/preferences").then((r) => r.json())).labelsWidth).toBe(252);
+    await page.reload();
+    await expect(page.getByRole("separator", { name: "Resize labels column" })).toHaveAttribute("aria-valuenow", "252");
+  });
+});
+
+test.describe("small windows and popups", () => {
+  test("the message keeps a usable width in the smallest window", async ({ openApp }) => {
+    const page = await openApp(undefined, { viewport: { width: 800, height: 500 } });
+    await open(page, createDemoRepository(sandbox, "small-window").path);
+    await row(page, "Fix the layout of the header").click();
+
+    const message = await row(page, "Fix the layout of the header").locator(".message").boundingBox();
+    expect(message!.width).toBeGreaterThanOrEqual(120);
+    await expect(row(page, "Fix the layout of the header").locator(".subject")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
+  test("the full hash of a commit and of a stash fits on one line at the default panel width", async ({ signedIn: page }) => {
+    await openDemo(page, "hash-line");
+    for (const open of [() => row(page, "Prepare version 1.1").click(), () => stashRow(page).click()]) {
+      await open();
+      const hash = page.getByTestId("hash");
+      await expect(hash).toHaveText(/^[0-9a-f]{40}$/);
+      const box = (await hash.boundingBox())!;
+      expect(box.height).toBeLessThan(20);
+      const panel = (await page.getByRole("complementary", { name: "Details" }).boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width);
+    }
+  });
+
+  test("the +N list stays inside the window for the last row and closes with Escape", async ({ openApp }) => {
+    const page = await openApp(undefined, { viewport: { width: 1000, height: 400 } });
+    await open(page, createDemoRepository(sandbox, "popover-bottom").path);
+    const last = row(page, "Start the project");
+    await graph(page).evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
+    await expect(last).toBeVisible();
+
+    await last.getByTestId("labels-more").hover();
+    const popover = page.getByTestId("labels-popover");
+    await expect(popover).toContainText("release-candidate-with-a-long-name");
+    const box = (await popover.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(400);
+
+    await page.keyboard.press("Escape");
+    await expect(popover).toHaveCount(0);
+  });
+});
+
+test.describe("a new snapshot", () => {
+  test("shows the outside commit at the top and keeps the selected commit, without scrolling back to it", async ({ signedIn: page }) => {
+    const repo = createLongHistory(sandbox, "refresh-place", 800);
+    await open(page, repo.path);
+    await expect(row(page, "Commit 800")).toBeVisible();
+    await graph(page).focus();
+    await page.keyboard.press("ArrowDown");
+    for (let press = 0; press < 8; press++) await page.keyboard.press("PageDown");
+    await expect(page.getByTestId("subject")).not.toHaveText("Commit 800");
+    const hash = await page.getByTestId("hash").innerText();
+    await graph(page).evaluate((element) => element.scrollTo({ top: 0 }));
+
+    repo.commit("Commit from outside");
+
+    await expect(row(page, "Commit from outside")).toBeVisible();
+    expect(await graph(page).evaluate((element) => element.scrollTop)).toBeLessThan(5);
+    await expect(page.getByTestId("hash")).toHaveText(hash);
+    await expect(selected(page)).toHaveCount(0); // the selected row is far below and not in the document
+  });
+});
+
+test.describe("screenshots for review", () => {
+  test.skip(!process.env["SWITCHYARD_SCREENSHOT_DIR"], "Set SWITCHYARD_SCREENSHOT_DIR to write the review screenshots.");
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`the graph in the ${theme} theme`, async ({ signedIn: page }) => {
+      await openDemo(page, `${theme}/demo-app`);
+      await page.getByTestId(`theme-${theme}`).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await page.mouse.move(700, 700);
+      await page.screenshot({ path: `${process.env["SWITCHYARD_SCREENSHOT_DIR"]}/dev-d7-graph-${theme}.png` });
+
+      if (theme === "dark") {
+        await row(page, "Merge the login branch").click();
+        await expect(page.getByTestId("summary")).toBeVisible();
+        await page.screenshot({ path: `${process.env["SWITCHYARD_SCREENSHOT_DIR"]}/dev-d7-graph-details-dark.png` });
+      } else {
+        await stashRow(page).click();
+        await expect(page.getByTestId("stash-name")).toBeVisible();
+        await page.screenshot({ path: `${process.env["SWITCHYARD_SCREENSHOT_DIR"]}/dev-d7-graph-stash-details-light.png` });
+      }
+    });
+  }
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`the smallest window in the ${theme} theme`, async ({ openApp }) => {
+      const page = await openApp(undefined, { viewport: { width: 800, height: 500 }, colorScheme: theme });
+      await open(page, createDemoRepository(sandbox, `${theme}-small/demo-app`).path);
+      await page.getByTestId(`theme-${theme}`).click();
+      await row(page, "Fix the layout of the header").click();
+      await expect(page.getByTestId("summary")).toBeVisible();
+      await page.mouse.move(400, 450);
+      await page.screenshot({ path: `${process.env["SWITCHYARD_SCREENSHOT_DIR"]}/dev-d8-min-window-${theme}.png` });
+    });
+  }
+
+  test("the details panel with a commit and with a stash, and the +N list on the last row", async ({ openApp }) => {
+    const page = await openApp(undefined, { viewport: { width: 1000, height: 420 } });
+    await open(page, createDemoRepository(sandbox, "d8-details/demo-app").path);
+    const dir = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+    await row(page, "Prepare version 1.1").click();
+    await expect(page.getByTestId("hash")).toBeVisible();
+    await page.screenshot({ path: `${dir}/dev-d8-details-commit.png` });
+    await stashRow(page).click();
+    await expect(page.getByTestId("stash-name")).toBeVisible();
+    await page.screenshot({ path: `${dir}/dev-d8-details-stash.png` });
+    await graph(page).evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
+    await row(page, "Start the project").getByTestId("labels-more").hover();
+    await expect(page.getByTestId("labels-popover")).toBeVisible();
+    await page.screenshot({ path: `${dir}/dev-d8-popover-last-row.png` });
+  });
+});

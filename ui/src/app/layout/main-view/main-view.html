@@ -7,10 +7,44 @@
       [stillMissing]="checkedAgain()"
       (checkAgain)="checkAgain()"
     />
-  } @else if (store.gitResult() !== "unknown") {
-    <section class="empty" data-testid="no-repository">
-      <h1>No repository open</h1>
-      <p>Opening a repository is not available yet.</p>
-    </section>
+  } @else if (store.gitResult() !== "unknown" && store.tabsKnown()) {
+    @if (store.openMessage(); as message) {
+      <div class="open-message" role="alert" data-testid="open-message">
+        <span>{{ message.text }}</span>
+        <button type="button" aria-label="Dismiss" (click)="store.dismissOpenMessage()">Dismiss</button>
+      </div>
+    }
+    @if (store.activeTab(); as tab) {
+      @switch (tab.state) {
+        @case ("ready") {
+          @for (shown of [tab]; track shown.id) {
+            <app-graph-view [repositoryId]="shown.id" />
+          }
+        }
+        @case ("missing") {
+          <section class="problem" data-testid="tab-missing">
+            <h1>The folder is gone</h1>
+            <p>{{ tab.message ?? "The folder no longer exists." }}</p>
+            <p class="path">{{ tab.path }}</p>
+            <button type="button" data-testid="close-tab" (click)="close(tab.id)">Close tab</button>
+          </section>
+        }
+        @default {
+          <section class="problem" data-testid="tab-error">
+            <h1>This repository cannot be opened</h1>
+            <pre class="git-message" data-testid="tab-error-message">{{ tab.message }}</pre>
+            <p class="path">{{ tab.path }}</p>
+            <button type="button" data-testid="close-tab" (click)="close(tab.id)">Close tab</button>
+          </section>
+        }
+      }
+    } @else {
+      <section class="empty" data-testid="no-repository">
+        <h1>No repository open</h1>
+        <p>Choose a folder that is a git working tree.</p>
+        <button type="button" class="primary" data-testid="open-repository" (click)="open()">Open repository</button>
+        <p class="hint">{{ shortcut }}</p>
+      </section>
+    }
   }
 </main>
