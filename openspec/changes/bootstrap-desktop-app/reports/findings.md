@@ -27,6 +27,8 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | D6 | developer | Claude Code / sonnet | none: role default | ANALYSIS-024, 050, 053, 054, 056; task 4.3 trial preparation | none | none | returned; Windows checks pass; trial aid Debug-only; macOS not run; target diff=768c99702975 untracked=2/78ba82ed75bf |
 | Q5 | qa | Claude Code / sonnet | none: role default | recheck ANALYSIS-050 plus regression of D6 (build script, CI, trial aid, docs commands) | `reports/qa-005.md`, `screenshots/qa-005-*.png` | QA-070 to QA-079 | returned; no findings; identity matched; 070 to 079 unused |
 | A5 | code-analyzer | Claude Code / opus | none: role default | recheck ANALYSIS-024, 053, 054, 056 and the trial aid structure | `reports/analysis-005.md` (saved by the orchestrator: client refused the write) | ANALYSIS-070 to ANALYSIS-079 | returned; no findings; identity matched; 070 to 079 unused |
+| D7 | developer | Claude Code / sonnet | none: role default | task 4.3: record the trial results in docs/architecture.md, remove the trial aid | none | none | returned; Debug build/test rerun by the PM after closing the trial window: passed |
+| Q6 | qa | Claude Code / sonnet | none: role default | light review of D7 | `reports/qa-006.md` | QA-080 to QA-089 | returned; identity matched; 081 to 089 unused |
 | A3 | code-analyzer | Claude Code / opus | none: role default | fix recheck of ANALYSIS-021, ANALYSIS-022, D5 target | `reports/analysis-003.md` (saved by the orchestrator: client refused the write) | ANALYSIS-040 to ANALYSIS-049 | returned; identity matched before and after; 041 to 049 unused |
 | Q1 | qa | Claude Code / sonnet | none: role default | 1.1-4.4 at the checkpoint commit, in a separate worktree | `reports/qa-001.md` | QA-001 to QA-019 | returned; 006 to 019 unused |
 | A1 | code-analyzer | Claude Code / opus | none: role default | 1.1-4.4 at the checkpoint commit, in a separate worktree | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-019 | returned; 018 and 019 unused |
@@ -42,6 +44,12 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 - 2026-12-09: analysis-003 was saved by the orchestrator from the reviewer's returned text. The client's refusal message was quoted this time and is recorded in the report header.
 - 2026-12-09: the fix round is committed as checkpoint 79fc2af. Tasks 1.2, 1.3, 2.1-2.3, 3.1-3.4, 4.1, 4.2 and 4.4 are marked done on qa-001/analysis-001 plus the verified fixes in qa-002/003 and analysis-002/003. Task 4.3 waits for the user's hand trial. Tasks 5.0-5.3, 6.1, 6.2 and 7.1 have had no milestone review yet: Q4 and A4.
 - 2026-12-09: the PM decided to remove the Debug-only trial aid once task 4.3's results are recorded. Step 2 will open folders through the server and the existing PickFolderAsync, so the aid is evidence, not code to keep. Milestone C tests the real features instead.
+- 2026-12-09: the user approved a private repository `zeusapps/switchyard`, repointing origin away from the account's public profile repository, and pushing. The change branch was pushed; the first Validate run is 48281319751. Merge needs its own approval at gate B.
+- 2026-12-09: task 4.3 hand trial by the user on Windows, Debug build with `--trial-host-features`:
+  - Folder dialog: opened; the chosen path was shown; Cancel gave "(cancelled)".
+  - Drag and drop from Explorer: the drop zone highlighted, and the page stayed put. A file, a folder and mixed items were listed with name, file or folder, and size; the data type was `Files`. No real path was exposed: `fullPath` was `/<name>`, `file.path` and `getFileSystemPath` were unavailable, and `webkitRelativePath` was empty.
+  - Consequence: dropping a folder cannot open it as a repository through the webview. The roadmap open question was added for step 2.
+- 2026-12-09: Validate 48281319751: the Windows job passed; the macOS job is still queued.
 
 ## Summary
 
@@ -87,5 +95,6 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | ANALYSIS-054 | [analysis-004](analysis-004.md) | 6.1 | suggestion | user decided 2026-12-09: remove from development builds, move to step 12 (roadmap updated) | verified | D6 | verified: analysis-005 and qa-005 |
 | ANALYSIS-055 | [analysis-004](analysis-004.md) | 1.3 | suggestion | no; low value, hypothesis unchecked | deferred | unassigned | pending |
 | ANALYSIS-056 | [analysis-004](analysis-004.md) | 7.1, 7.2 | suggestion | yes: task 7.1 requires the docs to be correct; with ANALYSIS-024 | verified | D6 | verified: analysis-005; 7.2 updates the macOS sentences after the first CI run |
+| QA-080 | [qa-006](qa-006.md) | 4.3 | suggestion | no: the three details are in the user's pasted trial output (types: Files; webkitRelativePath empty) and the PM ran the trial from the Debug build | dismissed | PM | n/a |
 
 Details of each finding are in its source report.

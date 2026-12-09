@@ -27,19 +27,6 @@ public sealed class StartupTests
     }
 
     [Fact]
-    public void The_trial_switch_exists_only_in_debug_builds()
-    {
-        var options = StartupOptions.Parse(["--trial-host-features"]);
-
-#if DEBUG
-        Assert.Null(options.Error);
-        Assert.True(options.TrialHostFeatures);
-#else
-        Assert.NotNull(options.Error);
-#endif
-    }
-
-    [Fact]
     public async Task The_smoke_test_passes_when_the_interface_reports_before_the_timeout()
     {
         var time = new FakeTimeProvider();

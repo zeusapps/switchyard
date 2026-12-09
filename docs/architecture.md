@@ -80,9 +80,15 @@ Tried on Windows 11 with InfiniFrame 0.62.1 on .NET 10 (before Photino replaced 
 | Temporary files path | `SetTemporaryFilesPath` moves the WebView2 user data: after a run, the `EBWebView` folder was inside the data folder under `webview`, and no new folder appeared in the library's default location under the system temporary folder. |
 | Window size and position | The library works in physical pixels and per-monitor scaling. A window saved at one display scale is restored at the same logical size on a screen with another scale. |
 
-### Manual step for the remaining checks
+### Hand trial with Photino on Windows
 
-Start a build of the app with a disposable data folder and, once the step that adds drag and drop exists (step 2 for tabs, step 9 for branches), drag an element with the real mouse inside the window, and drag a folder or file from Explorer onto the window. Also choose a folder in the folder dialog. This is part of the trial at milestone C on macOS, and can be done on Windows at any time.
+The user tried the app's window host with Photino on Windows, in a Debug build, with a temporary trial panel (since removed). macOS was not tried; that waits for milestone C.
+
+- **Folder dialog:** it opened, the chosen folder's path came back, and Cancel returned no path.
+- **HTML drag and drop from Explorer:** the drop zone highlighted while hovering and the page did not navigate away. A file, a folder and mixed items were each listed with their name, kind and size, and the `dataTransfer` type was `Files`.
+- **No real path is exposed to the page:** `fullPath` was `/<name>`, `file.path` was not exposed, `webkitRelativePath` was empty, and `chrome.webview.getFileSystemPath` was not available.
+
+Consequence: dropping a folder from Explorer cannot open it as a repository through the webview. The folder dialog is how repositories get opened. Dragging inside the app (for example branches, roadmap step 9) is unaffected. Catching a drop in the window host is an open question for roadmap step 2.
 
 ### Things that are easy to get wrong
 

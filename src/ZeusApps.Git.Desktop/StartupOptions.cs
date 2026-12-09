@@ -11,11 +11,6 @@ public sealed record StartupOptions
     /// <summary>Open the real window, wait until the interface reports that it is ready, close the window and return 0, or 1 after 30 seconds.</summary>
     public bool SmokeTest { get; init; }
 
-#if DEBUG
-    /// <summary>Show a panel for trying the folder dialog and file drops by hand, in place of the app's page. Debug builds only; Release rejects it.</summary>
-    public bool TrialHostFeatures { get; init; }
-
-#endif
     /// <summary>Set when the command line could not be understood.</summary>
     public string? Error { get; init; }
 
@@ -32,11 +27,6 @@ public sealed record StartupOptions
                 case "--smoke-test":
                     options = options with { SmokeTest = true };
                     break;
-#if DEBUG
-                case "--trial-host-features":
-                    options = options with { TrialHostFeatures = true };
-                    break;
-#endif
                 case "--data-dir" when i + 1 < args.Count:
                     options = options with { DataDirectory = args[++i] };
                     break;
@@ -45,13 +35,6 @@ public sealed record StartupOptions
             }
         }
 
-#if DEBUG
-        if (options.TrialHostFeatures && (options.NoWindow || options.SmokeTest))
-        {
-            return options with { Error = "--trial-host-features needs the window and cannot be combined with --no-window or --smoke-test." };
-        }
-
-#endif
         return options.NoWindow && options.SmokeTest
             ? options with { Error = "--no-window and --smoke-test cannot be combined." }
             : options;

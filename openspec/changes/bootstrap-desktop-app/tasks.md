@@ -24,7 +24,7 @@
 
 - [x] 4.1 Implement the window host with Photino, including startup, shutdown and startup failure; verify on Windows that closing the window ends the process and the server
 - [x] 4.2 Save and restore window placement; verify the off-screen rule with unit tests and a restart by hand
-- [ ] 4.3 Try the folder dialog and HTML drag and drop in the real window on Windows; record the results in `docs/architecture.md`
+- [x] 4.3 Try the folder dialog and HTML drag and drop in the real window on Windows; record the results in `docs/architecture.md`
 - [x] 4.4 Add `--no-window` and `--smoke-test`; verify that the smoke test returns 0 normally and 1 when the interface cannot connect
 
 ## 5. Interface
