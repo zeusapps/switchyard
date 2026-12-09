@@ -37,10 +37,10 @@
 ## 6. Builds and CI
 
 - [x] 6.1 Add the build script that produces the self-contained Windows folder and zip with the commit in the version; verify by running the smoke test from a copy outside the repository, with .NET and Node.js removed from `PATH`
-- [ ] 6.2 Add the CI workflow for Windows and macOS: locked restore, build, unit tests, Playwright, format check and smoke test, plus the on-screen and input check on macOS from design decision 6; verify locally that each command passes on Windows
+- [x] 6.2 Add the CI workflow for Windows and macOS: locked restore, build, unit tests, Playwright, format check and smoke test, plus the on-screen and input check on macOS from design decision 6; verify locally that each command passes on Windows
 - [ ] 6.3 Ask the user to approve creating the GitHub repository and its visibility, then push; verify that CI passes on both systems
 
 ## 7. Completion
 
-- [ ] 7.1 Write `docs/architecture.md` and `docs/development.md` and update `README.md`; verify that the documented commands work as written
+- [x] 7.1 Write `docs/architecture.md` and `docs/development.md` and update `README.md`; verify that the documented commands work as written
 - [ ] 7.2 Record the window host decision and the macOS result in `docs/roadmaps/v1.md`, and set step 1 to done
