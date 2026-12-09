@@ -54,6 +54,15 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 - 2026-12-09: Validate 48281319751: the Windows job passed; the macOS job is still queued.
 - 2026-12-09: Validate 48281319751 passed on both systems. The macOS window check really ran and was not skipped: "Window at 0,63, size 1024x674; main screen 1024x768." and "The window is on the screen and received input." ANALYSIS-040 did not occur. Validate 48283357997 on f8de5f4 also passed on both systems. Task 6.3 is done. This is a CI result, not a trial on a real Mac; milestone C keeps that trial.
 - 2026-12-09: the macOS queue delay of about 10 minutes was runner start-up, not billing.
+- 2026-12-09: the user approved merging into the default branch once Validate is green. Validate 48285014954 on 0783eaa: the Windows job passed. The macOS job was cancelled without running a step. GitHub reported "The job was not acquired by Runner of type hosted even after multiple attempts" and a notice about macOS arm64 capacity. This is a hosted-runner capacity failure, unrelated to the change; 0783eaa changes only docs since the green run 48283357997. Per the merge rule, the PM did not retry and asked the user.
+- 2026-12-09: the user chose to merge on the evidence of Validate 48283357997, which was green on both systems for f8de5f4; 0783eaa adds only docs. The capacity failure stays recorded above.
+
+## Completion assessment
+
+- Tasks: all of them are checked. Task 4.3 rests on the user's hand trial on Windows. Task 6.3 rests on Validate 48281319751 and 48283357997, which were green on Windows and macOS hosted runners.
+- Reviews: QA 001-007 and analysis 001-005 cover every task group. Every gated finding is verified. Suggestions are deferred with destinations, or dismissed with rationale.
+- Not verified: a hand trial on a real Mac, planned for milestone C; a real missing git, simulated only; Command+Q on macOS (ANALYSIS-016, milestone C).
+- Merged commit: 0783eaa plus the closing commit, fast-forwarded onto the default branch. Last fully green Validate: 48283357997.
 
 ## Summary
 
