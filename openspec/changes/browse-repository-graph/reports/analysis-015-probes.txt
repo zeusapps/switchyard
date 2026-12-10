@@ -1,0 +1,41 @@
+analysis-015 probes (A15, Windows 11, Node v24.13.0, TypeScript 5.9.3, Playwright 1.64.1, PowerShell 7)
+Target: 3ede123. Temporary data: %TEMP%\switchyard-a15-*; all removed at the end. Only processes started by the probes were ended.
+
+== Probe 1 rerun: the real removeFolder at 3ede123 (scratch script probe.js) ==
+Method: ui/e2e/repository.ts read from the working tree at 3ede123, transpiled with the repository's own TypeScript
+(transpileModule, CommonJS), and its exported removeFolder called. Same holders as A14 probe 1:
+a child node process whose current folder is inside the folder, and a file held open by pwsh with FileShare.None.
+Before each removeFolder, rmSync with the OLD options (maxRetries 40, retryDelay 250) was tried once as a control.
+
+  Case                                              rmSync(old)          removeFolder                  holder ended (ms after removeFolder start)
+  cwd held 1.5 s, remove the cwd folder #1          EPERM after 1 ms     removed after 1544 ms         1519
+  cwd held 1.5 s, remove the cwd folder #2          EPERM after 0 ms     removed after 1540 ms         1513
+  cwd held 1.5 s, remove the cwd folder #3          EPERM after 1 ms     removed after 1520 ms         1520
+  cwd held 1.5 s, remove its parent #1              EPERM after 2 ms     removed after 1540 ms         1515
+  cwd held 1.5 s, remove its parent #2              EPERM after 2 ms     removed after 1540 ms         1515
+  file held without delete sharing 1.5 s #1         EPERM after 1 ms     removed after 2146 ms         1618
+  file held without delete sharing 1.5 s #2         EPERM after 1 ms     removed after 2142 ms         1612
+  cwd held 8 s (longer than the window)             EPERM after 1 ms     threw EBUSY after 5609 ms     8023 (folder still present, as intended)
+
+Reading: removal times land on the cumulative backoff steps 100+200+300+400+500 = 1500 ms and +600 = 2100 ms, so the retry is
+linear with a 100 ms step as the comment says. A hold longer than the window fails after 5.6 s with an error, not silently.
+The last error code is EBUSY rather than EPERM; either way it is thrown.
+
+== Await scan (scratch script floating.js) ==
+TypeScript AST walk over ui/e2e/*.ts at 3ede123; every call of removeFolder, dispose, rm and rmSync, with how its result is used.
+
+  app.ts:50 removeFolder -> awaited
+  commit-graph.spec.ts:7 dispose -> awaited
+  measure-graph.spec.ts:147 removeFolder -> awaited
+  measure-graph.spec.ts:162 removeFolder -> awaited
+  repository-refresh.spec.ts:9 dispose -> awaited
+  repository-tabs.spec.ts:10 dispose -> awaited
+  repository-tabs.spec.ts:289 removeFolder -> awaited
+  repository-tabs.spec.ts:324 removeFolder -> awaited
+  repository.ts:42 rm -> returned
+  repository.ts:72 removeFolder -> awaited
+  repository.ts:202 rmSync -> statement (synchronous, see report)
+  search.spec.ts:7 dispose -> awaited
+  sidebar.spec.ts:7 dispose -> awaited
+
+No other mkdtemp in ui/e2e outside app.ts:46, measure-graph.spec.ts:37 and the Sandbox (repository.ts:52).

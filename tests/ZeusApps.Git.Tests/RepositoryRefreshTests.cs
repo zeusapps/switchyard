@@ -81,7 +81,8 @@ public sealed class RepositoryRefreshTests
 
     private static string[] Parts(JsonElement notice) => [.. notice.GetProperty("parts").EnumerateArray().Select(e => e.GetString()!)];
 
-    private static string Git(GitTestRepo repo, params string[] segments) => Path.Combine([repo.Path, ".git", .. segments]);
+    /// <summary>A path in the git folder in the form git reports, which the filter compares with. On macOS the temporary folder is reached through a symbolic link.</summary>
+    private static string Git(GitTestRepo repo, params string[] segments) => Path.Combine([GitTestRepo.Real(repo.Path), ".git", .. segments]);
 
     private static void DeleteFolder(string folder)
     {

@@ -238,6 +238,29 @@ public sealed class RepositoryTabsTests
     }
 
     [Fact]
+    public async Task The_remembered_active_tab_is_found_by_the_path_that_was_saved_not_the_one_git_reports()
+    {
+        // A folder inside the working tree opens as the top folder, as a symbolic link to the folder does on macOS: the saved spelling and the opened one differ.
+        using var repo = NewRepo("one");
+        var inside = Path.Combine(repo.Path, "src");
+        Directory.CreateDirectory(inside);
+        var plain = repo.Sibling("plain");
+        Directory.CreateDirectory(plain);
+        await using var app = await StartAsync(repo, seed: file => File.WriteAllText(file, JsonSerializer.Serialize(new
+        {
+            openRepositories = new[] { plain, inside },
+            activeRepository = inside,
+        })));
+        var api = await RepositoryApi.SignInAsync(app);
+
+        var (_, list) = await api.GetAsync("/api/repositories");
+
+        var tabs = list.GetProperty("tabs").EnumerateArray().ToList();
+        Assert.Equal(["error", "ready"], tabs.Select(tab => tab.GetProperty("state").GetString()));
+        Assert.Equal(tabs[1].GetProperty("id").GetString(), list.GetProperty("activeId").GetString());
+    }
+
+    [Fact]
     public async Task The_tab_list_is_pushed_over_the_live_connection_after_every_change_and_to_a_new_connection()
     {
         using var repo = NewRepo("one");

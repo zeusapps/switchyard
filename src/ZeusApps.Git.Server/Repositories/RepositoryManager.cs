@@ -86,6 +86,7 @@ public sealed class RepositoryManager : IDisposable
     public async Task RestoreAsync(CancellationToken cancellationToken)
     {
         var saved = options.Preferences.Current;
+        RepositoryTab? remembered = null;
         foreach (var path in saved.OpenRepositories)
         {
             if (Tabs.Any(tab => RepositoryPath.AreSame(tab.Path, path)))
@@ -94,6 +95,13 @@ public sealed class RepositoryManager : IDisposable
             }
 
             var tab = NewTab(path);
+            // Opening replaces the tab's path with the top folder as git reports it, which can be spelled differently from what was saved.
+            // The active tab is found by the saved spelling, before that happens.
+            if (remembered is null && saved.ActiveRepository is not null && RepositoryPath.AreSame(path, saved.ActiveRepository))
+            {
+                remembered = tab;
+            }
+
             if (!Directory.Exists(path))
             {
                 tab.MarkMissing("The folder no longer exists.");
@@ -127,7 +135,7 @@ public sealed class RepositoryManager : IDisposable
 
         lock (gate)
         {
-            activeId = (tabs.FirstOrDefault(tab => saved.ActiveRepository is not null && RepositoryPath.AreSame(tab.Path, saved.ActiveRepository)) ?? tabs.FirstOrDefault())?.Id;
+            activeId = (remembered ?? tabs.FirstOrDefault())?.Id;
         }
     }
 

@@ -210,7 +210,9 @@ test.describe("repository tabs", () => {
     await page.keyboard.press("Control+Tab");
     await expect(page.getByRole("tab", { selected: true })).toContainText("switch-b");
     await expect(subjects(page).first()).toHaveText("Commit in switch-b");
+    // The next tab is chosen from the active one, which changes when the backend's list comes back. A key pressed before that starts from the old tab.
     await page.keyboard.press("Control+Shift+Tab");
+    await expect(page.getByRole("tab", { selected: true })).toContainText("switch-a");
     await page.keyboard.press("Control+Shift+Tab");
     await expect(page.getByRole("tab", { selected: true })).toContainText("switch-c");
     await expect(subjects(page).first()).toHaveText("Commit in switch-c");
