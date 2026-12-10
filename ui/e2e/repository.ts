@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -47,7 +47,7 @@ export class Sandbox {
 
   /** The folder is made on first use, so a spec that is only listed or skipped leaves nothing in the temporary folder. */
   get root(): string {
-    return (this.folderRoot ??= mkdtempSync(join(tmpdir(), "switchyard-e2e-repos-")));
+    return (this.folderRoot ??= realpathSync.native(mkdtempSync(join(tmpdir(), "switchyard-e2e-repos-"))));
   }
 
   /** A repository on the branch "main". */

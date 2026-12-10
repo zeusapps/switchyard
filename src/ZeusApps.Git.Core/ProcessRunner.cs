@@ -86,11 +86,29 @@ public class ProcessRunner
         {
             Kill(process);
             await Task.WhenAll(output, error, input).ContinueWith(_ => { }, TaskScheduler.Default);
+            await WaitForEndAsync(process);
             throw;
         }
 
         await output;
         return new ProcessResult(process.ExitCode, [], await error);
+    }
+
+    /// <summary>
+    /// Waits a short time for an ended program to be gone, so that its working folder is no longer in use when the caller returns.
+    /// Windows refuses to remove a folder while a program that is being ended still has it as its current folder.
+    /// </summary>
+    private static async Task WaitForEndAsync(Process process)
+    {
+        try
+        {
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await process.WaitForExitAsync(limit.Token);
+        }
+        catch (Exception e) when (e is OperationCanceledException or InvalidOperationException)
+        {
+            // Still running after the limit, or already disposed. Nothing more can be done here.
+        }
     }
 
     private static async Task ConsumeAsync(Process process, Func<Stream, Task> consume)
