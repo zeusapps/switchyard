@@ -6,8 +6,22 @@ public sealed record SearchResult(long SnapshotVersion, IReadOnlyList<int> Rows)
     public int Count => Rows.Count;
 }
 
-/// <summary>The cheap checks of decision 6. Two values are equal when nothing the app shows has changed.</summary>
-public sealed record RepositoryCheck(string References, string Stashes, string Worktrees, StatusCounts Status);
+/// <summary>What the check read, kept so that the history read that follows does not run the same git commands again.</summary>
+internal sealed record CheckedOutput(string ReferencesText, HeadState Head, string StashesText);
+
+/// <summary>
+/// The cheap checks of decision 6. Two values are equal when nothing the app shows has changed. The raw output that the check
+/// came from travels along, and is not part of the comparison.
+/// </summary>
+public sealed record RepositoryCheck(string References, string Stashes, string Worktrees, StatusCounts Status)
+{
+    internal CheckedOutput? Output { get; init; }
+
+    public bool Equals(RepositoryCheck? other) =>
+        other is not null && References == other.References && Stashes == other.Stashes && Worktrees == other.Worktrees && Status == other.Status;
+
+    public override int GetHashCode() => HashCode.Combine(References, Stashes, Worktrees, Status);
+}
 
 /// <summary>
 /// One open repository: its identity, and the snapshot of its history (decision 1 and 3). Reading never changes the
@@ -23,7 +37,7 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
 
     public RepositoryLocation Location { get; } = location;
 
-    /// <summary>The last good snapshot, or null before the first <see cref="RefreshAsync"/> succeeded.</summary>
+    /// <summary>The last good snapshot, or null before the first <see cref="RefreshAsync(CancellationToken)"/> succeeded.</summary>
     public RepositorySnapshot? Snapshot => Volatile.Read(ref snapshot);
 
     /// <summary>Opens a folder as a repository, or says why not.</summary>
@@ -34,19 +48,54 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     }
 
     /// <summary>Reads the history again and replaces the snapshot with a new version. On failure the old snapshot stays.</summary>
-    public async Task<RepositorySnapshot> RefreshAsync(CancellationToken cancellationToken = default)
+    public Task<RepositorySnapshot> RefreshAsync(CancellationToken cancellationToken = default) => RefreshAsync(null, cancellationToken);
+
+    /// <summary>
+    /// Like <see cref="RefreshAsync(CancellationToken)"/>, with the output of a check that was just made. Its references, HEAD and
+    /// stashes are used instead of reading them again.
+    /// </summary>
+    public async Task<RepositorySnapshot> RefreshAsync(RepositoryCheck? check, CancellationToken cancellationToken = default) =>
+        (await ReadAsync(check, cancellationToken)).Snapshot;
+
+    /// <summary>
+    /// Reads the history and replaces the snapshot, and returns the check that the read stands on. References, HEAD, stashes and
+    /// worktrees are read first (or taken from <paramref name="check"/>), all at once, and finish before the log starts: a change
+    /// that happens during the log shows up as a difference at the next check. The remote names and the status are read
+    /// beside the log.
+    /// </summary>
+    public async Task<(RepositorySnapshot Snapshot, RepositoryCheck Check)> ReadAsync(RepositoryCheck? check, CancellationToken cancellationToken = default)
     {
         await refreshing.WaitAsync(cancellationToken);
         try
         {
-            var stashes = await HistoryReader.ReadStashesAsync(git, Location, cancellationToken);
-            var references = await ReferenceReader.ReadAsync(git, Location, cancellationToken);
-            var history = await HistoryReader.ReadAsync(git, Location, stashes, cancellationToken);
+            var output = check?.Output;
+            string? worktrees = null;
+            if (output is null)
+            {
+                using var first = new ReadGroup(cancellationToken);
+                var referencesTask = first.Add(token => git.RunCheckedAsync(Location.TopFolder, GitCommands.References, token));
+                var headTask = first.Add(token => ReferenceReader.ReadHeadAsync(git, Location, token));
+                var stashesTask = first.Add(token => git.RunCheckedAsync(Location.TopFolder, GitCommands.Stashes, token));
+                var worktreesTask = first.Add(token => git.RunCheckedAsync(Location.TopFolder, GitCommands.Worktrees, token));
+                await first.WaitAsync();
+                output = new CheckedOutput((await referencesTask).StandardOutputText, await headTask, (await stashesTask).StandardOutputText);
+                worktrees = (await worktreesTask).StandardOutputText;
+            }
+
+            var stashes = HistoryReader.ParseStashes(output.StashesText);
+            using var second = new ReadGroup(cancellationToken);
+            var remotesTask = second.Add(token => git.RunCheckedAsync(Location.TopFolder, GitCommands.Remotes, token));
+            var statusTask = check is null ? second.Add(token => ReadStatusAsync(token)) : Task.FromResult(check.Status);
+            var historyTask = second.Add(token => HistoryReader.ReadAsync(git, Location, stashes, token));
+            await second.WaitAsync();
+
+            var history = await historyTask;
+            var references = ReferenceReader.Build(output.ReferencesText, (await remotesTask).StandardOutputText, output.Head);
             var rows = history.Rows.ToArray();
             var layout = GraphLayout.Compute([.. rows.Select(row => new LayoutNode(row.Hash, row.Parents, row.Kind == RowKind.Stash))]);
             var next = new RepositorySnapshot(++version, rows, layout, history.IncludesHead, references, stashes);
             Volatile.Write(ref snapshot, next);
-            return next;
+            return (next, check ?? MakeCheck(output, worktrees!, await statusTask));
         }
         finally
         {
@@ -63,19 +112,27 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     public Task<CommitSummary> ReadSummaryAsync(string hash, CancellationToken cancellationToken = default) =>
         CommitSummaryReader.ReadAsync(git, Location, hash, cancellationToken);
 
-    /// <summary>Runs the four cheap checks. Compare with the previous result to decide what to read again.</summary>
+    /// <summary>
+    /// Runs the cheap checks, all at once. Compare with the previous result to decide what to read again. A failing command fails
+    /// the whole check with git's message.
+    /// </summary>
     public async Task<RepositoryCheck> CheckAsync(CancellationToken cancellationToken = default)
     {
-        var references = await git.RunCheckedAsync(Location.TopFolder, GitCommands.References, cancellationToken);
-        var head = await ReferenceReader.ReadHeadAsync(git, Location, cancellationToken);
-        var stashes = await git.RunCheckedAsync(Location.TopFolder, GitCommands.Stashes, cancellationToken);
-        var worktrees = await git.RunCheckedAsync(Location.TopFolder, GitCommands.Worktrees, cancellationToken);
-        return new RepositoryCheck(
-            references.StandardOutputText + "\n" + head.Branch + "\n" + head.Hash,
-            stashes.StandardOutputText,
-            worktrees.StandardOutputText,
-            await ReadStatusAsync(cancellationToken));
+        using var group = new ReadGroup(cancellationToken);
+        var references = group.Add(token => git.RunCheckedAsync(Location.TopFolder, GitCommands.References, token));
+        var head = group.Add(token => ReferenceReader.ReadHeadAsync(git, Location, token));
+        var stashes = group.Add(token => git.RunCheckedAsync(Location.TopFolder, GitCommands.Stashes, token));
+        var worktrees = group.Add(token => git.RunCheckedAsync(Location.TopFolder, GitCommands.Worktrees, token));
+        var status = group.Add(token => ReadStatusAsync(token));
+        await group.WaitAsync();
+        return MakeCheck(
+            new CheckedOutput((await references).StandardOutputText, await head, (await stashes).StandardOutputText),
+            (await worktrees).StandardOutputText,
+            await status);
     }
+
+    private static RepositoryCheck MakeCheck(CheckedOutput output, string worktrees, StatusCounts status) =>
+        new(output.ReferencesText + "\n" + output.Head.Branch + "\n" + output.Head.Hash, output.StashesText, worktrees, status) { Output = output };
 
     /// <summary>
     /// Decision 8: the full message through git, author name, author email and a hash prefix of at least four characters

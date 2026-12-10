@@ -26,12 +26,24 @@ public sealed record ProcessResult(int ExitCode, byte[] StandardOutput, byte[] S
     public string StandardErrorText => Encoding.UTF8.GetString(StandardError);
 }
 
-public sealed class ProcessRunner
+public class ProcessRunner
 {
     /// <summary>Runs the program to its end. Cancellation ends the program and everything it started.</summary>
     /// <exception cref="Win32Exception">The program could not be started.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled; the process tree has been ended.</exception>
     public async Task<ProcessResult> RunAsync(ProcessRequest request, CancellationToken cancellationToken = default)
+    {
+        byte[] output = [];
+        var result = await RunStreamingAsync(request, async stream => output = await ReadAllAsync(stream), cancellationToken);
+        return result with { StandardOutput = output };
+    }
+
+    /// <summary>
+    /// Like <see cref="RunAsync"/>, but hands standard output to <paramref name="consumeOutput"/> as a stream instead of
+    /// collecting it, so a big output is never held whole. The consumer reads to the end of the stream. If it throws, the
+    /// program is ended and the exception is rethrown. The result's standard output is empty.
+    /// </summary>
+    public virtual async Task<ProcessResult> RunStreamingAsync(ProcessRequest request, Func<Stream, Task> consumeOutput, CancellationToken cancellationToken = default)
     {
         var startInfo = new ProcessStartInfo(request.FileName)
         {
@@ -62,7 +74,7 @@ public sealed class ProcessRunner
         process.Start();
         using var killOnCancel = cancellationToken.Register(() => Kill(process));
 
-        var output = ReadAllAsync(process.StandardOutput.BaseStream);
+        var output = ConsumeAsync(process, consumeOutput);
         var error = ReadAllAsync(process.StandardError.BaseStream);
         var input = WriteInputAsync(process, request.Input);
         try
@@ -77,7 +89,21 @@ public sealed class ProcessRunner
             throw;
         }
 
-        return new ProcessResult(process.ExitCode, await output, await error);
+        await output;
+        return new ProcessResult(process.ExitCode, [], await error);
+    }
+
+    private static async Task ConsumeAsync(Process process, Func<Stream, Task> consume)
+    {
+        try
+        {
+            await consume(process.StandardOutput.BaseStream);
+        }
+        catch
+        {
+            Kill(process);
+            throw;
+        }
     }
 
     private static async Task<byte[]> ReadAllAsync(Stream stream)

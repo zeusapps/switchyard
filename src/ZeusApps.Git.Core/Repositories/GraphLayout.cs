@@ -5,15 +5,36 @@ public readonly record struct LayoutNode(string Hash, IReadOnlyList<string> Pare
 
 /// <summary>
 /// A line between the row it belongs to and the next row, from a column of this row to a column of the next. A line that
-/// ends in a node of the next row has that node's column as <see cref="ToColumn"/>.
+/// ends in a node of the next row has that node's column as <see cref="ToColumn"/>. It is one int, which is also its form on
+/// the wire: from column in bits 0 to 12, to column in bits 13 to 25, color in bits 26 to 28 and the dashed flag in bit 29.
+/// A column beyond <see cref="MaxColumn"/> is drawn at <see cref="MaxColumn"/> (known limitation: a graph that wide is not supported).
 /// </summary>
-public readonly record struct LayoutLine(int FromColumn, int ToColumn, int Color, bool Dashed);
+public readonly record struct LayoutLine(int Packed)
+{
+    public const int MaxColumn = 8191;
+
+    public LayoutLine(int fromColumn, int toColumn, int color, bool dashed)
+        : this(Math.Min(Math.Max(fromColumn, 0), MaxColumn)
+            | Math.Min(Math.Max(toColumn, 0), MaxColumn) << 13
+            | (color & 7) << 26
+            | (dashed ? 1 << 29 : 0))
+    {
+    }
+
+    public int FromColumn => Packed & MaxColumn;
+
+    public int ToColumn => (Packed >> 13) & MaxColumn;
+
+    public int Color => (Packed >> 26) & 7;
+
+    public bool Dashed => (Packed & (1 << 29)) != 0;
+}
 
 /// <summary>
 /// The node's column and color, and the lines that go down to the next row. <see cref="MissingParent"/> is true when a
 /// parent is not in the list (a shallow clone, or a stash whose commit is gone): no line is drawn for it.
 /// </summary>
-public sealed record LayoutRow(int Column, int Color, IReadOnlyList<LayoutLine> Lines, bool MissingParent);
+public sealed record LayoutRow(int Column, int Color, LayoutLine[] Lines, bool MissingParent);
 
 public sealed record GraphLayoutResult(IReadOnlyList<LayoutRow> Rows, int ColumnCount);
 
@@ -49,6 +70,7 @@ public static class GraphLayout
         var colors = 0;
         var rows = new List<LayoutRow>(nodes.Count);
         var widest = 0;
+        var lines = new List<LayoutLine>();
 
         foreach (var node in nodes)
         {
@@ -66,8 +88,8 @@ public static class GraphLayout
                 Occupy(lanes, column, null);
             }
 
-            // Lines that only pass this row, taken before the node's own lanes are added.
-            var lines = new List<LayoutLine>();
+            // Lines that only pass this row, taken before the node's own lanes are added. One scratch list serves every row.
+            lines.Clear();
             for (var c = 0; c < lanes.Count; c++)
             {
                 if (lanes[c] is { } lane)
@@ -111,7 +133,7 @@ public static class GraphLayout
             }
 
             widest = Math.Max(widest, Math.Max(lanes.Count, column + 1));
-            rows.Add(new LayoutRow(column, color, lines, missing));
+            rows.Add(new LayoutRow(column, color, lines.Count == 0 ? [] : lines.ToArray(), missing));
             TrimEnd(lanes);
         }
 

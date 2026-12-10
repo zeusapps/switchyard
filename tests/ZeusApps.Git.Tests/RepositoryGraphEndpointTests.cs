@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using ZeusApps.Git.Repositories;
 
 namespace ZeusApps.Git.Tests;
 
@@ -38,14 +39,14 @@ public sealed class RepositoryGraphEndpointTests
         Assert.Equal(JsonValueKind.Null, page.GetProperty("linesAbove").ValueKind);
         var rows = page.GetProperty("rows").EnumerateArray().ToList();
         Assert.Equal(merge, rows[0].GetProperty("hash").GetString());
-        Assert.Equal(2, rows[0].GetProperty("parents").GetArrayLength());
+        Assert.False(rows[0].TryGetProperty("parents", out var parents)); // the graph view does not read them; the summary has them
         Assert.Equal(["main"], rows[0].GetProperty("labels").EnumerateArray().Select(l => l.GetProperty("name").GetString()));
         Assert.True(rows[0].GetProperty("labels")[0].GetProperty("isHead").GetBoolean());
         Assert.Contains("feature", rows.Single(r => r.GetProperty("hash").GetString() == side).GetProperty("labels").EnumerateArray().Select(l => l.GetProperty("name").GetString()));
         Assert.Contains("v1", rows.Single(r => r.GetProperty("hash").GetString() == first).GetProperty("labels").EnumerateArray().Select(l => l.GetProperty("name").GetString()));
         var layout = page.GetProperty("layout").EnumerateArray().ToList();
         Assert.Equal(4, layout.Count);
-        Assert.Equal(2, layout[0].GetProperty("lines").GetArrayLength());
+        Assert.Equal([new LayoutLine(0, 0, 0, false).Packed, new LayoutLine(0, 1, 1, false).Packed], layout[0].GetProperty("lines").EnumerateArray().Select(line => line.GetInt32()));
         Assert.True(page.GetProperty("columnCount").GetInt32() >= 2);
     }
 
@@ -229,6 +230,26 @@ public sealed class RepositoryGraphEndpointTests
         var (_, status) = await api.GetAsync($"/api/repositories/{id}/status");
 
         Assert.Equal((1, 1, 0, true), (status.GetProperty("modified").GetInt32(), status.GetProperty("added").GetInt32(), status.GetProperty("deleted").GetInt32(), status.GetProperty("hasChanges").GetBoolean()));
+    }
+
+    [Fact]
+    public async Task A_stash_row_sends_a_dashed_packed_line_and_the_line_above_a_later_page_is_packed_too()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("one");
+        repo.Commit("two");
+        repo.WriteFile("file.txt", "stashed\n");
+        repo.Stash("wip", GitTestRepo.At(60));
+        var (app, api, id) = await OpenAsync(repo);
+        await using var _ = app;
+
+        var (_, first) = await api.GetAsync($"/api/repositories/{id}/graph?start=0&count=1");
+        var (_, second) = await api.GetAsync($"/api/repositories/{id}/graph?start=1&count=1");
+
+        Assert.Equal("stash", first.GetProperty("rows")[0].GetProperty("kind").GetString());
+        var stashLine = new LayoutLine(first.GetProperty("layout")[0].GetProperty("lines")[0].GetInt32());
+        Assert.True(stashLine.Dashed);
+        Assert.Equal(stashLine.Packed, second.GetProperty("linesAbove")[0].GetInt32());
     }
 
     [Fact]

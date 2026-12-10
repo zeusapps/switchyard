@@ -35,6 +35,25 @@ public sealed class GitClient(string gitPath, ProcessRunner? runner = null, IRea
         return result;
     }
 
+    /// <summary>
+    /// Runs git and hands its standard output to the consumer as a stream, so a big output is never held whole. The result has
+    /// the exit code and standard error; its standard output is empty.
+    /// </summary>
+    public async Task<ProcessResult> RunStreamingAsync(string workingDirectory, IReadOnlyList<string> arguments, Func<Stream, Task> consumeOutput, CancellationToken cancellationToken = default)
+    {
+        var result = await runner.RunStreamingAsync(
+            new ProcessRequest(GitPath, arguments)
+            {
+                WorkingDirectory = workingDirectory,
+                DisableOptionalLocks = true,
+                Environment = environment,
+            },
+            consumeOutput,
+            cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return result;
+    }
+
     /// <summary>Runs git and throws <see cref="GitException"/> with git's own message when the exit code is not 0.</summary>
     public async Task<ProcessResult> RunCheckedAsync(string workingDirectory, IReadOnlyList<string> arguments, CancellationToken cancellationToken = default)
     {

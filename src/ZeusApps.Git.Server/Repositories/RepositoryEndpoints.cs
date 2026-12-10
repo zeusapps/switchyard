@@ -18,20 +18,16 @@ internal sealed record LabelDto(string Kind, string Name, bool IsHead, string? U
 internal sealed record RowDto(
     string Kind,
     string Hash,
-    IReadOnlyList<string> Parents,
     string AuthorName,
-    string AuthorEmail,
     DateTimeOffset AuthorTime,
-    DateTimeOffset CommitterTime,
     string Subject,
     string BodyPreview,
     string? StashName,
     bool IsDetachedHead,
     IReadOnlyList<LabelDto> Labels);
 
-internal sealed record LineDto(int From, int To, int Color, bool Dashed);
-
-internal sealed record LayoutDto(int Column, int Color, bool MissingParent, IReadOnlyList<LineDto> Lines);
+/// <summary>The lines of a row are packed ints, see <see cref="LayoutLine"/>: from, to, color and dashed in one number each.</summary>
+internal sealed record LayoutDto(int Column, int Color, bool MissingParent, int[] Lines);
 
 internal sealed record HeadDto(string? Hash, string? Branch);
 
@@ -44,7 +40,7 @@ internal sealed record GraphPageDto(
     int Start,
     IReadOnlyList<RowDto> Rows,
     IReadOnlyList<LayoutDto> Layout,
-    IReadOnlyList<LineDto>? LinesAbove);
+    int[]? LinesAbove);
 
 internal sealed record LookupDto(long Version, int? Row);
 
@@ -283,18 +279,15 @@ internal static class RepositoryEndpoints
             [.. rows.Select(row => new RowDto(
                 row.Kind == RowKind.Stash ? "stash" : "commit",
                 row.Hash,
-                row.Parents,
                 row.AuthorName,
-                row.AuthorEmail,
                 row.AuthorTime,
-                row.CommitterTime,
                 row.Subject,
                 row.BodyPreview,
                 row.StashName,
                 row.Kind == RowKind.Commit && head.Branch is null && row.Hash == head.Hash,
                 labels.TryGetValue(row.Hash, out var own) ? own : []))],
             [.. layout.Select(ToDto)],
-            from > 0 && from <= snapshot.RowCount ? [.. snapshot.Layout.Rows[from - 1].Lines.Select(ToDto)] : null);
+            from > 0 && from <= snapshot.RowCount ? Pack(snapshot.Layout.Rows[from - 1].Lines) : null);
     }
 
     /// <summary>The branch and tag labels by commit hash, the checked-out branch first. Built once for each snapshot.</summary>
@@ -368,9 +361,18 @@ internal static class RepositoryEndpoints
         _ => "tag",
     };
 
-    private static LineDto ToDto(LayoutLine line) => new(line.FromColumn, line.ToColumn, line.Color, line.Dashed);
+    private static int[] Pack(LayoutLine[] lines)
+    {
+        var packed = new int[lines.Length];
+        for (var i = 0; i < lines.Length; i++)
+        {
+            packed[i] = lines[i].Packed;
+        }
 
-    private static LayoutDto ToDto(LayoutRow row) => new(row.Column, row.Color, row.MissingParent, [.. row.Lines.Select(ToDto)]);
+        return packed;
+    }
+
+    private static LayoutDto ToDto(LayoutRow row) => new(row.Column, row.Color, row.MissingParent, Pack(row.Lines));
 
     private static SignatureDto ToDto(Signature signature) => new(signature.Name, signature.Email, signature.Time);
 }

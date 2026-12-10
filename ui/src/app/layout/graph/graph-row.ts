@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
 import { GraphLine, WorkingTreeStatus } from "../../core/repository-types";
 import { RowView } from "../../state/with-graph";
-import { ROW_CENTER, ROW_HEIGHT, NODE_RADIUS, initials, laneColor, laneX, linePath } from "./graph-geometry";
+import { ROW_CENTER, ROW_HEIGHT, NODE_RADIUS, initials, laneColor, laneX, lineColor, lineDashed, linePath } from "./graph-geometry";
 import { DisplayLabel, visibleCount } from "./label-fit";
 
 /** The dull color of stash and uncommitted-changes lines and nodes. It is not one of the lane colors. */
@@ -109,11 +109,11 @@ export class GraphRow {
   }
 
   protected stroke(line: GraphLine): string {
-    return line.dashed ? DULL_COLOR : laneColor(line.color);
+    return lineDashed(line) ? DULL_COLOR : laneColor(lineColor(line));
   }
 
   protected dash(line: GraphLine): string | null {
-    return line.dashed ? "3 3" : null;
+    return lineDashed(line) ? "3 3" : null;
   }
 
   protected hoverMore(event: MouseEvent | FocusEvent): void {

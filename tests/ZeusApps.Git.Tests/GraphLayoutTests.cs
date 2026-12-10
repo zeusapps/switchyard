@@ -135,6 +135,25 @@ public sealed class GraphLayoutTests
     }
 
     [Fact]
+    public void A_line_packs_into_one_int_and_reads_back_with_its_color_and_dashing()
+    {
+        var line = new LayoutLine(190, 3, 7, dashed: true);
+
+        Assert.Equal((190, 3, 7, true), (line.FromColumn, line.ToColumn, line.Color, line.Dashed));
+        Assert.True(line.Packed > 0);
+        Assert.Equal(line, new LayoutLine(line.Packed));
+        Assert.NotEqual(line, new LayoutLine(190, 3, 7, dashed: false));
+    }
+
+    [Fact]
+    public void A_column_beyond_the_packed_range_is_clamped_to_the_last_column()
+    {
+        var line = new LayoutLine(LayoutLine.MaxColumn + 5, 2, 1, false);
+
+        Assert.Equal((LayoutLine.MaxColumn, 2, 1), (line.FromColumn, line.ToColumn, line.Color));
+    }
+
+    [Fact]
     public void A_stash_whose_commit_is_missing_ends_its_line_without_an_error()
     {
         var layout = Layout("*S:A", "B:");

@@ -20,11 +20,45 @@ Run from the repository root unless it says `ui/`.
 | Format | `./scripts/format.ps1`, and `./scripts/format.ps1 -Verify` to only check |
 | Self-contained Windows build | `./scripts/build.ps1`: a folder and a zip under `artifacts/` |
 | Smoke test | `./scripts/smoke-test.ps1 -Executable <path to switchyard>`: opens the real window and returns 0 when the interface connects |
+| Measure the graph | `./scripts/measure-graph.ps1 -Repository <disposable clone>`, and the interface probe `ui/e2e/measure-graph.spec.ts`, see [Measuring the graph](#measuring-the-graph) |
 | Run for development | `dotnet run -c Release --project src/ZeusApps.Git.Desktop -- --data-dir <a disposable folder>` |
 
 Always pass `--data-dir` with a disposable folder when you run the app by hand or in a test. Without it the app uses your real preferences. `--no-window` runs only the server, prints its connect address when standard output is redirected, and ends when standard input closes. The app is a GUI program on Windows: start it with `Start-Process -Wait -PassThru` to get its exit code.
 
 `dotnet restore --locked-mode` together with `-r` fails (NU1004), which is why `build.ps1` restores first and then publishes with `--no-restore`.
+
+## Measuring the graph
+
+`scripts/measure-graph.ps1` measures the speed targets of the commit graph (see "Speed of the graph" in [architecture.md](architecture.md)). It needs the Release build (`dotnet build -c Release --no-restore`) and runs on Windows and macOS.
+
+```
+git clone https://github.com/git/git <a new folder in the system's temporary folder>
+./scripts/measure-graph.ps1 -Repository <that folder> -Runs 5
+```
+
+The script **makes commits** in the repository (one empty commit per run), so give it a disposable clone, never one of your own repositories. It refuses a folder outside the system's temporary folder unless `-AllowOutsideTemp` is given. Delete the clone afterwards. Other parameters: `-Executable` (default: the Release build of `src/ZeusApps.Git.Desktop`), `-SearchTerms` (default `fix`, `rebase`), `-TimeoutSeconds` (default 120).
+
+Each run starts the backend with `--no-window` and a new disposable data folder, opens the repository through the server API, and stops only the process it started. Git runs with an empty configuration. Nothing in your user profile or the default data folder is used. A run takes about 6 seconds on the git/git clone. At the end the script prints a table with the median, minimum and maximum of every measurement:
+
+- the open request, the first page of the graph (which includes the full history read), a page from the snapshot, and the references request;
+- the same `git log` and `git for-each-ref` on their own, as the floor for the numbers above;
+- the time and the number of matches of a message search for each term;
+- the time from an outside `git commit --allow-empty` to the change notice on the live connection, and to the refreshed first page (the clock starts when git is launched);
+- the backend's memory (working set, and private bytes where the system offers them; where the system has no peak value, the largest value seen while polling), at the start, after the first read and at the end.
+
+Times are in milliseconds and memory in megabytes. The interface is not involved, so this script does not measure rendering, scrolling or the interface's memory; the interface probe below does. The numbers are in architecture.md. No test has a time limit.
+
+### The interface probe
+
+`ui/e2e/measure-graph.spec.ts` measures the interface on the same kind of clone. It is a Playwright spec that is skipped in the normal suite and runs only when `SWITCHYARD_MEASURE_REPOSITORY` names the clone. It needs the Release build and Chromium (the installed Edge on Windows); on macOS it is skipped, because the heap is read through the DevTools protocol.
+
+```
+cd ui
+$env:SWITCHYARD_MEASURE_REPOSITORY = "<the clone>"   # PowerShell. SWITCHYARD_MEASURE_RUNS sets the runs, 3 by default.
+npx playwright test e2e/measure-graph.spec.ts
+```
+
+The probe makes one empty commit per run, so it refuses a folder outside the system's temporary folder (`SWITCHYARD_MEASURE_ALLOW_OUTSIDE_TEMP` overrides). Every run starts its own backend (`--no-window`, a disposable data folder) and a headless browser, and prints its numbers and, at the end, the median, minimum and maximum. It asserts nothing about time. It reports: first rows (from sending the open request to the first row that has a subject), the outside commit (from launching git to the new subject in the rows), the search (from the text entered to a result that is not "Searching"), the longest wait for filled rows and the number of empty rows after scrolling through the whole history in steps, and the JavaScript heap after reading every page and a garbage collection through the DevTools protocol. `SWITCHYARD_EXECUTABLE` selects another build, for example a copy of an older one to compare.
 
 ## Versions
 

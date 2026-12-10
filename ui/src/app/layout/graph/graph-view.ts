@@ -7,7 +7,7 @@ import { AppStore } from "../../state/app.store";
 import { isMac } from "../../shared/platform";
 import { DEFAULT_LABELS_WIDTH } from "../../state/with-preferences";
 import { GraphData, Selection, rowAt } from "../../state/with-graph";
-import { GRAPH_MAX_SHARE, ROW_HEIGHT, graphWidth } from "./graph-geometry";
+import { GRAPH_MAX_SHARE, ROW_HEIGHT, graphWidth, lineFrom, lineTo } from "./graph-geometry";
 import { GraphRow, OverflowHover } from "./graph-row";
 
 export const DATE_WIDTH = 150;
@@ -105,8 +105,8 @@ export class GraphView {
       const view = rowAt(data, index);
       if (!view) continue;
       highest = Math.max(highest, view.layout.column);
-      for (const line of view.layout.lines) highest = Math.max(highest, line.from, line.to);
-      for (const line of view.above) highest = Math.max(highest, line.from, line.to);
+      for (const line of view.layout.lines) highest = Math.max(highest, lineFrom(line), lineTo(line));
+      for (const line of view.above) highest = Math.max(highest, lineFrom(line), lineTo(line));
     }
     return highest;
   });

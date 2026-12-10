@@ -1,4 +1,4 @@
-import { LANE_COLORS, ROW_HEIGHT, graphWidth, initials, laneColor, laneX, linePath } from "./graph-geometry";
+import { LANE_COLORS, MAX_COLUMN, ROW_HEIGHT, graphWidth, initials, laneColor, laneX, lineColor, lineDashed, lineFrom, lineTo, linePath, packLine } from "./graph-geometry";
 import { DisplayLabel, visibleCount } from "./label-fit";
 
 describe("graph geometry", () => {
@@ -17,10 +17,18 @@ describe("graph geometry", () => {
   });
 
   it("draws a straight line for the same lane and a symmetric curve between two lanes", () => {
-    expect(linePath({ from: 1, to: 1, color: 0, dashed: false }, 0)).toBe(`M${laneX(1)} ${ROW_HEIGHT / 2}V${ROW_HEIGHT * 1.5}`);
-    expect(linePath({ from: 0, to: 2, color: 0, dashed: false }, -1)).toBe(
+    expect(linePath(packLine(1, 1, 0, false), 0)).toBe(`M${laneX(1)} ${ROW_HEIGHT / 2}V${ROW_HEIGHT * 1.5}`);
+    expect(linePath(packLine(0, 2, 0, false), -1)).toBe(
       `M${laneX(0)} ${-ROW_HEIGHT / 2}C${laneX(0)} 0 ${laneX(2)} 0 ${laneX(2)} ${ROW_HEIGHT / 2}`,
     );
+  });
+
+  it("reads a packed line the way the backend packs it: columns, color and the dashed flag", () => {
+    const line = packLine(5, 190, 7, true);
+    expect([lineFrom(line), lineTo(line), lineColor(line), lineDashed(line)]).toEqual([5, 190, 7, true]);
+    const last = packLine(MAX_COLUMN, MAX_COLUMN, 0, false);
+    expect([lineFrom(last), lineTo(last), lineColor(last), lineDashed(last)]).toEqual([MAX_COLUMN, MAX_COLUMN, 0, false]);
+    expect(line).toBeGreaterThan(0);
   });
 
   it("grows with the number of lanes", () => {

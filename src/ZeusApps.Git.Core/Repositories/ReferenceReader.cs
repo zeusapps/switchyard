@@ -39,18 +39,27 @@ public static class ReferenceReader
 
     public static async Task<ReferenceSet> ReadAsync(GitClient git, RepositoryLocation location, CancellationToken cancellationToken = default)
     {
-        var references = await git.RunCheckedAsync(location.TopFolder, GitCommands.References, cancellationToken);
-        var remotes = await git.RunCheckedAsync(location.TopFolder, GitCommands.Remotes, cancellationToken);
-        return new ReferenceSet(
-            ParseReferences(references.StandardOutputText),
-            remotes.StandardOutputText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-            await ReadHeadAsync(git, location, cancellationToken));
+        using var group = new ReadGroup(cancellationToken);
+        var references = group.Add(token => git.RunCheckedAsync(location.TopFolder, GitCommands.References, token));
+        var remotes = group.Add(token => git.RunCheckedAsync(location.TopFolder, GitCommands.Remotes, token));
+        var head = group.Add(token => ReadHeadAsync(git, location, token));
+        await group.WaitAsync();
+        return Build((await references).StandardOutputText, (await remotes).StandardOutputText, await head);
     }
+
+    /// <summary>The reference set from the output of for-each-ref and remote, and the state of HEAD.</summary>
+    internal static ReferenceSet Build(string referencesText, string remotesText, HeadState head) => new(
+        ParseReferences(referencesText),
+        remotesText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+        head);
 
     public static async Task<HeadState> ReadHeadAsync(GitClient git, RepositoryLocation location, CancellationToken cancellationToken = default)
     {
-        var branch = await git.RunAsync(location.TopFolder, GitCommands.HeadBranch, cancellationToken);
-        var commit = await git.RunAsync(location.TopFolder, GitCommands.HeadCommit, cancellationToken);
+        var branchTask = git.RunAsync(location.TopFolder, GitCommands.HeadBranch, cancellationToken);
+        var commitTask = git.RunAsync(location.TopFolder, GitCommands.HeadCommit, cancellationToken);
+        await Task.WhenAll(branchTask, commitTask);
+        var branch = await branchTask;
+        var commit = await commitTask;
         var name = branch.ExitCode == 0 ? branch.StandardOutputText.Trim() : string.Empty;
         return new HeadState(
             commit.ExitCode == 0 ? commit.StandardOutputText.Trim() : null,

@@ -1,4 +1,5 @@
 using System.Globalization;
+using ZeusApps.Git.Processes;
 
 namespace ZeusApps.Git.Repositories;
 
@@ -10,11 +11,16 @@ public static class HistoryReader
 {
     public const int BodyPreviewLength = 200;
 
-    /// <summary>Reads the whole history. A repository without commits gives no rows.</summary>
+    private const int ChunkSize = 1 << 16;
+
+    /// <summary>
+    /// Reads the whole history, parsing the log while git writes it. A repository without commits gives no rows. Every name
+    /// and hash is one string for the whole read.
+    /// </summary>
     public static async Task<History> ReadAsync(GitClient git, RepositoryLocation location, IReadOnlyList<StashEntry> stashes, CancellationToken cancellationToken = default)
     {
         var includeHead = true;
-        var result = await git.RunAsync(location.TopFolder, GitCommands.History(includeHead), cancellationToken);
+        var (commits, result) = await ReadLogAsync(git, location, includeHead, cancellationToken);
         if (result.ExitCode != 0)
         {
             // An unborn HEAD (new repository, or a fresh orphan branch) cannot be named; the branches still can.
@@ -24,62 +30,35 @@ public static class HistoryReader
                 throw new GitException(result.StandardErrorText.Trim(), result.ExitCode);
             }
 
+            // The rows of the failed attempt are dropped; the second pass starts from nothing.
             includeHead = false;
-            result = await git.RunCheckedAsync(location.TopFolder, GitCommands.History(includeHead), cancellationToken);
+            (commits, result) = await ReadLogAsync(git, location, includeHead, cancellationToken);
+            if (result.ExitCode != 0)
+            {
+                throw new GitException(result.StandardErrorText.Trim(), result.ExitCode);
+            }
         }
 
-        var commits = ParseCommits(result.StandardOutputText);
         return new History(MergeStashes(commits, stashes), includeHead);
     }
 
-    internal static List<GraphRow> ParseCommits(string text)
+    private static async Task<(List<GraphRow> Rows, ProcessResult Result)> ReadLogAsync(GitClient git, RepositoryLocation location, bool includeHead, CancellationToken cancellationToken)
     {
-        var rows = new List<GraphRow>();
-        var rest = text.AsSpan();
-        Span<Range> fields = stackalloc Range[8];
-        while (!rest.IsEmpty)
-        {
-            var end = rest.IndexOf('\0');
-            var record = end < 0 ? rest : rest[..end];
-            rest = end < 0 ? default : rest[(end + 1)..];
-            record = record.TrimStart('\n');
-
-            // Seven separators give eight fields; the body is the last one.
-            var count = 0;
-            var start = 0;
-            while (count < 7)
+        var parser = new CommitStreamParser();
+        var result = await git.RunStreamingAsync(
+            location.TopFolder,
+            GitCommands.History(includeHead),
+            async stream =>
             {
-                var next = record[start..].IndexOf(GitCommands.FieldSeparator);
-                if (next < 0)
+                var chunk = new byte[ChunkSize];
+                int read;
+                while ((read = await stream.ReadAsync(chunk, cancellationToken)) > 0)
                 {
-                    break;
+                    parser.Feed(chunk.AsSpan(0, read));
                 }
-
-                fields[count++] = start..(start + next);
-                start += next + 1;
-            }
-
-            if (count < 7)
-            {
-                continue;
-            }
-
-            var bodyLength = record[start..].IndexOf(GitCommands.FieldSeparator);
-            fields[7] = start..(bodyLength < 0 ? record.Length : start + bodyLength);
-
-            rows.Add(new GraphRow(
-                RowKind.Commit,
-                new string(record[fields[0]]),
-                SplitHashes(new string(record[fields[1]])),
-                new string(record[fields[2]]),
-                new string(record[fields[3]]),
-                ParseSeconds(record[fields[4]]),
-                ParseSeconds(record[fields[5]]),
-                new string(record[fields[6]]),
-                Preview(record[fields[7]])));
-        }
-
-        return rows;
+            },
+            cancellationToken);
+        return (parser.Complete(), result);
     }
 
     /// <summary>The body on one line, cut to <see cref="BodyPreviewLength"/> characters without splitting a surrogate pair.</summary>

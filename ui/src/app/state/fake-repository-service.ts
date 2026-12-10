@@ -1,5 +1,6 @@
 import { RepositoryService } from "../core/repository-service";
 import { CommitSummary, GraphLayout, GraphPage, GraphRow, OpenResponse, TabList, WorkingTreeStatus } from "../core/repository-types";
+import { packLine } from "../layout/graph/graph-geometry";
 
 /** What the unit tests use in place of the backend. Each method can be replaced to change an answer or to fail. */
 export type FakeService = { [K in keyof RepositoryService]: RepositoryService[K] };
@@ -8,11 +9,8 @@ export function row(index: number, overrides: Partial<GraphRow> = {}): GraphRow 
   return {
     kind: "commit",
     hash: hashOf(index),
-    parents: [hashOf(index + 1)],
     authorName: "Ada Example",
-    authorEmail: "ada@example.test",
     authorTime: "2026-11-02T10:00:00Z",
-    committerTime: "2026-11-02T10:00:00Z",
     subject: `Commit ${index}`,
     bodyPreview: "",
     stashName: null,
@@ -27,7 +25,7 @@ export function hashOf(index: number): string {
 }
 
 export function layoutOf(): GraphLayout {
-  return { column: 0, color: 0, missingParent: false, lines: [{ from: 0, to: 0, color: 0, dashed: false }] };
+  return { column: 0, color: 0, missingParent: false, lines: [packLine(0, 0, 0, false)] };
 }
 
 /** A page of the fake history, which has `rowCount` commits whose subject is "Commit <index>". */
@@ -48,7 +46,7 @@ export function page(start: number, count: number, rowCount: number, version = 1
     start,
     rows,
     layout,
-    linesAbove: start > 0 ? [{ from: 0, to: 0, color: 0, dashed: false }] : null,
+    linesAbove: start > 0 ? [packLine(0, 0, 0, false)] : null,
   };
 }
 

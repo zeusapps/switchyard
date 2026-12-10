@@ -187,6 +187,10 @@ The target, for a release build on the user's Windows machine with a clone of `g
 
 A script in `scripts/` opens a repository through the server, without a window, and reports the time to the first page and the time and memory of the history read. The developer runs it on that clone and the PM records the result. No automated test has a time limit (project facts, Tests). The clone lives in a disposable folder outside this repository, as approved by the user.
 
+*Added 2026-12-10 after task 5.1:* on git/git (about 86,600 commits) the first rows took 1.99 s, with no headroom, and the backend snapshot took about 520 MB (about 1 GB during a refresh), far above the estimate of tens of megabytes. The user asked for a speed and memory round before the trial (task 5.6). The memory budget is set from the analyzer's investigation and recorded here before the developer starts. Sharing one snapshot between the worktree tabs of one repository is left to step 8.
+
+*Memory budget, set 2026-12-10 from analysis-011:* on git/git, Windows, release build, the backend's peak working set is at most 300 MB after the first read and at most 500 MB during and after a refresh, measured with `scripts/measure-graph.ps1`; the interface's JS heap after reading every page is at most 100 MB. The interface times are measured from sending the open request to the first row with a subject, and from the outside commit to the new row shown, by a measuring script in the repository that reports numbers and asserts no time. The old snapshot keeps serving pages until the new one replaces it, and a failed refresh keeps it (decisions 7 and 12 unchanged). The body preview stays at 200 characters.
+
 ## Risks / Trade-offs
 
 - [Re-reading the whole history after each change is slow on very large repositories] → Measured on the target repository. If it misses the refresh target, the fallback is to re-read only when references changed and to keep the previous snapshot visible meanwhile, which is already the design.

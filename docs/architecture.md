@@ -7,16 +7,16 @@ window (WebView2 on Windows, WKWebView on macOS)
   Angular interface
       |  HTTP and SignalR on 127.0.0.1, secret per launch
       v
-  local server (ASP.NET Core)  ->  Core: git runner, git search, preferences
+  local server (ASP.NET Core)  ->  Core: git runner, repository reading, graph layout, preferences
 ```
 
 ## Projects
 
 | Project | Holds | May depend on |
 |---|---|---|
-| `src/ZeusApps.Git.Core` | process runner, git search and version check, preferences, app name and version | nothing but .NET |
-| `src/ZeusApps.Git.Server` | local server, access rules, live hub, the embedded interface | Core, ASP.NET Core |
-| `src/ZeusApps.Git.Desktop` | the `switchyard` executable: startup, shutdown, window host | Server, the window library |
+| `src/ZeusApps.Git.Core` | process runner, git version check, repository reading (`Repositories/`: identity, history, references, stashes, worktrees, status, search, `GraphLayout`), preferences, app name and version | nothing but .NET |
+| `src/ZeusApps.Git.Server` | local server, access rules, live hub, the open repositories (`Repositories/`: `RepositoryManager`, `RepositoryTab`, endpoints, change watching), the embedded interface | Core, ASP.NET Core |
+| `src/ZeusApps.Git.Desktop` | the `switchyard` executable: startup, shutdown, single instance, window host | Server, the window library |
 | `ui/` | Angular interface and its browser tests (`ui/e2e`) | |
 | `tests/` | xUnit tests | |
 
@@ -36,23 +36,87 @@ Every endpoint needs that cookie unless it is marked `PublicEndpoint`. Only the 
 
 Preferences are one JSON file in the data folder (`ZeusApps.Git` under local application data, or `--data-dir`), with the logs and the webview's files. The interface saves them through the server, because the port, and so the browser's own storage, changes at every start. Unknown fields written by a newer build are kept. Known limitation: on macOS the webview keeps its own data (cookies, cache, local storage) in the user's Library folder, not in the data folder, so deleting the data folder does not clear it.
 
+## Repositories
+
+The backend owns the open repositories; the interface mirrors them (decision 1 of the change that built this, `browse-repository-graph`).
+
+- **Repository model.** `RepositoryManager` (Server) keeps the list of open tabs, their order and the active one, saves them in preferences (`openRepositories`, `activeRepository`) and pushes the list over the live connection after every change and to every new connection. Each tab is a `RepositoryTab` with an ID that lives until the app ends, a state (`Ready`, `Missing`, `Error`, with git's own message) and, when ready, an `OpenRepository` (Core). Opening runs `git rev-parse` once to find the top folder, the git folder and the common folder; a bare repository, a git folder, a missing folder and a folder outside a working tree are refused. Two paths are the same tab when they are equal ignoring case. Folders arrive from the folder dialog (through a callback that Desktop fills; absent with `--no-window`), from the command line and a second launch, and by path from tests.
+- **Snapshot.** A tab reads its history when the interface first asks for the graph, references or search, not when it opens. One `git log` over branches, remote branches, tags and `HEAD` (with the stashes merged in by time) gives the rows. The log is parsed as it arrives from git, decoded from UTF-8 in whatever pieces the pipe delivers (`CommitStreamParser`), so the whole output is never held; a hash, an author name and an email are one string each for the whole read, shared by the rows and by the rows that name them as parents. Before the log starts, `for-each-ref`, `HEAD`, `stash list` and `worktree list` run side by side and must all finish; `git remote` and `git status` run beside the log, and a failing command fails the read with git's message and ends the others. `GraphLayout` (Core, a pure function with its own unit tests) assigns each row a column, a colour and the lines to the next row; a line is one packed int (from column 13 bits, to column 13 bits, colour 3 bits, dashed 1 bit), also on the wire and in the interface. A column beyond 8,191 is drawn at 8,191 (known limitation, not a case that occurs). A row sends only what the graph shows: hash, author name and time, subject, body preview (200 characters), labels and its lines; parents and the committer time stay in the snapshot, and the details panel reads the commit summary. The result is one immutable snapshot with a version number. The interface asks for pages of 200 rows and quotes the version; a page for an older version answers 409 `staleSnapshot`. Reads run with `GIT_OPTIONAL_LOCKS=0`, so they never rewrite the index and never trigger the watcher. The full message of a commit is read on demand for the details panel.
+- **Search.** Author name, email and a hash prefix are matched in the snapshot; the message is matched with `git log -i -F --grep`. Each request is cancelled when the next key press arrives, which ends its git process.
+- **Change watching.** Each ready tab has its own `FileSystemWatcher`s on its working tree, git folder and common folder (so a commit in one worktree notifies every open tab of that repository). Events under `objects` and `*.lock` files are dropped; the rest is collected until 300 ms of quiet, or at most 2 s after the first. Then cheap checks (`for-each-ref` and `HEAD`, `stash list`, `worktree list`, `status`, run at once) are compared with the last ones. A difference reads the snapshot again, reusing the check's references, `HEAD` and stashes instead of running them again (only if one was read) and sends `RepositoryChanged(id, version, parts)` with the parts `graph`, `sidebar` and `status`. A watcher error or overflow runs all checks, and so does the window coming back to the foreground (`POST /api/repositories/{id}/check`). A failed refresh keeps the last good snapshot and shows git's message on the tab.
+- **Single instance.** Desktop owns a named pipe whose name is a hash of the resolved data folder (`CurrentUserOnly`). A second launch connects, receives the owner's process ID (on Windows it calls `AllowSetForegroundWindow` with it), sends its folder, and exits with 0. The owner brings its window to the front (`SetForegroundWindow` on Windows, `activateIgnoringOtherApps:` through the Objective-C runtime on macOS, which a real Mac has not tried yet) and opens the folder through the code the folder dialog uses. A folder that cannot be opened is kept as `RepositoryOpenFailed` and sent to each new connection until the interface confirms it.
+- **Startup order.** Desktop first tries to own the pipe, before the log is opened, so a second copy leaves no trace in the first copy's files. Then come the log, preferences, the window host object (before the server, so the server's folder dialog callback can reach it), the server (which restores the remembered tabs), the folder from the command line (added after the remembered tabs, so it becomes the active one), the pipe listener, and last the window or, with `--no-window`, the wait for standard input to close.
+- **Photino's window lifetime.** The native window exists only between the start of `WaitForClose` and its return. The host keeps the window in a field that is set in the window-created handler and cleared when the message loop ends; `Close`, `BringToFront` and the folder dialog use it and do nothing (or refuse) while it is null, and native calls run on the window's thread through `Invoke`. Placement, screens and the saved bounds are touched only after creation and before closing. The closing handler saves the placement and never cancels the close.
+
 ## Interface
 
 ```
 ui/src/app/
   app/          arranges the areas
-  core/         ApiClient (HTTP) and LiveConnection (SignalR): the only code that talks to the backend
-  state/        AppStore, made of with-app-info, with-git-status, with-preferences and with-connection
-  layout/       tab-bar, workspace (sidebar, main-view, details-panel), git-missing, status-bar
+  core/         ApiClient, RepositoryService (HTTP) and LiveConnection (SignalR): the only code that talks to the backend
+  state/        AppStore, made of with-app-info, with-git-status, with-preferences, with-connection,
+                with-repositories, with-graph, with-references and with-search
+  layout/       tab-bar, workspace (sidebar, main-view, details-panel), graph, git-missing, status-bar
   shared/       resize-handle and theme-picker: inputs and outputs only
 ```
 
 - Container components inject `AppStore`; presentational components use only `input()` and `output()`. The rules are decision 12 of the roadmap.
 - The store's state is protected and derived values are `computed`. Each feature is independent: a failing git check shows its own state and does not stop the live connection, which also tells the backend that the interface is ready.
+- The four repository features hold per-tab data keyed by the repository ID, so switching tabs shows cached data at once. `withRepositories` mirrors the backend's tab list (a list is applied only when the live connection pushes it) and opens, closes, activates and reorders tabs through requests. `withGraph` holds the snapshot version, the row count, the cached pages, the selection and the top visible row. `withReferences` holds the sidebar data, the filter text and the collapsed sections and folders. `withSearch` holds the search box, the matches and the current one.
+- **Keeping the place.** The graph remembers the selected hash and the hash of the top visible row. When a new snapshot arrives, it finds both by hash (`graph/lookup`) and scrolls so that the same commit stays at the top; at the very top it stays there so new commits show. A selection whose commit is gone is cleared, and the search runs again against the new snapshot. A tab in the background drops the part a notice names and reads it when it becomes active.
+- **Graph (`layout/graph`).** A virtual list with a fixed row height (`@angular/cdk/scrolling`). Each row draws its own small SVG from the layout of its row; only rows near the visible area exist in the document. Columns: labels, graph, date, message. The uncommitted changes row is drawn above row 0 and connects to the `HEAD` row. The backend joins a local branch with its upstream at the same commit into one label.
+- **Sidebar (`layout/sidebar`).** One tree of local branches (folders built from the names), remotes, worktrees, stashes and tags, with ahead and behind counts, a filter, and keyboard navigation. Choosing a branch, tag or stash jumps to its commit; a worktree opens as a tab. Collapsed sections and folders are saved per repository in preferences (`sidebar-state`).
 - Preferences load before the first paint (an app initializer waits for them). A change applies at once and is saved after 300 ms without further changes, so a drag makes one request. A failed save shows "Settings not saved" in the status bar and keeps the running value; it is saved again with the next change or when the connection returns.
 - Themes are CSS custom properties in `ui/src/styles/_tokens.scss`, adapted from WorkLog. "System" sets no attribute, so the style sheet follows the operating system by itself; light and dark set `data-theme` on the document. `color-scheme` makes native controls and scrollbars match. A unit test keeps text at a contrast of 4.5:1 or more.
 - The layout copes with a window smaller than the 800 by 500 that the host asks for: limits shrink in proportion, and the main view keeps room.
 - The live connection retries with growing delays (0.5 s doubling up to 15 s) and never gives up. When it returns, the store reads the app info and git status again.
+
+## Speed of the graph
+
+The targets are decision 13 of `browse-repository-graph`: first rows within 2 s of choosing the folder, no empty row once scrolling stops, a message search within 2 s, and an outside commit shown within 3 s. The memory budgets are 300 MB of backend working set after the first read, 500 MB at the end of a refresh, and 100 MB of interface heap after reading every page. They were measured on 2026-12-10 on Windows 11 (a desktop with 24 logical processors) with git 2.51 for Windows, Release builds, and a fresh clone of `github.com/git/git` with about 86,600 commits reachable from its branches and tags (one local branch, 9 remote branches, about 1,020 tags) and a working tree of about 4,900 files. The clone was made once, in a disposable folder, and removed afterwards. Git ran with an empty configuration. macOS was not measured. "Before" is the build in which every refresh read the log into memory and sent every line as an object; "after" is the build with the changes described under "Snapshot" above.
+
+Backend, from `scripts/measure-graph.ps1` (five runs; each starts a new backend, but the operating system's file cache stays warm; the backend was 55 MB at start). Median, with the range in brackets:
+
+| Measurement | Before | After |
+|---|---|---|
+| Open request | 98 ms (88 to 101) | 109 ms (103 to 119) |
+| First page, including the full history read | 1,648 ms (1,627 to 1,660) | 1,402 ms (1,375 to 1,423) |
+| Open and first page | 1,749 ms (1,718 to 1,758) | 1,508 ms (1,488 to 1,542) |
+| A page from the snapshot | 18 ms (17 to 19) | 6 ms (5 to 7) |
+| `git log` of the history on its own (53 MB of output) | 713 ms (695 to 723) | 836 ms (821 to 850) |
+| `git for-each-ref` on its own | 42 ms (41 to 45) | 55 ms (48 to 62) |
+| Message search "fix" (21,223 matches) | 659 ms (651 to 688) | 777 ms (765 to 947) |
+| Message search "rebase" (2,713 matches) | 613 ms (601 to 625) | 702 ms (691 to 711) |
+| Outside commit to the change notice | 1,960 ms (1,919 to 2,009) | 1,712 ms (1,699 to 1,738) |
+| Outside commit to the refreshed first page | 1,968 ms (1,926 to 2,017) | 1,716 ms (1,703 to 1,742) |
+| Backend peak working set after the first read | 522 MB (519 to 524) | 184 MB (180 to 184) |
+| Backend private bytes after the first read | 483 MB (479 to 484) | 143 MB (139 to 143) |
+| Backend peak working set at the end of the refresh | 957 MB (949 to 962) | 297 MB (296 to 298) |
+
+The machine was slower during the "after" runs: git on its own (the `git log` and `for-each-ref` rows, which the app does not influence) took 15 to 30 percent longer, and so did the message search, which the change does not touch. A control of three runs of the "before" build made right after the "after" runs gave a first page of 2,027 ms, a change notice of 2,324 ms, a search of 771 ms and a working set of 522 MB and 956 MB, so the gains in time are larger than the table shows. The commit time starts when git is launched and includes the commit itself (about 110 to 130 ms) and the 300 ms quiet time of the watcher. The memory is the backend process only; git's own processes are not counted.
+
+What takes the time: the first page needs the history read, which is bound by `git log` itself (0.7 to 0.85 s) and now overlaps with parsing, because the log is parsed while git writes it. The 11 short git processes that used to run one after the other before the log (about 0.5 s) are now five at once (`for-each-ref`, the two that read `HEAD`, `stash list`, `worktree list`) before the log, with `git remote` and `git status` beside it. A refresh runs the six checks at once, then reuses their output and runs only the log and `git remote`. The layout keeps one exactly sized array of ints for each row instead of a growing list of 16-byte structs, which the analysis before this change found to be two thirds of the snapshot (about 168 of 251 MB) and most of the layout time. What is left is mostly git: the log, plus the quiet time and the commit in a refresh. A refresh holds the old and the new snapshot until the old one is collected, which is why the end of a refresh peaks at 297 MB; the log is no longer held as bytes and as a string, which used to add several hundred megabytes of large-object garbage that the process kept.
+
+Interface, with headless Edge on the same backend (`ui/e2e/measure-graph.spec.ts`, three runs, after the live connection was up). Median, with the range in brackets:
+
+| Measurement | Before | After |
+|---|---|---|
+| First rows shown, from sending the open request to the first row with a subject | 1,676 ms (1,675 to 1,755) | 1,504 ms (1,497 to 1,569) |
+| Message search shown, from the text entered (includes the 250 ms wait) | 956 ms (938 to 990) | 1,059 ms (1,052 to 1,060) |
+| Outside commit shown in the graph, from launching git | 1,924 ms (1,919 to 1,958) | 1,685 ms (1,646 to 1,801) |
+| Rows without content after a scroll step (one step per 120 rows through the whole history) | 0 | 0 |
+| Longest wait until the rows in view had content after a step | 46 ms (41 to 51) | 21 ms (20 to 33) |
+| JavaScript heap after reading every page (86,600 rows), after a garbage collection | 292 MB (292.3 to 292.4) | 81 MB (80.9 to 81.0) |
+
+The interface keeps about 0.9 KB per cached row instead of 3.4 KB, and nothing is evicted, so a history of a million commits would still need about 0.9 GB in the page; evicting pages is the next step if that matters. Two extra worktree tabs of the same clone each read their own snapshot, so the backend memory grows by one snapshot per tab, and a commit in one worktree refreshes all three tabs. That was measured once before the change (1.4 GB and 2.7 GB, shown after about 3.1 s) and not measured again.
+
+## Known limitations
+
+- Localized git shows its own messages in the user's language, for example "not a git repository"; the interface shows git's text unchanged.
+- On Windows, the folders above an open repository cannot be renamed while it is open, because the watcher holds them.
+- On macOS, two copies can both take over after a killed owner, and two launches can both find a stale socket.
+- Stale collapsed-folder keys in the sidebar state are not pruned.
+- After a reconnect, background tabs keep their old data until they are activated.
 
 ## Rules for later steps
 

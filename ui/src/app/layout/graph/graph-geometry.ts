@@ -12,6 +12,19 @@ export const GRAPH_MAX_SHARE = 0.4;
 /** Lane colors. They are mid tones that work on the light and the dark surface, and the initials in them use dark text. */
 export const LANE_COLORS = ["#5aa9e6", "#e8875b", "#6fc47a", "#c08be0", "#e0be4a", "#e26d8a", "#47bfc0", "#9aa5ea", "#d99a5e", "#93cf63"] as const;
 
+/** The columns of a packed line are 13 bits wide; the backend clamps a wider graph. */
+export const MAX_COLUMN = 8191;
+
+/** Packs a line the way the backend sends it. The interface only reads packed lines; this is for tests. */
+export function packLine(from: number, to: number, color: number, dashed: boolean): GraphLine {
+  return from | (to << 13) | ((color & 7) << 26) | (dashed ? 1 << 29 : 0);
+}
+
+export const lineFrom = (line: GraphLine): number => line & MAX_COLUMN;
+export const lineTo = (line: GraphLine): number => (line >> 13) & MAX_COLUMN;
+export const lineColor = (line: GraphLine): number => (line >> 26) & 7;
+export const lineDashed = (line: GraphLine): boolean => (line & (1 << 29)) !== 0;
+
 export function laneColor(color: number): string {
   return LANE_COLORS[((color % LANE_COLORS.length) + LANE_COLORS.length) % LANE_COLORS.length];
 }
@@ -30,8 +43,8 @@ export const ROW_CENTER = ROW_HEIGHT / 2;
 export function linePath(line: GraphLine, shift: 0 | -1): string {
   const y1 = ROW_CENTER + shift * ROW_HEIGHT;
   const y2 = y1 + ROW_HEIGHT;
-  const x1 = laneX(line.from);
-  const x2 = laneX(line.to);
+  const x1 = laneX(lineFrom(line));
+  const x2 = laneX(lineTo(line));
   if (x1 === x2) return `M${x1} ${y1}V${y2}`;
   const middle = (y1 + y2) / 2;
   return `M${x1} ${y1}C${x1} ${middle} ${x2} ${middle} ${x2} ${y2}`;

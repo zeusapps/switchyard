@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Net.WebSockets;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace ZeusApps.Git.Tests;
@@ -286,10 +287,25 @@ public sealed class LocalServerAccessTests
     private static Task SendAsync(ClientWebSocket socket, string json, CancellationToken cancellationToken) =>
         socket.SendAsync(Encoding.UTF8.GetBytes(json + "\u001e"), WebSocketMessageType.Text, true, cancellationToken);
 
+    // One frame can carry several records (the handshake answer and an immediate push), so only the first record is returned.
+    private static readonly ConditionalWeakTable<ClientWebSocket, StringBuilder> Pending = new();
+
     private static async Task<string> ReceiveAsync(ClientWebSocket socket, CancellationToken cancellationToken)
     {
+        var text = Pending.GetOrCreateValue(socket);
         var buffer = new byte[1024];
-        var result = await socket.ReceiveAsync(buffer, cancellationToken);
-        return Encoding.UTF8.GetString(buffer, 0, result.Count).TrimEnd('\u001e');
+        while (true)
+        {
+            var end = text.ToString().IndexOf('\u001e');
+            if (end >= 0)
+            {
+                var record = text.ToString(0, end);
+                text.Remove(0, end + 1);
+                return record;
+            }
+
+            var result = await socket.ReceiveAsync(buffer, cancellationToken);
+            text.Append(Encoding.UTF8.GetString(buffer, 0, result.Count));
+        }
     }
 }

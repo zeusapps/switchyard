@@ -40,11 +40,17 @@ public sealed class RepositoryRefreshTests
         {
             var id = await Api.OpenAsync(repo.Path);
             await Api.GetAsync($"/api/repositories/{id}/graph");
+
+            // The first read queues one check against its own baseline. It has to end before the test changes the repository.
+            await Tab(id).WhenIdleAsync();
             await Live.NextAsync("RepositoriesChanged");
             return id;
         }
 
         public RepositoryTab Tab(string id) => App.Server.Repositories.Find(id)!;
+
+        /// <summary>The checks that events started. The one that follows the first read is not counted.</summary>
+        public int ChecksSinceLoad(string id) => Tab(id).ChecksRun - 1;
 
         public FakeChangeSource SourceOf(GitTestRepo repo) => Sources.For(repo.Path);
 
@@ -156,7 +162,7 @@ public sealed class RepositoryRefreshTests
         await fixture.SettleAsync(id);
 
         Assert.Empty(await fixture.NoticesAsync(id));
-        Assert.Equal(1, fixture.Tab(id).ChecksRun);
+        Assert.Equal(1, fixture.ChecksSinceLoad(id));
     }
 
     [Fact]
@@ -173,7 +179,7 @@ public sealed class RepositoryRefreshTests
         fixture.SourceOf(repo).Raise(Git(repo, "objects", "ab", "cdef"));
         await fixture.SettleAsync(id);
 
-        Assert.Equal(0, fixture.Tab(id).ChecksRun);
+        Assert.Equal(0, fixture.ChecksSinceLoad(id));
     }
 
     [Fact]
@@ -206,10 +212,10 @@ public sealed class RepositoryRefreshTests
             fixture.App.Time.Advance(TimeSpan.FromMilliseconds(5));
         }
 
-        Assert.Equal(0, fixture.Tab(id).ChecksRun);
+        Assert.Equal(0, fixture.ChecksSinceLoad(id));
         await fixture.SettleAsync(id);
 
-        Assert.Equal(1, fixture.Tab(id).ChecksRun);
+        Assert.Equal(1, fixture.ChecksSinceLoad(id));
         Assert.Equal([ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync(id))));
     }
 
@@ -230,12 +236,12 @@ public sealed class RepositoryRefreshTests
         }
 
         await fixture.Tab(id).WhenIdleAsync();
-        Assert.Equal(0, fixture.Tab(id).ChecksRun);
+        Assert.Equal(0, fixture.ChecksSinceLoad(id));
 
         fixture.App.Time.Advance(TimeSpan.FromMilliseconds(200));
         await fixture.Tab(id).WhenIdleAsync();
 
-        Assert.Equal(1, fixture.Tab(id).ChecksRun);
+        Assert.Equal(1, fixture.ChecksSinceLoad(id));
     }
 
     [Fact]
@@ -249,6 +255,7 @@ public sealed class RepositoryRefreshTests
         var mainId = await fixture.OpenAndLoadAsync(repo);
         var linkedId = await fixture.Api.OpenAsync(linked);
         await fixture.Api.GetAsync($"/api/repositories/{linkedId}/graph");
+        await fixture.Tab(linkedId).WhenIdleAsync();
         await fixture.Live.NextAsync("RepositoriesChanged");
 
         File.WriteAllText(Path.Combine(linked, "from-linked.txt"), "x\n");

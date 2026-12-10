@@ -2,6 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { signalStore } from "@ngrx/signals";
 import { RepositoryService, StaleSnapshotError } from "../core/repository-service";
 import { FakeService, fakeService, hashOf, page, summaryOf } from "./fake-repository-service";
+import { packLine } from "../layout/graph/graph-geometry";
 import { PAGE_SIZE, rowAt, withGraph } from "./with-graph";
 
 const Store = signalStore({ providedIn: "root" }, withGraph());
@@ -45,7 +46,7 @@ describe("withGraph", () => {
     await store.ensureRows("a", 200, 200);
 
     expect(rowAt(store.graphs()["a"], 0)?.above).toEqual([]);
-    expect(rowAt(store.graphs()["a"], 200)?.above).toEqual([{ from: 0, to: 0, color: 0, dashed: false }]);
+    expect(rowAt(store.graphs()["a"], 200)?.above).toEqual([packLine(0, 0, 0, false)]);
     expect(rowAt(store.graphs()["a"], 201)?.above).toEqual(rowAt(store.graphs()["a"], 200)?.layout.lines);
   });
 

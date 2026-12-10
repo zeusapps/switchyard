@@ -49,11 +49,8 @@ export interface Label {
 export interface GraphRow {
   kind: "commit" | "stash";
   hash: string;
-  parents: string[];
   authorName: string;
-  authorEmail: string;
   authorTime: string;
-  committerTime: string;
   subject: string;
   bodyPreview: string;
   stashName: string | null;
@@ -61,13 +58,11 @@ export interface GraphRow {
   labels: Label[];
 }
 
-/** A line from a column of this row to a column of the next row. */
-export interface GraphLine {
-  from: number;
-  to: number;
-  color: number;
-  dashed: boolean;
-}
+/**
+ * A line from a column of this row to a column of the next row, packed into one number: from column in bits 0 to 12, to column in
+ * bits 13 to 25, color in bits 26 to 28 and the dashed flag in bit 29. `graph-geometry.ts` reads and writes it.
+ */
+export type GraphLine = number;
 
 export interface GraphLayout {
   column: number;

@@ -115,6 +115,7 @@ internal sealed class RepositoryTab : IDisposable
             return existing;
         }
 
+        RepositorySnapshot snapshot;
         await loading.WaitAsync(cancellationToken);
         try
         {
@@ -123,16 +124,19 @@ internal sealed class RepositoryTab : IDisposable
                 return loaded;
             }
 
-            // The check comes first, so a change that happens while the history is read shows up as a difference later.
-            var first = await repository.CheckAsync(cancellationToken);
-            var snapshot = await repository.RefreshAsync(cancellationToken);
+            // References and stashes are read before the log starts, so a change that happens while the history is read shows up as a difference later.
+            (snapshot, var first) = await repository.ReadAsync(null, cancellationToken);
             baseline = first;
-            return snapshot;
         }
         finally
         {
             loading.Release();
         }
+
+        // A check that ran during the read had no baseline and adopted its own result, which the line above replaced with the older one.
+        // Checking once more compares against the read's baseline, so what changed meanwhile is reported. Nothing is sent when nothing did.
+        _ = EnqueueAsync();
+        return snapshot;
     }
 
     private void StartWatching(RepositoryLocation location)
@@ -205,7 +209,7 @@ internal sealed class RepositoryTab : IDisposable
             var parts = new List<string>();
             if (graph && repository.Snapshot is not null)
             {
-                await repository.RefreshAsync(stopped.Token);
+                await repository.RefreshAsync(check, stopped.Token);
                 parts.Add(ChangeParts.Graph);
             }
 
