@@ -5,7 +5,9 @@ import { test, expect } from "./app";
 import { LEE, Repo, Sandbox, createDemoRepository, createLongHistory, createSidebarRepository } from "./repository";
 
 const sandbox = new Sandbox();
-test.afterAll(() => sandbox.dispose());
+test.afterAll(async () => {
+  await sandbox.dispose();
+});
 
 const graph = (page: Page) => page.getByTestId("graph");
 const row = (page: Page, subject: string) => graph(page).locator("app-graph-row", { has: page.locator(".subject", { hasText: new RegExp(`^${subject}$`) }) });

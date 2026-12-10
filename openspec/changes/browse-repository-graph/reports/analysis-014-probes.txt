@@ -1,0 +1,43 @@
+analysis-014 probes (A14, Windows 11, Node v24.13.0, PowerShell 7.6 on .NET 10.0.15, git 2.51.0.windows.2)
+Temporary data: %TEMP%\switchyard-a14-*; all removed at the end. Only processes started by the probes were ended.
+
+== Probe 1: does fs.rmSync retry EPERM? (scratch script rmprobe.js / rmprobe2.js) ==
+Setup: a child process (node -e "setTimeout(..., 1800)") with its current folder inside the folder to remove;
+second case: a file in the folder held open by another process without delete sharing.
+Call: rmSync(path, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 })  -- the options of ui/e2e/repository.ts removeFolder
+
+  cwd held, remove the folder that is the cwd   -> EPERM "EPERM, Permission denied" after 0 ms
+  cwd held, remove its parent                    -> EPERM "EPERM, Permission denied" after 0 ms
+  file held without delete sharing               -> EPERM "EPERM, Permission denied" after 1 ms
+
+The error text has the same form as CI run 48638639668 ("EPERM, Permission denied: \\?\...").
+The Node 24 documentation says rmSync retries EPERM with a linear backoff when maxRetries is set (Context7
+/websites/nodejs_latest-v24_x_api, fs.rmSync options). Observed: no retry at all.
+
+== Probe 2: does fs.promises.rm retry EPERM? (rmprobe3.js) ==
+Same cwd-held setup (holder lives about 1.5 s after the first attempt).
+
+  rm(..., { maxRetries: 40, retryDelay: 250 })  -> ok after 1540 ms (250+500+750: linear backoff, as documented)
+  rm(..., { maxRetries: 40, retryDelay: 50 })   -> ok after 1868 ms (50 x (1+...+8))
+
+== Probe 3: what does WaitForExitAsync on the root cover? (killprobe.ps1) ==
+Process tree of a run of the git that GitLocator finds first on PATH (Git\cmd\git.exe):
+  root: Git\cmd\git.exe (wrapper)
+    conhost.exe
+    git.exe (Git\mingw64\bin\git.exe)  <- the real git, with the same working folder
+Replica of ProcessRunner's cancel path: start `git cat-file --batch` (stdin kept open) in a fresh repository,
+Kill(entireProcessTree: true), drain stdout and stderr, then optionally WaitForExitAsync(root, 5 s), then at once
+check the root and the children and Directory.Delete(folder, recursive).
+
+  run 1 (20 per variant), run 2 (50 per variant):
+  Variant          Runs  RootNotExitedAtCheck  ChildAliveAtCheck  DeleteFailedAtOnce
+  drain-only         70                     0                  0                   0
+  drain+wait-root    70                     0                  1                   0
+  (run 1 counted any child, git or conhost, and did not record which one; run 2 counted them apart: 0 and 0)
+
+The pipe drain that existed before D18 already left the root exited and the folder removable in 70 of 70 runs on
+this machine; the D18 wait made no observable difference here. A loaded CI runner was not reproduced.
+
+== CI timing (run 48638639668, Windows job) ==
+  repository-tabs.spec.ts:267 failed at removeFolder (line 287) with EPERM; the whole test took 5.3 s,
+  including one backend start, three opens and a stop. A 10 s retry window cannot fit in that.

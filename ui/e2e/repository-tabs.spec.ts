@@ -6,7 +6,9 @@ import { test, expect, executable, start, stop, type Running } from "./app";
 import { Sandbox, createDemoRepository, git, removeFolder } from "./repository";
 
 const sandbox = new Sandbox();
-test.afterAll(() => sandbox.dispose());
+test.afterAll(async () => {
+  await sandbox.dispose();
+});
 
 const tabs = (page: Page) => page.getByTestId("tab");
 const subjects = (page: Page) => page.getByTestId("graph").locator(".subject");
@@ -284,7 +286,7 @@ test.describe("remembered tabs", () => {
     await stop(running);
 
     // The last folder disappears while the app is closed.
-    removeFolder(repos[2].path);
+    await removeFolder(repos[2].path);
     running = await start(dataDirectory);
     ({ context, page } = await open(running));
 
@@ -319,7 +321,7 @@ test.describe("remembered tabs", () => {
     await context.close();
     await stop(running);
 
-    removeFolder(join(repo.path, ".git")); // the folder exists but is not a repository any more
+    await removeFolder(join(repo.path, ".git")); // the folder exists but is not a repository any more
     running = await start(dataDirectory);
     context = await browser.newContext({ baseURL: new URL(running.connectUrl).origin });
     page = await context.newPage();

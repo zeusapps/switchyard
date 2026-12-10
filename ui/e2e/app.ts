@@ -47,7 +47,7 @@ export const test = base.extend<{ signedIn: Page; openApp: OpenApp }, { backend:
       const running = await start(dataDirectory);
       await use(running);
       await stop(running);
-      removeFolder(dataDirectory);
+      await removeFolder(dataDirectory);
     },
     { scope: "worker" },
   ],

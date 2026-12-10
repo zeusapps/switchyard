@@ -1,9 +1,10 @@
 import { test } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { start, stop } from "./app";
+import { removeFolder } from "./repository";
 
 /**
  * Measures the speed and the memory of the interface on a big repository (decision 13 of the browse-repository-graph change).
@@ -143,7 +144,7 @@ test.describe("measuring the graph", () => {
         } finally {
           await context.close();
           await stop(backend);
-          rmSync(data, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+          await removeFolder(data);
         }
       }
 
@@ -158,7 +159,7 @@ test.describe("measuring the graph", () => {
       });
       console.log(`\nInterface measurements over ${results.length} runs of ${root}\n${lines.join("\n")}`);
     } finally {
-      rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+      await removeFolder(work);
     }
   });
 });

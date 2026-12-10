@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -33,11 +34,12 @@ export const LEE: Person = { name: "Lee Tester", email: "lee@example.test" };
 
 /**
  * Removes a folder tree. Windows refuses while a process still has a file open in it, and a git process that the backend was
- * ending, or a scan by the system, can hold one for a moment after the tab or the backend is gone. The removal is retried for
- * up to ten seconds, and when a handle is held for longer the error is thrown, not hidden.
+ * ending, or a scan by the system, can hold one for a moment after the tab or the backend is gone. The asynchronous `rm` retries
+ * such a refusal, and `rmSync` does not on Node 24. The waits grow by 100 ms per attempt (100, 200, ... 1000 ms), about 5.5 s
+ * in all, and when a handle is held for longer the error is thrown, not hidden.
  */
-export function removeFolder(path: string): void {
-  rmSync(path, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 });
+export function removeFolder(path: string): Promise<void> {
+  return rm(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 }
 
 /** A temporary folder that holds repositories, removed by `dispose`. */
@@ -64,9 +66,10 @@ export class Sandbox {
     return path;
   }
 
-  dispose(): void {
-    if (this.folderRoot !== undefined) removeFolder(this.folderRoot);
+  async dispose(): Promise<void> {
+    const root = this.folderRoot;
     this.folderRoot = undefined;
+    if (root !== undefined) await removeFolder(root);
   }
 }
 
