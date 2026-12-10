@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { mkdirSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { test, expect, executable, start, stop, type Running } from "./app";
-import { Sandbox, createDemoRepository, git } from "./repository";
+import { Sandbox, createDemoRepository, git, removeFolder } from "./repository";
 
 const sandbox = new Sandbox();
 test.afterAll(() => sandbox.dispose());
@@ -91,6 +91,23 @@ test.describe("opening a repository", () => {
     const before = requests;
     await page.getByTestId("sidebar-filter").dispatchEvent("keydown", { key: "\u0449", code: "KeyO", ctrlKey: true, bubbles: true, cancelable: true });
     await expect.poll(() => requests).toBe(before + 1);
+  });
+
+  test("Ctrl+F opens the search on a Cyrillic layout, and Ctrl+Z on an AZERTY layout does not close the tab", async ({ signedIn: page }) => {
+    const repo = simple("shortcut-layouts");
+    await page.request.post("/api/repositories", { data: { path: repo.path } });
+    await expect(tabs(page)).toHaveCount(1);
+    await expect(subjects(page).first()).toHaveText("Commit in shortcut-layouts");
+
+    await page.getByTestId("graph").focus();
+    await page.getByTestId("graph").dispatchEvent("keydown", { key: "\u0430", code: "KeyF", ctrlKey: true, bubbles: true, cancelable: true });
+    await expect(page.getByTestId("search-input")).toBeFocused();
+
+    // On AZERTY the key labelled Z has the code KeyW.
+    await page.getByTestId("search-input").dispatchEvent("keydown", { key: "z", code: "KeyW", ctrlKey: true, bubbles: true, cancelable: true });
+    await expect(tabs(page)).toHaveCount(1);
+    await page.getByTestId("search-input").dispatchEvent("keydown", { key: "w", code: "KeyZ", ctrlKey: true, bubbles: true, cancelable: true });
+    await expect(tabs(page)).toHaveCount(0);
   });
 
   test("a run without a window says that the dialog is not available", async ({ signedIn: page }) => {
@@ -267,7 +284,7 @@ test.describe("remembered tabs", () => {
     await stop(running);
 
     // The last folder disappears while the app is closed.
-    rmSync(repos[2].path, { recursive: true, force: true });
+    removeFolder(repos[2].path);
     running = await start(dataDirectory);
     ({ context, page } = await open(running));
 
@@ -302,7 +319,7 @@ test.describe("remembered tabs", () => {
     await context.close();
     await stop(running);
 
-    rmSync(join(repo.path, ".git"), { recursive: true, force: true }); // the folder exists but is not a repository any more
+    removeFolder(join(repo.path, ".git")); // the folder exists but is not a repository any more
     running = await start(dataDirectory);
     context = await browser.newContext({ baseURL: new URL(running.connectUrl).origin });
     page = await context.newPage();

@@ -152,7 +152,7 @@ The user tried the app's window host with Photino on Windows, in a Debug build, 
 - **HTML drag and drop from Explorer:** the drop zone highlighted while hovering and the page did not navigate away. A file, a folder and mixed items were each listed with their name, kind and size, and the `dataTransfer` type was `Files`.
 - **No real path is exposed to the page:** `fullPath` was `/<name>`, `file.path` was not exposed, `webkitRelativePath` was empty, and `chrome.webview.getFileSystemPath` was not available.
 
-Consequence: dropping a folder from Explorer cannot open it as a repository through the webview. The folder dialog is how repositories get opened. Dragging inside the app (for example branches, roadmap step 9) is unaffected. Catching a drop in the window host is an open question for roadmap step 2.
+Consequence: dropping a folder from Explorer cannot open it as a repository through the webview. The folder dialog is how repositories get opened. Dragging inside the app (for example branches, roadmap step 10) is unaffected. Catching a drop in the window host is an open question for roadmap step 2.
 
 ### Things that are easy to get wrong
 

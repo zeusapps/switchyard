@@ -2,7 +2,7 @@
 
 ## Why
 
-The window from step 1 is empty. This change delivers step 2 of the [version 1 roadmap](../../../docs/roadmaps/v1.md): open real repositories and look at their history as a graph. Steps 3 to 11 show their results in this view, so it comes first. It only reads, so it cannot damage a repository.
+The window from step 1 is empty. This change delivers step 2 of the [version 1 roadmap](../../../docs/roadmaps/v1.md): open real repositories and look at their history as a graph. Steps 3 to 12 show their results in this view, so it comes first. It only reads, so it cannot damage a repository.
 
 ## What Changes
 
@@ -19,10 +19,10 @@ The window from step 1 is empty. This change delivers step 2 of the [version 1 r
 ## Non-goals
 
 - Changed files, diffs, working tree changes in detail, and comparing commits (step 3). Rendered Markdown diffs (step 4).
-- Any command that writes: staging, committing, checkout, branches, tags, stashes, fetch, pull and push (steps 5 and 7). Creating and removing worktrees (step 8). Merging and drag and drop (step 9). Step 2 runs only reading git commands.
+- Any command that writes: staging, committing, checkout, branches, tags, stashes, fetch, pull and push (steps 6 and 8). Creating and removing worktrees (step 9). Merging and drag and drop (step 10). Step 2 runs only reading git commands.
 - Opening a repository by dropping its folder from Explorer or Finder. The webview does not give the path, and Choose folder covers the need. This is the roadmap's open question, answered "no" for version 1 unless the user asks for it.
 - Bare repositories. They are refused with a message.
-- Commit messages drafted by AI (step 6). Step 2 has no AI feature, so the parity rule does not apply.
+- Commit messages drafted by AI (step 7). Step 2 has no AI feature, so the parity rule does not apply.
 
 ## Capabilities
 

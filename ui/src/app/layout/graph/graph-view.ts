@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { WorkingTreeStatus } from "../../core/repository-types";
 import { ResizeHandle } from "../../shared/resize-handle/resize-handle";
 import { AppStore } from "../../state/app.store";
-import { isMac } from "../../shared/platform";
+import { isMac, shortcutLetter } from "../../shared/platform";
 import { DEFAULT_LABELS_WIDTH } from "../../state/with-preferences";
 import { GraphData, Selection, rowAt } from "../../state/with-graph";
 import { GRAPH_MAX_SHARE, ROW_HEIGHT, graphWidth, lineFrom, lineTo } from "./graph-geometry";
@@ -348,7 +348,7 @@ export class GraphView {
   }
 
   protected shortcut(event: KeyboardEvent): void {
-    if (event.key.toLowerCase() !== "f" || event.altKey || event.shiftKey || (isMac() ? !event.metaKey : !event.ctrlKey)) return;
+    if (shortcutLetter(event) !== "f" || event.altKey || event.shiftKey || (isMac() ? !event.metaKey : !event.ctrlKey)) return;
     if (this.data()?.status !== "ready") return;
     event.preventDefault();
     this.openSearch();

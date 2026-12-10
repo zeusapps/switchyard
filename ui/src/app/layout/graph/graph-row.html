@@ -67,10 +67,10 @@
       } @else if (wipLink() === "end") {
         <path class="line" [attr.d]="'M' + wipX() + ' 0V' + center" [attr.stroke]="dull" stroke-dasharray="3 3" />
       }
-      @for (line of data.above; track $index) {
+      @for (line of linesAbove(); track $index) {
         <path class="line" [attr.d]="path(line, -1)" [attr.stroke]="stroke(line)" [attr.stroke-dasharray]="dash(line)" />
       }
-      @for (line of data.layout.lines; track $index) {
+      @for (line of linesBelow(); track $index) {
         <path class="line" [attr.d]="path(line, 0)" [attr.stroke]="stroke(line)" [attr.stroke-dasharray]="dash(line)" />
       }
       @if (data.layout.missingParent) {

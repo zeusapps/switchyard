@@ -92,6 +92,8 @@ The columns follow GitKraken's order, which the user knows (screenshots of 2026-
 | Date | Local date and time in the system's format. |
 | Message | The subject, then the body preview in the dimmed text color, on one line with an ellipsis. |
 
+*Decided by the user on 2026-12-10 after the trial (TRIAL-006):* a line that changes column is drawn as in GitKraken: a straight run along the row at the level of the node it leaves or reaches, a rounded corner, and a straight run along the lane, instead of an S-curve. Lines that stay in their column are unchanged.
+
 A local branch and its upstream at the same commit share one label with a local and a remote marker. The backend joins them, because it already knows each branch's upstream: the page's local label carries the upstream's name, and that remote label is left out *(decided 2026-12-09 after ANALYSIS-031, so the graph feature does not depend on the sidebar feature)*. When the labels do not fit, the cell shows the first ones and "+N", and a hover lists all of them. The checked-out branch comes first and is marked.
 
 The graph column is as wide as the widest row on screen needs, up to 40 percent of the main view. Wider graphs are clipped there with a fade, because histories that wide are rare among the user's repositories.
@@ -187,7 +189,7 @@ The target, for a release build on the user's Windows machine with a clone of `g
 
 A script in `scripts/` opens a repository through the server, without a window, and reports the time to the first page and the time and memory of the history read. The developer runs it on that clone and the PM records the result. No automated test has a time limit (project facts, Tests). The clone lives in a disposable folder outside this repository, as approved by the user.
 
-*Added 2026-12-10 after task 5.1:* on git/git (about 86,600 commits) the first rows took 1.99 s, with no headroom, and the backend snapshot took about 520 MB (about 1 GB during a refresh), far above the estimate of tens of megabytes. The user asked for a speed and memory round before the trial (task 5.6). The memory budget is set from the analyzer's investigation and recorded here before the developer starts. Sharing one snapshot between the worktree tabs of one repository is left to step 8.
+*Added 2026-12-10 after task 5.1:* on git/git (about 86,600 commits) the first rows took 1.99 s, with no headroom, and the backend snapshot took about 520 MB (about 1 GB during a refresh), far above the estimate of tens of megabytes. The user asked for a speed and memory round before the trial (task 5.6). The memory budget is set from the analyzer's investigation and recorded here before the developer starts. Sharing one snapshot between the worktree tabs of one repository is left to roadmap step 9 (worktrees; step 8 before the look-and-feel step was inserted on 2026-12-10).
 
 *Memory budget, set 2026-12-10 from analysis-011:* on git/git, Windows, release build, the backend's peak working set is at most 300 MB after the first read and at most 500 MB during and after a refresh, measured with `scripts/measure-graph.ps1`; the interface's JS heap after reading every page is at most 100 MB. The interface times are measured from sending the open request to the first row with a subject, and from the outside commit to the new row shown, by a measuring script in the repository that reports numbers and asserts no time. The old snapshot keeps serving pages until the new one replaces it, and a failed refresh keeps it (decisions 7 and 12 unchanged). The body preview stays at 200 characters.
 

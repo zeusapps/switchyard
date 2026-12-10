@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
 import { GraphLine, WorkingTreeStatus } from "../../core/repository-types";
 import { RowView } from "../../state/with-graph";
-import { ROW_CENTER, ROW_HEIGHT, NODE_RADIUS, initials, laneColor, laneX, lineColor, lineDashed, linePath } from "./graph-geometry";
+import { ROW_CENTER, ROW_HEIGHT, NODE_RADIUS, drawingOrder, initials, laneColor, laneX, lineColor, lineDashed, linePath, lineTo } from "./graph-geometry";
 import { DisplayLabel, visibleCount } from "./label-fit";
 
 /** The dull color of stash and uncommitted-changes lines and nodes. It is not one of the lane colors. */
@@ -104,8 +104,15 @@ export class GraphRow {
 
   protected readonly wipX = computed(() => laneX(this.wipColumn()));
 
+  /** The lines that come from the row above and the ones that go down, in drawing order. */
+  protected readonly linesAbove = computed(() => drawingOrder(this.view()?.above ?? []));
+  protected readonly linesBelow = computed(() => drawingOrder(this.view()?.layout.lines ?? []));
+
+  /** A line from the row above ends at this row's node when it ends in the node's column; one that goes down ends at the next row's node. */
   protected path(line: GraphLine, shift: 0 | -1): string {
-    return linePath(line, shift);
+    const view = this.view();
+    const nodeColumn = shift === -1 ? view?.layout.column : view?.nextColumn;
+    return linePath(line, shift, nodeColumn === lineTo(line));
   }
 
   protected stroke(line: GraphLine): string {

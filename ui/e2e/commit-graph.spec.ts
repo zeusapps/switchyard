@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./app";
-import { Sandbox, createDemoRepository, createLongHistory, shallowClone } from "./repository";
+import { Sandbox, createDemoRepository, createGraphShapes, createLongHistory, shallowClone } from "./repository";
 
 const sandbox = new Sandbox();
 test.afterAll(() => sandbox.dispose());
@@ -31,7 +31,7 @@ test.describe("the commit graph", () => {
     const onMain = row(page, "Speed up the start of the application");
     expect(await nodeX(login)).toBeGreaterThan(await nodeX(onMain));
     expect(await nodeX(merge)).toBe(await nodeX(onMain));
-    await expect(merge.locator("path.line[d*='C']")).not.toHaveCount(0); // a curved line from the merge to its second parent
+    await expect(merge.locator("path.line[d*='A']")).not.toHaveCount(0); // a line with a rounded corner from the merge to its second parent
     // Every row has a node, and the commits are newest first.
     await expect(graph(page).locator('[data-testid="node"]')).toHaveCount(await graph(page).locator("app-graph-row:not(.wip)").count());
     const dates = await graph(page).locator("app-graph-row:not(.wip):not(.stash) .date").allInnerTexts();
@@ -479,6 +479,25 @@ test.describe("screenshots for review", () => {
       await expect(page.getByTestId("summary")).toBeVisible();
       await page.mouse.move(400, 450);
       await page.screenshot({ path: `${process.env["SWITCHYARD_SCREENSHOT_DIR"]}/dev-d8-min-window-${theme}.png` });
+    });
+  }
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`line corners: forks, an octopus merge, a stash and the page boundary in the ${theme} theme`, async ({ openApp }) => {
+      const page = await openApp(undefined, { viewport: { width: 1440, height: 560 }, colorScheme: theme });
+      await open(page, createGraphShapes(sandbox, `${theme}-shapes/shapes-app`, 10).path);
+      await page.getByTestId(`theme-${theme}`).click();
+      await expect(row(page, "Latest 3")).toBeVisible();
+      const dir = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+      const viewport = graph(page);
+      const show = async (name: string, index: number) => {
+        await viewport.evaluate((element, top) => element.scrollTo({ top }), index * 26);
+        await expect(viewport.locator("app-graph-row.placeholder")).toHaveCount(0);
+        await page.mouse.move(1300, 5);
+        await page.screenshot({ path: `${dir}/dev-d15-${name}-${theme}.png` });
+      };
+      await show("octopus-stash", 0);
+      await show("page-boundary", 188);
     });
   }
 

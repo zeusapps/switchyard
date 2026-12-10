@@ -35,19 +35,47 @@ export function laneX(column: number): number {
 
 export const ROW_CENTER = ROW_HEIGHT / 2;
 
+/** The radius of the corner of a line that changes column. It is cut down where the row or the distance between the lanes is smaller. */
+export const CORNER_RADIUS = 12;
+
 /**
  * The path of a line that leaves a row's node level and ends at the next row's node level, which is one row height lower.
  * `shift` moves it up by one row (-1) for the lines that come from the row above, so that they end at this row's node level.
- * The curve is symmetric about the row border, so the two halves drawn by two rows meet there.
+ * Both rows draw the whole path and the row's box clips it, so the two halves meet at the row border as long as the two rows
+ * choose the same shape. They do, because `intoNode` is a fact of the data that both rows know.
+ *
+ * A line that stays in its column is straight. A line that changes column has one rounded corner and two straight runs, one
+ * along the row and one along a lane, like GitKraken draws it. The layout only ever starts such a line at the node of its
+ * row (lanes are never shifted sideways), so the rule is about the lower end:
+ * - It leaves the node (the default): along the node's row to the target lane, the corner, then down that lane. A merge
+ *   commit and the lines of an octopus merge are drawn this way.
+ * - It reaches a node (`intoNode`, and the target lane is left of the start): down the starting lane, the corner, then along
+ *   the next row into that node. This is where a branch starts, at the commit its first commit was made on.
+ * - A line that goes right into a node is also drawn as leaving, so that a merge keeps its look when its second parent
+ *   is the next row. A lane shift without any node does not occur; it would be drawn as a leaving line.
+ *
+ * The radius never exceeds half a row or the horizontal distance between the lanes.
  */
-export function linePath(line: GraphLine, shift: 0 | -1): string {
+export function linePath(line: GraphLine, shift: 0 | -1, intoNode = false, radius = CORNER_RADIUS): string {
   const y1 = ROW_CENTER + shift * ROW_HEIGHT;
   const y2 = y1 + ROW_HEIGHT;
   const x1 = laneX(lineFrom(line));
   const x2 = laneX(lineTo(line));
   if (x1 === x2) return `M${x1} ${y1}V${y2}`;
-  const middle = (y1 + y2) / 2;
-  return `M${x1} ${y1}C${x1} ${middle} ${x2} ${middle} ${x2} ${y2}`;
+  const direction = x2 > x1 ? 1 : -1;
+  const r = Math.min(radius, ROW_HEIGHT / 2, Math.abs(x2 - x1));
+  if (intoNode && direction < 0) {
+    return `M${x1} ${y1}V${y2 - r}A${r} ${r} 0 0 1 ${x1 - r} ${y2}H${x2}`;
+  }
+  return `M${x1} ${y1}H${x2 - direction * r}A${r} ${r} 0 0 ${direction > 0 ? 1 : 0} ${x2} ${y1 + r}V${y2}`;
+}
+
+/**
+ * The lines in drawing order: the ones that travel farthest first. Lines that share a run along a row (an octopus merge, or
+ * several branches that end in one commit) then show the nearest one's color on the shared part and branch off like a tree.
+ */
+export function drawingOrder(lines: readonly GraphLine[]): GraphLine[] {
+  return [...lines].sort((a, b) => Math.abs(lineTo(b) - lineFrom(b)) - Math.abs(lineTo(a) - lineFrom(a)));
 }
 
 /** The author's initials for a node: the first letters of the first and the last word, at most two. */

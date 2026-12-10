@@ -22,6 +22,9 @@ public sealed class StartupTests
     [InlineData("D:\\Some Folder", "D:\\Some Folder")]
     [InlineData("D:\\Code\\repo", "D:\\Code\\repo")]
     [InlineData("D:\\", "D:\\")]
+    [InlineData("D:\"", "D:\\")] // "D:\" as the command line rule delivers it
+    [InlineData("D:", "D:")] // typed on purpose: the current folder of drive D
+    [InlineData("\\\\?\\D:\"", "\\\\?\\D:\\")]
     public void A_folder_argument_on_Windows_loses_a_stray_closing_quote_and_a_trailing_separator(string given, string expected)
     {
         Assert.Equal(expected, StartupOptions.CleanFolder(given, windows: true));

@@ -53,6 +53,8 @@ export interface RowView {
   layout: GraphLayout;
   /** The lines that come into this row from the row above. */
   above: GraphLine[];
+  /** The node column of the next row, or null at the end of the list and while the next page is not fetched. The lines that go down need it. */
+  nextColumn: number | null;
 }
 
 /** The row at an index, or undefined while its page has not been fetched. */
@@ -64,7 +66,8 @@ export function rowAt(data: GraphData | undefined, index: number): RowView | und
   const row = page?.rows[offset];
   const layout = page?.layout[offset];
   if (!row || !layout) return undefined;
-  return { row, layout, above: offset === 0 ? (page.linesAbove ?? []) : page.layout[offset - 1].lines };
+  const next = offset + 1 < page.layout.length ? page.layout[offset + 1] : data.pages[pageIndex + 1]?.layout[0];
+  return { row, layout, above: offset === 0 ? (page.linesAbove ?? []) : page.layout[offset - 1].lines, nextColumn: next?.column ?? null };
 }
 
 /** The history of each open repository, the working tree status, and the selected commit with its summary. */

@@ -1,0 +1,124 @@
+A13 probes, Windows only, against the working tree at baseline bbbcfd3 plus the uncommitted D15 diff (files=8 diff=b0f6c1dee3c1).
+
+== 1. Layout invariant probe (GraphLayout.cs copied unchanged into a temporary console project; net10.0, Release) ==
+Checks, over random histories in random topological order (merges, octopus merges, several tips, stashes, parents outside the list):
+ A: every line that changes column starts at the row's node column;
+ B: a line's ToColumn equals the next row's node column exactly when the line ends in that node.
+Output:
+rows 180710 lines 1995243 failures 0
+column changes: into a node going left 22933, going right 23305; leaving to the left 30038, to the right 34821
+
+Program.cs:
+using ZeusApps.Git.Repositories;
+
+// Random histories in a random topological order (children above parents), with merges, octopus merges, several tips,
+// stashes and parents outside the list. Checks the two facts the interface's linePath relies on:
+//  A: every line that changes column starts at the row's node column;
+//  B: a line's ToColumn equals the next row's node column exactly when the line ends in that node
+//     (for node lines: the parent is the next row's commit; for passing lines: the lane waits for it).
+var random = new Random(20261210);
+long rowsChecked = 0, linesChecked = 0, intoLeft = 0, intoRight = 0, leaveLeft = 0, leaveRight = 0, failures = 0;
+for (var trial = 0; trial < 3000; trial++)
+{
+    var count = random.Next(2, 120);
+    // Commits are made oldest first; parents are earlier commits.
+    var parents = new List<string>[count];
+    for (var i = 0; i < count; i++)
+    {
+        parents[i] = [];
+        if (i == 0) continue;
+        var kind = random.NextDouble();
+        var n = kind < 0.08 ? 0 : kind < 0.75 ? 1 : kind < 0.95 ? 2 : random.Next(3, 6);
+        var used = new HashSet<int>();
+        for (var k = 0; k < n; k++)
+        {
+            // Prefer recent commits, sometimes far ones.
+            var p = random.NextDouble() < 0.7 ? Math.Max(0, i - 1 - random.Next(0, 4)) : random.Next(0, i);
+            if (used.Add(p)) parents[i].Add("c" + p);
+        }
+        if (random.NextDouble() < 0.05) parents[i].Add("missing" + i);
+    }
+    var stash = new bool[count];
+    for (var i = 1; i < count; i++) stash[i] = random.NextDouble() < 0.03;
+    // Children of each commit, to keep stashes childless: a stash that got children is made a normal commit.
+    var children = new int[count];
+    for (var i = 0; i < count; i++) foreach (var p in parents[i]) if (p.StartsWith('c')) children[int.Parse(p[1..])]++;
+    for (var i = 0; i < count; i++) if (children[i] > 0) stash[i] = false;
+    // Random topological order: a commit comes before (above) all of its parents.
+    var waiting = new int[count];
+    for (var i = 0; i < count; i++) waiting[i] = children[i];
+    var childOf = new List<int>[count];
+    for (var i = 0; i < count; i++) childOf[i] = [];
+    var ready = new List<int>();
+    for (var i = 0; i < count; i++) if (waiting[i] == 0) ready.Add(i);
+    var order = new List<int>();
+    while (ready.Count > 0)
+    {
+        var pick = random.NextDouble() < 0.6 ? ready.Count - 1 : random.Next(ready.Count);
+        var c = ready[pick];
+        ready.RemoveAt(pick);
+        order.Add(c);
+        foreach (var p in parents[c])
+        {
+            if (!p.StartsWith('c')) continue;
+            var pi = int.Parse(p[1..]);
+            if (--waiting[pi] == 0) ready.Add(pi);
+        }
+    }
+    var nodes = order.Select(i => new LayoutNode("c" + i, parents[i], stash[i])).ToList();
+    var result = GraphLayout.Compute(nodes);
+    var known = nodes.Select(n => n.Hash).ToHashSet();
+    // Replay the lanes to know what every line waits for.
+    var waitsFor = new Dictionary<int, string>(); // column -> parent hash after the row
+    for (var r = 0; r < nodes.Count; r++)
+    {
+        rowsChecked++;
+        var row = result.Rows[r];
+        var nextHash = r + 1 < nodes.Count ? nodes[r + 1].Hash : null;
+        int? nextColumn = r + 1 < nodes.Count ? result.Rows[r + 1].Column : null;
+        // Lanes after this row: passing lanes keep their parent; the node's lanes get its parents.
+        waitsFor.Remove(row.Column);
+        var nodeLines = row.Lines.Where(l => !(l.FromColumn == l.ToColumn && l.FromColumn != row.Column && waitsFor.ContainsKey(l.FromColumn))).ToList();
+        var parentsInList = nodes[r].Parents.Where(known.Contains).ToList();
+        if (nodeLines.Count != parentsInList.Count) { failures++; Console.WriteLine($"trial {trial} row {r}: {nodeLines.Count} node lines for {parentsInList.Count} parents"); }
+        for (var k = 0; k < Math.Min(nodeLines.Count, parentsInList.Count); k++) waitsFor[nodeLines[k].ToColumn] = parentsInList[k];
+        foreach (var line in row.Lines)
+        {
+            linesChecked++;
+            if (line.FromColumn != line.ToColumn && line.FromColumn != row.Column)
+            {
+                failures++; Console.WriteLine($"A trial {trial} row {r}: line {line.FromColumn}->{line.ToColumn}, node {row.Column}");
+            }
+            var endsInNode = waitsFor.TryGetValue(line.ToColumn, out var target) && target == nextHash;
+            var byColumn = nextColumn == line.ToColumn;
+            if (endsInNode != byColumn)
+            {
+                failures++; Console.WriteLine($"B trial {trial} row {r}: line {line.FromColumn}->{line.ToColumn}, next column {nextColumn}, ends in node {endsInNode}");
+            }
+            if (line.FromColumn != line.ToColumn)
+            {
+                if (byColumn) { if (line.ToColumn < line.FromColumn) intoLeft++; else intoRight++; }
+                else { if (line.ToColumn < line.FromColumn) leaveLeft++; else leaveRight++; }
+            }
+        }
+    }
+}
+Console.WriteLine($"rows {rowsChecked} lines {linesChecked} failures {failures}");
+Console.WriteLine($"column changes: into a node going left {intoLeft}, going right {intoRight}; leaving to the left {leaveLeft}, to the right {leaveRight}");
+
+== 2. Cost per check (graph-geometry.ts bundled with esbuild, Node 24, 2000 runs after warm-up) ==
+80 rendered rows x (24 passing + 3 node lines) x 2 halves:
+D15 (sort + intoNode): 203.0 us per check
+without drawingOrder:  130.0 us per check
+
+== 3. Folder argument probe (CleanFolder copied from StartupOptions at bbbcfd3; raw command lines through CreateProcess; working folder on C:) ==
+cmdline "D:\"              -> arg [D:"]            -> clean [D:]            -> full path: the current folder of drive D, not D:\
+cmdline "C:\"              -> arg [C:"]            -> clean [C:]            -> full path: the process working folder, not C:\
+cmdline "D:\Some Folder\"  -> arg [D:\Some Folder"] -> clean [D:\Some Folder] -> [D:\Some Folder]
+cmdline "\\server\share\"  -> arg [\\server\share"] -> clean [\\server\share] -> [\\server\share]
+cmdline "\\?\D:\Code\"     -> arg [\\?\D:\Code"]    -> clean [\\?\D:\Code]    -> [\\?\D:\Code]
+cmdline "\\?\D:\"          -> arg [\\?\D:"]         -> clean [\\?\D:]         -> [\\?\D:] (the volume device, not its root folder)
+cmdline D:\                -> arg [D:\]             -> clean [D:\]            -> [D:\]
+cmdline "D:\a\" D:\b       -> arg [D:\a" D:\b]      -> unchanged (a quote in the middle is never touched)
+cmdline "D:\a b\\"         -> arg [D:\a b\]         -> clean [D:\a b]
+cmdline "D:\Some""Folder"  -> arg [D:\Some"Folder]  -> unchanged

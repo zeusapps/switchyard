@@ -31,10 +31,24 @@ export const ADA: Person = { name: "Ada Example", email: "ada@example.test" };
 export const SAM: Person = { name: "Sam Sample", email: "sam@example.test" };
 export const LEE: Person = { name: "Lee Tester", email: "lee@example.test" };
 
+/**
+ * Removes a folder tree. Windows refuses while a process still has a file open in it, and a git process that the backend was
+ * ending, or a scan by the system, can hold one for a moment after the tab or the backend is gone. The removal is retried for
+ * up to ten seconds, and when a handle is held for longer the error is thrown, not hidden.
+ */
+export function removeFolder(path: string): void {
+  rmSync(path, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 });
+}
+
 /** A temporary folder that holds repositories, removed by `dispose`. */
 export class Sandbox {
-  readonly root = mkdtempSync(join(tmpdir(), "switchyard-e2e-repos-"));
+  private folderRoot: string | undefined;
   private clock = Date.parse("2026-11-02T09:00:00Z");
+
+  /** The folder is made on first use, so a spec that is only listed or skipped leaves nothing in the temporary folder. */
+  get root(): string {
+    return (this.folderRoot ??= mkdtempSync(join(tmpdir(), "switchyard-e2e-repos-")));
+  }
 
   /** A repository on the branch "main". */
   create(name: string): Repo {
@@ -51,8 +65,8 @@ export class Sandbox {
   }
 
   dispose(): void {
-    // The backend may still be reading a repository that its watcher saw change, and Windows does not delete a folder that a process uses.
-    rmSync(this.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+    if (this.folderRoot !== undefined) removeFolder(this.folderRoot);
+    this.folderRoot = undefined;
   }
 }
 
@@ -214,6 +228,56 @@ ${index}
   }
   git(repo.path, ["fast-import", "--quiet"], {}, parts.join(""));
   git(repo.path, ["reset", "--quiet", "--hard"]);
+  return repo;
+}
+
+/**
+ * A repository for the shapes of graph lines, made with fast-import: a side branch "side-a" that forks from the main line and
+ * is merged again, with the fork and the merge on both sides of row 200 (the page boundary), then four branches that are merged
+ * into main by one octopus merge, and a stash on top. 170 commits lie between the merge and the octopus group, so that the fork
+ * is at about rows 192 to 207. `tail` is the number of commits below the fork.
+ */
+export function createGraphShapes(sandbox: Sandbox, name: string, tail: number): Repo {
+  const repo = sandbox.create(name);
+  const base = Date.parse("2026-10-01T08:00:00Z") / 1000;
+  let count = 0;
+  const parts: string[] = [];
+  const make = (ref: string, subject: string, parents: number[]): number => {
+    const mark = ++count;
+    const message = `${subject}\n`;
+    const time = `${base + mark * 600} +0000`;
+    parts.push(
+      `commit refs/heads/${ref}\nmark :${mark}\nauthor Ada Example <ada@example.test> ${time}\ncommitter Ada Example <ada@example.test> ${time}\ndata ${Buffer.byteLength(message)}\n${message}` +
+        (parents.length > 0 ? `from :${parents[0]}\n` : "") +
+        parents.slice(1).map((parent) => `merge :${parent}\n`).join("") +
+        `M 100644 inline file${mark}.txt\ndata 1\nx\n\n`,
+    );
+    return mark;
+  };
+  let main = 0;
+  for (let index = 1; index <= tail; index++) main = make("main", `Base ${index}`, main ? [main] : []);
+  let side = main;
+  for (let index = 1; index <= 8; index++) {
+    side = make("side-a", `Side ${index}`, [side]);
+    main = make("main", `Main while side ${index}`, [main]);
+  }
+  main = make("main", "Merge side-a", [main, side]);
+  for (let index = 1; index <= 170; index++) main = make("main", `Main after the merge ${index}`, [main]);
+  const heads: number[] = [];
+  for (const letter of ["b", "c", "d", "e"]) {
+    let head = main;
+    for (let index = 1; index <= 2; index++) {
+      head = make(`side-${letter}`, `Side ${letter} ${index}`, [head]);
+      main = make("main", `Main near side ${letter} ${index}`, [main]);
+    }
+    heads.push(head);
+  }
+  main = make("main", "Merge four branches", [main, ...heads]);
+  for (let index = 1; index <= 3; index++) main = make("main", `Latest ${index}`, [main]);
+  git(repo.path, ["fast-import", "--quiet"], {}, parts.join(""));
+  git(repo.path, ["reset", "--quiet", "--hard"]);
+  repo.write("file1.txt", "A change that is stashed\n"); // a tracked file, because a stash leaves untracked files alone
+  repo.stash("Try a different parser");
   return repo;
 }
 

@@ -1,7 +1,7 @@
 import { CdkDragDrop, DragDropModule, moveItemInArray } from "@angular/cdk/drag-drop";
 import { DOCUMENT } from "@angular/common";
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from "@angular/core";
-import { isMac, openShortcutText } from "../../shared/platform";
+import { isMac, openShortcutText, shortcutLetter } from "../../shared/platform";
 import { ThemePicker } from "../../shared/theme-picker/theme-picker";
 import { AppStore } from "../../state/app.store";
 
@@ -67,8 +67,7 @@ export class TabBar {
 
   protected key(event: KeyboardEvent): void {
     const modifier = isMac() ? event.metaKey : event.ctrlKey;
-    // The physical key, so that a keyboard layout without Latin letters still has the shortcuts.
-    const key = event.code === "KeyO" ? "o" : event.code === "KeyW" ? "w" : event.key.toLowerCase();
+    const key = shortcutLetter(event);
     if (modifier && !event.shiftKey && !event.altKey && key === "o") {
       event.preventDefault();
       if (!event.repeat) this.open();

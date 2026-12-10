@@ -1,9 +1,10 @@
 import { test as base, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
+import { removeFolder } from "./repository";
 
 export const executable = process.env["SWITCHYARD_EXECUTABLE"]
   ?? resolve(__dirname, "../../src/ZeusApps.Git.Desktop/bin/Release/net10.0", process.platform === "win32" ? "switchyard.exe" : "switchyard");
@@ -46,7 +47,7 @@ export const test = base.extend<{ signedIn: Page; openApp: OpenApp }, { backend:
       const running = await start(dataDirectory);
       await use(running);
       await stop(running);
-      rmSync(dataDirectory, { recursive: true, force: true });
+      removeFolder(dataDirectory);
     },
     { scope: "worker" },
   ],

@@ -1,4 +1,3 @@
-import { rmSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./app";
 import { Sandbox, createLongHistory, createSidebarRepository, git } from "./repository";

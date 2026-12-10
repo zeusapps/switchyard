@@ -31,6 +31,12 @@ public sealed record StartupOptions
 
         var path = folder.EndsWith('"') ? folder[..^1] : folder;
         var trimmed = path.TrimEnd('\\', '/');
+        if (trimmed.EndsWith(':') && trimmed != folder)
+        {
+            // A drive root whose quote or separator was removed ("D:\" arrives as D:"). D: alone means the current folder of drive D.
+            return trimmed + '\\';
+        }
+
         return trimmed.Length == 0 || trimmed.EndsWith(':') ? path : trimmed;
     }
 
