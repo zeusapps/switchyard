@@ -160,3 +160,11 @@ Consequence: dropping a folder from Explorer cannot open it as a repository thro
 - **Photino creates the native window only when `WaitForClose` starts.** The screens can be asked, and the saved position applied, only in the window-created handler; before that the library throws "The Photino window hasn't been initialized yet". The window's minimum size is in physical pixels on Windows, so the host asks for 800 by 500 logical units times the display scale.
 - **The main thread must be an STA thread.** In a trial without `[STAThread]` the window opened but never loaded its page.
 - **A GUI program is not waited for by a shell.** On Windows `switchyard` has no console: start it with `Start-Process -Wait -PassThru` to get its exit code. With `--no-window`, the connect address is printed only when standard output is redirected.
+
+### Step 2 trial (Windows, 2026-12-10)
+
+The user tried roadmap step 2 in the real window on Windows, with their own repositories.
+
+- **Passed:** the folder dialog (choose and cancel); the graph, its scrolling and the details; the sidebar, including worktrees opening in tabs; search; live refresh from a commit made in a terminal; tabs, including reorder and restore after a restart; a second launch bringing the window to the front, both from a shortcut and from a terminal with a folder that then opened as a tab; a plain folder reported as not a repository; a separate data folder running separately.
+- **Problems found, fixed in this round:** the open shortcut did nothing (it now listens in the capture phase and reads the physical key); the details panel did not scroll (it now scrolls on its own); a worktree whose tab was closed did not open again from the sidebar; the open button in the tab bar was not aligned with the tabs; and a quoted folder argument that ends with a backslash, as PowerShell tab completion writes it, arrived with a stray quote (on Windows the argument now loses a single trailing quote and trailing separator, which also cleans the path a second launch forwards).
+- **macOS:** the real-window parts are not verified yet; that waits for milestone C.

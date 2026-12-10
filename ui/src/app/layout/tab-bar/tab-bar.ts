@@ -1,5 +1,6 @@
 import { CdkDragDrop, DragDropModule, moveItemInArray } from "@angular/cdk/drag-drop";
-import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
+import { DOCUMENT } from "@angular/common";
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from "@angular/core";
 import { isMac, openShortcutText } from "../../shared/platform";
 import { ThemePicker } from "../../shared/theme-picker/theme-picker";
 import { AppStore } from "../../state/app.store";
@@ -11,11 +12,18 @@ import { AppStore } from "../../state/app.store";
   imports: [ThemePicker, DragDropModule],
   templateUrl: "./tab-bar.html",
   styleUrl: "./tab-bar.scss",
-  host: { "(document:keydown)": "key($event)" },
 })
 export class TabBar {
   protected readonly store = inject(AppStore);
   protected readonly shortcut = openShortcutText();
+
+  constructor() {
+    // In the capture phase, so that no element inside the window can take the key first, wherever the focus is.
+    const root = inject(DOCUMENT);
+    const listener = (event: KeyboardEvent) => this.key(event);
+    root.addEventListener("keydown", listener, true);
+    inject(DestroyRef).onDestroy(() => root.removeEventListener("keydown", listener, true));
+  }
 
   /** Tabs whose folder name another tab shares also show their parent folder. */
   protected readonly duplicates = computed(() => {
@@ -59,7 +67,8 @@ export class TabBar {
 
   protected key(event: KeyboardEvent): void {
     const modifier = isMac() ? event.metaKey : event.ctrlKey;
-    const key = event.key.toLowerCase();
+    // The physical key, so that a keyboard layout without Latin letters still has the shortcuts.
+    const key = event.code === "KeyO" ? "o" : event.code === "KeyW" ? "w" : event.key.toLowerCase();
     if (modifier && !event.shiftKey && !event.altKey && key === "o") {
       event.preventDefault();
       if (!event.repeat) this.open();

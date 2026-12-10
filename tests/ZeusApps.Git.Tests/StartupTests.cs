@@ -17,6 +17,27 @@ public sealed class StartupTests
     }
 
     [Theory]
+    [InlineData("D:\\Some Folder\"", "D:\\Some Folder")] // "D:\Some Folder\" as the command line rule delivers it
+    [InlineData("D:\\Some Folder\\\"", "D:\\Some Folder")]
+    [InlineData("D:\\Some Folder", "D:\\Some Folder")]
+    [InlineData("D:\\Code\\repo", "D:\\Code\\repo")]
+    [InlineData("D:\\", "D:\\")]
+    public void A_folder_argument_on_Windows_loses_a_stray_closing_quote_and_a_trailing_separator(string given, string expected)
+    {
+        Assert.Equal(expected, StartupOptions.CleanFolder(given, windows: true));
+        Assert.Equal(given, StartupOptions.CleanFolder(given, windows: false));
+    }
+
+    [Fact]
+    public void The_folder_that_Program_hands_to_a_running_instance_comes_from_the_cleaned_argument()
+    {
+        var options = StartupOptions.Parse(["--data-dir", "x", "D:\\Some Folder\""]);
+
+        Assert.Null(options.Error);
+        Assert.Equal(OperatingSystem.IsWindows() ? "D:\\Some Folder" : "D:\\Some Folder\"", options.Folder);
+    }
+
+    [Theory]
     [InlineData("--unknown")]
     [InlineData("--data-dir")]
     [InlineData("--smoke-timeout", "5")]

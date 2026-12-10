@@ -419,6 +419,34 @@ test.describe("a new snapshot", () => {
   });
 });
 
+test.describe("the details panel with a very long commit", () => {
+  test("scrolls on its own to the end of the message and the parents, and the window does not scroll", async ({ openApp }) => {
+    const page = await openApp(undefined, { viewport: { width: 800, height: 500 } });
+    const repo = sandbox.create("details-long");
+    repo.commit("A commit with a very long message", { body: Array.from({ length: 120 }, (_, line) => `Line ${line + 1} of the long body.`).join("\n") });
+    await open(page, repo.path);
+    await row(page, "A commit with a very long message").click();
+    await expect(page.getByTestId("summary")).toBeVisible();
+
+    const panel = page.getByRole("complementary", { name: "Details" });
+    const metrics = () => panel.evaluate((element) => ({ top: element.scrollTop, scroll: element.scrollHeight, client: element.clientHeight }));
+    const before = await metrics();
+    expect(before.scroll).toBeGreaterThan(before.client + 500);
+    await expect(page.getByTestId("parent")).toHaveCount(0);
+
+    await panel.hover();
+    await page.mouse.wheel(0, 100_000);
+    await expect.poll(async () => (await metrics()).top).toBeGreaterThanOrEqual(before.scroll - before.client - 1);
+    await expect(page.getByText("Line 120 of the long body.")).toBeInViewport();
+    expect(
+      await page.evaluate(() => ({
+        page: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollTop === 0,
+        status: document.querySelector("app-status-bar")!.getBoundingClientRect().bottom <= innerHeight,
+      })),
+    ).toEqual({ page: true, status: true });
+  });
+});
+
 test.describe("screenshots for review", () => {
   test.skip(!process.env["SWITCHYARD_SCREENSHOT_DIR"], "Set SWITCHYARD_SCREENSHOT_DIR to write the review screenshots.");
 

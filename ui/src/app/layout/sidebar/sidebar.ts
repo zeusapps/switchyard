@@ -65,7 +65,8 @@ export class Sidebar {
     } else if (row.kind === "worktree") {
       const worktree = row.worktree!;
       if (worktree.missing || worktree.isCurrent) return;
-      if (worktree.tabId) void this.store.activate(worktree.tabId);
+      // The tab id was read when the repository's references were; the tab may have been closed since then.
+      if (worktree.tabId && this.store.tabs().some((tab) => tab.id === worktree.tabId)) void this.store.activate(worktree.tabId);
       else void this.store.openPath(worktree.path);
     } else if (row.hash) {
       void this.store.jumpTo(id, row.hash);

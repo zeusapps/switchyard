@@ -17,6 +17,23 @@ public sealed record StartupOptions
     /// <summary>Set when the command line could not be understood.</summary>
     public string? Error { get; init; }
 
+    /// <summary>
+    /// On Windows a quoted path that ends with a backslash, as tab completion writes it, reaches the program with the closing quote
+    /// as part of the text, because the command line rule reads the backslash and quote as an escaped quote. The quote is dropped,
+    /// and so is a trailing separator, unless the path is a drive root. Program resolves the result against the current folder.
+    /// </summary>
+    internal static string CleanFolder(string folder, bool windows)
+    {
+        if (!windows)
+        {
+            return folder;
+        }
+
+        var path = folder.EndsWith('"') ? folder[..^1] : folder;
+        var trimmed = path.TrimEnd('\\', '/');
+        return trimmed.Length == 0 || trimmed.EndsWith(':') ? path : trimmed;
+    }
+
     public static StartupOptions Parse(IReadOnlyList<string> args)
     {
         var options = new StartupOptions();
@@ -39,7 +56,7 @@ public sealed record StartupOptions
                         return options with { Error = $"Only one folder can be given, not also: {args[i]}" };
                     }
 
-                    options = options with { Folder = args[i] };
+                    options = options with { Folder = CleanFolder(args[i], OperatingSystem.IsWindows()) };
                     break;
                 default:
                     return options with { Error = $"Unknown or incomplete option: {args[i]}" };

@@ -121,10 +121,12 @@ svg {
   }
 }
 
+// The tabs stand on the bar's bottom edge and are 30px high, so the button sits in the same band to share their centre line.
 .open {
+  align-self: flex-end;
   width: 26px;
   height: 26px;
-  margin: 0;
+  margin: 0 0 2px;
 }
 
 app-theme-picker {

@@ -216,6 +216,22 @@ test.describe("jumping from the sidebar", () => {
     await expect(tabs(page)).toHaveCount(2);
     await expect(tabs(page).first()).toHaveClass(/active/);
   });
+
+  test("a worktree whose tab was closed opens again in a new tab", async ({ signedIn: page }) => {
+    await openSidebarRepo(page, "sb-reopen-worktree");
+    const review = page.locator('[data-testid="sidebar-row"][data-kind="worktree"]', { hasText: "sb-reopen-worktree-review" });
+
+    await review.click();
+    await expect(tabs(page)).toHaveCount(2);
+    await tabs(page).nth(1).getByRole("button", { name: /^Close/ }).click();
+    await expect(tabs(page)).toHaveCount(1);
+    await expect(tabs(page).first()).toHaveClass(/active/);
+
+    await review.click();
+    await expect(tabs(page)).toHaveCount(2);
+    await expect(tabs(page).nth(1)).toHaveClass(/active/);
+    await expect(tabs(page).nth(1)).toContainText("sb-reopen-worktree-review");
+  });
 });
 
 test.describe("the sidebar keyboard", () => {

@@ -63,6 +63,36 @@ test.describe("opening a repository", () => {
     await expect(subjects(page).first()).toHaveText("Commit in opened-by-shortcut");
   });
 
+  test("the shortcut asks for the folder dialog wherever the focus is, and on a keyboard without Latin letters", async ({ signedIn: page }) => {
+    const repo = simple("shortcut-focus");
+    await page.request.post("/api/repositories", { data: { path: repo.path } });
+    await expect(tabs(page)).toHaveCount(1);
+    await expect(subjects(page).first()).toHaveText("Commit in shortcut-focus");
+
+    let requests = 0;
+    await page.route("**/api/repositories/dialog", (route) => {
+      requests++;
+      return route.fulfill({ json: { outcome: "cancelled", id: null, refusal: null, message: null } });
+    });
+    const places = [page.getByTestId("graph"), page.getByTestId("sidebar-filter"), page.locator("body")];
+    await page.getByTestId("graph").focus();
+    await page.keyboard.press("Control+f");
+    await expect(page.getByTestId("search-input")).toBeFocused();
+    places.push(page.getByTestId("search-input"));
+
+    for (const place of places) {
+      await place.focus();
+      const before = requests;
+      await page.keyboard.press("Control+o");
+      await expect.poll(() => requests).toBe(before + 1);
+    }
+
+    // A Cyrillic layout reports another character for the same physical key.
+    const before = requests;
+    await page.getByTestId("sidebar-filter").dispatchEvent("keydown", { key: "\u0449", code: "KeyO", ctrlKey: true, bubbles: true, cancelable: true });
+    await expect.poll(() => requests).toBe(before + 1);
+  });
+
   test("a run without a window says that the dialog is not available", async ({ signedIn: page }) => {
     await page.keyboard.press("Control+o");
 
@@ -310,4 +340,39 @@ test.describe("a folder from a second launch", () => {
     await expect(page.getByTestId("open-message")).toContainText("not a git repository");
     await expect(page.getByTestId("open-message")).toContainText("second-launch-plain");
   });
+});
+
+test.describe("the open button in the tab bar", () => {
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 800, height: 500 },
+  ]) {
+    for (const theme of ["light", "dark"] as const) {
+      test(`shares the centre line of the tab labels at ${viewport.width} wide in the ${theme} theme`, async ({ openApp }) => {
+        const page = await openApp(undefined, { viewport, colorScheme: theme });
+        const repo = simple(`aligned-${theme}-${viewport.width}`);
+        await page.request.post("/api/repositories", { data: { path: repo.path } });
+        await expect(tabs(page)).toHaveCount(1);
+        await page.getByTestId(`theme-${theme}`).click();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+
+        const centre = async (selector: ReturnType<Page["locator"]>) => {
+          const box = (await selector.boundingBox())!;
+          return box.y + box.height / 2;
+        };
+        const bar = (await page.locator("header").boundingBox())!;
+        const button = page.getByTestId("open-tab");
+        expect(Math.abs((await centre(button)) - (await centre(tabs(page).first().locator(".label"))))).toBeLessThanOrEqual(1);
+        const box = (await button.boundingBox())!;
+        expect(box.y).toBeGreaterThanOrEqual(bar.y);
+        expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height);
+
+        const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+        if (folder && viewport.width === 1440) {
+          await page.mouse.move(700, 600);
+          await page.screenshot({ path: `${folder}/dev-d14-tabbar-${theme}.png`, clip: { x: 0, y: 0, width: 1440, height: 80 } });
+        }
+      });
+    }
+  }
 });
