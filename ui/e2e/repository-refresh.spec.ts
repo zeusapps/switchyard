@@ -127,6 +127,7 @@ test.describe("refresh on outside changes", () => {
     await expect(entry(page, "tag", "v1.0")).toBeVisible();
     await page.locator('[data-testid="sidebar-row"][data-kind="worktree"]', { hasText: "refresh-trees-review" }).click();
     await expect(tabs(page)).toHaveCount(2);
+    await expect(tabs(page).nth(1)).toHaveClass(/active/);
     await expect(row(page, "Update the changelog")).toBeVisible();
     await tabs(page).first().locator("button.select").click();
     await expect(row(page, "Update the changelog")).toBeVisible();
@@ -174,19 +175,21 @@ test.describe("keeping the user's place", () => {
     await expect(row(page, "Commit 800")).toBeVisible();
     await graph(page).evaluate((element) => element.scrollTo({ top: 26 * 115 }));
     await row(page, "Commit 685").click();
+    await expect(page.getByTestId("subject")).toHaveText("Commit 685");
     const hash = await page.getByTestId("hash").innerText();
     await graph(page).evaluate((element) => element.scrollTo({ top: 26 * 230 + 10 })); // part of the way into row 230
-    await expect(row(page, "Commit 570")).toBeVisible();
-    await page.waitForTimeout(200);
+    await expect(row(page, "Commit 570")).toBeVisible(); // drawn after the scroll event that also saves the place
 
     repo.commit("Commit from outside");
     repo.commit("A second commit from outside");
 
     // the same commit stays at the top, two rows lower in the new list
     await expect.poll(async () => Math.floor((await graph(page).evaluate((element) => element.scrollTop)) / 26)).toBe(232);
-    const area = (await graph(page).boundingBox())!;
-    const top = (await row(page, "Commit 570").boundingBox())!;
-    expect(Math.abs(top.y - area.y)).toBeLessThan(26);
+    await expect(async () => {
+      const area = (await graph(page).boundingBox())!;
+      const top = (await row(page, "Commit 570").boundingBox())!;
+      expect(Math.abs(top.y - area.y)).toBeLessThan(26);
+    }).toPass();
     await expect(page.getByTestId("hash")).toHaveText(hash);
     await graph(page).evaluate((element) => element.scrollTo({ top: 26 * 117 }));
     await expect(selected(page)).toContainText("Commit 685");
@@ -200,7 +203,7 @@ test.describe("keeping the user's place", () => {
     repo.commit("Newest commit");
 
     await expect(row(page, "Newest commit")).toBeVisible();
-    expect(await graph(page).evaluate((element) => element.scrollTop)).toBeLessThan(5);
+    await expect.poll(() => graph(page).evaluate((element) => element.scrollTop)).toBeLessThan(5);
   });
 
   test("a selected commit that became unreachable is not selected any more, and the details panel says so", async ({ signedIn: page }) => {
@@ -255,18 +258,18 @@ test.describe("keeping the user's place", () => {
     await expect(row(page, "Commit 600")).toBeVisible();
     await open(page, createDemoRepository(sandbox, "place-tab-other").path);
     await expect(tabs(page)).toHaveCount(2);
+    await expect(tabs(page).nth(1)).toHaveClass(/active/); // the tab that was just opened is active, and a click before that would be overridden
     await tabs(page).first().locator("button.select").click();
     await expect(row(page, "Commit 600")).toBeVisible();
     await graph(page).evaluate((element) => element.scrollTo({ top: 26 * 200 }));
-    await expect(row(page, "Commit 400")).toBeVisible();
-    await page.waitForTimeout(200);
+    await expect(row(page, "Commit 400")).toBeVisible(); // drawn after the scroll event that also saves the place
 
     await tabs(page).nth(1).locator("button.select").click();
     await expect(row(page, "Prepare version 1.1")).toBeVisible();
     await tabs(page).first().locator("button.select").click();
 
     await expect(row(page, "Commit 400")).toBeVisible();
-    expect(await graph(page).evaluate((element) => element.scrollTop)).toBeGreaterThan(26 * 190);
+    await expect.poll(() => graph(page).evaluate((element) => element.scrollTop)).toBeGreaterThan(26 * 190);
   });
 });
 

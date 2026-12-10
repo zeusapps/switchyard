@@ -43,6 +43,7 @@ test("the details panel grows to the left, and double-click brings back the defa
 test("dragging with the mouse resizes the area and saves once", async ({ signedIn: page }) => {
   const saves: string[] = [];
   page.on("request", (request) => request.method() === "PUT" && saves.push(request.url()));
+  await expect(sidebar(page)).toHaveAttribute("aria-valuenow", "280");
   const box = (await sidebar(page).boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + 100;
@@ -64,16 +65,14 @@ test("the main view keeps its room in a small window", async ({ openApp }) => {
   await details(page).focus();
   await page.keyboard.press("End");
 
-  const main = await page.getByRole("main").boundingBox();
-  expect(main!.width).toBeGreaterThanOrEqual(360);
+  await expect.poll(async () => (await page.getByRole("main").boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(360);
   await expect(sidebar(page)).toHaveAttribute("aria-valuemax", /^\d+$/);
 });
 
 test("a window smaller than the minimum still has a usable layout", async ({ openApp }) => {
   const page = await openApp(undefined, { viewport: { width: 560, height: 360 } });
 
-  const main = await page.getByRole("main").boundingBox();
-  expect(main!.width).toBeGreaterThanOrEqual(200);
+  await expect.poll(async () => (await page.getByRole("main").boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(200);
   await expect(page.getByRole("heading", { name: "No repository open" })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

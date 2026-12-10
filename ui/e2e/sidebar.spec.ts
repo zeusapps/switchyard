@@ -54,7 +54,7 @@ test.describe("the sidebar sections", () => {
     const leaf = entry(page, "local", "feature/signup");
     await expect(leaf.locator(".label")).toHaveText("signup");
     const indent = async (row: Locator) => (await row.boundingBox())!.x + parseFloat(await row.evaluate((element) => getComputedStyle(element).paddingLeft));
-    expect(await indent(leaf)).toBeGreaterThan(await indent(group));
+    await expect.poll(async () => (await indent(leaf)) - (await indent(group))).toBeGreaterThan(0);
   });
 
   test("lists remotes with their branches, stashes newest first, tags, and a section with no entries at zero", async ({ signedIn: page }) => {
@@ -95,7 +95,7 @@ test.describe("the sidebar sections", () => {
     await expect(here).toHaveAttribute("aria-current", "true");
     const review = rows.filter({ hasText: "sb-worktrees-review" });
     await expect(review).toContainText("review/pass-1");
-    expect(await review.getAttribute("title")).toContain("sb-worktrees-review");
+    await expect(review).toHaveAttribute("title", /sb-worktrees-review/);
     const spike = rows.filter({ hasText: "sb-worktrees-spike" });
     await expect(spike.getByTestId("worktree-missing")).toBeVisible();
     await expect(spike).toHaveAttribute("aria-disabled", "true");
@@ -168,10 +168,12 @@ test.describe("jumping from the sidebar", () => {
 
     await expect(selected(page)).toContainText("Commit 100");
     await expect(page.getByTestId("subject")).toHaveText("Commit 100");
-    const box = (await selected(page).boundingBox())!;
-    const area = (await graph(page).boundingBox())!;
-    expect(box.y).toBeGreaterThanOrEqual(area.y);
-    expect(box.y + box.height).toBeLessThanOrEqual(area.y + area.height + 1);
+    await expect(async () => {
+      const box = (await selected(page).boundingBox())!;
+      const area = (await graph(page).boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(area.y);
+      expect(box.y + box.height).toBeLessThanOrEqual(area.y + area.height + 1);
+    }).toPass();
 
     // already selected but scrolled away: choosing it again brings it back
     await graph(page).evaluate((element) => element.scrollTo({ top: 0 }));
@@ -255,8 +257,13 @@ test.describe("the sidebar keyboard", () => {
     await page.keyboard.press("ArrowRight");
     await expect(entry(page, "local", "feature/login")).toBeVisible();
 
-    // move down to main, then choose it
-    for (let step = 0; step < 20 && (await focused.getAttribute("data-name")) !== "main"; step++) await page.keyboard.press("ArrowDown");
+    // Move down to main, then choose it. Each press waits for the focus to move before the next, so a slow machine cannot overshoot.
+    let name = await focused.getAttribute("data-name");
+    for (let step = 0; step < 20 && name !== "main"; step++) {
+      await page.keyboard.press("ArrowDown");
+      await expect(focused).not.toHaveAttribute("data-name", name!);
+      name = await focused.getAttribute("data-name");
+    }
     await expect(focused).toHaveAttribute("data-name", "main");
     await page.keyboard.press("Enter");
     await expect(selected(page)).toContainText("Update the changelog");
@@ -279,8 +286,9 @@ test.describe("a sidebar taller than the window", () => {
 
   /** The shell stays inside the window: the page does not scroll, the status bar is on the bottom edge and no pane is taller than the area. */
   async function expectShellInWindow(page: Page) {
-    const size = page.viewportSize()!;
-    const measured = await page.evaluate(() => {
+    await expect(async () => {
+      const size = page.viewportSize()!;
+      const measured = await page.evaluate(() => {
       const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
       return {
         scrollHeight: document.documentElement.scrollHeight,
@@ -291,11 +299,12 @@ test.describe("a sidebar taller than the window", () => {
         mainBottom: box("app-main-view").bottom,
         graphBottom: box('[data-testid="graph"]').bottom,
       };
-    });
-    expect(measured.scrollHeight).toBeLessThanOrEqual(size.height);
-    expect(measured.bodyScroll).toBe(0);
-    expect(measured.footerBottom).toBeLessThanOrEqual(size.height);
-    for (const bottom of [measured.sidebarBottom, measured.mainBottom, measured.graphBottom]) expect(bottom).toBeLessThanOrEqual(measured.footerTop + 1);
+      });
+      expect(measured.scrollHeight).toBeLessThanOrEqual(size.height);
+      expect(measured.bodyScroll).toBe(0);
+      expect(measured.footerBottom).toBeLessThanOrEqual(size.height);
+      for (const bottom of [measured.sidebarBottom, measured.mainBottom, measured.graphBottom]) expect(bottom).toBeLessThanOrEqual(measured.footerTop + 1);
+    }).toPass();
   }
 
   test("the sidebar and the graph each scroll inside the window, and the graph renders only what fits", async ({ signedIn: page }) => {
@@ -307,19 +316,21 @@ test.describe("a sidebar taller than the window", () => {
 
     // The tree is taller than its pane and scrolls on its own, down to the last row.
     const tree = page.getByTestId("sidebar-tree");
-    expect(await tree.evaluate((node) => node.scrollHeight > node.clientHeight * 3)).toBe(true);
+    await expect.poll(() => tree.evaluate((node) => node.scrollHeight > node.clientHeight * 3)).toBe(true);
     await tree.evaluate((node) => (node.scrollTop = node.scrollHeight));
     await expect(section(page, "Worktrees")).toBeInViewport();
     await expectShellInWindow(page);
 
     // The graph renders about a viewport of rows, not all of them, and its last commit can be reached.
-    expect(await graph(page).locator("app-graph-row").count()).toBeLessThan(100);
+    await expect.poll(() => graph(page).locator("app-graph-row").count()).toBeLessThan(100);
     await graph(page).focus();
     await page.keyboard.press("End");
     const last = graph(page).locator("app-graph-row", { has: page.locator(".subject", { hasText: /^Commit 1$/ }) });
     await expect(last).toBeInViewport({ ratio: 1 });
-    const bottom = (await last.boundingBox())!.y + (await last.boundingBox())!.height;
-    expect(bottom).toBeLessThanOrEqual((await page.locator("footer").boundingBox())!.y + 1);
+    await expect(async () => {
+      const box = (await last.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual((await page.locator("footer").boundingBox())!.y + 1);
+    }).toPass();
     await expectShellInWindow(page);
   });
 
@@ -338,7 +349,7 @@ test.describe("a sidebar taller than the window", () => {
     await expect(entry(page, "local", "main")).toBeVisible();
     await expectShellInWindow(page);
     const tree = page.getByTestId("sidebar-tree");
-    expect(await tree.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+    await expect.poll(() => tree.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
   });
 });
 

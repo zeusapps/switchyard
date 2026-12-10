@@ -1,4 +1,4 @@
-import { test as base, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
+import { test as base, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -40,7 +40,39 @@ const defaults = { theme: "system", sidebarWidth: 280, detailsWidth: 360, labels
 /** Opens the interface in a new signed-in browser context. `prepare` runs before the first page load, for example to intercept requests. */
 export type OpenApp = (prepare?: (page: Page) => Promise<void>, options?: BrowserContextOptions) => Promise<Page>;
 
+/**
+ * Opt-in load mode for finding tests that only pass on a fast machine: `SWITCHYARD_E2E_CPU_THROTTLE=4` slows every page of
+ * Chromium down by that factor (CDP `Emulation.setCPUThrottlingRate`). Without the variable, or in WebKit, nothing changes.
+ */
+const cpuThrottle = Number(process.env["SWITCHYARD_E2E_CPU_THROTTLE"] ?? "1");
+
+function throttleNewPages(context: BrowserContext): void {
+  if (!(cpuThrottle > 1)) return;
+  const slow = async (page: Page): Promise<void> => {
+    const session = await context.newCDPSession(page);
+    await session.send("Emulation.setCPUThrottlingRate", { rate: cpuThrottle });
+  };
+  context.on("page", (page) => void slow(page).catch(() => undefined));
+}
+
+function throttleBrowser(browser: Browser): Browser {
+  if (!(cpuThrottle > 1)) return browser;
+  const create = browser.newContext.bind(browser);
+  browser.newContext = async (options) => {
+    const context = await create(options);
+    throttleNewPages(context);
+    return context;
+  };
+  return browser;
+}
+
 export const test = base.extend<{ signedIn: Page; openApp: OpenApp }, { backend: Running; session: Session }>({
+  browser: [
+    async ({ browser }, use) => {
+      await use(throttleBrowser(browser));
+    },
+    { scope: "worker" },
+  ],
   backend: [
     async ({}, use) => {
       const dataDirectory = mkdtempSync(join(tmpdir(), "switchyard-e2e-"));

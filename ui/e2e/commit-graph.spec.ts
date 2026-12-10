@@ -31,13 +31,12 @@ test.describe("the commit graph", () => {
     const merge = row(page, "Merge the login branch");
     const login = row(page, "Add the login form");
     const onMain = row(page, "Speed up the start of the application");
-    expect(await nodeX(login)).toBeGreaterThan(await nodeX(onMain));
-    expect(await nodeX(merge)).toBe(await nodeX(onMain));
+    await expect.poll(async () => (await nodeX(login)) - (await nodeX(onMain))).toBeGreaterThan(0);
+    await expect.poll(async () => (await nodeX(merge)) - (await nodeX(onMain))).toBe(0);
     await expect(merge.locator("path.line[d*='A']")).not.toHaveCount(0); // a line with a rounded corner from the merge to its second parent
     // Every row has a node, and the commits are newest first.
-    await expect(graph(page).locator('[data-testid="node"]')).toHaveCount(await graph(page).locator("app-graph-row:not(.wip)").count());
-    const dates = await graph(page).locator("app-graph-row:not(.wip):not(.stash) .date").allInnerTexts();
-    expect(dates.length).toBeGreaterThan(5);
+    await expect.poll(async () => (await graph(page).locator('[data-testid="node"]').count()) - (await graph(page).locator("app-graph-row:not(.wip)").count())).toBe(0);
+    await expect.poll(() => graph(page).locator("app-graph-row:not(.wip):not(.stash) .date").count()).toBeGreaterThan(5);
   });
 
   test("labels are styled by kind, joined to the node, and the checked-out branch comes first and is marked", async ({ signedIn: page }) => {
@@ -85,7 +84,7 @@ test.describe("the commit graph", () => {
     await page.getByRole("separator", { name: "Resize labels column" }).focus();
     await page.keyboard.press("End");
     await expect(first.getByTestId("labels-more")).not.toHaveText("+4");
-    expect(await first.getByTestId("label").count()).toBeGreaterThan(1);
+    await expect.poll(() => first.getByTestId("label").count()).toBeGreaterThan(1);
   });
 
   test("a message shows its subject and then the start of its body in a dimmer style on one line", async ({ signedIn: page }) => {
@@ -95,11 +94,13 @@ test.describe("the commit graph", () => {
     const subject = message.locator(".subject");
     const body = message.locator(".body");
     await expect(body).toContainText("The header grew taller");
-    const [subjectBox, bodyBox] = [(await subject.boundingBox())!, (await body.boundingBox())!];
-    expect(bodyBox.x).toBeGreaterThan(subjectBox.x + subjectBox.width - 1);
-    expect(Math.abs(bodyBox.y - subjectBox.y)).toBeLessThan(3);
-    const colors = await Promise.all([subject, body].map((part) => part.evaluate((element) => getComputedStyle(element).color)));
-    expect(colors[0]).not.toBe(colors[1]);
+    await expect(async () => {
+      const [subjectBox, bodyBox] = [(await subject.boundingBox())!, (await body.boundingBox())!];
+      expect(bodyBox.x).toBeGreaterThan(subjectBox.x + subjectBox.width - 1);
+      expect(Math.abs(bodyBox.y - subjectBox.y)).toBeLessThan(3);
+      const colors = await Promise.all([subject, body].map((part) => part.evaluate((element) => getComputedStyle(element).color)));
+      expect(colors[0]).not.toBe(colors[1]);
+    }).toPass();
     await expect(row(page, "Add the settings page").locator(".body")).toHaveCount(0);
   });
 
@@ -166,8 +167,13 @@ test.describe("stashes in the graph", () => {
     await expect(stash.locator("path.line[stroke-dasharray]")).not.toHaveCount(0);
     await expect(stash.locator("g.stash-node text")).toHaveCount(0);
     // It sits directly above its base commit, so it is the row just before it.
-    const items = await graph(page).locator("app-graph-row").evaluateAll((rows) => rows.map((element) => element.getAttribute("data-kind") + ":" + (element.querySelector(".subject")?.textContent ?? "")));
-    expect(items.indexOf("stash:On main: Try a different parser") + 1).toBe(items.indexOf("commit:Prepare version 1.1"));
+    await expect
+      .poll(async () => {
+        const items = await graph(page).locator("app-graph-row").evaluateAll((rows) => rows.map((element) => element.getAttribute("data-kind") + ":" + (element.querySelector(".subject")?.textContent ?? "")));
+        const stash = items.indexOf("stash:On main: Try a different parser");
+        return stash >= 0 && stash + 1 === items.indexOf("commit:Prepare version 1.1");
+      })
+      .toBe(true);
   });
 
   test("several stashes each have their own row", async ({ signedIn: page }) => {
@@ -229,13 +235,13 @@ test.describe("a long history", () => {
     await expect(row(page, "Commit 1200")).toBeVisible();
     const viewport = graph(page);
     const rendered = () => viewport.locator("app-graph-row").count();
-    expect(await rendered()).toBeLessThan(80);
+    await expect.poll(rendered).toBeLessThan(80);
 
     await viewport.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
     await expect(row(page, "Commit 1")).toBeVisible();
     await expect(viewport.locator("app-graph-row.placeholder")).toHaveCount(0);
     await expect(viewport.locator(".body").last()).toContainText("The body of commit");
-    expect(await rendered()).toBeLessThan(80);
+    await expect.poll(rendered).toBeLessThan(80);
 
     // The middle, which is on a page that was never asked for before.
     await viewport.evaluate((element) => element.scrollTo({ top: element.scrollHeight / 2 }));
@@ -293,14 +299,14 @@ test.describe("selecting a commit", () => {
     await page.keyboard.press("ArrowDown");
     await expect(subject()).toHaveText("Commit 1200");
     await page.keyboard.press("ArrowDown");
+    await expect(subject()).toHaveText("Commit 1199");
     await page.keyboard.press("ArrowDown");
     await expect(subject()).toHaveText("Commit 1198");
     await page.keyboard.press("ArrowUp");
     await expect(subject()).toHaveText("Commit 1199");
 
     await page.keyboard.press("PageDown");
-    const afterPage = Number((await subject().innerText()).replace("Commit ", ""));
-    expect(afterPage).toBeLessThan(1199 - 10);
+    await expect.poll(async () => Number((await subject().innerText()).replace("Commit ", ""))).toBeLessThan(1199 - 10);
     await page.keyboard.press("PageUp");
     await expect(subject()).toHaveText("Commit 1199");
 
@@ -312,9 +318,11 @@ test.describe("selecting a commit", () => {
 
     await page.keyboard.press("Home");
     await expect(subject()).toHaveText("Commit 1200");
-    const box = (await subject().boundingBox())!;
-    const area = (await graph(page).boundingBox())!;
-    expect(box.y).toBeGreaterThanOrEqual(area.y);
+    await expect(async () => {
+      const box = (await subject().boundingBox())!;
+      const area = (await graph(page).boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(area.y);
+    }).toPass();
   });
 
   test("choosing a parent in the details panel selects it and scrolls it into view", async ({ signedIn: page }) => {
@@ -332,12 +340,13 @@ test.describe("selecting a commit", () => {
     const page = await openApp(undefined, { permissions: ["clipboard-read", "clipboard-write"] });
     await open(page, createDemoRepository(sandbox, "select-copy").path);
     await row(page, "Speed up the start of the application").click();
+    await expect(page.getByTestId("hash")).toHaveText(/^[0-9a-f]{40}$/);
     const hash = await page.getByTestId("hash").innerText();
 
     await page.getByTestId("copy-hash").click();
 
     await expect(page.getByTestId("copy-hash")).toHaveText("Copied");
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(hash);
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(hash);
   });
 
   test("the labels column can be resized and the width is remembered", async ({ signedIn: page }) => {
@@ -362,22 +371,27 @@ test.describe("small windows and popups", () => {
     await open(page, createDemoRepository(sandbox, "small-window").path);
     await row(page, "Fix the layout of the header").click();
 
-    const message = await row(page, "Fix the layout of the header").locator(".message").boundingBox();
-    expect(message!.width).toBeGreaterThanOrEqual(120);
+    await expect.poll(async () => (await row(page, "Fix the layout of the header").locator(".message").boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(120);
     await expect(row(page, "Fix the layout of the header").locator(".subject")).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
   test("the full hash of a commit and of a stash fits on one line at the default panel width", async ({ signedIn: page }) => {
     await openDemo(page, "hash-line");
-    for (const open of [() => row(page, "Prepare version 1.1").click(), () => stashRow(page).click()]) {
+    for (const [kind, open] of [
+      ["commit", () => row(page, "Prepare version 1.1").click()],
+      ["stash", () => stashRow(page).click()],
+    ] as const) {
       await open();
+      await expect(page.getByTestId("summary")).toHaveAttribute("data-kind", kind); // the panel shows this item, not the one before
       const hash = page.getByTestId("hash");
       await expect(hash).toHaveText(/^[0-9a-f]{40}$/);
-      const box = (await hash.boundingBox())!;
-      expect(box.height).toBeLessThan(20);
-      const panel = (await page.getByRole("complementary", { name: "Details" }).boundingBox())!;
-      expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width);
+      await expect(async () => {
+        const box = (await hash.boundingBox())!;
+        expect(box.height).toBeLessThan(20);
+        const panel = (await page.getByRole("complementary", { name: "Details" }).boundingBox())!;
+        expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width);
+      }).toPass();
     }
   });
 
@@ -391,9 +405,11 @@ test.describe("small windows and popups", () => {
     await last.getByTestId("labels-more").hover();
     const popover = page.getByTestId("labels-popover");
     await expect(popover).toContainText("release-candidate-with-a-long-name");
-    const box = (await popover.boundingBox())!;
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.y + box.height).toBeLessThanOrEqual(400);
+    await expect(async () => {
+      const box = (await popover.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(400);
+    }).toPass();
 
     await page.keyboard.press("Escape");
     await expect(popover).toHaveCount(0);
@@ -409,13 +425,14 @@ test.describe("a new snapshot", () => {
     await page.keyboard.press("ArrowDown");
     for (let press = 0; press < 8; press++) await page.keyboard.press("PageDown");
     await expect(page.getByTestId("subject")).not.toHaveText("Commit 800");
+    await expect(page.getByTestId("hash")).toHaveText(/^[0-9a-f]{40}$/);
     const hash = await page.getByTestId("hash").innerText();
     await graph(page).evaluate((element) => element.scrollTo({ top: 0 }));
 
     repo.commit("Commit from outside");
 
     await expect(row(page, "Commit from outside")).toBeVisible();
-    expect(await graph(page).evaluate((element) => element.scrollTop)).toBeLessThan(5);
+    await expect.poll(() => graph(page).evaluate((element) => element.scrollTop)).toBeLessThan(5);
     await expect(page.getByTestId("hash")).toHaveText(hash);
     await expect(selected(page)).toHaveCount(0); // the selected row is far below and not in the document
   });
@@ -432,20 +449,25 @@ test.describe("the details panel with a very long commit", () => {
 
     const panel = page.getByRole("complementary", { name: "Details" });
     const metrics = () => panel.evaluate((element) => ({ top: element.scrollTop, scroll: element.scrollHeight, client: element.clientHeight }));
+    await expect.poll(async () => {
+      const found = await metrics();
+      return found.scroll - found.client;
+    }).toBeGreaterThan(500);
     const before = await metrics();
-    expect(before.scroll).toBeGreaterThan(before.client + 500);
     await expect(page.getByTestId("parent")).toHaveCount(0);
 
     await panel.hover();
     await page.mouse.wheel(0, 100_000);
     await expect.poll(async () => (await metrics()).top).toBeGreaterThanOrEqual(before.scroll - before.client - 1);
     await expect(page.getByText("Line 120 of the long body.")).toBeInViewport();
-    expect(
-      await page.evaluate(() => ({
-        page: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollTop === 0,
-        status: document.querySelector("app-status-bar")!.getBoundingClientRect().bottom <= innerHeight,
-      })),
-    ).toEqual({ page: true, status: true });
+    await expect
+      .poll(() =>
+        page.evaluate(() => ({
+          page: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollTop === 0,
+          status: document.querySelector("app-status-bar")!.getBoundingClientRect().bottom <= innerHeight,
+        })),
+      )
+      .toEqual({ page: true, status: true });
   });
 });
 

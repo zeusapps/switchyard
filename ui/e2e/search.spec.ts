@@ -101,7 +101,9 @@ test.describe("searching the graph", () => {
     await search(page, "sam sample");
     await expect(result(page)).toHaveText("1 of 2");
     await input(page).press("Enter");
-    const subject = await page.getByTestId("subject").innerText();
+    await expect(result(page)).toHaveText("2 of 2");
+    await expect(selected(page)).toHaveCount(1);
+    const subject = await selected(page).locator(".subject").innerText();
 
     await input(page).press("Escape");
 
@@ -118,8 +120,10 @@ test.describe("searching the graph", () => {
     await search(page, "Start the project");
     await expect(selected(page)).toBeVisible();
     await expect(page.getByTestId("subject")).toHaveText("Start the project");
-    const box = (await selected(page).boundingBox())!;
-    const area = (await graph(page).boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(area.y + area.height + 1);
+    await expect(async () => {
+      const box = (await selected(page).boundingBox())!;
+      const area = (await graph(page).boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(area.y + area.height + 1);
+    }).toPass();
   });
 });

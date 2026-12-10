@@ -113,6 +113,7 @@ test.describe("opening a repository", () => {
   });
 
   test("a run without a window says that the dialog is not available", async ({ signedIn: page }) => {
+    await expect(page.getByTestId("no-repository")).toBeVisible(); // the interface is up and listens for the shortcut
     await page.keyboard.press("Control+o");
 
     await expect(page.getByTestId("open-message")).toContainText("The folder dialog is not available");
@@ -161,6 +162,9 @@ test.describe("opening a repository", () => {
     dialog.folder = bare;
     await page.getByTestId("open-repository").click();
     await expect(page.getByTestId("open-message")).toContainText("Bare repositories and git folders cannot be opened");
+    // The next answer has the same text, so the old message is dismissed first: it cannot be taken for the new one, or come back after the dismissal.
+    await page.getByTestId("open-message").getByRole("button", { name: "Dismiss" }).click();
+    await expect(page.getByTestId("open-message")).toHaveCount(0);
 
     dialog.folder = join(repo.path, ".git");
     await page.getByTestId("open-repository").click();
@@ -203,6 +207,7 @@ test.describe("repository tabs", () => {
     for (const name of ["switch-a", "switch-b", "switch-c"]) await page.request.post("/api/repositories", { data: { path: simple(name).path } });
     await expect(tabs(page)).toHaveCount(3);
     await expect(page.getByRole("tab", { selected: true })).toContainText("switch-c");
+    await expect(subjects(page).first()).toHaveText("Commit in switch-c");
 
     await tabs(page).first().getByRole("tab").click();
     await expect(subjects(page).first()).toHaveText("Commit in switch-a");
@@ -220,6 +225,8 @@ test.describe("repository tabs", () => {
 
   test("closing the active tab activates its neighbour, and the last one leaves the empty view", async ({ signedIn: page }) => {
     for (const name of ["close-a", "close-b", "close-c"]) await page.request.post("/api/repositories", { data: { path: simple(name).path } });
+    await expect(tabs(page)).toHaveCount(3);
+    await expect(page.getByRole("tab", { selected: true })).toContainText("close-c"); // the last one opened is active, and a click before that would be overridden
     await tabs(page).nth(1).getByRole("tab").click();
     await expect(page.getByRole("tab", { selected: true })).toContainText("close-b");
 
@@ -228,6 +235,7 @@ test.describe("repository tabs", () => {
     await expect(page.getByRole("tab", { selected: true })).toContainText("close-c");
 
     await page.keyboard.press("Control+w");
+    await expect(tabs(page)).toHaveCount(1);
     await expect(page.getByRole("tab", { selected: true })).toContainText("close-a");
     await page.keyboard.press("Control+w");
 
@@ -251,6 +259,7 @@ test.describe("repository tabs", () => {
   test("tabs can be reordered by dragging and with the keyboard, and the backend keeps the order", async ({ signedIn: page }) => {
     for (const name of ["order-a", "order-b", "order-c"]) await page.request.post("/api/repositories", { data: { path: simple(name).path } });
     await expect(tabs(page)).toHaveCount(3);
+    await expect(page.getByRole("tab", { selected: true })).toContainText("order-c");
 
     const from = (await tabs(page).nth(2).boundingBox())!;
     const to = (await tabs(page).nth(0).boundingBox())!;
@@ -282,6 +291,8 @@ test.describe("remembered tabs", () => {
     let running = await start(dataDirectory);
     let { context, page } = await open(running);
     for (const repo of repos) await page.request.post("/api/repositories", { data: { path: repo.path } });
+    await expect(tabs(page)).toHaveCount(3);
+    await expect(page.getByRole("tab", { selected: true })).toContainText("remember-c"); // the last one opened is active, and a click before that would be overridden
     await tabs(page).nth(1).getByRole("tab").click();
     await expect(page.getByRole("tab", { selected: true })).toContainText("remember-b");
     await context.close();
@@ -381,12 +392,14 @@ test.describe("the open button in the tab bar", () => {
           const box = (await selector.boundingBox())!;
           return box.y + box.height / 2;
         };
-        const bar = (await page.locator("header").boundingBox())!;
         const button = page.getByTestId("open-tab");
-        expect(Math.abs((await centre(button)) - (await centre(tabs(page).first().locator(".label"))))).toBeLessThanOrEqual(1);
-        const box = (await button.boundingBox())!;
-        expect(box.y).toBeGreaterThanOrEqual(bar.y);
-        expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height);
+        await expect(async () => {
+          const bar = (await page.locator("header").boundingBox())!;
+          expect(Math.abs((await centre(button)) - (await centre(tabs(page).first().locator(".label"))))).toBeLessThanOrEqual(1);
+          const box = (await button.boundingBox())!;
+          expect(box.y).toBeGreaterThanOrEqual(bar.y);
+          expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height);
+        }).toPass();
 
         const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
         if (folder && viewport.width === 1440) {
