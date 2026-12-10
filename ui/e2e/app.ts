@@ -76,6 +76,11 @@ export const test = base.extend<{ signedIn: Page; openApp: OpenApp }, { backend:
       await page.goto("/");
       return page;
     });
+    // The backend lives as long as the worker. Closing the tabs releases the watchers and git processes on the test's repositories, so that the spec can delete its folder.
+    if (contexts.length > 0) {
+      const open = (await (await contexts[0].request.get("/api/repositories")).json()) as { tabs: { id: string }[] };
+      for (const tab of open.tabs) await contexts[0].request.delete(`/api/repositories/${tab.id}`);
+    }
     for (const context of contexts) await context.close();
   },
   signedIn: async ({ openApp }, use) => {

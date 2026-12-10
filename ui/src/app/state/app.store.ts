@@ -1,6 +1,7 @@
-import { computed, effect } from "@angular/core";
+import { computed, effect, inject, untracked } from "@angular/core";
 import { signalStore, withComputed, withHooks, withMethods } from "@ngrx/signals";
 import { applyTheme } from "../core/document-theme";
+import { RepositoryService } from "../core/repository-service";
 import { RepositoryChange, TabList, WorkingTreeStatus } from "../core/repository-types";
 import { withAppInfo } from "./with-app-info";
 import { withConnection } from "./with-connection";
@@ -10,6 +11,8 @@ import { withPreferences } from "./with-preferences";
 import { withReferences } from "./with-references";
 import { withRepositories } from "./with-repositories";
 import { withSearch } from "./with-search";
+
+const SEARCH_DELAY_MS = 250;
 
 export const AppStore = signalStore(
   { providedIn: "root" },
@@ -27,8 +30,43 @@ export const AppStore = signalStore(
     activeStatus: computed<WorkingTreeStatus | undefined>(() => store.statuses()[store.activeId() ?? ""]),
     activeSelection: computed(() => store.selections()[store.activeId() ?? ""] ?? null),
     activeSummary: computed(() => store.summaries()[store.activeId() ?? ""] ?? null),
+    activePlace: computed(() => store.places()[store.activeId() ?? ""] ?? null),
+    /**
+     * The searches whose rows belong to an older snapshot than their graph. The key changes only with a new snapshot of a graph,
+     * so reading pages does not start a search again.
+     */
+    staleSearches: computed(
+      () => {
+        const stale: { id: string; text: string }[] = [];
+        for (const [id, search] of Object.entries(store.searches())) {
+          const graph = store.graphs()[id];
+          if (search.searched !== null && graph?.status === "ready" && search.version < graph.version) stale.push({ id, text: search.searched });
+        }
+        return stale;
+      },
+      { equal: (a, b) => a.length === b.length && a.every((entry, index) => entry.id === b[index].id && entry.text === b[index].text) },
+    ),
   })),
-  withMethods((store) => {
+  withMethods((store, service = inject(RepositoryService)) => {
+    const searchTimers = new Map<string, ReturnType<typeof setTimeout>>();
+    /** The searches whose first match waits for the graph to read the snapshot that the match belongs to. */
+    const waitingForSnapshot = new Set<string>();
+
+    /** Whether the rows of the search of a tab belong to the snapshot that its graph shows. */
+    function matchesGraph(id: string): boolean {
+      const found = store.searches()[id];
+      const graph = store.graphs()[id];
+      return !!found && found.searched !== null && graph?.status === "ready" && found.version === graph.version;
+    }
+
+    /** Goes to the first match once the graph shows the snapshot of the search. */
+    function selectWaitingMatch(id: string): void {
+      if (!waitingForSnapshot.has(id) || !matchesGraph(id)) return;
+      waitingForSnapshot.delete(id);
+      const found = store.searches()[id];
+      if (found.rows.length > 0) void store.goToIndex(id, found.rows[0]);
+    }
+
     /** Reads each part of the active tab that is missing: a notice for a tab in the background drops only the part it names. */
     function loadActive(): void {
       const tab = store.activeTab();
@@ -43,14 +81,37 @@ export const AppStore = signalStore(
       for (const tab of store.tabs()) {
         if (!open.has(tab.id)) {
           store.forgetGraph(tab.id);
-          store.dropReferences(tab.id);
-          store.dropSearch(tab.id);
+          store.forgetReferences(tab.id);
+          stopSearch(tab.id);
         }
       }
-      // A tab that went from missing or error to ready has no data yet. One that is not ready any more drops what it had.
-      for (const tab of list.tabs) if (tab.state !== "ready" && store.graphs()[tab.id]) store.dropGraph(tab.id);
+      // A tab that is not ready has no data. It reads everything again when it is ready, so it drops all of it whether or not it was cached.
+      for (const tab of list.tabs) {
+        if (tab.state !== "ready") {
+          store.dropGraph(tab.id);
+          store.dropReferences(tab.id);
+        }
+      }
       store.applyTabs(list);
       loadActive();
+    }
+
+    function stopSearch(id: string): void {
+      clearTimeout(searchTimers.get(id));
+      searchTimers.delete(id);
+      waitingForSnapshot.delete(id);
+      store.dropSearch(id);
+    }
+
+    /** Runs the search for what is typed, and marks and selects the first match. */
+    async function search(id: string, text: string): Promise<void> {
+      waitingForSnapshot.delete(id);
+      await store.runSearch(id, text);
+      const found = store.searches()[id];
+      if (!found || found.searched !== text || found.rows.length === 0) return;
+      // The row numbers of a snapshot that the graph has not read yet would select another commit, so the first match waits for it.
+      if (matchesGraph(id)) await store.goToIndex(id, found.rows[0]);
+      else waitingForSnapshot.add(id);
     }
 
     /** A change notice for an open tab. Notices for repositories that are not open are ignored. */
@@ -87,8 +148,57 @@ export const AppStore = signalStore(
 
     return {
       refresh,
+      selectWaitingMatch,
       applyTabList,
       applyChange,
+
+      /** The window came back to the foreground: the backend looks at the active repository again. Its changes arrive as notices. */
+      async checkActive(): Promise<void> {
+        const id = store.activeId();
+        if (!id) return;
+        try {
+          await service.check(id);
+        } catch (error) {
+          console.error(error);
+        }
+      },
+
+      /** The search box of the active tab: typing waits until the keys stop, then the backend searches. */
+      typeSearch(id: string, text: string): void {
+        store.setSearchText(id, text);
+        clearTimeout(searchTimers.get(id));
+        searchTimers.set(
+          id,
+          setTimeout(() => {
+            searchTimers.delete(id);
+            void search(id, text);
+          }, SEARCH_DELAY_MS),
+        );
+      },
+
+      /** Enter or Shift+Enter: the next or previous match, wrapping at the ends. Text that was not searched yet is searched first. */
+      async stepSearch(id: string, step: 1 | -1): Promise<void> {
+        const found = store.searches()[id];
+        if (!found) return;
+        if (searchTimers.has(id) || found.searched !== found.text) {
+          clearTimeout(searchTimers.get(id));
+          searchTimers.delete(id);
+          await search(id, found.text);
+          return;
+        }
+        if (found.rows.length === 0 || !matchesGraph(id)) return;
+        // The current match is the selected row, so a selection made by hand or kept over a refresh is where the search goes on from.
+        const at = store.selections()[id]?.index ?? -1;
+        const rows = found.rows;
+        const target = step === 1 ? (rows.find((row) => row > at) ?? rows[0]) : ([...rows].reverse().find((row) => row < at || at < 0) ?? rows[rows.length - 1]);
+        await store.goToIndex(id, target);
+      },
+
+      closeSearch: stopSearch,
+
+      /** Jumps to a branch, tag or stash of the sidebar. */
+      jumpTo: (id: string, hash: string) => store.goToHash(id, hash),
+
       /**
        * Loads what the window shows and starts the live connection. The parts do not wait for each other:
        * a failing git check does not delay the connection, which is what tells the backend that the interface is ready.
@@ -106,6 +216,21 @@ export const AppStore = signalStore(
   withHooks({
     onInit(store) {
       effect(() => applyTheme(store.theme()));
+      // A new snapshot of the history gives the search new row numbers, so the open search runs again for its text. The selection stays.
+      effect(() => {
+        for (const { id, text } of store.staleSearches()) untracked(() => void store.runSearch(id, text));
+      });
+      effect(() => {
+        const graphs = store.graphs();
+        const searches = store.searches();
+        untracked(() => {
+          for (const id of Object.keys(searches)) if (graphs[id]) store.selectWaitingMatch(id);
+        });
+      });
+      // Back in the foreground the app checks again, because a change may have happened that the watcher missed.
+      const foreground = () => void store.checkActive();
+      addEventListener("focus", foreground);
+      document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && foreground());
       // A change that is still waiting for its save goes out when the window is hidden or closed.
       const flush = () => void store.savePending();
       addEventListener("pagehide", flush);

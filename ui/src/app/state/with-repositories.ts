@@ -35,16 +35,17 @@ export function withRepositories() {
         // The new tab list comes over the live connection.
       }
 
+      /** The new list does not come from the answer but from the live connection, which is the one path that applies a list. */
       async function request(action: () => Promise<TabList>): Promise<void> {
         try {
-          apply(await action());
+          await action();
         } catch (error) {
           console.error(error);
         }
       }
 
       return {
-        /** The list of open repositories, from the live connection or from an answer. */
+        /** The list of open repositories, as the live connection pushes it. */
         applyTabs: apply,
 
         /** Opens the system folder dialog through the backend. Never throws. */

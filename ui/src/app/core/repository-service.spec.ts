@@ -47,4 +47,14 @@ describe("RepositoryService", () => {
 
     await expect(new RepositoryService().summary("a", "abc")).rejects.toThrow("returned 404");
   });
+
+  it("asks for a lookup with the snapshot version, and a newer snapshot is a stale error", async () => {
+    const fetcher = answer(409, { code: "staleSnapshot", currentVersion: 6, rowCount: 10 });
+    vi.stubGlobal("fetch", fetcher);
+
+    const error = await new RepositoryService().lookup("a", "abc", 5).catch((e: unknown) => e);
+
+    expect(fetcher.mock.calls[0][0]).toBe("/api/repositories/a/graph/lookup?hash=abc&version=5");
+    expect(error).toBeInstanceOf(StaleSnapshotError);
+  });
 });

@@ -1,10 +1,12 @@
 import { Injectable } from "@angular/core";
+import { readJson, requestJson, send } from "./http";
 import {
   CommitSummary,
   GraphPage,
   OpenResponse,
   References,
   SearchResult,
+  SidebarState,
   TabList,
   WorkingTreeStatus,
 } from "./repository-types";
@@ -47,9 +49,9 @@ export class RepositoryService {
   }
 
   async openDialog(): Promise<OpenResponse> {
-    const response = await fetch("/api/repositories/dialog", { method: "POST", cache: "no-store" });
+    const response = await send("/api/repositories/dialog", { method: "POST" });
     if (response.status === 501) throw new DialogUnavailableError();
-    return this.read<OpenResponse>(response, "POST", "/api/repositories/dialog");
+    return readJson<OpenResponse>(response, "/api/repositories/dialog", "POST");
   }
 
   activate(id: string): Promise<TabList> {
@@ -68,18 +70,14 @@ export class RepositoryService {
     const query = new URLSearchParams({ start: String(start), count: String(count) });
     if (version !== undefined) query.set("version", String(version));
     const path = `/api/repositories/${enc(id)}/graph?${query}`;
-    const response = await fetch(path, { cache: "no-store", signal });
-    if (response.status === 409) {
-      const body = (await response.json()) as { code?: string; currentVersion?: number; rowCount?: number; error?: string };
-      if (body.code === "staleSnapshot") throw new StaleSnapshotError(body.currentVersion ?? 0, body.rowCount ?? 0);
-      throw new TabNotReadyError(body.error ?? "The repository is not ready.");
-    }
-    return this.read<GraphPage>(response, "GET", path);
+    return this.versioned<GraphPage>(path, signal);
   }
 
-  /** The row of a hash in the current snapshot, or null when it is not in the graph. */
-  async lookup(id: string, hash: string): Promise<number | null> {
-    const result = await this.get<{ version: number; row: number | null }>(`/api/repositories/${enc(id)}/graph/lookup?hash=${enc(hash)}`);
+  /** The row of a hash in the snapshot, or null when it is not in the graph. With a version, a newer snapshot is a StaleSnapshotError. */
+  async lookup(id: string, hash: string, version?: number): Promise<number | null> {
+    const query = new URLSearchParams({ hash });
+    if (version !== undefined) query.set("version", String(version));
+    const result = await this.versioned<{ version: number; row: number | null }>(`/api/repositories/${enc(id)}/graph/lookup?${query}`);
     return result.row;
   }
 
@@ -99,28 +97,40 @@ export class RepositoryService {
     return this.get<SearchResult>(`/api/repositories/${enc(id)}/search?q=${enc(text)}`, signal);
   }
 
+  sidebarState(id: string): Promise<SidebarState> {
+    return this.get<SidebarState>(`/api/repositories/${enc(id)}/sidebar-state`);
+  }
+
+  saveSidebarState(id: string, state: SidebarState): Promise<SidebarState> {
+    return this.send<SidebarState>(`/api/repositories/${enc(id)}/sidebar-state`, "PUT", state);
+  }
+
   /** Asks the backend to look at the repository again. The answer says which parts differ, but changes arrive as notices. */
   async check(id: string): Promise<void> {
     await this.send<{ parts: string[] }>(`/api/repositories/${enc(id)}/check`, "POST");
   }
 
   private get<T>(path: string, signal?: AbortSignal): Promise<T> {
-    return fetch(path, { cache: "no-store", signal }).then((response) => this.read<T>(response, "GET", path));
+    return requestJson<T>(path, { signal });
   }
 
-  private async send<T>(path: string, method: string, body?: unknown): Promise<T> {
-    const response = await fetch(path, {
+  private send<T>(path: string, method: string, body?: unknown): Promise<T> {
+    return requestJson<T>(path, {
       method,
-      cache: "no-store",
       headers: body === undefined ? undefined : JSON_HEADERS,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    return this.read<T>(response, method, path);
   }
 
-  private async read<T>(response: Response, method: string, path: string): Promise<T> {
-    if (!response.ok) throw new Error(`${method} ${path} returned ${response.status}`);
-    return (await response.json()) as T;
+  /** A read of a snapshot: 409 says that the snapshot changed (or that the tab is not ready). */
+  private async versioned<T>(path: string, signal?: AbortSignal): Promise<T> {
+    const response = await send(path, { signal });
+    if (response.status === 409) {
+      const body = (await response.json()) as { code?: string; currentVersion?: number; rowCount?: number; error?: string };
+      if (body.code === "staleSnapshot") throw new StaleSnapshotError(body.currentVersion ?? 0, body.rowCount ?? 0);
+      throw new TabNotReadyError(body.error ?? "The repository is not ready.");
+    }
+    return readJson<T>(response, path);
   }
 }
 

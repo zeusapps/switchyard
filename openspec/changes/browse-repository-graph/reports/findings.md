@@ -4,10 +4,10 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 
 ## Current orchestrator
 
-- Client / version: Claude Code 2.1.340
-- Session identity: session of 2026-12-09 that planned this change
-- Since (UTC): 2026-12-09T11:46Z
-- Previous owner: none
+- Client / version: Claude Code
+- Session identity: session of 2026-12-10 that resumed from the 2026-12-09 handoff
+- Since (UTC): 2026-12-10
+- Previous owner: Claude Code 2.1.340 session of 2026-12-09 that planned this change (finished; see `handoff-2026-12-09.md`)
 
 ## Gates
 
@@ -44,6 +44,9 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | D9 | developer | Claude Code / sonnet | none: role default (new agent) | 4.4-4.6 with ANALYSIS-082, 083, 085, 100 and QA-031, baseline 41a832a | `screenshots/dev-d9-*.png` | none | returned; 139 unit tests, 191 .NET tests, 87 Playwright tests passed on Windows (7 screenshot tests skipped); target files=32 diff=1c8172ad1f76 untracked=6/fc80120a3796 |
 | Q8 | qa | Claude Code / sonnet | none: role default (new agent) | milestone review of 4.4-4.6 and recheck of ANALYSIS-100, 082, 083, 085, D9 target | `reports/qa-008.md`, `screenshots/qa-008-*.png` | QA-110 to QA-129 | returned; identity matched; hygiene passed; e2e failed in cleanup only (QA-111); 113 to 129 unused |
 | A9 | code-analyzer | Claude Code / opus | none: role default (new agent) | milestone review of 4.4-4.6 and recheck of ANALYSIS-082, 083, 085, 100, D9 target | `reports/analysis-009.md` | ANALYSIS-110 to ANALYSIS-129 | stopped by the PM at the user's request to wrap up (usage limit); no report; rerun or resume at the next session |
+| A10 | code-analyzer | Claude Code / opus | none: role default (new agent; replaces the stopped A9, whose report name analysis-009 and IDs ANALYSIS-110 to 129 are retired unused) | milestone review of 4.4-4.6 and recheck of ANALYSIS-082, 083, 085, 100, D9 target (baseline 41a832a, files=32 diff=1c8172ad1f76 untracked=6/fc80120a3796) | `reports/analysis-010.md`, `reports/analysis-010-measurements.txt` | ANALYSIS-130 to ANALYSIS-149 | returned; identity matched before and after; report saved by the orchestrator: client refused the write; measurements file written by the analyzer; nothing blocking; 134 to 149 unused |
+| D10 | developer | Claude Code / sonnet | none: role default (new agent: D9 belonged to the previous session) | fixes QA-110, QA-111, QA-112 on the D9 target, baseline 41a832a; then removal of leftover `switchyard-e2e-repos-*` temp folders | `screenshots/dev-d10-*.png` | none | returned; build, 140 unit tests, browser suite twice (89 passed, 9 screenshot-only skipped, no cleanup errors) passed on Windows; .NET tests not run (no .NET change); macOS not run; 96 leftover temp folders removed; target files=34 diff=c25c11ea96e8 untracked=6/f0abf7f73608 |
+| Q9 | qa | Claude Code / sonnet | none: role default (new agent) | fix recheck of QA-110, QA-111, QA-112 plus regression, D10 target (baseline 41a832a). Fix tier: all three are functional, so QA alone; no analyzer recheck | `reports/qa-009.md`, `screenshots/qa-009-*.png` | QA-130 to QA-149 | returned; identity matched before and after (one temporary CSS revert undone byte for byte); hygiene passed; all three verified; no new findings; 130 to 149 unused |
 
 ## Summary
 
@@ -84,14 +87,18 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | QA-082 | [qa-006](qa-006.md) | 4.3; commit-graph "+N" hover | suggestion, raised by the PM to required behavior | yes: for the last rows the hover list is cut off, so not all labels can be read | verified | developer (D8) | [qa-007](qa-007.md) |
 | ANALYSIS-080 | [analysis-007](analysis-007.md) | 4.3, 4.6; design 7 | warning | yes: a refresh scrolls away from the user's place and can hide a new commit | verified | developer (D8) | [qa-007](qa-007.md), [analysis-008](analysis-008.md) |
 | ANALYSIS-081 | [analysis-007](analysis-007.md) | 4.1, 4.6; commit-graph WIP row | warning | yes: a background tab's WIP row stays missing after it becomes active | verified | developer (D8) | [qa-007](qa-007.md), [analysis-008](analysis-008.md) |
-| ANALYSIS-082 | [analysis-007](analysis-007.md) | 4.1, 4.2 | suggestion | no | awaiting-verification (built in D9: one path for the tab list) | developer (D9) | pending: A9 |
-| ANALYSIS-083 | [analysis-007](analysis-007.md) | 4.5, 4.6; design 7, 12 | suggestion | no | awaiting-verification (built in D9: per-tab place, search version) | developer (D9) | pending: A9 |
+| ANALYSIS-082 | [analysis-007](analysis-007.md) | 4.1, 4.2 | suggestion | no | verified | developer (D9) | [analysis-010](analysis-010.md) |
+| ANALYSIS-083 | [analysis-007](analysis-007.md) | 4.5, 4.6; design 7, 12 | suggestion | no | verified | developer (D9) | [analysis-010](analysis-010.md): place kept on 80k and 400k and over 15 tab-switch rounds |
 | ANALYSIS-084 | [analysis-007](analysis-007.md) | 4.2 | suggestion (decision) | no | resolved by the PM: kept and recorded in the repository-tabs spec | PM | not needed |
-| ANALYSIS-085 | [analysis-007](analysis-007.md) | 4.1, 4.3 | suggestion | no | awaiting-verification (built in D9: clean-up while there) | developer (D9) | pending: A9 |
-| ANALYSIS-100 | [analysis-008](analysis-008.md) | 4.1, 4.4; regression of the ANALYSIS-081 fix | suggestion | not yet; it becomes visible with the sidebar | awaiting-verification | developer (D9) | pending: Q8 and A9 |
-| QA-110 | [qa-008](qa-008.md) | 4.4; app-shell layout | critical | yes: with a tall sidebar the whole shell grows past the window, the graph cannot scroll and the status bar overlaps | assigned | developer (D10) | pending |
-| QA-111 | [qa-008](qa-008.md) | 4.6; required checks | warning | yes: the refresh browser tests fail in cleanup on every run, so the required suite is red | assigned | developer (D10) | pending |
-| QA-112 | [qa-008](qa-008.md) | 4.5; commit-graph search | suggestion, raised by the PM to required behavior | yes: a search during a refresh can select the wrong commit | assigned | developer (D10) | pending |
+| ANALYSIS-085 | [analysis-007](analysis-007.md) | 4.1, 4.3 | suggestion | no | verified | developer (D9) | [analysis-010](analysis-010.md) |
+| ANALYSIS-100 | [analysis-008](analysis-008.md) | 4.1, 4.4; regression of the ANALYSIS-081 fix | suggestion | not yet; it becomes visible with the sidebar | verified | developer (D9) | [qa-008](qa-008.md) probe P7; [analysis-010](analysis-010.md) |
+| QA-110 | [qa-008](qa-008.md) | 4.4; app-shell layout | critical | yes: with a tall sidebar the whole shell grows past the window, the graph cannot scroll and the status bar overlaps | verified | developer (D10) | [qa-009](qa-009.md) |
+| QA-111 | [qa-008](qa-008.md) | 4.6; required checks | warning | yes: the refresh browser tests fail in cleanup on every run, so the required suite is red | verified | developer (D10) | [qa-009](qa-009.md) |
+| QA-112 | [qa-008](qa-008.md) | 4.5; commit-graph search | suggestion, raised by the PM to required behavior | yes: a search during a refresh can select the wrong commit | verified | developer (D10) | [qa-009](qa-009.md) |
+| ANALYSIS-130 | [analysis-010](analysis-010.md) | 4.4, 4.6; sidebar filter and refresh | suggestion | no: decision 13 sets no sidebar target; measured on a synthetic 6,000-reference repository | deferred: reconsider after 5.1 or on user request (two-line change, about 95 ms saved per rebuild at 5,000 references) | none | not needed |
+| ANALYSIS-131 | [analysis-010](analysis-010.md) | 4.5; commit-graph "Large histories" | suggestion | no: no difference on 80k; matters only at 400k with a term in every row | deferred: reconsider after 5.1 or on user request (one-line change) | none | not needed |
+| ANALYSIS-132 | [analysis-010](analysis-010.md) | 4.6; design 7 | suggestion | no: 2-3 transient frames per refresh, place ends correct | deferred: reconsider after the user trial; it deletes `keeping` | none | not needed |
+| ANALYSIS-133 | [analysis-010](analysis-010.md) | 4.1, 4.4 | suggestion | no | deferred: clean-up for the next assignment that touches these files | none | not needed |
 | QA-083 | [qa-006](qa-006.md) | 4.3; light theme | suggestion | no | deferred | none | not needed |
 | QA-084 | [qa-006](qa-006.md) | 4.3; accessibility | suggestion | no | deferred | none | not needed |
 | ANALYSIS-070 | [analysis-006](analysis-006.md) | 3.2; regression of the ANALYSIS-052 fix | suggestion | no | deferred | PM (next Desktop assignment) | not needed |
@@ -271,6 +278,12 @@ Orchestrator-owned ledger. Preserve entries and dated history.
   - A9 was stopped mid-run without a report; no Switchyard process was left running. Next session: rerun A9 on the D9 target (or resume it), then send QA-110, QA-111, QA-112 and any blocking A9 findings to the developer as D10, then recheck with QA (qa-009) and the analyzer, tick 4.4-4.6 and commit.
   - Leftover `switchyard-e2e-repos-*` folders in the system temp folder: remove them after QA-111 is fixed.
   - Then group 5: 5.1 git/git measurement, 5.2 user hand trial, 5.3 docs with the known limitations, 5.4 push and CI on both systems (needs user approval), 5.5 roadmap.
+
+- 2026-12-10: a new session took over the ledger from the 2026-12-09 handoff and confirmed the D9 target identity unchanged (`files=32 diff=1c8172ad1f76 untracked=6/fc80120a3796`). The stopped A9's allocation (analysis-009, ANALYSIS-110 to 129) is retired unused; A10 replaced it.
+- 2026-12-10: A10 triage. ANALYSIS-082, 083, 085 and 100 verified. ANALYSIS-130 to 133 are suggestions and deferred under the severity gate; 130 and 131 are offered to the user as cheap additions to D10. A10 measured QA-110's real cost with 5,000 branches (main-thread freezes of 2.7-3.6 s on each sidebar notice), so QA's recheck must use a repository with thousands of references and a tab switch. On the 80k synthetic history all three decision 13 targets were met (first rows 1.8 s, search 0.6 s in the interface, outside commit shown in 1.3 s), Windows only. The analyzer noted that the roadmap's step 3 is reviewing diffs and staging is step 5; it found no rework needed for either, only that `Selection` will need to cover the uncommitted row and a second commit. D10 assigned with QA-110, QA-111 and QA-112.
+- 2026-12-10: Q9 verified QA-110, QA-111 and QA-112 on Windows. The new layout tests fail on the old CSS and pass on the fix. With 6,000 references the shell stays in the window at 1440x900 and 800x500, the graph keeps about one viewport of rows, and the longest task is 210 ms. The full browser suite passes with no cleanup errors, and the search-during-refresh probe selects the right commit. The PM viewed the D10 screenshots and the Q9 1440x900 light and 800x500 dark screenshots. D10 and Q9 screenshots are in `screenshots/` at the change root (the workflow's layout); earlier rounds used `reports/screenshots/`. Both stay where their reports link them.
+- 2026-12-10: Q9 observations, deferred without IDs: (1) each browser suite run leaves 5 empty `switchyard-e2e-repos-*` folders, because each spec creates its `Sandbox` at module level and Playwright's discovery load never disposes them; harmless, fix at the next harness assignment (create the sandbox in `beforeAll`). (2) A commit clicked during the short hold while a search waits for the graph's snapshot is replaced by the search's first match; reconsider after the user trial.
+- 2026-12-10: 4.4-4.6 accepted on Windows after one fix round (D10, Q9; A10 found nothing blocking). Tasks 4.4, 4.5 and 4.6 are checked. Not verified: macOS and WebKit, the real window. Group 4 is complete.
 
 ## Completion assessment
 

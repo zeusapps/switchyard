@@ -62,14 +62,20 @@ describe("withRepositories", () => {
     expect(confirmOpenFailed).toHaveBeenCalledWith("C:/not-a-repo");
   });
 
-  it("applies the list that an activate, close or reorder answers", async () => {
-    const { store } = setup({ activate: async () => ({ ...tabs("a", "b"), activeId: "b" }), close: async () => tabs("a") });
+  it("changes the list only through the live connection, never from the answer of a request", async () => {
+    const activate = vi.fn(async () => ({ ...tabs("a", "b"), activeId: "b" }));
+    const close = vi.fn(async () => tabs("a"));
+    const { store } = setup({ activate, close });
     store.applyTabs(tabs("a", "b"));
 
     await store.activate("b");
-    expect(store.activeId()).toBe("b");
     await store.close("b");
 
+    expect(activate).toHaveBeenCalledWith("b");
+    expect(close).toHaveBeenCalledWith("b");
+    expect(store.activeId()).toBe("a");
+    expect(store.tabs().map((tab) => tab.id)).toEqual(["a", "b"]);
+    store.applyTabs({ ...tabs("a"), activeId: "a" });
     expect(store.tabs().map((tab) => tab.id)).toEqual(["a"]);
   });
 
@@ -102,6 +108,7 @@ describe("withRepositories", () => {
 
     await store.activateNeighbor(1);
     expect(activate).toHaveBeenLastCalledWith("a");
+    store.applyTabs({ ...tabs("a", "b", "c"), activeId: "a" });
     await store.activateNeighbor(-1);
 
     expect(activate).toHaveBeenLastCalledWith("c");

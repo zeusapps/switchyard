@@ -171,3 +171,9 @@ export interface SearchResult {
   count: number;
   rows: number[];
 }
+
+/** What is collapsed in the sidebar of a repository. Keys are made by the sidebar. */
+export interface SidebarState {
+  collapsedSections: string[];
+  collapsedFolders: string[];
+}

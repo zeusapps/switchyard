@@ -17,6 +17,11 @@
     @if (store.activeTab(); as tab) {
       @switch (tab.state) {
         @case ("ready") {
+          @if (tab.refreshError) {
+            <div class="refresh-error" role="alert" data-testid="refresh-error">
+              <span>The history could not be refreshed. It will be read again with the next change. {{ tab.refreshError }}</span>
+            </div>
+          }
           @for (shown of [tab]; track shown.id) {
             <app-graph-view [repositoryId]="shown.id" />
           }

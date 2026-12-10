@@ -3,7 +3,7 @@ import { ApiClient } from "../core/api-client";
 import { LiveConnection, LiveHandlers } from "../core/live-connection";
 import { RepositoryService } from "../core/repository-service";
 import { AppStore } from "./app.store";
-import { fakeService, tabs } from "./fake-repository-service";
+import { fakeService, page, tabs } from "./fake-repository-service";
 
 function setup(api: Partial<Record<"info" | "git", () => Promise<unknown>>>) {
   let handlers!: LiveHandlers;
@@ -103,5 +103,153 @@ describe("AppStore and the tabs in the background", () => {
 
     await vi.waitFor(() => expect(store.statuses()["a"]).toBeDefined());
     expect(status).toHaveBeenCalledWith("a");
+  });
+});
+
+function connected(overrides: Parameters<typeof fakeService>[0] = {}) {
+  const references = { version: 1, head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [] };
+  const service = fakeService({ references: async () => references, ...overrides });
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: ApiClient, useValue: {} },
+      { provide: LiveConnection, useValue: { open: () => undefined, confirmOpenFailed: async () => undefined } },
+      { provide: RepositoryService, useValue: service },
+    ],
+  });
+  return { store: TestBed.inject(AppStore), service };
+}
+
+describe("AppStore and a tab that is not ready", () => {
+  it("reads the references again when the tab is ready again, whether or not its graph was cached", async () => {
+    const references = vi.fn(async (_id: string) => ({ version: 1, head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [] }));
+    const { store } = connected({ references });
+    store.applyTabList(tabs("a"));
+    await vi.waitFor(() => expect(store.references()["a"]).toBeDefined());
+    references.mockClear();
+
+    store.dropGraph("a"); // a notice for a tab in the background had dropped the graph already
+    store.applyTabList({ ...tabs("a"), tabs: [{ ...tabs("a").tabs[0], state: "missing" }] });
+    expect(store.references()["a"]).toBeUndefined();
+    store.applyTabList(tabs("a"));
+
+    await vi.waitFor(() => expect(references).toHaveBeenCalledWith("a"));
+    await vi.waitFor(() => expect(store.references()["a"]).toBeDefined());
+  });
+});
+
+describe("AppStore and change notices", () => {
+  it("ignores a notice for a repository that is not open", async () => {
+    const graphPage = vi.fn(async (_id: string, start: number, count: number) => page(start, count, 3));
+    const { store } = connected({ graphPage });
+    store.applyTabList(tabs("a"));
+    await vi.waitFor(() => expect(store.graphs()["a"]?.status).toBe("ready"));
+    graphPage.mockClear();
+
+    store.applyChange({ id: "other", version: 2, parts: ["graph", "status", "sidebar"] });
+
+    expect(graphPage).not.toHaveBeenCalled();
+    expect(store.graphs()["other"]).toBeUndefined();
+  });
+
+  it("asks the backend to check the active tab only, and acts on notices rather than on the answer", async () => {
+    const check = vi.fn(async (_id: string) => undefined);
+    const graphPage = vi.fn(async (_id: string, start: number, count: number) => page(start, count, 3));
+    const { store } = connected({ check, graphPage });
+    store.applyTabList(tabs("a", "b"));
+    await vi.waitFor(() => expect(store.graphs()["a"]?.status).toBe("ready"));
+    graphPage.mockClear();
+
+    await store.checkActive();
+
+    expect(check).toHaveBeenCalledOnce();
+    expect(check).toHaveBeenCalledWith("a");
+    expect(graphPage).not.toHaveBeenCalled();
+  });
+
+  it("runs the open search again for its text when a new snapshot of the graph arrives", async () => {
+    let version = 1;
+    const search = vi.fn(async (_id: string, _text: string) => ({ version, count: 1, rows: [version] }));
+    const { store } = connected({ search, graphPage: async (_id, start, count) => page(start, count, 30, version) });
+    store.applyTabList(tabs("a"));
+    await vi.waitFor(() => expect(store.graphs()["a"]?.status).toBe("ready"));
+    store.openSearch("a");
+    await store.runSearch("a", "fix");
+    expect(store.searches()["a"].version).toBe(1);
+
+    version = 2;
+    store.applyChange({ id: "a", version: 2, parts: ["graph"] });
+
+    await vi.waitFor(() => expect(store.searches()["a"].version).toBe(2));
+    expect(store.searches()["a"]).toMatchObject({ text: "", searched: "fix", rows: [2] });
+    expect(search).toHaveBeenCalledTimes(2);
+  });
+
+  it("selects the first match for typed text and moves between matches, wrapping at the ends", async () => {
+    vi.useFakeTimers();
+    try {
+      const { store } = connected({ search: async () => ({ version: 1, count: 3, rows: [2, 5, 9] }), lookup: async () => null });
+      store.applyTabList(tabs("a"));
+      await vi.waitFor(() => expect(store.graphs()["a"]?.status).toBe("ready"));
+      store.openSearch("a");
+
+      store.typeSearch("a", "fix");
+      await vi.advanceTimersByTimeAsync(300);
+      await vi.waitFor(() => expect(store.selections()["a"]?.index).toBe(2));
+      await store.stepSearch("a", 1);
+      expect(store.selections()["a"].index).toBe(5);
+      await store.stepSearch("a", 1);
+      await store.stepSearch("a", 1);
+      expect(store.selections()["a"].index).toBe(2);
+      await store.stepSearch("a", -1);
+      expect(store.selections()["a"].index).toBe(9);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("goes to the first match only when the graph shows the snapshot of the search", async () => {
+    vi.useFakeTimers();
+    try {
+      let graphVersion = 1;
+      const search = vi.fn(async (_id: string, _text: string) => ({ version: 2, count: 2, rows: [7, 9] }));
+      const { store } = connected({ search, graphPage: async (_id, start, count) => page(start, count, 30, graphVersion) });
+      store.applyTabList(tabs("a"));
+      await vi.waitFor(() => expect(store.graphs()["a"]?.status).toBe("ready"));
+      store.openSearch("a");
+
+      // The search answers for snapshot 2, but the graph still shows snapshot 1.
+      store.typeSearch("a", "fix");
+      await vi.advanceTimersByTimeAsync(300);
+      await vi.waitFor(() => expect(store.searches()["a"].version).toBe(2));
+      expect(store.selections()["a"]).toBeUndefined();
+      await store.stepSearch("a", 1);
+      expect(store.selections()["a"]).toBeUndefined();
+
+      // Once the graph reads snapshot 2, the row numbers fit and the first match is selected.
+      graphVersion = 2;
+      store.applyChange({ id: "a", version: 2, parts: ["graph"] });
+      await vi.waitFor(() => expect(store.selections()["a"]?.index).toBe(7));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the selection when nothing matches", async () => {
+    vi.useFakeTimers();
+    try {
+      const { store } = connected({ search: async () => ({ version: 1, count: 0, rows: [] }) });
+      store.applyTabList(tabs("a"));
+      await vi.waitFor(() => expect(store.graphs()["a"]?.status).toBe("ready"));
+      await store.selectIndex("a", 4);
+      store.openSearch("a");
+
+      store.typeSearch("a", "zzz");
+      await vi.advanceTimersByTimeAsync(300);
+
+      expect(store.searches()["a"]).toMatchObject({ searched: "zzz", count: 0 });
+      expect(store.selections()["a"].index).toBe(4);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -30,6 +30,19 @@ export interface Selection {
   index: number;
 }
 
+/** The row at the top of the visible list, kept for each tab. `hash` is null when the list is at its very top, so new commits show. */
+export interface Place {
+  hash: string | null;
+  index: number;
+}
+
+/** A request to the graph view to scroll: the row at `index` to the top, or just into view. A new `token` is a new request. */
+export interface ScrollRequest {
+  index: number;
+  mode: "top" | "reveal";
+  token: number;
+}
+
 export interface SummaryState {
   hash: string;
   summary: CommitSummary | null;
@@ -62,6 +75,8 @@ export function withGraph() {
       statuses: {} as Record<string, WorkingTreeStatus>,
       selections: {} as Record<string, Selection>,
       summaries: {} as Record<string, SummaryState>,
+      places: {} as Record<string, Place>,
+      scrollRequests: {} as Record<string, ScrollRequest>,
     }),
     withMethods((store, service = inject(RepositoryService)) => {
       /** Every load of a repository's snapshot gets a number, so that an answer for an older snapshot is thrown away. */
@@ -85,19 +100,72 @@ export function withGraph() {
         patchState(store, { selections: drop(store.selections(), id), summaries: drop(store.summaries(), id) });
       }
 
-      /** The selected commit may be gone after a new snapshot: look for it, and clear the selection first when it is not there. */
-      async function keepSelection(id: string, loaded: number): Promise<void> {
-        const selection = store.selections()[id];
-        if (!selection) return;
-        let index: number | null = null;
-        try {
-          index = await service.lookup(id, selection.hash);
-        } catch (error) {
-          console.error(error);
+      let requests = 0;
+
+      function requestScroll(id: string, index: number, mode: ScrollRequest["mode"]): void {
+        patchState(store, { scrollRequests: put(store.scrollRequests(), id, { index, mode, token: ++requests }) });
+      }
+
+      /** The graph views of these repositories are being moved to a new snapshot. What they show is the old place until that is done. */
+      const keeping = new Set<string>();
+
+      function putPlace(id: string, place: Place | null): void {
+        const current = store.places()[id];
+        if (place === null) {
+          if (current) patchState(store, { places: drop(store.places(), id) });
+        } else if (current?.hash !== place.hash || current.index !== place.index) {
+          patchState(store, { places: put(store.places(), id, place) });
         }
-        if (generation(id) !== loaded || store.selections()[id]?.hash !== selection.hash) return;
-        if (index === null) clearSelection(id);
-        else patchState(store, { selections: put(store.selections(), id, { hash: selection.hash, index }) });
+      }
+
+      /** The row of a hash in the snapshot with this version. `stale` means that a newer snapshot exists. A failure counts as not found. */
+      async function lookupAt(id: string, hash: string, version: number): Promise<number | null | "stale"> {
+        try {
+          return await service.lookup(id, hash, version);
+        } catch (error) {
+          if (error instanceof StaleSnapshotError) return "stale";
+          console.error(error);
+          return null;
+        }
+      }
+
+      /** The row of a hash in the current snapshot. A newer snapshot is read first, once. */
+      async function lookupNow(id: string, hash: string): Promise<number | null> {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const data = store.graphs()[id];
+          if (!data) return null;
+          const index = await lookupAt(id, hash, data.version);
+          if (index !== "stale") return index;
+          await load(id);
+        }
+        return null;
+      }
+
+      /** After a new snapshot: finds the selected commit and the commit at the top of the list again, and clears the selection when it is gone. */
+      async function keepPlace(id: string, loaded: number, version: number): Promise<void> {
+        const selection = store.selections()[id];
+        const place = store.places()[id];
+        const [selected, top] = await Promise.all([
+          selection ? lookupAt(id, selection.hash, version) : Promise.resolve(undefined),
+          place?.hash ? lookupAt(id, place.hash, version) : Promise.resolve(undefined),
+        ]);
+        if (generation(id) !== loaded) return;
+        if (selected === "stale" || top === "stale") {
+          // An even newer snapshot exists. Start again from it.
+          await load(id);
+          return;
+        }
+        const now = store.selections()[id];
+        if (selection && selected !== undefined && now?.hash === selection.hash) {
+          if (selected === null) clearSelection(id);
+          else patchState(store, { selections: put(store.selections(), id, { hash: selection.hash, index: selected }) });
+        }
+        const current = store.places()[id];
+        if (place && top !== undefined && current?.hash === place.hash) {
+          const index = top ?? Math.min(place.index, Math.max(0, (store.graphs()[id]?.rowCount ?? 1) - 1));
+          if (top !== null) putPlace(id, { hash: place.hash, index });
+          if (index !== place.index) requestScroll(id, index, "top");
+        }
       }
 
       async function fetchPage(id: string, pageIndex: number): Promise<void> {
@@ -152,7 +220,12 @@ export function withGraph() {
               error: null,
             }),
           });
-          await keepSelection(id, number);
+          keeping.add(id);
+          try {
+            await keepPlace(id, number, page.version);
+          } finally {
+            if (generation(id) === number) keeping.delete(id);
+          }
         } catch (error) {
           if (generation(id) !== number) return;
           console.error(error);
@@ -213,14 +286,30 @@ export function withGraph() {
 
         /** Selects a commit by hash, for example a parent. Does nothing when the commit is not in the graph. */
         async selectHash(id: string, hash: string): Promise<void> {
-          let index: number | null = null;
-          try {
-            index = await service.lookup(id, hash);
-          } catch (error) {
-            console.error(error);
-          }
+          const index = await lookupNow(id, hash);
           if (index !== null) await selectIndex(id, index);
         },
+
+        /** Selects the row at an index and scrolls it into view, wherever the list is now. For the sidebar and the search. */
+        async goToIndex(id: string, index: number): Promise<void> {
+          await selectIndex(id, index);
+          requestScroll(id, index, "reveal");
+        },
+
+        /** Like `goToIndex`, for a commit or stash by hash. Returns false when it is not in the graph. */
+        async goToHash(id: string, hash: string): Promise<boolean> {
+          const index = await lookupNow(id, hash);
+          if (index === null) return false;
+          await selectIndex(id, index);
+          requestScroll(id, index, "reveal");
+          return true;
+        },
+
+        /** Written by the graph view from what it shows. Ignored while a new snapshot is being matched to the old place. */
+        setPlace(id: string, place: Place): void {
+          if (!keeping.has(id)) putPlace(id, place);
+        },
+
         clearSelection,
 
         dropStatus(id: string): void {
@@ -229,6 +318,7 @@ export function withGraph() {
         },
 
         dropGraph(id: string): void {
+          keeping.delete(id);
           generations.set(id, generation(id) + 1);
           statusReads.set(id, (statusReads.get(id) ?? 0) + 1);
           patchState(store, {
@@ -239,6 +329,7 @@ export function withGraph() {
 
         /** Forgets everything about a repository whose tab closed. */
         forgetGraph(id: string): void {
+          keeping.delete(id);
           generations.set(id, generation(id) + 1);
           statusReads.set(id, (statusReads.get(id) ?? 0) + 1);
           patchState(store, {
@@ -246,6 +337,8 @@ export function withGraph() {
             statuses: drop(store.statuses(), id),
             selections: drop(store.selections(), id),
             summaries: drop(store.summaries(), id),
+            places: drop(store.places(), id),
+            scrollRequests: drop(store.scrollRequests(), id),
           });
         },
       };

@@ -51,7 +51,8 @@ export class Sandbox {
   }
 
   dispose(): void {
-    rmSync(this.root, { recursive: true, force: true });
+    // The backend may still be reading a repository that its watcher saw change, and Windows does not delete a folder that a process uses.
+    rmSync(this.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
   }
 }
 
@@ -141,6 +142,47 @@ export function createDemoRepository(sandbox: Sandbox, name = "demo-app"): Repo 
   repo.write("notes.txt", "A change that is not committed\n");
   repo.write("fresh.txt", "new\n");
   repo.git("rm", "--quiet", "settings.txt");
+  return repo;
+}
+
+/**
+ * A repository for the sidebar: branch folders, a remote with a branch that is ahead and one that is behind, a branch whose
+ * upstream is gone, tags, two stashes, and two more worktrees of which one has lost its folder.
+ */
+export function createSidebarRepository(sandbox: Sandbox, name = "sidebar-app"): Repo {
+  const repo = sandbox.create(name);
+  repo.commit("Start the project");
+  repo.git("tag", "v0.1");
+  repo.commit("Add the settings page", { file: "settings.txt" });
+  repo.git("branch", "feature/login");
+  repo.git("branch", "feature/signup");
+  repo.git("branch", "hotfix/old-bug");
+  repo.git("branch", "release/1.0");
+  repo.withRemote(`${name}-origin.git`, "main", "feature/login", "hotfix/old-bug");
+  // ahead: two commits that origin does not have
+  repo.commit("Prepare version 1.1");
+  repo.commit("Update the changelog", { file: "changelog.txt" });
+  // behind: origin has a commit that this branch does not have
+  repo.git("switch", "--quiet", "feature/login");
+  repo.commit("Add the login form", { file: "login.txt" });
+  repo.git("push", "--quiet", "origin", "feature/login");
+  repo.git("reset", "--quiet", "--hard", "HEAD~1");
+  // the upstream is gone: the branch was deleted on the remote
+  repo.git("push", "--quiet", "origin", "--delete", "hotfix/old-bug");
+  repo.git("switch", "--quiet", "main");
+  repo.git("tag", "-a", "v1.0", "-m", "Version 1.0", "HEAD~1");
+  repo.git("tag", "v1.1");
+
+  repo.write("notes.txt", "A first stashed change\n");
+  repo.stash("Try a different parser");
+  repo.write("notes.txt", "A second stashed change\n");
+  repo.stash("Rework the header");
+
+  const review = join(repo.path, "..", `${name}-review`);
+  const spike = join(repo.path, "..", `${name}-spike`);
+  repo.git("worktree", "add", "--quiet", "-b", "review/pass-1", review);
+  repo.git("worktree", "add", "--quiet", "-b", "spike/gone", spike);
+  rmSync(spike, { recursive: true, force: true });
   return repo;
 }
 

@@ -39,31 +39,55 @@ describe("withReferences", () => {
   });
 });
 
+describe("withReferences sidebar state", () => {
+  it("reads what is collapsed once, and saves each change in order", async () => {
+    const saved: unknown[] = [];
+    const sidebarState = vi.fn(async () => ({ collapsedSections: ["tags"], collapsedFolders: [] }));
+    const store = setup({ references: async () => empty, sidebarState, saveSidebarState: async (_id, state) => (saved.push(state), state) });
+
+    await store.loadReferences("a");
+    await vi.waitFor(() => expect(store.sidebarStates()["a"]).toBeDefined());
+    await store.loadReferences("a");
+    store.toggleFolder("a", "local:feature");
+    store.toggleSection("a", "tags");
+    await vi.waitFor(() => expect(saved).toHaveLength(2));
+
+    expect(sidebarState).toHaveBeenCalledOnce();
+    expect(saved).toEqual([
+      { collapsedSections: ["tags"], collapsedFolders: ["local:feature"] },
+      { collapsedSections: [], collapsedFolders: ["local:feature"] },
+    ]);
+  });
+});
+
 describe("withSearch", () => {
-  it("keeps the matches of a search and clears them for empty text", async () => {
-    const store = setup({ search: async () => ({ version: 1, count: 2, rows: [4, 9] }) });
+  it("keeps the matches of a search with the snapshot they belong to, and clears them for empty text", async () => {
+    const store = setup({ search: async () => ({ version: 3, count: 2, rows: [4, 9] }) });
+    store.openSearch("a");
 
     await store.runSearch("a", "fix");
-    expect(store.searches()["a"]).toEqual({ text: "fix", rows: [4, 9], count: 2, current: -1 });
+    expect(store.searches()["a"]).toEqual({ text: "", searched: "fix", version: 3, rows: [4, 9], count: 2, searching: false });
     await store.runSearch("a", "  ");
 
-    expect(store.searches()["a"]).toBeUndefined();
+    expect(store.searches()["a"]).toMatchObject({ searched: null, rows: [], count: 0 });
   });
 
-  it("cancels the search that is still running when a newer one starts", async () => {
+  it("cancels the search that is still running when a newer one starts, and ignores its answer", async () => {
     const signals: AbortSignal[] = [];
     const store = setup({
       search: (_id, text, signal) => {
         signals.push(signal!);
+        if (text === "two") return Promise.resolve({ version: 1, count: 1, rows: [7] });
         return new Promise((done) => signal!.addEventListener("abort", () => done({ version: 1, count: 1, rows: [0] })));
       },
     });
+    store.openSearch("a");
 
     const first = store.runSearch("a", "one");
-    void store.runSearch("a", "two");
+    await store.runSearch("a", "two");
     await first;
 
     expect(signals[0].aborted).toBe(true);
-    expect(store.searches()["a"]).toBeUndefined();
+    expect(store.searches()["a"]).toMatchObject({ searched: "two", rows: [7] });
   });
 });

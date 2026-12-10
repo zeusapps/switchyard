@@ -1,0 +1,133 @@
+Raw probe output for analysis-010 (assignment A10). Windows 11, headless Microsoft Edge via Playwright 1.64.1, release build of the reviewed target, git 2.51.0.windows.2.
+Synthetic histories made with git fast-import in a disposable temp folder with isolated git configuration: repo-80000 (79,989 commits),
+repo-400000 (399,985 commits), repo-refs (a clone of repo-80000 with 2,501 local branches, 2,503 remote branches, 1,000 tags), repo-small (3 commits).
+Each backend ran as 'switchyard --no-window --data-dir <disposable>'. Row height is 26 px. Times are single runs unless a list of runs is shown.
+The other machine load was not controlled (other agents were running their own scripts).
+
+== p1: first rows, endpoint times (3 runs each for search), search in the interface (includes the 250 ms typing delay)
+== 80000
+repo: "repo-80000"
+openMs: 116
+firstRowsFromOpenMs: 1826
+page0: {"ms":3,"rowCount":79989}
+pageMid: 4
+lookup: 7
+summary: 46
+references: 30
+status: 34
+api search zebraneedle: [{"ms":335,"count":10,"kb":0},{"ms":323,"count":10,"kb":0},{"ms":332,"count":10,"kb":0}]
+api search Author7: [{"ms":338,"count":1586,"kb":9},{"ms":338,"count":1586,"kb":9},{"ms":318,"count":1586,"kb":9}]
+api search author13@example: [{"ms":323,"count":1445,"kb":8},{"ms":325,"count":1445,"kb":8},{"ms":320,"count":1445,"kb":8}]
+api search 3e4d207: [{"ms":323,"count":1,"kb":0},{"ms":323,"count":1,"kb":0},{"ms":336,"count":1,"kb":0}]
+api search part: [{"ms":463,"count":79989,"kb":458},{"ms":486,"count":79989,"kb":458},{"ms":455,"count":79989,"kb":458}]
+ui search zebraneedle: {"countMs":591,"firstMatchVisibleMs":611,"text":"1 of 10","note":"includes the 250 ms typing delay"}
+ui step to last zebraneedle: 42
+ui search part: {"countMs":733,"firstMatchVisibleMs":736,"text":"1 of 79989","note":"includes the 250 ms typing delay"}
+ui step to last part: 19
+== 400000
+repo: "repo-400000"
+openMs: 116
+firstRowsFromOpenMs: 4227
+page0: {"ms":5,"rowCount":399985}
+pageMid: 5
+lookup: 5
+summary: 41
+references: 27
+status: 31
+api search zebraneedle: [{"ms":1614,"count":50,"kb":0},{"ms":1899,"count":50,"kb":0},{"ms":1712,"count":50,"kb":0}]
+api search Author7: [{"ms":1608,"count":8001,"kb":53},{"ms":1605,"count":8001,"kb":53},{"ms":1585,"count":8001,"kb":53}]
+api search author13@example: [{"ms":1657,"count":7254,"kb":48},{"ms":1749,"count":7254,"kb":48},{"ms":1767,"count":7254,"kb":48}]
+api search d4554b9: [{"ms":1597,"count":1,"kb":0},{"ms":1572,"count":1,"kb":0},{"ms":1582,"count":1,"kb":0}]
+api search part: [{"ms":2479,"count":399985,"kb":2626},{"ms":2982,"count":399985,"kb":2626},{"ms":2484,"count":399985,"kb":2626}]
+ui search zebraneedle: {"countMs":1860,"firstMatchVisibleMs":1887,"text":"1 of 50","note":"includes the 250 ms typing delay"}
+ui step to last zebraneedle: 35
+ui search part: {"countMs":2660,"firstMatchVisibleMs":2664,"text":"1 of 399985","note":"includes the 250 ms typing delay"}
+ui step to last part: 21
+
+== p2: 20 jumps to unloaded parts of the history; CDP ScriptDuration; rAF frame deltas in ms
+== 80000
+rowHeight 26 rows 79989
+closed A {"wallMs":637,"scriptMs":208,"layoutMs":59,"heapMB":31,"frames":{"p50":"4.2","p95":"12.4","max":"16.8","n":122}}
+search all rows B {"wallMs":644,"scriptMs":204,"layoutMs":60,"heapMB":46,"frames":{"p50":"4.2","p95":"12.4","max":"20.9","n":122}}
+search few rows C {"wallMs":627,"scriptMs":168,"layoutMs":54,"heapMB":74,"frames":{"p50":"4.2","p95":"8.5","max":"16.7","n":127}}
+new Set(rows) ms 1.94
+new Array(rows) items ms 1.06
+== 400000
+rowHeight 26 rows 399985
+closed A {"wallMs":624,"scriptMs":187,"layoutMs":49,"heapMB":54,"frames":{"p50":"4.2","p95":"8.8","max":"13.0","n":126}}
+search all rows B {"wallMs":702,"scriptMs":406,"layoutMs":55,"heapMB":97,"frames":{"p50":"4.2","p95":"20.9","max":"37.5","n":85}}
+search few rows C {"wallMs":622,"scriptMs":166,"layoutMs":49,"heapMB":168,"frames":{"p50":"4.2","p95":"8.3","max":"12.5","n":133}}
+new Set(rows) ms 10.81
+new Array(rows) items ms 0.35
+
+== p3 on repo-80000: outside commit while scrolled deep with a selection (R1), with a search open (R2), reset removing the top row (R3), tab switch (R4: branch in background, R4b: commit in background; B = repo-refs, layout as built)
+R1 commit, deep place + selection {"actionMs":62,"shownAfterActionEndMs":1296,"framesAfterNewSnapshot":193,"framesWithPlaceholders":3,"framesWithOtherTopRow":3,"framesWithSelectionOnOtherRow":3,"lastUnsettledFrameMsAfterNew":17, before/after top row and selection identical}
+R2 commit, search open {"actionMs":40,"shownAfterActionEndMs":1241,"framesAfterNewSnapshot":201,"framesWithPlaceholders":3,"framesWithOtherTopRow":3,"framesWithSelectionOnOtherRow":3,"lastUnsettledFrameMsAfterNew":3, before/after top row and selection identical}
+R2 search text after: "10 matches"
+R3 (invalid probe: the click selected a buffer row above the view, which scrolled the list to the top first; redone on 400k below)
+R4 back to A after a branch in the background {"before":{"rows":79985,"top":"row-5af236da...","st":831870},"after":{"rows":79985,"top":"row-5af236da...","st":831870}}
+R4b back to A after a commit in the background {"before":{"rows":79985,"top":"row-5af236da...","st":831870},"after":{"rows":79989,"top":"row-74ef4b31...","st":0}}
+  (row-74ef4b31 is the HEAD commit of repo-refs, tab B, so the page still showed tab B)
+
+== p3 on repo-400000
+R1 commit, deep place + selection {"actionMs":46,"shownAfterActionEndMs":3949,"framesAfterNewSnapshot":197,"framesWithPlaceholders":2,"framesWithOtherTopRow":2,"framesWithSelectionOnOtherRow":2,"lastUnsettledFrameMsAfterNew":2,"before":{"rows":399985,"top":"row-69afd429aca2738c747715c0639430f157080f1a","sel":"row-7a5923ebc723a7c65ab0924fce30e81292849ef3","st":4159165,"details":"DetailsAdd parser part 240001This change touches the rendere"},"after":{"rows":399986,"top":"row-69afd429aca2738c747715c0639430f157080f1a","sel":"row-7a5923ebc723a7c65ab0924fce30e81292849ef3","st":4159168,"details":"DetailsAdd parser part 240001This change touches the rendere"}}
+R2 commit, search open {"actionMs":42,"shownAfterActionEndMs":3720,"framesAfterNewSnapshot":199,"framesWithPlaceholders":2,"framesWithOtherTopRow":2,"framesWithSelectionOnOtherRow":2,"lastUnsettledFrameMsAfterNew":1,"before":{"rows":399986,"top":"row-3ca1f770e8576640da3fe77ea8c29fe1d5b9169f","sel":"row-8c5c4cc86611611edb06c16cd566e9c1ae08f13f","st":206377,"details":"DetailsAdd tests part 392033This change touches the renderer"},"after":{"rows":399987,"top":"row-3ca1f770e8576640da3fe77ea8c29fe1d5b9169f","sel":"row-8c5c4cc86611611edb06c16cd566e9c1ae08f13f","st":206388,"details":"DetailsAdd tests part 392033This change touches the renderer"}}
+R2 search text after Searching
+R3 reset removes top row row-b6d7a211c239bb105ec83c5905294d6ef92edbe5 {"actionMs":35,"shownAfterActionEndMs":3905,"framesAfterNewSnapshot":198,"framesWithPlaceholders":0,"framesWithOtherTopRow":0,"framesWithSelectionOnOtherRow":2,"lastUnsettledFrameMsAfterNew":0,"before":{"rows":399987,"top":"row-b6d7a211c239bb105ec83c5905294d6ef92edbe5","sel":"row-b6d7a211c239bb105ec83c5905294d6ef92edbe5","st":78,"details":"DetailsSpeed up index part 399998This change touches the cac"},"after":{"rows":399981,"top":"row-18b530f04387963a29d0350bb2b7d700f3aeba7a","sel":null,"st":78,"details":"DetailsNothing selected."}}
+
+== p4 on repo-80000, B = repo-refs as built: one round, commit in the background, A active again (frame log)
+frame +157ms st=0 sh=2079662 rows=79987 hidden=false
+frame +161ms st=780000 ...  frame +172ms st=780026 ...   final scrollTop 780026, expected 780026 (kept)
+A first p5 run with the same setup stalled for several minutes; every round it reported ended with the page showing tab B (79,989 rows, scrollTop 0). It was stopped.
+
+== p5: rounds of A scrolled to row 30000, B active, change in A, wait, A active (B = repo-small, QA-110 CSS injected)
+ids different
+none wait=1000: {"tab":"repo-80000","st":780000,"rows":79994} | B {"tab":"repo-small","st":0,"rows":3} | {"tab":"repo-80000","st":780000,"rows":79994} expected st=780000 KEPT
+branch wait=4000: {"tab":"repo-80000","st":780000,"rows":79994} | B {"tab":"repo-small","st":0,"rows":3} | {"tab":"repo-80000","st":780000,"rows":79994} expected st=780000 KEPT
+commit wait=4000: {"tab":"repo-80000","st":780000,"rows":79994} | B {"tab":"repo-small","st":0,"rows":3} | {"tab":"repo-80000","st":780026,"rows":79995} expected st=780026 KEPT
+commit wait=200: {"tab":"repo-80000","st":780026,"rows":79995} | B {"tab":"repo-small","st":0,"rows":3} | {"tab":"repo-80000","st":780052,"rows":79996} expected st=780052 KEPT
+commit wait=1500: {"tab":"repo-80000","st":780052,"rows":79996} | B {"tab":"repo-small","st":0,"rows":3} | {"tab":"repo-80000","st":780078,"rows":79997} expected st=780078 KEPT
+
+== p5: B = repo-refs, QA-110 CSS injected
+ids different
+none wait=1000: {"tab":"repo-80000","st":780000,"rows":79997} | B {"tab":"repo-refs","st":0,"rows":79989} | {"tab":"repo-80000","st":780000,"rows":79997} expected st=780000 KEPT
+branch wait=4000: {"tab":"repo-80000","st":780000,"rows":79997} | B {"tab":"repo-refs","st":0,"rows":79989} | {"tab":"repo-80000","st":780000,"rows":79997} expected st=780000 KEPT
+commit wait=4000: {"tab":"repo-80000","st":780000,"rows":79997} | B {"tab":"repo-refs","st":0,"rows":79989} | {"tab":"repo-80000","st":780026,"rows":79998} expected st=780026 KEPT
+commit wait=200: {"tab":"repo-80000","st":780026,"rows":79998} | B {"tab":"repo-refs","st":0,"rows":79989} | {"tab":"repo-80000","st":780052,"rows":79999} expected st=780052 KEPT
+commit wait=1500: {"tab":"repo-80000","st":780052,"rows":79999} | B {"tab":"repo-refs","st":0,"rows":79989} | {"tab":"repo-80000","st":780078,"rows":80000} expected st=780078 KEPT
+
+== p5: B = repo-refs, layout as built
+ids different
+none wait=1000: {"tab":"repo-80000","st":780000,"rows":80000} | B {"tab":"repo-refs","st":0,"rows":79989} | {"tab":"repo-80000","st":780000,"rows":80000} expected st=780000 KEPT
+branch wait=4000: {"tab":"repo-80000","st":780000,"rows":80000} | B {"tab":"repo-refs","st":0,"rows":79989} | {"tab":"repo-80000","st":780000,"rows":80000} expected st=780000 KEPT
+commit wait=4000: {"tab":"repo-80000","st":780000,"rows":80000} | B {"tab":"repo-refs","st":0,"rows":79989} | {"tab":"repo-80000","st":780026,"rows":80001} expected st=780026 KEPT
+commit wait=200: {"tab":"repo-80000","st":780026,"rows":80001} | B {"tab":"repo-refs","st":0,"rows":79989} | {"tab":"repo-80000","st":780026,"rows":80002} expected st=780052 KEPT
+commit wait=1500: {"tab":"repo-80000","st":780026,"rows":80002} | B {"tab":"repo-refs","st":0,"rows":79989} | {"tab":"repo-80000","st":780052,"rows":80003} expected st=780052 KEPT
+
+== p6: sidebar on repo-refs, QA-110 CSS ('app-workspace .grid { grid-template-rows: minmax(0, 1fr) }') injected into the probe page
+QA-110 fix injected: true | sidebar first render from open ms 2229 rows in DOM 6035 | graph rows in DOM 62 | sidebar height 838
+references JSON KB 782
+filter keystrokes [{"value":"i","ms":89,"rows":5034},{"value":"it","ms":102,"rows":4530},{"value":"ite","ms":73,"rows":4530},{"value":"item","ms":90,"rows":4530},{"value":"item-","ms":70,"rows":4530},{"value":"item-1","ms":51,"rows":2030},{"value":"item-12","ms":26,"rows":230},{"value":"item-1","ms":66,"rows":2030},{"value":"","ms":209,"rows":6035},{"value":"f","ms":92,"rows":2773},{"value":"","ms":210,"rows":6035},{"value":"zz","ms":80,"rows":5},{"value":"","ms":261,"rows":6035}]
+notice 0 {"refsRequestMs":49,"refsEnd":2230,"graphEnd":2223,"longTasks":[{"at":2236,"d":106}]}
+notice 1 {"refsRequestMs":46,"refsEnd":2524,"graphEnd":2511,"longTasks":[{"at":2526,"d":99}]}
+notice 2 {"refsRequestMs":52,"refsEnd":2083,"graphEnd":2042,"longTasks":[{"at":2085,"d":106}]}
+
+== p6: sidebar on repo-refs, layout as built
+QA-110 fix injected: false | sidebar first render from open ms 2270 rows in DOM 6038 | graph rows in DOM 5607 | sidebar height 144987
+references JSON KB 782
+filter keystrokes [{"value":"i","ms":153,"rows":5037},{"value":"it","ms":171,"rows":4530},{"value":"ite","ms":75,"rows":4530},{"value":"item","ms":75,"rows":4530},{"value":"item-","ms":74,"rows":4530},{"value":"item-1","ms":120,"rows":2030},{"value":"item-12","ms":61,"rows":230},{"value":"item-1","ms":114,"rows":2030},{"value":"","ms":284,"rows":6038},{"value":"f","ms":135,"rows":2773},{"value":"","ms":257,"rows":6038},{"value":"zz","ms":113,"rows":5},{"value":"","ms":284,"rows":6038}]
+notice 0 {"refsRequestMs":36,"refsEnd":2059,"graphEnd":2052,"longTasks":[{"at":2023,"d":2684},{"at":4712,"d":2793}]}
+notice 1 {"refsRequestMs":62,"refsEnd":2375,"graphEnd":2350,"longTasks":[{"at":2313,"d":2884}]}
+notice 2 {"refsRequestMs":53,"refsEnd":4070,"graphEnd":4029,"longTasks":[{"at":2,"d":3560},{"at":4017,"d":2759}]}
+
+== buildTree from ui/src/app/layout/sidebar/sidebar-tree.ts, transpiled, Node 24 (V8), on the repo-refs references JSON; 10 runs, median
+localeCompare with options (as built) filter="" rows=6038 median=97.3 ms
+localeCompare with options (as built) filter="i" rows=5037 median=93.1 ms
+localeCompare with options (as built) filter="item-1" rows=2030 median=30.2 ms
+localeCompare with options (as built) filter="zz" rows=5 median=0.2 ms
+Intl.Collator (variant) filter="" rows=6038 median=4.9 ms
+Intl.Collator (variant) filter="i" rows=5037 median=3.9 ms
+Intl.Collator (variant) filter="item-1" rows=2030 median=1.7 ms
+Intl.Collator (variant) filter="zz" rows=5 median=0.2 ms
+same order with both comparers: true
+counts 2504 [ 2502 ] 1000 0 1

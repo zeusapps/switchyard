@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
 import { GraphLine, WorkingTreeStatus } from "../../core/repository-types";
 import { RowView } from "../../state/with-graph";
-import { GRAPH_PADDING, ROW_CENTER, ROW_HEIGHT, NODE_RADIUS, initials, laneColor, laneX, linePath } from "./graph-geometry";
-import { DisplayLabel, MORE_WIDTH, visibleCount } from "./label-fit";
+import { ROW_CENTER, ROW_HEIGHT, NODE_RADIUS, initials, laneColor, laneX, linePath } from "./graph-geometry";
+import { DisplayLabel, visibleCount } from "./label-fit";
 
 /** The dull color of stash and uncommitted-changes lines and nodes. It is not one of the lane colors. */
 export const DULL_COLOR = "var(--muted)";
@@ -31,6 +31,7 @@ const COMPACT_DATE_FORMAT = new Intl.DateTimeFormat(undefined, { month: "short",
     "[attr.aria-selected]": "wip() ? null : selected()",
     "[attr.aria-label]": "wip() ? 'Uncommitted changes' : null",
     "[class.selected]": "selected()",
+    "[class.match]": "match()",
     "[class.stash]": "view()?.row?.kind === 'stash'",
     "[class.wip]": "!!wip()",
     "[class.placeholder]": "!wip() && !view()",
@@ -50,6 +51,8 @@ export class GraphRow {
   /** "through" for rows between the WIP row and the HEAD commit, "end" for the HEAD commit's row. */
   readonly wipLink = input<"through" | "end" | null>(null);
   readonly selected = input(false);
+  /** The commit matches the search. */
+  readonly match = input(false);
   /** A narrow list shows the date without the year. */
   readonly compactDate = input(false);
   /** The width of the labels column in pixels. */
@@ -80,7 +83,6 @@ export class GraphRow {
 
   protected readonly hiddenCount = computed(() => this.labels().length - this.shown().length);
   protected readonly moreText = computed(() => `${this.hiddenCount()} more: ${this.labels().map((label) => label.name).join(", ")}`);
-  protected readonly moreWidth = MORE_WIDTH;
 
   protected readonly node = computed(() => {
     const layout = this.view()?.layout;
@@ -101,7 +103,6 @@ export class GraphRow {
   });
 
   protected readonly wipX = computed(() => laneX(this.wipColumn()));
-  protected readonly pad = GRAPH_PADDING;
 
   protected path(line: GraphLine, shift: 0 | -1): string {
     return linePath(line, shift);
@@ -113,10 +114,6 @@ export class GraphRow {
 
   protected dash(line: GraphLine): string | null {
     return line.dashed ? "3 3" : null;
-  }
-
-  protected icon(kind: DisplayLabel["kind"]): string {
-    return kind;
   }
 
   protected hoverMore(event: MouseEvent | FocusEvent): void {

@@ -64,7 +64,7 @@ export function withPreferences() {
               theme: saved.theme,
               sidebarWidth: saved.sidebarWidth,
               detailsWidth: saved.detailsWidth,
-              labelsWidth: saved.labelsWidth ?? DEFAULT_LABELS_WIDTH,
+              labelsWidth: saved.labelsWidth,
             });
           } catch (error) {
             console.error(error);

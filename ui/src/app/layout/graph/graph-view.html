@@ -16,6 +16,33 @@
   </span>
 </div>
 
+@if (search(); as found) {
+  <div class="search" role="search">
+    <input
+      #searchBox
+      type="text"
+      data-testid="search-input"
+      aria-label="Search commits by message, author or hash"
+      placeholder="Search message, author, email or hash"
+      autocomplete="off"
+      spellcheck="false"
+      [value]="found.text"
+      (input)="typed($event)"
+      (keydown)="searchKey($event)"
+    />
+    <span class="result" data-testid="search-result" role="status" aria-live="polite">{{ searchText() }}</span>
+    <button type="button" data-testid="search-previous" aria-label="Previous match" title="Previous match (Shift+Enter)" [disabled]="found.rows.length === 0" (click)="step(-1)">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" /></svg>
+    </button>
+    <button type="button" data-testid="search-next" aria-label="Next match" title="Next match (Enter)" [disabled]="found.rows.length === 0" (click)="step(1)">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+    </button>
+    <button type="button" data-testid="search-close" aria-label="Close search" title="Close search (Escape)" (click)="closeSearch()">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+    </button>
+  </div>
+}
+
 @if (!graph || (graph.status === "loading" && graph.rowCount === 0)) {
   <p class="note" role="status" data-testid="graph-loading">Reading the history</p>
 } @else if (graph.status === "failed") {
@@ -51,6 +78,7 @@
     [wipColumn]="wipColumn()"
     [wipLink]="linkFor(index)"
     [selected]="index >= 0 && selection()?.index === index"
+    [match]="index >= 0 && matches().has(index)"
     [labelsWidth]="labelsWidth()"
     [compactDate]="compactDate()"
     [lanesWidth]="neededLanes()"

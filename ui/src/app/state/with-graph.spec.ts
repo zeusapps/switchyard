@@ -198,4 +198,57 @@ describe("withGraph", () => {
     await closing;
     expect(store.statuses()["b"]).toBeUndefined();
   });
+
+  it("finds the commit at the top of the list again after a new snapshot and asks the list to scroll to it", async () => {
+    let row: number | null = 5;
+    const lookup = vi.fn(async (_id: string, _hash: string, _version?: number) => row);
+    const { store } = setup({ lookup, graphPage: async (_id, start, count) => page(start, count, 450, 4) });
+    await store.loadGraph("a");
+    store.setPlace("a", { hash: hashOf(3), index: 3 });
+
+    await store.loadGraph("a");
+
+    expect(lookup).toHaveBeenCalledWith("a", hashOf(3), 4);
+    expect(store.places()["a"]).toEqual({ hash: hashOf(3), index: 5 });
+    expect(store.scrollRequests()["a"]).toMatchObject({ index: 5, mode: "top" });
+  });
+
+  it("does not move a list that is at its very top, so a new commit shows", async () => {
+    const { store } = setup({ lookup: async () => 8 });
+    await store.loadGraph("a");
+    store.setPlace("a", { hash: null, index: 0 });
+
+    await store.loadGraph("a");
+
+    expect(store.scrollRequests()["a"]).toBeUndefined();
+  });
+
+  it("starts again from the newest snapshot when a lookup answers that the history changed", async () => {
+    let version = 1;
+    const lookup = vi.fn(async (_id: string, _hash: string, asked?: number) => {
+      if (asked !== version) throw new StaleSnapshotError(version, 450);
+      return 12;
+    });
+    const { store } = setup({ lookup, graphPage: async (_id, start, count) => page(start, count, 450, version) });
+    await store.loadGraph("a");
+    version = 2;
+
+    await store.selectHash("a", hashOf(12));
+
+    expect(store.graphs()["a"].version).toBe(2);
+    expect(store.selections()["a"]).toEqual({ hash: hashOf(12), index: 12 });
+  });
+
+  it("selects a commit and asks for it to be scrolled into view, also when it is already selected", async () => {
+    const { store } = setup({ lookup: async () => 40 });
+    await store.loadGraph("a");
+
+    expect(await store.goToHash("a", hashOf(40))).toBe(true);
+    const first = store.scrollRequests()["a"];
+    await store.goToHash("a", hashOf(40));
+
+    expect(first).toMatchObject({ index: 40, mode: "reveal" });
+    expect(store.scrollRequests()["a"].token).toBeGreaterThan(first.token);
+    expect(store.selections()["a"].index).toBe(40);
+  });
 });

@@ -82,6 +82,8 @@ export function fakeService(overrides: Partial<FakeService> = {}): FakeService {
     status: async () => noChanges,
     references: fail("references"),
     search: fail("search"),
+    sidebarState: async () => ({ collapsedSections: [], collapsedFolders: [] }),
+    saveSidebarState: async (_id, state) => state,
     check: async () => undefined,
     ...overrides,
   };

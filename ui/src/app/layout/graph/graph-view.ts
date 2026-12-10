@@ -1,9 +1,10 @@
 import { CdkVirtualScrollViewport, ScrollingModule } from "@angular/cdk/scrolling";
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { WorkingTreeStatus } from "../../core/repository-types";
 import { ResizeHandle } from "../../shared/resize-handle/resize-handle";
 import { AppStore } from "../../state/app.store";
+import { isMac } from "../../shared/platform";
 import { DEFAULT_LABELS_WIDTH } from "../../state/with-preferences";
 import { GraphData, Selection, rowAt } from "../../state/with-graph";
 import { GRAPH_MAX_SHARE, ROW_HEIGHT, graphWidth } from "./graph-geometry";
@@ -27,7 +28,7 @@ const POPOVER_WIDTH = 360;
   imports: [ScrollingModule, GraphRow, ResizeHandle],
   templateUrl: "./graph-view.html",
   styleUrl: "./graph-view.scss",
-  host: { "(document:keydown.escape)": "overflow.set(null)" },
+  host: { "(document:keydown.escape)": "overflow.set(null)", "(document:keydown)": "shortcut($event)" },
 })
 export class GraphView {
   readonly repositoryId = input.required<string>();
@@ -60,6 +61,23 @@ export class GraphView {
   private readonly scrollbar = signal(0);
   protected readonly scrollbarWidth = this.scrollbar.asReadonly();
   protected readonly overflow = signal<OverflowHover | null>(null);
+
+  private readonly searchBox = viewChild<ElementRef<HTMLInputElement>>("searchBox");
+  protected readonly search = computed(() => this.store.searches()[this.repositoryId()] ?? null);
+  /** The matching rows, for the snapshot that is shown. Rows found in another snapshot are not shown until the search ran again. */
+  protected readonly matches = computed(() => {
+    const search = this.search();
+    return search && search.searched !== null && search.version === this.data()?.version ? new Set(search.rows) : new Set<number>();
+  });
+  /** What the search says about its result. */
+  protected readonly searchText = computed(() => {
+    const search = this.search();
+    if (!search || search.searched === null) return search?.searching ? "Searching" : "";
+    if (search.text !== search.searched || search.searching) return "Searching";
+    if (search.count === 0) return "Nothing found";
+    const at = this.selection() ? search.rows.indexOf(this.selection()!.index) : -1;
+    return at >= 0 ? `${at + 1} of ${search.count}` : `${search.count} ${search.count === 1 ? "match" : "matches"}`;
+  });
 
   /** Where the "+N" list opens: below the chip, above it when there is no room below, and always inside the window. */
   protected readonly popover = computed(() => {
@@ -119,14 +137,20 @@ export class GraphView {
     return hash ? `row-${hash}` : null;
   });
 
+  private gone = false;
+
   constructor() {
     const destroyed = inject(DestroyRef);
+    destroyed.onDestroy(() => (this.gone = true));
 
     afterNextRender(() => {
       const viewport = this.viewport();
       if (!viewport) return;
       viewport.renderedRangeStream.pipe(takeUntilDestroyed(destroyed)).subscribe((range) => this.range.set(range));
       const element = viewport.elementRef.nativeElement;
+      // The place of this tab: the commit row at the top of the list.
+      viewport.elementScrolled().pipe(takeUntilDestroyed(destroyed)).subscribe(() => this.writePlace());
+      this.restorePlace();
       const observer = new ResizeObserver(() => {
         // The list measures itself at start and when the window resizes. It is hidden until the first rows arrive, so it measures again here.
         viewport.checkViewportSize();
@@ -143,15 +167,49 @@ export class GraphView {
       const { start, end } = this.range();
       const offset = this.offset();
       if (data?.status !== "ready") return;
-      untracked(() => void this.store.ensureRows(this.repositoryId(), start - offset, end - offset));
+      untracked(() => void this.store.ensureRows(this.repositoryId(), start - offset, end - offset).then(() => this.writePlace()));
+    });
+
+    // The backend asked for a scroll: a new snapshot moved the commit at the top, or the sidebar or the search picked a row.
+    let handled: number | undefined;
+    effect(() => {
+      const request = this.store.scrollRequests()[this.repositoryId()];
+      if (handled === undefined) {
+        // A request that was made before this view was created is not this view's to carry out.
+        handled = request?.token ?? 0;
+        return;
+      }
+      if (!request || request.token === handled) return;
+      handled = request.token;
+      untracked(() => (request.mode === "top" ? this.scrollTo(request.index + this.offset()) : this.reveal(request.index + this.offset())));
+    });
+
+    // The uncommitted-changes row appears or goes away above the commits. The commit at the top stays at the top.
+    let before: number | undefined;
+    effect(() => {
+      const offset = this.offset();
+      if (before === undefined || offset === before) {
+        before = offset;
+        return;
+      }
+      const step = (offset - before) * ROW_HEIGHT;
+      before = offset;
+      untracked(() => {
+        const viewport = this.viewport();
+        if (viewport && viewport.measureScrollOffset() > 0) viewport.scrollToOffset(Math.max(0, viewport.measureScrollOffset() + step));
+      });
     });
 
     // Bring the selected row into view when a different commit gets selected: by keyboard, or through a parent in the details panel.
     // A new snapshot that only moves the selected commit's row does not scroll, so the user keeps their place.
     const selectedHash = computed(() => this.selection()?.hash ?? null);
+    // A graph view that is made for a tab that has a place shows that place and does not jump to the selection.
+    let first: boolean | undefined;
     effect(() => {
       const hash = selectedHash();
-      if (!hash) return;
+      const skip = first ?? untracked(() => !!this.store.places()[this.repositoryId()]);
+      first = false;
+      if (!hash || skip) return;
       untracked(() => {
         const selection = this.selection();
         if (selection) this.reveal(selection.index + this.offset());
@@ -219,6 +277,81 @@ export class GraphView {
     }
     event.preventDefault();
     this.select(Math.min(Math.max(next, 0), data.rowCount - 1));
+  }
+
+  /** Writes the commit row at the top of the list into the store. At the very top it writes none, so new commits stay in view. */
+  private writePlace(): void {
+    const viewport = this.viewport();
+    const data = this.data();
+    if (!viewport || data?.status !== "ready") return;
+    const offset = viewport.measureScrollOffset();
+    const id = this.repositoryId();
+    if (offset <= 0) {
+      this.store.setPlace(id, { hash: null, index: 0 });
+      return;
+    }
+    const index = Math.max(0, Math.floor(offset / ROW_HEIGHT) - this.offset());
+    const view = rowAt(data, index);
+    if (view) this.store.setPlace(id, { hash: view.row.hash, index });
+  }
+
+  /**
+   * Shows the place that the store kept for this tab. The list has no height until it has drawn its first rows, so it tries again
+   * on the next frames, for a short while.
+   */
+  private restorePlace(): void {
+    const place = this.store.places()[this.repositoryId()];
+    if (!place || place.index <= 0) return;
+    const target = (place.index + this.offset()) * ROW_HEIGHT;
+    let frames = 0;
+    const attempt = () => {
+      const viewport = this.viewport();
+      if (!viewport || this.gone) return;
+      viewport.scrollToOffset(target);
+      if (Math.abs(viewport.measureScrollOffset() - target) > 1 && frames++ < 30) requestAnimationFrame(attempt);
+    };
+    attempt();
+  }
+
+  private scrollTo(item: number): void {
+    this.viewport()?.scrollToOffset(Math.max(0, item) * ROW_HEIGHT);
+  }
+
+  protected typed(event: Event): void {
+    this.store.typeSearch(this.repositoryId(), (event.target as HTMLInputElement).value);
+  }
+
+  protected openSearch(): void {
+    this.store.openSearch(this.repositoryId());
+    setTimeout(() => {
+      const box = this.searchBox()?.nativeElement;
+      box?.focus();
+      box?.select();
+    });
+  }
+
+  protected closeSearch(): void {
+    this.store.closeSearch(this.repositoryId());
+    this.viewport()?.elementRef.nativeElement.focus();
+  }
+
+  protected step(step: 1 | -1): void {
+    void this.store.stepSearch(this.repositoryId(), step);
+  }
+
+  protected searchKey(event: KeyboardEvent): void {
+    if (event.key === "Enter") this.step(event.shiftKey ? -1 : 1);
+    else if (event.key === "Escape") this.closeSearch();
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  protected shortcut(event: KeyboardEvent): void {
+    if (event.key.toLowerCase() !== "f" || event.altKey || event.shiftKey || (isMac() ? !event.metaKey : !event.ctrlKey)) return;
+    if (this.data()?.status !== "ready") return;
+    event.preventDefault();
+    this.openSearch();
   }
 
   /** Scrolls the least that shows the item. */
