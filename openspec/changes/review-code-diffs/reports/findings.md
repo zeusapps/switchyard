@@ -8,6 +8,7 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 - Session identity: session of 2026-12-11 that closed step 2 and planned step 3
 - Since (UTC): 2026-12-11
 - Previous owner: none
+- Status: finished at the end of 2026-12-11; see [handoff-2026-12-11.md](handoff-2026-12-11.md)
 
 ## Gates
 
@@ -25,6 +26,9 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | D2 | developer | Claude Code 2.1.346 / claude-sonnet-5-5 | none: role default | 2.1, baseline d882d12 (group 1 checkpoint; tree clean) | none | none | returned; Windows build, 298 tests and format passed; macOS not run; target files=3 diff=e4976e386300 untracked=2/96eeb6093941; no deviation from decision 10 |
 | Q2 | qa | Claude Code 2.1.346 / role default | none: role default | milestone review of group 2 (2.1), D2 target | `reports/qa-002.md` | QA-020 to QA-039 | returned; claude-sonnet-5-5; identity matched before and after; hygiene passed; 298 tests, build and format passed on Windows; live headless probes on Windows; 409 on new routes and live 500 not performed; macOS not performed; QA-020 and QA-021 (suggestions), 022 to 039 unused |
 | A2 | code-analyzer | Claude Code 2.1.346 / role default | none: role default | milestone review of group 2 (2.1), D2 target | `reports/analysis-002.md` (saved by the orchestrator: client refused the write), `reports/analysis-002-probes.txt` | ANALYSIS-020 to ANALYSIS-039 | returned; claude-opus-5-5; identity matched before and after; build, 11 scoped tests and format passed on Windows; probes on Windows only; ANALYSIS-020 to 023 (suggestions), 024 to 039 unused |
+| D3 | developer | Claude Code 2.1.346 / claude-sonnet-5-5 | none: role default | 3.1-3.3, baseline cf13f8c (group 2 checkpoint; tree clean) | `screenshots/dev-d3-*.png` | none | returned; Windows: 210 unit, 299 .NET, 112 of 114 e2e then the failing long-message test fixed and rerun, layout drag-save timing test passed 4 of 4 on repeat; macOS not run; target files=45 diff=9064da69bca3 untracked=20/bb9029760da5; backend preference fields added (accepted); PM reviewed the eight screenshots |
+| Q3 | qa | Claude Code 2.1.346 / role default | none: role default | milestone review of 3.1-3.3, D3 target | `reports/qa-003.md`, `screenshots/qa-003-*.png` | QA-040 to QA-059 | interrupted by the user's usage limit before writing anything; resumed after the reset; stopped by the PM at the user's request (weekly limit near) before writing anything; target unchanged; reservation stands for the replacement agent (see handoff-2026-12-11.md) |
+| A3 | code-analyzer | Claude Code 2.1.346 / role default | none: role default | milestone review of 3.1-3.3, D3 target | `reports/analysis-003.md` | ANALYSIS-040 to ANALYSIS-059 | interrupted by the user's usage limit before writing anything; resumed after the reset; stopped by the PM at the user's request (weekly limit near) before writing anything; target unchanged; reservation stands for the replacement agent (see handoff-2026-12-11.md) |
 
 ## Summary
 
