@@ -1,0 +1,131 @@
+# commit-graph Specification
+
+## Purpose
+Shows a repository's history as a graph of commits with their branches and merges. The user can select a commit to see its summary and search the history.
+
+## Requirements
+
+### Requirement: Commit graph
+The main view SHALL show the commits reachable from local branches, remote branches, tags and `HEAD` as one list, newest first, with every commit below all of its children. Lines SHALL connect each commit to its parents, and merge commits SHALL show a line to every parent. Each row SHALL have these columns, from left to right:
+
+- the commit's branch and tag labels;
+- its place in the graph, with a node that shows the author's initials;
+- its date and time;
+- its message: the subject, followed on the same line by the start of the body in a dimmer style.
+
+The author's name and the short hash SHALL appear on hover over the node. The labels column SHALL be resizable, and its width SHALL be remembered.
+
+#### Scenario: Branches and merges
+- **WHEN** a repository has two branches that split from a common commit and were later merged
+- **THEN** the graph shows both lines of development side by side from the split down to the merge commit, which connects to both
+
+#### Scenario: Labels
+- **WHEN** a commit is the tip of local branches, remote branches or tags
+- **THEN** its row shows a label for each, styled differently for local branches, remote branches and tags, the checked-out branch is marked, and a line joins the labels to the commit's node
+
+#### Scenario: Local and remote branch at the same commit
+- **WHEN** a local branch and its upstream branch point at the same commit
+- **THEN** they share one label that shows both the local and the remote marker
+
+#### Scenario: More labels than fit
+- **WHEN** a commit has more labels than fit in the labels column
+- **THEN** the row shows as many as fit and a "+N" count of the rest, and all of them are listed on hover
+
+#### Scenario: Message columns
+- **WHEN** a commit's message has a body
+- **THEN** the row shows the subject and, after it, the start of the body in a dimmer style, cut off at the column's edge
+
+#### Scenario: Detached HEAD
+- **WHEN** `HEAD` points at a commit and not at a branch
+- **THEN** that commit's row shows a `HEAD` label
+
+#### Scenario: Empty repository
+- **WHEN** the repository has no commits yet
+- **THEN** the main view says that the repository has no commits
+
+#### Scenario: Shallow clone
+- **WHEN** a commit's parent is missing because the clone is shallow
+- **THEN** the graph shows the commit, and its line ends below it without an error
+
+#### Scenario: Notes and other references
+- **WHEN** the repository has notes or other references outside branches, tags and stashes
+- **THEN** commits reachable only from them are not shown in the graph
+
+### Requirement: Stashes in the graph
+Each stash SHALL appear in the graph as its own row, placed by the time it was made, with a dull, dashed node that differs from commit nodes and a dashed line to the commit it was made on. The row SHALL show the stash's message. The extra commits git keeps inside a stash for the index and untracked files SHALL NOT be shown.
+
+#### Scenario: Stash shown
+- **WHEN** the repository has a stash made on a commit in the graph
+- **THEN** a stash row with a dashed node appears above that commit and a dashed line connects it to that commit
+
+#### Scenario: Several stashes
+- **WHEN** the repository has several stashes
+- **THEN** each has its own row, ordered by when it was made among the commits
+
+#### Scenario: Select a stash
+- **WHEN** the user selects a stash row
+- **THEN** the details panel shows the stash's name, message, date and the commit it was made on
+
+### Requirement: Uncommitted changes row
+When the working tree of the open tab has uncommitted changes, the graph SHALL show a "WIP" row above every other row. It SHALL be connected to the checked-out commit with a dashed node and SHALL show how many files are modified, added and deleted, each with its own marker.
+
+#### Scenario: Changes present
+- **WHEN** the working tree has modified, staged, deleted or untracked files
+- **THEN** the top row shows separate counts of modified, added and deleted files, where untracked files count as added and a count of zero is left out, and is connected to the `HEAD` commit
+
+#### Scenario: Clean working tree
+- **WHEN** the working tree has no changes
+- **THEN** no such row is shown
+
+### Requirement: Large histories
+The graph SHALL stay responsive on histories with at least 80,000 commits. It SHALL load commits as they are needed and SHALL render only the rows near the visible area.
+
+#### Scenario: Scroll through a long history
+- **WHEN** the user scrolls from the top of a history with 80,000 commits to the bottom and back
+- **THEN** every row shows its content and lines once scrolling stops, and the window keeps responding to input
+
+#### Scenario: Measured target
+- **WHEN** a clone of the public git repository is opened in a release build on the user's Windows machine
+- **THEN** the first screen of rows appears within the target recorded in the design, and the measured value is recorded in the change
+
+### Requirement: Selecting a commit
+The user SHALL be able to select one commit with the mouse or the keyboard. The details panel SHALL show the selected commit's full message, author and committer with email and date, full hash with a copy button, and its parents. Choosing a parent SHALL select it.
+
+#### Scenario: Select by mouse
+- **WHEN** the user clicks a commit row
+- **THEN** the row is marked as selected and the details panel shows that commit's summary
+
+#### Scenario: Select by keyboard
+- **WHEN** the graph has focus and the user presses the up or down arrow, Page Up, Page Down, Home or End
+- **THEN** the selection moves accordingly and the selected row is scrolled into view
+
+#### Scenario: Go to a parent
+- **WHEN** the user chooses a parent in the details panel
+- **THEN** the parent commit becomes selected and is scrolled into view
+
+#### Scenario: Nothing selected
+- **WHEN** no commit is selected
+- **THEN** the details panel says that nothing is selected
+
+### Requirement: Search
+The user SHALL be able to search the graph's commits by text in their full message, author name or email, and by a hash prefix of at least four characters. Matching SHALL ignore case. Matching rows SHALL be highlighted, and the user SHALL be able to move between matches.
+
+#### Scenario: Find by message
+- **WHEN** the user presses Ctrl+F (Cmd+F on macOS) and types text that occurs in the bodies of some commit messages but not their subjects
+- **THEN** those commits are highlighted, the search shows the number of matches, and the first match is selected and scrolled into view
+
+#### Scenario: Find by author or hash
+- **WHEN** the user types part of an author's name or email, or the first characters of a commit hash
+- **THEN** the matching commits are highlighted
+
+#### Scenario: Next and previous
+- **WHEN** the user presses Enter or Shift+Enter in the search box
+- **THEN** the next or previous match is selected and scrolled into view, wrapping at the ends
+
+#### Scenario: No match
+- **WHEN** no commit matches
+- **THEN** the search says that nothing was found and the selection does not change
+
+#### Scenario: Close search
+- **WHEN** the user presses Escape in the search box
+- **THEN** the search closes, highlights are removed and the selected commit stays selected

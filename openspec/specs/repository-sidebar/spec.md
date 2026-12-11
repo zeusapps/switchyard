@@ -1,0 +1,71 @@
+# repository-sidebar Specification
+
+## Purpose
+Lists a repository's branches, remotes, worktrees, stashes and tags next to the graph. The user can find an entry quickly and jump to its commit.
+
+## Requirements
+
+### Requirement: Sidebar sections
+The sidebar SHALL show the active repository's local branches, remotes with their branches, worktrees, stashes and tags, each in its own section. Each section SHALL show how many entries it holds and SHALL be collapsible. Branch names with slashes SHALL be grouped into collapsible folders. Collapsed sections and folders SHALL be remembered per repository.
+
+#### Scenario: Local branches
+- **WHEN** the repository has local branches
+- **THEN** the sidebar lists them, marks the checked-out branch, and shows for each branch with an upstream how many commits it is ahead and behind
+
+#### Scenario: Upstream gone
+- **WHEN** a local branch's upstream branch no longer exists on the remote
+- **THEN** the branch is marked as having lost its upstream
+
+#### Scenario: Remotes
+- **WHEN** the repository has remotes
+- **THEN** the sidebar lists each remote with its remote branches under it
+
+#### Scenario: Worktrees
+- **WHEN** the repository has more than one worktree
+- **THEN** the sidebar lists each worktree with its folder name and checked-out branch or commit, shows its full path on hover, and marks the one this tab shows
+
+#### Scenario: Stashes
+- **WHEN** the repository has stashes
+- **THEN** the sidebar lists them newest first with their messages
+
+#### Scenario: Grouped names
+- **WHEN** branches are named `feature/a` and `feature/b`
+- **THEN** they appear as `a` and `b` inside a `feature` folder
+
+#### Scenario: Empty section
+- **WHEN** a section has no entries
+- **THEN** it shows a count of zero and no error
+
+### Requirement: Jumping from the sidebar
+Choosing a branch, tag or stash in the sidebar SHALL select its row in the graph. Choosing a worktree SHALL open it in a tab.
+
+#### Scenario: Choose a branch or tag
+- **WHEN** the user chooses a branch or tag in the sidebar
+- **THEN** its commit is selected in the graph and scrolled into view
+
+#### Scenario: Choose a stash
+- **WHEN** the user chooses a stash
+- **THEN** the stash's row is selected in the graph and scrolled into view
+
+#### Scenario: Choose a worktree
+- **WHEN** the user chooses a worktree other than the one this tab shows
+- **THEN** that worktree opens in its own tab, or its existing tab becomes active
+
+#### Scenario: Missing worktree
+- **WHEN** a worktree's folder no longer exists
+- **THEN** the sidebar marks it as missing and does not offer to open it
+
+#### Scenario: Keyboard
+- **WHEN** the sidebar has focus and the user moves with the arrow keys and presses Enter
+- **THEN** the entry under the focus is chosen as if clicked, and Left and Right collapse and expand sections and folders
+
+### Requirement: Sidebar filter
+The sidebar SHALL have a filter that hides every entry whose name does not contain the typed text, ignoring case. Sections and folders with matches SHALL be expanded while the filter is active.
+
+#### Scenario: Filter
+- **WHEN** the user types text in the sidebar filter
+- **THEN** only entries whose names contain the text are shown, and the sections show how many entries match
+
+#### Scenario: Clear the filter
+- **WHEN** the user clears the filter or presses Escape in it
+- **THEN** all entries return, and sections and folders go back to how the user left them

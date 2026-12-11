@@ -14,6 +14,7 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | Gate | Date (UTC) | Decision |
 | --- | --- | --- |
 | A | 2026-12-09 | The user approved the plan, including stashes in the graph and the GitKraken column layout. Avatars postponed to after version 1 (roadmap open questions). |
+| B | 2026-12-11 | The user approved the merge once CI passed on the last commit, kept the current drawing for ANALYSIS-191, and approved archiving if everything was well. Merged by fast-forward: `main` at `106bb91`, Validate run 48870419954 green on Windows and macOS. |
 
 ## Assignments and reservations
 
@@ -147,7 +148,7 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | QA-190 | [qa-012](qa-012.md) | test harness | warning | no: only the optional screenshot mode (`SWITCHYARD_SCREENSHOT_DIR`) fails, with EPERM when `repository-tabs.spec.ts` removes its sandbox; the required suite and CI do not set that variable and pass | superseded by QA-250 | developer (D17) | [qa-015](qa-015.md) |
 | QA-210 | [qa-013](qa-013.md) | roadmap renumbering | suggestion | no | verified: fixed by the PM in proposal.md ("Steps 3 to 11" to "Steps 3 to 12"), a planning artifact | PM | the PM's edit, checked against the roadmap |
 | ANALYSIS-190 | [analysis-013](analysis-013.md) | TRIAL-001; repository-tabs shortcuts; commit-graph search (Ctrl+F) | suggestion, raised by the PM to required behavior | yes: Ctrl+F still matches only the character, so it fails on the non-Latin layout that TRIAL-001 points to, and the D14 rule makes Ctrl/Cmd+Z close the tab on AZERTY, even in text boxes | verified (Windows) | developer (D16) | [qa-014](qa-014.md) |
-| ANALYSIS-191 | [analysis-013](analysis-013.md) | 5.7; decision 5 | suggestion (visual) | awaiting the user: a line that leaves its node to the left runs along the row under the label's join line | awaiting-user-decision | PM | pending |
+| ANALYSIS-191 | [analysis-013](analysis-013.md) | 5.7; decision 5 | suggestion (visual) | awaiting the user: a line that leaves its node to the left runs along the row under the label's join line | deferred: the user kept the current drawing on 2026-12-11; reconsider if it bothers the user on their own repositories or in step 5 (refine-look-and-feel) | PM | pending |
 | ANALYSIS-192 | [analysis-013](analysis-013.md) | TRIAL-005; 3.2 | suggestion, raised by the PM to required behavior | yes: the TRIAL-005 fix exists for quoted paths, and a quoted drive root opens the wrong folder (the current folder of that drive) while its doc comment promises the root | verified (Windows) | developer (D16) | [qa-014](qa-014.md) |
 | QA-230 | [qa-014](qa-014.md) | required checks; test harness | warning | yes: the required browser suite failed in 2 of 2 full runs on Windows with EPERM while removing a sandbox (`repository-tabs.spec.ts` removal of a repo during the test, and `Sandbox.dispose`); a red Windows CI run would block the change | verified (Windows, required suite) | developer (D17) | [qa-015](qa-015.md): 3 of 3 plain runs green, plus 3 of 3 by the developer |
 | QA-250 | [qa-015](qa-015.md) | test harness (optional screenshot mode) | warning, raised to required by CI-001 | the same EPERM hit the plain suite on a clean CI runner (`repository-tabs.spec.ts:267` after `stop`, and the sandbox dispose); before that: the required suite and CI do not set `SWITCHYARD_SCREENSHOT_DIR`; yes before merge if the holder is a Switchyard or git process, because that would be a product leak | assigned: find the process that holds the sandbox after the backend exits, before the merge | developer (D18, D19) | [analysis-015](analysis-015.md); CI run 48655431764 had no 8.3 or cleanup failure |
@@ -376,6 +377,7 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 - 2026-12-11: D23 returned. The PM accepts the labels-resize test change: the resize handle comes from the first change, and the test still checks one step per press; the rapid-press property is deferred (D23-NOTE-1). Unlike CI-004, CI-005 can be checked largely off macOS (WebKit on Windows, the shortcut code by reading), and the full suites were not re-run on the final tree, so Q19 reviews before the commit.
 - 2026-12-11: Q19 returned with no findings; D23 committed and pushed so that the macOS Validate job can confirm CI-005, QA-310 and, a second time, CI-004.
 - 2026-12-11: Validate run 48868800855 on `4b204da` green on both systems, every step: macOS .NET, browser tests (WebKit, first time in this change), smoke test, window check and second-launch hand-over; Windows everything. CI-004 passed on macOS for the second run in a row. CI-004, CI-005 and QA-310 verified; tasks 3.1, 3.3 and 5.4 ticked. The merge question goes to the user together with ANALYSIS-191.
+- 2026-12-11: gate B. Validate run 48870419954 on `106bb91` green on both systems; `main` fast-forwarded to `106bb91` and pushed. Task 5.5 done (roadmap: step 2 done with the measured result, the second-launch behavior, and the drop-folder question closed). Specs synced to `openspec/specs` (four new capabilities and the modified Desktop window requirement; strict validation passed) and the change archived with the user's approval.
 
 ## Completion assessment
 
@@ -383,5 +385,5 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 - Tasks: all ticked except 5.5 (roadmap update, after the merge).
 - Reviews: every milestone has current QA and analyzer reports; every fix after the user trial has a QA or analyzer recheck (latest Q18, Q19). No open blocking finding.
 - Evidence: Windows by automated tests, browser suites and the user's trial in the real window; macOS by CI only (including the real-window smoke test, window check and second-launch hand-over). Not verified: a real Mac; bringing the window to the front on macOS (deferred to milestone C by task 3.3).
-- Awaiting the user: the merge, and ANALYSIS-191 (PM recommends keeping the current drawing).
+- Merged 2026-12-11: `main` at `106bb91`, Validate run 48870419954. ANALYSIS-191 kept as drawn by the user's decision. Archived the same day.
 - Deferred follow-ups with their triggers: see the summary table (suggestions and notes), D23-NOTE-1 to step 5.
