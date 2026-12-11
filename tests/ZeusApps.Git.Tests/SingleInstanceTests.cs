@@ -90,6 +90,40 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
+    public async Task A_second_copy_that_connects_while_the_owner_handles_a_message_is_served_next()
+    {
+        // On Unix the connection is accepted by the socket before the owner listens again; it must not be dropped.
+        var name = SingleInstance.PipeName(Path.Combine(Path.GetTempPath(), "switchyard-tests", Guid.NewGuid().ToString("N")));
+        var received = new List<string?>();
+        var seen = new SemaphoreSlim(0);
+        var entered = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
+        await using var owner = SingleInstance.TryOwn(name)!;
+        owner.Listen(NullLogger.Instance, async path =>
+        {
+            lock (received)
+            {
+                received.Add(path);
+            }
+
+            entered.TrySetResult();
+            seen.Release();
+            await release.Task;
+        });
+
+        await Hand(name, "/first");
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        var later = Hand(name, "/second");
+        await Task.Delay(500); // lets the second copy connect while the owner is still busy; it only orders the steps
+        release.SetResult();
+        await later.WaitAsync(TimeSpan.FromSeconds(30));
+        await seen.WaitAsync(TimeSpan.FromSeconds(30));
+        await seen.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(["/first", "/second"], received);
+    }
+
+    [Fact]
     public void Options_may_include_one_folder_in_any_position()
     {
         var first = StartupOptions.Parse(["repo", "--data-dir", "x"]);

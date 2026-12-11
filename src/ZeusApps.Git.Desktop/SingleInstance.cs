@@ -12,8 +12,8 @@ namespace ZeusApps.Git.Desktop;
 /// </summary>
 /// <remarks>
 /// Message: a 4-byte little-endian length, then that many bytes of UTF-8 (the folder). Length 0 means no folder. The owner's
-/// greeting is its process ID as a 4-byte little-endian integer. Known limitation: between two messages the owner re-creates the
-/// pipe, and a second copy that starts in that instant would run on its own.
+/// greeting is its process ID as a 4-byte little-endian integer. The owner keeps the same pipe between messages, so a sender that
+/// arrives while the previous message is still handled waits in the queue and is served next.
 /// </remarks>
 internal sealed class SingleInstance : IAsyncDisposable
 {
@@ -158,6 +158,24 @@ internal sealed class SingleInstance : IAsyncDisposable
         }
     }
 
+    private static bool Disconnect(NamedPipeServerStream stream)
+    {
+        try
+        {
+            if (!stream.IsConnected)
+            {
+                return false;
+            }
+
+            stream.Disconnect();
+            return true;
+        }
+        catch (Exception e) when (e is IOException or InvalidOperationException or ObjectDisposedException)
+        {
+            return false;
+        }
+    }
+
     private async Task ListenAsync(Func<string?, Task> onMessage)
     {
         while (!stop.IsCancellationRequested && pipe is { } current)
@@ -181,11 +199,16 @@ internal sealed class SingleInstance : IAsyncDisposable
                 log.LogWarning(e, "A message from another copy of the app was ignored");
             }
 
-            current.Dispose();
-            pipe = TryCreate(pipeName);
-            if (pipe is null)
+            // The same pipe serves the next sender. On Unix, disposing it closes the listening socket and drops a sender that is
+            // already queued on it, which would then never get the greeting.
+            if (!Disconnect(current))
             {
-                log.LogError("The pipe for other copies of the app could not be created again; later launches will not reach this copy");
+                current.Dispose();
+                pipe = TryCreate(pipeName);
+                if (pipe is null)
+                {
+                    log.LogError("The pipe for other copies of the app could not be created again; later launches will not reach this copy");
+                }
             }
         }
     }
