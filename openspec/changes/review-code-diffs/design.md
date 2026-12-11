@@ -43,7 +43,7 @@ The backend accepts only full hashes (40 or 64 hexadecimal characters) for commi
 
 ### 2. Listing changed files
 
-One `git diff` (or `git diff-tree --root -r` for a root commit) per side pair with `--raw --numstat -z -M --no-ext-diff --no-textconv` and the target's two sides. `--raw` gives the old and new mode, the old and new blob IDs and the status letter with the rename score; `--numstat` gives the line counts and `-`/`-` for binary files. `-M` turns on rename detection with git's default similarity, also in `diff-tree`, which does not detect renames by default. The two records for one file are joined by path.
+One `git diff` (or `git diff-tree --root -r` for a root commit) per side pair with `--raw --numstat -z -M -C --no-ext-diff --no-textconv` (see decision 12 for `-C`) and the target's two sides. `--raw` gives the old and new mode, the old and new blob IDs and the status letter with the rename score; `--numstat` gives the line counts and `-`/`-` for binary files. `-M` turns on rename detection with git's default similarity, also in `diff-tree`, which does not detect renames by default. The two records for one file are joined by path.
 
 - **Merge commit:** the left side is the first parent explicitly, so the list does not depend on `diff-tree`'s handling of merges.
 - **Stash:** tracked changes from the stash's first parent to the stash commit. Untracked files from `git diff-tree --root -r` of the third parent, all marked untracked.
@@ -142,6 +142,20 @@ No public repository is cloned for this step. A measuring script, like `scripts/
 - the whole 100,000-line file scrolled from the top to the bottom, with the number of rows that showed no content once scrolling stopped.
 
 The targets, for a release build on the user's Windows machine: the file list within 1 s, the first lines of the 10,000-line diff within 1 s and its highlighting within 3 s, and no row without content. The numbers are recorded in `docs/architecture.md`. No automated test has a time limit (project facts, Tests).
+
+### 12. Accepted during group 1 (2026-12-11)
+
+The developer's group 1 handoff reported these; the PM accepted them as consistent with the specs.
+
+- **Reads against the working tree use a private copy of the index.** `git diff` against the working tree rewrites `.git/index` when a file's timestamp changed, even with `GIT_OPTIONAL_LOCKS=0` (git 2.51, reproduced). That is a write, and it could overwrite a staging another program just made (roadmap decisions 5 and 6). Such reads run with `GIT_INDEX_FILE` set to a temporary copy of the index. The read-only test failed without it.
+- **Copies use `-M -C`.** `-M` alone never reports a copy, which the spec lists. With `-C`, git reports a copy when its source is also changed in the same diff, which is git's default copy detection.
+- **The empty tree replaces `diff-tree --root`.** A root commit and a stash's untracked-files commit are diffed against the empty tree of the repository's hash kind (SHA-1 or SHA-256), so every target uses one code path.
+- **Conflicted files come from the raw diff's unmerged entries**, not from `git status`. Untracked files still come from `git status`.
+- **The common ancestor is always read for a compare target**, so the interface can disable the since-split switch while it is off. With no common ancestor, the list falls back to the plain comparison and says that since-split did not apply.
+- **A binary file over the size limit is described as binary, not as too large.** Its first 8,000 bytes are checked with git's NUL rule. Only text over the limit is `tooLarge`.
+- **Line texts are sent without a trailing CR.** Each side's endings are reported as LF, CRLF or mixed.
+- **Further kinds:** `whitespaceOnly`, and `unchanged` for a file that no longer has changes in its target (the interface shows "no changes any more", spec "Refreshing working tree changes"). A pure rename or copy is text with no lines.
+- **Paths that are empty, rooted or contain `..` are refused**, and git runs with `--literal-pathspecs`.
 
 ## Risks / Trade-offs
 

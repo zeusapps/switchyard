@@ -363,6 +363,69 @@ public sealed class RepositoryRefreshTests
         Assert.Equal(System.Net.HttpStatusCode.OK, status);
         Assert.Equal(TabState.Ready, fixture.Tab(id).State);
     }
+
+    [Fact]
+    public async Task Editing_a_file_that_is_already_modified_gives_a_status_notice_even_though_the_status_output_stays_the_same()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("one", "work.txt", content: "committed\n");
+        repo.WriteFile("work.txt", "first edit\n");
+        await using var fixture = await Fixture.StartAsync(repo);
+        var id = await fixture.OpenAndLoadAsync(repo);
+        var file = Path.Combine(repo.Path, "work.txt");
+        var statusBefore = repo.Run("status", "--porcelain=v2");
+
+        // Same size, later time: the output of git status does not change, only the modification time does.
+        repo.WriteFile("work.txt", "other edit\n");
+        File.SetLastWriteTimeUtc(file, File.GetLastWriteTimeUtc(file).AddMinutes(5));
+        fixture.SourceOf(repo).Raise(file);
+        await fixture.SettleAsync(id);
+
+        Assert.Equal(statusBefore, repo.Run("status", "--porcelain=v2"));
+        Assert.Equal([ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync(id))));
+    }
+
+    [Fact]
+    public async Task A_longer_edit_of_a_modified_file_also_gives_a_status_notice()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("one", "work.txt", content: "committed\n");
+        repo.WriteFile("work.txt", "first\n");
+        await using var fixture = await Fixture.StartAsync(repo);
+        var id = await fixture.OpenAndLoadAsync(repo);
+        var file = Path.Combine(repo.Path, "work.txt");
+        var modified = File.GetLastWriteTimeUtc(file);
+
+        repo.WriteFile("work.txt", "first and much more\n");
+        File.SetLastWriteTimeUtc(file, modified);
+        fixture.SourceOf(repo).Raise(file);
+        await fixture.SettleAsync(id);
+
+        Assert.Equal([ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync(id))));
+    }
+
+    [Fact]
+    public async Task Touching_an_ignored_file_that_already_exists_gives_no_notice()
+    {
+        using var repo = new GitTestRepo();
+        repo.WriteFile(".gitignore", "*.log\n");
+        repo.WriteFile("work.txt", "committed\n");
+        repo.Run("add", "-A");
+        repo.CommitStaged("one");
+        repo.WriteFile("work.txt", "edited\n");
+        repo.WriteFile("build.log", "output\n");
+        await using var fixture = await Fixture.StartAsync(repo);
+        var id = await fixture.OpenAndLoadAsync(repo);
+        var log = Path.Combine(repo.Path, "build.log");
+
+        repo.WriteFile("build.log", "more output, much more\n");
+        File.SetLastWriteTimeUtc(log, File.GetLastWriteTimeUtc(log).AddMinutes(5));
+        fixture.SourceOf(repo).Raise(log);
+        await fixture.SettleAsync(id);
+
+        Assert.Empty(await fixture.NoticesAsync(id));
+        Assert.Equal(1, fixture.ChecksSinceLoad(id));
+    }
 }
 
 public sealed class WatchedFoldersTests

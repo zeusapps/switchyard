@@ -13,14 +13,18 @@ internal sealed record CheckedOutput(string ReferencesText, HeadState Head, stri
 /// The cheap checks of decision 6. Two values are equal when nothing the app shows has changed. The raw output that the check
 /// came from travels along, and is not part of the comparison.
 /// </summary>
-public sealed record RepositoryCheck(string References, string Stashes, string Worktrees, StatusCounts Status)
+public sealed record RepositoryCheck(string References, string Stashes, string Worktrees, StatusCounts Status, string WorkingFiles = "")
 {
     internal CheckedOutput? Output { get; init; }
 
-    public bool Equals(RepositoryCheck? other) =>
-        other is not null && References == other.References && Stashes == other.Stashes && Worktrees == other.Worktrees && Status == other.Status;
+    /// <summary>True when the status output or the size or modification time of a listed file differs (decision 8 of the diff change).</summary>
+    public bool StatusDiffers(RepositoryCheck other) => Status != other.Status || WorkingFiles != other.WorkingFiles;
 
-    public override int GetHashCode() => HashCode.Combine(References, Stashes, Worktrees, Status);
+    public bool Equals(RepositoryCheck? other) =>
+        other is not null && References == other.References && Stashes == other.Stashes && Worktrees == other.Worktrees && Status == other.Status
+        && WorkingFiles == other.WorkingFiles;
+
+    public override int GetHashCode() => HashCode.Combine(References, Stashes, Worktrees, Status, WorkingFiles);
 }
 
 /// <summary>
@@ -85,7 +89,9 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
             var stashes = HistoryReader.ParseStashes(output.StashesText);
             using var second = new ReadGroup(cancellationToken);
             var remotesTask = second.Add(token => git.RunCheckedAsync(Location.TopFolder, GitCommands.Remotes, token));
-            var statusTask = check is null ? second.Add(token => ReadStatusAsync(token)) : Task.FromResult(check.Status);
+            var statusTask = check is null
+                ? second.Add(token => StatusReader.ReadWithFilesAsync(git, Location, token))
+                : Task.FromResult(new StatusRead(check.Status, check.WorkingFiles));
             var historyTask = second.Add(token => HistoryReader.ReadAsync(git, Location, stashes, token));
             await second.WaitAsync();
 
@@ -112,6 +118,14 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     public Task<CommitSummary> ReadSummaryAsync(string hash, CancellationToken cancellationToken = default) =>
         CommitSummaryReader.ReadAsync(git, Location, hash, cancellationToken);
 
+    /// <summary>The files that a change target changed (decision 2 of the diff change). Reading never changes the repository.</summary>
+    public Task<ChangeList> ReadChangesAsync(ChangeTarget target, CancellationToken cancellationToken = default) =>
+        ChangeReader.ReadAsync(git, Location, target, cancellationToken);
+
+    /// <summary>One file's diff with the whole file as context (decisions 3 and 4 of the diff change).</summary>
+    public Task<FileDiff> ReadFileDiffAsync(ChangeTarget target, string path, string? oldPath = null, bool ignoreWhitespace = false, bool force = false, CancellationToken cancellationToken = default) =>
+        FileDiffReader.ReadAsync(git, Location, target, path, oldPath, ignoreWhitespace, force, cancellationToken);
+
     /// <summary>
     /// Runs the cheap checks, all at once. Compare with the previous result to decide what to read again. A failing command fails
     /// the whole check with git's message.
@@ -123,7 +137,7 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
         var head = group.Add(token => ReferenceReader.ReadHeadAsync(git, Location, token));
         var stashes = group.Add(token => git.RunCheckedAsync(Location.TopFolder, GitCommands.Stashes, token));
         var worktrees = group.Add(token => git.RunCheckedAsync(Location.TopFolder, GitCommands.Worktrees, token));
-        var status = group.Add(token => ReadStatusAsync(token));
+        var status = group.Add(token => StatusReader.ReadWithFilesAsync(git, Location, token));
         await group.WaitAsync();
         return MakeCheck(
             new CheckedOutput((await references).StandardOutputText, await head, (await stashes).StandardOutputText),
@@ -131,8 +145,8 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
             await status);
     }
 
-    private static RepositoryCheck MakeCheck(CheckedOutput output, string worktrees, StatusCounts status) =>
-        new(output.ReferencesText + "\n" + output.Head.Branch + "\n" + output.Head.Hash, output.StashesText, worktrees, status) { Output = output };
+    private static RepositoryCheck MakeCheck(CheckedOutput output, string worktrees, StatusRead status) =>
+        new(output.ReferencesText + "\n" + output.Head.Branch + "\n" + output.Head.Hash, output.StashesText, worktrees, status.Counts, status.Files) { Output = output };
 
     /// <summary>
     /// Decision 8: the full message through git, author name, author email and a hash prefix of at least four characters

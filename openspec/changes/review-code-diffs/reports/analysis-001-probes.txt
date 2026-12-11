@@ -1,0 +1,74 @@
+Analysis A1 probes: review-code-diffs, group 1 (D1 target, baseline 3c10a09)
+Date (UTC): 2026-12-11
+System: Windows 11, 24 logical CPUs, git 2.51.0.windows.2, .NET 10.0.15. Not run on macOS.
+
+Method
+- Four disposable C# file-based programs (`dotnet run -c Release probe.cs`), kept outside the repository and deleted after use.
+- Each built a temporary repository under the system temp folder with GIT_CONFIG_NOSYSTEM=1, GIT_CONFIG_GLOBAL set to an empty
+  file, HOME set to the temp folder, GIT_OPTIONAL_LOCKS=0, and a test identity. No user repository and no global config was used.
+- The git argument lists are copied from GitCommands at the reviewed identity (DiffBase, DiffList, DiffRaw, DiffPatch, Status,
+  RevListParents, ObjectSize, UntrackedPath). The fingerprint and line count loops copy StatusReader.Fingerprint and
+  UntrackedFiles.Describe.
+- Shape similar to git/git: 4,900 text files of 150 lines in 70 folders (index 383 KiB), plus a 10,000-line file in probe 1.
+- Times are wall-clock medians of N runs after one warm-up run, including process start. One machine, warm file cache.
+
+Probe 1: process cost, file diff sequence, lists, working tree, fingerprint (median of 15 unless stated, ms)
+git --version                          27.1
+rev-list --parents -n 1                29.1
+diff --raw (one path)                  29.2
+cat-file -s (one)                      31.6
+cat-file -s x2 in parallel             32.0
+cat-file --batch-check (two ids)       27.5
+diff patch whole file, 150 lines       30.1
+diff patch whole file, 10,000 lines    35.4
+diff patch -U3, 10,000 lines           32.7
+commit file diff sequence as built     118.4  (rev-list, raw, 2x cat-file -s in parallel, patch)
+same with one --batch-check            114.1
+commit list, 51 files                  43.1
+root commit list, 4,901 files (n=5)    517.3
+Working tree, 20 modified files:
+File.Copy of the index                 0.89
+unstaged list with index copy          94.8
+git status -uall                       93.7
+ls-files --others --exclude-standard   33.0
+unstaged file diff: copy+raw+patch     64.2
+Status fingerprint (20 modified files, plus N untracked files of two lines each; median of 7):
+N=0       fingerprint   0.5 ms  (string <1 KiB)    untracked line counts    0.0 ms
+N=1,000   fingerprint  33.0 ms  (string 36 KiB)    untracked line counts   69.2 ms
+N=10,000  fingerprint 366.2 ms  (string 370 KiB)   untracked line counts  664.4 ms
+(The git status times printed beside these rows, about 350 ms, are not used: an earlier step of this probe set file times one
+minute in the future, which leaves racily clean index entries that git rechecks on every run. Probe 3 repeats the stale case
+correctly.)
+
+Probe 2: what the change list costs (median of 5, ms)
+Root commit of 4,900 added files:
+--raw -M -C                       41.3
+--raw --numstat -M -C (as built) 502.2
+Commit modifying all 4,900 files (one line appended to each):
+--raw -M -C                       45.1
+--raw --numstat -M               956.6
+--raw --numstat -M -C (as built) 936.2
+Commit adding 900 files and modifying 900 other files, unrelated contents:
+--raw --numstat -M                76.2
+--raw --numstat -M -C (as built) 856.0
+one-file raw -M -C, new file      31.1
+copies reported by -C              0
+
+Probe 3: stat-dirty index (4,900 files touched to a time one hour in the past, contents unchanged, 20 really modified;
+median of 5, ms)
+A fresh index copy + diff list (as built)          1434.8
+B fresh copy + update-index -q --refresh + list     429.4
+C reused copy refreshed by an earlier read            91.8
+git status -uall (optional locks off)               338.3
+After `git update-index -q --refresh` on the real index (as another program's git status would do):
+A fresh index copy + diff list (as built)            93.1
+git status -uall                                     89.5
+Probe 1's stale step (same reads through a fresh copy) found the real index byte-identical before and after.
+
+Probe 4: whole-file line count of one untracked text file
+untracked text file of 963 MiB: whole-file line count (as UntrackedFiles.Describe) median 207 ms, warm cache
+
+Untracked listing check (temporary repository, git 2.51.0.windows.2)
+`status --porcelain=v2 -z --untracked-files=all` and `ls-files --others --exclude-standard -z` listed the same paths: a file in
+a folder, a name with a space, `.gitignore`, and an untracked nested repository as `sub/nested/`; an ignored `*.log` file was
+left out by both.

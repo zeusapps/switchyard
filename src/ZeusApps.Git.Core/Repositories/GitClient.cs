@@ -18,15 +18,31 @@ public sealed class GitClient(string gitPath, ProcessRunner? runner = null, IRea
 
     public string GitPath { get; } = gitPath;
 
+    private IReadOnlyDictionary<string, string>? Merge(IReadOnlyDictionary<string, string>? extra)
+    {
+        if (extra is null || extra.Count == 0)
+        {
+            return environment;
+        }
+
+        var merged = new Dictionary<string, string>(environment ?? new Dictionary<string, string>());
+        foreach (var (name, value) in extra)
+        {
+            merged[name] = value;
+        }
+
+        return merged;
+    }
+
     /// <summary>Runs git in the folder and returns the result whatever the exit code is.</summary>
-    public async Task<ProcessResult> RunAsync(string workingDirectory, IReadOnlyList<string> arguments, CancellationToken cancellationToken = default)
+    public async Task<ProcessResult> RunAsync(string workingDirectory, IReadOnlyList<string> arguments, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? extraEnvironment = null)
     {
         var result = await runner.RunAsync(
             new ProcessRequest(GitPath, arguments)
             {
                 WorkingDirectory = workingDirectory,
                 DisableOptionalLocks = true,
-                Environment = environment,
+                Environment = Merge(extraEnvironment),
             },
             cancellationToken);
 
@@ -55,9 +71,9 @@ public sealed class GitClient(string gitPath, ProcessRunner? runner = null, IRea
     }
 
     /// <summary>Runs git and throws <see cref="GitException"/> with git's own message when the exit code is not 0.</summary>
-    public async Task<ProcessResult> RunCheckedAsync(string workingDirectory, IReadOnlyList<string> arguments, CancellationToken cancellationToken = default)
+    public async Task<ProcessResult> RunCheckedAsync(string workingDirectory, IReadOnlyList<string> arguments, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? extraEnvironment = null)
     {
-        var result = await RunAsync(workingDirectory, arguments, cancellationToken);
+        var result = await RunAsync(workingDirectory, arguments, cancellationToken, extraEnvironment);
         if (result.ExitCode != 0)
         {
             throw new GitException(result.StandardErrorText.Trim(), result.ExitCode);
@@ -108,6 +124,42 @@ internal static class GitCommands
     public static readonly string[] Worktrees = ["worktree", "list", "--porcelain", "-z"];
 
     public static readonly string[] Status = ["-c", "core.fsmonitor=false", "status", "--porcelain=v2", "-z", "--untracked-files=all"];
+
+    /// <summary>The largest context that git accepts for <c>-U</c> is far beyond any file; this one (int.MaxValue) is the same on every platform.</summary>
+    public const string WholeFileContext = "-U2147483647";
+
+    /// <summary>
+    /// Options of every diff read: literal paths (no pathspec magic in a file name), names left unquoted, no color, no external
+    /// diff or text conversion, submodules as commit lines, and renames and copies found as git's default similarity does.
+    /// </summary>
+    private static readonly string[] DiffBase =
+    [
+        "--literal-pathspecs", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false", "diff",
+        "--no-color", "--no-ext-diff", "--no-textconv", "--submodule=short", "-M", "-C",
+    ];
+
+    public static string[] RevListParents(string hash) => ["rev-list", "--parents", "-n", "1", hash, "--"];
+
+    public static string[] MergeBase(string left, string right) => ["merge-base", left, right];
+
+    public static string[] DiffList(IReadOnlyList<string> revisions) =>
+        [.. DiffBase, "--raw", "--numstat", "-z", "--no-abbrev", .. revisions, "--"];
+
+    public static string[] DiffRaw(IReadOnlyList<string> revisions, IReadOnlyList<string> paths) =>
+        [.. DiffBase, "--raw", "-z", "--no-abbrev", .. revisions, "--", .. paths];
+
+    public static string[] DiffPatch(IReadOnlyList<string> revisions, IReadOnlyList<string> paths, bool ignoreWhitespace) =>
+        [.. DiffBase, WholeFileContext, .. (ignoreWhitespace ? new[] { "-w" } : []), .. revisions, "--", .. paths];
+
+    /// <summary>An untracked file against the null device, which git itself recognizes on every platform. Exit code 1 means a difference.</summary>
+    public static string[] DiffNoIndex(string path, bool ignoreWhitespace) =>
+        ["-c", "core.quotepath=false", "diff", "--no-index", "--no-color", "--no-ext-diff", "--no-textconv", WholeFileContext, .. (ignoreWhitespace ? new[] { "-w" } : []), "--", "/dev/null", path];
+
+    public static string[] ObjectSize(string id) => ["cat-file", "-s", id];
+
+    public static string[] ObjectContent(string id) => ["cat-file", "blob", id];
+
+    public static string[] UntrackedPath(string path) => ["--literal-pathspecs", "ls-files", "--others", "--exclude-standard", "-z", "--", path];
 
     public static readonly string[] Identify =
         ["rev-parse", "--is-bare-repository", "--is-inside-git-dir", "--absolute-git-dir", "--path-format=absolute", "--git-common-dir", "--show-toplevel"];

@@ -218,7 +218,7 @@ internal sealed class RepositoryTab : IDisposable
                 parts.Add(ChangeParts.Sidebar);
             }
 
-            if (check.Status != baseline.Status)
+            if (check.StatusDiffers(baseline))
             {
                 parts.Add(ChangeParts.Status);
             }
