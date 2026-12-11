@@ -9,6 +9,9 @@ import { removeFolder } from "./repository";
 export const executable = process.env["SWITCHYARD_EXECUTABLE"]
   ?? resolve(__dirname, "../../src/ZeusApps.Git.Desktop/bin/Release/net10.0", process.platform === "win32" ? "switchyard.exe" : "switchyard");
 
+/** The modifier of the app's Ctrl (Windows) or Cmd (macOS) shortcuts, for events that tests dispatch themselves; key presses use `ControlOrMeta`. */
+export const shortcutModifier = process.platform === "darwin" ? { metaKey: true } : { ctrlKey: true };
+
 export interface Running {
   child: ChildProcess;
   connectUrl: string;

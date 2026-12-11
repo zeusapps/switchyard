@@ -395,7 +395,7 @@ test.describe("screenshots for review", () => {
       await page.getByTestId("sidebar-filter").press("Escape");
 
       await graph(page).focus();
-      await page.keyboard.press("Control+f");
+      await page.keyboard.press("ControlOrMeta+f");
       await page.getByTestId("search-input").fill("the");
       await expect(page.getByTestId("search-result")).not.toHaveText("");
       await expect(page.getByTestId("search-result")).toContainText("of");

@@ -90,6 +90,36 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
+    public async Task A_sender_that_leaves_before_the_greeting_does_not_stop_the_next_one_being_served()
+    {
+        var name = SingleInstance.PipeName(Path.Combine(Path.GetTempPath(), "switchyard-tests", Guid.NewGuid().ToString("N")));
+        var received = new List<string?>();
+        var seen = new SemaphoreSlim(0);
+        await using var owner = SingleInstance.TryOwn(name)!;
+        owner.Listen(NullLogger.Instance, path =>
+        {
+            lock (received)
+            {
+                received.Add(path);
+            }
+
+            seen.Release();
+            return Task.CompletedTask;
+        });
+
+        for (var left = 0; left < 3; left++)
+        {
+            await using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, SingleInstance.Options);
+            await client.ConnectAsync(30_000); // and is disposed at once, without reading the greeting
+        }
+
+        await Hand(name, "/after");
+        await seen.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(["/after"], received);
+    }
+
+    [Fact]
     public async Task A_second_copy_that_connects_while_the_owner_handles_a_message_is_served_next()
     {
         // On Unix the connection is accepted by the socket before the owner listens again; it must not be dropped.

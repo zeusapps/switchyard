@@ -225,7 +225,7 @@ test.describe("keeping the user's place", () => {
   test("an open search keeps its text and its matches are updated", async ({ signedIn: page }) => {
     const repo = await openDemo(page, "place-search");
     await graph(page).focus();
-    await page.keyboard.press("Control+f");
+    await page.keyboard.press("ControlOrMeta+f");
     await page.getByTestId("search-input").fill("lee@example.test");
     await expect(page.getByTestId("search-result")).toHaveText("1 of 2");
     await page.getByTestId("search-input").press("Enter");

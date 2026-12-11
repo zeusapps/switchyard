@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { test, expect, executable, start, stop, type Running } from "./app";
+import { test, expect, executable, shortcutModifier, start, stop, type Running } from "./app";
 import { Sandbox, createDemoRepository, git, removeFolder } from "./repository";
 
 const sandbox = new Sandbox();
@@ -59,7 +59,7 @@ test.describe("opening a repository", () => {
 
     const other = simple("opened-by-shortcut");
     dialog.folder = other.path;
-    await page.keyboard.press("Control+o");
+    await page.keyboard.press("ControlOrMeta+o");
     await expect(tabs(page)).toHaveCount(2);
     await expect(page.getByRole("tab", { selected: true })).toContainText("opened-by-shortcut");
     await expect(subjects(page).first()).toHaveText("Commit in opened-by-shortcut");
@@ -78,20 +78,20 @@ test.describe("opening a repository", () => {
     });
     const places = [page.getByTestId("graph"), page.getByTestId("sidebar-filter"), page.locator("body")];
     await page.getByTestId("graph").focus();
-    await page.keyboard.press("Control+f");
+    await page.keyboard.press("ControlOrMeta+f");
     await expect(page.getByTestId("search-input")).toBeFocused();
     places.push(page.getByTestId("search-input"));
 
     for (const place of places) {
       await place.focus();
       const before = requests;
-      await page.keyboard.press("Control+o");
+      await page.keyboard.press("ControlOrMeta+o");
       await expect.poll(() => requests).toBe(before + 1);
     }
 
     // A Cyrillic layout reports another character for the same physical key.
     const before = requests;
-    await page.getByTestId("sidebar-filter").dispatchEvent("keydown", { key: "\u0449", code: "KeyO", ctrlKey: true, bubbles: true, cancelable: true });
+    await page.getByTestId("sidebar-filter").dispatchEvent("keydown", { key: "\u0449", code: "KeyO", ...shortcutModifier, bubbles: true, cancelable: true });
     await expect.poll(() => requests).toBe(before + 1);
   });
 
@@ -102,19 +102,19 @@ test.describe("opening a repository", () => {
     await expect(subjects(page).first()).toHaveText("Commit in shortcut-layouts");
 
     await page.getByTestId("graph").focus();
-    await page.getByTestId("graph").dispatchEvent("keydown", { key: "\u0430", code: "KeyF", ctrlKey: true, bubbles: true, cancelable: true });
+    await page.getByTestId("graph").dispatchEvent("keydown", { key: "\u0430", code: "KeyF", ...shortcutModifier, bubbles: true, cancelable: true });
     await expect(page.getByTestId("search-input")).toBeFocused();
 
     // On AZERTY the key labelled Z has the code KeyW.
-    await page.getByTestId("search-input").dispatchEvent("keydown", { key: "z", code: "KeyW", ctrlKey: true, bubbles: true, cancelable: true });
+    await page.getByTestId("search-input").dispatchEvent("keydown", { key: "z", code: "KeyW", ...shortcutModifier, bubbles: true, cancelable: true });
     await expect(tabs(page)).toHaveCount(1);
-    await page.getByTestId("search-input").dispatchEvent("keydown", { key: "w", code: "KeyZ", ctrlKey: true, bubbles: true, cancelable: true });
+    await page.getByTestId("search-input").dispatchEvent("keydown", { key: "w", code: "KeyZ", ...shortcutModifier, bubbles: true, cancelable: true });
     await expect(tabs(page)).toHaveCount(0);
   });
 
   test("a run without a window says that the dialog is not available", async ({ signedIn: page }) => {
     await expect(page.getByTestId("no-repository")).toBeVisible(); // the interface is up and listens for the shortcut
-    await page.keyboard.press("Control+o");
+    await page.keyboard.press("ControlOrMeta+o");
 
     await expect(page.getByTestId("open-message")).toContainText("The folder dialog is not available");
     await expect(tabs(page)).toHaveCount(0);
@@ -234,10 +234,10 @@ test.describe("repository tabs", () => {
     await expect(tabs(page)).toHaveCount(2);
     await expect(page.getByRole("tab", { selected: true })).toContainText("close-c");
 
-    await page.keyboard.press("Control+w");
+    await page.keyboard.press("ControlOrMeta+w");
     await expect(tabs(page)).toHaveCount(1);
     await expect(page.getByRole("tab", { selected: true })).toContainText("close-a");
-    await page.keyboard.press("Control+w");
+    await page.keyboard.press("ControlOrMeta+w");
 
     await expect(tabs(page)).toHaveCount(0);
     await expect(page.getByTestId("no-repository")).toBeVisible();

@@ -101,7 +101,7 @@ test.describe("measuring the graph", () => {
           // A search: from the text entered to the result line that is no longer "Searching".
           const graph = page.getByTestId("graph");
           await graph.focus();
-          await page.keyboard.press("Control+f");
+          await page.keyboard.press("ControlOrMeta+f");
           const input = page.getByTestId("search-input");
           await input.waitFor();
           await arm("search", `(() => { const text = document.querySelector('[data-testid="search-result"]')?.textContent.trim() ?? ''; return text.length > 0 && text !== 'Searching'; })()`);

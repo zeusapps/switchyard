@@ -336,8 +336,26 @@ test.describe("selecting a commit", () => {
     await expect(page.getByTestId("subject")).toHaveText("Validate the password length");
   });
 
-  test("copy hash puts the full hash on the clipboard", async ({ openApp }) => {
-    const page = await openApp(undefined, { permissions: ["clipboard-read", "clipboard-write"] });
+  test("copy hash puts the full hash on the clipboard", async ({ openApp, browserName }) => {
+    // WebKit has no clipboard permissions to grant (Playwright rejects them as unknown) and refuses a script that reads the clipboard
+    // (NotAllowedError), so there the test records what the page writes through the clipboard API, which still passes the call on.
+    // Chromium reads the real clipboard.
+    const page = await openApp(
+      browserName === "chromium"
+        ? undefined
+        : async (p) => {
+            await p.addInitScript(() => {
+              const written: string[] = [];
+              (window as unknown as { written: string[] }).written = written;
+              const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+              navigator.clipboard.writeText = (text: string) => {
+                written.push(text);
+                return write(text);
+              };
+            });
+          },
+      browserName === "chromium" ? { permissions: ["clipboard-read", "clipboard-write"] } : undefined,
+    );
     await open(page, createDemoRepository(sandbox, "select-copy").path);
     await row(page, "Speed up the start of the application").click();
     await expect(page.getByTestId("hash")).toHaveText(/^[0-9a-f]{40}$/);
@@ -346,7 +364,8 @@ test.describe("selecting a commit", () => {
     await page.getByTestId("copy-hash").click();
 
     await expect(page.getByTestId("copy-hash")).toHaveText("Copied");
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(hash);
+    if (browserName === "chromium") await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(hash);
+    else await expect.poll(() => page.evaluate(() => (window as unknown as { written: string[] }).written)).toEqual([hash]);
   });
 
   test("the labels column can be resized and the width is remembered", async ({ signedIn: page }) => {
@@ -356,6 +375,7 @@ test.describe("selecting a commit", () => {
 
     await handle.focus();
     await page.keyboard.press("ArrowRight");
+    await expect(handle).toHaveAttribute("aria-valuenow", "236"); // a step is computed from the rendered width, so the next key waits for it
     await page.keyboard.press("ArrowRight");
 
     await expect(handle).toHaveAttribute("aria-valuenow", "252");

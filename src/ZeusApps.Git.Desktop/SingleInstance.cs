@@ -162,11 +162,8 @@ internal sealed class SingleInstance : IAsyncDisposable
     {
         try
         {
-            if (!stream.IsConnected)
-            {
-                return false;
-            }
-
+            // A broken pipe (a sender that left before the greeting) can be disconnected too; only a stream that was never connected,
+            // already disconnected or closed throws, and that one is replaced.
             stream.Disconnect();
             return true;
         }

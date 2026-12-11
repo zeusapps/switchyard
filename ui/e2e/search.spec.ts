@@ -23,7 +23,7 @@ async function openDemo(page: Page, name: string) {
 
 async function search(page: Page, text: string) {
   await graph(page).focus();
-  await page.keyboard.press("Control+f");
+  await page.keyboard.press("ControlOrMeta+f");
   await expect(input(page)).toBeFocused();
   await input(page).fill(text);
 }
