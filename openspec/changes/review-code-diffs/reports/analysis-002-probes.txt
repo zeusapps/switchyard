@@ -1,0 +1,54 @@
+Probes for analysis-002 (assignment A2, group 2 endpoints). Windows 11, .NET SDK 10.0.115, Node 24.13.0, release builds.
+All probes ran in a scratch folder outside the repository. Machine details left out.
+
+1. JSON size and serialize time of the wire shapes (System.Text.Json, JsonSerializerDefaults.Web, best of 20)
+   Records copied field for field from ChangeEndpoints.cs. 5,000 modified files, paths of about 41 characters,
+   SHA-1 blob IDs, oldPath null.
+
+   list current shape:               1,540,089 bytes, serialize 4.4 ms
+   list, nulls left out:             1,465,067 bytes, serialize 4.5 ms
+   list without modes and blob IDs:    820,041 bytes, serialize 2.6 ms
+   path characters alone:              205,000
+
+   100,000-line diff, 54 characters of plain code per line:
+     default encoder (" for quotes): 6,678,104 bytes, serialize 6.4 ms (raw text 5,377,780 bytes)
+   100,000-line diff with quotes, backslashes, <>&' on every line:
+     default encoder:                   10,978,104 bytes, serialize 15.8 ms (raw text 6,277,780 bytes)
+     UnsafeRelaxedJsonEscaping:          7,378,104 bytes, serialize 8.5 ms
+
+2. Which encoder the minimal API uses (file-based app, Microsoft.NET.Sdk.Web 10.0.115, Results.Ok)
+   Results.Ok(new { kinds = " -+", line = "List<string> a = \"x\" && b; // it's" }) answers
+   {"kinds":" -+","line":"List<string> a = \"x\" && b; // it's"}
+   So the server writes the relaxed encoding: `+`, `<`, `>`, `&`, `'` stay one byte and a quote is \".
+   The relaxed rows above are the ones that apply. The `kinds` string costs one byte per line.
+
+3. JSON.parse in Node 24 (V8, same engine family as WebView2), best of 30 / 20
+   list current (1,540,089 bytes):  1.8 ms
+   list lean (820,041 bytes):       1.0 ms
+   diff 6,678,104 bytes:            4.7 ms
+   diff 10,978,104 bytes:           7.7 ms
+
+4. JsonStringEnumConverter(JsonNamingPolicy.CamelCase) output for the two enums
+   FileDiffKind: "text" "binary" "modeOnly" "symbolicLink" "submodule" "lineEndingsOnly" "emptyAdded" "emptyDeleted"
+                 "whitespaceOnly" "tooLarge" "unchanged"
+   ChangeKind:   "added" "modified" "deleted" "renamed" "copied" "typeChanged"
+   Identical to the hand mapping in ChangeEndpoints.ToDto and ChangeName.
+
+5. [AsParameters] with a renamed query field (minimal API, SDK 10.0.115)
+   record TargetQuery(string? Kind, string? Hash, [FromQuery(Name = "base")] string? Base, string? Other, bool? SinceSplit)
+   GET /t?kind=compare&base=aa&other=bb&sinceSplit=true
+     -> {"kind":"compare","hash":null,"base":"aa","other":"bb","sinceSplit":true}
+   GET /d?kind=commit&hash=cc&path=-x&force=true (record plus loose path and force parameters)
+     -> {"q":{"kind":"commit","hash":"cc","base":null,"other":null,"sinceSplit":null},"path":"-x","force":true}
+   GET /t?sinceSplit=maybe -> 400, the same as the loose bool? parameter.
+
+6. ArgumentException message with a parameter name
+   new ArgumentException("A path inside the repository is expected.", "path").Message
+     -> A path inside the repository is expected. (Parameter 'path')
+   FileDiffReader.cs:317 throws exactly this, and ChangeEndpoints passes e.Message to the client.
+
+7. Test durations (dotnet test -c Release --no-build, console logger, one run)
+   ChangeEndpointTests: 10 tests, all passed. Cancel test 3 s, the per-target tests 0.8 to 1 s each,
+   too large 979 ms, credential 356 ms.
+   LocalServerAccessTests.Only_the_connect_exchange_and_the_interface_files_work_without_a_credential_and_every_other_route_refuses_every_method:
+   passed, 253 ms. It walks EndpointDataSource (LocalServer.cs:68), so it already covers both new routes.

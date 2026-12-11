@@ -200,6 +200,8 @@ internal static class RepositoryEndpoints
             manager.SetSidebarState(tab, state);
             return Results.Ok(state);
         });
+
+        ChangeEndpoints.Map(app, manager);
     }
 
     private static OpenResponse ToResponse(OpenOutcome outcome) => new(
@@ -222,7 +224,7 @@ internal static class RepositoryEndpoints
         outcome.Message);
 
     /// <summary>Runs a read for a tab, and answers 404 for an unknown ID and 409 for a tab that is not ready.</summary>
-    private static async Task<IResult> WithTab(RepositoryManager manager, string id, Func<RepositoryTab, Task<IResult>> read)
+    internal static async Task<IResult> WithTab(RepositoryManager manager, string id, Func<RepositoryTab, Task<IResult>> read)
     {
         if (manager.Find(id) is not { } tab)
         {

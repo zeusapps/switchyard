@@ -12,7 +12,7 @@ Each numbered group is one milestone for review (QA and code analysis).
 
 ## 2. Endpoints (Server)
 
-- [ ] 2.1 Add the changes and diff endpoints (decision 10) with the target as query fields. Verify with endpoint tests against a temporary repository for each target, a refused short hash or revision expression, a path after `--` that starts with a dash, git's message passed through on failure, a cancelled request that ends its git process, and a request without the credential refused.
+- [x] 2.1 Add the changes and diff endpoints (decision 10) with the target as query fields. Verify with endpoint tests against a temporary repository for each target, a refused short hash or revision expression, a path after `--` that starts with a dash, git's message passed through on failure, a cancelled request that ends its git process, and a request without the credential refused.
 
 ## 3. Interface
 
