@@ -21,9 +21,9 @@ Each numbered group is one milestone for review (QA and code analysis).
 
 ## 3. Window host (Desktop)
 
-- [ ] 3.1 Connect `IWindowHost.PickFolderAsync` to the server's callback. Verify on Windows by hand that choosing and cancelling in the real dialog opens or does not open a tab.
+- [x] 3.1 Connect `IWindowHost.PickFolderAsync` to the server's callback. Verify on Windows by hand that choosing and cancelling in the real dialog opens or does not open a tab.
 - [x] 3.2 Add the command-line folder argument and the single-instance pipe (decision 10). Verify with tests that a second start with the same data folder hands over the folder and exits 0, that a different data folder runs separately, and that the pipe is created for the current user only.
-- [ ] 3.3 Add `BringToFront` with the Windows and macOS adapters (decision 10). Verify on Windows by hand that a second launch restores a minimized window and brings it to the front over another app. On macOS, verify in CI that a second launch exits 0 and the folder opens as a tab, and record bringing to the front as unverified until milestone C.
+- [x] 3.3 Add `BringToFront` with the Windows and macOS adapters (decision 10). Verify on Windows by hand that a second launch restores a minimized window and brings it to the front over another app. On macOS, verify in CI that a second launch exits 0 and the folder opens as a tab, and record bringing to the front as unverified until milestone C.
 
 ## 4. Interface
 
@@ -39,7 +39,7 @@ Each numbered group is one milestone for review (QA and code analysis).
 - [x] 5.1 Add the measurement script (decision 13), clone `github.com/git/git` into a disposable folder outside the repository, and measure the targets on Windows in a release build. Verify that the result, with the machine described without identifying details, is recorded in `docs/architecture.md`, and that any missed target is reported to the PM before work continues.
 - [x] 5.2 Hand trial on Windows in the real window with one of the user's own repositories, read-only: open, tabs, restart, graph, sidebar, search, an outside commit from a terminal, and a second launch with a folder. Record the results in `docs/architecture.md`. The PM reviews screenshots before acceptance.
 - [x] 5.3 Update `docs/architecture.md` (repository model, watcher, single instance, interface areas) and `docs/development.md` (the measurement script). Verify that the documented commands work as written.
-- [ ] 5.4 Confirm that CI passes on Windows and macOS, including the macOS second-launch check from 3.3.
+- [x] 5.4 Confirm that CI passes on Windows and macOS, including the macOS second-launch check from 3.3.
 - [ ] 5.5 Update `docs/roadmaps/v1.md`: set step 2 to done, record the measured result and the second-launch behavior, and close the open question about dropping folders.
 - [x] 5.7 Draw column changes with rounded corners (design decision 5, TRIAL-006, asked for by the user on 2026-12-10). Verify with unit tests of the line geometry and with screenshots in both themes of branches, merges, an octopus merge, a stash and a page boundary, reviewed by the PM.
 - [x] 5.6 Speed and memory round before the trial (asked for by the user on 2026-12-10 after the 5.1 results). Run the independent git checks of the first read and the refresh in parallel, cut the memory of the backend snapshot and the interface's cached rows, and free the old snapshot sooner during a refresh, following the analyzer's investigation. Verify by rerunning `scripts/measure-graph.ps1` and the interface probe on the git/git clone on Windows in release: first rows, search and outside commit stay within decision 13 with headroom, and memory meets the budget recorded in decision 13. Update the numbers in `docs/architecture.md`.
