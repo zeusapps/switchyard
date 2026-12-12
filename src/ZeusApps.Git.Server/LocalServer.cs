@@ -242,13 +242,28 @@ internal sealed record InfoResponse(string Name, string Version);
 
 internal sealed record GitResponse(bool Found, string? Version, string? Problem);
 
-internal sealed record PreferencesResponse(string Theme, int SidebarWidth, int DetailsWidth, int LabelsWidth)
+internal sealed record PreferencesResponse(
+    string Theme,
+    int SidebarWidth,
+    int DetailsWidth,
+    int LabelsWidth,
+    string FileListMode,
+    string DiffLayout,
+    bool IgnoreWhitespace)
 {
-    public static PreferencesResponse From(Preferences value) => new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth);
+    public static PreferencesResponse From(Preferences value) =>
+        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace);
 }
 
 /// <summary>The fields the interface may change. Fields that are left out keep their value, and the window's fields are never touched.</summary>
-internal sealed record PreferencesChange(string? Theme, int? SidebarWidth, int? DetailsWidth, int? LabelsWidth = null)
+internal sealed record PreferencesChange(
+    string? Theme,
+    int? SidebarWidth,
+    int? DetailsWidth,
+    int? LabelsWidth = null,
+    string? FileListMode = null,
+    string? DiffLayout = null,
+    bool? IgnoreWhitespace = null)
 {
     private const int MinimumWidth = 100;
     private const int MaximumWidth = 4000;
@@ -258,6 +273,8 @@ internal sealed record PreferencesChange(string? Theme, int? SidebarWidth, int? 
         : SidebarWidth is < MinimumWidth or > MaximumWidth ? "Sidebar width is out of range."
         : DetailsWidth is < MinimumWidth or > MaximumWidth ? "Details panel width is out of range."
         : LabelsWidth is < MinimumWidth or > MaximumWidth ? "Labels width is out of range."
+        : FileListMode is not null && !FileListModes.IsValid(FileListMode) ? "Unknown file list mode."
+        : DiffLayout is not null && !DiffLayouts.IsValid(DiffLayout) ? "Unknown diff layout."
         : null;
 
     public Preferences ApplyTo(Preferences current) => current with
@@ -266,5 +283,8 @@ internal sealed record PreferencesChange(string? Theme, int? SidebarWidth, int? 
         SidebarWidth = SidebarWidth ?? current.SidebarWidth,
         DetailsWidth = DetailsWidth ?? current.DetailsWidth,
         LabelsWidth = LabelsWidth ?? current.LabelsWidth,
+        FileListMode = FileListMode ?? current.FileListMode,
+        DiffLayout = DiffLayout ?? current.DiffLayout,
+        IgnoreWhitespace = IgnoreWhitespace ?? current.IgnoreWhitespace,
     };
 }

@@ -1,4 +1,4 @@
-import { DialogUnavailableError, RepositoryService, StaleSnapshotError } from "./repository-service";
+import { ChangeReadError, DialogUnavailableError, RepositoryService, StaleSnapshotError } from "./repository-service";
 
 function answer(status: number, body: unknown) {
   return vi.fn(async (_path: string, _init?: RequestInit) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
@@ -56,5 +56,45 @@ describe("RepositoryService", () => {
 
     expect(fetcher.mock.calls[0][0]).toBe("/api/repositories/a/graph/lookup?hash=abc&version=5");
     expect(error).toBeInstanceOf(StaleSnapshotError);
+  });
+
+  it("asks for the changes of a target with the target as query fields", async () => {
+    const fetcher = answer(200, { files: [] });
+    vi.stubGlobal("fetch", fetcher);
+    const service = new RepositoryService();
+    const base = "a".repeat(40);
+    const other = "b".repeat(40);
+
+    await service.changes("a", { kind: "commit", hash: base });
+    await service.changes("a", { kind: "unstaged" });
+    await service.changes("a", { kind: "compare", base, other, sinceSplit: true });
+
+    expect(fetcher.mock.calls.map((call) => call[0])).toEqual([
+      `/api/repositories/a/changes?kind=commit&hash=${base}`,
+      "/api/repositories/a/changes?kind=unstaged",
+      `/api/repositories/a/changes?kind=compare&base=${base}&other=${other}&sinceSplit=true`,
+    ]);
+  });
+
+  it("asks for a file's diff with its paths and switches, and leaves out a switch that is off", async () => {
+    const fetcher = answer(200, { kind: "text" });
+    vi.stubGlobal("fetch", fetcher);
+    const service = new RepositoryService();
+
+    await service.fileDiff("a", { kind: "staged" }, { path: "src/new name.ts", oldPath: "old.ts" }, { ignoreWhitespace: true, force: false });
+    await service.fileDiff("a", { kind: "staged" }, { path: "x", oldPath: null }, { ignoreWhitespace: false, force: true });
+
+    expect(fetcher.mock.calls[0][0]).toBe("/api/repositories/a/changes/diff?kind=staged&path=src%2Fnew+name.ts&oldPath=old.ts&ignoreWhitespace=true");
+    expect(fetcher.mock.calls[1][0]).toBe("/api/repositories/a/changes/diff?kind=staged&path=x&force=true");
+  });
+
+  it("passes git's message through and copes with a refusal that has no body", async () => {
+    vi.stubGlobal("fetch", answer(500, { error: "fatal: bad object" }));
+    const failure = await new RepositoryService().changes("a", { kind: "staged" }).catch((e: unknown) => e);
+    expect(failure).toBeInstanceOf(ChangeReadError);
+    expect((failure as Error).message).toBe("fatal: bad object");
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 400 })));
+    await expect(new RepositoryService().changes("a", { kind: "staged" })).rejects.toThrow("returned 400");
   });
 });

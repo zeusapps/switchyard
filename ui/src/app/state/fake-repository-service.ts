@@ -1,5 +1,5 @@
 import { RepositoryService } from "../core/repository-service";
-import { CommitSummary, GraphLayout, GraphPage, GraphRow, OpenResponse, TabList, WorkingTreeStatus } from "../core/repository-types";
+import { ChangeList, ChangedFile, CommitSummary, GraphLayout, GraphPage, GraphRow, OpenResponse, TabList, WorkingTreeStatus } from "../core/repository-types";
 import { packLine } from "../layout/graph/graph-geometry";
 
 /** What the unit tests use in place of the backend. Each method can be replaced to change an answer or to fail. */
@@ -64,6 +64,37 @@ export function tabs(...ids: string[]): TabList {
 
 export const noChanges: WorkingTreeStatus = { modified: 0, added: 0, deleted: 0, hasChanges: false };
 
+export const emptyChangeList: ChangeList = { files: [], added: 0, removed: 0, commonAncestor: null, sinceSplitApplied: false };
+
+export function changedFile(path: string, overrides: Partial<ChangedFile> = {}): ChangedFile {
+  return {
+    status: "modified",
+    path,
+    oldPath: null,
+    oldMode: "100644",
+    newMode: "100644",
+    oldBlob: "1".repeat(40),
+    newBlob: "2".repeat(40),
+    added: 1,
+    removed: 1,
+    isBinary: false,
+    untracked: false,
+    conflicted: false,
+    ...overrides,
+  };
+}
+
+export function changeList(files: ChangedFile[], overrides: Partial<ChangeList> = {}): ChangeList {
+  return {
+    files,
+    added: files.reduce((sum, file) => sum + (file.added ?? 0), 0),
+    removed: files.reduce((sum, file) => sum + (file.removed ?? 0), 0),
+    commonAncestor: null,
+    sinceSplitApplied: false,
+    ...overrides,
+  };
+}
+
 export function fakeService(overrides: Partial<FakeService> = {}): FakeService {
   const opened: OpenResponse = { outcome: "opened", id: "a", refusal: null, message: null };
   const fail = (name: string) => () => Promise.reject(new Error(`${name} was not expected`));
@@ -83,6 +114,8 @@ export function fakeService(overrides: Partial<FakeService> = {}): FakeService {
     sidebarState: async () => ({ collapsedSections: [], collapsedFolders: [] }),
     saveSidebarState: async (_id, state) => state,
     check: async () => undefined,
+    changes: async () => emptyChangeList,
+    fileDiff: fail("fileDiff"),
     ...overrides,
   };
 }

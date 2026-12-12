@@ -84,6 +84,8 @@ public sealed class PreferencesStore
         SidebarWidth = value.SidebarWidth > 0 ? value.SidebarWidth : Preferences.DefaultSidebarWidth,
         DetailsWidth = value.DetailsWidth > 0 ? value.DetailsWidth : Preferences.DefaultDetailsWidth,
         LabelsWidth = value.LabelsWidth > 0 ? value.LabelsWidth : Preferences.DefaultLabelsWidth,
+        FileListMode = FileListModes.IsValid(value.FileListMode) ? value.FileListMode : FileListModes.Path,
+        DiffLayout = DiffLayouts.IsValid(value.DiffLayout) ? value.DiffLayout : DiffLayouts.Unified,
         OpenRepositories = value.OpenRepositories ?? [],
         Window = value.Window is { Width: > 0, Height: > 0 } ? value.Window : null,
     };

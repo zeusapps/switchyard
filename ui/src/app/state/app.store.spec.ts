@@ -3,7 +3,7 @@ import { ApiClient } from "../core/api-client";
 import { LiveConnection, LiveHandlers } from "../core/live-connection";
 import { RepositoryService } from "../core/repository-service";
 import { AppStore } from "./app.store";
-import { fakeService, page, tabs } from "./fake-repository-service";
+import { changeList, fakeService, hashOf, page, tabs } from "./fake-repository-service";
 
 function setup(api: Partial<Record<"info" | "git", () => Promise<unknown>>>) {
   let handlers!: LiveHandlers;
@@ -251,5 +251,43 @@ describe("AppStore and change notices", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("AppStore and the file list of the selection", () => {
+  const dirty = { modified: 1, added: 0, deleted: 0, hasChanges: true };
+
+  it("reads the changes of the selected commit, of the working tree as two targets, and of a comparison from the older commit", async () => {
+    const changes = vi.fn(async (_id: string, _target: unknown, _signal?: AbortSignal) => changeList([]));
+    const { store } = connected({ changes, status: async () => dirty });
+    store.applyTabList(tabs("a"));
+    await vi.waitFor(() => expect(store.statuses()["a"]).toBeDefined());
+
+    await store.selectIndex("a", 4);
+    await vi.waitFor(() => expect(changes).toHaveBeenCalledWith("a", { kind: "commit", hash: hashOf(4) }, expect.any(AbortSignal)));
+
+    store.selectWorkingTree("a");
+    await vi.waitFor(() => expect(store.activeTargets()).toEqual([{ kind: "unstaged" }, { kind: "staged" }]));
+    await vi.waitFor(() => expect(changes).toHaveBeenCalledWith("a", { kind: "staged" }, expect.any(AbortSignal)));
+
+    await store.selectIndex("a", 2);
+    await store.compareWith("a", 9);
+    // The larger row index is the older commit, so it is the base.
+    expect(store.activeTargets()).toEqual([{ kind: "compare", base: hashOf(9), other: hashOf(2), sinceSplit: false }]);
+    store.swapComparison("a");
+    expect(store.activeTargets()).toEqual([{ kind: "compare", base: hashOf(2), other: hashOf(9), sinceSplit: false }]);
+  });
+
+  it("forgets the lists of a tab that closes and has no targets while nothing is selected", async () => {
+    const { store } = connected();
+    store.applyTabList(tabs("a"));
+    await vi.waitFor(() => expect(store.graphs()["a"]?.status).toBe("ready"));
+    expect(store.activeTargets()).toEqual([]);
+
+    await store.selectIndex("a", 1);
+    await vi.waitFor(() => expect(store.changes()["a"]).toBeDefined());
+    store.applyTabList(tabs());
+
+    expect(store.changes()["a"]).toBeUndefined();
   });
 });

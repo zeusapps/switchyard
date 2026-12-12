@@ -4,11 +4,11 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 
 ## Current orchestrator
 
-- Client / version: Claude Code 2.1.346
-- Session identity: session of 2026-12-11 that closed step 2 and planned step 3
-- Since (UTC): 2026-12-11
-- Previous owner: none
-- Status: finished at the end of 2026-12-11; see [handoff-2026-12-11.md](handoff-2026-12-11.md)
+- Client / version: Codex CLI 0.177.3
+- Session identity: 01a26a6c-8dee-7ed1-85eb-89b824a8dd8c
+- Since (UTC): 2026-12-12 13:25
+- Previous owner: Codex CLI 0.177.3, 2026-12-12 resumption from d3a8135, following [Claude's handoff](handoff-2026-12-11.md). User directed resumption at the pending first-commit fix. D3 identity unchanged.
+- Status: active
 
 ## Gates
 
@@ -29,6 +29,16 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | D3 | developer | Claude Code 2.1.346 / claude-sonnet-5-5 | none: role default | 3.1-3.3, baseline cf13f8c (group 2 checkpoint; tree clean) | `screenshots/dev-d3-*.png` | none | returned; Windows: 210 unit, 299 .NET, 112 of 114 e2e then the failing long-message test fixed and rerun, layout drag-save timing test passed 4 of 4 on repeat; macOS not run; target files=45 diff=9064da69bca3 untracked=20/bb9029760da5; backend preference fields added (accepted); PM reviewed the eight screenshots |
 | Q3 | qa | Claude Code 2.1.346 / role default | none: role default | milestone review of 3.1-3.3, D3 target | `reports/qa-003.md`, `screenshots/qa-003-*.png` | QA-040 to QA-059 | interrupted by the user's usage limit before writing anything; resumed after the reset; stopped by the PM at the user's request (weekly limit near) before writing anything; target unchanged; reservation stands for the replacement agent (see handoff-2026-12-11.md) |
 | A3 | code-analyzer | Claude Code 2.1.346 / role default | none: role default | milestone review of 3.1-3.3, D3 target | `reports/analysis-003.md` | ANALYSIS-040 to ANALYSIS-059 | interrupted by the user's usage limit before writing anything; resumed after the reset; stopped by the PM at the user's request (weekly limit near) before writing anything; target unchanged; reservation stands for the replacement agent (see handoff-2026-12-11.md) |
+| Q3 resumed | qa | Codex 0.177.3 / gpt-6-luna | role default | 3.1-3.3, D3 target unchanged against cf13f8c at d3a8135 | `reports/qa-003.md`, `screenshots/qa-003-*.png` | QA-040 to QA-059 | replacement for interrupted Q3, continuing its reservation per handoff |
+| A3 resumed | code-analyzer | Codex 0.177.3 / gpt-6.1-sol high | role default | 3.1-3.3, same D3 target | `reports/analysis-003.md` | ANALYSIS-040 to ANALYSIS-059 | replacement for interrupted A3, continuing its reservation per handoff |
+
+Review resumed on 2026-12-12 with the same reviewers, assignments and implementation identity after a pause for permission settings. The QA fixture wrote developer screenshot names. Only one PNG differed and the PM restored it from the index. QA will capture separate evidence in a disposable directory.
+
+| Assignment | Role | Client / model | Override | Scope | Evidence | IDs | State |
+|---|---|---|---|---|---|---|---|
+| D3 fix 1 | developer | Codex 0.177.3 / gpt-6-luna | default | 3.2 at D3, cf13f8c | browser regression | ANALYSIS-040 | assigned after review |
+| Q4 | qa | Codex 0.177.3 / gpt-6-luna | default | 3.2 functional recheck | `reports/qa-004.md`, `screenshots/qa-004-*.png` | QA-060 to QA-079 | reserved |
+| D3 fix 1 resumed | developer | Codex 0.177.3 / gpt-6-luna | role default | 3.2 at D3 against cf13f8c, files=45 diff=9064da69bca3 untracked=20/bb9029760da5 | browser regression | ANALYSIS-040, duplicate QA-040 | assigned at unchanged target |
 
 ## Summary
 
@@ -45,6 +55,11 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | ANALYSIS-021 | [analysis-002](analysis-002.md) | 2.1; design 1, 10 | suggestion | no: severity gate | deferred | PM | not needed |
 | ANALYSIS-022 | [analysis-002](analysis-002.md) | 2.1; design 12 | suggestion | no: severity gate | deferred | PM | not needed |
 | ANALYSIS-023 | [analysis-002](analysis-002.md) | 2.1 | suggestion | no: severity gate; task wording kept | deferred | PM | not needed |
+| QA-040 | [qa-003](qa-003.md) | 3.2 WIP | warning | yes, see ANALYSIS-040 | duplicate | PM | verified via Q4 |
+| QA-041 | [qa-003](qa-003.md) | 3.2 conflicts | suggestion | no | deferred | PM | panel polish in step 5 |
+| ANALYSIS-040 | [analysis-003](analysis-003.md) | 3.2 WIP | warning | yes, inaccessible files | verified | PM | [Q4](qa-004.md) |
+| ANALYSIS-041 | [analysis-003](analysis-003.md) | 3.1 preferences | suggestion | no | deferred | PM | revisit on preference changes |
+| ANALYSIS-042 | [analysis-003](analysis-003.md) | 3.2 partial results | suggestion | no | deferred | PM | revisit on a partial failure |
 
 QA-001 found nothing (qa-001.md); QA-001 to QA-019 unused. qa-002 raised QA-020 and QA-021; QA-022 to QA-039 unused.
 
@@ -178,6 +193,26 @@ QA-001 found nothing (qa-001.md); QA-001 to QA-019 unused. qa-002 raised QA-020 
 | --- | --- | --- | --- | --- |
 | 2026-12-11 | | reported | A2 | analysis-002 |
 | 2026-12-11 | reported | deferred | PM | severity gate; task wording kept |
+
+### Review of 3.1–3.3 on 2026-12-12
+
+A3 returned with the same D3 identity before and after. The service boundary check and 6,084 generated hunk shapes passed. No macOS run. See [analysis-003](analysis-003.md).
+
+| Date | Finding | History and decision |
+|---|---|---|
+| 2026-12-12 | ANALYSIS-040 | Reported by A3 and assigned to D3 fix 1. Show WIP with staged or untracked changes before the first commit, preserve the empty-history message and check mouse and keyboard access. Functional recheck by QA. |
+| 2026-12-12 | ANALYSIS-041 | A3 suggestion deferred. The redundant defaults do not change the current backend response. Revisit when editing preference compatibility. |
+| 2026-12-12 | ANALYSIS-042 | A3 suggestion deferred. The failure is visible. Reconsider showing the successful group independently when a partial failure is seen in use. |
+| 2026-12-12 | QA-040 | Q3 reported the same inaccessible WIP state as ANALYSIS-040. Duplicate, covered by the same correction and recheck. |
+| 2026-12-12 | QA-041 | Q3 suggestion deferred to step 5. The conflict badge works, but the group header shows zero totals when counts are absent. |
+
+[Q3](qa-003.md) confirmed 210 unit and 21 browser checks on Windows, with matching identities. The pristine drag-save comparison could not run without the baseline executable. Q4 must include the hygiene scan missing from Q3. The PM reviewed all eight existing D3 screenshots.
+
+On 2026-12-12 the PM restored and built the clean detached cf13f8c checkout for the outstanding regression comparison. On Windows, the mouse drag and single save in layout.spec.ts and the labels column resize in commit-graph.spec.ts each passed three times with the baseline executable. This does not establish a cause for the original intermittent failure. The PM also reviewed the eight D3 screenshots again.
+
+The first fix returned at head=d3a8135 baseline=cf13f8c files=46 diff=051b13637191 untracked=20/9f4730b7b6e5. WIP now has mouse and keyboard access before the first commit and no connection to a missing HEAD. On Windows the developer reported the release build, format check, 210 unit and 19 changed-files tests passed. Q4 assigned against this target for ANALYSIS-040 and regression including hygiene.
+
+On 2026-12-12 [Q4](qa-004.md) verified ANALYSIS-040 and its duplicate QA-040. The Windows build and 46 browser checks passed, seven screenshot-only checks were skipped and the hygiene scan passed. No new findings. QA-060 to QA-079 unused. Q4's matching before and after summary identifies the fixed target. Its link to the A3 manifest covers only unchanged files. The fix changed graph-view and graph-row templates and TypeScript, and changed-files.spec.ts. The Q3 and A3 service, state and pure function checks therefore still apply to 3.1 and 3.3. The list and WIP checks for 3.2 passed. Keep 3.2 open for end-to-end file opening in 3.4.
 
 ## Completion assessment
 

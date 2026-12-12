@@ -2,11 +2,13 @@ import { computed, effect, inject, untracked } from "@angular/core";
 import { signalStore, withComputed, withHooks, withMethods } from "@ngrx/signals";
 import { applyTheme } from "../core/document-theme";
 import { RepositoryService } from "../core/repository-service";
-import { RepositoryChange, TabList, WorkingTreeStatus } from "../core/repository-types";
+import { ChangeTarget, RepositoryChange, TabList, WorkingTreeStatus } from "../core/repository-types";
 import { withAppInfo } from "./with-app-info";
 import { withConnection } from "./with-connection";
 import { withGitStatus } from "./with-git-status";
-import { GraphData, withGraph } from "./with-graph";
+import { targetKey, withChanges } from "./with-changes";
+import { withDiff } from "./with-diff";
+import { GraphData, rowAt, withGraph } from "./with-graph";
 import { withPreferences } from "./with-preferences";
 import { withReferences } from "./with-references";
 import { withRepositories } from "./with-repositories";
@@ -23,6 +25,8 @@ export const AppStore = signalStore(
   withRepositories(),
   withReferences(),
   withGraph(),
+  withChanges(),
+  withDiff(),
   withSearch(),
   withComputed((store) => ({
     /** The graph of the active tab as far as it was read, or undefined before the first page. */
@@ -31,6 +35,30 @@ export const AppStore = signalStore(
     activeSelection: computed(() => store.selections()[store.activeId() ?? ""] ?? null),
     activeSummary: computed(() => store.summaries()[store.activeId() ?? ""] ?? null),
     activePlace: computed(() => store.places()[store.activeId() ?? ""] ?? null),
+    activeWorkingTreeSelected: computed(() => store.workingTreeSelected()[store.activeId() ?? ""] ?? false),
+    activeComparison: computed(() => store.comparisons()[store.activeId() ?? ""] ?? null),
+    activeChanges: computed(() => store.changes()[store.activeId() ?? ""]),
+    activeChosen: computed(() => store.chosen()[store.activeId() ?? ""] ?? null),
+    activeCollapsedFolders: computed(() => store.collapsedFolders()[store.activeId() ?? ""] ?? []),
+    activeDiff: computed(() => store.diffs()[store.activeId() ?? ""] ?? null),
+    /**
+     * What the selection of the active tab changes: the working tree is two targets, the unstaged and the staged changes; a pair of
+     * commits is one comparison, from the older (the larger row index) to the newer unless swapped; one commit or stash is one target.
+     */
+    activeTargets: computed<ChangeTarget[]>(() => {
+      const id = store.activeId() ?? "";
+      if (store.workingTreeSelected()[id]) return [{ kind: "unstaged" }, { kind: "staged" }];
+      const selection = store.selections()[id];
+      if (!selection) return [];
+      const comparison = store.comparisons()[id];
+      if (comparison) {
+        const [older, newer] = selection.index >= comparison.index ? [selection, comparison] : [comparison, selection];
+        const [base, other] = comparison.swapped ? [newer, older] : [older, newer];
+        return [{ kind: "compare", base: base.hash, other: other.hash, sinceSplit: comparison.sinceSplit }];
+      }
+      const kind = rowAt(store.graphs()[id], selection.index)?.row.kind ?? "commit";
+      return [{ kind, hash: selection.hash }];
+    }, { equal: (a, b) => targetKey(a) === targetKey(b) }),
     /**
      * The searches whose rows belong to an older snapshot than their graph. The key changes only with a new snapshot of a graph,
      * so reading pages does not start a search again.
@@ -83,6 +111,8 @@ export const AppStore = signalStore(
           store.forgetGraph(tab.id);
           store.forgetReferences(tab.id);
           stopSearch(tab.id);
+          store.clearChanges(tab.id);
+          store.closeDiff(tab.id);
         }
       }
       // A tab that is not ready has no data. It reads everything again when it is ready, so it drops all of it whether or not it was cached.
@@ -216,6 +246,16 @@ export const AppStore = signalStore(
   withHooks({
     onInit(store) {
       effect(() => applyTheme(store.theme()));
+      // The file list follows the selection of the active tab. The same targets are not read again.
+      effect(() => {
+        const id = store.activeId();
+        const targets = store.activeTargets();
+        untracked(() => {
+          if (!id) return;
+          if (targets.length === 0) store.clearChanges(id);
+          else void store.loadChanges(id, targets);
+        });
+      });
       // A new snapshot of the history gives the search new row numbers, so the open search runs again for its text. The selection stays.
       effect(() => {
         for (const { id, text } of store.staleSearches()) untracked(() => void store.runSearch(id, text));

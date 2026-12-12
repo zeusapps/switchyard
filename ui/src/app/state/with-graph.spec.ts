@@ -252,4 +252,90 @@ describe("withGraph", () => {
     expect(store.scrollRequests()["a"].token).toBeGreaterThan(first.token);
     expect(store.selections()["a"].index).toBe(40);
   });
+
+  describe("the uncommitted changes row and the second commit", () => {
+    const dirty = { modified: 1, added: 0, deleted: 0, hasChanges: true };
+
+    it("selects the uncommitted changes row in place of a commit, and a commit in place of the row", async () => {
+      const { store } = setup({ status: async () => dirty });
+      await store.loadGraph("a");
+      await store.loadStatus("a");
+      await store.selectIndex("a", 2);
+
+      store.selectWorkingTree("a");
+      expect(store.workingTreeSelected()["a"]).toBe(true);
+      expect(store.selections()["a"]).toBeUndefined();
+      expect(store.summaries()["a"]).toBeUndefined();
+
+      await store.selectIndex("a", 1);
+      expect(store.workingTreeSelected()["a"]).toBeUndefined();
+      expect(store.selections()["a"].index).toBe(1);
+    });
+
+    it("does not select a row that is not there, and clears the selection when the working tree becomes clean", async () => {
+      let status = dirty;
+      const { store } = setup({ status: async () => status });
+      await store.loadGraph("a");
+
+      store.selectWorkingTree("a");
+      expect(store.workingTreeSelected()["a"]).toBeUndefined();
+
+      await store.loadStatus("a");
+      store.selectWorkingTree("a");
+      expect(store.workingTreeSelected()["a"]).toBe(true);
+      status = { modified: 0, added: 0, deleted: 0, hasChanges: false };
+      await store.loadStatus("a");
+
+      expect(store.workingTreeSelected()["a"]).toBeUndefined();
+    });
+
+    it("keeps a second hash with its swap flag, and ends the comparison with a plain selection", async () => {
+      const { store } = setup();
+      await store.loadGraph("a");
+      await store.selectIndex("a", 3);
+
+      await store.compareWith("a", 10);
+      expect(store.comparisons()["a"]).toEqual({ hash: hashOf(10), index: 10, swapped: false, sinceSplit: false });
+      store.swapComparison("a");
+      store.setSinceSplit("a", true);
+      expect(store.comparisons()["a"]).toMatchObject({ swapped: true, sinceSplit: true });
+      expect(store.selections()["a"].index).toBe(3);
+
+      await store.compareWith("a", 3);
+      expect(store.comparisons()["a"].hash).toBe(hashOf(10));
+      await store.selectIndex("a", 5);
+      expect(store.comparisons()["a"]).toBeUndefined();
+      expect(store.selections()["a"].index).toBe(5);
+    });
+
+    it("only selects when there is no commit to compare with", async () => {
+      const { store } = setup();
+      await store.loadGraph("a");
+
+      await store.compareWith("a", 4);
+
+      expect(store.comparisons()["a"]).toBeUndefined();
+      expect(store.selections()["a"].index).toBe(4);
+    });
+
+    it("finds the second commit again in a new snapshot, and ends the comparison when it is gone", async () => {
+      let version = 1;
+      let gone = false;
+      const lookup = vi.fn(async (_id: string, hash: string) => (gone && hash === hashOf(10) ? null : hash === hashOf(10) ? 12 : 3));
+      const { store } = setup({ lookup, graphPage: async (_id, start, count) => page(start, count, 450, version) });
+      await store.loadGraph("a");
+      await store.selectIndex("a", 3);
+      await store.compareWith("a", 10);
+
+      version = 2;
+      await store.loadGraph("a");
+      expect(store.comparisons()["a"].index).toBe(12);
+
+      gone = true;
+      version = 3;
+      await store.loadGraph("a");
+      expect(store.comparisons()["a"]).toBeUndefined();
+      expect(store.selections()["a"]).toBeDefined();
+    });
+  });
 });

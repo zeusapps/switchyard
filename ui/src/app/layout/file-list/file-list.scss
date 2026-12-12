@@ -1,0 +1,191 @@
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+cdk-virtual-scroll-viewport {
+  height: 100%;
+  outline: none;
+  background: var(--page);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+}
+
+:host ::ng-deep .cdk-virtual-scroll-content-wrapper {
+  width: 100%;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding-right: 8px;
+  font-size: 12.5px;
+  color: var(--text);
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+
+  &.file,
+  &.folder {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--hover);
+    }
+  }
+
+  &.chosen {
+    background: var(--accent-bg);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+
+  // The keyboard's place is outlined only while the list has focus.
+  &.cursor {
+    cdk-virtual-scroll-viewport:focus-visible & {
+      outline: 1px solid var(--accent);
+      outline-offset: -1px;
+    }
+  }
+
+  &.group {
+    background: var(--surface-muted);
+    border-top: 1px solid var(--border);
+    font-weight: 600;
+    color: var(--ink);
+  }
+}
+
+.group-count {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.group-title[data-group="conflicted"] {
+  color: var(--danger);
+}
+
+.chevron {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  &.open {
+    transform: rotate(90deg);
+  }
+}
+
+.folder-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+
+.folder-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+  font-size: 10.5px;
+  font-weight: 700;
+
+  &[data-status="added"] {
+    color: var(--success);
+  }
+
+  &[data-status="modified"],
+  &[data-status="typeChanged"] {
+    color: var(--warning);
+  }
+
+  &[data-status="deleted"] {
+    color: var(--danger);
+  }
+
+  &[data-status="renamed"],
+  &[data-status="copied"] {
+    color: var(--accent);
+  }
+}
+
+.path {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folder-part,
+.old-path {
+  color: var(--muted);
+}
+
+.old-path {
+  margin-left: 8px;
+  font-style: italic;
+}
+
+.tag {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+
+  &.conflicted {
+    color: var(--danger);
+    border-color: var(--danger-border);
+    background: var(--danger-bg);
+  }
+}
+
+.counts {
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+
+  &.binary {
+    color: var(--muted);
+    font-style: italic;
+  }
+}
+
+.row.group .counts {
+  margin-left: 0;
+}
+
+.plus {
+  color: var(--success);
+}
+
+.minus {
+  color: var(--danger);
+}

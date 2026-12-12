@@ -1,7 +1,11 @@
 import { Injectable } from "@angular/core";
 import { readJson, requestJson, send } from "./http";
 import {
+  ChangeList,
+  ChangeTarget,
   CommitSummary,
+  DiffFile,
+  FileDiff,
   GraphPage,
   OpenResponse,
   References,
@@ -27,6 +31,9 @@ export class DialogUnavailableError extends Error {
     super("The folder dialog is not available.");
   }
 }
+
+/** Git or the backend refused to read changes. The message is git's own text when the backend sent one. */
+export class ChangeReadError extends Error {}
 
 /** The tab is missing or in error, so it has no data to read. */
 export class TabNotReadyError extends Error {
@@ -105,6 +112,27 @@ export class RepositoryService {
     return this.send<SidebarState>(`/api/repositories/${enc(id)}/sidebar-state`, "PUT", state);
   }
 
+  /** The files that a target changed. */
+  changes(id: string, target: ChangeTarget, signal?: AbortSignal): Promise<ChangeList> {
+    return this.readChanges<ChangeList>(`/api/repositories/${enc(id)}/changes?${targetQuery(target)}`, signal);
+  }
+
+  /** One file's diff, with the whole file as context. `force` reads a file above the size limit. */
+  fileDiff(
+    id: string,
+    target: ChangeTarget,
+    file: DiffFile,
+    options: { ignoreWhitespace: boolean; force: boolean },
+    signal?: AbortSignal,
+  ): Promise<FileDiff> {
+    const query = targetQuery(target);
+    query.set("path", file.path);
+    if (file.oldPath !== null) query.set("oldPath", file.oldPath);
+    if (options.ignoreWhitespace) query.set("ignoreWhitespace", "true");
+    if (options.force) query.set("force", "true");
+    return this.readChanges<FileDiff>(`/api/repositories/${enc(id)}/changes/diff?${query}`, signal);
+  }
+
   /** Asks the backend to look at the repository again. The answer says which parts differ, but changes arrive as notices. */
   async check(id: string): Promise<void> {
     await this.send<{ parts: string[] }>(`/api/repositories/${enc(id)}/check`, "POST");
@@ -122,6 +150,19 @@ export class RepositoryService {
     });
   }
 
+  /** A read of changes: a refusal carries `{error}` with git's message, or an empty body from the framework. */
+  private async readChanges<T>(path: string, signal?: AbortSignal): Promise<T> {
+    const response = await send(path, { signal });
+    if (response.ok) return (await response.json()) as T;
+    let message: string | undefined;
+    try {
+      message = ((await response.json()) as { error?: string }).error;
+    } catch {
+      // An empty or other body: the status below says what happened.
+    }
+    throw new ChangeReadError(message?.trim() || `GET ${path.split("?")[0]} returned ${response.status}`);
+  }
+
   /** A read of a snapshot: 409 says that the snapshot changed (or that the tab is not ready). */
   private async versioned<T>(path: string, signal?: AbortSignal): Promise<T> {
     const response = await send(path, { signal });
@@ -132,6 +173,18 @@ export class RepositoryService {
     }
     return readJson<T>(response, path);
   }
+}
+
+/** The query fields of a target (design decision 10). */
+function targetQuery(target: ChangeTarget): URLSearchParams {
+  const query = new URLSearchParams({ kind: target.kind });
+  if (target.kind === "commit" || target.kind === "stash") query.set("hash", target.hash);
+  if (target.kind === "compare") {
+    query.set("base", target.base);
+    query.set("other", target.other);
+    if (target.sinceSplit) query.set("sinceSplit", "true");
+  }
+  return query;
 }
 
 function enc(value: string): string {

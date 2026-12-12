@@ -1,0 +1,191 @@
+/**
+ * Pure functions that turn the lines of a file's diff into the rows that the diff view draws (design decision 6): numbered lines,
+ * unified and side-by-side rows, and folds. The lines hold the whole file, so every line of both versions is there once.
+ */
+
+export type LineKind = "context" | "removed" | "added";
+
+export interface DiffLine {
+  kind: LineKind;
+  text: string;
+  /** The line's number in the old version, or null for an added line. */
+  oldNumber: number | null;
+  /** The line's number in the new version, or null for a removed line. */
+  newNumber: number | null;
+}
+
+/** Lines of unchanged text kept around each change. */
+export const CONTEXT_LINES = 3;
+/** The lines that one click on "show more" opens. */
+export const FOLD_STEP = 20;
+
+/** Numbers the lines. `kinds` has one character per line: a space, `-` or `+`. */
+export function numberLines(kinds: string, texts: readonly string[]): DiffLine[] {
+  const lines: DiffLine[] = new Array(texts.length);
+  let oldNumber = 1;
+  let newNumber = 1;
+  for (let index = 0; index < texts.length; index++) {
+    const mark = kinds.charAt(index);
+    if (mark === "-") lines[index] = { kind: "removed", text: texts[index], oldNumber: oldNumber++, newNumber: null };
+    else if (mark === "+") lines[index] = { kind: "added", text: texts[index], oldNumber: null, newNumber: newNumber++ };
+    else lines[index] = { kind: "context", text: texts[index], oldNumber: oldNumber++, newNumber: newNumber++ };
+  }
+  return lines;
+}
+
+/** The text of both versions, for the highlighter. A side with no lines is an empty text. */
+export function sidesOf(lines: readonly DiffLine[]): { oldText: string; newText: string } {
+  const oldLines: string[] = [];
+  const newLines: string[] = [];
+  for (const line of lines) {
+    if (line.kind !== "added") oldLines.push(line.text);
+    if (line.kind !== "removed") newLines.push(line.text);
+  }
+  return { oldText: oldLines.join("\n"), newText: newLines.join("\n") };
+}
+
+/** How much of a fold the user opened: lines at its start (above the fold row), lines at its end (below it), or all. */
+export interface FoldOpen {
+  above: number;
+  below: number;
+  all: boolean;
+}
+
+export type FoldDirection = "above" | "below" | "all";
+
+/** The state after one click on show more above, below, or all. */
+export function openFold(current: FoldOpen | undefined, direction: FoldDirection, step = FOLD_STEP): FoldOpen {
+  const open = current ?? { above: 0, below: 0, all: false };
+  if (direction === "all") return { ...open, all: true };
+  return direction === "above" ? { ...open, above: open.above + step } : { ...open, below: open.below + step };
+}
+
+/** A run of unchanged lines that is hidden, as indexes into the lines: `start` included, `end` excluded. */
+export interface Fold {
+  start: number;
+  end: number;
+}
+
+/** The runs of unchanged lines farther than `context` lines from a change. A file with no change at all is one fold. */
+export function planFolds(lines: readonly DiffLine[], context = CONTEXT_LINES): Fold[] {
+  const folds: Fold[] = [];
+  let index = 0;
+  while (index < lines.length) {
+    if (lines[index].kind !== "context") {
+      index++;
+      continue;
+    }
+    const runStart = index;
+    while (index < lines.length && lines[index].kind === "context") index++;
+    const start = runStart > 0 ? runStart + context : runStart;
+    const end = index < lines.length ? index - context : index;
+    if (end > start) folds.push({ start, end });
+  }
+  return folds;
+}
+
+/** What is left of a fold row after the user opened some of it. */
+export interface FoldRow {
+  type: "fold";
+  /** The fold's first line, which stays the same while the user opens more. */
+  id: number;
+  /** The lines that stay hidden, as indexes into the lines. */
+  start: number;
+  end: number;
+  hidden: number;
+}
+
+export interface LineRow {
+  type: "line";
+  /** The index into the lines. */
+  index: number;
+  line: DiffLine;
+}
+
+export type UnifiedRow = LineRow | FoldRow;
+
+export interface RowOptions {
+  /** Every line is shown, and no fold row. */
+  wholeFile: boolean;
+  /** The opened part of each fold, by its first line. */
+  folds: Readonly<Record<number, FoldOpen | undefined>>;
+  context?: number;
+}
+
+/** The rows of the unified layout: one row for each shown line, and one for each fold that still hides lines. */
+export function unifiedRows(lines: readonly DiffLine[], options: RowOptions): UnifiedRow[] {
+  const rows: UnifiedRow[] = [];
+  const folds = options.wholeFile ? [] : planFolds(lines, options.context);
+  let next = 0;
+  const showLines = (from: number, to: number) => {
+    for (let index = from; index < to; index++) rows.push({ type: "line", index, line: lines[index] });
+  };
+  for (const fold of folds) {
+    showLines(next, fold.start);
+    const open = options.folds[fold.start];
+    const length = fold.end - fold.start;
+    if (open?.all || (open && open.above + open.below >= length)) {
+      showLines(fold.start, fold.end);
+    } else {
+      const above = Math.min(open?.above ?? 0, length);
+      const below = Math.min(open?.below ?? 0, length - above);
+      showLines(fold.start, fold.start + above);
+      rows.push({ type: "fold", id: fold.start, start: fold.start + above, end: fold.end - below, hidden: length - above - below });
+      showLines(fold.end - below, fold.end);
+    }
+    next = fold.end;
+  }
+  showLines(next, lines.length);
+  return rows;
+}
+
+/** One side of a side-by-side row. */
+export interface Cell {
+  kind: LineKind;
+  index: number;
+  text: string;
+  number: number;
+}
+
+export interface PairRow {
+  type: "pair";
+  /** Null where this side has no line opposite the other. */
+  left: Cell | null;
+  right: Cell | null;
+}
+
+export type SideBySideRow = PairRow | FoldRow;
+
+/**
+ * The rows of the side-by-side layout. An unchanged line faces itself. Inside a run of changed lines the n-th removed line faces
+ * the n-th added line, and the longer side faces empty cells.
+ */
+export function sideBySideRows(lines: readonly DiffLine[], options: RowOptions): SideBySideRow[] {
+  const rows: SideBySideRow[] = [];
+  let removed: LineRow[] = [];
+  let added: LineRow[] = [];
+  const flush = () => {
+    const count = Math.max(removed.length, added.length);
+    for (let at = 0; at < count; at++) {
+      rows.push({ type: "pair", left: removed[at] ? cellOf(removed[at], true) : null, right: added[at] ? cellOf(added[at], false) : null });
+    }
+    removed = [];
+    added = [];
+  };
+  for (const row of unifiedRows(lines, options)) {
+    if (row.type === "line" && row.line.kind === "removed") {
+      removed.push(row);
+    } else if (row.type === "line" && row.line.kind === "added") {
+      added.push(row);
+    } else {
+      flush();
+      rows.push(row.type === "fold" ? row : { type: "pair", left: cellOf(row, true), right: cellOf(row, false) });
+    }
+  }
+  flush();
+  return rows;
+}
+
+function cellOf(row: LineRow, left: boolean): Cell {
+  return { kind: row.line.kind, index: row.index, text: row.line.text, number: (left ? row.line.oldNumber : row.line.newNumber) ?? 0 };
+}

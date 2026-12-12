@@ -30,6 +30,15 @@ export interface Selection {
   index: number;
 }
 
+/** The second commit of a comparison, chosen with Ctrl+click or Cmd+click. `swapped` flips which side is the base. */
+export interface Comparison {
+  hash: string;
+  index: number;
+  swapped: boolean;
+  /** Compare from the commits' merge base, not from the base commit itself. */
+  sinceSplit: boolean;
+}
+
 /** The row at the top of the visible list, kept for each tab. `hash` is null when the list is at its very top, so new commits show. */
 export interface Place {
   hash: string | null;
@@ -77,6 +86,9 @@ export function withGraph() {
       graphs: {} as Record<string, GraphData>,
       statuses: {} as Record<string, WorkingTreeStatus>,
       selections: {} as Record<string, Selection>,
+      /** The tabs whose uncommitted changes row is selected. That is a selection of its own: no commit is selected then. */
+      workingTreeSelected: {} as Record<string, boolean>,
+      comparisons: {} as Record<string, Comparison>,
       summaries: {} as Record<string, SummaryState>,
       places: {} as Record<string, Place>,
       scrollRequests: {} as Record<string, ScrollRequest>,
@@ -100,7 +112,15 @@ export function withGraph() {
       }
 
       function clearSelection(id: string): void {
-        patchState(store, { selections: drop(store.selections(), id), summaries: drop(store.summaries(), id) });
+        patchState(store, {
+          selections: drop(store.selections(), id),
+          summaries: drop(store.summaries(), id),
+          comparisons: drop(store.comparisons(), id),
+        });
+      }
+
+      function clearWorkingTreeSelection(id: string): void {
+        if (store.workingTreeSelected()[id]) patchState(store, { workingTreeSelected: drop(store.workingTreeSelected(), id) });
       }
 
       let requests = 0;
@@ -148,12 +168,14 @@ export function withGraph() {
       async function keepPlace(id: string, loaded: number, version: number): Promise<void> {
         const selection = store.selections()[id];
         const place = store.places()[id];
-        const [selected, top] = await Promise.all([
+        const comparison = store.comparisons()[id];
+        const [selected, top, second] = await Promise.all([
           selection ? lookupAt(id, selection.hash, version) : Promise.resolve(undefined),
           place?.hash ? lookupAt(id, place.hash, version) : Promise.resolve(undefined),
+          comparison ? lookupAt(id, comparison.hash, version) : Promise.resolve(undefined),
         ]);
         if (generation(id) !== loaded) return;
-        if (selected === "stale" || top === "stale") {
+        if (selected === "stale" || top === "stale" || second === "stale") {
           // An even newer snapshot exists. Start again from it.
           await load(id);
           return;
@@ -162,6 +184,11 @@ export function withGraph() {
         if (selection && selected !== undefined && now?.hash === selection.hash) {
           if (selected === null) clearSelection(id);
           else patchState(store, { selections: put(store.selections(), id, { hash: selection.hash, index: selected }) });
+        }
+        const now2 = store.comparisons()[id];
+        if (comparison && second !== undefined && now2?.hash === comparison.hash) {
+          if (second === null) patchState(store, { comparisons: drop(store.comparisons(), id) });
+          else patchState(store, { comparisons: put(store.comparisons(), id, { ...now2, index: second }) });
         }
         const current = store.places()[id];
         if (place && top !== undefined && current?.hash === place.hash) {
@@ -265,9 +292,35 @@ export function withGraph() {
         const view = rowAt(store.graphs()[id], index);
         if (!view) return;
         const current = store.selections()[id];
-        if (current?.hash === view.row.hash && current.index === index) return;
-        patchState(store, { selections: put(store.selections(), id, { hash: view.row.hash, index }) });
+        const alone = !store.comparisons()[id] && !store.workingTreeSelected()[id];
+        if (alone && current?.hash === view.row.hash && current.index === index) return;
+        clearWorkingTreeSelection(id);
+        patchState(store, {
+          selections: put(store.selections(), id, { hash: view.row.hash, index }),
+          comparisons: drop(store.comparisons(), id),
+        });
         await loadSummary(id, view.row.hash);
+      }
+
+      /** Selects the uncommitted changes row. No commit is selected then, so the details panel shows the working tree. */
+      function selectWorkingTree(id: string): void {
+        if (!store.statuses()[id]?.hasChanges) return;
+        patchState(store, {
+          workingTreeSelected: put(store.workingTreeSelected(), id, true),
+          selections: drop(store.selections(), id),
+          summaries: drop(store.summaries(), id),
+          comparisons: drop(store.comparisons(), id),
+        });
+      }
+
+      /** Makes a second commit the other side of a comparison with the selected one. Without a selected commit it only selects. */
+      async function compareWith(id: string, index: number): Promise<void> {
+        const selection = store.selections()[id];
+        if (!selection) return selectIndex(id, index);
+        await ensureRows(id, index, index);
+        const view = rowAt(store.graphs()[id], index);
+        if (!view || view.row.hash === selection.hash) return;
+        patchState(store, { comparisons: put(store.comparisons(), id, { hash: view.row.hash, index, swapped: false, sinceSplit: false }) });
       }
 
       return {
@@ -279,13 +332,33 @@ export function withGraph() {
           statusReads.set(id, read);
           try {
             const status = await service.status(id);
-            if (statusReads.get(id) === read) patchState(store, { statuses: put(store.statuses(), id, status) });
+            if (statusReads.get(id) !== read) return;
+            patchState(store, { statuses: put(store.statuses(), id, status) });
+            // A clean working tree has no row, so nothing stays selected.
+            if (!status.hasChanges) clearWorkingTreeSelection(id);
           } catch (error) {
             console.error(error);
           }
         },
 
         selectIndex,
+        selectWorkingTree,
+        compareWith,
+
+        /** Flips which of the two compared commits is the base. */
+        swapComparison(id: string): void {
+          const comparison = store.comparisons()[id];
+          if (comparison) patchState(store, { comparisons: put(store.comparisons(), id, { ...comparison, swapped: !comparison.swapped }) });
+        },
+
+        setSinceSplit(id: string, sinceSplit: boolean): void {
+          const comparison = store.comparisons()[id];
+          if (comparison) patchState(store, { comparisons: put(store.comparisons(), id, { ...comparison, sinceSplit }) });
+        },
+
+        endComparison(id: string): void {
+          patchState(store, { comparisons: drop(store.comparisons(), id) });
+        },
 
         /** Selects a commit by hash, for example a parent. Does nothing when the commit is not in the graph. */
         async selectHash(id: string, hash: string): Promise<void> {
@@ -339,6 +412,8 @@ export function withGraph() {
             graphs: drop(store.graphs(), id),
             statuses: drop(store.statuses(), id),
             selections: drop(store.selections(), id),
+            workingTreeSelected: drop(store.workingTreeSelected(), id),
+            comparisons: drop(store.comparisons(), id),
             summaries: drop(store.summaries(), id),
             places: drop(store.places(), id),
             scrollRequests: drop(store.scrollRequests(), id),

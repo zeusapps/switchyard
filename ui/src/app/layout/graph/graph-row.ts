@@ -28,7 +28,7 @@ const COMPACT_DATE_FORMAT = new Intl.DateTimeFormat(undefined, { month: "short",
   styleUrl: "./graph-row.scss",
   host: {
     role: "option",
-    "[attr.aria-selected]": "wip() ? null : selected()",
+    "[attr.aria-selected]": "selected()",
     "[attr.aria-label]": "wip() ? 'Uncommitted changes' : null",
     "[class.selected]": "selected()",
     "[class.match]": "match()",
@@ -37,7 +37,7 @@ const COMPACT_DATE_FORMAT = new Intl.DateTimeFormat(undefined, { month: "short",
     "[class.placeholder]": "!wip() && !view()",
     "[attr.aria-busy]": "!wip() && !view() ? true : null",
     "[attr.data-kind]": "wip() ? 'wip' : (view()?.row?.kind ?? null)",
-    "[id]": "view() ? 'row-' + view()!.row.hash : null",
+    "[id]": "wip() ? 'row-wip' : view() ? 'row-' + view()!.row.hash : null",
     "(click)": "select.emit()",
   },
 })
@@ -46,6 +46,8 @@ export class GraphRow {
   readonly view = input<RowView | undefined>(undefined);
   /** Set for the uncommitted-changes row. */
   readonly wip = input<WorkingTreeStatus | null>(null);
+  /** There is no dashed connector when the repository has no HEAD yet. */
+  readonly wipHasHead = input(true);
   /** For the uncommitted-changes row and the rows below it: the lane of the HEAD commit, which the dashed line follows. */
   readonly wipColumn = input(0);
   /** "through" for rows between the WIP row and the HEAD commit, "end" for the HEAD commit's row. */

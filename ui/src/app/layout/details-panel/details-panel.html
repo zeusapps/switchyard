@@ -1,9 +1,14 @@
 <aside aria-labelledby="details-title">
   <h2 id="details-title">Details</h2>
-  @if (!selected()) {
+  @if (workingTree()) {
+    <section class="top" data-testid="working-tree-summary">
+      <h3 class="subject">Uncommitted changes</h3>
+      <p>The working tree against the index, and the index against HEAD.</p>
+    </section>
+  } @else if (!selected()) {
     <p data-testid="nothing-selected">Nothing selected.</p>
   } @else if (summary(); as item) {
-    <section data-testid="summary" [attr.data-kind]="item.kind">
+    <section class="top" data-testid="summary" [attr.data-kind]="item.kind">
       @if (isStash()) {
         <p class="stash-name" data-testid="stash-name">{{ item.stashName }}</p>
       }
@@ -42,5 +47,56 @@
     </section>
   } @else {
     <p aria-busy="true">Reading the commit</p>
+  }
+
+  @if (listState() !== "none" && (workingTree() || selected())) {
+    <section class="changes" data-testid="changes">
+      <div class="changes-head">
+        @if (totals(); as total) {
+          <span class="totals" data-testid="change-totals">
+            {{ total.files }} {{ total.files === 1 ? "file" : "files" }} changed
+            <span class="plus">+{{ total.added }}</span>
+            <span class="minus">&minus;{{ total.removed }}</span>
+          </span>
+        } @else {
+          <span class="totals">Changes</span>
+        }
+        <span class="modes" role="group" aria-label="File list mode">
+          <button type="button" data-testid="mode-path" [attr.aria-pressed]="store.fileListMode() === 'path'" (click)="setMode('path')">List</button>
+          <button type="button" data-testid="mode-tree" [attr.aria-pressed]="store.fileListMode() === 'tree'" (click)="setMode('tree')">Tree</button>
+        </span>
+      </div>
+      @if (firstParent(); as parent) {
+        <p class="note" data-testid="first-parent-note">
+          Changes are against the first parent, <code>{{ short(parent) }}</code>.
+        </p>
+      }
+      @switch (listState()) {
+        @case ("loading") {
+          <p class="note" role="status" aria-busy="true" data-testid="changes-loading">Reading the changed files</p>
+        }
+        @case ("failed") {
+          @for (message of errors(); track $index) {
+            <pre class="note error" role="alert" data-testid="changes-error">{{ message }}</pre>
+          }
+        }
+        @case ("empty") {
+          <p class="note" data-testid="changes-empty">
+            {{ workingTree() ? "The working tree has no changes." : isStash() ? "This stash saved no files." : "This commit changed no files." }}
+          </p>
+        }
+        @case ("ready") {
+          <app-file-list
+            class="list"
+            [groups]="groups()"
+            [mode]="store.fileListMode()"
+            [chosen]="store.activeChosen()"
+            [collapsed]="store.activeCollapsedFolders()"
+            (choose)="choose($event)"
+            (folderToggle)="toggleFolder($event)"
+          />
+        }
+      }
+    </section>
   }
 </aside>

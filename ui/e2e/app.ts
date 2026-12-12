@@ -38,7 +38,7 @@ export async function stop(running: Running): Promise<void> {
 
 type Session = Exclude<BrowserContextOptions["storageState"], string | undefined>;
 
-const defaults = { theme: "system", sidebarWidth: 280, detailsWidth: 360, labelsWidth: 220 };
+const defaults = { theme: "system", sidebarWidth: 280, detailsWidth: 360, labelsWidth: 220, fileListMode: "path", diffLayout: "unified", ignoreWhitespace: false };
 
 /** Opens the interface in a new signed-in browser context. `prepare` runs before the first page load, for example to intercept requests. */
 export type OpenApp = (prepare?: (page: Page) => Promise<void>, options?: BrowserContextOptions) => Promise<Page>;

@@ -58,7 +58,7 @@
 }
 
 <cdk-virtual-scroll-viewport
-  [class.hidden]="!graph || graph.rowCount === 0"
+  [class.hidden]="!graph || (graph.rowCount === 0 && !wip())"
   [itemSize]="rowHeight"
   minBufferPx="400"
   maxBufferPx="800"
@@ -66,7 +66,7 @@
   role="listbox"
   aria-label="Commits"
   [attr.aria-activedescendant]="activeDescendant()"
-  [attr.aria-rowcount]="graph?.rowCount ?? 0"
+  [attr.aria-rowcount]="items().length"
   data-testid="graph"
   [style.--graph-columns]="columns()"
   (keydown)="keydown($event)"
@@ -75,14 +75,15 @@
     *cdkVirtualFor="let index of items(); trackBy: trackItem"
     [view]="index < 0 ? undefined : viewFor(index)"
     [wip]="index < 0 ? wip() : null"
+    [wipHasHead]="data()?.headRow !== null && data()?.headRow !== undefined"
     [wipColumn]="wipColumn()"
     [wipLink]="linkFor(index)"
-    [selected]="index >= 0 && selection()?.index === index"
+    [selected]="index < 0 ? workingTreeSelected() : selection()?.index === index"
     [match]="index >= 0 && matches().has(index)"
     [labelsWidth]="labelsWidth()"
     [compactDate]="compactDate()"
     [lanesWidth]="neededLanes()"
-    (select)="index >= 0 && select(index)"
+    (select)="index < 0 ? selectWorkingTree() : select(index)"
     (overflowHover)="overflow.set($event)"
   />
 </cdk-virtual-scroll-viewport>

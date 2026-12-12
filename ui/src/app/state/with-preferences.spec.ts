@@ -69,4 +69,27 @@ describe("withPreferences", () => {
     expect(store.saveFailed()).toBe(false);
     expect(attempts).toEqual([{ theme: "light" }, { theme: "light" }]);
   });
+
+  it("keeps the file list mode, the diff layout and the whitespace setting, and saves only the field that changed", async () => {
+    const { store, saved } = setup({
+      preferences: async () => ({ theme: "dark", sidebarWidth: 300, detailsWidth: 400, labelsWidth: 220, fileListMode: "tree", diffLayout: "sideBySide", ignoreWhitespace: true }),
+    });
+    await store.loadPreferences();
+    expect([store.fileListMode(), store.diffLayout(), store.ignoreWhitespace()]).toEqual(["tree", "sideBySide", true]);
+
+    store.setFileListMode("path");
+    store.setDiffLayout("unified");
+    store.setIgnoreWhitespace(false);
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    // A field that the interface does not send keeps what the backend has, including settings of a newer build.
+    expect(saved).toEqual([{ fileListMode: "path", diffLayout: "unified", ignoreWhitespace: false }]);
+  });
+
+  it("uses the defaults for settings that an older answer does not have", async () => {
+    const { store } = setup();
+    await store.loadPreferences();
+
+    expect([store.fileListMode(), store.diffLayout(), store.ignoreWhitespace()]).toEqual(["path", "unified", false]);
+  });
 });

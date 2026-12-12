@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { AppStore } from "../../state/app.store";
+import { ChosenFile, groupsOf } from "../../state/with-changes";
+import { FileList } from "../file-list/file-list";
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
 
@@ -7,6 +9,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", ti
 @Component({
   selector: "app-details-panel",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FileList],
   templateUrl: "./details-panel.html",
   styleUrl: "./details-panel.scss",
 })
@@ -16,6 +19,7 @@ export class DetailsPanel {
   private copyTimer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly selected = computed(() => this.store.activeSelection());
+  protected readonly workingTree = computed(() => this.store.activeWorkingTreeSelected());
   protected readonly summary = computed(() => {
     const state = this.store.activeSummary();
     return state && state.hash === this.selected()?.hash ? state.summary : null;
@@ -28,6 +32,42 @@ export class DetailsPanel {
     const lineEnd = message.indexOf("\n");
     return lineEnd < 0 ? "" : message.slice(lineEnd).trim();
   });
+
+  protected readonly groups = computed(() => groupsOf(this.store.activeChanges()));
+  protected readonly parts = computed(() => this.store.activeChanges()?.parts ?? []);
+  /** The state of the file list: reading, git's message, no files, or the groups. */
+  protected readonly listState = computed<"none" | "loading" | "failed" | "empty" | "ready">(() => {
+    const parts = this.parts();
+    if (parts.length === 0) return "none";
+    if (parts.some((part) => part.status === "failed")) return "failed";
+    if (parts.some((part) => part.status === "loading")) return "loading";
+    return this.groups().length === 0 ? "empty" : "ready";
+  });
+  protected readonly errors = computed(() => this.parts().flatMap((part) => (part.error ? [part.error] : [])));
+  /** The totals of a list that is one group: the working tree shows them in each group header instead. */
+  protected readonly totals = computed(() => {
+    const groups = this.groups();
+    return groups.length === 1 && groups[0].title === null ? { files: groups[0].files.length, added: groups[0].added, removed: groups[0].removed } : null;
+  });
+  /** A merge commit lists its changes against the first parent. */
+  protected readonly firstParent = computed(() => {
+    const item = this.summary();
+    return item && item.kind === "commit" && item.parents.length > 1 ? item.parents[0] : null;
+  });
+
+  protected setMode(mode: "path" | "tree"): void {
+    this.store.setFileListMode(mode);
+  }
+
+  protected choose(file: ChosenFile): void {
+    const id = this.store.activeId();
+    if (id) this.store.chooseFile(id, file);
+  }
+
+  protected toggleFolder(change: { key: string; collapsed: boolean }): void {
+    const id = this.store.activeId();
+    if (id) this.store.setFolderCollapsed(id, change.key, change.collapsed);
+  }
 
   protected formatDate(value: string): string {
     return DATE_FORMAT.format(new Date(value));

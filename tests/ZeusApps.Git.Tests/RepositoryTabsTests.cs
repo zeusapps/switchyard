@@ -302,6 +302,26 @@ public sealed class RepositoryTabsTests
     }
 
     [Fact]
+    public async Task The_file_list_mode_the_diff_layout_and_whitespace_setting_are_saved_and_validated()
+    {
+        using var repo = NewRepo("one");
+        await using var app = await StartAsync(repo);
+        var api = await RepositoryApi.SignInAsync(app);
+
+        var (saved, _) = await api.PutAsync("/api/preferences", new { fileListMode = "tree", diffLayout = "sideBySide", ignoreWhitespace = true });
+        var (_, preferences) = await api.GetAsync("/api/preferences");
+        var (badMode, _) = await api.PutAsync("/api/preferences", new { fileListMode = "grid" });
+        var (badLayout, _) = await api.PutAsync("/api/preferences", new { diffLayout = "split" });
+
+        Assert.Equal(HttpStatusCode.OK, saved);
+        Assert.Equal("tree", preferences.GetProperty("fileListMode").GetString());
+        Assert.Equal("sideBySide", preferences.GetProperty("diffLayout").GetString());
+        Assert.True(preferences.GetProperty("ignoreWhitespace").GetBoolean());
+        Assert.Equal(HttpStatusCode.BadRequest, badMode);
+        Assert.Equal(HttpStatusCode.BadRequest, badLayout);
+    }
+
+    [Fact]
     public async Task Repository_endpoints_refuse_a_request_without_the_credential()
     {
         using var repo = NewRepo("one");

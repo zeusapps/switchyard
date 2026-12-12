@@ -40,9 +40,10 @@ export class GraphView {
   protected readonly data = computed<GraphData | undefined>(() => this.store.graphs()[this.repositoryId()]);
   protected readonly status = computed<WorkingTreeStatus | undefined>(() => this.store.statuses()[this.repositoryId()]);
   protected readonly selection = computed<Selection | null>(() => this.store.selections()[this.repositoryId()] ?? null);
+  protected readonly workingTreeSelected = computed(() => this.store.workingTreeSelected()[this.repositoryId()] ?? false);
   protected readonly wip = computed(() => {
     const status = this.status();
-    return status?.hasChanges && (this.data()?.rowCount ?? 0) > 0 ? status : null;
+    return status?.hasChanges ? status : null;
   });
   /** 1 when the uncommitted-changes row is the first item of the list, which moves every commit down by one. */
   protected readonly offset = computed(() => (this.wip() ? 1 : 0));
@@ -133,6 +134,7 @@ export class GraphView {
   });
 
   protected readonly activeDescendant = computed(() => {
+    if (this.workingTreeSelected() && this.wip()) return "row-wip";
     const hash = this.selection()?.hash;
     return hash ? `row-${hash}` : null;
   });
@@ -202,6 +204,10 @@ export class GraphView {
 
     // Bring the selected row into view when a different commit gets selected: by keyboard, or through a parent in the details panel.
     // A new snapshot that only moves the selected commit's row does not scroll, so the user keeps their place.
+    // The uncommitted changes row is above everything, so selecting it scrolls to the top.
+    effect(() => {
+      if (this.workingTreeSelected() && this.wip()) untracked(() => this.reveal(0));
+    });
     const selectedHash = computed(() => this.selection()?.hash ?? null);
     // A graph view that is made for a tab that has a place shows that place and does not jump to the selection.
     let first: boolean | undefined;
@@ -235,6 +241,10 @@ export class GraphView {
     void this.store.selectIndex(this.repositoryId(), index);
   }
 
+  protected selectWorkingTree(): void {
+    this.store.selectWorkingTree(this.repositoryId());
+  }
+
   protected setLabelsWidth(width: number): void {
     this.store.setLabelsWidth(width);
   }
@@ -249,8 +259,16 @@ export class GraphView {
 
   protected keydown(event: KeyboardEvent): void {
     const data = this.data();
-    if (!data || data.rowCount === 0 || event.ctrlKey || event.metaKey || event.altKey) return;
-    const current = this.selection()?.index ?? -1;
+    if (!data || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (data.rowCount === 0) {
+      if (!this.wip() || this.workingTreeSelected()) return;
+      if (event.key === "ArrowUp" || event.key === "ArrowDown" || event.key === "Home") {
+        return this.selectKey(event, () => this.selectWorkingTree());
+      }
+      return;
+    }
+    const onWip = this.workingTreeSelected() && !!this.wip();
+    const current = onWip ? -1 : (this.selection()?.index ?? -1);
     const page = Math.max(1, Math.floor((this.viewport()?.getViewportSize() ?? 0) / ROW_HEIGHT) - 1);
     let next: number;
     switch (event.key) {
@@ -258,6 +276,9 @@ export class GraphView {
         next = current + 1;
         break;
       case "ArrowUp":
+        // From the first commit the selection goes up onto the uncommitted changes row.
+        if (this.wip() && current === 0) return this.selectKey(event, () => this.selectWorkingTree());
+        if (onWip) return this.selectKey(event, () => undefined);
         next = current < 0 ? 0 : current - 1;
         break;
       case "PageDown":
@@ -267,6 +288,7 @@ export class GraphView {
         next = current < 0 ? 0 : current - page;
         break;
       case "Home":
+        if (this.wip()) return this.selectKey(event, () => this.selectWorkingTree());
         next = 0;
         break;
       case "End":
@@ -277,6 +299,11 @@ export class GraphView {
     }
     event.preventDefault();
     this.select(Math.min(Math.max(next, 0), data.rowCount - 1));
+  }
+
+  private selectKey(event: KeyboardEvent, action: () => void): void {
+    event.preventDefault();
+    action();
   }
 
   /** Writes the commit row at the top of the list into the store. At the very top it writes none, so new commits stay in view. */

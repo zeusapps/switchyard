@@ -14,11 +14,17 @@ export interface GitStatus {
 
 export type Theme = "system" | "light" | "dark";
 
+export type FileListMode = "path" | "tree";
+export type DiffLayout = "unified" | "sideBySide";
+
 export interface Preferences {
   theme: Theme;
   sidebarWidth: number;
   detailsWidth: number;
   labelsWidth: number;
+  fileListMode: FileListMode;
+  diffLayout: DiffLayout;
+  ignoreWhitespace: boolean;
 }
 
 /** The request body for saving: fields that are left out keep their stored value. */

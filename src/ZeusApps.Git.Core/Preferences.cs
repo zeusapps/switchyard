@@ -12,6 +12,22 @@ public static class Themes
     public static bool IsValid(string? value) => value is System or Light or Dark;
 }
 
+public static class FileListModes
+{
+    public const string Path = "path";
+    public const string Tree = "tree";
+
+    public static bool IsValid(string? value) => value is Path or Tree;
+}
+
+public static class DiffLayouts
+{
+    public const string Unified = "unified";
+    public const string SideBySide = "sideBySide";
+
+    public static bool IsValid(string? value) => value is Unified or SideBySide;
+}
+
 /// <summary>The size, position and state of the window. Sizes and positions are in the units the window component uses.</summary>
 public sealed record SavedWindow(int X, int Y, int Width, int Height, bool Maximized, double Scale = 1.0);
 
@@ -36,6 +52,15 @@ public sealed record Preferences
 
     /// <summary>The width of the graph's labels column.</summary>
     public int LabelsWidth { get; init; } = DefaultLabelsWidth;
+
+    /// <summary>How file lists are shown: <c>path</c> or <c>tree</c>.</summary>
+    public string FileListMode { get; init; } = FileListModes.Path;
+
+    /// <summary>How diffs are shown: <c>unified</c> or <c>sideBySide</c>.</summary>
+    public string DiffLayout { get; init; } = DiffLayouts.Unified;
+
+    /// <summary>Whether diffs hide changes that only touch whitespace.</summary>
+    public bool IgnoreWhitespace { get; init; }
 
     /// <summary>The top folders of the open repositories, in tab order. The backend owns this list.</summary>
     public IReadOnlyList<string> OpenRepositories { get; init; } = [];

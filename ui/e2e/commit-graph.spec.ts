@@ -479,6 +479,8 @@ test.describe("the details panel with a very long commit", () => {
     await panel.hover();
     await page.mouse.wheel(0, 100_000);
     await expect.poll(async () => (await metrics()).top).toBeGreaterThanOrEqual(before.scroll - before.client - 1);
+    // The file list below the parents is the end of the panel, so the last line of the message is reached by scrolling to it.
+    await page.getByText("Line 120 of the long body.").scrollIntoViewIfNeeded();
     await expect(page.getByText("Line 120 of the long body.")).toBeInViewport();
     await expect
       .poll(() =>

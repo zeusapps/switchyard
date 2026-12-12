@@ -172,3 +172,76 @@ export interface SidebarState {
   collapsedSections: string[];
   collapsedFolders: string[];
 }
+
+export type ChangeStatus = "added" | "modified" | "deleted" | "renamed" | "copied" | "typeChanged";
+
+/** One changed file of a list. The counts are null for a binary or conflicted file. */
+export interface ChangedFile {
+  status: ChangeStatus;
+  path: string;
+  oldPath: string | null;
+  oldMode: string;
+  newMode: string;
+  oldBlob: string;
+  newBlob: string;
+  added: number | null;
+  removed: number | null;
+  isBinary: boolean;
+  untracked: boolean;
+  conflicted: boolean;
+}
+
+export interface ChangeList {
+  files: ChangedFile[];
+  added: number;
+  removed: number;
+  commonAncestor: string | null;
+  sinceSplitApplied: boolean;
+}
+
+/** What is compared. Hashes are always full. The working tree is two targets, `unstaged` and `staged`. */
+export type ChangeTarget =
+  | { kind: "commit" | "stash"; hash: string }
+  | { kind: "unstaged" | "staged" }
+  | { kind: "compare"; base: string; other: string; sinceSplit: boolean };
+
+export type FileDiffKind =
+  | "text"
+  | "binary"
+  | "modeOnly"
+  | "symbolicLink"
+  | "submodule"
+  | "lineEndingsOnly"
+  | "emptyAdded"
+  | "emptyDeleted"
+  | "whitespaceOnly"
+  | "tooLarge"
+  | "unchanged";
+
+/** One file's diff. `kinds` has one character per line (space, `-` or `+`), and `lines` the texts. */
+export interface FileDiff {
+  kind: FileDiffKind;
+  status: ChangeStatus;
+  path: string;
+  oldPath: string | null;
+  oldMode: string;
+  newMode: string;
+  kinds: string;
+  lines: string[];
+  oldNoFinalNewline: boolean;
+  newNoFinalNewline: boolean;
+  oldSize: number | null;
+  newSize: number | null;
+  oldTarget: string | null;
+  newTarget: string | null;
+  oldEndings: string | null;
+  newEndings: string | null;
+  conflicted: boolean;
+  untracked: boolean;
+}
+
+/** The file whose diff is read, as the file list names it. */
+export interface DiffFile {
+  path: string;
+  oldPath: string | null;
+}

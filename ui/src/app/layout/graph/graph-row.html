@@ -5,8 +5,10 @@
   </div>
   <div class="cell graph">
     <svg [attr.width]="lanesWidth()" [attr.height]="rowHeight" aria-hidden="true">
-      <path class="line" [attr.d]="'M' + wipX() + ' ' + center + 'V' + rowHeight" [attr.stroke]="dull" stroke-dasharray="3 3" />
-      <path class="line" [attr.d]="'M0 ' + center + 'H' + (wipX() - radius)" [attr.stroke]="dull" stroke-dasharray="3 3" />
+      @if (wipHasHead()) {
+        <path class="line" [attr.d]="'M' + wipX() + ' ' + center + 'V' + rowHeight" [attr.stroke]="dull" stroke-dasharray="3 3" />
+        <path class="line" [attr.d]="'M0 ' + center + 'H' + (wipX() - radius)" [attr.stroke]="dull" stroke-dasharray="3 3" />
+      }
       <circle class="node-wip" [attr.cx]="wipX()" [attr.cy]="center" [attr.r]="radius - 1" [attr.stroke]="dull" />
     </svg>
   </div>

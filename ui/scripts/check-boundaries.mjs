@@ -1,11 +1,11 @@
 // Only the store's features and the services in core/ talk to the backend. A component or a shared widget that mentions HTTP,
-// the API services or the live connection fails this check, which runs before the unit tests.
+// the API services, the live connection or the highlighting worker fails this check, which runs before the unit tests.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(fileURLToPath(new URL("..", import.meta.url)), "src", "app");
-const forbidden = [/\bfetch\s*\(/, /\bXMLHttpRequest\b/, /\bHttpClient\b/, /\bApiClient\b/, /\bRepositoryService\b/, /\bLiveConnection\b/, /@microsoft\/signalr/];
+const forbidden = [/\bfetch\s*\(/, /\bXMLHttpRequest\b/, /\bHttpClient\b/, /\bApiClient\b/, /\bRepositoryService\b/, /\bLiveConnection\b/, /@microsoft\/signalr/, /\bHighlighter\b/, /\bnew\s+(?:Shared)?Worker\b/];
 
 function* sources(folder) {
   for (const entry of readdirSync(folder, { withFileTypes: true })) {

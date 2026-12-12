@@ -1,0 +1,142 @@
+import { DiffLine, numberLines, openFold, planFolds, sideBySideRows, sidesOf, unifiedRows } from "./diff-rows";
+
+/** Lines from a picture: `.` is an unchanged line, `-` a removed one and `+` an added one. Texts are `<kind><position>`. */
+function lines(kinds: string): DiffLine[] {
+  return numberLines(kinds.replaceAll(".", " "), [...kinds].map((kind, index) => `${kind}${index}`));
+}
+
+const closed = { wholeFile: false, folds: {} };
+
+describe("numberLines", () => {
+  it("numbers the old and the new version separately", () => {
+    const result = lines("..-+.");
+
+    expect(result.map((line) => [line.oldNumber, line.newNumber])).toEqual([
+      [1, 1],
+      [2, 2],
+      [3, null],
+      [null, 3],
+      [4, 4],
+    ]);
+    expect(result.map((line) => line.kind)).toEqual(["context", "context", "removed", "added", "context"]);
+  });
+});
+
+describe("sidesOf", () => {
+  it("rebuilds both versions of the file", () => {
+    expect(sidesOf(numberLines(" -+ ", ["a", "b", "c", "d"]))).toEqual({ oldText: "a\nb\nd", newText: "a\nc\nd" });
+  });
+});
+
+describe("planFolds", () => {
+  it("hides the unchanged lines farther than three from a change", () => {
+    const all = lines(".".repeat(10) + "+" + ".".repeat(10));
+
+    // Lines 0 to 6 and 14 to 20 are 4 or more away from the change at 10.
+    expect(planFolds(all)).toEqual([
+      { start: 0, end: 7 },
+      { start: 14, end: 21 },
+    ]);
+  });
+
+  it("folds the gap between two changes but keeps three lines on each side", () => {
+    const all = lines("-" + ".".repeat(40) + "+");
+
+    expect(planFolds(all)).toEqual([{ start: 4, end: 38 }]);
+  });
+
+  it("makes no fold between changes that are close, and none around adjacent changes", () => {
+    expect(planFolds(lines("-.....+"))).toEqual([]);
+    expect(planFolds(lines("-+-+"))).toEqual([]);
+  });
+
+  it("folds from the start and to the end of the file", () => {
+    expect(planFolds(lines("....+"))).toEqual([{ start: 0, end: 1 }]);
+    expect(planFolds(lines("+...."))).toEqual([{ start: 4, end: 5 }]);
+  });
+
+  it("folds the whole file when nothing changed", () => {
+    expect(planFolds(lines("....."))).toEqual([{ start: 0, end: 5 }]);
+  });
+});
+
+describe("unifiedRows", () => {
+  const gap = lines("-" + ".".repeat(40) + "+");
+
+  it("shows a fold row with the number of hidden lines between two changes", () => {
+    const rows = unifiedRows(gap, closed);
+    const fold = rows.find((row) => row.type === "fold");
+
+    expect(fold).toMatchObject({ id: 4, hidden: 34, start: 4, end: 38 });
+    // The two changes and six lines around them, and the fold row.
+    expect(rows).toHaveLength(2 + 6 + 1);
+  });
+
+  it("opens 20 lines above or below the fold, and all of it", () => {
+    const above = unifiedRows(gap, { ...closed, folds: { 4: openFold(undefined, "above") } });
+    const both = unifiedRows(gap, { ...closed, folds: { 4: openFold(openFold(undefined, "above"), "below") } });
+    const all = unifiedRows(gap, { ...closed, folds: { 4: openFold(undefined, "all") } });
+
+    expect(above.find((row) => row.type === "fold")).toMatchObject({ start: 24, end: 38, hidden: 14 });
+    expect(above.filter((row) => row.type === "line")).toHaveLength(2 + 6 + 20);
+    // 20 above and 20 below leave nothing of the 34 hidden lines, so no fold row.
+    expect(both.some((row) => row.type === "fold")).toBe(false);
+    expect(both).toHaveLength(gap.length);
+    expect(all).toHaveLength(gap.length);
+  });
+
+  it("shows every line and no fold for the whole file", () => {
+    const rows = unifiedRows(gap, { wholeFile: true, folds: {} });
+
+    expect(rows).toHaveLength(gap.length);
+    expect(rows.every((row) => row.type === "line")).toBe(true);
+  });
+
+  it("puts no fold between adjacent changes", () => {
+    expect(unifiedRows(lines("...-+-+..."), { wholeFile: false, folds: {} }).some((row) => row.type === "fold")).toBe(false);
+  });
+
+  it("starts with a fold when the first change is far from the start, and ends with one in the same way", () => {
+    const rows = unifiedRows(lines(".".repeat(8) + "+" + ".".repeat(8)), closed);
+
+    expect(rows[0]).toMatchObject({ type: "fold", hidden: 5 });
+    expect(rows[rows.length - 1]).toMatchObject({ type: "fold", hidden: 5 });
+  });
+});
+
+describe("sideBySideRows", () => {
+  it("faces the n-th removed line with the n-th added line, and the longer side with empty cells", () => {
+    const rows = sideBySideRows(lines(".--+++."), { wholeFile: true, folds: {} });
+
+    expect(rows.map((row) => (row.type === "pair" ? [row.left?.text ?? null, row.right?.text ?? null] : null))).toEqual([
+      [".0", ".0"],
+      ["-1", "+3"],
+      ["-2", "+4"],
+      [null, "+5"],
+      [".6", ".6"],
+    ]);
+  });
+
+  it("leaves the opposite side empty for lines that exist on one side only", () => {
+    const rows = sideBySideRows(lines("..-"), { wholeFile: true, folds: {} });
+    const added = sideBySideRows(lines("..+"), { wholeFile: true, folds: {} });
+
+    expect(rows[2]).toMatchObject({ left: { number: 3 }, right: null });
+    expect(added[2]).toMatchObject({ left: null, right: { number: 3 } });
+  });
+
+  it("gives each side its own line number, and takes runs apart at unchanged lines", () => {
+    const rows = sideBySideRows(lines("-+.-+"), { wholeFile: true, folds: {} });
+
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toMatchObject({ left: { number: 1 }, right: { number: 1 } });
+    expect(rows[1]).toMatchObject({ left: { number: 2 }, right: { number: 2 } });
+    expect(rows[2]).toMatchObject({ left: { number: 3 }, right: { number: 3 } });
+  });
+
+  it("keeps fold rows and flushes a run before them", () => {
+    const rows = sideBySideRows(lines("-+" + ".".repeat(20) + "+"), closed);
+
+    expect(rows.map((row) => row.type)).toEqual(["pair", "pair", "pair", "pair", "fold", "pair", "pair", "pair", "pair"]);
+  });
+});
