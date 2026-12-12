@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signa
 import { SidebarState } from "../../core/repository-types";
 import { AppStore } from "../../state/app.store";
 import { SidebarRow, buildTree } from "./sidebar-tree";
+import { isMac } from "../../shared/platform";
 
 const NOTHING_COLLAPSED: SidebarState = { collapsedSections: [], collapsedFolders: [] };
 
@@ -50,13 +51,13 @@ export class Sidebar {
     }
   }
 
-  protected click(row: SidebarRow): void {
+  protected click(row: SidebarRow, event: MouseEvent): void {
     this.focusedKey.set(row.key);
-    this.choose(row);
+    this.choose(row, event);
   }
 
   /** Enter, or a click: sections and folders open and close, the rest jump to their commit or open their worktree. */
-  private choose(row: SidebarRow): void {
+  private choose(row: SidebarRow, event?: MouseEvent): void {
     const id = this.store.activeId();
     if (!id) return;
     if (row.expandable) {
@@ -69,7 +70,9 @@ export class Sidebar {
       if (worktree.tabId && this.store.tabs().some((tab) => tab.id === worktree.tabId)) void this.store.activate(worktree.tabId);
       else void this.store.openPath(worktree.path);
     } else if (row.hash) {
-      void this.store.jumpTo(id, row.hash);
+      const compareModifier = isMac() ? event?.metaKey : event?.ctrlKey;
+      if (compareModifier) void this.store.compareHash(id, row.hash);
+      else void this.store.jumpTo(id, row.hash);
     }
   }
 

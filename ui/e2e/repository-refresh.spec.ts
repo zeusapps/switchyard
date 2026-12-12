@@ -11,8 +11,10 @@ test.afterAll(async () => {
 
 const graph = (page: Page) => page.getByTestId("graph");
 const row = (page: Page, subject: string) => graph(page).locator("app-graph-row", { has: page.locator(".subject", { hasText: new RegExp(`^${subject}$`) }) });
+const wipRow = (page: Page) => graph(page).locator("app-graph-row.wip");
 const selected = (page: Page) => graph(page).locator("app-graph-row.selected");
 const entry = (page: Page, kind: string, name: string) => page.locator(`[data-testid="sidebar-row"][data-kind="${kind}"][data-name="${name}"]`);
+const fileEntry = (page: Page, name: string) => page.getByTestId("file-entry").filter({ has: page.getByTestId("file-name").getByText(name, { exact: true }) });
 const tabs = (page: Page) => page.getByTestId("tab");
 
 async function open(page: Page, path: string) {
@@ -286,5 +288,179 @@ test.describe("refresh failures", () => {
     await expect(page.getByTestId("refresh-error")).toHaveCount(0);
     appendFileSync(join(repo.path, "notes.txt"), "more\n");
     await expect(row(page, "Prepare version 1.1")).toBeVisible();
+  });
+});
+
+test.describe("refreshing the open working tree diff", () => {
+  test("rereads the file list and open diff on status changes while keeping the top new-side line", async ({ signedIn: page }) => {
+    const repo = sandbox.create("refresh-open-diff");
+    const baseLines = Array.from({ length: 120 }, (_, index) => `line-${index + 1}`);
+    repo.write("long.txt", `${baseLines.join("\n")}\n`);
+    repo.git("add", "long.txt");
+    repo.git("commit", "--quiet", "-m", "Long file");
+    const edited = [...baseLines];
+    edited[29] = "changed line";
+    repo.write("long.txt", `${edited.join("\n")}\n`);
+
+    let releaseFirstDiff!: () => void;
+    let firstDiffStarted!: () => void;
+    const firstDiffGate = new Promise<void>((resolve) => { releaseFirstDiff = resolve; });
+    const firstDiffRequest = new Promise<void>((resolve) => { firstDiffStarted = resolve; });
+    let diffRequests = 0;
+    await page.route(/\/changes\/diff\?/, async (route) => {
+      if (++diffRequests === 1) {
+        firstDiffStarted();
+        await firstDiffGate;
+      }
+      await route.continue();
+    });
+
+    await open(page, repo.path);
+    await expect(row(page, "Long file")).toBeVisible();
+    await wipRow(page).click();
+    await expect(fileEntry(page, "long.txt")).toBeVisible();
+    await fileEntry(page, "long.txt").click();
+    await expect(page.getByTestId("diff-view")).toBeVisible();
+    await firstDiffRequest;
+    await expect(page.getByTestId("diff-loading")).toBeVisible();
+    releaseFirstDiff();
+    await expect(page.getByTestId("diff-view")).toHaveAttribute("data-status", "ready");
+    await page.getByTestId("layout-unified").click();
+    await page.getByTestId("whole-file").check();
+    await expect(page.getByTestId("diff-line").filter({ hasText: "line-50" })).toBeVisible();
+
+    const viewport = page.getByTestId("diff-viewport");
+    await viewport.evaluate((element) => element.scrollTo({ top: 48 * 26 }));
+    const anchor = async () => {
+      const bounds = await viewport.boundingBox();
+      return viewport.locator("[data-new-line]").evaluateAll((nodes, top) => {
+        const visible = nodes
+          .map((node) => ({ node, box: node.getBoundingClientRect() }))
+          .filter(({ box }) => box.top >= top && box.top < top + 50)
+          .sort((a, b) => a.box.top - b.box.top)[0]?.node;
+        return visible ? { number: visible.getAttribute("data-new-line"), text: visible.textContent?.trim() ?? "" } : null;
+      }, bounds!.y);
+    };
+    await expect.poll(anchor).toEqual({ number: "48", text: "line-48" });
+
+    const firstRefresh = page.waitForResponse((response) => response.url().includes("/changes/diff?") && new URL(response.url()).searchParams.get("kind") === "unstaged");
+    repo.write("long.txt", `${edited.slice(20).join("\n")}\n`);
+    const firstRefreshResponse = await firstRefresh;
+    expect(firstRefreshResponse.ok()).toBe(true);
+    const firstRefreshDiff = await firstRefreshResponse.json() as { lines: string[] };
+    expect(firstRefreshDiff.lines).toContain("line-68");
+    await expect.poll(anchor).toEqual({ number: "48", text: "line-68" });
+    await expect(fileEntry(page, "long.txt")).toBeVisible();
+
+    const other = sandbox.create("refresh-open-diff-other-tab");
+    other.commit("Other tab");
+    await open(page, other.path);
+    await expect(tabs(page)).toHaveCount(2);
+    await tabs(page).nth(1).locator("button.select").click();
+    await expect(row(page, "Other tab")).toBeVisible();
+    await tabs(page).first().locator("button.select").click();
+    await expect(page.getByTestId("diff-view")).toHaveAttribute("data-status", "ready");
+    await viewport.evaluate((element) => element.scrollTo({ top: 85 * 26 }));
+    await expect.poll(anchor).toEqual({ number: "65", text: "line-85" });
+
+    const secondRefresh = page.waitForResponse((response) => response.url().includes("/changes/diff?") && new URL(response.url()).searchParams.get("kind") === "unstaged");
+    repo.write("long.txt", `${edited.slice(20).join("\n")}\nadded at the end\n`);
+    const secondRefreshResponse = await secondRefresh;
+    expect(secondRefreshResponse.ok()).toBe(true);
+    const secondRefreshDiff = await secondRefreshResponse.json() as { lines: string[] };
+    expect(secondRefreshDiff.lines).toContain("added at the end");
+    await expect.poll(anchor).toEqual({ number: "65", text: "line-85" });
+  });
+
+  test("keeps the diff open and says the file has no changes any more when it becomes clean", async ({ signedIn: page }) => {
+    const repo = sandbox.create("refresh-open-diff-clean");
+    repo.write("change.txt", "base\n");
+    repo.git("add", "change.txt");
+    repo.git("commit", "--quiet", "-m", "Base file");
+    repo.write("change.txt", "working change\n");
+    await open(page, repo.path);
+    await expect(row(page, "Base file")).toBeVisible();
+    await wipRow(page).click();
+    await fileEntry(page, "change.txt").click();
+    await expect(page.getByTestId("diff-view")).toBeVisible();
+
+    repo.write("change.txt", "base\n");
+    await expect(page.getByTestId("diff-special")).toHaveAttribute("data-kind", "unchanged");
+    await expect(page.getByTestId("diff-special")).toContainText("This file has no changes any more.");
+    await expect(page.getByTestId("diff-view")).toBeVisible();
+    await expect(wipRow(page)).toHaveCount(0);
+  });
+
+  test("shows the file under Staged and keeps the open unstaged diff with its no-changes note", async ({ signedIn: page }) => {
+    const repo = sandbox.create("refresh-staged-move");
+    repo.write("change.txt", "base\n");
+    repo.git("add", "change.txt");
+    repo.git("commit", "--quiet", "-m", "Base file");
+    repo.write("change.txt", "working change\n");
+    await open(page, repo.path);
+    await expect(row(page, "Base file")).toBeVisible();
+    await wipRow(page).click();
+    await fileEntry(page, "change.txt").click();
+    await expect(page.getByTestId("diff-view")).toBeVisible();
+    await expect(page.getByTestId("diff-line").first()).toBeVisible();
+    const diffResults: { kind: string; target: string | null }[] = [];
+    page.on("response", (response) => {
+      if (response.url().includes("/changes/diff?")) {
+        void response.json().then((answer: { kind: string }) => diffResults.push({ kind: answer.kind, target: new URL(response.url()).searchParams.get("kind") }));
+      }
+    });
+
+    repo.git("add", "change.txt");
+    expect(repo.git("status", "--short").trim()).toBe("M  change.txt");
+    await expect(page.locator('[data-testid="file-group"] [data-group="staged"]')).toHaveText("Staged");
+    await expect.poll(() => diffResults.length).toBeGreaterThan(0);
+    await expect.poll(() => diffResults.at(-1)).toMatchObject({ kind: "unchanged", target: "unstaged" });
+    await expect(page.getByTestId("diff-special")).toHaveAttribute("data-kind", "unchanged");
+    await expect(page.getByTestId("diff-view")).toBeVisible();
+  });
+
+  test("does not reread or move the scroll of an immutable commit diff after an unrelated status notice", async ({ signedIn: page }) => {
+    const repo = sandbox.create("refresh-immutable-diff");
+    const lines = Array.from({ length: 120 }, (_, index) => `immutable-${index + 1}`);
+    repo.write("long.txt", `${lines.join("\n")}\n`);
+    repo.git("add", "long.txt");
+    repo.git("commit", "--quiet", "-m", "Long history file");
+    const changed = [...lines];
+    changed[2] = "committed change";
+    repo.write("long.txt", `${changed.join("\n")}\n`);
+    repo.git("add", "long.txt");
+    repo.git("commit", "--quiet", "-m", "Commit diff");
+    await open(page, repo.path);
+    await expect(row(page, "Commit diff")).toBeVisible();
+    await row(page, "Commit diff").click();
+    await fileEntry(page, "long.txt").click();
+    await expect(page.getByTestId("diff-view")).toBeVisible();
+    await page.getByTestId("whole-file").check();
+    const viewport = page.getByTestId("diff-viewport");
+    await viewport.evaluate((element) => element.scrollTo({ top: 48 * 26 }));
+    const visibleAnchor = async () => {
+      const bounds = await viewport.boundingBox();
+      return viewport.locator("[data-new-line]").evaluateAll((nodes, top) => {
+        const visible = nodes
+          .map((node) => ({ node, box: node.getBoundingClientRect() }))
+          .filter(({ box }) => box.top >= top && box.top < top + 50)
+          .sort((a, b) => a.box.top - b.box.top)[0]?.node;
+        return visible?.getAttribute("data-new-line") ?? null;
+      }, bounds!.y);
+    };
+    const beforeRefresh = await visibleAnchor();
+    expect(beforeRefresh).not.toBeNull();
+    let diffReads = 0;
+    let statusReads = 0;
+    page.on("request", (request) => {
+      if (request.url().includes("/changes/diff?")) diffReads++;
+      if (/\/status(?:\?|$)/.test(new URL(request.url()).pathname)) statusReads++;
+    });
+
+    repo.write("unrelated.txt", "outside change\n");
+    await expect.poll(() => statusReads).toBeGreaterThan(0);
+    await expect.poll(visibleAnchor).toBe(beforeRefresh);
+    expect(diffReads).toBe(0); // requests begin after the diff was opened
+    await expect(page.getByTestId("diff-view")).toBeVisible();
   });
 });

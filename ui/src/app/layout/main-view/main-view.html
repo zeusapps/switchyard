@@ -23,7 +23,10 @@
             </div>
           }
           @for (shown of [tab]; track shown.id) {
-            <app-graph-view [repositoryId]="shown.id" />
+            <app-graph-view [repositoryId]="shown.id" [class.hidden]="store.activeDiff() !== null" />
+            @if (store.activeDiff()) {
+              <app-diff-view />
+            }
           }
         }
         @case ("missing") {

@@ -149,6 +149,31 @@ public sealed class RepositoryRefreshTests
     }
 
     [Fact]
+    public async Task Staging_an_already_modified_file_notifies_status_even_when_counts_and_attributes_stay_the_same()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("one", "work.txt", content: "committed\n");
+        repo.WriteFile("work.txt", "edited\n");
+        await using var fixture = await Fixture.StartAsync(repo);
+        var id = await fixture.OpenAndLoadAsync(repo);
+        var file = new FileInfo(Path.Combine(repo.Path, "work.txt"));
+        var attributes = (file.Length, file.LastWriteTimeUtc);
+        var before = repo.Run("status", "--porcelain=v2");
+
+        repo.Run("add", "work.txt");
+        var after = repo.Run("status", "--porcelain=v2");
+        fixture.SourceOf(repo).Raise(Git(repo, "index"));
+        await fixture.SettleAsync(id);
+
+        file.Refresh();
+        Assert.NotEqual(before, after);
+        Assert.Equal(attributes, (file.Length, file.LastWriteTimeUtc));
+        Assert.Equal([ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync(id))));
+        var (_, status) = await fixture.Api.GetAsync($"/api/repositories/{id}/status");
+        Assert.Equal(1, status.GetProperty("modified").GetInt32());
+    }
+
+    [Fact]
     public async Task A_file_that_git_ignores_causes_no_notice()
     {
         using var repo = new GitTestRepo();

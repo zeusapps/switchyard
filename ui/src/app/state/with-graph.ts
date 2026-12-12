@@ -180,16 +180,30 @@ export function withGraph() {
           await load(id);
           return;
         }
-        const now = store.selections()[id];
-        if (selection && selected !== undefined && now?.hash === selection.hash) {
-          if (selected === null) clearSelection(id);
-          else patchState(store, { selections: put(store.selections(), id, { hash: selection.hash, index: selected }) });
+        const selectionIsCurrent = !!selection && store.selections()[id]?.hash === selection.hash;
+        const comparisonIsCurrent = !!comparison && store.comparisons()[id]?.hash === comparison.hash;
+        let promoted: { hash: string; index: number } | null = null;
+        if (selection && selected !== undefined && selectionIsCurrent) {
+          if (selected === null) {
+            if (comparison && second !== null && second !== undefined && comparisonIsCurrent) {
+              promoted = { hash: comparison.hash, index: second };
+              patchState(store, {
+                selections: put(store.selections(), id, promoted),
+                summaries: drop(store.summaries(), id),
+                comparisons: drop(store.comparisons(), id),
+              });
+            } else {
+              clearSelection(id);
+            }
+          } else {
+            patchState(store, { selections: put(store.selections(), id, { hash: selection.hash, index: selected }) });
+          }
         }
-        const now2 = store.comparisons()[id];
-        if (comparison && second !== undefined && now2?.hash === comparison.hash) {
+        if (!promoted && comparison && second !== undefined && comparisonIsCurrent) {
           if (second === null) patchState(store, { comparisons: drop(store.comparisons(), id) });
-          else patchState(store, { comparisons: put(store.comparisons(), id, { ...now2, index: second }) });
+          else patchState(store, { comparisons: put(store.comparisons(), id, { ...comparison, index: second }) });
         }
+        if (promoted) await loadSummary(id, promoted.hash);
         const current = store.places()[id];
         if (place && top !== undefined && current?.hash === place.hash) {
           const index = top ?? Math.min(place.index, Math.max(0, (store.graphs()[id]?.rowCount ?? 1) - 1));
@@ -315,12 +329,28 @@ export function withGraph() {
 
       /** Makes a second commit the other side of a comparison with the selected one. Without a selected commit it only selects. */
       async function compareWith(id: string, index: number): Promise<void> {
+        const existing = store.comparisons()[id];
+        if (existing?.index === index && existing.hash === rowAt(store.graphs()[id], index)?.row.hash) {
+          patchState(store, { comparisons: drop(store.comparisons(), id) });
+          return;
+        }
         const selection = store.selections()[id];
         if (!selection) return selectIndex(id, index);
         await ensureRows(id, index, index);
         const view = rowAt(store.graphs()[id], index);
         if (!view || view.row.hash === selection.hash) return;
+        if (store.comparisons()[id]?.hash === view.row.hash) {
+          patchState(store, { comparisons: drop(store.comparisons(), id) });
+          return;
+        }
         patchState(store, { comparisons: put(store.comparisons(), id, { hash: view.row.hash, index, swapped: false, sinceSplit: false }) });
+        requestScroll(id, index, "reveal");
+      }
+
+      /** Resolves a sidebar reference before making it the second comparison side. */
+      async function compareHash(id: string, hash: string): Promise<void> {
+        const index = await lookupNow(id, hash);
+        if (index !== null) await compareWith(id, index);
       }
 
       return {
@@ -344,6 +374,7 @@ export function withGraph() {
         selectIndex,
         selectWorkingTree,
         compareWith,
+        compareHash,
 
         /** Flips which of the two compared commits is the base. */
         swapComparison(id: string): void {

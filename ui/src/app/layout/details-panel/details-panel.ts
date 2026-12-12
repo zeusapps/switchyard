@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { AppStore } from "../../state/app.store";
 import { ChosenFile, groupsOf } from "../../state/with-changes";
+import { rowAt } from "../../state/with-graph";
 import { FileList } from "../file-list/file-list";
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
@@ -20,6 +21,31 @@ export class DetailsPanel {
 
   protected readonly selected = computed(() => this.store.activeSelection());
   protected readonly workingTree = computed(() => this.store.activeWorkingTreeSelected());
+  protected readonly comparisonTarget = computed(() => {
+    const target = this.store.activeTargets()[0];
+    return target?.kind === "compare" ? target : null;
+  });
+  protected readonly comparisonSides = computed(() => {
+    const id = this.store.activeId();
+    const comparison = this.store.comparisons()[id ?? ""];
+    const selection = this.store.selections()[id ?? ""];
+    const graph = this.store.graphs()[id ?? ""];
+    if (!id || !comparison || !selection) return [];
+    const describe = (hash: string, index: number) => {
+      const row = rowAt(graph, index)?.row;
+      return {
+        hash,
+        subject: row?.subject ?? "Reading commit",
+        labels: row?.labels.map((label) => label.name) ?? [],
+        stashName: row?.stashName ?? null,
+      };
+    };
+    const [older, newer] = selection.index >= comparison.index ? [selection, comparison] : [comparison, selection];
+    const [base, other] = comparison.swapped ? [newer, older] : [older, newer];
+    return [describe(base.hash, base.index), describe(other.hash, other.index)];
+  });
+  protected readonly comparisonAncestor = computed(() => this.store.activeChanges()?.parts[0]?.list?.commonAncestor ?? null);
+  protected readonly comparisonReady = computed(() => this.store.activeChanges()?.parts[0]?.status === "ready");
   protected readonly summary = computed(() => {
     const state = this.store.activeSummary();
     return state && state.hash === this.selected()?.hash ? state.summary : null;
@@ -59,9 +85,24 @@ export class DetailsPanel {
     this.store.setFileListMode(mode);
   }
 
+  protected swapComparison(): void {
+    const id = this.store.activeId();
+    if (id) this.store.swapComparison(id);
+  }
+
+  protected setSinceSplit(event: Event): void {
+    const id = this.store.activeId();
+    if (id) this.store.setSinceSplit(id, (event.target as HTMLInputElement).checked);
+  }
+
+  protected endComparison(): void {
+    const id = this.store.activeId();
+    if (id) this.store.endComparison(id);
+  }
+
   protected choose(file: ChosenFile): void {
     const id = this.store.activeId();
-    if (id) this.store.chooseFile(id, file);
+    if (id) void this.store.openChosenFile(id, file);
   }
 
   protected toggleFolder(change: { key: string; collapsed: boolean }): void {

@@ -60,6 +60,19 @@ npx playwright test e2e/measure-graph.spec.ts
 
 The probe makes one empty commit per run, so it refuses a folder outside the system's temporary folder (`SWITCHYARD_MEASURE_ALLOW_OUTSIDE_TEMP` overrides). Every run starts its own backend (`--no-window`, a disposable data folder) and a headless browser, and prints its numbers and, at the end, the median, minimum and maximum. It asserts nothing about time. It reports: first rows (from sending the open request to the first row that has a subject), the outside commit (from launching git to the new subject in the rows), the search (from the text entered to a result that is not "Searching"), the longest wait for filled rows and the number of empty rows after scrolling through the whole history in steps, and the JavaScript heap after reading every page and a garbage collection through the DevTools protocol. `SWITCHYARD_EXECUTABLE` selects another build, for example a copy of an older one to compare.
 
+## Measuring changed files and diffs
+
+`scripts/measure-diffs.ps1` generates a disposable repository and runs `ui/e2e/measure-diffs.spec.ts` against the Release build. It measures the first visible file entry for 5,000 added files and then 5,000 modified files, the first visible line and completed highlighting for a 10,000-line C# diff, scrolling a 100,000-line diff from top to bottom, and the response to a changed 6 MiB file. It does not assert a time budget; the numbers and the empty-row counts are printed for the architecture record.
+
+On Windows, build and run:
+
+```
+dotnet build -c Release --no-restore
+./scripts/measure-diffs.ps1 -Runs 3
+```
+
+The script creates all commits inside its own repository under the system temporary folder, uses an empty global Git configuration, gives the backend a disposable data directory, and removes the generated repository when it finishes. Playwright keeps its usual test results in `ui/test-results/measure-diffs`. The script does not clone or contact a remote. The `-Executable` parameter can select another Release build, for example a separate output directory when another test is using the default build. The Playwright probe uses a dedicated `SWITCHYARD_MEASURE_DIFFS_REPOSITORY` variable, so it cannot be activated by the graph probe's repository setting. The default is three runs; `-Runs` accepts 1 through 10.
+
 ## Versions
 
 `Version` in `Directory.Build.props` is the version number. The app and the build folder add the commit, and "modified" when the working tree is not clean. This works in any `dotnet build`, and falls back to the plain number outside a git checkout.

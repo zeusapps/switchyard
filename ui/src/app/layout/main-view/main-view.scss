@@ -112,6 +112,15 @@ app-graph-view {
   min-height: 0;
 }
 
+app-graph-view.hidden {
+  display: none;
+}
+
+app-diff-view {
+  flex: 1;
+  min-height: 0;
+}
+
 app-git-missing {
   margin: 24px;
 }

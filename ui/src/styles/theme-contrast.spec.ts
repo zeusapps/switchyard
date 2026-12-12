@@ -1,6 +1,9 @@
 // Reads the real token file, so a color change that makes text hard to read fails here.
 // @ts-expect-error The unit test builder loads this as text; the project has no module declaration for it.
 import tokenSource from "./_tokens.scss" with { loader: "text" };
+import lightTheme from "@shikijs/themes/github-light";
+import darkTheme from "@shikijs/themes/github-dark";
+import { contrastSafeColor, shikiThemeColorReplacements } from "../app/core/highlight-contrast";
 
 function theme(name: string): Record<string, string> {
   const block = new RegExp(`@mixin ${name}-tokens \{([^}]*)\}`).exec(tokenSource as string)![1];
@@ -26,6 +29,7 @@ const notices = [
   ["danger", "danger-bg"],
   ["accent", "accent-bg"],
 ];
+const diffSurfaces = ["diff-context", "diff-added", "diff-removed", "diff-word-added", "diff-word-removed"];
 
 describe.each(["dark", "light"])("%s theme", (name) => {
   const colors = theme(name);
@@ -36,5 +40,22 @@ describe.each(["dark", "light"])("%s theme", (name) => {
 
   it.each(notices)("%s text is readable on its own background", (text, background) => {
     expect(contrast(colors[text], colors[background])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(["text", "ink"].flatMap((text) => diffSurfaces.map((surface) => [text, surface])))("%s text is readable on the %s diff background", (text, surface) => {
+    expect(contrast(colors[text], colors[surface])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps every Shiki syntax color readable on context, added and removed rows", () => {
+    const theme = name === "light" ? lightTheme : darkTheme;
+    const foreground = name === "light" ? "#24292e" : "#e1e4e8";
+    const backgrounds = diffSurfaces.map((surface) => colors[surface]);
+    const sourceColors = (theme.tokenColors ?? []).flatMap((rule) => (rule.settings.foreground ? [rule.settings.foreground] : []));
+
+    for (const source of sourceColors) {
+      const replacement = shikiThemeColorReplacements[source.toLowerCase() as keyof typeof shikiThemeColorReplacements]?.[name as "light" | "dark"];
+      const safe = contrastSafeColor(replacement ?? source, foreground, backgrounds);
+      for (const background of backgrounds) expect(contrast(safe, background)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

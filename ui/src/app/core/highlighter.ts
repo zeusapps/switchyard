@@ -28,6 +28,9 @@ export class Highlighter {
   /** Resolves with the tokens, or null when the request was replaced, cancelled or could not be done. */
   highlight(key: string, request: HighlightRequest): Promise<HighlightResult | null> {
     this.cancel(key);
+    if (tooLargeToHighlight(request)) {
+      return Promise.resolve({ oldLines: [], newLines: [], skippedForSize: true });
+    }
     const worker = this.start();
     const id = ++this.next;
     this.latest.set(key, id);
@@ -78,4 +81,11 @@ export class Highlighter {
     this.latest.clear();
     for (const entry of waiting) entry.done(null);
   }
+}
+
+/** Keep generated and minified files readable without asking Shiki's TextMate grammars to process them. */
+function tooLargeToHighlight(request: HighlightRequest): boolean {
+  const encoder = new TextEncoder();
+  const sides = [request.oldText, request.newText].filter((text): text is string => text !== null);
+  return sides.some((text) => encoder.encode(text).byteLength > 1024 * 1024 || /[^\n]{5001}/.test(text));
 }

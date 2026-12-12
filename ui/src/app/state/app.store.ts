@@ -6,7 +6,7 @@ import { ChangeTarget, RepositoryChange, TabList, WorkingTreeStatus } from "../c
 import { withAppInfo } from "./with-app-info";
 import { withConnection } from "./with-connection";
 import { withGitStatus } from "./with-git-status";
-import { targetKey, withChanges } from "./with-changes";
+import { ChosenFile, targetKey, withChanges } from "./with-changes";
 import { withDiff } from "./with-diff";
 import { GraphData, rowAt, withGraph } from "./with-graph";
 import { withPreferences } from "./with-preferences";
@@ -100,7 +100,10 @@ export const AppStore = signalStore(
       const tab = store.activeTab();
       if (!tab || tab.state !== "ready") return;
       if (!store.graphs()[tab.id]) void store.loadGraph(tab.id);
-      if (!store.statuses()[tab.id]) void store.loadStatus(tab.id);
+      if (!store.statuses()[tab.id]) {
+        if (store.workingTreeSelected()[tab.id]) void refreshWorkingTree(tab.id);
+        else void store.loadStatus(tab.id);
+      }
       if (!store.references()[tab.id]) void store.loadReferences(tab.id);
     }
 
@@ -156,7 +159,7 @@ export const AppStore = signalStore(
         else store.dropGraph(tab.id);
       }
       if (parts.has("status")) {
-        if (active) void store.loadStatus(tab.id);
+        if (active) void refreshWorkingTree(tab.id);
         else store.dropStatus(tab.id);
       }
       if (parts.has("sidebar")) {
@@ -165,12 +168,30 @@ export const AppStore = signalStore(
       }
     }
 
+    /** Reloads the working tree list and its open file after the watcher reports a status change. */
+    async function refreshWorkingTree(id: string): Promise<void> {
+      const wasSelected = !!store.workingTreeSelected()[id];
+      const diff = store.diffs()[id];
+      await store.loadStatus(id);
+      if (!store.workingTreeSelected()[id]) {
+        if (wasSelected && !store.statuses()[id]?.hasChanges && diff && (diff.target.kind === "unstaged" || diff.target.kind === "staged")) {
+          await store.rereadDiff(id, store.ignoreWhitespace());
+        }
+        return;
+      }
+      const targets: ChangeTarget[] = [{ kind: "unstaged" }, { kind: "staged" }];
+      const reads: Promise<void>[] = [store.loadChanges(id, targets, true)];
+      if (diff && targets.some((target) => targetKey([target]) === targetKey([diff.target]))) reads.push(store.rereadDiff(id, store.ignoreWhitespace()));
+      await Promise.all(reads);
+    }
+
     /** Reads again what the backend may have changed while the connection was down. */
     async function refresh(): Promise<void> {
       const tab = store.activeTab();
       if (tab?.state === "ready") {
         void store.loadGraph(tab.id);
-        void store.loadStatus(tab.id);
+        if (store.workingTreeSelected()[tab.id]) void refreshWorkingTree(tab.id);
+        else void store.loadStatus(tab.id);
         void store.loadReferences(tab.id);
       }
       await Promise.all([store.loadInfo(), store.checkGit(), store.savePending()]);
@@ -181,6 +202,12 @@ export const AppStore = signalStore(
       selectWaitingMatch,
       applyTabList,
       applyChange,
+
+      /** Selects a file in the list and opens the diff view for that exact target. */
+      async openChosenFile(id: string, file: ChosenFile): Promise<void> {
+        store.chooseFile(id, file);
+        await store.openDiff(id, file.target, file, store.ignoreWhitespace());
+      },
 
       /** The window came back to the foreground: the backend looks at the active repository again. Its changes arrive as notices. */
       async checkActive(): Promise<void> {
@@ -259,6 +286,39 @@ export const AppStore = signalStore(
       // A new snapshot of the history gives the search new row numbers, so the open search runs again for its text. The selection stays.
       effect(() => {
         for (const { id, text } of store.staleSearches()) untracked(() => void store.runSearch(id, text));
+      });
+      // A target change invalidates its open diff. This also handles either comparison hash disappearing from a new graph snapshot.
+      effect(() => {
+        const graphs = store.graphs();
+        const selections = store.selections();
+        const workingTrees = store.workingTreeSelected();
+        const comparisons = store.comparisons();
+        const diffs = store.diffs();
+        untracked(() => {
+          for (const [id, diff] of Object.entries(diffs)) {
+            let targets: ChangeTarget[] = [];
+            if (workingTrees[id]) targets = [{ kind: "unstaged" }, { kind: "staged" }];
+            else {
+              const selection = selections[id];
+              if (selection) {
+                const comparison = comparisons[id];
+                if (comparison) {
+                  const [older, newer] = selection.index >= comparison.index ? [selection, comparison] : [comparison, selection];
+                  const [base, other] = comparison.swapped ? [newer, older] : [older, newer];
+                  targets = [{ kind: "compare", base: base.hash, other: other.hash, sinceSplit: comparison.sinceSplit }];
+                } else {
+                  const kind = rowAt(graphs[id], selection.index)?.row.kind ?? "commit";
+                  targets = [{ kind, hash: selection.hash }];
+                }
+              }
+            }
+            const unchangedWorkingTreeDiff = targets.length === 0 && !store.statuses()[id]?.hasChanges && (diff.target.kind === "unstaged" || diff.target.kind === "staged");
+            if (!unchangedWorkingTreeDiff && !targets.some((target) => targetKey([target]) === targetKey([diff.target]))) {
+              store.chooseFile(id, null);
+              store.closeDiff(id);
+            }
+          }
+        });
       });
       effect(() => {
         const graphs = store.graphs();

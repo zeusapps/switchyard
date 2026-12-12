@@ -1,0 +1,88 @@
+import type { LanguageRegistration } from "shiki";
+
+/** Lazy grammar imports keep unopened languages out of the initial interface and worker bundles. */
+export const highlightLanguages: Record<string, () => Promise<LanguageRegistration | LanguageRegistration[]>> = {
+  csharp: async () => (await import("@shikijs/langs/csharp")).default,
+  typescript: async () => (await import("@shikijs/langs/typescript")).default,
+  javascript: async () => (await import("@shikijs/langs/javascript")).default,
+  json: async () => (await import("@shikijs/langs/json")).default,
+  html: async () => (await import("@shikijs/langs/html")).default,
+  css: async () => (await import("@shikijs/langs/css")).default,
+  scss: async () => (await import("@shikijs/langs/scss")).default,
+  xml: async () => (await import("@shikijs/langs/xml")).default,
+  yaml: async () => (await import("@shikijs/langs/yaml")).default,
+  markdown: async () => (await import("@shikijs/langs/markdown")).default,
+  powershell: async () => (await import("@shikijs/langs/powershell")).default,
+  shellscript: async () => (await import("@shikijs/langs/shellscript")).default,
+  python: async () => (await import("@shikijs/langs/python")).default,
+  sql: async () => (await import("@shikijs/langs/sql")).default,
+  c: async () => (await import("@shikijs/langs/c")).default,
+  cpp: async () => (await import("@shikijs/langs/cpp")).default,
+  go: async () => (await import("@shikijs/langs/go")).default,
+  rust: async () => (await import("@shikijs/langs/rust")).default,
+  java: async () => (await import("@shikijs/langs/java")).default,
+  toml: async () => (await import("@shikijs/langs/toml")).default,
+  ini: async () => (await import("@shikijs/langs/ini")).default,
+  dockerfile: async () => (await import("@shikijs/langs/dockerfile")).default,
+  diff: async () => (await import("@shikijs/langs/diff")).default,
+};
+
+const extensions: Record<string, string> = {
+  cs: "csharp",
+  ts: "typescript",
+  tsx: "typescript",
+  mts: "typescript",
+  cts: "typescript",
+  js: "javascript",
+  jsx: "javascript",
+  mjs: "javascript",
+  cjs: "javascript",
+  json: "json",
+  jsonc: "json",
+  html: "html",
+  htm: "html",
+  css: "css",
+  scss: "scss",
+  xml: "xml",
+  csproj: "xml",
+  props: "xml",
+  targets: "xml",
+  slnx: "xml",
+  sln: "xml",
+  yml: "yaml",
+  yaml: "yaml",
+  md: "markdown",
+  markdown: "markdown",
+  ps1: "powershell",
+  psm1: "powershell",
+  psd1: "powershell",
+  sh: "shellscript",
+  bash: "shellscript",
+  zsh: "shellscript",
+  py: "python",
+  sql: "sql",
+  c: "c",
+  h: "c",
+  cc: "cpp",
+  cpp: "cpp",
+  cxx: "cpp",
+  hpp: "cpp",
+  hh: "cpp",
+  hxx: "cpp",
+  go: "go",
+  rs: "rust",
+  java: "java",
+  toml: "toml",
+  ini: "ini",
+  cfg: "ini",
+  diff: "diff",
+  patch: "diff",
+};
+
+/** Resolves the TextMate language from a path, including the project XML and Dockerfile cases. */
+export function languageForPath(path: string): string | null {
+  const filename = path.slice(path.lastIndexOf("/") + 1).toLowerCase();
+  if (filename === "dockerfile" || filename.startsWith("dockerfile.")) return "dockerfile";
+  const extension = filename.slice(filename.lastIndexOf(".") + 1);
+  return extensions[extension] ?? null;
+}

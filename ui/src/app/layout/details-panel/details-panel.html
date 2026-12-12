@@ -1,5 +1,35 @@
 <aside aria-labelledby="details-title">
   <h2 id="details-title">Details</h2>
+  @if (comparisonTarget(); as comparison) {
+    <section class="comparison" data-testid="comparison-panel">
+      <div class="comparison-title">
+        <h3>Comparing commits</h3>
+        <button type="button" data-testid="comparison-end" (click)="endComparison()">End comparison</button>
+      </div>
+      <div class="comparison-sides" data-testid="comparison-sides">
+        @for (side of comparisonSides(); track side.hash; let index = $index) {
+          <div class="comparison-side">
+            @if (index > 0) { <span class="direction" aria-hidden="true">→</span> }
+            <code>{{ short(side.hash) }}</code>
+            <strong>{{ side.subject }}</strong>
+            @if (side.stashName) { <span class="reference">{{ side.stashName }}</span> }
+            @for (label of side.labels; track label) { <span class="reference">{{ label }}</span> }
+          </div>
+        }
+      </div>
+      <p class="note" data-testid="comparison-ancestor">
+        @if (comparisonReady()) {
+          @if (comparisonAncestor(); as ancestor) { Common ancestor: <code>{{ short(ancestor) }}</code>. }
+          @else { No common ancestor. Showing the full comparison. }
+        } @else { Reading the common ancestor. }
+      </p>
+      <label class="since-split">
+        <input type="checkbox" data-testid="comparison-since-split" [checked]="comparison.sinceSplit" [disabled]="!comparisonAncestor()" (change)="setSinceSplit($event)" />
+        Compare since the common ancestor
+      </label>
+      <button type="button" data-testid="comparison-swap" (click)="swapComparison()">Swap sides</button>
+    </section>
+  }
   @if (workingTree()) {
     <section class="top" data-testid="working-tree-summary">
       <h3 class="subject">Uncommitted changes</h3>
@@ -7,6 +37,7 @@
     </section>
   } @else if (!selected()) {
     <p data-testid="nothing-selected">Nothing selected.</p>
+  } @else if (comparisonTarget()) {
   } @else if (summary(); as item) {
     <section class="top" data-testid="summary" [attr.data-kind]="item.kind">
       @if (isStash()) {
@@ -66,10 +97,12 @@
           <button type="button" data-testid="mode-tree" [attr.aria-pressed]="store.fileListMode() === 'tree'" (click)="setMode('tree')">Tree</button>
         </span>
       </div>
-      @if (firstParent(); as parent) {
+      @if (!comparisonTarget()) {
+        @if (firstParent(); as parent) {
         <p class="note" data-testid="first-parent-note">
           Changes are against the first parent, <code>{{ short(parent) }}</code>.
         </p>
+        }
       }
       @switch (listState()) {
         @case ("loading") {
@@ -82,7 +115,7 @@
         }
         @case ("empty") {
           <p class="note" data-testid="changes-empty">
-            {{ workingTree() ? "The working tree has no changes." : isStash() ? "This stash saved no files." : "This commit changed no files." }}
+            {{ workingTree() ? "The working tree has no changes." : isStash() ? "This stash saved no files." : comparisonTarget() ? "The compared commits have no differences." : "This commit changed no files." }}
           </p>
         }
         @case ("ready") {

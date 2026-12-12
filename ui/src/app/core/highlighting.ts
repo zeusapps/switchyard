@@ -11,6 +11,8 @@ export interface HighlightToken {
 export interface HighlightResult {
   oldLines: HighlightToken[][];
   newLines: HighlightToken[][];
+  /** True when highlighting was skipped because a side is over 1 MiB or has a line over 5,000 characters. */
+  skippedForSize?: boolean;
 }
 
 export interface HighlightRequest {

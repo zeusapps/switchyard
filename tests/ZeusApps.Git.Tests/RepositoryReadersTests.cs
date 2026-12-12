@@ -190,4 +190,25 @@ public sealed class RepositoryReadersTests
         repo.Run("stash", "push", "-q", "-u", "-m", "x");
         Assert.NotEqual(afterBranch.Stashes, (await open.CheckAsync()).Stashes);
     }
+
+    [Fact]
+    public async Task The_cheap_check_differs_when_an_already_modified_file_is_staged_without_changing_counts_or_attributes()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("one", "work.txt", content: "committed\n");
+        repo.WriteFile("work.txt", "edited\n");
+        var file = new FileInfo(Path.Combine(repo.Path, "work.txt"));
+        var attributes = (file.Length, file.LastWriteTimeUtc);
+        var (open, _) = await HistoryReaderTests.ReadAsync(repo);
+        var before = await open.CheckAsync();
+
+        repo.Run("add", "work.txt");
+        var after = await open.CheckAsync();
+
+        Assert.Equal(before.Status, after.Status);
+        file.Refresh();
+        Assert.Equal(attributes, (file.Length, file.LastWriteTimeUtc));
+        Assert.NotEqual(before.WorkingFiles, after.WorkingFiles);
+        Assert.True(before.StatusDiffers(after));
+    }
 }

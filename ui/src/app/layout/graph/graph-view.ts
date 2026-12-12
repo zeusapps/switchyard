@@ -6,7 +6,7 @@ import { ResizeHandle } from "../../shared/resize-handle/resize-handle";
 import { AppStore } from "../../state/app.store";
 import { isMac, shortcutLetter } from "../../shared/platform";
 import { DEFAULT_LABELS_WIDTH } from "../../state/with-preferences";
-import { GraphData, Selection, rowAt } from "../../state/with-graph";
+import { Comparison, GraphData, Selection, rowAt } from "../../state/with-graph";
 import { GRAPH_MAX_SHARE, ROW_HEIGHT, graphWidth, lineFrom, lineTo } from "./graph-geometry";
 import { GraphRow, OverflowHover } from "./graph-row";
 
@@ -28,7 +28,7 @@ const POPOVER_WIDTH = 360;
   imports: [ScrollingModule, GraphRow, ResizeHandle],
   templateUrl: "./graph-view.html",
   styleUrl: "./graph-view.scss",
-  host: { "(document:keydown.escape)": "overflow.set(null)", "(document:keydown)": "shortcut($event)" },
+  host: { "(document:keydown.escape)": "escape($event)", "(document:keydown)": "shortcut($event)" },
 })
 export class GraphView {
   readonly repositoryId = input.required<string>();
@@ -40,6 +40,7 @@ export class GraphView {
   protected readonly data = computed<GraphData | undefined>(() => this.store.graphs()[this.repositoryId()]);
   protected readonly status = computed<WorkingTreeStatus | undefined>(() => this.store.statuses()[this.repositoryId()]);
   protected readonly selection = computed<Selection | null>(() => this.store.selections()[this.repositoryId()] ?? null);
+  protected readonly comparison = computed<Comparison | undefined>(() => this.store.comparisons()[this.repositoryId()]);
   protected readonly workingTreeSelected = computed(() => this.store.workingTreeSelected()[this.repositoryId()] ?? false);
   protected readonly wip = computed(() => {
     const status = this.status();
@@ -237,8 +238,18 @@ export class GraphView {
     return index < headRow ? "through" : index === headRow ? "end" : null;
   }
 
-  protected select(index: number): void {
-    void this.store.selectIndex(this.repositoryId(), index);
+  protected select(index: number, event?: MouseEvent): void {
+    const compareModifier = isMac() ? event?.metaKey : event?.ctrlKey;
+    if (compareModifier) void this.store.compareWith(this.repositoryId(), index);
+    else void this.store.selectIndex(this.repositoryId(), index);
+  }
+
+  protected escape(event: Event): void {
+    this.overflow.set(null);
+    const target = event.target as Node | null;
+    const graph = this.viewport()?.elementRef.nativeElement;
+    const graphHasFocus = !!graph && !!target && (graph === target || graph.contains(target));
+    if (graphHasFocus && this.store.comparisons()[this.repositoryId()]) this.store.endComparison(this.repositoryId());
   }
 
   protected selectWorkingTree(): void {

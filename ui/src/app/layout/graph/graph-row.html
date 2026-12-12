@@ -94,6 +94,9 @@
   </div>
   <div class="cell date">{{ date() }}</div>
   <div class="cell message">
+    @if (comparison()) {
+      <span class="comparison-mark" data-testid="comparison-mark">Compare</span>
+    }
     <span class="subject">{{ data.row.subject }}</span>
     @if (data.row.bodyPreview) {
       <span class="body">{{ data.row.bodyPreview }}</span>

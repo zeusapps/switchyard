@@ -23,6 +23,11 @@
   --danger: #f0aa99;
   --danger-bg: #3c2928;
   --danger-border: #70463e;
+  --diff-context: #15222d;
+  --diff-added: #19352f;
+  --diff-removed: #3c2928;
+  --diff-word-added: #315a46;
+  --diff-word-removed: #69413c;
   --scrim: #00000066;
 }
 
@@ -48,5 +53,10 @@
   --danger: #8f4535;
   --danger-bg: #fff1ee;
   --danger-border: #f0d8d1;
+  --diff-context: #ffffff;
+  --diff-added: #edf7ef;
+  --diff-removed: #fff0ee;
+  --diff-word-added: #d3ead5;
+  --diff-word-removed: #f3d9d4;
   --scrim: #ffffff66;
 }

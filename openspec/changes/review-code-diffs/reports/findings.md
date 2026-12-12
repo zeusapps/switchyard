@@ -36,15 +36,47 @@ Review resumed on 2026-12-12 with the same reviewers, assignments and implementa
 
 | Assignment | Role | Client / model | Override | Scope | Evidence | IDs | State |
 |---|---|---|---|---|---|---|---|
-| D3 fix 1 | developer | Codex 0.177.3 / gpt-6-luna | default | 3.2 at D3, cf13f8c | browser regression | ANALYSIS-040 | assigned after review |
-| Q4 | qa | Codex 0.177.3 / gpt-6-luna | default | 3.2 functional recheck | `reports/qa-004.md`, `screenshots/qa-004-*.png` | QA-060 to QA-079 | reserved |
-| D3 fix 1 resumed | developer | Codex 0.177.3 / gpt-6-luna | role default | 3.2 at D3 against cf13f8c, files=45 diff=9064da69bca3 untracked=20/bb9029760da5 | browser regression | ANALYSIS-040, duplicate QA-040 | assigned at unchanged target |
+| D3 fix 1 | developer | Codex 0.177.3 / gpt-6-luna | default | 3.2 at D3, cf13f8c | browser regression | ANALYSIS-040 | resumed below |
+| Q4 | qa | Codex 0.177.3 / gpt-6-luna | default | 3.2 functional recheck | `reports/qa-004.md`, `screenshots/qa-004-*.png` | QA-060 to QA-079 | returned, see review history |
+| D3 fix 1 resumed | developer | Codex 0.177.3 / gpt-6-luna | role default | 3.2 at D3 against cf13f8c, files=45 diff=9064da69bca3 untracked=20/bb9029760da5 | browser regression | ANALYSIS-040, duplicate QA-040 | returned, verified by Q4 |
+
+### Interface work after 9e96639
+
+The three developer assignments use disjoint paths. Starting identity for ui src tests is head=9e96639 baseline=9e96639 files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc. No new finding allocations for development. The milestone review uses the combined target.
+
+| Assignment | Role and client | Scope | Evidence | State |
+|---|---|---|---|---|
+| D4 | developer, Codex 0.177.3 gpt-6-luna default | 3.2 opening, 3.4 main view, diff components, file list, with-diff, code-diff tests and scroll preservation for 3.7 | screenshots/dev-d4-* | returned, see review history |
+| D5 | developer, Codex 0.177.3 gpt-6-luna default | 3.5 dependencies, core highlighting, theme tokens, contrast and highlighting tests | worker and browser tests, bundle sizes | returned, see review history |
+| D6 | developer, Codex 0.177.3 gpt-6-luna default | 3.6 and 3.7 graph, sidebar, details, store composition and refresh, comparison and refresh tests | screenshots/dev-d6-* | returned, see review history |
+| D7 | developer, Codex 0.177.3 gpt-6-luna default | 4.1 and 4.3 scripts/measure-diffs.ps1, ui/e2e/measure-diffs.spec.ts and architecture/development docs, including ANALYSIS-001 | Windows measurements | returned, started against 9e96639 ui src tests docs scripts, files=32 diff=81479651860d untracked=8/23e1db2aa687 while D4 and D6 finish on disjoint paths. Rechecked after palette change. |
+
+D5 returned on Windows. The worker type check, UI build, 233 unit tests and two highlighting browser tests passed. At 9e96639 the main, CSS and worker bundles were 423,307, 2,378 and 199 bytes. The integrated D5 build measured 459,578, 2,882 and 190,976 bytes respectively, with 2,463,636 bytes of JS including lazy chunks. The initial download included viewer and comparison changes too. D5 scoped identity files=11 diff=be0d1ca40737 untracked=3/6114c546d2b3.
+
+On 2026-12-12 at 18:01 UTC the user requested continuation after a usage limit interrupted D4, D6 and D7. The same assignments resumed on ui src tests docs scripts at head=9e96639 baseline=9e96639 files=32 diff=e19ea3d0d85d untracked=8/de462c570a21. Browser failures in the interrupted runs remain to be checked.
+
+On 2026-12-12 D6 reproduced an index-only change missed by the status check. Staging a tracked edit preserves the counts, paths, lengths and timestamps. Decision 8 calls for the status output in addition to the attributes. D6 now includes the status reader and related repository refresh and reader tests for 1.4 and 3.7, including an index-only regression. Supplemental target against 9e96639 (ui src tests docs scripts) files=34 diff=37605a27da83 untracked=10/ea098313591c. The group review will cover this correction.
+
+D6 returned on Windows with 301 .NET tests, scoped format, the Release build and all 26 scoped browser cases passing. The automated test stages a tracked edit using Git and observes the unstaged diff's no-changes message without forcing focus. The two comparison screenshots show the diverged branches. Cmd-click awaits macOS CI.
+
+On 2026-12-12 the PM reviewed the light and dark D4 layouts and special states. The theme fallback made TypeScript keywords look like ordinary text. D5 was assigned the keyword color correction and tests in its existing scope, with permission to refresh the developer D4 captures after handoff. Starting combined target against 9e96639 files=39 diff=06208cb0bb9b untracked=10/1ef47c85d08d. D7 reported three Windows runs under all targets. Recheck on final worker build.
+
+D4 returned on Windows. The isolated Release and interface builds, 233 interface unit tests, ten viewer browser cases and the opt-in capture passed. The PM reviewed both layouts and the binary, mode, link, submodule, line-ending and empty-file states in both themes. Recheck colors after D5.
+
+### Combined milestone review
+
+| Assignment | Role and client | Scope | Evidence and allocation | State |
+|---|---|---|---|---|
+| Q5 | QA, Codex 0.177.3 gpt-6-luna default | 1.4 correction, 3.1–3.7, 4.1 and 4.3 | reports/qa-005.md, screenshots/qa-005-*, QA-080 to QA-099 | returned, see review history |
+| A4 | code-analyzer, Codex 0.177.3 gpt-6.1-sol high default | same combined target | reports/analysis-004.md, ANALYSIS-060 to ANALYSIS-079 | returned, see review history |
+
+Q5 and A4 assigned on the combined target head=9e96639 baseline=9e96639 files=39 diff=9b821df56d2f untracked=10/69738fd96a57, paths ui src tests docs scripts. D5's revised three highlighting checks passed, and the PM inspected the corrected screenshots. D7 repeated the measurement on the final palette build on Windows. The 5,000-file lists took 158 and 155 ms. The 10,000-line C# file was shown in 241 ms and highlighted in 1,096 ms. The 100,000-line file reached its final line with no empty rows. No user trial or macOS run yet.
 
 ## Summary
 
 | ID | Source report(s) | Task / requirement | Severity | Blocking decision | Status | Owner | Latest verification |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.1, 4.1; changed-files "Large change lists" | warning | no: no acceptance broken yet; measured in 4.1 | deferred | PM | pending 4.1 |
+| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.1, 4.1; changed-files "Large change lists" | warning | no, both generated cases met target | verified | PM | [A4](analysis-004.md), D7 measurements |
 | ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.1; design 12 | suggestion | no: severity gate | deferred | PM | not needed |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 1.1, 1.5; design 8, 12 | suggestion | no: severity gate | deferred | PM | not needed |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 1.2, 1.3; design 4 | suggestion | no: severity gate | deferred | PM | not needed |
@@ -60,6 +92,11 @@ Review resumed on 2026-12-12 with the same reviewers, assignments and implementa
 | ANALYSIS-040 | [analysis-003](analysis-003.md) | 3.2 WIP | warning | yes, inaccessible files | verified | PM | [Q4](qa-004.md) |
 | ANALYSIS-041 | [analysis-003](analysis-003.md) | 3.1 preferences | suggestion | no | deferred | PM | revisit on preference changes |
 | ANALYSIS-042 | [analysis-003](analysis-003.md) | 3.2 partial results | suggestion | no | deferred | PM | revisit on a partial failure |
+| ANALYSIS-060 | [analysis-004](analysis-004.md) | 3.7 keeping the top line across refresh | warning | yes, position lost | verified | PM | [Q6](qa-006.md) and [A5](analysis-005.md) |
+| QA-080 | [qa-005](qa-005.md) | 3.7 refresh regression | warning | yes, see ANALYSIS-060 | duplicate | PM | verified via ANALYSIS-060 |
+| ANALYSIS-061 | [analysis-004](analysis-004.md) | 3.7 surviving comparison side | warning | yes, remaining selection lost | verified | PM | [Q6](qa-006.md) and [A5](analysis-005.md) |
+| QA-081 | [qa-005](qa-005.md) | 3.7 comparison | warning | yes, see ANALYSIS-061 | duplicate | PM | verified via ANALYSIS-061 |
+| ANALYSIS-062 | [analysis-004](analysis-004.md) | 1.4 repeated regression | suggestion | no | deferred | PM | revisit on status test consolidation |
 
 QA-001 found nothing (qa-001.md); QA-001 to QA-019 unused. qa-002 raised QA-020 and QA-021; QA-022 to QA-039 unused.
 
@@ -214,6 +251,30 @@ The first fix returned at head=d3a8135 baseline=cf13f8c files=46 diff=051b136371
 
 On 2026-12-12 [Q4](qa-004.md) verified ANALYSIS-040 and its duplicate QA-040. The Windows build and 46 browser checks passed, seven screenshot-only checks were skipped and the hygiene scan passed. No new findings. QA-060 to QA-079 unused. Q4's matching before and after summary identifies the fixed target. Its link to the A3 manifest covers only unchanged files. The fix changed graph-view and graph-row templates and TypeScript, and changed-files.spec.ts. The Q3 and A3 service, state and pure function checks therefore still apply to 3.1 and 3.3. The list and WIP checks for 3.2 passed. Keep 3.2 open for end-to-end file opening in 3.4.
 
+### Integrated review on 2026-12-12
+
+The PM ran the .NET tests on the Windows Release build (301 passed), format verification (passed) and the real window smoke test (passed, isolated data folder). The smoke test does not cover the hands-on trial.
+
+ANALYSIS-060 was reported by A4. A delayed initial diff followed by an external deletion above the viewport left the scroll offset unchanged and moved the top new-side line from 100 to 81. Fix the subscription lifetime and verify against a completed refresh with a change that alters the row-to-line mapping.
+
+QA-080 describes the same refresh gap as ANALYSIS-060. The original assertion could pass before the result arrived. ANALYSIS-061 was reported by A4. When the primary side disappears, the test expects nothing selected even though the remaining side should be kept. Correct the implementation and regression for both directions.
+
+A4 returned the same target before and after review. ANALYSIS-001 is verified for both agreed generated fixtures. They do not predict the cost of reformatting thousands of larger source files. Reconsider that case if it is observed in use. ANALYSIS-062 is a suggestion to remove the lower-level status test and retain the server test. Revisit when consolidating status coverage, with no change this round.
+
+Q5 returned on the assigned identity on 2026-12-12 with 233 unit passes, 139 browser passes and 20 opt-in skips. Hygiene passed. QA-081 duplicates ANALYSIS-061. The two acceptance defects require fixes despite green tests. The D4, D5 and D7 work is covered on this target. Cmd-click is pending macOS CI.
+
+| Assignment | Role and client | Target | Paths and allocation | State |
+|---|---|---|---|---|
+| D8 | developer, Codex 0.177.3 gpt-6-luna default | first repair for ANALYSIS-060/061 at Q5 | diff-view, with-graph, app.store, refresh and comparison tests | returned, see review history |
+| Q6 | QA, Codex 0.177.3 gpt-6-luna default | recheck both fixes and regression | reports/qa-006.md, screenshots/qa-006-*, QA-100 to QA-119 | returned, see review history |
+| A5 | code-analyzer, Codex 0.177.3 gpt-6.1-sol high default | integrated completion review after D8 | reports/analysis-005.md, ANALYSIS-080 to ANALYSIS-099 | returned, see review history |
+
+On 2026-12-12 D8 returned both repairs for verification. Subscription cleanup now follows the viewport, and the graph promotes a surviving second hash. The developer reported 233 UI tests, 301 .NET tests, Release build and 24 browser checks passing on Windows, with two screenshot skips. Q6 and A5 assigned to head=9e96639 baseline=9e96639 files=39 diff=ae5eb8671282 untracked=10/cdd22c6dc0e2 on ui src tests docs scripts.
+
+On 2026-12-12 [Q6](qa-006.md) and [A5](analysis-005.md) both verified ANALYSIS-060 and ANALYSIS-061 on the D8 target with matching before and after identities. No new findings. QA-100 to QA-119 and ANALYSIS-080 to ANALYSIS-099 remain unused. Q6 references A4 for the path list. A5 records the corrected hashes for the two changed untracked files. Q6's prefix deletion holds the new-side number constant while the displayed text changes from line-48 to line-68. A5 independently observed line 100 staying in place as the offset changed from 2600 to 3094. The surviving side is selected and its summary and file list are shown in both directions. The PM accepts the repairs. The changes were confined to the viewer's scroll subscription, graph selection reconciliation and the comparison and refresh tests. The Q5 and A4 reviews of other behavior and the generated measurements still apply. The PM repeated the window smoke and the 13 viewer and highlighting browser tests on the corrected build. All passed on Windows.
+
 ## Completion assessment
 
-Not started.
+The full Windows browser suite on the corrected D8 Release build passed again on 2026-12-12 with 139 tests passed and 20 opt-in skips. The viewer, comparison and changed-file screenshots and the generated diff benchmarks were run separately. The PM rechecked the staged content and the strict OpenSpec validator passed.
+
+The local Windows implementation is ready for the user's read-only trial. No blocking findings remain. The agreed macOS Cmd-click check for 3.6 will run in CI after authorized push, so 3.6 stays open. The hands-on trial and its record (4.2), CI (4.4) and roadmap closure (4.5) remain. A release build and automatic smoke test do not establish that the user has tried the feature. Gate B has not been granted.

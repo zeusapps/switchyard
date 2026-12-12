@@ -79,11 +79,12 @@
     [wipColumn]="wipColumn()"
     [wipLink]="linkFor(index)"
     [selected]="index < 0 ? workingTreeSelected() : selection()?.index === index"
+    [comparison]="index >= 0 && comparison()?.index === index"
     [match]="index >= 0 && matches().has(index)"
     [labelsWidth]="labelsWidth()"
     [compactDate]="compactDate()"
     [lanesWidth]="neededLanes()"
-    (select)="index < 0 ? selectWorkingTree() : select(index)"
+    (select)="index < 0 ? selectWorkingTree() : select(index, $event)"
     (overflowHover)="overflow.set($event)"
   />
 </cdk-virtual-scroll-viewport>

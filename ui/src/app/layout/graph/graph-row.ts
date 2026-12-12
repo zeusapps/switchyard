@@ -38,7 +38,7 @@ const COMPACT_DATE_FORMAT = new Intl.DateTimeFormat(undefined, { month: "short",
     "[attr.aria-busy]": "!wip() && !view() ? true : null",
     "[attr.data-kind]": "wip() ? 'wip' : (view()?.row?.kind ?? null)",
     "[id]": "wip() ? 'row-wip' : view() ? 'row-' + view()!.row.hash : null",
-    "(click)": "select.emit()",
+    "(click)": "select.emit($event)",
   },
 })
 export class GraphRow {
@@ -53,6 +53,8 @@ export class GraphRow {
   /** "through" for rows between the WIP row and the HEAD commit, "end" for the HEAD commit's row. */
   readonly wipLink = input<"through" | "end" | null>(null);
   readonly selected = input(false);
+  /** This row is the second side of the current comparison. */
+  readonly comparison = input(false);
   /** The commit matches the search. */
   readonly match = input(false);
   /** A narrow list shows the date without the year. */
@@ -62,7 +64,7 @@ export class GraphRow {
   /** The width of the lanes in pixels, for the drawing. The column may be narrower and clips it. */
   readonly lanesWidth = input(60);
 
-  readonly select = output<void>();
+  readonly select = output<MouseEvent>();
   readonly overflowHover = output<OverflowHover | null>();
 
   protected readonly rowHeight = ROW_HEIGHT;

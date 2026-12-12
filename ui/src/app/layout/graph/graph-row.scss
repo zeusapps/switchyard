@@ -208,6 +208,19 @@
     margin-left: 8px;
     color: var(--muted);
   }
+
+  .comparison-mark {
+    display: inline-block;
+    margin-right: 7px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--accent);
+    background: var(--accent-bg);
+    font-size: 10px;
+    font-weight: 650;
+    line-height: 16px;
+    vertical-align: 1px;
+  }
 }
 
 .wip-counts {

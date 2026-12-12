@@ -16,6 +16,7 @@
     "@microsoft/signalr": "10.0.11",
     "@ngrx/signals": "21.1.1",
     "rxjs": "7.8.2",
+    "shiki": "4.6.1",
     "tslib": "2.8.1"
   },
   "devDependencies": {

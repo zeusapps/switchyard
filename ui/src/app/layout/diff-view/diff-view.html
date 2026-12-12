@@ -1,0 +1,117 @@
+@if (open(); as item) {
+  <section class="viewer" data-testid="diff-view" [attr.data-layout]="store.diffLayout()" [attr.data-status]="item.status">
+    <header class="toolbar">
+      <div class="file-heading">
+        <div class="path-row">
+          <h1 data-testid="diff-path" [title]="item.file.path">{{ item.file.path }}</h1>
+          <button type="button" class="quiet" data-testid="copy-path" aria-label="Copy file path" title="Copy file path" (click)="copyPath()">{{ copied() ? "Copied" : "Copy path" }}</button>
+        </div>
+        @if (item.file.oldPath) {
+          <p class="old-path" data-testid="diff-old-path">Previously {{ item.file.oldPath }}</p>
+        }
+        <p class="target" data-testid="diff-target">{{ targetDescription() }}</p>
+      </div>
+      <span class="kind" data-testid="diff-kind">{{ fileKind() }}</span>
+      <div class="navigation" role="group" aria-label="Move between changed files">
+        <button type="button" data-testid="previous-file" aria-label="Previous file" title="Previous file" [disabled]="!previousAndNext().previous" (click)="navigate(previousAndNext().previous)">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
+        </button>
+        <button type="button" data-testid="next-file" aria-label="Next file" title="Next file" [disabled]="!previousAndNext().next" (click)="navigate(previousAndNext().next)">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+        </button>
+      </div>
+      <button type="button" data-testid="close-diff" aria-label="Close diff" title="Close diff (Escape)" (click)="close()">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>
+      </button>
+    </header>
+
+    <nav class="controls" aria-label="Diff options">
+      <span class="layout-toggle" role="group" aria-label="Diff layout">
+        <button type="button" data-testid="layout-unified" [attr.aria-pressed]="store.diffLayout() === 'unified'" (click)="setLayout('unified')">Unified</button>
+        <button type="button" data-testid="layout-side-by-side" [attr.aria-pressed]="store.diffLayout() === 'sideBySide'" (click)="setLayout('sideBySide')">Side by side</button>
+      </span>
+      <label class="toggle"><input type="checkbox" data-testid="ignore-whitespace" [checked]="store.ignoreWhitespace()" (change)="setIgnoreWhitespace($event)" /> Ignore whitespace</label>
+      <label class="toggle"><input type="checkbox" data-testid="whole-file" [checked]="item.wholeFile" (change)="wholeFile($event)" /> Whole file</label>
+    </nav>
+
+    @if (item.status === "loading" && !item.diff) {
+      <p class="message" role="status" data-testid="diff-loading">Reading diff</p>
+    } @else if (item.status === "failed") {
+      <pre class="message error" role="alert" data-testid="diff-error">{{ item.error }}</pre>
+    } @else if (diff(); as file) {
+      @if (item.tokens?.skippedForSize) {
+        <p class="message highlight-note" data-testid="highlight-skipped">Highlighting is off because this file is too large.</p>
+      }
+      @if (file.kind === "text") {
+        @if (file.lines.length === 0) {
+          <p class="message" data-testid="diff-no-lines">{{ specialName(file.kind) || (file.status === 'renamed' || file.status === 'copied' ? 'No content changes.' : 'No text lines to show.') }}</p>
+        } @else {
+          <div class="diff-scroll">
+            <cdk-virtual-scroll-viewport
+              [itemSize]="rowHeight"
+              minBufferPx="400"
+              maxBufferPx="800"
+              class="diff-viewport"
+              data-testid="diff-viewport"
+              [class.side-by-side]="store.diffLayout() === 'sideBySide'"
+              [attr.aria-label]="store.diffLayout() === 'sideBySide' ? 'Side-by-side code diff' : 'Unified code diff'"
+            >
+              <div *cdkVirtualFor="let row of rows(); trackBy: trackRow" class="diff-row" [class.fold-row]="isFold(row)" [class.paired-row]="isPair(row)" data-testid="diff-row">
+                @if (isFold(row)) {
+                  <div class="fold-actions" data-testid="diff-fold">
+                    <span>{{ row.hidden }} unchanged lines hidden</span>
+                    <button type="button" [attr.data-testid]="'fold-above-' + row.id" (click)="expandFold(row, 'above')">Show more above</button>
+                    <button type="button" [attr.data-testid]="'fold-below-' + row.id" (click)="expandFold(row, 'below')">Show more below</button>
+                    <button type="button" [attr.data-testid]="'fold-all-' + row.id" (click)="expandFold(row, 'all')">Show all</button>
+                  </div>
+                } @else if (isPair(row)) {
+                  <div class="side-line" [class.empty]="!row.left" [class.removed]="row.left?.kind === 'removed'" [class.added]="row.left?.kind === 'added'" data-testid="diff-side-old">
+                    @if (row.left; as cell) {
+                      <span class="number" aria-hidden="true">{{ cell.number }}</span><span class="marker" aria-hidden="true">{{ cell.kind === "removed" ? "−" : cell.kind === "added" ? "+" : " " }}</span>
+                      <code data-testid="diff-line" [style.transform]="'translateX(-' + horizontalOffset() + 'px)'" [attr.data-old-line]="cell.kind !== 'added' ? cell.number : null">@for (part of cellParts(cell); track $index) {<span class="token" [class.word-removed]="part.marked && cell.kind === 'removed'" [class.word-added]="part.marked && cell.kind === 'added'" [style.--token-light]="part.light" [style.--token-dark]="part.dark">{{ part.text }}</span>}</code>
+                      @if (row.left.kind !== "added" && noFinalNewline(lines()[row.left.index], "old")) { <span class="no-newline" aria-label="No newline at end of file">\ No newline at end of file</span> }
+                    }
+                  </div>
+                  <div class="side-line" [class.empty]="!row.right" [class.removed]="row.right?.kind === 'removed'" [class.added]="row.right?.kind === 'added'" data-testid="diff-side-new">
+                    @if (row.right; as cell) {
+                      <span class="number" aria-hidden="true">{{ cell.number }}</span><span class="marker" aria-hidden="true">{{ cell.kind === "removed" ? "−" : cell.kind === "added" ? "+" : " " }}</span>
+                      <code data-testid="diff-line" [style.transform]="'translateX(-' + horizontalOffset() + 'px)'" [attr.data-new-line]="cell.kind !== 'removed' ? cell.number : null">@for (part of cellParts(cell); track $index) {<span class="token" [class.word-removed]="part.marked && cell.kind === 'removed'" [class.word-added]="part.marked && cell.kind === 'added'" [style.--token-light]="part.light" [style.--token-dark]="part.dark">{{ part.text }}</span>}</code>
+                      @if (row.right.kind !== "removed" && noFinalNewline(lines()[row.right.index], "new")) { <span class="no-newline" aria-label="No newline at end of file">\ No newline at end of file</span> }
+                    }
+                  </div>
+                } @else {
+                  <div class="unified-line" [class.context]="row.line.kind === 'context'" [class.removed]="row.line.kind === 'removed'" [class.added]="row.line.kind === 'added'" [attr.data-kind]="row.line.kind">
+                    <span class="old-number number" aria-hidden="true">{{ row.line.oldNumber ?? "" }}</span>
+                    <span class="new-number number" aria-hidden="true">{{ row.line.newNumber ?? "" }}</span>
+                    <span class="marker" aria-hidden="true">{{ row.line.kind === "removed" ? "−" : row.line.kind === "added" ? "+" : " " }}</span>
+                    <code data-testid="diff-line" [attr.data-old-line]="row.line.oldNumber" [attr.data-new-line]="row.line.newNumber">@for (part of parts(row.line, row.index, row.line.kind === 'removed' ? 'old' : 'new'); track $index) {<span class="token" [class.word-removed]="part.marked && row.line.kind === 'removed'" [class.word-added]="part.marked && row.line.kind === 'added'" [style.--token-light]="part.light" [style.--token-dark]="part.dark">{{ part.text }}</span>}</code>
+                    @if (noFinalNewline(row.line, row.line.kind === "removed" ? "old" : "new")) { <span class="no-newline" aria-label="No newline at end of file">\ No newline at end of file</span> }
+                  </div>
+                }
+              </div>
+            </cdk-virtual-scroll-viewport>
+            @if (store.diffLayout() === "sideBySide") {
+              <div class="diff-horizontal" data-testid="diff-horizontal" aria-label="Scroll both code sides horizontally" role="scrollbar" aria-orientation="horizontal" (scroll)="syncHorizontalScroll($event)">
+                <div class="diff-horizontal-spacer" [style.width]="horizontalExtent()"></div>
+              </div>
+            }
+          </div>
+        }
+      } @else if (file.kind === "tooLarge") {
+        <div class="special" [attr.data-kind]="file.kind" data-testid="diff-special"><h2>{{ specialName(file.kind) }}</h2><p>Old: {{ formatSize(file.oldSize) }} · New: {{ formatSize(file.newSize) }}</p><button type="button" data-testid="show-anyway" (click)="showAnyway()">Show anyway</button></div>
+      } @else {
+        <div class="special" [attr.data-kind]="file.kind" data-testid="diff-special">
+          <h2>{{ specialName(file.kind) }}</h2>
+          @switch (file.kind) {
+            @case ("binary") { <p>Old: {{ formatSize(file.oldSize) }} · New: {{ formatSize(file.newSize) }}</p> }
+            @case ("modeOnly") { <p><code>{{ file.oldMode }}</code> → <code>{{ file.newMode }}</code></p> }
+            @case ("symbolicLink") { <p>Old target: <code>{{ file.oldTarget ?? "not present" }}</code></p><p>New target: <code>{{ file.newTarget ?? "not present" }}</code></p> }
+            @case ("submodule") { <p>Old commit: <code>{{ file.oldTarget ?? "not present" }}</code></p><p>New commit: <code>{{ file.newTarget ?? "not present" }}</code></p> }
+            @case ("lineEndingsOnly") { <p>{{ file.oldEndings }} → {{ file.newEndings }}</p> }
+            @case ("whitespaceOnly") { <p>Whitespace-only changes are hidden by the current setting.</p> }
+          }
+        </div>
+      }
+    }
+  </section>
+}

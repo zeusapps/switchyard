@@ -52,6 +52,16 @@ describe("Highlighter", () => {
     expect(sent).toMatchObject({ type: "highlight", request });
   });
 
+  it("skips files over the size or line limit without creating a worker", async () => {
+    const { highlighter, workers } = setup();
+    const tooManyBytes = await highlighter.highlight("large", { ...request, newText: "x".repeat(1024 * 1024 + 1) });
+    const tooLongLine = await highlighter.highlight("minified", { ...request, newText: "x".repeat(5001) });
+
+    expect(tooManyBytes).toEqual({ oldLines: [], newLines: [], skippedForSize: true });
+    expect(tooLongLine).toEqual({ oldLines: [], newLines: [], skippedForSize: true });
+    expect(workers).toHaveLength(0);
+  });
+
   it("ends an older request of the same key when a newer one comes, and tells the worker", async () => {
     const { highlighter, workers } = setup();
 

@@ -9,8 +9,8 @@ public sealed record StatusCounts(int Modified, int Added, int Deleted)
 }
 
 /// <summary>
-/// The counts together with the size and modification time of every file that status lists (decision 8). Editing a file that is
-/// already modified leaves the status output as it was; this tells the difference.
+/// The counts, porcelain entries, and size and modification time of every file that status lists (decisions 6 and 8). The porcelain
+/// entries distinguish index-only changes, such as staging an already modified file, when the counts and file attributes stay the same.
 /// </summary>
 internal sealed record StatusRead(StatusCounts Counts, string Files);
 
@@ -26,14 +26,14 @@ public static class StatusReader
         return new StatusRead(Parse(text), Fingerprint(location.TopFolder, text));
     }
 
-    /// <summary>The paths of the changed and untracked files, from the path in the status output. File attributes only; no content is read.</summary>
+    /// <summary>The status records and file attributes of changed and untracked files. No file content is read.</summary>
     internal static string Fingerprint(string topFolder, string text)
     {
         var builder = new StringBuilder();
-        foreach (var path in ChangedPaths(text))
+        foreach (var (path, record) in ChangedEntries(text))
         {
             var info = new FileInfo(Path.Combine(topFolder, path));
-            builder.Append(path).Append('\t');
+            builder.Append(record).Append('\0');
             if (info.Exists)
             {
                 builder.Append(info.Length).Append('\t').Append(info.LastWriteTimeUtc.Ticks);
@@ -61,7 +61,7 @@ public static class StatusReader
         }
     }
 
-    private static IEnumerable<string> ChangedPaths(string text)
+    private static IEnumerable<(string Path, string Record)> ChangedEntries(string text)
     {
         var fields = text.Split('\0');
         for (var i = 0; i < fields.Length; i++)
@@ -75,17 +75,18 @@ public static class StatusReader
             switch (field[0])
             {
                 case '?':
-                    yield return field[2..];
+                    yield return (field[2..], field);
                     break;
                 case '1':
-                    yield return PathAfter(field, 8);
+                    yield return (PathAfter(field, 8), field);
                     break;
                 case '2':
-                    yield return PathAfter(field, 9);
+                    var original = i + 1 < fields.Length ? fields[i + 1] : string.Empty;
+                    yield return (PathAfter(field, 9), field + "\0" + original);
                     i++; // The original path of a rename or copy is a field of its own.
                     break;
                 case 'u':
-                    yield return PathAfter(field, 10);
+                    yield return (PathAfter(field, 10), field);
                     break;
             }
         }

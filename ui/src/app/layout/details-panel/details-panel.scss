@@ -21,6 +21,75 @@ aside {
   flex: none;
 }
 
+.comparison {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0 0 12px;
+  padding: 10px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent-bg);
+
+  .comparison-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  h3 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 13px;
+  }
+
+  .since-split {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text);
+    font-size: 12px;
+  }
+
+  .comparison-sides {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .comparison-side {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 3px 7px;
+    align-items: baseline;
+    overflow-wrap: anywhere;
+  }
+
+  .comparison-side strong,
+  .comparison-side .reference {
+    grid-column: 2;
+  }
+
+  .comparison-side strong {
+    color: var(--ink);
+    font-size: 12px;
+  }
+
+  .comparison-side .reference {
+    color: var(--accent);
+    font-size: 11px;
+  }
+
+  .direction {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1;
+  }
+}
+
 // The file list takes the room that is left, and never less than 220px, so that a long message makes the panel scroll.
 .changes {
   display: flex;
