@@ -81,6 +81,15 @@ The user SHALL be able to switch the file list between a path list, sorted by pa
 - **WHEN** the user collapses a folder in the tree
 - **THEN** its files are hidden until the folder is expanded again
 
+### Requirement: Expand and collapse the whole file tree
+In tree mode the file list SHALL offer keyboard-accessible Expand all and Collapse all buttons for all folders in the current list, including nested folders and all working tree groups. The actions SHALL preserve the current selection and open diff. The buttons SHALL be absent in path list mode.
+
+#### Scenario: Collapse and reopen a nested tree
+- **WHEN** the user collapses all folders with a nested file open
+- **THEN** root files and top-level folder rows remain visible and the open diff stays in place
+- **WHEN** the user expands all folders
+- **THEN** every nested file is available again, including the marked selection
+
 ### Requirement: Choosing a file
 Choosing an entry in a file list SHALL open that file's diff. The chosen entry SHALL be marked. The file list SHALL be usable with the keyboard: the up and down arrows move between entries, Enter opens the diff, and the left and right arrows collapse and expand folders in the tree.
 

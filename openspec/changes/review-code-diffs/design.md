@@ -157,6 +157,14 @@ The developer's group 1 handoff reported these; the PM accepted them as consiste
 - **Further kinds:** `whitespaceOnly`, and `unchanged` for a file that no longer has changes in its target (the interface shows "no changes any more", spec "Refreshing working tree changes"). A pure rename or copy is text with no lines.
 - **Paths that are empty, rooted or contain `..` are refused**, and git runs with `--literal-pathspecs`.
 
+### 13. Windows trial refinements (2026-12-12)
+
+- Start with 20 px diff rows, down from 26 px, keeping the code font size. Check readability in both themes. Keep the virtual viewport, scroll restoration, styles and measurement probe in agreement. Leave the graph row height alone.
+- In Whole file mode, place a narrow overview beside the vertical scrollbar as in the supplied GitKraken example. Map changed runs to the full rendered row range for the selected layout. Keep isolated changes visible, distinguish additions from removals, and show both for replacements. Use the complete diff data, independent of which virtual rows are mounted. Avoid one DOM element per changed line. Preserve normal scrollbar input.
+- Show more below takes the first 20 hidden lines following the upper block. Show more above takes the last 20 preceding the lower block. Clamp to the remaining gap and keep the adjacent context visible. Check repeated and mixed clicks and folds at file boundaries.
+- Tree controls apply to all folder keys for the current target, including descendants hidden by collapsed parents. Preserve the open file and the previous and next file behavior.
+- Open question for the next session: should common raster images gain before/after previews? The original plan excludes previews. Keep binary sizes as the current behavior until decided.
+
 ## Risks / Trade-offs
 
 - [The whole-file context makes a one-line change in a large file send the whole file] → The 5 MB limit bounds it, and one request then serves show more, whole file and highlighting with no further reads.

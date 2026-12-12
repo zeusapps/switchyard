@@ -24,6 +24,13 @@ Each numbered group is one milestone for review (QA and code analysis).
 - [ ] 3.6 Build the comparison (decision 7): Ctrl+click and Cmd+click in the graph and the sidebar, the second row's mark, the panel header with both sides, swap, the since-split switch with the common ancestor named or unavailable, and the ways to end it. Verify the `commit-comparison` scenarios with Playwright on Windows (Ctrl) and in macOS CI (Cmd), and review screenshots in both themes.
 - [x] 3.7 Apply refreshes (decision 8): working tree lists and the open working tree diff reread on `status` notices with the top line kept, the "no changes any more" note, and a closed diff or ended comparison when a hash is gone. Verify the `repository-refresh` scenarios of this change with Playwright, changing the repository from the test with git.
 
+### Windows trial follow-up (2026-12-12)
+
+- [ ] 3.8 Reduce diff row height, starting at 20 px. Verify line numbers, code, controls, virtual scrolling and refresh in both layouts. Update diff-specific test and probe assumptions without changing graph rows.
+- [ ] 3.9 Add whole-file scrollbar change markers per decision 13. Verify distant additions, removals, paired replacements, file switching, whitespace changes and refresh in both layouts and themes. Review screenshots and recheck the 100,000-line case.
+- [ ] 3.10 Correct Show more below and Show more above. Test that below line 39 reveals 40–59, and above line 462 reveals 442–461. Cover repeated clicks, both ends, short gaps, Show all and both layouts with unit and browser tests.
+- [ ] 3.11 Add Expand all and Collapse all in tree mode. Check nested and joined folders, working tree groups, keyboard access, retained selection and open diff. Recheck previous and next file navigation.
+
 ## 4. Speed, trial and completion
 
 - [x] 4.1 Add the measuring script and probe (decision 11) and measure the targets on Windows in a release build. The script measures the file list for two 5,000-file commits: one that adds the files and one that modifies every file, such as a reformat (ANALYSIS-001, added 2026-12-11). Verify that the result, with the machine described without identifying details, is recorded in `docs/architecture.md`, and that any missed target is reported to the PM before work continues.

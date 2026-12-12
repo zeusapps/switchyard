@@ -36,6 +36,17 @@ The diff SHALL be shown either unified, with removed and added lines in one colu
 - **WHEN** the user switches the layout and restarts the app
 - **THEN** diffs open in the chosen layout
 
+### Requirement: Compact rows and whole-file overview
+Both layouts SHALL use compact, equally spaced code rows without clipping text or controls. In Whole file mode a narrow strip at the vertical scrollbar SHALL mark additions and removals at their proportional positions in the full diff, including changes outside the visible area. The marks SHALL update when the file, layout, whitespace setting or diff content changes.
+
+#### Scenario: Find changes in a long file
+- **WHEN** a whole-file diff has additions near the beginning, removals in the middle and a replacement near the end
+- **THEN** the scrollbar shows their positions and distinguishes additions from removals in both themes and layouts, while the scrollbar remains usable
+
+#### Scenario: Switch files
+- **WHEN** the user moves to a different file or leaves Whole file mode
+- **THEN** no markers from the previous view remain
+
 ### Requirement: Syntax highlighting
 Code SHALL be highlighted according to its language, chosen from the file's name. Highlighting SHALL follow the light or dark theme and SHALL take the whole file into account, so a line inside a block comment or a multi-line string is highlighted as such. A file whose language is not recognized SHALL be shown as plain text. A file larger than the highlighting limit set in the design SHALL be shown as plain text, and the diff SHALL say that highlighting is off because of its size. The diff SHALL be readable before highlighting finishes, and highlighting SHALL NOT stop the window from responding to input. File content SHALL be shown as text only; it SHALL NOT be interpreted as markup.
 
@@ -64,6 +75,12 @@ When a changed line is paired with the line that replaced it, the parts of the t
 
 ### Requirement: Context and unchanged lines
 The diff SHALL show three unchanged lines around each change. Each hidden run of unchanged lines SHALL be shown as a single row that says how many lines are hidden and lets the user show more lines above, more lines below, or all of them. A switch SHALL show the whole file with its changes.
+
+#### Scenario: Reveal adjacent lines in the indicated direction
+- **WHEN** lines 40 through 461 are hidden between lines 39 and 462 and the user chooses Show more below
+- **THEN** lines 40 through 59 appear immediately after 39, and another click reveals 60 through 79
+- **WHEN** the user chooses Show more above at the other end of the remaining gap
+- **THEN** lines 442 through 461 appear immediately before 462, and the gap shrinks without skips or duplicates
 
 #### Scenario: Show hidden lines
 - **WHEN** two changes are 40 lines apart and the user chooses to show all hidden lines between them

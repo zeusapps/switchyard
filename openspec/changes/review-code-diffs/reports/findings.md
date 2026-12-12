@@ -8,7 +8,7 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 - Session identity: 01a26a6c-8dee-7ed1-85eb-89b824a8dd8c
 - Since (UTC): 2026-12-12 13:25
 - Previous owner: Codex CLI 0.177.3, 2026-12-12 resumption from d3a8135, following [Claude's handoff](handoff-2026-12-11.md). User directed resumption at the pending first-commit fix. D3 identity unchanged.
-- Status: active
+- Status: paused at the user's request after the 2026-12-12 Windows trial. No implementation in this planning pass.
 
 ## Gates
 
@@ -273,7 +273,13 @@ On 2026-12-12 D8 returned both repairs for verification. Subscription cleanup no
 
 On 2026-12-12 [Q6](qa-006.md) and [A5](analysis-005.md) both verified ANALYSIS-060 and ANALYSIS-061 on the D8 target with matching before and after identities. No new findings. QA-100 to QA-119 and ANALYSIS-080 to ANALYSIS-099 remain unused. Q6 references A4 for the path list. A5 records the corrected hashes for the two changed untracked files. Q6's prefix deletion holds the new-side number constant while the displayed text changes from line-48 to line-68. A5 independently observed line 100 staying in place as the offset changed from 2600 to 3094. The surviving side is selected and its summary and file list are shown in both directions. The PM accepts the repairs. The changes were confined to the viewer's scroll subscription, graph selection reconciliation and the comparison and refresh tests. The Q5 and A4 reviews of other behavior and the generated measurements still apply. The PM repeated the window smoke and the 13 viewer and highlighting browser tests on the corrected build. All passed on Windows.
 
-## Completion assessment
+## Handoff after the Windows trial, 2026-12-12
+
+The user found the build usable and especially liked the previous and next file buttons. They reported tall rows, no overview of changes in Whole file mode, Show more below after line 39 revealing lines 442 onward, missing tree-wide controls, and images appearing as binary files. The attached GitKraken screenshot illustrates the scrollbar marks. The current fold code maps below to the end of the hidden range, which explains the jump.
+
+The user asked to record and update the plan only because the usage limit was near. The last tested local implementation is e41324b. Its self-contained Windows package passed the window smoke test. Tasks 3.8–3.11 capture the new work. No implementation or review of those tasks has started. On resumption, clarify the open image-preview decision separately. The user has not confirmed every 4.2 trial case or approved a push or merge. Preserve earlier evidence and use new review numbers and screenshot names.
+
+## Completion assessment before the trial feedback
 
 The full Windows browser suite on the corrected D8 Release build passed again on 2026-12-12 with 139 tests passed and 20 opt-in skips. The viewer, comparison and changed-file screenshots and the generated diff benchmarks were run separately. The PM rechecked the staged content and the strict OpenSpec validator passed.
 

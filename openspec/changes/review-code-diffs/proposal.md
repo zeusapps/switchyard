@@ -16,6 +16,12 @@ Step 2 shows the history, but not what any commit changed. This change delivers 
 - Two commits can be compared: Ctrl+click (Cmd+click on macOS) a second commit in the graph, or a second branch, tag or stash in the sidebar. The details panel then lists the files that differ between them, with a swap of the two sides and a switch to show only the changes made since they split.
 - Files of an open diff move with the previous and next buttons, so a whole commit can be read without going back to the list.
 
+## Windows trial follow-up (2026-12-12)
+
+- Fit more code on screen, show the positions of changes beside the scrollbar in Whole file mode, and make each context button reveal lines next to the block the user is reading.
+- Add Expand all and Collapse all to the changed-files tree. Keep the previous and next file buttons as they are.
+- The user noted that images show as binary files. Image previews remain an open scope decision for the next session. The binary size summary stays in place pending that decision.
+
 ## Non-goals
 
 - Rendered Markdown diffs, word-level marks inside rendered passages, and previous and next change within a diff (step 4). Markdown files show as source code in this step.
