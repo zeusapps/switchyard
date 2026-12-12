@@ -277,7 +277,9 @@ On 2026-12-12 [Q6](qa-006.md) and [A5](analysis-005.md) both verified ANALYSIS-0
 
 The user found the build usable and especially liked the previous and next file buttons. They reported tall rows, no overview of changes in Whole file mode, Show more below after line 39 revealing lines 442 onward, missing tree-wide controls, and images appearing as binary files. The attached GitKraken screenshot illustrates the scrollbar marks. The current fold code maps below to the end of the hidden range, which explains the jump.
 
-The user asked to record and update the plan only because the usage limit was near. The last tested local implementation is e41324b. Its self-contained Windows package passed the window smoke test. Tasks 3.8–3.11 capture the new work. No implementation or review of those tasks has started. On resumption, clarify the open image-preview decision separately. The user has not confirmed every 4.2 trial case or approved a push or merge. Preserve earlier evidence and use new review numbers and screenshot names.
+The user asked to record and update the plan only because the usage limit was near. The last tested local implementation is e41324b. Its self-contained Windows package passed the window smoke test. Tasks 3.8–3.12 capture the new work. No implementation or review of those tasks has started. On resumption, clarify the open image-preview decision separately. The user has not confirmed every 4.2 trial case or approved a push or merge. Preserve earlier evidence and use new review numbers and screenshot names.
+
+The user also reported a missing horizontal scrollbar and requested MX Master 3 thumb-wheel support. The earlier test set the scroll offset directly. It did not establish that the scrollbar was visible or that physical wheel input worked.
 
 ## Completion assessment before the trial feedback
 

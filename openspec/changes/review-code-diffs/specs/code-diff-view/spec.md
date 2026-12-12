@@ -36,6 +36,12 @@ The diff SHALL be shown either unified, with removed and added lines in one colu
 - **WHEN** the user switches the layout and restarts the app
 - **THEN** diffs open in the chosen layout
 
+#### Scenario: Scroll long lines with the scrollbar or thumb wheel
+- **WHEN** a line is wider than the unified view or either side of a side-by-side diff
+- **THEN** a horizontal scrollbar is available at the bottom of the viewport, visible on Windows without scrolling to the last row
+- **AND** dragging the thumb or using a horizontal wheel over the code scrolls left and right to reach the ends of long lines, with both sides moving together in side-by-side mode
+- **AND** horizontal input preserves the vertical reading position and the ordinary vertical wheel continues to scroll vertically
+
 ### Requirement: Compact rows and whole-file overview
 Both layouts SHALL use compact, equally spaced code rows without clipping text or controls. In Whole file mode a narrow strip at the vertical scrollbar SHALL mark additions and removals at their proportional positions in the full diff, including changes outside the visible area. The marks SHALL update when the file, layout, whitespace setting or diff content changes.
 

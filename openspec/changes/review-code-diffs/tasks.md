@@ -30,6 +30,7 @@ Each numbered group is one milestone for review (QA and code analysis).
 - [ ] 3.9 Add whole-file scrollbar change markers per decision 13. Verify distant additions, removals, paired replacements, file switching, whitespace changes and refresh in both layouts and themes. Review screenshots and recheck the 100,000-line case.
 - [ ] 3.10 Correct Show more below and Show more above. Test that below line 39 reveals 40–59, and above line 462 reveals 442–461. Cover repeated clicks, both ends, short gaps, Show all and both layouts with unit and browser tests.
 - [ ] 3.11 Add Expand all and Collapse all in tree mode. Check nested and joined folders, working tree groups, keyboard access, retained selection and open diff. Recheck previous and next file navigation.
+- [ ] 3.12 Make the horizontal scrollbar visible and draggable on Windows when code overflows. Test dragging and horizontal wheel input in both layouts, including overflow on only one side, synchronized movement from either pane, and independent vertical scrolling. Check trackpad compatibility on macOS and record a Windows trial with the MX Master 3 thumb wheel separately from browser tests.
 
 ## 4. Speed, trial and completion
 

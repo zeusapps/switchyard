@@ -18,6 +18,8 @@ Step 2 shows the history, but not what any commit changed. This change delivers 
 
 ## Windows trial follow-up (2026-12-12)
 
+- Make long lines reachable with a visible horizontal scrollbar and horizontal wheel input, including the MX Master 3 thumb wheel, in both diff layouts.
+
 - Fit more code on screen, show the positions of changes beside the scrollbar in Whole file mode, and make each context button reveal lines next to the block the user is reading.
 - Add Expand all and Collapse all to the changed-files tree. Keep the previous and next file buttons as they are.
 - The user noted that images show as binary files. Image previews remain an open scope decision for the next session. The binary size summary stays in place pending that decision.

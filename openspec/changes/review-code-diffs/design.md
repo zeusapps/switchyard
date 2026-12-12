@@ -159,6 +159,8 @@ The developer's group 1 handoff reported these; the PM accepted them as consiste
 
 ### 13. Windows trial refinements (2026-12-12)
 
+- Use one horizontal scroll position for the bottom scrollbar, horizontal wheel and trackpad. In split mode let either pane drive both sides. Size the range for the wider side and keep the scrollbar reachable as virtual rows change. Respect macOS scrollbar visibility preferences. Verify actual input separately from programmatic scrolling.
+
 - Start with 20 px diff rows, down from 26 px, keeping the code font size. Check readability in both themes. Keep the virtual viewport, scroll restoration, styles and measurement probe in agreement. Leave the graph row height alone.
 - In Whole file mode, place a narrow overview beside the vertical scrollbar as in the supplied GitKraken example. Map changed runs to the full rendered row range for the selected layout. Keep isolated changes visible, distinguish additions from removals, and show both for replacements. Use the complete diff data, independent of which virtual rows are mounted. Avoid one DOM element per changed line. Preserve normal scrollbar input.
 - Show more below takes the first 20 hidden lines following the upper block. Show more above takes the last 20 preceding the lower block. Clamp to the remaining gap and keep the adjacent context visible. Check repeated and mixed clicks and folds at file boundaries.
