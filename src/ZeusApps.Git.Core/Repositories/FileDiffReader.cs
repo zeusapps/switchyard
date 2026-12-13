@@ -493,7 +493,11 @@ public static class FileDiffReader
 
     private static void ValidatePath(string path)
     {
-        if (path.Length == 0 || path.Contains('\0') || Path.IsPathRooted(path) || path[0] is '/' or '\\'
+        var windowsDriveRooted = path.Length >= 3
+            && (path[0] is >= 'A' and <= 'Z' or >= 'a' and <= 'z')
+            && path[1] == ':'
+            && path[2] is '/' or '\\';
+        if (path.Length == 0 || path.Contains('\0') || Path.IsPathRooted(path) || windowsDriveRooted || path[0] is '/' or '\\'
             || path.Split('/', '\\').Any(segment => segment == ".."))
         {
             throw new ArgumentException("A path inside the repository is expected.", nameof(path));

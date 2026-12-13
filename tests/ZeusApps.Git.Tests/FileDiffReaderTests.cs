@@ -518,11 +518,25 @@ public sealed class FileDiffReaderTests
     [InlineData("a/../../b.txt")]
     [InlineData("/etc/passwd")]
     [InlineData("C:\\Windows\\win.ini")]
+    [InlineData("C:/Windows/win.ini")]
     public async Task A_path_that_is_empty_rooted_or_leaves_the_repository_is_refused(string path)
     {
         using var repo = new GitTestRepo();
         repo.Commit("one");
 
         await Assert.ThrowsAsync<ArgumentException>(() => DiffAsync(repo, ChangeTarget.Unstaged, path));
+    }
+
+    [Fact]
+    public async Task A_relative_path_is_allowed()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("one", "folder/file.txt", content: "before\n");
+        repo.WriteFile("folder/file.txt", "after\n");
+
+        var diff = await DiffAsync(repo, ChangeTarget.Unstaged, "folder/file.txt");
+
+        Assert.Equal("-+", diff.Kinds);
+        Assert.Equal("folder/file.txt", diff.Path);
     }
 }

@@ -8,7 +8,7 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 - Session identity: 01a26f3a-936b-76a0-92fa-78085f56c3fb
 - Since (UTC): 2026-12-13 11:49
 - Previous owner: Codex CLI 0.177.3, 01a26a6c-8dee-7ed1-85eb-89b824a8dd8c, paused after the Windows trial and planning pass on 2026-12-12.
-- Status: Windows feedback recorded and reviewed. Awaiting confirmation of trial coverage and approval to push and merge.
+- Status: Gate B approved. Validate found a macOS path validation failure. Merge on hold.
 
 ## Gates
 
@@ -20,6 +20,7 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | A second trial | 2026-12-13 | The user approved implementing points 1, 2, 7 and 8 as proposed. Decision 15 and tasks 3.15–3.18 record the scope. |
 | A label | 2026-12-13 | The user approved placing the icon inside the label frame for all preview statuses. Reopen 3.15 for this presentation change. |
 | A divider | 2026-12-13 | The user requested a divider between Before and After in side-by-side code diffs. The trial screenshot also shows horizontally scrolled text obscuring the line numbers. Task 3.19 covers both. |
+| B | 2026-12-13 | The user confirmed acceptance of the Windows trial and authorized pushing the branch and merging into main once Validate passes on Windows and macOS. |
 
 ## Assignments and reservations
 
@@ -116,10 +117,21 @@ Codex CLI 0.177.4 on Windows, role defaults, baseline 34dce542ede3d44200d15aa78c
 | Q13 | QA gpt-6-luna | Windows acceptance review, 3.12 and 4.2, head=34dce54 baseline=34dce54 files=31 diff=8e3953a3e19b untracked=3/33b0b85f7733 | reports/qa-013.md, QA-240 to QA-259 | returned, no findings, hygiene passed |
 | A12 | code-analyzer gpt-6.1-sol high | same D17 target | reports/analysis-012.md, ANALYSIS-220 to ANALYSIS-239 | returned, no findings |
 
+### CI corrections, 2026-12-13
+
+Windows Codex CLI 0.177.4, role defaults. Paths `ui src tests docs scripts`. Baseline affe125d9d822d0e9cb0299b3e47a90b3bb7c40c.
+
+| Assignment | Role and model | Scope and identity | Reserved outputs and finding IDs | State |
+| --- | --- | --- | --- | --- |
+| D18 | developer gpt-6-luna | CI-001, 1.2 and 4.4, head=affe125 baseline=affe125 files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc | none | returned round 1, seven focused tests, format and diff checks passed |
+| Q14 | QA gpt-6-luna | CI-001 completion review, head=affe125 baseline=affe125 files=2 diff=4946dc6700d9 untracked=0/e3b0c44298fc | reports/qa-014.md, QA-260 to QA-279 | returned, 36 tests and hygiene passed |
+| A13 | code-analyzer gpt-6.1-sol high | same D18 target | reports/analysis-013.md, ANALYSIS-240 to ANALYSIS-259 | returned, correction verified in source |
+
 ## Summary
 
 | ID | Source report(s) | Task / requirement | Severity | Blocking decision | Status | Owner | Latest verification |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| CI-001 | Validate 49144591498 macOS | 1.2, 4.4 rooted paths | warning | yes, failed required CI | awaiting-verification | PM | D18 round 1, Q14 and A13 passed, awaiting macOS |
 | ANALYSIS-140 | A8 message and PM browser run | 3.18 horizontal reach | warning | yes, text clipped | verified | PM | [Q10](qa-010.md) and [A9](analysis-009.md), D14 round 1 |
 | ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.1, 4.1; changed-files "Large change lists" | warning | no, both generated cases met target | verified | PM | [A4](analysis-004.md), D7 measurements |
 | ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.1; design 12 | suggestion | no: severity gate | deferred | PM | not needed |
@@ -150,6 +162,12 @@ Codex CLI 0.177.4 on Windows, role defaults, baseline 34dce542ede3d44200d15aa78c
 QA-001 found nothing (qa-001.md); QA-001 to QA-019 unused. qa-002 raised QA-020 and QA-021; QA-022 to QA-039 unused.
 
 ## Finding details and history
+
+### CI-001 — Windows absolute paths on macOS
+
+D18 added a host-independent check for both drive-rooted forms, an additional invalid case and a valid nested relative path. Seven focused tests passed on Windows. Awaiting independent verification and macOS CI.
+
+2026-12-13. Validate 49144591498 failed the Windows drive path case of `A_path_that_is_empty_rooted_or_leaves_the_repository_is_refused` on macOS. The other 306 .NET tests passed. The host's rooted-path check alone does not detect this form on Unix. D18 round 1 should preserve the existing rejection on both systems without excluding ordinary relative names. Keep the failing test enabled.
 
 ### ANALYSIS-140 — Whole file hides the right end of long lines
 
@@ -399,3 +417,9 @@ The user confirmed that horizontal scrolling works in response to the MX Master 
 D17 recorded the result in [architecture](../../../../docs/architecture.md). [Q13](qa-013.md) and [A12](analysis-012.md) verified the record with matching before and after identities and no findings. The D16 and D17 checks of `ui src tests scripts` both returned `head=34dce54 baseline=34dce54 files=29 diff=3211ebc8b833 untracked=3/33b0b85f7733`. Only the trial note changed in the implementation scope, so the preceding product reviews, Windows tests and package results still apply.
 
 The PM reviewed the trial screenshots and the final captures above. Q13 received only the latest text response. No further screenshots are needed. Keep 4.2 open for confirmation of manual coverage. The Windows input check for 3.12 is satisfied. Tasks 3.6, 3.12 and 4.4 await Validate on Windows and macOS, including WebKit comparison and horizontal and diagonal wheel checks. The real Mac trial is scheduled for milestone C. No open blocking findings. Step 3 stays in progress until closure, including 4.5.
+
+## Completion assessment, 2026-12-13
+
+The user accepted the Windows trial as a whole at Gate B. This closes 4.2 with the trial record and screenshot review above. No individual manual results are inferred. The reviewed implementation was pushed as `affe125d9d822d0e9cb0299b3e47a90b3bb7c40c`. [Validate 49144591498](https://github.com/zeusapps/switchyard/actions/runs/49144591498) targets that commit.
+
+The macOS test failure led to D18. [Q14](qa-014.md) verified all 36 file diff reader cases on Windows and [A13](analysis-013.md) reviewed both separators and preservation of existing guards. Before and after identities matched. The remaining product and UI checks from D17 still apply because only the file diff reader's path validation and its test class changed. Require a new Validate run on the corrected commit before merge.
