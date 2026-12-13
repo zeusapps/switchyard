@@ -46,6 +46,33 @@ public sealed class ChangeEndpointTests
     }
 
     [Fact]
+    public async Task A_raster_diff_response_includes_both_signature_verified_image_sides()
+    {
+        using var repo = new GitTestRepo();
+        var oldBytes = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r9sAAAAASUVORK5CYII=");
+        var newBytes = oldBytes.Concat(new byte[] { 1 }).ToArray();
+        File.WriteAllBytes(Path.Combine(repo.Path, "image.png"), oldBytes);
+        repo.Run("add", "--", "image.png");
+        repo.CommitStaged("one");
+        File.WriteAllBytes(Path.Combine(repo.Path, "image.png"), newBytes);
+        repo.Run("add", "--", "image.png");
+        var commit = repo.CommitStaged("two");
+        var (app, api, id) = await OpenAsync(repo);
+        await using var _ = app;
+
+        var (status, diff) = await api.GetAsync(Diff(id, $"kind=commit&hash={commit}", "image.png"));
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("binary", diff.GetProperty("kind").GetString());
+        Assert.Equal(oldBytes.LongLength, diff.GetProperty("oldSize").GetInt64());
+        Assert.Equal(newBytes.LongLength, diff.GetProperty("newSize").GetInt64());
+        Assert.Equal("image/png", diff.GetProperty("oldImage").GetProperty("mediaType").GetString());
+        Assert.Equal(Convert.ToBase64String(oldBytes), diff.GetProperty("oldImage").GetProperty("data").GetString());
+        Assert.Equal("image/png", diff.GetProperty("newImage").GetProperty("mediaType").GetString());
+        Assert.Equal(Convert.ToBase64String(newBytes), diff.GetProperty("newImage").GetProperty("data").GetString());
+    }
+
+    [Fact]
     public async Task A_stash_lists_its_tracked_and_untracked_files()
     {
         using var repo = new GitTestRepo();

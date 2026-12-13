@@ -82,7 +82,7 @@ async function scrollWholeFile(page: Page): Promise<{ elapsedMs: number; maxEmpt
       const numbers = rows.flatMap((row) =>
         [...row.querySelectorAll<HTMLElement>('[data-testid="diff-line"]')].flatMap((line) => [line.dataset["oldLine"], line.dataset["newLine"]]),
       ).filter((value): value is string => !!value).map(Number);
-      const rowIndex = (row: HTMLElement) => Math.round((row.getBoundingClientRect().top - bounds.top + element.scrollTop) / 26);
+      const rowIndex = (row: HTMLElement) => Math.round((row.getBoundingClientRect().top - bounds.top + element.scrollTop) / 20);
       return {
         empty,
         visibleRows: rows.length,
@@ -111,7 +111,7 @@ async function scrollWholeFile(page: Page): Promise<{ elapsedMs: number; maxEmpt
     });
 
     const started = performance.now();
-    const step = Math.max(element.clientHeight, 26 * 100);
+    const step = Math.max(element.clientHeight, 20 * 100);
     const bottom = Math.max(0, element.scrollHeight - element.clientHeight);
     let maxWait = 0;
     let maxEmptyRows = 0;

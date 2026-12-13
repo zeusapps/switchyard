@@ -11,6 +11,8 @@ public static class FileDiffReader
     /// <summary>The size above which either side of a file is not read without being asked (5 MiB).</summary>
     public const long SizeLimit = 5 * 1024 * 1024;
 
+    private sealed class ImageTooLarge : Exception;
+
     private sealed record Found(DiffRecord Record, string[] Revisions, bool WorkingTree, bool NoIndex, bool Untracked, bool Conflicted);
 
     /// <exception cref="ArgumentException">A hash of the target is not a full hash, or a path is empty, rooted or leaves the repository.</exception>
@@ -64,9 +66,20 @@ public static class FileDiffReader
             Untracked = found.Untracked,
         };
 
+        var imageCandidate = record.IsBinary || IsRasterPath(record.Path) || record.OldPath is not null && IsRasterPath(record.OldPath);
+        var modeOnly = record.OldId == record.NewId && !IsZero(record.OldId) && record.OldMode != record.NewMode;
+        var (oldImage, newImage) = imageCandidate && !modeOnly
+            ? await ReadImagesAsync(git, location, found, oldSize, newSize, cancellationToken)
+            : (null, null);
+
         if (!force && (oldSize > SizeLimit || newSize > SizeLimit)
             && !await AnySideBinaryAsync(git, location, found, oldSize, newSize, cancellationToken))
         {
+            if (oldImage is not null || newImage is not null)
+            {
+                return header with { Kind = FileDiffKind.Binary, OldImage = oldImage, NewImage = newImage };
+            }
+
             return header with { Kind = FileDiffKind.TooLarge };
         }
 
@@ -79,6 +92,12 @@ public static class FileDiffReader
 
         var patch = PatchParser.Parse(result.StandardOutputText);
         var kind = Classify(record, patch, ignoreWhitespace, found.WorkingTree);
+        if (oldImage is not null || newImage is not null)
+        {
+            // Git may not identify a pure rename or copy of an image as binary because it has no changed bytes.
+            kind = FileDiffKind.Binary;
+        }
+
         header = header with
         {
             Kind = kind,
@@ -86,6 +105,8 @@ public static class FileDiffReader
             NewNoFinalNewline = patch.NewNoFinalNewline,
             OldEndings = patch.OldEndings,
             NewEndings = patch.NewEndings,
+            OldImage = oldImage,
+            NewImage = newImage,
         };
 
         return kind switch
@@ -223,6 +244,167 @@ public static class FileDiffReader
     private static bool IsZero(string id) => id.All(c => c == '0');
 
     private static bool HasBlob(string mode, string id) => mode is not (DiffRecord.NoMode or DiffRecord.Submodule) && !IsZero(id);
+
+    private static async Task<(ImagePreview? Old, ImagePreview? New)> ReadImagesAsync(
+        GitClient git, RepositoryLocation location, Found found, long? oldSize, long? newSize, CancellationToken cancellationToken)
+    {
+        var record = found.Record;
+        var oldTask = ReadImageBlobAsync(git, location, record.OldId, record.OldMode, oldSize, cancellationToken);
+        var newTask = found.WorkingTree
+            ? ReadWorkingImageAsync(location.TopFolder, record.Path, record.NewMode, newSize, cancellationToken)
+            : ReadImageBlobAsync(git, location, record.NewId, record.NewMode, newSize, cancellationToken);
+        await Task.WhenAll(oldTask, newTask);
+        return (await oldTask, await newTask);
+    }
+
+    private static async Task<ImagePreview?> ReadImageBlobAsync(
+        GitClient git, RepositoryLocation location, string id, string mode, long? size, CancellationToken cancellationToken)
+    {
+        if (mode is not ("100644" or "100755") || !HasBlob(mode, id) || size is null or < 0 or > SizeLimit)
+        {
+            return null;
+        }
+
+        var buffer = new MemoryStream((int)size.Value);
+        try
+        {
+            await git.RunStreamingAsync(location.TopFolder, GitCommands.ObjectContent(id), async stream =>
+            {
+                var bytes = new byte[8192];
+                while (buffer.Length <= SizeLimit)
+                {
+                    var read = await stream.ReadAsync(bytes.AsMemory(), cancellationToken);
+                    if (read == 0)
+                    {
+                        break;
+                    }
+
+                    if (buffer.Length + read > SizeLimit)
+                    {
+                        throw new ImageTooLarge();
+                    }
+
+                    await buffer.WriteAsync(bytes.AsMemory(0, read), cancellationToken);
+                }
+            }, cancellationToken);
+        }
+        catch (ImageTooLarge)
+        {
+            return null;
+        }
+        catch (GitException)
+        {
+            return null;
+        }
+
+        return Preview(buffer.ToArray());
+    }
+
+    private static async Task<ImagePreview?> ReadWorkingImageAsync(
+        string topFolder, string path, string mode, long? size, CancellationToken cancellationToken)
+    {
+        if (mode is not ("100644" or "100755") || size is null or < 0 or > SizeLimit)
+        {
+            return null;
+        }
+
+        var fullPath = Path.GetFullPath(Path.Combine(topFolder, path));
+        if (!IsContainedPath(topFolder, fullPath) || ContainsLink(topFolder, fullPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            await using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 8192, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            if (stream.Length > SizeLimit)
+            {
+                return null;
+            }
+
+            var bytes = new byte[(int)stream.Length];
+            var offset = 0;
+            while (offset < bytes.Length)
+            {
+                var read = await stream.ReadAsync(bytes.AsMemory(offset), cancellationToken);
+                if (read == 0)
+                {
+                    return null;
+                }
+
+                offset += read;
+            }
+
+            if (stream.ReadByte() != -1)
+            {
+                return null;
+            }
+
+            return Preview(bytes);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    private static ImagePreview? Preview(byte[] bytes)
+    {
+        var span = bytes.AsSpan();
+        if (span.StartsWith(new byte[] { 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a }))
+        {
+            return new ImagePreview("image/png", bytes);
+        }
+
+        if (span.StartsWith(new byte[] { 0xff, 0xd8, 0xff }))
+        {
+            return new ImagePreview("image/jpeg", bytes);
+        }
+
+        if (span.StartsWith("GIF87a"u8) || span.StartsWith("GIF89a"u8))
+        {
+            return new ImagePreview("image/gif", bytes);
+        }
+
+        if (span.Length >= 12 && span[..4].SequenceEqual("RIFF"u8) && span[8..12].SequenceEqual("WEBP"u8))
+        {
+            return new ImagePreview("image/webp", bytes);
+        }
+
+        return null;
+    }
+
+    private static bool IsRasterPath(string path) => Path.GetExtension(path).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".gif" or ".webp";
+
+    private static bool IsContainedPath(string root, string path)
+    {
+        var relative = Path.GetRelativePath(Path.GetFullPath(root), path);
+        return relative != "." && !Path.IsPathRooted(relative) && relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).All(part => part != "..");
+    }
+
+    private static bool ContainsLink(string root, string fullPath)
+    {
+        var relative = Path.GetRelativePath(Path.GetFullPath(root), fullPath);
+        var current = Path.GetFullPath(root);
+        foreach (var segment in relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+        {
+            current = Path.Combine(current, segment);
+            FileSystemInfo info = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
+            try
+            {
+                if (info.LinkTarget is not null || (info.Attributes & FileAttributes.ReparsePoint) != 0)
+                {
+                    return true;
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static async Task<(long? Old, long? New)> ReadSizesAsync(GitClient git, RepositoryLocation location, Found found, CancellationToken cancellationToken)
     {

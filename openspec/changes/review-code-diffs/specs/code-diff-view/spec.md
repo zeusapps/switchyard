@@ -9,6 +9,10 @@ Shows what changed in one file as a readable, highlighted diff, so the user can 
 ### Requirement: Diff in the main view
 Opening a file's diff SHALL show it in the main view in place of the graph. A header SHALL name the file, its previous path if it was renamed, its kind of change, and what is compared (for example the commit and its parent, or the index and the working tree). Closing the diff with its close button or Escape SHALL return to the graph with the same selection and scroll position. The details panel SHALL stay visible while a diff is open, so the user can choose other files.
 
+#### Scenario: Match the file list status
+- **WHEN** the user opens a file from the list or navigates to another file
+- **THEN** the header SHALL show the same status badge as the entry inside the full status label, with the symbol and text centered vertically on one shared background
+
 #### Scenario: Open and close
 - **WHEN** the user opens a file's diff from the details panel and then presses Escape
 - **THEN** the diff replaces the graph, and after Escape the graph is shown again with the same commit selected and the same rows in view
@@ -32,6 +36,11 @@ The diff SHALL be shown either unified, with removed and added lines in one colu
 - **WHEN** the user switches to side by side
 - **THEN** the old version is on the left and the new version on the right, unchanged lines line up, and replaced lines face each other, with empty space opposite lines that exist on one side only
 
+#### Scenario: Distinguish the two sides while scrolling
+- **WHEN** the user reads a side-by-side diff in either theme and scrolls horizontally or vertically
+- **THEN** a visible vertical divider SHALL separate the old and new panes at their shared edge, including opposite an empty cell
+- **AND** code SHALL stay within its own text column, leaving line numbers and change signs readable and the ends of long lines reachable
+
 #### Scenario: Layout remembered
 - **WHEN** the user switches the layout and restarts the app
 - **THEN** diffs open in the chosen layout
@@ -48,6 +57,10 @@ Both layouts SHALL use compact, equally spaced code rows without clipping text o
 #### Scenario: Find changes in a long file
 - **WHEN** a whole-file diff has additions near the beginning, removals in the middle and a replacement near the end
 - **THEN** the scrollbar shows their positions and distinguishes additions from removals in both themes and layouts, while the scrollbar remains usable
+
+#### Scenario: Drag past a change
+- **WHEN** the user drags the vertical scrollbar through a marked part of a whole-file diff
+- **THEN** marks SHALL remain visible in a separate wider strip beside the track without overlapping the thumb or intercepting the drag in either layout
 
 #### Scenario: Switch files
 - **WHEN** the user moves to a different file or leaves Whole file mode
@@ -118,7 +131,7 @@ The diff SHALL describe, instead of showing as lines:
 - an added or deleted empty file, saying that it is empty.
 
 #### Scenario: Binary file
-- **WHEN** the user opens the diff of a changed image
+- **WHEN** the user opens the diff of a changed binary file
 - **THEN** the diff says that the file is binary and shows its old and new sizes
 
 #### Scenario: Mode change
@@ -132,6 +145,26 @@ The diff SHALL describe, instead of showing as lines:
 #### Scenario: Submodule
 - **WHEN** a commit moved a submodule to another commit
 - **THEN** the diff shows the submodule's old and new commit
+
+### Requirement: Raster image previews
+Opening a changed PNG, JPEG, GIF or WebP image SHALL show the available Before and After versions and retain the binary size summary. Each preview SHALL use the version from the selected comparison, fit the viewer in either theme, and update with the diff. Preview data SHALL be local, restricted to supported raster formats and limited to 5 MiB per side.
+
+#### Scenario: Modified image
+- **WHEN** both compared versions are supported images within the limit
+- **THEN** the viewer labels and shows both versions with the corresponding sizes
+
+#### Scenario: Added or deleted image
+- **WHEN** only the new or only the old version exists
+- **THEN** the viewer shows the new image as After or the old image as Before, without a broken image placeholder
+- **AND** the single side SHALL span the full available preview width with its size and label visible, preserving the image's proportions and avoiding upscaling small originals
+
+#### Scenario: Navigation and refresh
+- **WHEN** the user changes files, swaps the comparison or an open working tree image changes
+- **THEN** the displayed images match the new diff and no stale preview or stale failure remains
+
+#### Scenario: Unavailable preview
+- **WHEN** a side is oversized, corrupt or unsupported, including a file with a misleading image extension
+- **THEN** the summary remains usable, any valid other side is still shown, and the viewer executes no repository markup and requests no remote content
 
 ### Requirement: Large diffs
 A diff SHALL render only the lines near the visible area, so a file with 100,000 lines scrolls without the window stopping. A diff larger than the limit set in the design SHALL NOT load until the user asks for it; until then the diff SHALL say how large it is and offer to show it.

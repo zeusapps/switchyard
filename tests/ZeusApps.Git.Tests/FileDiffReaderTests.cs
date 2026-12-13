@@ -7,6 +7,8 @@ public sealed class FileDiffReaderTests
 {
     private static string Numbers(int from, int to) => string.Concat(Enumerable.Range(from, to - from + 1).Select(n => $"line {n}\n"));
 
+    private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r9sAAAAASUVORK5CYII=");
+
     [Fact]
     public async Task The_whole_file_is_in_the_answer_and_both_versions_can_be_rebuilt()
     {
@@ -186,6 +188,121 @@ public sealed class FileDiffReaderTests
         var diff = await DiffAsync(repo, ChangeTarget.Unstaged, "image.bin");
 
         Assert.Equal((FileDiffKind.Binary, 2L, 5L), (diff.Kind, diff.OldSize, diff.NewSize));
+    }
+
+    [Fact]
+    public async Task Raster_previews_follow_commit_versions_and_keep_binary_sizes()
+    {
+        using var repo = new GitTestRepo();
+        File.WriteAllBytes(Path.Combine(repo.Path, "art.png"), Png);
+        repo.Run("add", "-A");
+        repo.CommitStaged("one");
+        var after = Png.Concat(new byte[] { 0 }).ToArray();
+        File.WriteAllBytes(Path.Combine(repo.Path, "art.png"), after);
+        repo.Run("add", "-A");
+        var commit = repo.CommitStaged("two");
+
+        var diff = await DiffAsync(repo, ChangeTarget.ForCommit(commit), "art.png");
+
+        Assert.Equal(FileDiffKind.Binary, diff.Kind);
+        Assert.Equal((long)Png.Length, diff.OldSize);
+        Assert.Equal((long)after.Length, diff.NewSize);
+        Assert.Equal("image/png", diff.OldImage?.MediaType);
+        Assert.Equal(Png, diff.OldImage?.Data);
+        Assert.Equal("image/png", diff.NewImage?.MediaType);
+        Assert.Equal(after, diff.NewImage?.Data);
+    }
+
+    [Fact]
+    public async Task Raster_preview_reads_the_index_and_working_tree_as_separate_sides()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("one");
+        File.WriteAllBytes(Path.Combine(repo.Path, "art.jpg"), [0xff, 0xd8, 0xff, 1]);
+        repo.Run("add", "art.jpg");
+        File.WriteAllBytes(Path.Combine(repo.Path, "art.jpg"), [0xff, 0xd8, 0xff, 2]);
+        var index = File.ReadAllBytes(Path.Combine(repo.Path, ".git", "index"));
+
+        var staged = await DiffAsync(repo, ChangeTarget.Staged, "art.jpg");
+        var unstaged = await DiffAsync(repo, ChangeTarget.Unstaged, "art.jpg");
+
+        Assert.Equal("image/jpeg", staged.NewImage?.MediaType);
+        Assert.Equal(new byte[] { 0xff, 0xd8, 0xff, 1 }, staged.NewImage?.Data);
+        Assert.Equal("image/jpeg", unstaged.OldImage?.MediaType);
+        Assert.Equal(new byte[] { 0xff, 0xd8, 0xff, 1 }, unstaged.OldImage?.Data);
+        Assert.Equal("image/jpeg", unstaged.NewImage?.MediaType);
+        Assert.Equal(new byte[] { 0xff, 0xd8, 0xff, 2 }, unstaged.NewImage?.Data);
+        Assert.Equal(index, File.ReadAllBytes(Path.Combine(repo.Path, ".git", "index")));
+    }
+
+    [Fact]
+    public async Task Raster_previews_are_bounded_by_side_and_require_a_supported_signature()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("one");
+        File.WriteAllBytes(Path.Combine(repo.Path, "large.png"), Png.Concat(new byte[FileDiffReader.SizeLimit]).ToArray());
+        File.WriteAllBytes(Path.Combine(repo.Path, "fake.png"), [1, 2, 3, 4]);
+
+        var large = await DiffAsync(repo, ChangeTarget.Unstaged, "large.png");
+        var fake = await DiffAsync(repo, ChangeTarget.Unstaged, "fake.png");
+
+        Assert.Null(large.NewImage);
+        Assert.True(large.NewSize > FileDiffReader.SizeLimit);
+        Assert.Null(fake.NewImage);
+        Assert.Equal(4, fake.NewSize);
+    }
+
+    [Fact]
+    public async Task Raster_preview_does_not_read_a_symbolic_link_target()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("one");
+        StageSymbolicLink(repo, "linked.png", "target.png");
+        var commit = repo.CommitStaged("link");
+
+        var diff = await DiffAsync(repo, ChangeTarget.ForCommit(commit), "linked.png");
+
+        Assert.Equal(FileDiffKind.SymbolicLink, diff.Kind);
+        Assert.Null(diff.OldImage);
+        Assert.Null(diff.NewImage);
+    }
+
+    [Fact]
+    public async Task Raster_previews_cover_add_delete_pure_rename_comparison_and_stash_sides()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("base");
+        File.WriteAllBytes(Path.Combine(repo.Path, "new.webp"), [.. "RIFF"u8, 4, 0, 0, 0, .. "WEBP"u8, 1]);
+        repo.Run("add", "-A");
+        var added = repo.CommitStaged("add image");
+        var addDiff = await DiffAsync(repo, ChangeTarget.ForCommit(added), "new.webp");
+        Assert.Null(addDiff.OldImage);
+        Assert.Equal("image/webp", addDiff.NewImage?.MediaType);
+
+        repo.Run("mv", "new.webp", "renamed.webp");
+        repo.Run("add", "-A");
+        var renamed = repo.CommitStaged("rename image");
+        var renameDiff = await DiffAsync(repo, ChangeTarget.ForCommit(renamed), "renamed.webp", "new.webp");
+        Assert.Equal(ChangeKind.Renamed, renameDiff.Status);
+        Assert.Equal(FileDiffKind.Binary, renameDiff.Kind);
+        Assert.Equal(addDiff.NewImage?.Data, renameDiff.OldImage?.Data);
+        Assert.Equal(addDiff.NewImage?.Data, renameDiff.NewImage?.Data);
+
+        var compare = await DiffAsync(repo, ChangeTarget.ForCompare(added, renamed), "renamed.webp", "new.webp");
+        Assert.Equal(addDiff.NewImage?.Data, compare.OldImage?.Data);
+        Assert.Equal(addDiff.NewImage?.Data, compare.NewImage?.Data);
+
+        File.WriteAllBytes(Path.Combine(repo.Path, "stash.gif"), [.. "GIF89a"u8, 1, 0, 1, 0]);
+        var stash = repo.Stash("image stash", GitTestRepo.At(30), untracked: true);
+        var stashDiff = await DiffAsync(repo, ChangeTarget.ForStash(stash), "stash.gif");
+        Assert.Null(stashDiff.OldImage);
+        Assert.Equal("image/gif", stashDiff.NewImage?.MediaType);
+
+        repo.Run("rm", "-q", "renamed.webp");
+        var deleted = repo.CommitStaged("delete image");
+        var deleteDiff = await DiffAsync(repo, ChangeTarget.ForCommit(deleted), "renamed.webp");
+        Assert.Equal("image/webp", deleteDiff.OldImage?.MediaType);
+        Assert.Null(deleteDiff.NewImage);
     }
 
     [Fact]

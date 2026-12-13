@@ -1,18 +1,10 @@
 import { CdkVirtualScrollViewport, ScrollingModule } from "@angular/cdk/scrolling";
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked, viewChild } from "@angular/core";
 import { FileListMode } from "../../core/api-client";
-import { ChangeStatus, ChangedFile, ChangeTarget } from "../../core/repository-types";
+import { ChangedFile, ChangeTarget } from "../../core/repository-types";
 import { ChosenFile, FileGroup } from "../../state/with-changes";
 import { FILE_ROW_HEIGHT, FileRow, ListRow, listRows } from "./file-rows";
-
-const STATUS_LABEL: Record<ChangeStatus, { letter: string; name: string }> = {
-  added: { letter: "A", name: "added" },
-  modified: { letter: "M", name: "modified" },
-  deleted: { letter: "D", name: "deleted" },
-  renamed: { letter: "R", name: "renamed" },
-  copied: { letter: "C", name: "copied" },
-  typeChanged: { letter: "T", name: "type changed" },
-};
+import { CHANGE_STATUS, FileStatusBadge } from "../file-status-badge/file-status-badge";
 
 /**
  * The files of one or more groups, as a path list or a folder tree. A virtual list with fixed rows, so thousands of files cost no
@@ -21,7 +13,7 @@ const STATUS_LABEL: Record<ChangeStatus, { letter: string; name: string }> = {
 @Component({
   selector: "app-file-list",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ScrollingModule],
+  imports: [ScrollingModule, FileStatusBadge],
   templateUrl: "./file-list.html",
   styleUrl: "./file-list.scss",
 })
@@ -72,13 +64,9 @@ export class FileList {
     return row.type === "file" && !!chosen && chosen.group === row.group && chosen.path === row.file.path;
   }
 
-  protected status(file: ChangedFile) {
-    return STATUS_LABEL[file.status];
-  }
-
   protected rowLabel(row: FileRow): string {
     const file = row.file;
-    const parts = [file.path, STATUS_LABEL[file.status].name];
+    const parts = [file.path, CHANGE_STATUS[file.status].label.toLowerCase()];
     if (file.oldPath) parts.push(`from ${file.oldPath}`);
     if (file.untracked) parts.push("untracked");
     if (file.conflicted) parts.push("conflicted");
@@ -94,7 +82,7 @@ export class FileList {
   }
 
   private chosenOf(row: FileRow): ChosenFile {
-    return { group: row.group, target: row.target as ChangeTarget, path: row.file.path, oldPath: row.file.oldPath };
+    return { ...row.file, group: row.group, target: row.target as ChangeTarget };
   }
 
   protected activeId(): string | null {

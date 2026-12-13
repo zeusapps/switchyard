@@ -218,6 +218,12 @@ export type FileDiffKind =
   | "tooLarge"
   | "unchanged";
 
+/** A bounded, signature-verified raster image side. `data` is base64 as serialized by the backend. */
+export interface RasterPreview {
+  mediaType: string;
+  data: string;
+}
+
 /** One file's diff. `kinds` has one character per line (space, `-` or `+`), and `lines` the texts. */
 export interface FileDiff {
   kind: FileDiffKind;
@@ -232,6 +238,8 @@ export interface FileDiff {
   newNoFinalNewline: boolean;
   oldSize: number | null;
   newSize: number | null;
+  oldImage: RasterPreview | null;
+  newImage: RasterPreview | null;
   oldTarget: string | null;
   newTarget: string | null;
   oldEndings: string | null;
@@ -244,4 +252,8 @@ export interface FileDiff {
 export interface DiffFile {
   path: string;
   oldPath: string | null;
+  /** Available from the changed-file entry before the diff request finishes. */
+  status?: ChangeStatus;
+  untracked?: boolean;
+  conflicted?: boolean;
 }

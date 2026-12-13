@@ -165,7 +165,21 @@ The developer's group 1 handoff reported these; the PM accepted them as consiste
 - In Whole file mode, place a narrow overview beside the vertical scrollbar as in the supplied GitKraken example. Map changed runs to the full rendered row range for the selected layout. Keep isolated changes visible, distinguish additions from removals, and show both for replacements. Use the complete diff data, independent of which virtual rows are mounted. Avoid one DOM element per changed line. Preserve normal scrollbar input.
 - Show more below takes the first 20 hidden lines following the upper block. Show more above takes the last 20 preceding the lower block. Clamp to the remaining gap and keep the adjacent context visible. Check repeated and mixed clicks and folds at file boundaries.
 - Tree controls apply to all folder keys for the current target, including descendants hidden by collapsed parents. Preserve the open file and the previous and next file behavior.
-- Open question for the next session: should common raster images gain before/after previews? The original plan excludes previews. Keep binary sizes as the current behavior until decided.
+
+### 14. Raster previews (user decision, 2026-12-13)
+
+Keep the binary summary from decision 3. When the user opens a changed image, include optional image data for each available side in the same authenticated diff response. Use the actual versions selected by the change target, including the previous path on rename, the index for staged content and the current file for working tree content. The file list carries no image bytes. Keep reads cancellable and read-only.
+
+Use the existing 5 MiB limit per side. Inspect the bytes for PNG, JPEG, GIF or WebP and supply only an allowed media type and encoded bytes. Never follow a link outside the working tree, embed repository markup or load an external URL. Render with ordinary image elements using the existing image policy. If a side is absent, invalid, oversized or unavailable, keep the size information and any usable preview on the other side. Other binary files retain their summary.
+
+Label the two versions Before and After, fit them within the viewer, and make transparent content legible in both themes. Show the available version for an addition or deletion. Keep file navigation, layout preferences and working tree refresh behavior. Discard old previews and decode errors when the displayed data changes.
+
+### 15. Second Windows trial (2026-12-13)
+
+- Use the same status symbol, color and accessible meaning in the file list and preview header. Put the symbol and full text inside one padded label with a shared background and vertical centering. Preserve special descriptions such as untracked and conflicted.
+- Show a selected commit's subject and compact summary by default. A keyboard-accessible disclosure reveals the message and metadata in an independently scrolling region. Keep the toggle reachable and leave at least half the details panel for changed files at normal desktop sizes. Preserve the selected file, its list position as far as the viewport allows and the open diff. Keep the full hash copy action and parent navigation accessible.
+- For an added or deleted image give the single available side the entire preview row. Keep its label, size, transparency background and aspect ratio. Avoid enlarging a small original. Keep both sides for an ordinary modification, including the fallback when one image is invalid.
+- Reserve a strip wider than the previous 7 px for whole-file marks beside the vertical scrollbar. Keep it outside the scrollbar's track and thumb, including with overlay scrollbars. Preserve proportional alignment, horizontal reach, ordinary scrolling and dragging in both layouts.
 
 ## Risks / Trade-offs
 

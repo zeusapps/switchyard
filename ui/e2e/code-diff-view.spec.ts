@@ -157,6 +157,90 @@ test.describe("the code diff view", () => {
     await expect(page.getByTestId("diff-view")).toHaveAttribute("data-layout", "sideBySide");
   });
 
+  test("the diff header shares file status badges and full labels through navigation", async ({ signedIn: page }) => {
+    const repo = sandbox.create("diff-header-status");
+    repo.write("modified.txt", "before\n");
+    repo.write("deleted.txt", "remove me\n");
+    repo.write("old-name.txt", "rename me\n");
+    commitAll(repo, "Start");
+    repo.write("modified.txt", "after\n");
+    repo.git("rm", "--quiet", "deleted.txt");
+    repo.git("mv", "old-name.txt", "renamed.txt");
+    repo.write("added.txt", "new file\n");
+    commitAll(repo, "Change file statuses");
+    await open(page, repo);
+    await selectCommit(page, "Change file statuses");
+
+    const names = ["added.txt", "deleted.txt", "modified.txt", "renamed.txt"];
+    const statuses = ["added", "deleted", "modified", "renamed"];
+    const labels = ["Added", "Deleted", "Modified", "Renamed"];
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+      await entry(page, names[0]).click();
+      for (let index = 0; index < names.length; index++) {
+        await expect(page.getByTestId("diff-path")).toHaveText(names[index]);
+        const listBadge = entry(page, names[index]).locator(".badge");
+        const frame = page.getByTestId("diff-status");
+        const headerBadge = frame.locator(".badge");
+        const label = page.getByTestId("diff-kind");
+        await expect(listBadge).toHaveAttribute("data-status", statuses[index]);
+        await expect(headerBadge).toHaveAttribute("data-status", statuses[index]);
+        await expect(label).toHaveText(labels[index]);
+        const [listColor, headerColor] = await Promise.all([
+          listBadge.evaluate((element) => getComputedStyle(element).color),
+          headerBadge.evaluate((element) => getComputedStyle(element).color),
+        ]);
+        expect(headerColor).toBe(listColor);
+        const frameStyle = await frame.evaluate((element) => {
+          const style = getComputedStyle(element);
+          const badge = element.querySelector<HTMLElement>(".badge")!.getBoundingClientRect();
+          const text = element.querySelector<HTMLElement>(".kind")!.getBoundingClientRect();
+          return {
+            background: style.backgroundColor,
+            padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
+            badgeCenter: badge.top + badge.height / 2,
+            labelCenter: text.top + text.height / 2,
+          };
+        });
+        expect(frameStyle.background).not.toBe("rgba(0, 0, 0, 0)");
+        expect(frameStyle.padding[0]).toBe(frameStyle.padding[2]);
+        expect(frameStyle.padding[1]).toBe(frameStyle.padding[3]);
+        expect(Math.abs(frameStyle.badgeCenter - frameStyle.labelCenter)).toBeLessThan(1);
+        if (index < names.length - 1) await page.getByTestId("next-file").click();
+      }
+    }
+    const screenshotDir = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+    if (screenshotDir) await page.screenshot({ path: join(screenshotDir, "d13-file-status-header.png") });
+
+    await page.getByTestId("close-diff").click();
+    repo.write("untracked.txt", "outside the commit\n");
+    await expect(wipRow(page)).toBeVisible();
+    await wipRow(page).click();
+    await entry(page, "untracked.txt").click();
+    await expect(page.getByTestId("diff-status").locator(".badge")).toHaveAttribute("aria-label", "Added, untracked");
+    await expect(page.getByTestId("diff-status")).toContainText("untracked");
+  });
+
+  test("the diff header keeps the conflicted description beside the shared status badge", async ({ signedIn: page }) => {
+    const repo = sandbox.create("diff-header-conflict");
+    repo.write("conflict.txt", "base\n");
+    commitAll(repo, "Base");
+    repo.git("switch", "--quiet", "--create", "feature");
+    repo.write("conflict.txt", "feature change\n");
+    commitAll(repo, "Feature edit");
+    repo.git("switch", "--quiet", "main");
+    repo.write("conflict.txt", "main change\n");
+    commitAll(repo, "Main edit");
+    try { repo.merge("feature", "Merge feature"); } catch { /* The merge conflict is the fixture. */ }
+    await open(page, repo);
+    await wipRow(page).click();
+    await expect(entry(page, "conflict.txt").getByTestId("conflicted-mark")).toBeVisible();
+    await entry(page, "conflict.txt").click();
+    await expect(page.getByTestId("diff-status").locator(".badge")).toHaveAttribute("aria-label", "Modified, conflicted");
+    await expect(page.getByTestId("diff-kind")).toHaveText("Modified");
+    await expect(page.getByTestId("diff-status")).toContainText("conflicted");
+  });
+
   test("opens the staged and unstaged sides of a partly staged file from their own rows", async ({ signedIn: page }) => {
     const repo = sandbox.create("diff-partly-staged");
     repo.write("partly.ts", "export const total = 1;\n");
@@ -219,10 +303,11 @@ test.describe("the code diff view", () => {
     const firstFold = page.getByTestId("diff-fold").first();
     await expect(firstFold).toBeVisible();
     const foldedText = await firstFold.textContent();
+    const firstFoldId = (await page.locator("button[data-testid^='fold-above-']").first().getAttribute("data-testid"))!.replace("fold-above-", "");
     await page.locator("button[data-testid^='fold-above-']").first().click();
     await expect.poll(() => firstFold.textContent()).not.toBe(foldedText);
-    await page.locator("button[data-testid^='fold-all-']").first().click();
-    await expect.poll(() => page.getByTestId("diff-fold").count()).toBe(1);
+    await page.getByTestId(`fold-all-${firstFoldId}`).click();
+    await expect(page.getByTestId(`fold-all-${firstFoldId}`)).toHaveCount(0);
     await page.getByTestId("whole-file").check();
     await expect(page.getByTestId("diff-line").first()).toContainText("line0");
     const reread = page.waitForResponse((response) => {
@@ -235,14 +320,66 @@ test.describe("the code diff view", () => {
     await reread;
     await expect(page.getByTestId("diff-view")).toHaveAttribute("data-status", "ready");
     const viewport = page.getByTestId("diff-viewport");
-    await viewport.evaluate((element) => { element.scrollTop = 49 * 26; });
+    await viewport.evaluate((element) => { element.scrollTop = 49 * 20; });
     await expect(page.locator('.unified-line[data-kind="context"] [data-testid="diff-line"][data-old-line="51"]')).toContainText("line50");
-    await viewport.evaluate((element) => { element.scrollTop = 74 * 26; });
+    await viewport.evaluate((element) => { element.scrollTop = 74 * 20; });
     await expect(page.locator(".unified-line.removed [data-testid='diff-line']")).toContainText("line75");
     await expect(page.locator(".unified-line.added [data-testid='diff-line']")).toContainText("line75");
 
     await entry(page, "indent.ts").click();
     await expect(page.getByTestId("diff-special")).toHaveAttribute("data-kind", "whitespaceOnly");
+  });
+
+  test("Show more opens the adjacent 20 lines from either edge in both layouts", async ({ signedIn: page }) => {
+    const repo = sandbox.create("diff-fold-edge-expansion");
+    const rows = Array.from({ length: 500 }, (_, index) => `line${index + 1}`);
+    const shortRows = Array.from({ length: 100 }, (_, index) => `short${index + 1}`);
+    repo.write("fold.txt", rows.join("\n") + "\n");
+    repo.write("short.txt", shortRows.join("\n") + "\n");
+    commitAll(repo, "Start");
+    rows[35] = "changed-upper";
+    rows[464] = "changed-lower";
+    repo.write("fold.txt", rows.join("\n") + "\n");
+    shortRows[20] = "short-upper";
+    shortRows[60] = "short-lower";
+    repo.write("short.txt", shortRows.join("\n") + "\n");
+    commitAll(repo, "Change two distant lines");
+    await open(page, repo);
+    await selectCommit(page, "Change two distant lines");
+    await entry(page, "fold.txt").click();
+    for (const layout of ["unified", "sideBySide"] as const) {
+      if (layout === "sideBySide") {
+        await page.getByTestId("close-diff").click();
+        await entry(page, "fold.txt").click();
+      }
+      await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
+      const gapBelow = page.locator("button[data-testid^='fold-below-']").nth(1);
+      await expect(gapBelow).toBeVisible();
+      const foldId = (await gapBelow.getAttribute("data-testid"))!.replace("fold-below-", "");
+      await gapBelow.click();
+      for (let line = 40; line <= 59; line++) {
+        await expect(page.locator(`[data-new-line="${line}"]`).first()).toBeVisible();
+      }
+      await page.getByTestId(`fold-above-${foldId}`).click();
+      for (let line = 442; line <= 461; line++) {
+        await expect(page.locator(`[data-new-line="${line}"]`).first()).toBeVisible();
+      }
+      const revealMore = page.getByTestId(`fold-below-${foldId}`);
+      for (let clicks = 0; clicks < 30 && await revealMore.count() > 0; clicks++) await revealMore.click();
+      await expect(revealMore).toHaveCount(0);
+    }
+
+    for (const layout of ["unified", "sideBySide"] as const) {
+      await entry(page, "short.txt").click();
+      await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
+      const shortFold = page.locator("button[data-testid^='fold-below-']").nth(1);
+      const shortFoldId = (await shortFold.getAttribute("data-testid"))!.replace("fold-below-", "");
+      await shortFold.click();
+      await expect(page.getByTestId(`fold-below-${shortFoldId}`)).toBeVisible();
+      await page.getByTestId(`fold-below-${shortFoldId}`).click();
+      await expect(page.getByTestId(`fold-below-${shortFoldId}`)).toHaveCount(0);
+      if (layout === "unified") await entry(page, "fold.txt").click();
+    }
   });
 
   test("shows git's error while keeping the header and navigation", async ({ openApp }) => {
@@ -323,10 +460,276 @@ test.describe("the code diff view", () => {
     await expect.poll(() => page.getByTestId("diff-row").count()).toBeLessThan(80);
   });
 
-  test("side-by-side horizontal scrolling reaches the end of both long lines", async ({ signedIn: page }) => {
+  test("uses compact 20 pixel rows in both layouts and keeps the horizontal range on the wider side", async ({ signedIn: page }) => {
+    const repo = sandbox.create("diff-compact-rows");
+    const before = Array.from({ length: 120 }, (_, index) => index === 60 ? `const old = "${"x".repeat(800)} OLD_TAIL";` : `const line${index} = ${index};`).join("\n") + "\n";
+    repo.write("long.ts", before);
+    repo.write("short.ts", "const value = 1;\n");
+    commitAll(repo, "Start");
+    repo.write("long.ts", before.replace(/const old = .*/, "const newer = 'short';"));
+    repo.write("short.ts", "const value = 2;\n");
+    commitAll(repo, "Change line tails");
+    await open(page, repo);
+    await selectCommit(page, "Change line tails");
+    await entry(page, "long.ts").click();
+    for (const layout of ["unified", "sideBySide"] as const) {
+      await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
+      await expect(page.locator(".diff-row").first()).toHaveCSS("height", "20px");
+      await expect(page.getByTestId("diff-line").first()).toHaveCSS("line-height", "20px");
+      await expect(page.getByTestId("diff-horizontal")).toBeVisible();
+    }
+    await page.getByTestId("whole-file").check();
+    await page.getByTestId("diff-viewport").hover();
+    await page.mouse.wheel(0, 40);
+    await expect.poll(() => page.getByTestId("diff-viewport").evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    await page.getByTestId("next-file").click();
+    await expect(page.getByTestId("diff-path")).toHaveText("short.ts");
+    await expect.poll(() => page.getByTestId("diff-horizontal").evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  });
+
+  test("updates the untouched horizontal thumb when the viewport is resized", async ({ signedIn: page }) => {
+    const repo = sandbox.create("diff-resize-thumb");
+    repo.write("long.txt", `before ${"x".repeat(1_600)}\n`);
+    commitAll(repo, "Start");
+    repo.write("long.txt", `after ${"x".repeat(1_600)}\n`);
+    commitAll(repo, "Change line");
+    await open(page, repo);
+    await selectCommit(page, "Change line");
+    await entry(page, "long.txt").click();
+
+    const rail = page.getByTestId("diff-horizontal");
+    await expect.poll(() => rail.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+    if (process.platform === "darwin") {
+      const ratio = async () => rail.evaluate((element) => element.clientWidth / element.scrollWidth);
+      const original = await ratio();
+      await page.setViewportSize({ width: 1050, height: 900 });
+      await expect.poll(ratio).toBeLessThan(original);
+      const narrow = await ratio();
+      await page.setViewportSize({ width: 1600, height: 900 });
+      await expect.poll(ratio).toBeGreaterThan(narrow);
+    } else {
+      const thumb = page.getByTestId("diff-horizontal-thumb");
+      await expect(thumb).toBeVisible();
+      const width = async () => (await thumb.boundingBox())!.width;
+      const original = await width();
+      await page.setViewportSize({ width: 1050, height: 900 });
+      await expect.poll(width).toBeLessThan(original);
+      const narrow = await width();
+      await page.setViewportSize({ width: 1600, height: 900 });
+      await expect.poll(width).toBeGreaterThan(narrow);
+
+      const box = await thumb.boundingBox();
+      const frame = await rail.boundingBox();
+      if (!box || !frame) throw new Error("The resized scrollbar has no bounds.");
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(frame.x + frame.width - box.width / 2, box.y + box.height / 2, { steps: 8 });
+      await page.mouse.up();
+      await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+
+      const endThumb = await thumb.boundingBox();
+      if (!endThumb) throw new Error("The dragged scrollbar thumb has no bounds.");
+      await page.mouse.move(endThumb.x + endThumb.width / 2, endThumb.y + endThumb.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(frame.x + endThumb.width / 2, endThumb.y + endThumb.height / 2, { steps: 8 });
+      await page.mouse.up();
+      await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBe(0);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  test("separates the side-by-side panes and clips scrolled text to its code columns", async ({ signedIn: page }) => {
+    const repo = sandbox.create("diff-pane-divider");
+    const before = `const before = "${"x".repeat(1_200)} OLD_TAIL";\nkeep();\n`;
+    repo.write("long.ts", before);
+    commitAll(repo, "Start");
+    repo.write("long.ts", before.replace(/const before = .*/, "const after = 'short';"));
+    commitAll(repo, "Change line");
+    await open(page, repo);
+    await selectCommit(page, "Change line");
+    await entry(page, "long.ts").click();
+    await page.getByTestId("layout-side-by-side").click();
+    await page.getByTestId("whole-file").check();
+
+    const rail = page.getByTestId("diff-horizontal");
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+      await rail.evaluate((element) => { element.scrollLeft = 160; });
+      const oldCode = page.locator("[data-testid='diff-side-old'] code[data-old-line='1']");
+      const clip = oldCode.locator("xpath=..");
+      await expect.poll(() => oldCode.evaluate((element) => element.getBoundingClientRect().left < element.parentElement!.getBoundingClientRect().left)).toBe(true);
+      const gutterPoint = await page.locator("[data-testid='diff-side-old'] .number").first().evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        return { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 };
+      });
+      const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest(".token") !== null, gutterPoint);
+      expect(hit).toBe(false);
+      await expect(clip).toHaveCSS("overflow", "hidden");
+
+      const pairedRow = oldCode.locator("xpath=ancestor::div[contains(@class,'paired-row')]");
+      const divider = await pairedRow.evaluate((element) => {
+        const style = getComputedStyle(element, "::after");
+        const bounds = element.getBoundingClientRect();
+        return {
+          x: bounds.left + bounds.width / 2,
+          border: style.borderLeftWidth,
+          color: style.borderLeftColor,
+          top: style.top,
+          bottom: style.bottom,
+          pointerEvents: style.pointerEvents,
+        };
+      });
+      expect(divider.border).toBe("1px");
+      expect(divider.color).not.toBe("rgba(0, 0, 0, 0)");
+      expect(divider.top).toBe("0px");
+      expect(divider.bottom).toBe("0px");
+      expect(divider.pointerEvents).toBe("none");
+      await expect.poll(() => pairedRow.evaluate((element, center) => Math.abs(element.getBoundingClientRect().left + element.getBoundingClientRect().width / 2 - center) < 1, divider.x)).toBe(true);
+
+      const screenshotDir = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+      if (screenshotDir) await page.screenshot({ path: join(screenshotDir, `d16-pane-divider-${theme}.png`) });
+
+      await page.getByTestId("layout-unified").click();
+      await rail.evaluate((element) => { element.scrollLeft = 160; });
+      const unifiedCode = page.locator(".unified-line code[data-old-line='1']");
+      await expect.poll(() => unifiedCode.evaluate((element) => element.getBoundingClientRect().left < element.parentElement!.getBoundingClientRect().left)).toBe(true);
+      const unifiedGutterPoint = await page.locator(".unified-line .old-number").first().evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        return { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 };
+      });
+      const unifiedHit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest(".token") !== null, unifiedGutterPoint);
+      expect(unifiedHit).toBe(false);
+      await expect(unifiedCode.locator("xpath=..")).toHaveCSS("overflow", "hidden");
+      await page.getByTestId("layout-side-by-side").click();
+    }
+  });
+
+  test("horizontal range reaches the widest CJK line despite longer mixed and ASCII lines", async ({ signedIn: page }) => {
+    const repo = sandbox.create("diff-unicode-width");
+    const wideBefore = `const cjk = "${"漢".repeat(150)} CJK_OLD";`;
+    const wideAfter = `const cjk = "${"漢".repeat(150)} CJK_TAIL";`;
+    const asciiBefore = `const ascii = "${"W".repeat(200)}é ASCII_OLD";`;
+    const asciiAfter = `const ascii = "${"W".repeat(200)}é ASCII_TAIL";`;
+    const before = Array.from({ length: 100 }, (_, index) => index === 20 ? wideBefore : index === 70 ? asciiBefore : `line${index}`).join("\n") + "\n";
+    repo.write("unicode.txt", before);
+    commitAll(repo, "Start");
+    repo.write("unicode.txt", before.replace(wideBefore, wideAfter).replace(asciiBefore, asciiAfter));
+    commitAll(repo, "Change wide lines");
+    await open(page, repo);
+    await selectCommit(page, "Change wide lines");
+    await entry(page, "unicode.txt").click();
+    const rail = page.getByTestId("diff-horizontal");
+    const tail = page.locator(".token").filter({ hasText: "CJK_TAIL" }).last();
+    const reachesTail = () => tail.evaluate((element) => {
+      const text = element.getBoundingClientRect();
+      const side = element.closest<HTMLElement>(".side-line");
+      const clip = side ?? document.querySelector<HTMLElement>('[data-testid="diff-viewport"]')!;
+      const bounds = clip.getBoundingClientRect();
+      return text.left >= bounds.left - 1 && text.right <= bounds.right + 1;
+    });
+    const wholeFile = page.getByTestId("whole-file");
+    const viewport = page.getByTestId("diff-viewport");
+    const assertTailAtMaximum = async () => {
+      await rail.evaluate((element) => { element.scrollLeft = element.scrollWidth; });
+      await expect.poll(() => rail.evaluate((element) => element.scrollLeft >= element.scrollWidth - element.clientWidth - 1)).toBe(true);
+      await expect.poll(reachesTail).toBe(true);
+    };
+    for (const layout of ["unified", "sideBySide"] as const) {
+      await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
+      for (const markers of [false, true]) {
+        if (markers) await wholeFile.check();
+        else await wholeFile.uncheck();
+        if (markers) await expect(page.getByTestId("diff-overview")).toBeVisible();
+        else await expect(page.getByTestId("diff-overview")).toHaveCount(0);
+
+        await assertTailAtMaximum();
+        await page.setViewportSize({ width: 1100, height: 900 });
+        await assertTailAtMaximum();
+
+        if (markers) {
+          const top = await viewport.evaluate((element) => element.scrollTop);
+          const horizontal = await rail.evaluate((element) => element.scrollLeft);
+          await viewport.hover();
+          await page.mouse.wheel(0, 80);
+          await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBeGreaterThan(top);
+          await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBe(horizontal);
+          await expect.poll(reachesTail).toBe(true);
+          await assertTailAtMaximum();
+        }
+
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await assertTailAtMaximum();
+      }
+    }
+  });
+
+  test("whole-file overview marks distant additions, removals and paired replacements in both layouts and themes", async ({ signedIn: page }) => {
+    const repo = sandbox.create("diff-overview-markers");
+    const before = Array.from({ length: 1_000 }, (_, index) => `line${index}`).join("\n") + "\n";
+    repo.write("overview.txt", before);
+    commitAll(repo, "Start");
+    const lines = before.trimEnd().split("\n");
+    lines[10] = "replacement";
+    lines.splice(500, 1);
+    lines.splice(800, 0, "distant addition");
+    repo.write("overview.txt", lines.join("\n") + "\n");
+    commitAll(repo, "Change distant regions");
+    await open(page, repo);
+    await selectCommit(page, "Change distant regions");
+    await entry(page, "overview.txt").click();
+    await page.getByTestId("whole-file").check();
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+      for (const layout of ["unified", "sideBySide"] as const) {
+        await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
+        const markers = page.locator("[data-testid='diff-overview'] .overview-marker");
+        await expect(markers.filter({ has: page.locator('[data-kind="replacement"]') })).toHaveCount(0);
+        await expect(page.locator(".overview-marker[data-kind='replacement']").first()).toBeVisible();
+        await expect(page.locator(".overview-marker[data-kind='removed']").first()).toBeVisible();
+        await expect(page.locator(".overview-marker[data-kind='added']").first()).toBeVisible();
+        const tops = await page.locator(".overview-marker").evaluateAll((els) => els.map((el) => Number.parseFloat((el as HTMLElement).style.top)));
+        expect(Math.max(...tops)).toBeGreaterThan(50);
+        const bounds = await page.getByTestId("diff-viewport").evaluate((viewport) => {
+          const viewportBounds = viewport.getBoundingClientRect();
+          const strip = document.querySelector<HTMLElement>("[data-testid='diff-overview']")!;
+          const stripBounds = strip.getBoundingClientRect();
+          const markers = [...strip.querySelectorAll<HTMLElement>(".overview-marker")].map((marker) => ({
+            top: Number.parseFloat(marker.style.top),
+            height: Number.parseFloat(marker.style.height),
+          }));
+          return {
+            viewportRight: viewportBounds.right,
+            stripLeft: stripBounds.left,
+            stripWidth: stripBounds.width,
+            pointerEvents: getComputedStyle(strip).pointerEvents,
+            markers,
+          };
+        });
+        expect(bounds.stripLeft).toBeGreaterThanOrEqual(bounds.viewportRight - 1);
+        expect(bounds.stripWidth).toBeGreaterThan(7);
+        expect(bounds.pointerEvents).toBe("none");
+        expect(bounds.markers.every((marker, index) => index === 0 || bounds.markers[index - 1].top + bounds.markers[index - 1].height <= marker.top + 0.1)).toBe(true);
+        if (theme === "dark" && layout === "sideBySide") {
+          const strip = page.getByTestId("diff-overview");
+          const viewport = page.getByTestId("diff-viewport");
+          const startTop = await viewport.evaluate((element) => element.scrollTop);
+          const markerTop = await strip.locator(".overview-marker").first().evaluate((element) => element.getBoundingClientRect().top);
+          await viewport.hover();
+          await page.mouse.wheel(0, 900);
+          await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBeGreaterThan(startTop);
+          expect(await strip.locator(".overview-marker").first().evaluate((element) => element.getBoundingClientRect().top)).toBe(markerTop);
+          const screenshotDir = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+          if (screenshotDir) await page.screenshot({ path: join(screenshotDir, "d13-whole-file-strip.png") });
+        }
+      }
+    }
+  });
+
+  test("the shared horizontal thumb and wheel use the wider side while vertical scroll stays independent", async ({ signedIn: page }) => {
     const repo = sandbox.create("diff-side-scroll");
-    const before = `const before = "${"x".repeat(800)} OLD_TAIL";\n`;
-    const after = `const before = "${"x".repeat(800)} NEW_TAIL";\n`;
+    const longLine = `const before = "${"x".repeat(800)} OLD_TAIL";`;
+    const before = Array.from({ length: 100 }, (_, index) => index === 40 ? longLine : `const line${index} = ${index};`).join("\n") + "\n";
+    const after = before.replace(longLine, "const after = 'short';");
     repo.write("long.ts", before);
     commitAll(repo, "Start");
     repo.write("long.ts", after);
@@ -334,24 +737,68 @@ test.describe("the code diff view", () => {
     await open(page, repo);
     await selectCommit(page, "Change line tails");
     await entry(page, "long.ts").click();
-    await page.getByTestId("layout-side-by-side").click();
-
     const rail = page.getByTestId("diff-horizontal");
     await expect.poll(() => rail.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
-    await rail.evaluate((element) => { element.scrollLeft = element.scrollWidth; element.dispatchEvent(new Event("scroll")); });
-    await expect.poll(() => page.locator("[data-testid='diff-side-new'] code").first().evaluate((element) => element.getBoundingClientRect().x)).toBeLessThan(0);
+    await rail.evaluate((element) => { element.scrollLeft = 0; });
+    await page.getByTestId("diff-viewport").hover();
+    await page.mouse.wheel(100, 0);
+    await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBe(100);
+
+    await page.getByTestId("layout-side-by-side").click();
+    await page.getByTestId("whole-file").check();
+    await rail.evaluate((element) => { element.scrollLeft = 0; });
+    const oldSide = page.getByTestId("diff-side-old").first();
+    const newSide = page.getByTestId("diff-side-new").first();
+    await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBe(0);
+    const oldCode = page.locator("[data-testid='diff-side-old'] code").first();
+    const oldCodeStart = await oldCode.evaluate((element) => element.getBoundingClientRect().x);
+    await oldSide.hover();
+    await page.mouse.wheel(100, 0);
+    await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBe(100);
+    await expect.poll(() => oldCode.evaluate((element) => element.getBoundingClientRect().x)).toBe(oldCodeStart - 100);
+    await newSide.hover();
+    await page.mouse.wheel(100, 0);
+    await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBe(200);
+    const beforeDiagonal = await rail.evaluate((element) => element.scrollLeft);
+    const beforeDiagonalTop = await page.getByTestId("diff-viewport").evaluate((element) => element.scrollTop);
+    await oldSide.hover();
+    await page.mouse.wheel(100, 30);
+    await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBe(beforeDiagonal + 100);
+    await expect.poll(() => page.getByTestId("diff-viewport").evaluate((element) => element.scrollTop)).toBeGreaterThan(beforeDiagonalTop);
     const oldTail = page.locator("[data-testid='diff-side-old'] .token").filter({ hasText: "OLD_TAIL" });
-    const newTail = page.locator("[data-testid='diff-side-new'] .token").filter({ hasText: "NEW_TAIL" });
     await expect(oldTail).toBeVisible();
-    await expect(newTail).toBeVisible();
     const visibleAtRight = async (tail: typeof oldTail) => tail.evaluate((element) => {
       const viewport = document.querySelector<HTMLElement>('[data-testid="diff-viewport"]')!;
       const text = element.getBoundingClientRect();
       const side = element.closest<HTMLElement>(".side-line")!.getBoundingClientRect();
       return text.right <= side.right + 1 && text.right > side.left;
     });
+    const beforeTop = await page.getByTestId("diff-viewport").evaluate((element) => element.scrollTop);
+    const beforeLeft = await rail.evaluate((element) => element.scrollLeft);
+    if (process.platform === "darwin") {
+      await expect(page.getByTestId("diff-horizontal-thumb")).toHaveCount(0);
+    } else {
+      await rail.evaluate((element) => { element.scrollLeft = 0; });
+      const thumb = page.getByTestId("diff-horizontal-thumb");
+      await expect(thumb).toBeVisible();
+      const box = await thumb.boundingBox();
+      const frame = await rail.boundingBox();
+      if (!box || !frame) throw new Error("The horizontal scroll thumb has no bounds.");
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(frame.x + frame.width - box.width / 2, box.y + box.height / 2, { steps: 8 });
+      await page.mouse.up();
+      await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+    }
+    await page.mouse.move((await oldSide.boundingBox())!.x + 100, (await oldSide.boundingBox())!.y + 10);
+    await page.mouse.wheel(8000, 0);
+    await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBeGreaterThan(beforeLeft);
     await expect.poll(() => visibleAtRight(oldTail)).toBe(true);
-    await expect.poll(() => visibleAtRight(newTail)).toBe(true);
+    const horizontalAtVerticalTest = await rail.evaluate((element) => element.scrollLeft);
+    await page.getByTestId("diff-viewport").hover();
+    await page.mouse.wheel(0, 40);
+    await expect.poll(() => page.getByTestId("diff-viewport").evaluate((element) => element.scrollTop)).toBeGreaterThan(beforeTop);
+    await expect(rail).toHaveJSProperty("scrollLeft", horizontalAtVerticalTest);
   });
 
   test("offers to load a diff over five megabytes, then shows it when requested", async ({ signedIn: page }) => {

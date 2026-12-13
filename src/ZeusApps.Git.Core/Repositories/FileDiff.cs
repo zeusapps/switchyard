@@ -22,6 +22,9 @@ public enum FileDiffKind
     Unchanged,
 }
 
+/// <summary>A bounded, signature-verified raster image side for a binary diff.</summary>
+public sealed record ImagePreview(string MediaType, byte[] Data);
+
 /// <summary>
 /// One file's diff (decision 3). The lines hold the whole file once: <see cref="Kinds"/> has one character per line, a space for
 /// an unchanged line, <c>-</c> for a removed one and <c>+</c> for an added one, and <see cref="Lines"/> the texts without line
@@ -47,7 +50,9 @@ public sealed record FileDiff(
     string? OldEndings,
     string? NewEndings,
     bool Conflicted,
-    bool Untracked)
+    bool Untracked,
+    ImagePreview? OldImage = null,
+    ImagePreview? NewImage = null)
 {
     internal static FileDiff Empty(FileDiffKind kind, ChangeKind status, string path, string? oldPath, string oldMode, string newMode) =>
         new(kind, status, path, oldPath, oldMode, newMode, string.Empty, [], false, false, null, null, null, null, null, null, false, false);

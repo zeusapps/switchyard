@@ -45,7 +45,9 @@ internal sealed record FileDiffDto(
     string? OldEndings,
     string? NewEndings,
     bool Conflicted,
-    bool Untracked);
+    bool Untracked,
+    ImagePreview? OldImage,
+    ImagePreview? NewImage);
 
 /// <summary>
 /// The changes of a target and one file's diff (decisions 1 to 4 and 10 of the diff change). The target is given as query fields
@@ -170,7 +172,9 @@ internal static class ChangeEndpoints
         diff.OldEndings,
         diff.NewEndings,
         diff.Conflicted,
-        diff.Untracked);
+        diff.Untracked,
+        diff.OldImage,
+        diff.NewImage);
 
     private static string ChangeName(ChangeKind kind) => kind switch
     {

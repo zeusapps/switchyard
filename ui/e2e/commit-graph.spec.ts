@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { join } from "node:path";
 import { test, expect } from "./app";
 import { Sandbox, createDemoRepository, createGraphShapes, createLongHistory, shallowClone } from "./repository";
 
@@ -283,6 +284,11 @@ test.describe("selecting a commit", () => {
     await expect(selected(page)).toHaveCount(1);
     await expect(selected(page).locator(".subject")).toHaveText("Fix the layout of the header");
     await expect(page.getByTestId("subject")).toHaveText("Fix the layout of the header");
+    await expect(page.getByTestId("details-toggle")).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("body")).toHaveCount(0);
+    await page.getByTestId("details-toggle").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("details-toggle")).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByTestId("body")).toContainText("The header grew taller than the page on narrow windows.");
     await expect(page.getByTestId("author")).toContainText("Lee Tester <lee@example.test>");
     await expect(page.getByTestId("committer")).toContainText("Lee Tester <lee@example.test>");
@@ -328,12 +334,106 @@ test.describe("selecting a commit", () => {
   test("choosing a parent in the details panel selects it and scrolls it into view", async ({ signedIn: page }) => {
     await openDemo(page, "select-parent");
     await row(page, "Merge the login branch").click();
+    await page.getByTestId("details-toggle").click();
     await expect(page.getByTestId("parent")).toHaveCount(2);
 
     await page.getByTestId("parent").nth(1).click();
 
     await expect(selected(page).locator(".subject")).toHaveText("Validate the password length");
     await expect(page.getByTestId("subject")).toHaveText("Validate the password length");
+  });
+
+  test("commit details start compact and expand without losing the open file or tree position", async ({ openApp }) => {
+    const page = await openApp(undefined, { viewport: { width: 1440, height: 900 } });
+    const repo = sandbox.create("details-compact-14-files");
+    for (let index = 0; index < 14; index++) repo.write(`folder${String(index).padStart(2, "0")}/file.txt`, `before ${index}\n`);
+    repo.git("add", "--all");
+    repo.git("commit", "--quiet", "-m", "Start");
+    const body = [...Array.from({ length: 22 }, (_, line) => `Review detail ${line + 1}.`), "Co-Authored-By: Pat Example <pat@example.test>"].join("\n");
+    for (let index = 0; index < 14; index++) repo.write(`folder${String(index).padStart(2, "0")}/file.txt`, `after ${index}\n`);
+    repo.git("add", "--all");
+    repo.git("commit", "--quiet", "-m", "Review a wide change", "-m", body);
+    await open(page, repo.path);
+    await row(page, "Review a wide change").click();
+    await expect(page.getByTestId("details-toggle")).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("subject")).toHaveText("Review a wide change");
+    await expect(page.getByTestId("body")).toHaveCount(0);
+    await expect(page.getByTestId("file-entry")).toHaveCount(14);
+
+    const panel = page.getByRole("complementary", { name: "Details" });
+    const changes = page.getByTestId("changes");
+    const panelHeight = (await panel.boundingBox())!.height;
+    expect((await changes.boundingBox())!.height).toBeGreaterThanOrEqual(panelHeight / 2);
+    await page.getByTestId("mode-tree").click();
+    const list = page.getByTestId("file-list");
+    const lastFile = page.getByTestId("file-entry").filter({ has: page.getByTestId("file-name").getByText("file.txt", { exact: true }) }).last();
+    await lastFile.click();
+    await expect(page.getByTestId("diff-path")).toHaveText("folder13/file.txt");
+    const beforeToggle = await list.evaluate((element) => element.scrollTop);
+    expect(beforeToggle).toBeGreaterThan(0);
+
+    await page.getByTestId("details-toggle").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("body")).toContainText("Review detail 22.");
+    await expect(page.getByTestId("body")).toContainText("Co-Authored-By: Pat Example");
+    const expandedScroll = await list.evaluate((element) => element.scrollTop);
+    expect(expandedScroll).toBe(beforeToggle);
+    await expect(page.getByTestId("diff-path")).toHaveText("folder13/file.txt");
+    const assertVisibleFileArea = async (minimumHeight: number) => {
+      const bounds = await panel.evaluate((element) => {
+        const outer = element.getBoundingClientRect();
+        const files = element.querySelector<HTMLElement>("[data-testid='changes']")!.getBoundingClientRect();
+        return {
+          panelHeight: outer.height,
+          visibleFilesHeight: Math.max(0, Math.min(outer.bottom, files.bottom) - Math.max(outer.top, files.top)),
+          filesInsidePanel: files.top >= outer.top && files.bottom <= outer.bottom,
+          panelScrollTop: element.scrollTop,
+        };
+      });
+      expect(bounds.visibleFilesHeight).toBeGreaterThanOrEqual(minimumHeight);
+      expect(bounds.filesInsidePanel).toBe(true);
+      expect(bounds.panelScrollTop).toBe(0);
+      expect(bounds.panelHeight).toBeGreaterThanOrEqual(minimumHeight * 2);
+    };
+    await assertVisibleFileArea(panelHeight / 2);
+    for (const viewport of [{ width: 1366, height: 768 }, { width: 1440, height: 900 }]) {
+      await page.setViewportSize(viewport);
+      await expect.poll(() => panel.evaluate((element) => {
+        const outer = element.getBoundingClientRect();
+        const files = element.querySelector<HTMLElement>("[data-testid='changes']")!.getBoundingClientRect();
+        return Math.min(outer.bottom, files.bottom) - Math.max(outer.top, files.top) >= outer.height / 2 - 1
+          && files.top >= outer.top
+          && files.bottom <= outer.bottom
+          && element.scrollTop === 0;
+      })).toBe(true);
+      await assertVisibleFileArea((await panel.boundingBox())!.height / 2);
+    }
+    const screenshotDir = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+    if (screenshotDir) await panel.screenshot({ path: join(screenshotDir, "d13-commit-details.png") });
+
+    await page.getByTestId("details-toggle").click();
+    await expect(page.getByTestId("body")).toHaveCount(0);
+    await expect(list).toHaveJSProperty("scrollTop", beforeToggle);
+    await expect(page.getByTestId("diff-path")).toHaveText("folder13/file.txt");
+  });
+
+  test("the commit details disclosure stays reachable beside a long compact summary", async ({ openApp }) => {
+    const page = await openApp(undefined, { viewport: { width: 800, height: 500 } });
+    const repo = sandbox.create("details-long-compact-summary");
+    const subject = "A very long commit subject ".repeat(12).trim();
+    repo.commit(subject, {
+      body: "The full body remains available after expanding details.",
+      author: { name: "A wrapped author name ".repeat(8).trim(), email: "very-long-author-address@example.test" },
+    });
+    await open(page, repo.path);
+    await row(page, subject).click();
+    await expect(page.getByTestId("details-toggle")).toHaveAttribute("aria-expanded", "false");
+    const toggle = page.getByTestId("details-toggle");
+    await toggle.scrollIntoViewIfNeeded();
+    await expect(toggle).toBeInViewport();
+    await toggle.click();
+    await expect(page.getByTestId("body")).toContainText("full body remains available");
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
   test("copy hash puts the full hash on the clipboard", async ({ openApp, browserName }) => {
@@ -466,8 +566,9 @@ test.describe("the details panel with a very long commit", () => {
     await open(page, repo.path);
     await row(page, "A commit with a very long message").click();
     await expect(page.getByTestId("summary")).toBeVisible();
+    await page.getByTestId("details-toggle").click();
 
-    const panel = page.getByRole("complementary", { name: "Details" });
+    const panel = page.getByTestId("commit-details");
     const metrics = () => panel.evaluate((element) => ({ top: element.scrollTop, scroll: element.scrollHeight, client: element.clientHeight }));
     await expect.poll(async () => {
       const found = await metrics();
@@ -479,7 +580,7 @@ test.describe("the details panel with a very long commit", () => {
     await panel.hover();
     await page.mouse.wheel(0, 100_000);
     await expect.poll(async () => (await metrics()).top).toBeGreaterThanOrEqual(before.scroll - before.client - 1);
-    // The file list below the parents is the end of the panel, so the last line of the message is reached by scrolling to it.
+    // The last line of the message is reached by scrolling the expanded details region itself.
     await page.getByText("Line 120 of the long body.").scrollIntoViewIfNeeded();
     await expect(page.getByText("Line 120 of the long body.")).toBeInViewport();
     await expect

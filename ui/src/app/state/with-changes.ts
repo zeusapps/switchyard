@@ -1,7 +1,7 @@
 import { inject } from "@angular/core";
 import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/signals";
 import { RepositoryService } from "../core/repository-service";
-import { ChangeList, ChangeTarget, ChangedFile, DiffFile } from "../core/repository-types";
+import { ChangeList, ChangeStatus, ChangeTarget, ChangedFile, DiffFile } from "../core/repository-types";
 import { drop, put } from "./keyed";
 
 /** The parts of a file list. A commit, stash or comparison has one, `files`; the working tree has up to three. */
@@ -23,6 +23,9 @@ export interface ChangesData {
 
 /** The file that the user chose in the list. The diff view that opens it is a later task. */
 export interface ChosenFile extends DiffFile {
+  status: ChangeStatus;
+  untracked: boolean;
+  conflicted: boolean;
   /** The list it was chosen in: the same path can be in the unstaged and the staged group. */
   group: FileGroupId;
   /** The target whose diff this file has. */
@@ -158,6 +161,9 @@ export function withChanges() {
           patchState(store, {
             collapsedFolders: put(store.collapsedFolders(), id, collapsed ? [...keys, folderKey] : keys.filter((key) => key !== folderKey)),
           });
+        },
+        setFoldersCollapsed(id: string, folderKeys: string[]): void {
+          patchState(store, { collapsedFolders: put(store.collapsedFolders(), id, folderKeys) });
         },
       };
     }),

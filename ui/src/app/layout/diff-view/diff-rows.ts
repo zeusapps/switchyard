@@ -54,10 +54,11 @@ export interface FoldOpen {
 export type FoldDirection = "above" | "below" | "all";
 
 /** The state after one click on show more above, below, or all. */
-export function openFold(current: FoldOpen | undefined, direction: FoldDirection, step = FOLD_STEP): FoldOpen {
+export function openFold(current: FoldOpen | undefined, direction: FoldDirection, step = FOLD_STEP, length = Number.MAX_SAFE_INTEGER): FoldOpen {
   const open = current ?? { above: 0, below: 0, all: false };
   if (direction === "all") return { ...open, all: true };
-  return direction === "above" ? { ...open, above: open.above + step } : { ...open, below: open.below + step };
+  if (direction === "above") return { ...open, above: open.above + Math.min(step, Math.max(0, length - open.above - open.below)) };
+  return { ...open, below: open.below + Math.min(step, Math.max(0, length - open.above - open.below)) };
 }
 
 /** A run of unchanged lines that is hidden, as indexes into the lines: `start` included, `end` excluded. */
@@ -127,11 +128,12 @@ export function unifiedRows(lines: readonly DiffLine[], options: RowOptions): Un
     if (open?.all || (open && open.above + open.below >= length)) {
       showLines(fold.start, fold.end);
     } else {
-      const above = Math.min(open?.above ?? 0, length);
-      const below = Math.min(open?.below ?? 0, length - above);
-      showLines(fold.start, fold.start + above);
-      rows.push({ type: "fold", id: fold.start, start: fold.start + above, end: fold.end - below, hidden: length - above - below });
-      showLines(fold.end - below, fold.end);
+      // "Below" opens from the upper edge of the hidden range; "above" opens from its lower edge.
+      const below = Math.min(open?.below ?? 0, length);
+      const above = Math.min(open?.above ?? 0, length - below);
+      showLines(fold.start, fold.start + below);
+      rows.push({ type: "fold", id: fold.start, start: fold.start + below, end: fold.end - above, hidden: length - above - below });
+      showLines(fold.end - above, fold.end);
     }
     next = fold.end;
   }

@@ -26,6 +26,8 @@ function textDiff(overrides: Partial<FileDiff> = {}): FileDiff {
     newNoFinalNewline: false,
     oldSize: null,
     newSize: null,
+    oldImage: null,
+    newImage: null,
     oldTarget: null,
     newTarget: null,
     oldEndings: "LF",

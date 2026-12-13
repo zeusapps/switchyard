@@ -247,6 +247,27 @@ test.describe("the file list modes and choosing a file", () => {
     await page.keyboard.press("ArrowLeft"); // and again: collapses it
     await expect(entry(page, "page.md")).toHaveCount(0);
   });
+
+  test("expand all and collapse all include descendants and keep the selected file and open diff", async ({ signedIn: page }) => {
+    await open(page, treeRepo("files-tree-controls"));
+    await selectCommit(page, "Add the tree");
+    await page.getByTestId("mode-tree").click();
+    await entry(page, "a.ts").click();
+    await expect(page.getByTestId("diff-view")).toBeVisible();
+
+    await page.getByTestId("collapse-all-folders").click();
+    await expect(page.getByTestId("diff-view")).toBeVisible();
+    await page.getByTestId("expand-all-folders").click();
+    await expect(entry(page, "a.ts")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("diff-view")).toBeVisible();
+    await page.getByTestId("close-diff").click();
+    await page.getByTestId("collapse-all-folders").click();
+    await folder(page, "src").click();
+    await expect(folder(page, "app/core")).toHaveAttribute("aria-expanded", "false");
+
+    await page.getByTestId("expand-all-folders").click();
+    await expect(entry(page, "a.ts")).toBeVisible();
+  });
 });
 
 test.describe("changed files of the working tree", () => {

@@ -42,39 +42,62 @@
     <section class="top" data-testid="summary" [attr.data-kind]="item.kind">
       @if (isStash()) {
         <p class="stash-name" data-testid="stash-name">{{ item.stashName }}</p>
-      }
-      <h3 class="subject" data-testid="subject">{{ subject() }}</h3>
-      @if (body()) {
-        <pre class="body" data-testid="body">{{ body() }}</pre>
-      }
-
-      <dl>
-        <dt>{{ isStash() ? "Made by" : "Author" }}</dt>
-        <dd data-testid="author">
-          {{ item.author.name }} <span class="email">&lt;{{ item.author.email }}&gt;</span>
-          <span class="time">{{ formatDate(item.author.time) }}</span>
-        </dd>
-        @if (!isStash()) {
-          <dt>Committer</dt>
-          <dd data-testid="committer">
-            {{ item.committer.name }} <span class="email">&lt;{{ item.committer.email }}&gt;</span>
-            <span class="time">{{ formatDate(item.committer.time) }}</span>
+        <h3 class="subject" data-testid="subject">{{ subject() }}</h3>
+        @if (body()) { <pre class="body" data-testid="body">{{ body() }}</pre> }
+        <dl>
+          <dt>Made by</dt>
+          <dd data-testid="author">
+            {{ item.author.name }} <span class="email">&lt;{{ item.author.email }}&gt;</span>
+            <span class="time">{{ formatDate(item.author.time) }}</span>
           </dd>
+          <dt class="wide">Stash commit</dt>
+          <dd class="hash-line">
+            <code data-testid="hash">{{ item.hash }}</code>
+            <button type="button" class="copy" data-testid="copy-hash" (click)="copyHash(item.hash)">{{ copied() ? "Copied" : "Copy hash" }}</button>
+          </dd>
+          <dt>Made on</dt>
+          <dd>
+            @for (parent of item.parents; track parent) {
+              <button type="button" class="parent" data-testid="parent" [title]="parent" (click)="goToParent(parent)">{{ short(parent) }}</button>
+            } @empty { <span class="none">None</span> }
+          </dd>
+        </dl>
+      } @else {
+        <h3 class="subject" data-testid="subject">{{ subject() }}</h3>
+        <div class="commit-compact" data-testid="commit-compact">
+          <span class="compact-author">{{ item.author.name }} <span class="time">{{ formatDate(item.author.time) }}</span></span>
+          <div class="compact-hash">
+            <code data-testid="hash">{{ item.hash }}</code>
+            <button type="button" class="copy" data-testid="copy-hash" (click)="copyHash(item.hash)">{{ copied() ? "Copied" : "Copy hash" }}</button>
+          </div>
+        </div>
+        <button type="button" class="details-toggle" data-testid="details-toggle" [attr.aria-expanded]="detailsExpanded()" aria-controls="commit-details" (click)="toggleDetails()">
+          {{ detailsExpanded() ? "Hide commit details" : "Show commit details" }}
+        </button>
+        @if (detailsExpanded()) {
+          <div class="commit-details" id="commit-details" data-testid="commit-details" tabindex="0">
+            @if (body()) { <pre class="body" data-testid="body">{{ body() }}</pre> }
+            <dl>
+              <dt>Author</dt>
+              <dd data-testid="author">
+                {{ item.author.name }} <span class="email">&lt;{{ item.author.email }}&gt;</span>
+                <span class="time">{{ formatDate(item.author.time) }}</span>
+              </dd>
+              <dt>Committer</dt>
+              <dd data-testid="committer">
+                {{ item.committer.name }} <span class="email">&lt;{{ item.committer.email }}&gt;</span>
+                <span class="time">{{ formatDate(item.committer.time) }}</span>
+              </dd>
+              <dt>Parent{{ item.parents.length === 1 ? "" : "s" }}</dt>
+              <dd>
+                @for (parent of item.parents; track parent) {
+                  <button type="button" class="parent" data-testid="parent" [title]="parent" (click)="goToParent(parent)">{{ short(parent) }}</button>
+                } @empty { <span class="none">None</span> }
+              </dd>
+            </dl>
+          </div>
         }
-        <dt class="wide">{{ isStash() ? "Stash commit" : "Hash" }}</dt>
-        <dd class="hash-line">
-          <code data-testid="hash">{{ item.hash }}</code>
-          <button type="button" class="copy" data-testid="copy-hash" (click)="copyHash(item.hash)">{{ copied() ? "Copied" : "Copy hash" }}</button>
-        </dd>
-        <dt>{{ isStash() ? "Made on" : item.parents.length === 1 ? "Parent" : "Parents" }}</dt>
-        <dd>
-          @for (parent of item.parents; track parent) {
-            <button type="button" class="parent" data-testid="parent" [title]="parent" (click)="goToParent(parent)">{{ short(parent) }}</button>
-          } @empty {
-            <span class="none">None</span>
-          }
-        </dd>
-      </dl>
+      }
     </section>
   } @else {
     <p aria-busy="true">Reading the commit</p>
@@ -97,6 +120,12 @@
           <button type="button" data-testid="mode-tree" [attr.aria-pressed]="store.fileListMode() === 'tree'" (click)="setMode('tree')">Tree</button>
         </span>
       </div>
+      @if (store.fileListMode() === "tree") {
+        <div class="tree-controls" role="group" aria-label="Tree folders">
+          <button type="button" data-testid="expand-all-folders" (click)="setAllFolders(false)">Expand all</button>
+          <button type="button" data-testid="collapse-all-folders" (click)="setAllFolders(true)">Collapse all</button>
+        </div>
+      }
       @if (!comparisonTarget()) {
         @if (firstParent(); as parent) {
         <p class="note" data-testid="first-parent-note">

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
 import { AppStore } from "../../state/app.store";
 import { ChosenFile, groupsOf } from "../../state/with-changes";
 import { rowAt } from "../../state/with-graph";
@@ -17,7 +17,9 @@ const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", ti
 export class DetailsPanel {
   protected readonly store = inject(AppStore);
   protected readonly copied = signal(false);
+  protected readonly detailsExpanded = signal(false);
   private copyTimer: ReturnType<typeof setTimeout> | undefined;
+  private previousDetailsHash: string | null = null;
 
   protected readonly selected = computed(() => this.store.activeSelection());
   protected readonly workingTree = computed(() => this.store.activeWorkingTreeSelected());
@@ -75,14 +77,47 @@ export class DetailsPanel {
     const groups = this.groups();
     return groups.length === 1 && groups[0].title === null ? { files: groups[0].files.length, added: groups[0].added, removed: groups[0].removed } : null;
   });
+  protected readonly allFolderKeys = computed(() => {
+    const keys = new Set<string>();
+    for (const group of this.groups()) {
+      for (const file of group.files) {
+        const parts = file.path.split("/").slice(0, -1);
+        let path = "";
+        for (const part of parts) {
+          path = path ? `${path}/${part}` : part;
+          keys.add(`${group.id}:${path}`);
+        }
+      }
+    }
+    return [...keys];
+  });
   /** A merge commit lists its changes against the first parent. */
   protected readonly firstParent = computed(() => {
     const item = this.summary();
     return item && item.kind === "commit" && item.parents.length > 1 ? item.parents[0] : null;
   });
 
+  constructor() {
+    effect(() => {
+      const hash = this.selected()?.hash ?? null;
+      if (hash !== this.previousDetailsHash) {
+        this.previousDetailsHash = hash;
+        this.detailsExpanded.set(false);
+      }
+    });
+  }
+
+  protected toggleDetails(): void {
+    this.detailsExpanded.update((expanded) => !expanded);
+  }
+
   protected setMode(mode: "path" | "tree"): void {
     this.store.setFileListMode(mode);
+  }
+
+  protected setAllFolders(collapsed: boolean): void {
+    const id = this.store.activeId();
+    if (id) this.store.setFoldersCollapsed(id, collapsed ? this.allFolderKeys() : []);
   }
 
   protected swapComparison(): void {

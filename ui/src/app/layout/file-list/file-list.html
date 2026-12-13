@@ -41,7 +41,7 @@
         <span class="folder-count">{{ row.count }}</span>
       }
       @case ("file") {
-        <span class="badge" [attr.data-status]="row.file.status" [attr.aria-label]="status(row.file).name" [title]="status(row.file).name">{{ status(row.file).letter }}</span>
+        <app-file-status-badge [status]="row.file.status" />
         <span class="path" [title]="rowLabel(row)">
           @if (row.folder) {
             <span class="folder-part" data-testid="file-folder-part">{{ row.folder }}</span>

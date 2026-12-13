@@ -22,7 +22,11 @@ Step 2 shows the history, but not what any commit changed. This change delivers 
 
 - Fit more code on screen, show the positions of changes beside the scrollbar in Whole file mode, and make each context button reveal lines next to the block the user is reading.
 - Add Expand all and Collapse all to the changed-files tree. Keep the previous and next file buttons as they are.
-- The user noted that images show as binary files. Image previews remain an open scope decision for the next session. The binary size summary stays in place pending that decision.
+- On 2026-12-13 the user chose before-and-after previews for common raster images in step 3. Keep the binary sizes visible alongside the previews.
+
+## Second Windows trial (2026-12-13)
+
+The user approved four refinements for step 3. Match preview status badges to the file list and retain the full label. Collapse commit details by default and keep the files visible during expansion. Give a single added or deleted image the whole preview width. Place the whole-file marks beside the vertical scrollbar in their own wider strip.
 
 ## Non-goals
 
@@ -30,7 +34,7 @@ Step 2 shows the history, but not what any commit changed. This change delivers 
 - Visual accents in the details panel, a command panel, and the mascot (step 5). This step lays the panel out clearly but leaves the look and feel round to step 5.
 - Staging, unstaging and discarding by file, hunk or line, and committing (step 6). Working tree lists and diffs here are read-only.
 - Opening a file in an editor (step 10), resolving conflicts in the app (step 11), and comments on diff lines (step 12).
-- Comparing a commit with the working tree, blame, file history, and image previews. Binary files, including images, are described by their sizes.
+- Comparing a commit with the working tree, blame, file history, vector image rendering and image editing.
 - AI features. This step has none, so the Claude Code and Codex parity rule does not apply.
 
 ## Capabilities
@@ -43,10 +47,12 @@ Step 2 shows the history, but not what any commit changed. This change delivers 
 
 ### Modified Capabilities
 
-- `commit-graph`: the uncommitted changes row can be selected, and the details panel then shows the working tree changes
+- `commit-graph`: the uncommitted changes row can be selected, the details panel then shows the working tree changes, and a selected commit has collapsible details
 - `repository-refresh`: a refresh keeps the open diff and the comparison, and updates working tree lists and diffs
 
 ## Impact
+
+- The existing file diff response can carry bounded PNG, JPEG, GIF and WebP previews for the versions being compared. No extra server route is needed.
 
 - Core: readers for changed files and file diffs, for commits, stashes, the working tree and two commits, with a parser for git's machine-readable change list and its patch output. They run the installed git through the existing process runner, read-only.
 - Server: endpoints for changed files and for one file's diff; working tree lists are refreshed through the existing change notices.

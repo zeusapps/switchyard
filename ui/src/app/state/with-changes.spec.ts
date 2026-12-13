@@ -74,7 +74,7 @@ describe("withChanges", () => {
   it("forgets the chosen file and the collapsed folders when the target changes", async () => {
     const { store } = setup();
     await store.loadChanges("a", [commit]);
-    store.chooseFile("a", { group: "files", target: commit, path: "a.ts", oldPath: null });
+    store.chooseFile("a", { group: "files", target: commit, path: "a.ts", oldPath: null, status: "modified", untracked: false, conflicted: false });
     store.setFolderCollapsed("a", "files:src", true);
     store.setFolderCollapsed("a", "files:src", true);
     expect(store.collapsedFolders()["a"]).toEqual(["files:src"]);

@@ -101,9 +101,9 @@ export function withDiff() {
         },
 
         /** Opens more of a fold: 20 lines above or below its row, or all of it. */
-        expandFold(id: string, foldId: number, direction: FoldDirection): void {
+        expandFold(id: string, foldId: number, direction: FoldDirection, length?: number): void {
           const open = store.diffs()[id];
-          if (open) patchDiff(id, { folds: { ...open.folds, [foldId]: openFold(open.folds[foldId], direction) } });
+          if (open) patchDiff(id, { folds: { ...open.folds, [foldId]: openFold(open.folds[foldId], direction, undefined, length) } });
         },
       };
     }),

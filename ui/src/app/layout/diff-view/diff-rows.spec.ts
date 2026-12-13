@@ -72,17 +72,28 @@ describe("unifiedRows", () => {
     expect(rows).toHaveLength(2 + 6 + 1);
   });
 
-  it("opens 20 lines above or below the fold, and all of it", () => {
+  it("opens the last 20 preceding lines above and first 20 following lines below", () => {
     const above = unifiedRows(gap, { ...closed, folds: { 4: openFold(undefined, "above") } });
     const both = unifiedRows(gap, { ...closed, folds: { 4: openFold(openFold(undefined, "above"), "below") } });
     const all = unifiedRows(gap, { ...closed, folds: { 4: openFold(undefined, "all") } });
 
-    expect(above.find((row) => row.type === "fold")).toMatchObject({ start: 24, end: 38, hidden: 14 });
+    expect(above.find((row) => row.type === "fold")).toMatchObject({ start: 4, end: 18, hidden: 14 });
+    expect(above.filter((row) => row.type === "line").some((row) => row.type === "line" && row.index === 37)).toBe(true);
+    expect(above.filter((row) => row.type === "line").some((row) => row.type === "line" && row.index === 17)).toBe(false);
+    expect(openFold(undefined, "below", 20, 7)).toEqual({ above: 0, below: 7, all: false });
     expect(above.filter((row) => row.type === "line")).toHaveLength(2 + 6 + 20);
     // 20 above and 20 below leave nothing of the 34 hidden lines, so no fold row.
     expect(both.some((row) => row.type === "fold")).toBe(false);
     expect(both).toHaveLength(gap.length);
     expect(all).toHaveLength(gap.length);
+  });
+
+  it("clamps repeated and mixed fold clicks to the remaining hidden gap", () => {
+    const first = openFold(undefined, "above", 20, 34);
+    expect(first).toEqual({ above: 20, below: 0, all: false });
+    expect(openFold(first, "above", 20, 34)).toEqual({ above: 34, below: 0, all: false });
+    expect(openFold(first, "below", 20, 34)).toEqual({ above: 20, below: 14, all: false });
+    expect(openFold(undefined, "below", 20, 7)).toEqual({ above: 0, below: 7, all: false });
   });
 
   it("shows every line and no fold for the whole file", () => {

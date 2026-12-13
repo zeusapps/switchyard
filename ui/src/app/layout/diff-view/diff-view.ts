@@ -1,15 +1,17 @@
 import { CdkVirtualScrollViewport, ScrollingModule } from "@angular/cdk/scrolling";
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from "@angular/core";
 import { DiffLayout } from "../../core/api-client";
 import { HighlightToken } from "../../core/highlighting";
-import { ChangeStatus, FileDiff, FileDiffKind } from "../../core/repository-types";
+import { FileDiff, FileDiffKind, RasterPreview } from "../../core/repository-types";
 import { AppStore } from "../../state/app.store";
 import { ChosenFile, groupsOf, targetKey } from "../../state/with-changes";
 import { Cell, DiffLine, FoldRow, SideBySideRow, UnifiedRow, numberLines, sideBySideRows, unifiedRows } from "./diff-rows";
 import { Span, wordMarksByLine } from "./changed-words";
 import { listRows } from "../file-list/file-rows";
+import { isMac } from "../../shared/platform";
+import { CHANGE_STATUS, FileStatusBadge } from "../file-status-badge/file-status-badge";
 
-export const DIFF_ROW_HEIGHT = 26;
+export const DIFF_ROW_HEIGHT = 20;
 
 interface ColoredPart {
   text: string;
@@ -18,20 +20,11 @@ interface ColoredPart {
   marked: boolean;
 }
 
-const STATUS_LABEL: Record<ChangeStatus, string> = {
-  added: "Added",
-  modified: "Modified",
-  deleted: "Deleted",
-  renamed: "Renamed",
-  copied: "Copied",
-  typeChanged: "Type changed",
-};
-
 /** The main reading view for one file. It renders text as bound text nodes and keeps only nearby rows in the DOM. */
 @Component({
   selector: "app-diff-view",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ScrollingModule],
+  imports: [ScrollingModule, FileStatusBadge],
   templateUrl: "./diff-view.html",
   styleUrl: "./diff-view.scss",
   host: { "(document:keydown.escape)": "escape($event)" },
@@ -39,9 +32,14 @@ const STATUS_LABEL: Record<ChangeStatus, string> = {
 export class DiffView {
   protected readonly store = inject(AppStore);
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
+  private readonly viewportWidth = signal(0);
+  private readonly horizontalRailWidth = signal(0);
   protected readonly rowHeight = DIFF_ROW_HEIGHT;
   protected readonly open = computed(() => this.store.activeDiff());
   protected readonly diff = computed(() => this.open()?.diff ?? null);
+  protected readonly fileStatus = computed(() => this.diff()?.status ?? this.open()?.file.status ?? null);
+  protected readonly fileUntracked = computed(() => this.diff()?.untracked ?? this.open()?.file.untracked ?? false);
+  protected readonly fileConflicted = computed(() => this.diff()?.conflicted ?? this.open()?.file.conflicted ?? false);
   protected readonly lines = computed(() => {
     const diff = this.diff();
     return diff?.kind === "text" ? numberLines(diff.kinds, diff.lines) : [];
@@ -56,10 +54,83 @@ export class DiffView {
     return this.store.diffLayout() === "sideBySide" ? sideBySideRows(this.lines(), options) : unifiedRows(this.lines(), options);
   });
   protected readonly horizontalExtent = computed(() => {
-    const longest = this.lines().reduce((length, line) => Math.max(length, line.text.length), 0);
-    return `${Math.max(1, longest * 7 + 88 + window.innerWidth / 2)}px`;
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (context) context.font = '12px ui-monospace, "Cascadia Code", Consolas, monospace';
+    const charWidth = context?.measureText("0").width ?? 7.2;
+    const glyphWidths = new Map<string, number>();
+    let widest = 0;
+    for (const line of this.lines()) {
+      let columns = 0;
+      let pixels = 0;
+      for (const character of line.text) {
+        if (character === "\t") {
+          const spaces = 8 - columns % 8;
+          columns += spaces;
+          pixels += spaces * charWidth;
+        } else {
+          columns++;
+          if (character.codePointAt(0)! <= 0x7f) pixels += charWidth;
+          else {
+            let width = glyphWidths.get(character);
+            if (width === undefined) {
+              width = context?.measureText(character).width ?? charWidth;
+              glyphWidths.set(character, width);
+            }
+            pixels += width;
+          }
+        }
+      }
+      widest = Math.max(widest, pixels);
+    }
+    const viewportWidth = this.viewportWidth();
+    const width = this.layout() === "sideBySide" ? widest + viewportWidth / 2 + 88 : widest + 136;
+    const railWidth = this.horizontalRailWidth();
+    const availableRailDifference = Math.max(0, railWidth - viewportWidth);
+    return `${Math.max(viewportWidth, width) + availableRailDifference}px`;
   });
+  private readonly horizontalRail = viewChild<ElementRef<HTMLElement>>("horizontalRail");
   protected readonly horizontalOffset = signal(0);
+  protected readonly windowsScrollbar = !isMac();
+  protected readonly horizontalThumb = computed(() => {
+    this.horizontalExtent();
+    this.viewportWidth();
+    const railWidth = this.horizontalRailWidth();
+    const rail = this.horizontalRail()?.nativeElement;
+    const clientWidth = railWidth || rail?.clientWidth || 0;
+    if (!rail || rail.scrollWidth <= clientWidth || clientWidth === 0) return { width: 100, left: 0 };
+    const width = Math.max(clientWidth / rail.scrollWidth * 100, Math.min(100, 24 / clientWidth * 100));
+    const left = this.horizontalOffset() / (rail.scrollWidth - clientWidth) * (100 - width);
+    return { width, left };
+  });
+  protected readonly overviewMarkers = computed(() => {
+    const rows = this.rows();
+    const markers: { top: number; height: number; kind: string }[] = [];
+    const kindsOf = (row: UnifiedRow | SideBySideRow): string[] => {
+      if (row.type === "fold") return [];
+      if (row.type === "line") return row.line.kind === "context" ? [] : [row.line.kind];
+      return [row.left?.kind, row.right?.kind].filter((kind): kind is "removed" | "added" => kind === "removed" || kind === "added");
+    };
+    let start = -1;
+    let hasAdded = false;
+    let hasRemoved = false;
+    const flush = (end: number) => {
+      if (start < 0) return;
+      markers.push({ top: start / rows.length * 100, height: (end - start) / rows.length * 100, kind: hasAdded && hasRemoved ? "replacement" : hasAdded ? "added" : "removed" });
+      start = -1;
+      hasAdded = false;
+      hasRemoved = false;
+    };
+    rows.forEach((row, index) => {
+      const current = kindsOf(row);
+      if (current.length === 0) { flush(index); return; }
+      if (start < 0) start = index;
+      hasRemoved ||= current.includes("removed");
+      hasAdded ||= current.includes("added");
+    });
+    flush(rows.length);
+    return markers;
+  });
   protected readonly previousAndNext = computed(() => {
     const open = this.open();
     const data = this.store.activeChanges();
@@ -71,7 +142,7 @@ export class DiffView {
     const at = fileRows.findIndex((row) => row.type === "file" && row.group === (chosen?.group ?? null) && row.file.path === open.file.path);
     const byPath = at < 0 ? fileRows.findIndex((row) => row.type === "file" && row.file.path === open.file.path && targetKey([row.target]) === targetKeyOfOpen) : at;
     const index = at >= 0 ? at : byPath;
-    const chosenOf = (row: (typeof fileRows)[number]): ChosenFile | null => row.type === "file" ? { group: row.group, target: row.target, path: row.file.path, oldPath: row.file.oldPath } : null;
+    const chosenOf = (row: (typeof fileRows)[number]): ChosenFile | null => row.type === "file" ? { ...row.file, group: row.group, target: row.target } : null;
     return {
       previous: index > 0 ? chosenOf(fileRows[index - 1]) : null,
       next: index >= 0 && index < fileRows.length - 1 ? chosenOf(fileRows[index + 1]) : null,
@@ -98,7 +169,8 @@ export class DiffView {
   });
   protected readonly fileKind = computed(() => {
     const diff = this.diff();
-    return diff ? STATUS_LABEL[diff.status] : "";
+    const status = this.fileStatus();
+    return status ? CHANGE_STATUS[status].label : "";
   });
   protected readonly sizes = computed(() => {
     const diff = this.diff();
@@ -111,8 +183,37 @@ export class DiffView {
   private restoreGeneration = 0;
   private copyTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly copied = signal(false);
+  private readonly failedImages = signal<{ before: string | null; after: string | null }>({ before: null, after: null });
+  private previousPreviewDiff: FileDiff | null = null;
+  private previousPreviewKey: string | null = null;
 
   constructor() {
+    effect(() => {
+      const open = this.open();
+      const currentDiff = open?.diff ?? null;
+      const previewKey = open ? `${targetKey([open.target])}|${open.file.path}` : null;
+      if (previewKey !== this.previousPreviewKey || currentDiff !== this.previousPreviewDiff) {
+        this.previousPreviewKey = previewKey;
+        this.previousPreviewDiff = currentDiff;
+        this.failedImages.set({ before: null, after: null });
+      }
+    });
+
+    effect((onCleanup) => {
+      const viewport = this.viewport()?.elementRef.nativeElement;
+      const rail = this.horizontalRail()?.nativeElement;
+      if (!viewport || !rail) return;
+      const measure = () => {
+        this.viewportWidth.set(viewport.clientWidth);
+        this.horizontalRailWidth.set(rail.clientWidth);
+      };
+      const observer = new ResizeObserver(measure);
+      observer.observe(viewport);
+      observer.observe(rail);
+      measure();
+      onCleanup(() => observer.disconnect());
+    });
+
     effect((onCleanup) => {
       const viewport = this.viewport();
       if (!viewport) return;
@@ -128,6 +229,8 @@ export class DiffView {
         this.anchorKey = fileKey;
         this.anchorNewLine = null;
         this.previousDiff = diff;
+        this.horizontalOffset.set(0);
+        queueMicrotask(() => { if (this.horizontalRail()) this.horizontalRail()!.nativeElement.scrollLeft = 0; });
         return;
       }
       if (!diff || diff === this.previousDiff) return;
@@ -156,8 +259,47 @@ export class DiffView {
     this.store.setDiffLayout(layout);
   }
 
+  protected horizontalWheel(event: WheelEvent): void {
+    const rail = this.horizontalRail()?.nativeElement;
+    if (!rail) return;
+    const delta = event.deltaX || (event.shiftKey ? event.deltaY : 0);
+    if (delta === 0) return;
+    if (event.deltaY !== 0 && !event.shiftKey) {
+      const viewport = this.viewport()?.elementRef.nativeElement as HTMLElement | undefined;
+      if (viewport) viewport.scrollTop += event.deltaY;
+    }
+    event.preventDefault();
+    rail.scrollLeft += delta;
+    this.horizontalOffset.set(rail.scrollLeft);
+  }
+
   protected syncHorizontalScroll(event: Event): void {
     this.horizontalOffset.set((event.target as HTMLElement).scrollLeft);
+  }
+
+  private dragStartX = 0;
+  private dragStartOffset = 0;
+
+  protected startHorizontalDrag(event: PointerEvent): void {
+    const rail = this.horizontalRail()?.nativeElement;
+    if (!rail) return;
+    event.preventDefault();
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    this.dragStartX = event.clientX;
+    this.dragStartOffset = rail.scrollLeft;
+  }
+
+  protected moveHorizontalDrag(event: PointerEvent): void {
+    if (!(event.buttons & 1)) return;
+    const rail = this.horizontalRail()?.nativeElement;
+    if (!rail) return;
+    const thumb = this.horizontalThumb();
+    const thumbWidth = rail.clientWidth * thumb.width / 100;
+    const travel = rail.clientWidth - thumbWidth;
+    if (travel <= 0) return;
+    const maxOffset = rail.scrollWidth - rail.clientWidth;
+    rail.scrollLeft = this.dragStartOffset + (event.clientX - this.dragStartX) * maxOffset / travel;
+    this.horizontalOffset.set(rail.scrollLeft);
   }
 
   protected async setIgnoreWhitespace(event: Event): Promise<void> {
@@ -175,7 +317,10 @@ export class DiffView {
 
   protected expandFold(fold: FoldRow, direction: "above" | "below" | "all"): void {
     const id = this.store.activeId();
-    if (id) this.store.expandFold(id, fold.id, direction);
+    if (!id) return;
+    const opened = this.open()?.folds[fold.id];
+    const originalLength = fold.end - fold.start + (opened?.above ?? 0) + (opened?.below ?? 0);
+    this.store.expandFold(id, fold.id, direction, originalLength);
   }
 
   protected showAnyway(): void {
@@ -278,24 +423,34 @@ export class DiffView {
     return `${(size / (1024 * 1024)).toFixed(1)} MB`;
   }
 
+  protected hasRasterCandidate(file: FileDiff): boolean {
+    const raster = (path: string | null) => !!path && /\.(png|jpe?g|gif|webp)$/i.test(path);
+    return file.oldImage != null || file.newImage != null || raster(file.path) || raster(file.oldPath);
+  }
+
+  protected imageSource(image: RasterPreview): string {
+    return `data:${image.mediaType};base64,${image.data}`;
+  }
+
+  protected imageFailed(side: "before" | "after", source: string): boolean {
+    return this.failedImages()[side] === source;
+  }
+
+  protected markImageFailed(side: "before" | "after", source: string): void {
+    this.failedImages.update((failed) => ({ ...failed, [side]: source }));
+  }
+
   private rememberTopLine(): void {
     if (!this.diff() || this.diff()?.kind !== "text") return;
-    const at = Math.floor((this.viewport()?.measureScrollOffset() ?? 0) / DIFF_ROW_HEIGHT);
-    const rows = this.rows();
-    for (let index = at; index < rows.length; index++) {
-      const line = this.newLineForRow(rows[index]);
-      if (line !== null) {
-        this.anchorNewLine = line;
-        return;
-      }
-    }
-    for (let index = at - 1; index >= 0; index--) {
-      const line = this.newLineForRow(rows[index]);
-      if (line !== null) {
-        this.anchorNewLine = line;
-        return;
-      }
-    }
+    const element = this.viewport()?.elementRef.nativeElement;
+    if (!element) return;
+    const top = element.getBoundingClientRect().top;
+    const visible = Array.from(element.querySelectorAll<HTMLElement>("[data-new-line]"))
+      .map((line) => ({ line, top: line.getBoundingClientRect().top }))
+      .filter(({ top: lineTop }) => lineTop >= top - 1)
+      .sort((a, b) => a.top - b.top)[0]?.line;
+    const number = Number(visible?.dataset["newLine"]);
+    if (Number.isFinite(number) && number > 0) this.anchorNewLine = number;
   }
 
   private rowForNewLine(number: number): number {

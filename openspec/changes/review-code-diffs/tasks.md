@@ -26,11 +26,25 @@ Each numbered group is one milestone for review (QA and code analysis).
 
 ### Windows trial follow-up (2026-12-12)
 
-- [ ] 3.8 Reduce diff row height, starting at 20 px. Verify line numbers, code, controls, virtual scrolling and refresh in both layouts. Update diff-specific test and probe assumptions without changing graph rows.
-- [ ] 3.9 Add whole-file scrollbar change markers per decision 13. Verify distant additions, removals, paired replacements, file switching, whitespace changes and refresh in both layouts and themes. Review screenshots and recheck the 100,000-line case.
-- [ ] 3.10 Correct Show more below and Show more above. Test that below line 39 reveals 40–59, and above line 462 reveals 442–461. Cover repeated clicks, both ends, short gaps, Show all and both layouts with unit and browser tests.
-- [ ] 3.11 Add Expand all and Collapse all in tree mode. Check nested and joined folders, working tree groups, keyboard access, retained selection and open diff. Recheck previous and next file navigation.
+- [x] 3.8 Reduce diff row height, starting at 20 px. Verify line numbers, code, controls, virtual scrolling and refresh in both layouts. Update diff-specific test and probe assumptions without changing graph rows.
+- [x] 3.9 Add whole-file scrollbar change markers per decision 13. Verify distant additions, removals, paired replacements, file switching, whitespace changes and refresh in both layouts and themes. Review screenshots and recheck the 100,000-line case.
+- [x] 3.10 Correct Show more below and Show more above. Test that below line 39 reveals 40–59, and above line 462 reveals 442–461. Cover repeated clicks, both ends, short gaps, Show all and both layouts with unit and browser tests.
+- [x] 3.11 Add Expand all and Collapse all in tree mode. Check nested and joined folders, working tree groups, keyboard access, retained selection and open diff. Recheck previous and next file navigation.
 - [ ] 3.12 Make the horizontal scrollbar visible and draggable on Windows when code overflows. Test dragging and horizontal wheel input in both layouts, including overflow on only one side, synchronized movement from either pane, and independent vertical scrolling. Check trackpad compatibility on macOS and record a Windows trial with the MX Master 3 thumb wheel separately from browser tests.
+
+### Raster image previews (2026-12-13)
+
+- [x] 3.13 Add bounded raster previews to the existing diff response (decision 14). Verify with real git that the correct bytes come from each side of commits, comparisons, staged, unstaged, untracked and stash changes. Check added, deleted and renamed images, the per-side limit, unsupported data, link handling and read-only behavior.
+- [x] 3.14 Show labeled image previews alongside the binary sizes. Verify the raster image scenarios with browser tests, including decode failure, file navigation, working tree refresh, comparison direction and both themes. Review screenshots and update the architecture record.
+
+### Second Windows trial (2026-12-13)
+
+- [x] 3.15 Put the file-list badge inside the preview status label. Verify shared background, padding and vertical alignment in both themes and matching symbols and colors through navigation, including added, modified, deleted and renamed files.
+- [x] 3.16 Collapse commit details by default and scroll expanded details independently (decision 15). Verify mouse and keyboard operation, hash copy and parent navigation, retained file selection and scroll, and at least half the panel left for files at normal desktop sizes. Use a disposable 22-line message with 14 files and a co-author, plus the 120-line small-window case.
+- [x] 3.17 Use the full preview width for a single added or deleted image. Check both directions, label and size, proportions, small images, modifications, decode failure and narrow windows.
+- [x] 3.18 Separate and widen whole-file markers beside the vertical scrollbar. Check non-overlap, dragging, marker alignment, horizontal reach and virtual scrolling in both layouts and themes, including overlay behavior where available. Review screenshots of all four refinements.
+
+- [x] 3.19 Add a vertical divider between the old and new code panes. Verify the divider and fixed gutters across changed, unchanged and one-sided rows, both themes, resizing and horizontal and vertical scrolling. Check that long lines remain readable to their ends, with no divider in unified mode. Review screenshots.
 
 ## 4. Speed, trial and completion
 

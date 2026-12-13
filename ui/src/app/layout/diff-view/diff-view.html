@@ -11,7 +11,14 @@
         }
         <p class="target" data-testid="diff-target">{{ targetDescription() }}</p>
       </div>
-      <span class="kind" data-testid="diff-kind">{{ fileKind() }}</span>
+      @if (fileStatus(); as status) {
+        <div class="file-status" data-testid="diff-status">
+          <app-file-status-badge [status]="status" [untracked]="fileUntracked()" [conflicted]="fileConflicted()" />
+          <span class="kind" data-testid="diff-kind">{{ fileKind() }}</span>
+          @if (fileUntracked()) { <span class="status-special">untracked</span> }
+          @if (fileConflicted()) { <span class="status-special">conflicted</span> }
+        </div>
+      }
       <div class="navigation" role="group" aria-label="Move between changed files">
         <button type="button" data-testid="previous-file" aria-label="Previous file" title="Previous file" [disabled]="!previousAndNext().previous" (click)="navigate(previousAndNext().previous)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
@@ -47,6 +54,7 @@
           <p class="message" data-testid="diff-no-lines">{{ specialName(file.kind) || (file.status === 'renamed' || file.status === 'copied' ? 'No content changes.' : 'No text lines to show.') }}</p>
         } @else {
           <div class="diff-scroll">
+            <div class="diff-reading-area">
             <cdk-virtual-scroll-viewport
               [itemSize]="rowHeight"
               minBufferPx="400"
@@ -54,7 +62,9 @@
               class="diff-viewport"
               data-testid="diff-viewport"
               [class.side-by-side]="store.diffLayout() === 'sideBySide'"
+              [style.--horizontal-extent]="horizontalExtent()"
               [attr.aria-label]="store.diffLayout() === 'sideBySide' ? 'Side-by-side code diff' : 'Unified code diff'"
+              (wheel)="horizontalWheel($event)"
             >
               <div *cdkVirtualFor="let row of rows(); trackBy: trackRow" class="diff-row" [class.fold-row]="isFold(row)" [class.paired-row]="isPair(row)" data-testid="diff-row">
                 @if (isFold(row)) {
@@ -68,14 +78,14 @@
                   <div class="side-line" [class.empty]="!row.left" [class.removed]="row.left?.kind === 'removed'" [class.added]="row.left?.kind === 'added'" data-testid="diff-side-old">
                     @if (row.left; as cell) {
                       <span class="number" aria-hidden="true">{{ cell.number }}</span><span class="marker" aria-hidden="true">{{ cell.kind === "removed" ? "−" : cell.kind === "added" ? "+" : " " }}</span>
-                      <code data-testid="diff-line" [style.transform]="'translateX(-' + horizontalOffset() + 'px)'" [attr.data-old-line]="cell.kind !== 'added' ? cell.number : null">@for (part of cellParts(cell); track $index) {<span class="token" [class.word-removed]="part.marked && cell.kind === 'removed'" [class.word-added]="part.marked && cell.kind === 'added'" [style.--token-light]="part.light" [style.--token-dark]="part.dark">{{ part.text }}</span>}</code>
+                      <span class="code-clip"><code data-testid="diff-line" [style.transform]="'translateX(-' + horizontalOffset() + 'px)'" [attr.data-old-line]="cell.kind !== 'added' ? cell.number : null">@for (part of cellParts(cell); track $index) {<span class="token" [class.word-removed]="part.marked && cell.kind === 'removed'" [class.word-added]="part.marked && cell.kind === 'added'" [style.--token-light]="part.light" [style.--token-dark]="part.dark">{{ part.text }}</span>}</code></span>
                       @if (row.left.kind !== "added" && noFinalNewline(lines()[row.left.index], "old")) { <span class="no-newline" aria-label="No newline at end of file">\ No newline at end of file</span> }
                     }
                   </div>
                   <div class="side-line" [class.empty]="!row.right" [class.removed]="row.right?.kind === 'removed'" [class.added]="row.right?.kind === 'added'" data-testid="diff-side-new">
                     @if (row.right; as cell) {
                       <span class="number" aria-hidden="true">{{ cell.number }}</span><span class="marker" aria-hidden="true">{{ cell.kind === "removed" ? "−" : cell.kind === "added" ? "+" : " " }}</span>
-                      <code data-testid="diff-line" [style.transform]="'translateX(-' + horizontalOffset() + 'px)'" [attr.data-new-line]="cell.kind !== 'removed' ? cell.number : null">@for (part of cellParts(cell); track $index) {<span class="token" [class.word-removed]="part.marked && cell.kind === 'removed'" [class.word-added]="part.marked && cell.kind === 'added'" [style.--token-light]="part.light" [style.--token-dark]="part.dark">{{ part.text }}</span>}</code>
+                      <span class="code-clip"><code data-testid="diff-line" [style.transform]="'translateX(-' + horizontalOffset() + 'px)'" [attr.data-new-line]="cell.kind !== 'removed' ? cell.number : null">@for (part of cellParts(cell); track $index) {<span class="token" [class.word-removed]="part.marked && cell.kind === 'removed'" [class.word-added]="part.marked && cell.kind === 'added'" [style.--token-light]="part.light" [style.--token-dark]="part.dark">{{ part.text }}</span>}</code></span>
                       @if (row.right.kind !== "removed" && noFinalNewline(lines()[row.right.index], "new")) { <span class="no-newline" aria-label="No newline at end of file">\ No newline at end of file</span> }
                     }
                   </div>
@@ -84,17 +94,36 @@
                     <span class="old-number number" aria-hidden="true">{{ row.line.oldNumber ?? "" }}</span>
                     <span class="new-number number" aria-hidden="true">{{ row.line.newNumber ?? "" }}</span>
                     <span class="marker" aria-hidden="true">{{ row.line.kind === "removed" ? "−" : row.line.kind === "added" ? "+" : " " }}</span>
-                    <code data-testid="diff-line" [attr.data-old-line]="row.line.oldNumber" [attr.data-new-line]="row.line.newNumber">@for (part of parts(row.line, row.index, row.line.kind === 'removed' ? 'old' : 'new'); track $index) {<span class="token" [class.word-removed]="part.marked && row.line.kind === 'removed'" [class.word-added]="part.marked && row.line.kind === 'added'" [style.--token-light]="part.light" [style.--token-dark]="part.dark">{{ part.text }}</span>}</code>
+                    <span class="code-clip"><code data-testid="diff-line" [style.transform]="'translateX(-' + horizontalOffset() + 'px)'" [attr.data-old-line]="row.line.oldNumber" [attr.data-new-line]="row.line.newNumber">@for (part of parts(row.line, row.index, row.line.kind === 'removed' ? 'old' : 'new'); track $index) {<span class="token" [class.word-removed]="part.marked && row.line.kind === 'removed'" [class.word-added]="part.marked && row.line.kind === 'added'" [style.--token-light]="part.light" [style.--token-dark]="part.dark">{{ part.text }}</span>}</code></span>
                     @if (noFinalNewline(row.line, row.line.kind === "removed" ? "old" : "new")) { <span class="no-newline" aria-label="No newline at end of file">\ No newline at end of file</span> }
                   </div>
                 }
               </div>
             </cdk-virtual-scroll-viewport>
-            @if (store.diffLayout() === "sideBySide") {
-              <div class="diff-horizontal" data-testid="diff-horizontal" aria-label="Scroll both code sides horizontally" role="scrollbar" aria-orientation="horizontal" (scroll)="syncHorizontalScroll($event)">
-                <div class="diff-horizontal-spacer" [style.width]="horizontalExtent()"></div>
+            @if (item.wholeFile && overviewMarkers().length) {
+              <div class="diff-overview" data-testid="diff-overview" aria-hidden="true">
+                @for (marker of overviewMarkers(); track $index) {
+                  <span class="overview-marker" [attr.data-kind]="marker.kind" [style.top.%]="marker.top" [style.height.%]="marker.height"></span>
+                }
               </div>
             }
+            </div>
+            <div class="diff-horizontal-frame">
+              <div #horizontalRail class="diff-horizontal" [class.custom-thumb]="windowsScrollbar" data-testid="diff-horizontal" aria-label="Scroll code horizontally" role="scrollbar" aria-orientation="horizontal" tabindex="0" (scroll)="syncHorizontalScroll($event)" (wheel)="horizontalWheel($event)">
+                <div class="diff-horizontal-spacer" [style.width]="horizontalExtent()"></div>
+              </div>
+              @if (windowsScrollbar && horizontalThumb().width < 100) {
+                <div
+                  class="diff-horizontal-thumb"
+                  data-testid="diff-horizontal-thumb"
+                  aria-hidden="true"
+                  [style.width.%]="horizontalThumb().width"
+                  [style.left.%]="horizontalThumb().left"
+                  (pointerdown)="startHorizontalDrag($event)"
+                  (pointermove)="moveHorizontalDrag($event)"
+                ></div>
+              }
+            </div>
           </div>
         }
       } @else if (file.kind === "tooLarge") {
@@ -103,7 +132,45 @@
         <div class="special" [attr.data-kind]="file.kind" data-testid="diff-special">
           <h2>{{ specialName(file.kind) }}</h2>
           @switch (file.kind) {
-            @case ("binary") { <p>Old: {{ formatSize(file.oldSize) }} · New: {{ formatSize(file.newSize) }}</p> }
+            @case ("binary") {
+              <p class="binary-sizes" data-testid="binary-sizes">Old: {{ formatSize(file.oldSize) }} · New: {{ formatSize(file.newSize) }}</p>
+              @if (hasRasterCandidate(file)) {
+                <div class="raster-previews" [class.single-preview]="file.oldSize === null || file.newSize === null" data-testid="raster-previews">
+                  @if (file.oldSize !== null) {
+                    <section class="raster-side" data-testid="preview-before" aria-label="Before image preview">
+                      <header><h3>Before</h3><span>{{ formatSize(file.oldSize) }}</span></header>
+                      <div class="raster-canvas">
+                        @if (file.oldImage; as image) {
+                          @if (imageFailed("before", imageSource(image))) {
+                            <p class="preview-unavailable" role="status">Preview unavailable</p>
+                          } @else {
+                            <img data-testid="preview-image-before" [src]="imageSource(image)" alt="Before image preview" (error)="markImageFailed('before', imageSource(image))" />
+                          }
+                        } @else {
+                          <p class="preview-unavailable" role="status">Preview unavailable</p>
+                        }
+                      </div>
+                    </section>
+                  }
+                  @if (file.newSize !== null) {
+                    <section class="raster-side" data-testid="preview-after" aria-label="After image preview">
+                      <header><h3>After</h3><span>{{ formatSize(file.newSize) }}</span></header>
+                      <div class="raster-canvas">
+                        @if (file.newImage; as image) {
+                          @if (imageFailed("after", imageSource(image))) {
+                            <p class="preview-unavailable" role="status">Preview unavailable</p>
+                          } @else {
+                            <img data-testid="preview-image-after" [src]="imageSource(image)" alt="After image preview" (error)="markImageFailed('after', imageSource(image))" />
+                          }
+                        } @else {
+                          <p class="preview-unavailable" role="status">Preview unavailable</p>
+                        }
+                      </div>
+                    </section>
+                  }
+                </div>
+              }
+            }
             @case ("modeOnly") { <p><code>{{ file.oldMode }}</code> → <code>{{ file.newMode }}</code></p> }
             @case ("symbolicLink") { <p>Old target: <code>{{ file.oldTarget ?? "not present" }}</code></p><p>New target: <code>{{ file.newTarget ?? "not present" }}</code></p> }
             @case ("submodule") { <p>Old commit: <code>{{ file.oldTarget ?? "not present" }}</code></p><p>New commit: <code>{{ file.newTarget ?? "not present" }}</code></p> }

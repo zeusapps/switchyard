@@ -4,17 +4,22 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 
 ## Current orchestrator
 
-- Client / version: Codex CLI 0.177.3
-- Session identity: 01a26a6c-8dee-7ed1-85eb-89b824a8dd8c
-- Since (UTC): 2026-12-12 13:25
-- Previous owner: Codex CLI 0.177.3, 2026-12-12 resumption from d3a8135, following [Claude's handoff](handoff-2026-12-11.md). User directed resumption at the pending first-commit fix. D3 identity unchanged.
-- Status: paused at the user's request after the 2026-12-12 Windows trial. No implementation in this planning pass.
+- Client / version: Codex CLI 0.177.4
+- Session identity: 01a26f3a-936b-76a0-92fa-78085f56c3fb
+- Since (UTC): 2026-12-13 11:49
+- Previous owner: Codex CLI 0.177.3, 01a26a6c-8dee-7ed1-85eb-89b824a8dd8c, paused after the Windows trial and planning pass on 2026-12-12.
+- Status: Windows feedback recorded and reviewed. Awaiting confirmation of trial coverage and approval to push and merge.
 
 ## Gates
 
 | Gate | Date (UTC) | Decision |
 | --- | --- | --- |
 | A | 2026-12-11 | The user approved the plan as proposed, including the diff in place of the graph, Shiki for highlighting, changed-word marks, the ignore-whitespace switch, and speed measured on generated files. |
+| A follow-up | 2026-12-13 | The user approved implementing 3.8–3.12. Images retain the binary summary pending a separate decision. |
+| A image decision | 2026-12-13 | The user chose to add before-and-after previews for common raster images in step 3. Decision 14 and tasks 3.13–3.14 record the extension. |
+| A second trial | 2026-12-13 | The user approved implementing points 1, 2, 7 and 8 as proposed. Decision 15 and tasks 3.15–3.18 record the scope. |
+| A label | 2026-12-13 | The user approved placing the icon inside the label frame for all preview statuses. Reopen 3.15 for this presentation change. |
+| A divider | 2026-12-13 | The user requested a divider between Before and After in side-by-side code diffs. The trial screenshot also shows horizontally scrolled text obscuring the line numbers. Task 3.19 covers both. |
 
 ## Assignments and reservations
 
@@ -72,10 +77,50 @@ D4 returned on Windows. The isolated Release and interface builds, 233 interface
 
 Q5 and A4 assigned on the combined target head=9e96639 baseline=9e96639 files=39 diff=9b821df56d2f untracked=10/69738fd96a57, paths ui src tests docs scripts. D5's revised three highlighting checks passed, and the PM inspected the corrected screenshots. D7 repeated the measurement on the final palette build on Windows. The 5,000-file lists took 158 and 155 ms. The 10,000-line C# file was shown in 241 ms and highlighted in 1,096 ms. The 100,000-line file reached its final line with no empty rows. No user trial or macOS run yet.
 
+### Windows trial refinements, 2026-12-13
+
+The scope for these identities is `ui src tests docs scripts` against 34dce542ede3d44200d15aa78cee195a97fc92e0 on Windows, Codex CLI 0.177.4.
+
+| Assignment | Role and default model | Scope and identity | Reserved outputs and finding IDs | State |
+| --- | --- | --- | --- | --- |
+| D9 | developer gpt-6-luna | 3.8–3.12, head=34dce54 baseline=34dce54 files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc | none | frozen at files=14 diff=3bf064ac3b3f untracked=0/e3b0c44298fc |
+| D10 | developer gpt-6-luna | 3.13 only, separate detached worktree with updated plan, scope `src tests`, head=34dce54 baseline=34dce54 files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc | none | returned files=3 diff=4bc57c1fbcd0 untracked=0/e3b0c44298fc, Windows Release and 306 .NET tests passed |
+| D11 | developer gpt-6-luna | integrate D10 and implement 3.14 on D9, head=34dce54 baseline=34dce54 files=14 diff=3bf064ac3b3f untracked=0/e3b0c44298fc | none | includes mapping the image fields through ChangeEndpoints and relevant endpoint tests |
+| Q7 | QA gpt-6-luna | integrated 3.8–3.14, files=23 diff=c1cdc7c74f0e untracked=1/1a1e5ff7fd24 | reports/qa-007.md, screenshots/qa-007-*.png, QA-120 to QA-139 | returned with passing hygiene and no new findings |
+| A6 | code-analyzer gpt-6.1-sol high | same integrated target | reports/analysis-006.md, ANALYSIS-100 to ANALYSIS-119 | returned, 100–103 reported, 104–119 unused |
+| D12 | developer gpt-6-luna | first correction of ANALYSIS-100–103 on D11 | none | returned, Windows Release, 234 unit tests, 4 focused browser tests, format and diff check passed |
+| A7 | code-analyzer gpt-6.1-sol high | ANALYSIS-100–103 recheck, head=34dce54 baseline=34dce54 files=23 diff=b8a08e5bbf2f untracked=1/1a1e5ff7fd24 | reports/analysis-007.md, ANALYSIS-120 to ANALYSIS-139 | returned, four repairs confirmed, no new findings |
+| Q8 | QA gpt-6-luna | D12 functional recheck and integrated interface regressions, same target | reports/qa-008.md, screenshots/qa-008-*.png, QA-140 to QA-159 | returned, four repairs confirmed, hygiene passed, no new findings |
+
+D11 added the narrow preview test before freezing the target. Q7 and A6 use the final untracked hash above. The Windows handoff reported a locked restore, Release build, 307 .NET tests, 234 UI tests, scoped formatting, 148 browser passes and 20 opt-in skips, then five passing preview tests with the last viewport case. D9's 51 focused browser cases passed before integration. D10's three files were identical on transfer. The disposable checkout was removed.
+
+### Second trial assignments, 2026-12-13
+
+Codex CLI 0.177.4 on Windows, role defaults, baseline 34dce542ede3d44200d15aa78cee195a97fc92e0 and paths `ui src tests docs scripts`. The roadmap update is included in the new identity. All previous implementation changes are retained.
+
+| Assignment | Role and model | Scope and identity | Reserved outputs and finding IDs | State |
+| --- | --- | --- | --- | --- |
+| D13 | developer gpt-6-luna | 3.15–3.18, head=34dce54 baseline=34dce54 files=24 diff=6a16ab7c3c95 untracked=1/1a1e5ff7fd24 | none | returned, Windows Release, 234 UI tests, focused browser cases, screenshot generation and format checks passed |
+| Q9 | QA gpt-6-luna | 3.15–3.18, head=34dce54 baseline=34dce54 files=31 diff=d621b2e4a3c7 untracked=3/33b0b85f7733 | reports/qa-009.md, screenshots/qa-009-*.png, QA-160 to QA-179 | interrupted by usage limit before writing, reservation retired |
+| A8 | code-analyzer gpt-6.1-sol high | same D13 target | reports/analysis-008.md, ANALYSIS-140 to ANALYSIS-159 | interrupted by usage limit after reporting 140 by message, no file, reservation retired |
+| D14 | developer gpt-6-luna | first correction of ANALYSIS-140 on D13 | none | returned, Windows Release, 234 UI tests, 17 viewer tests, format and diff check passed |
+| Q10 | QA gpt-6-luna | fresh milestone and ANALYSIS-140 recheck, head=34dce54 baseline=34dce54 files=31 diff=a15fcc2b6d63 untracked=3/33b0b85f7733 | reports/qa-010.md, screenshots/qa-010-*.png, QA-180 to QA-199 | returned, verified 140, no new findings, hygiene passed |
+| A9 | code-analyzer gpt-6.1-sol high | same D14 target and recheck | reports/analysis-009.md, ANALYSIS-160 to ANALYSIS-179 | returned, verified 140, no new findings |
+| D15 | developer gpt-6-luna | 3.15 label refinement on D14, head=34dce54 baseline=34dce54 files=31 diff=a15fcc2b6d63 untracked=3/33b0b85f7733 | none | returned, Windows Release, 234 unit tests, focused label test and format passed |
+| Q11 | QA gpt-6-luna | 3.15 on D15, head=34dce54 baseline=34dce54 files=31 diff=af03be23164a untracked=3/33b0b85f7733 | reports/qa-011.md, screenshots/qa-011-*.png, QA-200 to QA-219 | returned, no findings, hygiene passed |
+| A10 | code-analyzer gpt-6.1-sol high | same D15 target | reports/analysis-010.md, ANALYSIS-180 to ANALYSIS-199 | returned, no findings |
+| D16 | developer gpt-6-luna | 3.19 on D15, head=34dce54 baseline=34dce54 files=31 diff=af03be23164a untracked=3/33b0b85f7733 | none | returned, Windows Release, 234 unit tests, 18 viewer tests, format and diff checks passed |
+| Q12 | QA gpt-6-luna | 3.19, head=34dce54 baseline=34dce54 files=31 diff=5850eefcbc8b untracked=3/33b0b85f7733 | reports/qa-012.md, screenshots/qa-012-*.png, QA-220 to QA-239 | returned, no findings, hygiene passed |
+| A11 | code-analyzer gpt-6.1-sol high | same D16 target | reports/analysis-011.md, ANALYSIS-200 to ANALYSIS-219 | returned, no findings |
+| D17 | developer gpt-6-luna | 4.2 trial record in docs/architecture.md only, head=34dce54 baseline=34dce54 files=31 diff=5850eefcbc8b untracked=3/33b0b85f7733 | none | returned, diff check passed |
+| Q13 | QA gpt-6-luna | Windows acceptance review, 3.12 and 4.2, head=34dce54 baseline=34dce54 files=31 diff=8e3953a3e19b untracked=3/33b0b85f7733 | reports/qa-013.md, QA-240 to QA-259 | returned, no findings, hygiene passed |
+| A12 | code-analyzer gpt-6.1-sol high | same D17 target | reports/analysis-012.md, ANALYSIS-220 to ANALYSIS-239 | returned, no findings |
+
 ## Summary
 
 | ID | Source report(s) | Task / requirement | Severity | Blocking decision | Status | Owner | Latest verification |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| ANALYSIS-140 | A8 message and PM browser run | 3.18 horizontal reach | warning | yes, text clipped | verified | PM | [Q10](qa-010.md) and [A9](analysis-009.md), D14 round 1 |
 | ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.1, 4.1; changed-files "Large change lists" | warning | no, both generated cases met target | verified | PM | [A4](analysis-004.md), D7 measurements |
 | ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.1; design 12 | suggestion | no: severity gate | deferred | PM | not needed |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 1.1, 1.5; design 8, 12 | suggestion | no: severity gate | deferred | PM | not needed |
@@ -97,10 +142,28 @@ Q5 and A4 assigned on the combined target head=9e96639 baseline=9e96639 files=39
 | ANALYSIS-061 | [analysis-004](analysis-004.md) | 3.7 surviving comparison side | warning | yes, remaining selection lost | verified | PM | [Q6](qa-006.md) and [A5](analysis-005.md) |
 | QA-081 | [qa-005](qa-005.md) | 3.7 comparison | warning | yes, see ANALYSIS-061 | duplicate | PM | verified via ANALYSIS-061 |
 | ANALYSIS-062 | [analysis-004](analysis-004.md) | 1.4 repeated regression | suggestion | no | deferred | PM | revisit on status test consolidation |
+| ANALYSIS-100 | [A6](analysis-006.md) | 3.10 repeated expansion | warning | yes, hidden lines remain | verified | PM | [Q8](qa-008.md) and [A7](analysis-007.md), D12 round 1 |
+| ANALYSIS-101 | [A6](analysis-006.md) | 3.12 resized thumb | warning | yes, wrong drag range | verified | PM | [Q8](qa-008.md) and [A7](analysis-007.md), D12 round 1 |
+| ANALYSIS-102 | [A6](analysis-006.md) | 3.12 Unicode width | warning | yes, clipped tail | verified | PM | [Q8](qa-008.md) and [A7](analysis-007.md), D12 round 1 |
+| ANALYSIS-103 | [A6](analysis-006.md) | 3.12 wheel events | warning | yes, duplicate movement | verified | PM | [Q8](qa-008.md) and [A7](analysis-007.md), D12 round 1 |
 
 QA-001 found nothing (qa-001.md); QA-001 to QA-019 unused. qa-002 raised QA-020 and QA-021; QA-022 to QA-039 unused.
 
 ## Finding details and history
+
+### ANALYSIS-140 — Whole file hides the right end of long lines
+
+2026-12-13. A8 reported this by message before its interruption. The new 18 px sibling strip narrows the viewport while the rail still spans the parent. At maximum offset in the split view, the text ended at 1321.8 px and the pane at 1307 px. The unified view also obscured the end under the native gutter. The PM's full Windows suite independently reproduced this in the existing horizontal scrolling case (153 passed, 20 skipped, one failure). The startup smoke test, 307 .NET tests and 100,000-line package probe passed. D14 must restore horizontal reach in both layouts with marks on and off, retaining the separate strip and accounting for the visible code area. A fresh milestone review must cover all four changes and recheck this issue.
+
+### Windows follow-up review, 2026-12-13
+
+The PM ran the Windows Release measurement three times on the D11 build in a separate output directory. Both 5,000-file lists appeared within 238 ms. The 10,000-line C# diff took a median 259 ms to first line and 1,129 ms to highlighting. The 100,000-line file showed its first line in a median 349 ms and reached line 100,000 each time with zero empty rows at settled stops. The median full scroll was 26.2 seconds. Browser tests and this generated repository do not exercise physical mouse or trackpad hardware.
+
+A6 reported three reproducible defects before its report was complete. Repeated context expansion can stall on the last hidden lines. The Windows thumb retains an old width after resize. A line with wide characters can remain clipped when a different line has more characters. All three affect the requested interactions and require correction.
+
+[A6](analysis-006.md) also measured a 100 px wheel movement producing 200 px movement in split mode, due to handlers at two levels. The PM accepted ANALYSIS-100–103 as blocking the approved Windows follow-up. D12 must preserve directional expansion until fully open, derive thumb travel from current dimensions, reach the visually widest line, and apply wheel deltas once from either pane. Each repair needs independent regression checks. No change of scope or user decision is required.
+
+[Q7](qa-007.md) and A6 recorded matching before and after identities for D11. Q7 passed the Windows Release build, 307 .NET tests, 234 UI tests, 62 focused browser tests, three separate screenshot checks, format and content hygiene. No new QA finding. The PM reviewed the light and dark raster comparisons, tree controls and whole-file overview in unified and split views. The previews distinguish both versions and transparency in both themes. Twenty-pixel lines keep their line numbers and code readable. The image reads and preview behavior including add/delete, decode failure, refresh and swap have evidence for 3.13–3.14. The compact rows have evidence for 3.8. The next check should include marker resets and keyboard tree operations with staged and unstaged groups.
 
 ### ANALYSIS-001: a 5,000-file modification commit spends about 0.95 s in `--numstat`
 
@@ -286,3 +349,53 @@ The user also reported a missing horizontal scrollbar and requested MX Master 3 
 The full Windows browser suite on the corrected D8 Release build passed again on 2026-12-12 with 139 tests passed and 20 opt-in skips. The viewer, comparison and changed-file screenshots and the generated diff benchmarks were run separately. The PM rechecked the staged content and the strict OpenSpec validator passed.
 
 The local Windows implementation is ready for the user's read-only trial. No blocking findings remain. The agreed macOS Cmd-click check for 3.6 will run in CI after authorized push, so 3.6 stays open. The hands-on trial and its record (4.2), CI (4.4) and roadmap closure (4.5) remain. A release build and automatic smoke test do not establish that the user has tried the feature. Gate B has not been granted.
+
+## Windows follow-up verification, 2026-12-13
+
+D12 corrected the four A6 findings by retaining the original fold length, measuring rail width on resize, taking the widest measured text across lines and routing wheel input through the viewport once. [A7](analysis-007.md) independently verified all four on D12. Alternating above and below opened the full 34-line and 100-line gaps in both layouts. The thumb followed resize before wheel input, wide character tails fit both views, and 100 px of horizontal input produced 100 px of movement. A working tree edit that shortened the widest line also reduced the offset correctly.
+
+The PM ran the full Windows browser suite on D12 with 150 passing and 20 skipped. The self-contained Windows package passed the real-window startup smoke check. One fresh measurement of the package reached line 100,000 with no blank visible rows at settled stops. The 5,000-file lists took 301 and 333 ms to show the first entry. The 10,000-line file showed its first line in 377 ms and finished highlighting in 1.26 seconds. This trial build uses the pinned SDK from a local ignored directory. No machine setting was changed.
+
+[Q8](qa-008.md) and [A7](analysis-007.md) have matching before and after identities for the D12 target. Q8 passed 35 focused browser cases with one opt-in skip and confirmed the thumb reaches both ends before wheel input in both layouts. Switching files, ignoring whitespace and leaving Whole file clear obsolete marks. Keyboard commands across staged and unstaged trees keep the diff open. The PM repeated the 307 .NET tests successfully. ANALYSIS-100–103 moved from assigned through awaiting verification to verified in the first round, with no new findings. Q7 and A6 remain applicable to image, tree and server code unchanged by D12. D12 affected the diff viewer and its browser regressions. The final full suite covers those changes and the unchanged preview behavior together.
+
+The change is at 20 of 25 tasks. Code and automated checks for 3.12 are in place. A physical MX Master 3 trial and macOS trackpad verification are outstanding. Task 3.6 still needs the macOS Cmd-click check. The user trial and its record (4.2), CI (4.4) and roadmap closure (4.5) remain. Keep the existing trial feedback from 2026-12-12. Verify remaining cases with the user before recording them as passed. The local package is under `artifacts/review-code-diffs-trial-20261213/`. The follow-up is uncommitted on `change/review-code-diffs` at 34dce54. No push or merge was authorized.
+
+## Second Windows trial feedback, 2026-12-13
+
+The user supplied nine observations and allowed work to be split across stages. The [roadmap](../../../../docs/roadmaps/v1.md) records each point. Proposed for the current reading experience are matching file status badges (1), collapsible details with space reserved for files (2), a full-width single preview (7) and a separate vertical change strip beside the drag thumb (8). The user confirmed the marks appear but reported the visual overlap in the real window. The prior browser checks did not establish that the marks would stay clear of a visible native thumb. Keep this as an open trial issue for the next design revision.
+
+The long-message example has a 22-line message, one co-author and 14 changed files. Only read-only Git inspection was used for the example. Reproduce the layout with synthetic data. Co-author badges, tab-close confirmation and application context menus fit step 5. Worktree tab groups fit step 9. Browsing unchanged files needs a separate scope decision before milestone A.
+
+This feedback does not confirm the physical horizontal thumb wheel, all the other trial cases or approval to publish. The product and test files still match the reviewed D12 build. The roadmap changed after that review.
+
+### Resumption checkpoint
+
+The user approved points 1, 2, 7 and 8. The revised proposal, decision 15, commit-graph and code-diff-view specifications, and tasks 3.15–3.18 passed strict validation. D13 is the only developer on the primary checkout. Keep earlier edits and the untracked files. On resumption, check the D13 handoff and current identity before assigning milestone reviews. The previous trial package predates these refinements. No push or merge is approved.
+
+### Second trial implementation and review, 2026-12-13
+
+D14 adjusted the horizontal range for the difference between the rail and the visible code area. ANALYSIS-140 moved to awaiting verification and then verified in one round. [Q10](qa-010.md) and [A9](analysis-009.md) independently confirmed the correction with matching identities before and after. The last character of the widest line remained reachable across both layouts and themes, with Whole file on and off. A9 enabled visible native scrollbars in Edge and dragged the vertical thumb in both layouts. The separate 18 px marks stayed fixed outside the track.
+
+The PM reviewed the [badges](../screenshots/qa-010-status-badges.png), [collapsed](../screenshots/qa-010-details-collapsed.png) and [expanded](../screenshots/qa-010-details-expanded.png) panels, [added](../screenshots/qa-010-raster-added.png) and [deleted](../screenshots/qa-010-raster-deleted.png) images and [overview](../screenshots/qa-010-overview-strip.png). Q10 and A9 verified the long-message layout, independent scrolling, retention of the selected file and list position, and single-side sizing. Q7 and Q8 still cover unchanged image reads, endpoint mapping and earlier fixes. The full D14 suite exercised those paths again.
+
+Windows validation passed with 307 .NET tests, 234 UI tests, 154 browser passes and 20 skips, formatting and startup smoke on the self-contained package. During concurrent tests the first 5,000-file list took 1.67 seconds, above the one-second target. After the suite finished, three runs on the same package took 202–235 ms for additions and 170–232 ms for modifications. Median time to the first line of the 10,000-line file was 334 ms and highlighting finished in 1.18 seconds. Every run reached line 100,000 with no blank visible rows at settled stops.
+
+Tasks 3.15–3.18 are complete. The trial package is under `artifacts/review-code-diffs-d14/`. Use that package for the next trial. The local branch still has the uncommitted changes. Remaining tasks are 3.6 and 3.12 for platform and hardware evidence, 4.2 for the hands-on Windows review and its record, 4.4 for CI and 4.5 for roadmap closure. No push, merge or archive is authorized.
+
+### Preview label refinement, 2026-12-13
+
+The user approved putting the badge inside the status label. D15 moved the frame styling to the existing shared container and extended the browser test. [Q11](qa-011.md) and [A10](analysis-010.md) recorded matching before and after identities and no findings. The PM inspected the [light](../screenshots/qa-011-added-light.png) and [dark](../screenshots/qa-011-added-dark.png) captures and accepted 3.15. The new Windows package in `artifacts/review-code-diffs-d15/` passed startup and 22 viewer and raster tests with one opt-in skip. The other D14 results still cover the unchanged implementation outside the status frame. The hands-on Windows trial, physical input and macOS checks remain open.
+
+### Side-by-side divider, 2026-12-13
+
+D16 added a one-pixel divider at the shared edge and clipped horizontally scrolled code to its text column in both layouts. The PM reviewed the [dark](../screenshots/qa-012-panes-final-dark.png) and [light](../screenshots/qa-012-panes-final-light.png) captures. [Q12](qa-012.md) and [A11](analysis-011.md) verified the divider, fixed gutters, scrolling, selection and copy behavior on Windows. The temporary QA probe was removed and both before and after identities matched the integrated D16 target. No new findings. Changes were confined to the diff template, styles and viewer browser suite. Earlier reviews cover unaffected behavior.
+
+The self-contained build in `artifacts/review-code-diffs-d16/` passed startup, 41 browser checks with one opt-in screenshot skip, and the 100,000-line probe with no empty rows at settled stops. The PM accepts 3.19. The remaining five tasks still require the Windows trial record, hardware, macOS, CI and roadmap closure. Nothing was pushed or merged.
+
+### Windows trial feedback, 2026-12-13
+
+The user confirmed that horizontal scrolling works in response to the MX Master 3 thumb wheel question and reported that their tests were good. This is an overall Windows trial result. The user did not itemize the cases. No Mac trial or authorization to push or merge was reported.
+
+D17 recorded the result in [architecture](../../../../docs/architecture.md). [Q13](qa-013.md) and [A12](analysis-012.md) verified the record with matching before and after identities and no findings. The D16 and D17 checks of `ui src tests scripts` both returned `head=34dce54 baseline=34dce54 files=29 diff=3211ebc8b833 untracked=3/33b0b85f7733`. Only the trial note changed in the implementation scope, so the preceding product reviews, Windows tests and package results still apply.
+
+The PM reviewed the trial screenshots and the final captures above. Q13 received only the latest text response. No further screenshots are needed. Keep 4.2 open for confirmation of manual coverage. The Windows input check for 3.12 is satisfied. Tasks 3.6, 3.12 and 4.4 await Validate on Windows and macOS, including WebKit comparison and horizontal and diagonal wheel checks. The real Mac trial is scheduled for milestone C. No open blocking findings. Step 3 stays in progress until closure, including 4.5.

@@ -90,19 +90,58 @@ aside {
   }
 }
 
-// The file list takes the room that is left, and never less than 220px, so that a long message makes the panel scroll.
+// Keep half the panel available to files while long metadata has its own scroll area.
 .changes {
   display: flex;
-  flex: 1 0 220px;
+  flex: 1 1 50%;
   flex-direction: column;
   gap: 6px;
-  min-height: 220px;
+  min-height: calc(50% + 16px);
   margin-top: 12px;
 
   .list {
     flex: 1 1 0;
     min-height: 0;
   }
+}
+
+.commit-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 8px 0;
+  color: var(--text);
+  font-size: 11.5px;
+}
+
+.compact-author .time {
+  display: inline;
+  margin-left: 4px;
+}
+
+.compact-hash {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+
+  code {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.details-toggle {
+  align-self: flex-start;
+}
+
+.commit-details {
+  max-height: min(22vh, 220px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin-top: 7px;
+  padding-right: 3px;
+  scrollbar-gutter: stable;
 }
 
 .changes-head {
@@ -150,6 +189,18 @@ aside {
       color: var(--ink);
       position: relative;
     }
+  }
+}
+
+.tree-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-top: -2px;
+
+  button {
+    padding: 2px 6px;
+    font-size: 11px;
   }
 }
 

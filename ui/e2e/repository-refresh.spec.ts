@@ -330,7 +330,7 @@ test.describe("refreshing the open working tree diff", () => {
     await expect(page.getByTestId("diff-line").filter({ hasText: "line-50" })).toBeVisible();
 
     const viewport = page.getByTestId("diff-viewport");
-    await viewport.evaluate((element) => element.scrollTo({ top: 48 * 26 }));
+    await viewport.evaluate((element) => element.scrollTo({ top: 48 * 20 }));
     const anchor = async () => {
       const bounds = await viewport.boundingBox();
       return viewport.locator("[data-new-line]").evaluateAll((nodes, top) => {
@@ -340,6 +340,22 @@ test.describe("refreshing the open working tree diff", () => {
           .sort((a, b) => a.box.top - b.box.top)[0]?.node;
         return visible ? { number: visible.getAttribute("data-new-line"), text: visible.textContent?.trim() ?? "" } : null;
       }, bounds!.y);
+    };
+    const positionLineAtTop = async (number: number) => {
+      const line = viewport.locator(`[data-new-line="${number}"]`).first();
+      const { max, step } = await viewport.evaluate((scroll) => ({ max: scroll.scrollHeight - scroll.clientHeight, step: Math.max(100, Math.floor(scroll.clientHeight / 2)) }));
+      for (let top = 0; top <= max && await line.count() === 0; top += step) {
+        await viewport.evaluate(async (scroll, offset) => {
+          scroll.scrollTop = offset;
+          await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        }, top);
+      }
+      await expect(line).toBeAttached();
+      await line.evaluate((line) => {
+        const scroll = line.closest<HTMLElement>("cdk-virtual-scroll-viewport")!;
+        const row = line.closest<HTMLElement>(".diff-row")!;
+        scroll.scrollTop += row.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+      });
     };
     await expect.poll(anchor).toEqual({ number: "48", text: "line-48" });
 
@@ -360,8 +376,9 @@ test.describe("refreshing the open working tree diff", () => {
     await expect(row(page, "Other tab")).toBeVisible();
     await tabs(page).first().locator("button.select").click();
     await expect(page.getByTestId("diff-view")).toHaveAttribute("data-status", "ready");
-    await viewport.evaluate((element) => element.scrollTo({ top: 85 * 26 }));
-    await expect.poll(anchor).toEqual({ number: "65", text: "line-85" });
+    await positionLineAtTop(65);
+    const beforeSecondRefreshAnchor = { number: "65", text: "line-85" };
+    await expect.poll(anchor).toEqual(beforeSecondRefreshAnchor);
 
     const secondRefresh = page.waitForResponse((response) => response.url().includes("/changes/diff?") && new URL(response.url()).searchParams.get("kind") === "unstaged");
     repo.write("long.txt", `${edited.slice(20).join("\n")}\nadded at the end\n`);
@@ -369,7 +386,23 @@ test.describe("refreshing the open working tree diff", () => {
     expect(secondRefreshResponse.ok()).toBe(true);
     const secondRefreshDiff = await secondRefreshResponse.json() as { lines: string[] };
     expect(secondRefreshDiff.lines).toContain("added at the end");
-    await expect.poll(anchor).toEqual({ number: "65", text: "line-85" });
+    await expect.poll(anchor).toEqual(beforeSecondRefreshAnchor);
+
+    await page.getByTestId("layout-side-by-side").click();
+    await positionLineAtTop(65);
+    const sideAnchor = { number: "65", text: "line-85" };
+    await expect.poll(anchor).toEqual(sideAnchor);
+    const markers = page.locator("[data-testid='diff-overview'] .overview-marker");
+    const markerCount = await markers.count();
+    expect(markerCount).toBeGreaterThan(0);
+    const thirdRefresh = page.waitForResponse((response) => response.url().includes("/changes/diff?") && new URL(response.url()).searchParams.get("kind") === "unstaged");
+    const thirdEdit = [...edited.slice(20)];
+    thirdEdit[90] = "changed far below";
+    repo.write("long.txt", `${thirdEdit.join("\n")}\nadded at the end\n`);
+    const thirdResponse = await thirdRefresh;
+    expect(thirdResponse.ok()).toBe(true);
+    await expect.poll(anchor).toEqual(sideAnchor);
+    await expect.poll(() => markers.count()).toBeGreaterThan(markerCount);
   });
 
   test("keeps the diff open and says the file has no changes any more when it becomes clean", async ({ signedIn: page }) => {
@@ -437,7 +470,7 @@ test.describe("refreshing the open working tree diff", () => {
     await expect(page.getByTestId("diff-view")).toBeVisible();
     await page.getByTestId("whole-file").check();
     const viewport = page.getByTestId("diff-viewport");
-    await viewport.evaluate((element) => element.scrollTo({ top: 48 * 26 }));
+    await viewport.evaluate((element) => element.scrollTo({ top: 48 * 20 }));
     const visibleAnchor = async () => {
       const bounds = await viewport.boundingBox();
       return viewport.locator("[data-new-line]").evaluateAll((nodes, top) => {
