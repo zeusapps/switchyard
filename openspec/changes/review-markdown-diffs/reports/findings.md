@@ -2,9 +2,9 @@
 
 ## Current orchestrator
 
-- Codex CLI 0.177.4, session 01a274d3-0822-7be2-a091-732476a75827
-- Since 2026-12-14 13:54 UTC
-- Previous owner 01a273f4-6e2b-7140-a094-03a1ddeb2821, stopped at the usage limit. Builds 1–3 were interrupted. Their edits remain in place.
+- Claude Code 2.1.347, session bda942d7-39be-4fe6-a680-f844c61e59b4
+- Since 2026-12-14 21:12 UTC, taken over from the [handoff](handoff-2026-12-14.md) after the user said to continue. Released at the user's request at the end of the day after Build 14. The next session may take over using the [handoff](handoff-2026-12-15.md).
+- Previous owner Codex CLI 0.177.4, session 01a274d3-0822-7be2-a091-732476a75827, paused and released at 20:53 UTC by user request. Before that 01a273f4-6e2b-7140-a094-03a1ddeb2821, stopped at the usage limit.
 
 ## Assignments and reservations
 
@@ -31,6 +31,13 @@ All implementation identities use baseline `810fe9d73612a3149a60aa317ba9f7698195
 | Build 11 | Developer, integration | Codex gpt-6-luna | Role default | PM-003 and PM-004 round 1, code block width, change highlighting and browser regressions | Developer handoff | None | Checks passed |
 | QA 4 | QA | Codex gpt-6-luna | Role default | PM-003, PM-004 and completion | [QA report](qa-004.md), screenshots `qa-004-{wide,mixed,narrow}-{light,dark}.png` | QA-061–080 | Passed |
 | Analysis 4 | Code analyzer | Codex gpt-6.1-sol high | Role default | PM-003, PM-004 and completion | [Analysis](analysis-004.md) | ANALYSIS-061–080 | Passed |
+| Build 12 | Developer, integration | Codex gpt-6-luna | Role default | PM-005–007 round 1, rendered Markdown presentation and overview | Developer handoff | None | Stopped, partial edit carried into Build 13 |
+| Build 13 | Developer, integration | Claude Code claude-sonnet-5-5 | Role default | PM-005–007, PM-009 and PM-010 round 1, tasks 2.3, 3.2, 3.3 and 4.2 checks, from the Build 12 partial edit | Developer handoff | None | Handed off |
+| QA 5 | QA | Claude Code claude-sonnet-5-5 | Role default | PM-005–007, PM-009, PM-010 and completion | [QA report](qa-005.md), screenshots `qa-005-{table,mixed,added,narrow,lists,rewrite}-{light,dark}.png` | QA-081–100 | Received |
+| Analysis 5 | Code analyzer | Claude Code claude-opus-5-5 | Role default | PM-005–007, PM-009, PM-010 and completion | [Analysis](analysis-005.md), saved by PM after a refused write | ANALYSIS-081–100 | Received |
+| Build 14 | Developer, integration | Claude Code claude-sonnet-5-5, continued Build 13 session | Role default | ANALYSIS-081–085, ANALYSIS-090, QA-081, QA-083, PM-011, PM-012 round 1 | Developer handoff | None | Handed off |
+| QA 6 | QA | Claude Code role default | Role default | Build 14 fix recheck and completion | [QA report](qa-006.md), screenshots `qa-006-{mixed,lists,rewrite,table}-{light,dark}.png` | QA-101–120 | Reserved |
+| Analysis 6 | Code analyzer | Claude Code role default | Role default | ANALYSIS-081–085, ANALYSIS-090 recheck | [Analysis](analysis-006.md) | ANALYSIS-101–120 | Reserved |
 
 Build 1 handed off the model prototype to Build 2 and retains the worker and store. Build 3 owns browser cases except the existing preference fixture in `app.ts`, measurement scripts and architecture notes. No implementation file has concurrent owners.
 
@@ -60,6 +67,28 @@ The two reviewers saw four temporary screenshot files under an unintended UI out
 | PM-002 | [Dark capture](../screenshots/qa-002-markdown-dark-normal.png) | 2.2, 2.4, 3.2 | warning | Yes | verified | PM | [Analysis 3](analysis-003.md) |
 | PM-003 | Windows trial on `b7b0b18` | 3.2, 4.2 | warning | Yes | verified | PM | [QA 4](qa-004.md) and [Analysis 4](analysis-004.md) |
 | PM-004 | Windows trial on `b7b0b18` | 3.2, 4.2 | warning | Yes | verified | PM | [QA 4](qa-004.md) and [Analysis 4](analysis-004.md) |
+| PM-005 | Windows trial on `3eb2b87` | 3.2 | warning | Yes | awaiting-verification | Developer | QA 5 and Analysis 5 passed presentation, QA 6 and Analysis 6 final |
+| PM-006 | Windows trial on `3eb2b87` | 3.3 | warning | Yes | awaiting-verification | Developer | QA 5 and Analysis 5 passed presentation, QA 6 and Analysis 6 final |
+| PM-007 | Windows trial on `3eb2b87` | 3.2 | warning | Yes | awaiting-verification | Developer | QA 5 and Analysis 5 passed presentation, QA 6 and Analysis 6 final |
+| PM-008 | Windows trial on `3eb2b87` | 3.2, 3.3 | warning | No | dismissed | PM | User confirmed the active selection |
+| PM-009 | Windows trial on `3eb2b87` | 3.2 | warning | Yes | awaiting-verification | Developer | QA 5 and Analysis 5 passed presentation, QA 6 and Analysis 6 final |
+| PM-010 | Windows trial on `3eb2b87` | 2.3, 3.2 | warning | Yes | awaiting-verification | Developer | QA 5 and Analysis 5 passed presentation, QA 6 and Analysis 6 final |
+| QA-081 | [QA 5](qa-005.md) | 3.2 | suggestion | Yes, within PM-007 | awaiting-verification | Developer | QA 6 and Analysis 6 |
+| QA-082 | [QA 5](qa-005.md) | 2.2, 3.2 | suggestion | Duplicate of ANALYSIS-083 | duplicate | PM | ANALYSIS-083 |
+| QA-083 | [QA 5](qa-005.md) | 3.3 | suggestion | Yes, narrow regression from PM-005 | awaiting-verification | Developer | QA 6 and Analysis 6 |
+| QA-084 | [QA 5](qa-005.md) | Spec | suggestion | No | verified | PM | Spec wording corrected by PM |
+| PM-011 | [Mixed capture](../screenshots/qa-005-mixed-light.png) | 2.2, 2.4 | warning | Yes, smallest meaningful unit | awaiting-verification | Developer | QA 6 and Analysis 6 |
+| PM-012 | [Mixed capture](../screenshots/qa-005-mixed-light.png) | 3.2 | warning | Yes, PM-005 readability | awaiting-verification | Developer | QA 6 and Analysis 6 |
+| ANALYSIS-081 | [Analysis 5](analysis-005.md) | 2.2, 2.3, 3.3 | warning | Yes, regression | awaiting-verification | Developer | QA 6 and Analysis 6 |
+| ANALYSIS-082 | [Analysis 5](analysis-005.md) | 2.2, 2.3 | warning | Yes, unchanged context once | awaiting-verification | Developer | QA 6 and Analysis 6 |
+| ANALYSIS-083 | [Analysis 5](analysis-005.md) | 2.2, 2.4, 3.2 | warning | Yes, unchanged context once and nested task state | awaiting-verification | Developer | QA 6 and Analysis 6 |
+| ANALYSIS-084 | [Analysis 5](analysis-005.md) | 2.3, 3.3 | warning | Yes, single stop required | awaiting-verification | Developer | QA 6 and Analysis 6 |
+| ANALYSIS-085 | [Analysis 5](analysis-005.md) | 3.2 | warning | Yes, PM-007 rule | awaiting-verification | Developer | QA 6 and Analysis 6 |
+| ANALYSIS-086 | [Analysis 5](analysis-005.md) | 3.3 | suggestion | No | deferred | PM | Follow-up |
+| ANALYSIS-087 | [Analysis 5](analysis-005.md) | 3.2, 3.3 | suggestion | No | deferred | PM | Follow-up |
+| ANALYSIS-088 | [Analysis 5](analysis-005.md) | 2.5, 4.1 | suggestion | No | deferred | PM | Follow-up |
+| ANALYSIS-089 | [Analysis 5](analysis-005.md) | 2.3 | suggestion | No | deferred | PM | Follow-up |
+| ANALYSIS-090 | [Analysis 5](analysis-005.md) | 2.3 | warning | Yes, never silently omit a change | awaiting-verification | Developer | QA 6 and Analysis 6 |
 | QA-001 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
 | QA-002 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
 | QA-003 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
@@ -114,6 +143,94 @@ On that target Release built with no warnings or errors. Format verification, 31
 
 [Analysis 4](analysis-004.md) passed four independent browser cases. The additional nested-content probe measured minimum label contrast of 5.72:1 in light mode and 8.17:1 in dark mode, with a single neutral outline on the current change. The PM also ran both capture cases with disposable repositories and inspected the six images at widths of 1800, 1440 and 720 px. Whole additions read as normal text. Code shares the heading and paragraph edges. The mixed example highlights the replaced day and the modified table entry, while removed rows and tasks retain labels without a colored fill.
 
+### Second Windows trial
+
+The user requested three changes and queried the selected row after reviewing the assignments table on `3eb2b87`. Build 12 reopens 3.2, 3.3 and 4.2 on `3eb2b871a8a1ada5387ab06e7aa608a91f733770` with `head=3eb2b87 baseline=3eb2b87 files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc` over `docs scripts src tests ui`.
+
+- PM-005 replaces the repeated visible status words with the single code-diff background and compact signs. Preserve accessible labels, the current status by the count and inline edits. This supersedes the neutral whole-passage surface in PM-004. Keep the prohibition on layered tints, whole-word paint and status rails.
+- PM-006 adds a code-style overview alongside the rendered scrollbar that follows actual change positions through reflow.
+- PM-007 fits the eight-column report table to the available pane by wrapping content. Keep a local scrollbar when columns cannot fit legibly, and keep code overflow local.
+- PM-008 was initially assigned as a possible grid defect. The user recognized the first row as the current selection and withdrew the concern before implementation. Keep the existing selection outline.
+
+At the user's request work paused before Build 12 was complete. Only `diff-view.ts` has a partial product edit, diff `c57c8c1c5896`. No Build 12 checks or reviews have run. Resume from the [handoff](handoff-2026-12-14.md).
+
+On 2026-12-14 at 21:12 UTC the user resumed the work in Claude Code and reported two more issues from the same trial with a screenshot of a modified specification in their own repository. The screenshot is not stored here.
+
+- PM-009. List markers are not visually aligned, which interrupts reading. The bullets sit left of the prose edge, the item text starts at slightly different indents, and the visible status word in a changed item pushes its text. Markers at each level must share one column on the item's first line, independent of change state. The spec adds the List alignment scenario.
+- PM-010. A paragraph with many word edits is unreadable. Removed and added fragments alternate word by word with short shared words such as "the" between them. Nearby edits must merge into one removed run followed by one added run, and a mostly rewritten paragraph must show as the whole old paragraph then the whole new one at one stop. The PM chose this approach as the routine fix and updated the Passages requirement, design decision 2 and task 2.3. The spec adds the Heavily rewritten paragraph scenario.
+
+Build 13 continues from the Build 12 partial edit at `head=3eb2b87 baseline=3eb2b87 files=1 diff=c57c8c1c5896 untracked=0/e3b0c44298fc` over `docs scripts src tests ui`. It reopens 2.3. Reproduce both issues with synthetic content in disposable repositories.
+
+Build 13 handed off at `head=3eb2b87 baseline=3eb2b87 files=13 diff=852d626968fa untracked=2/d20475bfad60`. The PM confirmed the identity. Release, format, 311 .NET tests, 288 interface tests and the full browser suite passed on Windows Edge: 182 passed and 20 optional skips. Thresholds for PM-010: merge gaps of up to two words of up to four characters, and show a paragraph of at least eight words as a whole rewrite when it keeps less than 40% of its characters. The developer also fixed an older model defect. A table, list or quote with an item added or removed at its end was not paired with its old version. Reviewers should examine that pairing change.
+
+Before review the PM inspected the developer's captures. Colours, signs, the status next to the count and the overview strip look right. Two corrections went back to Build 13 under the same findings:
+
+- PM-009. An added list item shows its sign but no bullet.
+- PM-007. Table cells split ordinary words and dates mid-word at 1440 px. Only tokens longer than their column may break, preferably at path separators.
+
+The Build 13 follow-up split list items whose own text is unrelated, so an added item gets its own marker. Unchanged nested children of such a pair now appear under both the old and the new item. Table cells wrap at word boundaries, short values stay on one line and long paths break only after separators. Format, Release, 289 interface tests and 64 Markdown, code diff and refresh browser cases passed. The .NET tests and the remaining browser cases were not rerun because no C# changed. The PM checked the refreshed captures and found no split words, and every list item has a marker in its column. QA 5 and Analysis 5 review `head=3eb2b87 baseline=3eb2b87 files=15 diff=e901583f538e untracked=2/d20475bfad60` over `docs scripts src tests ui`.
+
+### Analysis 5 triage
+
+The client refused the analyzer's own report write with "Subagents should return findings as text, not write report files. Include this content in your final response instead." This happened in Claude Code 2.1.347, subagent in auto mode, claude-opus-5-5. The PM saved the returned text verbatim at [Analysis 5](analysis-005.md) under a header that records the refusal. Before and after identities match the target.
+
+The presentation for PM-005, PM-006, PM-007 and PM-009 is structurally sound. Repository content still reaches the DOM only as text. Triage:
+
+- ANALYSIS-081 blocks acceptance. It is a regression from the Build 13 pairing rule: an unchanged list becomes Added when the block after it is removed, and the removal moves above the list.
+- ANALYSIS-082 blocks acceptance. Edits at a block edge still show unchanged text twice or as Added. The analyzer's route anchors blocks by shared surviving context lines, as design decision 2 already states. It replaces the end rules and `sameItemText`, and a scratch prototype supports it. The PM adopts it as the fix route for 081, 082 and 083.
+- ANALYSIS-083 blocks acceptance. The PM no longer accepts the duplicated nested children. The spec requires unchanged context once, and the split also lost a nested task's state change. A relabelled item pairs by context and shows its old and new first line in one item under one marker: inline edits, or old then new for a rewrite. PM-009's marker column must hold.
+- ANALYSIS-084 blocks acceptance. The spec requires a heavily rewritten paragraph to be one stop. A gap with exactly one changed old and one changed new block of the same leaf kind pairs regardless of score.
+- ANALYSIS-085 blocks acceptance. Separator break points must apply only to table cells and link destinations, never to prose.
+- ANALYSIS-090 blocks acceptance. A changed link destination must stay visible when other words in the paragraph change too.
+- ANALYSIS-086 to 089 are suggestions, deferred as follow-ups for the next change that touches the rendered model or overview. ANALYSIS-088 is the most valuable: it measured 2.2 s near the line limit against a 5 s budget. Reconsider it if a later measurement on slower hardware approaches the budget.
+- ANALYSIS-006 remains a nonblocking deferral. The developer may remove its dead code where the fix for ANALYSIS-082 already rewrites those functions.
+
+The fix round waits for QA 5 so that both reports go to the developer together.
+
+### QA 5 triage
+
+[QA 5](qa-005.md) passed format, Release, 311 .NET tests, 289 interface tests and the full browser suite: 182 passed and 20 optional skips. All of these ran on Windows Edge. Its probes confirm PM-005, PM-006, PM-007, PM-009 and PM-010 on the target. They also cover a headed Edge scrollbar drag, and the table fits at panes of 902 px and wider. Before and after identities match. Content hygiene passed over the change root, the implementation, docs, the report and the 12 screenshots. The native window, macOS and CI were not performed.
+
+- QA-081 goes into the fix round as part of PM-007, because the user asked for the table to fit at desktop widths. The table overflows by 4–9 px at a 1440 px window. Expected: the fixture fits at a 1440 px window by trimming padding or column spacing. Local scrolling at 1366 px and narrower stays acceptable.
+- QA-082 duplicates ANALYSIS-083. The PM chose to fix it rather than document an exception.
+- QA-083 goes into the fix round. It is a narrow-width regression caused by the new status word: the count must not wrap at 720 px.
+- QA-084 is corrected by the PM. The Passages requirement and the deletion scenario now describe colors, signs and assistive status in place of visible Removed labels. `openspec validate --strict` was rerun.
+- PM-011, from the PM's review of the mixed capture. A changed item and a task state change, sharing a gap with an added sibling, render as all the old items followed by all the new ones. Expected: unrelated additions do not block pairing. An item whose text or task state changed pairs with its counterpart, and the edit shows inline under one marker. Only items with no counterpart show as added or removed. QA did not confirm whether the baseline behaves the same way. Either way the Structured blocks requirement applies.
+- PM-012, from the PM's review of the mixed capture. A wholly removed code block is struck through, unlike a wholly removed paragraph and unlike the code view. Its signs, like the added code block's, sit below the first line. Expected: whole removed passages use the fill and sign only, and strikethrough stays for removed words inside edits. Every sign sits on its passage's first line.
+
+Build 14 takes ANALYSIS-081 to 085, ANALYSIS-090, QA-081, QA-083, PM-011 and PM-012, round 1.
+
+### Build 14
+
+Build 14 handed off at `head=3eb2b87 baseline=3eb2b87 files=15 diff=34d2f7ef9e0f untracked=2/d20475bfad60`. The PM confirmed the identity before and after stopping the developer's leftover background work.
+
+The changes:
+
+- Blocks pair by shared surviving context lines. The container end rules and `sameItemText` are removed.
+- Exactly one changed old block and one changed new block of the same leaf kind pair regardless of score.
+- List items and table rows pair in order by similarity when unrelated additions or removals share the gap.
+- A changed link destination stays visible.
+- Break points apply only to long table cells and destinations.
+- Whole code passages have no strikethrough, and their signs sit on the first line.
+- Table padding now applies, and the count does not wrap.
+- The ANALYSIS-006 dead code is removed.
+
+Checks reported by the developer, all on Windows Edge:
+
+- Format, Release and 297 interface tests passed.
+- The full browser suite passed with 202 passed and 2 skipped. Screenshot probes were enabled, so the skip count differs from the usual 20.
+- The .NET tests were not rerun because nothing outside `ui/` and `docs/` changed.
+
+The PM inspected the mixed and relabel captures. Beta shows the single-word change under one bullet, Task one shows the checkbox change, and only Gamma is added. The relabel shows Foo to Bar under one bullet with its children once, and the nested task change is visible. The under-30% rewrite is one stop, old then new.
+
+Points for QA 6 and Analysis 6:
+
+- Any lone changed paragraph pairs with its counterpart, so an unrelated deletion and addition in the same place read as one old-then-new paragraph.
+- Monotone pairing covers only list items and table rows.
+- The changed task's old box and arrow sit left of the bullet column.
+
+The work paused at the user's request before QA 6 and Analysis 6 started.
+
 ## Completion assessment
 
 - The original assignment used diff `012c28035138`. The architecture note changed at 14:49:52 UTC before either reviewer began. Both reviewers and PM confirmed corrected diff `b8f2f06ccaf4` and identical untracked hashes. No product file changed between captures.
@@ -122,5 +239,5 @@ On that target Release built with no warnings or errors. Format verification, 31
 - The PM verified a single active outline, clear separation of word edits, table column alignment, nested checkboxes, literal indentation and old/new order in all four final browser captures. No user trial was claimed.
 - [QA 3](qa-003.md) and [Analysis 3](analysis-003.md) agree on the final 32-file target. Both reviews found no new defects. The PM reviewed the [final Windows window](../screenshots/qa-003-window.png) and confirmed the visible replacement. QA independently checked the scan alerts and the two additional natural-language matches in Analysis 2 and Analysis 3. Content hygiene passed.
 - The Windows trial identified PM-003 and PM-004. [QA 4](qa-004.md) and [Analysis 4](analysis-004.md) independently verified both corrections against the same three files. Both reported no findings. QA confirmed content hygiene and reviewed the six [wide](../screenshots/qa-004-wide-dark.png), [mixed](../screenshots/qa-004-mixed-dark.png) and [narrow](../screenshots/qa-004-narrow-light.png) captures across both themes. QA 3 and Analysis 3 still cover the unchanged model, source view, application state, backend and window host.
-- The updated step 4 build is ready for a second Windows trial on `change/review-markdown-diffs`. Tasks 1.1–4.2 are complete, covering all 13 requirements and 44 scenarios. Tasks 4.3 and 4.4 require the approved push, Validate run, merge and roadmap update. Record the branch commit and Validate run at closure.
+- The second Windows trial used `3eb2b87` on `change/review-markdown-diffs`. Before the trial, tasks 1.1–4.2 were complete, covering all 13 requirements and 44 scenarios. Tasks 4.3 and 4.4 require the approved push, Validate run, merge and roadmap update. Record the branch commit and Validate run at closure.
 - Push, Validate on Windows and macOS, merge and roadmap closure await user approval. The physical Mac trial belongs to milestone C.

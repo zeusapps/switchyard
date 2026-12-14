@@ -27,11 +27,16 @@ For an eligible Markdown text diff the viewer SHALL offer Rendered and Source. I
 - **AND** returning to Source restores Ignore whitespace and its usual result
 
 ### Requirement: Passages in document order
-Rendered SHALL show unchanged context once and distinguish Added, Changed and Removed passages with text and visual marks in both themes. Removed passages SHALL be rendered in place, expanded and labeled Removed. Matched paragraphs SHALL show the old and new words at their point of change. If matching is ambiguous the reader SHALL see both versions in order.
+Rendered SHALL show unchanged context once and distinguish Added, Changed and Removed passages in both themes with the code view's added and removed colors and compact signs, so that they differ without color. Each change SHALL carry its status for assistive technology, and the status of the current change SHALL be shown beside the change count. Removed passages SHALL be rendered in place and expanded. Matched paragraphs SHALL show the old and new words at their point of change. Edits separated only by a few unchanged words SHALL read as one removed run followed by one added run, not as alternating fragments. A paragraph that is mostly rewritten SHALL be shown as the whole old paragraph marked removed followed by the whole new paragraph marked added, as one change. If matching is ambiguous the reader SHALL see both versions in order.
 
 #### Scenario: Edit inside a paragraph
 - **WHEN** the sentence “Ship on Monday morning.” becomes “Ship on Friday morning.”
 - **THEN** the reader sees one paragraph with Monday marked removed and Friday marked added, and the shared words appear once
+
+#### Scenario: Heavily rewritten paragraph
+- **WHEN** most words of a long paragraph are replaced and only short common words such as "the" and "of" survive in place
+- **THEN** the reader sees the complete old paragraph marked removed followed by the complete new paragraph marked added, each readable as a sentence, at a single change stop
+- **AND** a paragraph with a few separate word edits still shows them inline with the shared words appearing once
 
 #### Scenario: Inline styling and punctuation
 - **WHEN** a word inside emphasis changes alongside punctuation and an unchanged inline code span
@@ -39,7 +44,7 @@ Rendered SHALL show unchanged context once and distinguish Added, Changed and Re
 
 #### Scenario: Deletion between surviving blocks
 - **WHEN** a heading and a quoted paragraph between two surviving paragraphs are deleted
-- **THEN** both deleted blocks remain readable in their original positions with their structure and Removed labels, without opening a disclosure
+- **THEN** both deleted blocks remain readable in their original positions with their structure and removal marks, without opening a disclosure
 
 #### Scenario: Added or deleted document
 - **WHEN** a whole Markdown file is added or deleted
@@ -54,7 +59,7 @@ Rendered SHALL show unchanged context once and distinguish Added, Changed and Re
 - **THEN** the affected location is marked, with the old and new destinations or a concise source excerpt where the rendering would otherwise hide the difference
 
 ### Requirement: Structured blocks
-The document SHALL keep meaningful table, list, task, quote and code structure. Marks SHALL identify the smallest meaningful changed unit and leave unaffected siblings unmarked. Code and wide tables SHALL be readable without widening the window.
+The document SHALL keep meaningful table, list, task, quote and code structure. Marks SHALL identify the smallest meaningful changed unit and leave unaffected siblings unmarked. List markers and task boxes SHALL line up in one column at each nesting level, on the first line of their item, whether the item is unchanged, added, removed or changed. Code and wide tables SHALL be readable without widening the window.
 
 #### Scenario: Table rows
 - **WHEN** a table cell changes and a row is deleted
@@ -63,6 +68,10 @@ The document SHALL keep meaningful table, list, task, quote and code structure. 
 #### Scenario: Nested tasks
 - **WHEN** a nested task changes from unchecked to checked and a sibling task is removed
 - **THEN** the old and new task states are visible, the removed item remains at its nesting level, and the checkboxes cannot edit the document
+
+#### Scenario: List alignment
+- **WHEN** a list mixes unchanged, changed, added and removed items, including wrapped and nested items
+- **THEN** the markers at each level share one column, each sits on its item's first line, and the item text starts at one consistent indent
 
 #### Scenario: Code blocks
 - **WHEN** an indented or fenced code block containing Markdown delimiters and HTML changes
