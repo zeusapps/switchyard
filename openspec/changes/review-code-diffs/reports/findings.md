@@ -8,7 +8,7 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 - Session identity: 01a273a7-47aa-7ad2-bf93-de00a7919997
 - Since (UTC): 2026-12-14 08:27
 - Previous owner: Codex CLI 0.177.4, 01a26f3a-936b-76a0-92fa-78085f56c3fb, interrupted after D19. That session took over from Codex CLI 0.177.3, 01a26a6c-8dee-7ed1-85eb-89b824a8dd8c on 2026-12-13.
-- Status: Gate B approved. D20 fixture correction cleared QA. Awaiting cross-platform Validate.
+- Status: Gate B approved. D21 fixture change passed QA. Awaiting cross-platform Validate.
 
 ## Gates
 
@@ -136,16 +136,19 @@ Windows Codex CLI 0.177.4, role defaults. Paths `ui src tests docs scripts`. Bas
 | Q17 | QA gpt-6-luna | same D19 target, CI-002 exact changed-files case | reports/qa-017.md, QA-320 to QA-339 | returned, exact WIP case passed, hygiene passed |
 | D20 | developer gpt-6-luna | CI-005 round 1, 3.7 and 4.4, head=4021726 baseline=4021726 files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc | none | returned, 11 endpoint tests and format passed |
 | Q18 | QA gpt-6-luna | CI-005 harness, head=4021726 baseline=4021726 files=1 diff=456970628e56 untracked=0/e3b0c44298fc | reports/qa-018.md, QA-340 to QA-359 | returned, 11/11 plus three exact repeats, hygiene passed |
+| D21 | developer gpt-6-luna | CI-003 round 2, 3.12 and 4.4, head=9c0fe44 baseline=9c0fe44 files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc | none | returned, four passes per engine, 234 unit tests |
+| Q19 | QA gpt-6-luna | CI-003 round 2 harness, head=9c0fe44 baseline=9c0fe44 files=1 diff=ab4bdcd8b9a4 untracked=0/e3b0c44298fc | reports/qa-019.md, QA-360 to QA-379 | returned, both engines passed, hygiene passed |
 
 ## Summary
 
 | ID | Source report(s) | Task / requirement | Severity | Blocking decision | Status | Owner | Latest verification |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | CI-001 | Validate 49144591498 macOS | 1.2, 4.4 rooted paths | warning | yes, failed required CI | verified | PM | Q14, A13 and 309 macOS tests passed on 573d7df |
-| CI-002 | Validate 49145439293 macOS | 3.2, 3.7 and 4.4 WIP refresh | warning | yes, failed required CI | awaiting-verification | PM | D19 passed local checks, CI pending |
-| CI-003 | Validate 49145439293 macOS | 3.12 and 4.4 split scroll | warning | yes, failed required CI | awaiting-verification | PM | D19 passed local checks, CI pending |
-| CI-004 | Validate 49145439293 Windows | 4.4 initial graph read | warning | yes, failed required CI | awaiting-verification | PM | D19 passed local checks, CI pending |
-| CI-005 | Validate 49245365395 macOS | 3.7 and 4.4, stale graph version | warning | yes, failed required CI | awaiting-verification | PM | Q18 passed, macOS CI pending |
+| CI-002 | Validate 49145439293 macOS | 3.2, 3.7 and 4.4 WIP refresh | warning | yes, failed required CI | verified | PM | passed on macOS 49246588567 |
+| CI-003 | Validate 49145439293 macOS | 3.12 and 4.4 split scroll | warning | yes, failed required CI | awaiting-verification | PM | Q19 verified on Windows, native CI pending |
+| CI-004 | Validate 49145439293 Windows | 4.4 initial graph read | warning | yes, failed required CI | verified | PM | Windows 49246588567, two-stash check passed |
+| CI-005 | Validate 49245365395 macOS | 3.7 and 4.4, stale graph version | warning | yes, failed required CI | verified | PM | passed on macOS 49246588567 |
+| CI-006 | Validate 49246588567 Windows | 4.4 browser startup | warning | yes, failed required CI | awaiting-user-decision | PM | Edge failed to load the entry script |
 | ANALYSIS-140 | A8 message and PM browser run | 3.18 horizontal reach | warning | yes, text clipped | verified | PM | [Q10](qa-010.md) and [A9](analysis-009.md), D14 round 1 |
 | ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.1, 4.1; changed-files "Large change lists" | warning | no, both generated cases met target | verified | PM | [A4](analysis-004.md), D7 measurements |
 | ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.1; design 12 | suggestion | no: severity gate | deferred | PM | not needed |
@@ -475,3 +478,15 @@ Q16's outside commit test checks the graph. The original CI-002 browser failure 
 The graph endpoint test drives refresh explicitly through the check endpoint. In addition, the OS watcher could request a check while Git was writing, and the graph's first read independently queues a check of its baseline. If the branch and HEAD reads straddle the commit, an intermediate snapshot can be followed by another refresh. D20 uses the existing fake source and waits for that initial check to finish before the commit. The resulting endpoint checks still require versions 1 and 2, the conflict response, both row counts and a successful current read. The rebuilt class passed all eleven cases on Windows. The harness review excludes the PM's Step 4 roadmap notes.
 
 [Q18](qa-018.md) independently verified all eleven endpoint tests on Windows and repeated the stale snapshot test three times. The expected conflict, current version and both row counts remain intact. The implementation identity matched before and after. Hygiene passed and no finding was raised. Q16, Q17 and A15 still cover the unchanged product and browser tests. The macOS failure stopped the prior run before browser tests. Windows had passed unit tests and was running browser tests at review time. A new run must cover both platforms.
+
+### CI-003 — Second check, 2026-12-14
+
+[Validate 49246588567](https://github.com/zeusapps/switchyard/actions/runs/49246588567) on 9c0fe44bcc388b78f932e4d41d33193292414867 passed macOS unit tests including the stale graph endpoint case, the WIP scenario and the earlier code translation assertion. WebKit passed 154 cases, skipped 20 and failed the same scrolling scenario later at code-diff-view.spec.ts:799. After the diagonal gesture moved the viewport down 30 pixels, the first mounted virtual row was above the viewport. The trace places the next wheel gesture at (380, 115), in the toolbar. The screenshot shows the diff viewport starting at y=135. The rail correctly stayed at 300. For round two, send real input inside the visible old pane and ensure the tail under test is on screen while checking its reach. Retain the Windows drag and independent vertical checks.
+
+D21 scrolls vertically to bring the changed row into the viewport. The Windows drag ends partway across the track so that both the drag and the next wheel gesture have to move the rail. The check verifies the right edge of the long token and the text's vertical bounds. The developer reported four passes per engine on Windows and 234 passing unit tests.
+
+[Q19](qa-019.md) repeated the exact case in Edge and WebKit on Windows. The horizontal input from each pane, diagonal gesture, drag, right edge and independent vertical scroll checks all passed. Before and after identities matched and the hygiene check passed. No new findings. Only the test changed, so A15's product analysis and the other Q16–Q18 checks remain applicable.
+
+### CI-006 — Browser could not load the app script
+
+Windows on 9c0fe44 passed the two-stash check, both unit suites and 154 browser tests with 20 skips. One highlighting case timed out before it could select a commit. Its trace shows the page and stylesheet loads succeeded, but Edge reported ERR_NO_BUFFER_SPACE for the main JavaScript request after 3 ms. No graph request followed. This is separate from application highlighting behavior. The PM requested a decision on treating this as a runner failure pending the full Validate run required for the macOS test change. No automatic retry or weakened assertion.

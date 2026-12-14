@@ -770,33 +770,41 @@ test.describe("the code diff view", () => {
     await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBe(beforeDiagonal + 100);
     await expect.poll(() => page.getByTestId("diff-viewport").evaluate((element) => element.scrollTop)).toBeGreaterThan(beforeDiagonalTop);
     const oldTail = page.locator("[data-testid='diff-side-old'] .token").filter({ hasText: "OLD_TAIL" });
-    await expect(oldTail).toBeVisible();
+    const oldTailRow = oldTail.locator("xpath=ancestor::div[contains(@class,'side-line')]");
+    // Put the old tail row in the viewport with real vertical input. The right-edge wheel
+    // check must target visible code, not the toolbar above the virtual viewport.
+    await page.getByTestId("diff-viewport").hover();
+    await page.mouse.wheel(0, 500);
+    await expect(oldTailRow).toBeInViewport();
     const visibleAtRight = async (tail: typeof oldTail) => tail.evaluate((element) => {
       const viewport = document.querySelector<HTMLElement>('[data-testid="diff-viewport"]')!;
       const text = element.getBoundingClientRect();
       const side = element.closest<HTMLElement>(".side-line")!.getBoundingClientRect();
-      return text.right <= side.right + 1 && text.right > side.left;
+      const view = viewport.getBoundingClientRect();
+      return text.right <= side.right + 1 && text.right > side.left && text.top >= view.top && text.bottom <= view.bottom;
     });
     const beforeTop = await page.getByTestId("diff-viewport").evaluate((element) => element.scrollTop);
-    const beforeLeft = await rail.evaluate((element) => element.scrollLeft);
     if (process.platform === "darwin") {
       await expect(page.getByTestId("diff-horizontal-thumb")).toHaveCount(0);
     } else {
-      await rail.evaluate((element) => { element.scrollLeft = 0; });
       const thumb = page.getByTestId("diff-horizontal-thumb");
       await expect(thumb).toBeVisible();
       const box = await thumb.boundingBox();
       const frame = await rail.boundingBox();
       if (!box || !frame) throw new Error("The horizontal scroll thumb has no bounds.");
+      const beforeDrag = await rail.evaluate((element) => element.scrollLeft);
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
-      await page.mouse.move(frame.x + frame.width - box.width / 2, box.y + box.height / 2, { steps: 8 });
+      await page.mouse.move(frame.x + frame.width / 2 + box.width / 2, box.y + box.height / 2, { steps: 8 });
       await page.mouse.up();
-      await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+      await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBeGreaterThan(beforeDrag);
+      await expect.poll(() => rail.evaluate((element) => element.scrollLeft < element.scrollWidth - element.clientWidth)).toBe(true);
     }
-    await page.mouse.move((await oldSide.boundingBox())!.x + 100, (await oldSide.boundingBox())!.y + 10);
+    const beforeRightWheel = await rail.evaluate((element) => element.scrollLeft);
+    await oldTailRow.hover();
     await page.mouse.wheel(8000, 0);
-    await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBeGreaterThan(beforeLeft);
+    await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBeGreaterThan(beforeRightWheel);
+    await expect(oldTailRow).toBeInViewport();
     await expect.poll(() => visibleAtRight(oldTail)).toBe(true);
     const horizontalAtVerticalTest = await rail.evaluate((element) => element.scrollLeft);
     await page.getByTestId("diff-viewport").hover();
