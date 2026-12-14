@@ -28,6 +28,9 @@ All implementation identities use baseline `810fe9d73612a3149a60aa317ba9f7698195
 | Build 10 | Developer, integration | Codex gpt-6-luna | Role default | PM-002 browser regression and final checks | Handoff | None | Handed off |
 | QA 3 | QA | Codex gpt-6-luna | Role default | PM-001, PM-002, ANALYSIS-001–005 and full final assessment | [QA report](qa-003.md), screenshots `qa-003-markdown-{light,dark}-{normal,narrow}.png`, `qa-003-window.png` | QA-041–060 | Received |
 | Analysis 3 | Code analyzer | Codex gpt-6.1-sol high | Role default | PM-002 and final assessment | [Analysis](analysis-003.md) | ANALYSIS-041–060 | Received |
+| Build 11 | Developer, integration | Codex gpt-6-luna | Role default | PM-003 and PM-004 round 1, code block width, change highlighting and browser regressions | Developer handoff | None | Checks passed |
+| QA 4 | QA | Codex gpt-6-luna | Role default | PM-003, PM-004 and completion | [QA report](qa-004.md), screenshots `qa-004-{wide,mixed,narrow}-{light,dark}.png` | QA-061–080 | Passed |
+| Analysis 4 | Code analyzer | Codex gpt-6.1-sol high | Role default | PM-003, PM-004 and completion | [Analysis](analysis-004.md) | ANALYSIS-061–080 | Passed |
 
 Build 1 handed off the model prototype to Build 2 and retains the worker and store. Build 3 owns browser cases except the existing preference fixture in `app.ts`, measurement scripts and architecture notes. No implementation file has concurrent owners.
 
@@ -55,6 +58,8 @@ The two reviewers saw four temporary screenshot files under an unintended UI out
 | ANALYSIS-006 | [Analysis 1](analysis-001.md) | 2.3 | suggestion | No | deferred | PM | Revisit when changing word alignment |
 | PM-001 | [Light capture](../screenshots/qa-001-markdown-light-normal.png) | 2.4, 3.2 | warning | Yes | verified | PM | [Analysis 2](analysis-002.md) |
 | PM-002 | [Dark capture](../screenshots/qa-002-markdown-dark-normal.png) | 2.2, 2.4, 3.2 | warning | Yes | verified | PM | [Analysis 3](analysis-003.md) |
+| PM-003 | Windows trial on `b7b0b18` | 3.2, 4.2 | warning | Yes | verified | PM | [QA 4](qa-004.md) and [Analysis 4](analysis-004.md) |
+| PM-004 | Windows trial on `b7b0b18` | 3.2, 4.2 | warning | Yes | verified | PM | [QA 4](qa-004.md) and [Analysis 4](analysis-004.md) |
 | QA-001 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
 | QA-002 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
 | QA-003 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
@@ -97,6 +102,18 @@ Build 9 corrected half-open boundaries and ordering within the same changed grou
 
 On 2026-12-14 [Analysis 3](analysis-003.md) verified PM-002 using the original example and two boundary cases. The earlier five analyzer warnings and PM-001 passed independent regression checks. The PM inspected all four corrected screenshots. At both widths the [light view](../screenshots/qa-003-markdown-light-normal.png) and [dark view](../screenshots/qa-003-markdown-dark-narrow.png) show the old code before the replacement in one block, with the removal below. The unchanged table cell stays plain and the nested task keeps its own state.
 
+### Windows trial on 2026-12-14
+
+The user showed a wider code block below a narrower paragraph in an added Markdown file and requested alignment. The code block overrode the shared width limit. PM-003 reopens 3.2 and 4.2 for that case. Top-level paragraphs, headings and code blocks should share both edges at wide sizes. Long code must remain locally scrollable. Build 11 starts at `b7b0b1824f4985e7a888cdc07b6deda22f4117b5` with `head=b7b0b18 baseline=b7b0b18 files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc` over `docs scripts src tests ui`.
+
+The user also found the overlapping green backgrounds and left borders distracting. PM-004 adds a neutral reading surface to the same trial correction. Use concise change labels, reserve word highlighting for edits inside changed passages, and keep the current change distinct. Verify an entirely added document and a mix of edits in both themes, including nested content.
+
+Build 11 reproduced a 66 px difference in left edges at a window width of 1800 px. The rebuilt Windows release passed the new test of both edges, local overflow and highlighting in both themes. QA 4 and Analysis 4 review `head=b7b0b18 baseline=b7b0b18 files=3 diff=ed330047440a untracked=0/e3b0c44298fc`, covering the two Markdown stylesheets and the browser test.
+
+On that target Release built with no warnings or errors. Format verification, 311 .NET tests and 283 UI tests passed on Windows. The first Markdown run passed 21 cases and failed in teardown of the preview measurement when the shared Playwright trace files were missing. All 22 passed with a separate output directory. The earlier full browser run covers unrelated UI paths. Only rendered Markdown styles and their test changed since that run.
+
+[Analysis 4](analysis-004.md) passed four independent browser cases. The additional nested-content probe measured minimum label contrast of 5.72:1 in light mode and 8.17:1 in dark mode, with a single neutral outline on the current change. The PM also ran both capture cases with disposable repositories and inspected the six images at widths of 1800, 1440 and 720 px. Whole additions read as normal text. Code shares the heading and paragraph edges. The mixed example highlights the replaced day and the modified table entry, while removed rows and tasks retain labels without a colored fill.
+
 ## Completion assessment
 
 - The original assignment used diff `012c28035138`. The architecture note changed at 14:49:52 UTC before either reviewer began. Both reviewers and PM confirmed corrected diff `b8f2f06ccaf4` and identical untracked hashes. No product file changed between captures.
@@ -104,5 +121,6 @@ On 2026-12-14 [Analysis 3](analysis-003.md) verified PM-002 using the original e
 - [Analysis 3](analysis-003.md) verifies the seven blocking corrections. The six content scan alerts were false positives. ANALYSIS-006 remains a nonblocking cleanup for future work on word alignment.
 - The PM verified a single active outline, clear separation of word edits, table column alignment, nested checkboxes, literal indentation and old/new order in all four final browser captures. No user trial was claimed.
 - [QA 3](qa-003.md) and [Analysis 3](analysis-003.md) agree on the final 32-file target. Both reviews found no new defects. The PM reviewed the [final Windows window](../screenshots/qa-003-window.png) and confirmed the visible replacement. QA independently checked the scan alerts and the two additional natural-language matches in Analysis 2 and Analysis 3. Content hygiene passed.
-- Step 4 is ready for the Windows trial on `change/review-markdown-diffs`. Tasks 1.1–4.2 are complete, covering all 13 requirements and 44 scenarios. Tasks 4.3 and 4.4 require the approved push, Validate run, merge and roadmap update. Record the branch commit and Validate run at closure.
+- The Windows trial identified PM-003 and PM-004. [QA 4](qa-004.md) and [Analysis 4](analysis-004.md) independently verified both corrections against the same three files. Both reported no findings. QA confirmed content hygiene and reviewed the six [wide](../screenshots/qa-004-wide-dark.png), [mixed](../screenshots/qa-004-mixed-dark.png) and [narrow](../screenshots/qa-004-narrow-light.png) captures across both themes. QA 3 and Analysis 3 still cover the unchanged model, source view, application state, backend and window host.
+- The updated step 4 build is ready for a second Windows trial on `change/review-markdown-diffs`. Tasks 1.1–4.2 are complete, covering all 13 requirements and 44 scenarios. Tasks 4.3 and 4.4 require the approved push, Validate run, merge and roadmap update. Record the branch commit and Validate run at closure.
 - Push, Validate on Windows and macOS, merge and roadmap closure await user approval. The physical Mac trial belongs to milestone C.

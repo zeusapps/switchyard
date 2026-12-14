@@ -8,7 +8,6 @@
   max-width: 900px;
   margin: 0 auto;
   padding: 5px 12px;
-  border-inline-start: 3px solid transparent;
   overflow-wrap: anywhere;
   line-height: 1.65;
 }
@@ -27,20 +26,26 @@
 .markdown-block > h4 { font-size: 1.1em; }
 
 .markdown-added,
-.markdown-changed {
-  border-color: var(--success);
-  background: color-mix(in srgb, var(--diff-added) 24%, transparent);
+.markdown-changed,
+.markdown-removed {
+  background: transparent;
 }
 
-.markdown-removed {
-  border-color: var(--danger);
-  background: color-mix(in srgb, var(--diff-removed) 24%, transparent);
+.markdown-passage.markdown-added {
+  --markdown-inline-added-background: transparent;
+  --markdown-inline-added-shadow: none;
+}
+
+.markdown-passage.markdown-removed {
+  --markdown-inline-removed-background: transparent;
+  --markdown-inline-removed-shadow: none;
+  --markdown-inline-removed-decoration: none;
 }
 
 .markdown-active,
 .markdown-active td {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline: 1px solid var(--muted);
+  outline-offset: -1px;
 }
 
 .markdown-change-label {
@@ -51,6 +56,24 @@
   font-weight: 700;
   line-height: 1.4;
   user-select: none;
+}
+
+.markdown-added > .markdown-change-label,
+.markdown-table-row.markdown-added th[data-row-label]::before,
+.markdown-table-row.markdown-added td[data-row-label]::before {
+  color: var(--success);
+}
+
+.markdown-changed > .markdown-change-label,
+.markdown-table-row.markdown-changed th[data-row-label]::before,
+.markdown-table-row.markdown-changed td[data-row-label]::before {
+  color: var(--accent);
+}
+
+.markdown-removed > .markdown-change-label,
+.markdown-table-row.markdown-removed th[data-row-label]::before,
+.markdown-table-row.markdown-removed td[data-row-label]::before {
+  color: var(--danger);
 }
 
 .list-change-label {
@@ -91,17 +114,22 @@
 .markdown-block > blockquote,
 blockquote.markdown-passage {
   margin-block: 0.6em;
-  border-inline-start-color: var(--border);
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: 10px;
   color: var(--text-secondary);
 }
 
 .markdown-code {
-  max-width: 100%;
   overflow: auto;
   border-radius: 4px;
   background: var(--surface-subtle);
   font: 12px/1.55 ui-monospace, "Cascadia Code", Consolas, monospace;
   white-space: pre;
+}
+
+.markdown-code-version > .markdown-change-label {
+  color: var(--text-secondary);
+  font-weight: 600;
 }
 
 .markdown-code-source {
@@ -124,7 +152,6 @@ blockquote.markdown-passage {
   max-width: min(100%, 900px);
   margin-block: 0.6em;
   overflow-x: auto;
-  border-inline-start-width: 3px;
   padding-block: 8px;
 }
 
@@ -164,14 +191,6 @@ th[data-row-label]::before {
   font-weight: 700;
   content: attr(data-row-label);
   user-select: none;
-}
-
-.markdown-table-row.markdown-added td {
-  background: color-mix(in srgb, var(--diff-added) 24%, transparent);
-}
-
-.markdown-table-row.markdown-removed td {
-  background: color-mix(in srgb, var(--diff-removed) 24%, transparent);
 }
 
 @media (max-width: 640px) {

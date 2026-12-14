@@ -229,6 +229,84 @@ test.describe("rendered Markdown diffs", () => {
     expect(removedParagraph).toBeGreaterThan(newCode);
   });
 
+  test("aligns code with same-level text in a wide document and keeps long lines scrollable", async ({ signedIn: page }) => {
+    const repo = sandbox.create("markdown-wide-code-alignment");
+    repo.write("seed.txt", "Seed the repository.\n");
+    commitAll(repo, "Seed wide Markdown repository");
+    repo.write("guide.md", [
+      "# Review report", "", "This report and the following code use the same reading column.", "", "## Summary", "", "A concise summary of the proposed change.", "", "- First finding", "- Next step", "", "```text", "first code line", `const longLine = ${"x".repeat(220)};`, "```", "",
+    ].join("\n"));
+    commitAll(repo, "Add wide guide");
+
+    await open(page, repo);
+    await selectChange(page, "Add wide guide");
+    await entry(page, "guide.md").click();
+    await page.setViewportSize({ width: 1800, height: 900 });
+    const document = page.getByTestId("markdown-document");
+    await expect(document).toBeVisible();
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      const edges = await document.evaluate((article) => {
+      const style = getComputedStyle(article);
+      const passage = (selector: string) => {
+        const content = article.querySelector<HTMLElement>(selector);
+        const element = content?.closest<HTMLElement>(".markdown-passage") ?? content;
+        if (!element) return null;
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, right: rect.right };
+      };
+      const paragraph = [...article.querySelectorAll<HTMLElement>(".markdown-passage")]
+        .find((element) => element.textContent?.includes("This report and the following code use the same reading column."));
+      const paragraphRect = paragraph?.getBoundingClientRect();
+      const code = article.querySelector<HTMLElement>(".markdown-code");
+      const addedPassages = [...article.querySelectorAll<HTMLElement>(".markdown-passage.markdown-added")];
+      const wholeBlocks = addedPassages.filter((element) => !element.classList.contains("markdown-code"));
+      const wholeBlockStyles = wholeBlocks.map((element) => {
+        const computed = getComputedStyle(element);
+        return { background: computed.backgroundColor, railWidth: parseFloat(computed.borderInlineStartWidth) };
+      });
+      const inlineMarks = [...article.querySelectorAll<HTMLElement>(".markdown-passage.markdown-added .markdown-inline-added")].map((element) => {
+        const computed = getComputedStyle(element);
+        return { background: computed.backgroundColor, decoration: computed.textDecorationLine, shadow: computed.boxShadow };
+      });
+      const codeBackground = code ? getComputedStyle(code).backgroundColor : null;
+      const label = article.querySelector<HTMLElement>(".markdown-passage.markdown-added > .markdown-change-label");
+      const labelColor = label ? getComputedStyle(label).color : null;
+      const statusToken = getComputedStyle(article).getPropertyValue("--success").trim();
+      const colorProbe = article.ownerDocument.createElement("span");
+      colorProbe.style.color = statusToken;
+      article.append(colorProbe);
+      const expectedStatusColor = getComputedStyle(colorProbe).color;
+      colorProbe.remove();
+      return {
+        contentWidth: article.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+        heading: passage("h1"),
+        paragraph: paragraphRect ? { left: paragraphRect.left, right: paragraphRect.right } : null,
+        code: passage(".markdown-code"),
+        overflowsLocally: code !== null && code.scrollWidth > code.clientWidth,
+        wholeBlockStyles,
+        inlineMarks,
+        codeBackground,
+        labelUsesStatusColor: labelColor === expectedStatusColor,
+      };
+      });
+      expect(edges.contentWidth).toBeGreaterThan(900);
+      expect(edges.heading).not.toBeNull();
+      expect(edges.paragraph).not.toBeNull();
+      expect(edges.code).not.toBeNull();
+      expect(Math.abs(edges.heading!.left - edges.paragraph!.left)).toBeLessThanOrEqual(2);
+      expect(Math.abs(edges.heading!.right - edges.paragraph!.right)).toBeLessThanOrEqual(2);
+      expect(Math.abs(edges.paragraph!.left - edges.code!.left)).toBeLessThanOrEqual(2);
+      expect(Math.abs(edges.paragraph!.right - edges.code!.right)).toBeLessThanOrEqual(2);
+      expect(edges.overflowsLocally).toBe(true);
+      expect(edges.wholeBlockStyles.every((style) => style.background === "rgba(0, 0, 0, 0)" && style.railWidth === 0)).toBe(true);
+      expect(edges.inlineMarks.every((mark) => mark.background === "rgba(0, 0, 0, 0)" && mark.decoration === "none" && mark.shadow === "none")).toBe(true);
+      expect(edges.codeBackground).not.toBe("rgba(0, 0, 0, 0)");
+      expect(edges.labelUsesStatusColor).toBe(true);
+    }
+  });
+
   test("keeps Markdown source literal and switches to source between Markdown documents", async ({ signedIn: page }) => {
     const repo = markdownRepo("markdown-source-navigation");
     repo.write("second.md", "# Before\n\nplain text\n");
