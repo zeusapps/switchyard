@@ -751,10 +751,14 @@ test.describe("the code diff view", () => {
     const newSide = page.getByTestId("diff-side-new").first();
     await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBe(0);
     const oldCode = page.locator("[data-testid='diff-side-old'] code").first();
+    // WebKit can update the rail before Angular applies the scroll position to its translated code rows.
+    const codeTranslation = () => oldCode.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).m41);
+    await expect.poll(codeTranslation).toBe(0);
     const oldCodeStart = await oldCode.evaluate((element) => element.getBoundingClientRect().x);
     await oldSide.hover();
     await page.mouse.wheel(100, 0);
     await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBe(100);
+    await expect.poll(codeTranslation).toBe(-100);
     await expect.poll(() => oldCode.evaluate((element) => element.getBoundingClientRect().x)).toBe(oldCodeStart - 100);
     await newSide.hover();
     await page.mouse.wheel(100, 0);

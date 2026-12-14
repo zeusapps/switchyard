@@ -15,6 +15,8 @@ internal sealed record CheckedOutput(string ReferencesText, HeadState Head, stri
 /// </summary>
 public sealed record RepositoryCheck(string References, string Stashes, string Worktrees, StatusCounts Status, string WorkingFiles = "")
 {
+    public HeadState? Head { get; init; }
+
     internal CheckedOutput? Output { get; init; }
 
     /// <summary>True when the status output or the size or modification time of a listed file differs (decision 8 of the diff change).</summary>
@@ -146,7 +148,11 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     }
 
     private static RepositoryCheck MakeCheck(CheckedOutput output, string worktrees, StatusRead status) =>
-        new(output.ReferencesText + "\n" + output.Head.Branch + "\n" + output.Head.Hash, output.StashesText, worktrees, status.Counts, status.Files) { Output = output };
+        new(output.ReferencesText + "\n" + output.Head.Branch + "\n" + output.Head.Hash, output.StashesText, worktrees, status.Counts, status.Files)
+        {
+            Head = output.Head,
+            Output = output,
+        };
 
     /// <summary>
     /// Decision 8: the full message through git, author name, author email and a hash prefix of at least four characters

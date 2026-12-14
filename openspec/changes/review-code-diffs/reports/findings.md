@@ -5,10 +5,10 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 ## Current orchestrator
 
 - Client / version: Codex CLI 0.177.4
-- Session identity: 01a26f3a-936b-76a0-92fa-78085f56c3fb
-- Since (UTC): 2026-12-13 11:49
-- Previous owner: Codex CLI 0.177.3, 01a26a6c-8dee-7ed1-85eb-89b824a8dd8c, paused after the Windows trial and planning pass on 2026-12-12.
-- Status: Gate B approved. Validate found a macOS path validation failure. Merge on hold.
+- Session identity: 01a273a7-47aa-7ad2-bf93-de00a7919997
+- Since (UTC): 2026-12-14 08:27
+- Previous owner: Codex CLI 0.177.4, 01a26f3a-936b-76a0-92fa-78085f56c3fb, interrupted after D19. That session took over from Codex CLI 0.177.3, 01a26a6c-8dee-7ed1-85eb-89b824a8dd8c on 2026-12-13.
+- Status: Gate B approved. D19 cleared independent review. Awaiting cross-platform Validate.
 
 ## Gates
 
@@ -21,6 +21,7 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 | A label | 2026-12-13 | The user approved placing the icon inside the label frame for all preview statuses. Reopen 3.15 for this presentation change. |
 | A divider | 2026-12-13 | The user requested a divider between Before and After in side-by-side code diffs. The trial screenshot also shows horizontally scrolled text obscuring the line numbers. Task 3.19 covers both. |
 | B | 2026-12-13 | The user confirmed acceptance of the Windows trial and authorized pushing the branch and merging into main once Validate passes on Windows and macOS. |
+| Archive | 2026-12-14 | The user chose to sync all five specifications and archive after CI and merge. |
 
 ## Assignments and reservations
 
@@ -126,12 +127,22 @@ Windows Codex CLI 0.177.4, role defaults. Paths `ui src tests docs scripts`. Bas
 | D18 | developer gpt-6-luna | CI-001, 1.2 and 4.4, head=affe125 baseline=affe125 files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc | none | returned round 1, seven focused tests, format and diff checks passed |
 | Q14 | QA gpt-6-luna | CI-001 completion review, head=affe125 baseline=affe125 files=2 diff=4946dc6700d9 untracked=0/e3b0c44298fc | reports/qa-014.md, QA-260 to QA-279 | returned, 36 tests and hygiene passed |
 | A13 | code-analyzer gpt-6.1-sol high | same D18 target | reports/analysis-013.md, ANALYSIS-240 to ANALYSIS-259 | returned, correction verified in source |
+| D19 | developer gpt-6-luna | CI-002 and CI-003 round 1, 3.2, 3.7, 3.12 and 4.4, head=573d7df baseline=573d7df files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc | none | returned, Release, 20 .NET tests, format and diff checks passed |
+| D19 follow-up | developer gpt-6-luna | CI-004 round 1, 4.4 initial graph read, head=573d7df baseline=573d7df files=4 diff=5b7e2bf0e5ec untracked=0/e3b0c44298fc | none | returned, three affected tests passed in Edge and WebKit on Windows |
+| Q15 | QA gpt-6-luna | CI-002 through CI-004, head=573d7df baseline=573d7df files=6 diff=06563394b888 untracked=0/e3b0c44298fc | reports/qa-015.md, QA-280 to QA-299 | interrupted, reservation retired |
+| A14 | code-analyzer gpt-6.1-sol high | same D19 completion target | reports/analysis-014.md, ANALYSIS-260 to ANALYSIS-279 | interrupted, reservation retired |
+| Q16 | QA gpt-6-luna | CI-002 through CI-004, unchanged D19 target as Q15 | reports/qa-016.md, QA-300 to QA-319 | returned, CI-003/004 passed, CI-002 browser case needs Q17 |
+| A15 | code-analyzer gpt-6.1-sol high | same D19 completion target | reports/analysis-015.md, ANALYSIS-280 to ANALYSIS-299 | returned, no new findings |
+| Q17 | QA gpt-6-luna | same D19 target, CI-002 exact changed-files case | reports/qa-017.md, QA-320 to QA-339 | returned, exact WIP case passed, hygiene passed |
 
 ## Summary
 
 | ID | Source report(s) | Task / requirement | Severity | Blocking decision | Status | Owner | Latest verification |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CI-001 | Validate 49144591498 macOS | 1.2, 4.4 rooted paths | warning | yes, failed required CI | awaiting-verification | PM | D18 round 1, Q14 and A13 passed, awaiting macOS |
+| CI-001 | Validate 49144591498 macOS | 1.2, 4.4 rooted paths | warning | yes, failed required CI | verified | PM | Q14, A13 and 309 macOS tests passed on 573d7df |
+| CI-002 | Validate 49145439293 macOS | 3.2, 3.7 and 4.4 WIP refresh | warning | yes, failed required CI | awaiting-verification | PM | D19 passed local checks, CI pending |
+| CI-003 | Validate 49145439293 macOS | 3.12 and 4.4 split scroll | warning | yes, failed required CI | awaiting-verification | PM | D19 passed local checks, CI pending |
+| CI-004 | Validate 49145439293 Windows | 4.4 initial graph read | warning | yes, failed required CI | awaiting-verification | PM | D19 passed local checks, CI pending |
 | ANALYSIS-140 | A8 message and PM browser run | 3.18 horizontal reach | warning | yes, text clipped | verified | PM | [Q10](qa-010.md) and [A9](analysis-009.md), D14 round 1 |
 | ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.1, 4.1; changed-files "Large change lists" | warning | no, both generated cases met target | verified | PM | [A4](analysis-004.md), D7 measurements |
 | ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.1; design 12 | suggestion | no: severity gate | deferred | PM | not needed |
@@ -162,6 +173,14 @@ Windows Codex CLI 0.177.4, role defaults. Paths `ui src tests docs scripts`. Bas
 QA-001 found nothing (qa-001.md); QA-001 to QA-019 unused. qa-002 raised QA-020 and QA-021; QA-022 to QA-039 unused.
 
 ## Finding details and history
+
+### CI-004 — Reading the first graph in the stash check
+
+2026-12-13. Windows passed all 309 .NET and 234 UI unit tests and 154 browser checks with 20 skips. One test failed. The two-stash check asserted the row count before the graph loaded. The screenshot still showed the loading message. In the trace, status took over eight seconds and graph and references were still pending at teardown. Investigate initial loading and check the two stash rows after graph readiness. Keep the existing count, order, and timing requirements for the feature.
+
+### CI-002 and CI-003 — WebKit refresh and scroll
+
+2026-12-13. [Validate 49145439293](https://github.com/zeusapps/switchyard/actions/runs/49145439293) on `573d7dfbc72da3fbac9af434c79df6ba00303ab1` passed all 309 macOS .NET and 234 UI unit tests. CI-001 verified. In WebKit, 153 passed, 20 skipped and two failed. The WIP row remained after the fixture's commit. The split scroll assertion observed x=250 instead of x=150 after resetting the rail and applying horizontal input. D19 round 1 investigates both traces and corrects the causes, retaining both checks.
 
 ### CI-001 — Windows absolute paths on macOS
 
@@ -423,3 +442,25 @@ The PM reviewed the trial screenshots and the final captures above. Q13 received
 The user accepted the Windows trial as a whole at Gate B. This closes 4.2 with the trial record and screenshot review above. No individual manual results are inferred. The reviewed implementation was pushed as `affe125d9d822d0e9cb0299b3e47a90b3bb7c40c`. [Validate 49144591498](https://github.com/zeusapps/switchyard/actions/runs/49144591498) targets that commit.
 
 The macOS test failure led to D18. [Q14](qa-014.md) verified all 36 file diff reader cases on Windows and [A13](analysis-013.md) reviewed both separators and preservation of existing guards. Before and after identities matched. The remaining product and UI checks from D17 still apply because only the file diff reader's path validation and its test class changed. Require a new Validate run on the corrected commit before merge.
+
+Validate 49145439293 passed all six comparison scenarios on macOS WebKit, including Command-click in the graph and sidebar. The earlier Windows checks and both theme captures complete 3.6. Both platforms passed the .NET and UI unit suites. Three browser failures held the merge.
+
+In the WIP trace the graph displayed the new commit but the notification included only graph and sidebar. Initial reads can observe the old HEAD and the new clean status. D19 sends a status notification on a HEAD change and added a regression that controls when the reads finish. Other worktrees and unrelated branches retain their existing notifications. The split scroll trace showed the rail at zero while code still had its previous offset. The test now waits for the rendered translation before measuring the 100 px movement. The stash scenario waits for the first successful graph response before checking count and order. The developer ran 20 refresh tests and all three affected browser checks with Edge and WebKit on Windows.
+
+## Verification on resumption, 2026-12-14
+
+The prior session ended during reviewer assignment. The six-file implementation still matched D19. Q15 and A14 produced no reports, so their reservations were retired. The PM rechecked the dark split-view capture from Q12. D19 changes notifications and test synchronization only. The reviewed UI, file readers and performance measurements from the earlier rounds still apply.
+
+| Area | Requirements / scenarios | Implementation and evidence |
+| --- | --- | --- |
+| Changed files | 9 / 20 | ChangeReader.cs:8, with-changes.ts:65, FileList at file-list.ts:20. Q1–Q4, changed-files.spec.ts, measured lists in architecture.md. |
+| Code diff | 13 / 37 | FileDiffReader.cs:20 and 248, with-diff.ts, diff-rows.ts:23–165, changed-words.ts:37, highlighter.ts:21, diff-view.ts:32. Q5–Q14, code-diff-view, highlighting and raster-image-preview suites. Check the wheel scenario again in macOS CI. |
+| Comparison | 3 / 9 | with-graph.ts:346–387, commit-comparison.spec.ts, six passing macOS WebKit cases on the preceding run. |
+| Graph | 2 / 9 | details-panel.ts:17, with-graph.ts:83, commit-graph and changed-files suites. Recheck the clean working tree transition. |
+| Refresh | 2 / 8 | RepositoryTab.cs:208–224, with-diff.ts:86, diff-view.ts:244, RepositoryRefreshTests and repository-refresh.spec.ts. Recheck the initial read during an external commit. |
+
+All 29 requirements have implementation and test evidence across 83 scenarios. The design still uses the installed Git, private index copies, separate readers, store features, virtual rows and a worker for highlighting. No additional design divergence was identified. Tasks 3.12 and 4.4 require the corrected platform run. Task 4.5 follows a successful run. A physical Mac trial remains scheduled for milestone C.
+
+Q16's outside commit test checks the graph. The original CI-002 browser failure was the clean working tree case at changed-files.spec.ts:414. Retain the Q16 backend and graph regression evidence, and require Q17 for the exact browser case. This is a coverage correction on unchanged D19.
+
+[Q16](qa-016.md), [Q17](qa-017.md) and [A15](analysis-015.md) returned unchanged D19 identities and no new findings. Q16 passed 20 refresh tests and 47 Edge checks with eight opt-in skips. The exact CI-002 case passed in Edge and WebKit in Q17. Together the reports cover all three failed scenarios in both engines on Windows. The analyzer verified that status invalidation is limited to the affected worktree on HEAD movement and both synchronization changes retain their original assertions. Hygiene passed. The PM accepts the corrections for a fresh Validate run.

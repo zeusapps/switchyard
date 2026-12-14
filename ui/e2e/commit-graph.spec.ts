@@ -184,7 +184,12 @@ test.describe("stashes in the graph", () => {
     repo.stash("First stash");
     repo.write("notes.txt", "two\n");
     repo.stash("Second stash");
+    const firstGraphPage = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return url.pathname.endsWith("/graph") && url.searchParams.get("start") === "0" && response.status() === 200;
+    });
     await open(page, repo.path);
+    await firstGraphPage;
 
     await expect(stashRow(page)).toHaveCount(2);
     await expect(stashRow(page).nth(0).locator(".subject")).toContainText("Second stash");

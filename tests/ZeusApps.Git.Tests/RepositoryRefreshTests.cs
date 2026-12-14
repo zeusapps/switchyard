@@ -109,7 +109,7 @@ public sealed class RepositoryRefreshTests
         var notice = Assert.Single(await fixture.NoticesAsync(id));
         Assert.Equal(id, notice.GetProperty("id").GetString());
         Assert.Equal(2, notice.GetProperty("version").GetInt64());
-        Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar], Parts(notice));
+        Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar, ChangeParts.Status], Parts(notice));
         var (_, page) = await fixture.Api.GetAsync($"/api/repositories/{id}/graph?version=2");
         Assert.Equal(2, page.GetProperty("rowCount").GetInt32());
     }
@@ -293,7 +293,8 @@ public sealed class RepositoryRefreshTests
 
         var notices = await fixture.NoticesAsync(mainId);
         Assert.Equal(new[] { mainId, linkedId }.Order(), notices.Select(n => n.GetProperty("id").GetString()!).Order());
-        Assert.All(notices, notice => Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar], Parts(notice)));
+        Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar], Parts(notices.Single(notice => notice.GetProperty("id").GetString() == mainId)));
+        Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar, ChangeParts.Status], Parts(notices.Single(notice => notice.GetProperty("id").GetString() == linkedId)));
     }
 
     [Fact]
@@ -360,13 +361,13 @@ public sealed class RepositoryRefreshTests
         repo.Commit("two");
         fixture.SourceOf(repo).Raise(null);
         await fixture.SettleAsync(id);
-        Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar], Parts(Assert.Single(await fixture.NoticesAsync(id))));
+        Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar, ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync(id))));
 
         repo.Commit("three");
         var (status, check) = await fixture.Api.PostAsync($"/api/repositories/{id}/check");
 
         Assert.Equal(System.Net.HttpStatusCode.OK, status);
-        Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar], check.GetProperty("parts").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar, ChangeParts.Status], check.GetProperty("parts").EnumerateArray().Select(e => e.GetString()));
         Assert.Equal(3, (await fixture.Api.GetAsync($"/api/repositories/{id}/graph")).Body.GetProperty("rowCount").GetInt32());
     }
 

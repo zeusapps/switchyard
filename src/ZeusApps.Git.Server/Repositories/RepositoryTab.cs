@@ -206,6 +206,7 @@ internal sealed class RepositoryTab : IDisposable
             }
 
             var graph = check.References != baseline.References || check.Stashes != baseline.Stashes;
+            var headMoved = check.Head != baseline.Head;
             var parts = new List<string>();
             if (graph && repository.Snapshot is not null)
             {
@@ -218,7 +219,7 @@ internal sealed class RepositoryTab : IDisposable
                 parts.Add(ChangeParts.Sidebar);
             }
 
-            if (check.StatusDiffers(baseline))
+            if (headMoved || check.StatusDiffers(baseline))
             {
                 parts.Add(ChangeParts.Status);
             }
