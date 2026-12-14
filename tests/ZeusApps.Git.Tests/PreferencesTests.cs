@@ -73,6 +73,27 @@ public sealed class PreferencesTests
     }
 
     [Fact]
+    public void Missing_or_unknown_markdown_view_uses_rendered_and_survives_partial_saves()
+    {
+        using var folder = new TempFolder();
+        var path = folder.File("preferences.json");
+        File.WriteAllText(path, """{"theme":"light","futureFlag":true}""");
+
+        var old = new PreferencesStore(path);
+        Assert.Equal(MarkdownViews.Rendered, old.Current.MarkdownView);
+        old.Update(value => value with { MarkdownView = MarkdownViews.Source });
+        Assert.Equal(MarkdownViews.Source, new PreferencesStore(path).Current.MarkdownView);
+
+        File.WriteAllText(path, """{"markdownView":"html","futureFlag":true}""");
+        var invalid = new PreferencesStore(path);
+        Assert.Equal(MarkdownViews.Rendered, invalid.Current.MarkdownView);
+        invalid.Update(value => value with { SidebarWidth = 301 });
+        using var saved = JsonDocument.Parse(File.ReadAllText(path));
+        Assert.Equal("rendered", saved.RootElement.GetProperty("markdownView").GetString());
+        Assert.True(saved.RootElement.GetProperty("futureFlag").GetBoolean());
+    }
+
+    [Fact]
     public async Task Saves_from_different_threads_do_not_overwrite_each_others_fields()
     {
         using var folder = new TempFolder();

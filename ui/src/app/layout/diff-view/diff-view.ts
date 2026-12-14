@@ -4,12 +4,15 @@ import { DiffLayout } from "../../core/api-client";
 import { HighlightToken } from "../../core/highlighting";
 import { FileDiff, FileDiffKind, RasterPreview } from "../../core/repository-types";
 import { AppStore } from "../../state/app.store";
+import type { OpenDiff } from "../../state/with-diff";
 import { ChosenFile, groupsOf, targetKey } from "../../state/with-changes";
-import { Cell, DiffLine, FoldRow, SideBySideRow, UnifiedRow, numberLines, sideBySideRows, unifiedRows } from "./diff-rows";
+import { Cell, DiffLine, FoldRow, SideBySideRow, UnifiedRow, numberLines, sideBySideRows, sidesOf, unifiedRows } from "./diff-rows";
 import { Span, wordMarksByLine } from "./changed-words";
 import { listRows } from "../file-list/file-rows";
 import { isMac } from "../../shared/platform";
 import { CHANGE_STATUS, FileStatusBadge } from "../file-status-badge/file-status-badge";
+import { MarkdownBlockView } from "./markdown-block-view";
+import type { MarkdownPreview } from "./markdown-preview";
 
 export const DIFF_ROW_HEIGHT = 20;
 
@@ -20,17 +23,32 @@ interface ColoredPart {
   marked: boolean;
 }
 
+interface SourceAnchor {
+  line: number;
+  side: "old" | "new";
+}
+
 /** The main reading view for one file. It renders text as bound text nodes and keeps only nearby rows in the DOM. */
 @Component({
   selector: "app-diff-view",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ScrollingModule, FileStatusBadge],
+  imports: [ScrollingModule, FileStatusBadge, MarkdownBlockView],
   templateUrl: "./diff-view.html",
   styleUrl: "./diff-view.scss",
   host: { "(document:keydown.escape)": "escape($event)" },
 })
 export class DiffView {
   protected readonly store = inject(AppStore);
+  protected readonly markdownPath = computed(() => /\.(md|markdown)$/i.test(this.diff()?.path ?? this.open()?.file.path ?? "") && (this.diff()?.kind === "whitespaceOnly" || this.diff()?.kind === "text" && (this.diff()?.lines.length ?? 0) > 0) && !this.diff()?.conflicted);
+  protected readonly activeMarkdownChange = computed(() => {
+    const open = this.open();
+    return open?.markdownPreview?.changes[open.markdownChangeIndex] ?? null;
+  });
+  protected readonly markdownChangePosition = computed(() => {
+    const open = this.open();
+    return open?.markdownPreview?.changes.length ? `${open.markdownChangeIndex + 1} of ${open.markdownPreview.changes.length}` : "0 of 0";
+  });
+  protected readonly markdownFallbackReason = computed(() => this.open()?.markdownPreview?.reason ?? null);
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
   private readonly viewportWidth = signal(0);
   private readonly horizontalRailWidth = signal(0);
@@ -90,6 +108,7 @@ export class DiffView {
     return `${Math.max(viewportWidth, width) + availableRailDifference}px`;
   });
   private readonly horizontalRail = viewChild<ElementRef<HTMLElement>>("horizontalRail");
+  private readonly markdownViewport = viewChild<ElementRef<HTMLElement>>("markdownViewport");
   protected readonly horizontalOffset = signal(0);
   protected readonly windowsScrollbar = !isMac();
   protected readonly horizontalThumb = computed(() => {
@@ -179,8 +198,11 @@ export class DiffView {
 
   private anchorKey: string | null = null;
   private previousDiff: FileDiff | null = null;
-  private anchorNewLine: number | null = null;
+  private sourceAnchor: SourceAnchor | null = null;
+  private initialMarkdownKey: string | null = null;
+  private lastMarkdownPreview: MarkdownPreview | null = null;
   private restoreGeneration = 0;
+  private ignoredAnchorScrolls = 0;
   private copyTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly copied = signal(false);
   private readonly failedImages = signal<{ before: string | null; after: string | null }>({ before: null, after: null });
@@ -217,17 +239,21 @@ export class DiffView {
     effect((onCleanup) => {
       const viewport = this.viewport();
       if (!viewport) return;
-      const subscription = viewport.elementScrolled().subscribe(() => untracked(() => this.rememberTopLine()));
+      const subscription = viewport.elementScrolled().subscribe(() => untracked(() => {
+        if (this.ignoredAnchorScrolls === 0) this.rememberTopLine();
+      }));
       onCleanup(() => subscription.unsubscribe());
     });
 
     effect(() => {
+      const id = this.store.activeId();
       const open = this.open();
-      const fileKey = open ? `${targetKey([open.target])}|${this.store.activeChosen()?.group ?? ""}|${open.file.path}` : null;
+      const fileKey = id && open ? this.viewKey(id, open) : null;
       const diff = open?.diff ?? null;
       if (fileKey !== this.anchorKey) {
         this.anchorKey = fileKey;
-        this.anchorNewLine = null;
+        this.restoreGeneration++;
+        this.sourceAnchor = null;
         this.previousDiff = diff;
         this.horizontalOffset.set(0);
         queueMicrotask(() => { if (this.horizontalRail()) this.horizontalRail()!.nativeElement.scrollLeft = 0; });
@@ -235,14 +261,41 @@ export class DiffView {
       }
       if (!diff || diff === this.previousDiff) return;
       this.previousDiff = diff;
-      if (this.anchorNewLine === null) return;
+      if (!fileKey || this.sourceAnchor === null || (this.markdownPath() && open?.markdownView !== "source")) return;
       const generation = ++this.restoreGeneration;
-      const wanted = this.anchorNewLine;
+      const wanted = this.sourceAnchor;
+      const key = fileKey;
       requestAnimationFrame(() => {
-        if (generation !== this.restoreGeneration) return;
-        const index = this.rowForNewLine(wanted);
-        this.viewport()?.scrollToIndex(index, "auto");
-        requestAnimationFrame(() => this.rememberTopLine());
+        if (generation !== this.restoreGeneration || this.currentViewKey() !== key) return;
+        this.scrollToSourceAnchor(wanted, key, generation);
+      });
+    });
+
+    effect(() => {
+      const id = this.store.activeId();
+      const open = this.open();
+      const preview = open?.markdownPreview ?? null;
+      if (!id || !open || !preview || open.markdownView !== "rendered") return;
+      const key = this.viewKey(id, open);
+      const initial = key !== this.initialMarkdownKey;
+      const refreshed = !initial && preview !== this.lastMarkdownPreview;
+      this.initialMarkdownKey = key;
+      this.lastMarkdownPreview = preview;
+      if (!initial && !refreshed) return;
+      if (initial && this.sourceAnchor) {
+        const wanted = this.sourceAnchor.line - 1;
+        let nearest = 0, distance = Number.POSITIVE_INFINITY;
+        preview.changes.forEach((entry, index) => {
+          const candidate = this.sourceAnchor?.side === "old" ? entry.oldStart ?? entry.newStart : entry.newStart ?? entry.oldStart;
+          const next = candidate === null ? Number.POSITIVE_INFINITY : Math.abs(candidate - wanted);
+          if (next < distance) { nearest = index; distance = next; }
+        });
+        this.store.setMarkdownChangeIndex(id, nearest);
+      }
+      const generation = ++this.restoreGeneration;
+      requestAnimationFrame(() => {
+        if (generation !== this.restoreGeneration || this.currentViewKey() !== key) return;
+        this.scrollToActiveMarkdownChange();
       });
     });
   }
@@ -256,7 +309,88 @@ export class DiffView {
   }
 
   protected async setLayout(layout: DiffLayout): Promise<void> {
+    const id = this.store.activeId();
+    const open = this.open();
+    const key = id && open ? this.viewKey(id, open) : null;
+    if (id && open && key && open.markdownView === "source" && this.markdownPath()) {
+      if (!this.rememberSelectedSourcePassage(open)) this.rememberTopLine();
+      const anchor = this.sourceAnchor;
+      const generation = ++this.restoreGeneration;
+      this.store.setDiffLayout(layout);
+      if (anchor) requestAnimationFrame(() => this.scrollToSourceAnchor(anchor, key, generation));
+      return;
+    }
     this.store.setDiffLayout(layout);
+  }
+
+  protected async setMarkdownView(view: "rendered" | "source"): Promise<void> {
+    const id = this.store.activeId();
+    const open = this.open();
+    if (!id || !open) return;
+    const key = this.viewKey(id, open);
+    const generation = ++this.restoreGeneration;
+    if (view === "source") {
+      const change = open.markdownPreview?.changes[open.markdownChangeIndex];
+      const side = change?.newStart !== null && change?.newStart !== undefined && change.newEnd !== change.newStart ? "new" : "old";
+      const line = side === "new" ? change?.newStart : change?.oldStart;
+      if (line !== null && line !== undefined) this.sourceAnchor = { line: line + 1, side };
+    } else {
+      if (!this.rememberSelectedSourcePassage(open)) this.rememberTopLine();
+    }
+    this.store.setMarkdownView(view);
+    await this.store.setOpenMarkdownView(id, view, this.store.ignoreWhitespace());
+    if (this.currentViewKey() !== key) return;
+    if (view === "rendered") {
+      const current = this.open();
+      const changes = current?.markdownPreview?.changes ?? [];
+      if (changes.length && this.sourceAnchor !== null) {
+        const wanted = this.sourceAnchor.line - 1;
+        let nearest = 0, distance = Number.POSITIVE_INFINITY;
+        changes.forEach((entry, index) => {
+          const candidate = this.sourceAnchor?.side === "old" ? entry.oldStart ?? entry.newStart : entry.newStart ?? entry.oldStart;
+          const next = candidate === null ? Number.POSITIVE_INFINITY : Math.abs(candidate - wanted);
+          if (next < distance) { nearest = index; distance = next; }
+        });
+        this.store.setMarkdownChangeIndex(id, nearest);
+      }
+      const scrollGeneration = ++this.restoreGeneration;
+      requestAnimationFrame(() => {
+        if (scrollGeneration === this.restoreGeneration && this.currentViewKey() === key) this.scrollToActiveMarkdownChange();
+      });
+    } else if (generation === this.restoreGeneration && this.sourceAnchor !== null) {
+      this.scrollToSourceAnchor(this.sourceAnchor, key, generation);
+    }
+  }
+
+  protected moveMarkdownChange(direction: -1 | 1): void {
+    const id = this.store.activeId();
+    const open = this.open();
+    const count = open?.markdownPreview?.changes.length ?? 0;
+    if (!id || count === 0) return;
+    const index = Math.max(0, Math.min(open!.markdownChangeIndex + direction, count - 1));
+    const key = this.viewKey(id, open!);
+    const generation = ++this.restoreGeneration;
+    this.store.setMarkdownChangeIndex(id, index);
+    requestAnimationFrame(() => {
+      if (generation === this.restoreGeneration && this.currentViewKey() === key && this.open()?.markdownChangeIndex === index) this.scrollToActiveMarkdownChange();
+    });
+  }
+
+  protected markdownScrolled(event: Event): void {
+    const id = this.store.activeId();
+    const open = this.open();
+    const change = open?.markdownPreview?.changes ?? [];
+    if (!id || change.length < 2) return;
+    const viewport = event.currentTarget as HTMLElement;
+    const top = viewport.getBoundingClientRect().top + 20;
+    const candidate = Array.from(viewport.querySelectorAll<HTMLElement>("[data-change-id]"))
+      .filter((element) => element.dataset["changeId"])
+      .map((element) => ({ element, top: element.getBoundingClientRect().top }))
+      .filter((entry) => entry.top >= top - 8)
+      .sort((a, b) => a.top - b.top)[0];
+    if (!candidate) return;
+    const index = change.findIndex((entry) => entry.id === candidate.element.dataset["changeId"]);
+    if (index >= 0 && index !== open.markdownChangeIndex) this.store.setMarkdownChangeIndex(id, index);
   }
 
   protected horizontalWheel(event: WheelEvent): void {
@@ -445,50 +579,118 @@ export class DiffView {
     const element = this.viewport()?.elementRef.nativeElement;
     if (!element) return;
     const top = element.getBoundingClientRect().top;
-    const visible = Array.from(element.querySelectorAll<HTMLElement>("[data-new-line]"))
+    const candidates = Array.from(element.querySelectorAll<HTMLElement>("[data-new-line], [data-old-line]"))
       .map((line) => ({ line, top: line.getBoundingClientRect().top }))
       .filter(({ top: lineTop }) => lineTop >= top - 1)
-      .sort((a, b) => a.top - b.top)[0]?.line;
-    const number = Number(visible?.dataset["newLine"]);
-    if (Number.isFinite(number) && number > 0) this.anchorNewLine = number;
+      .sort((a, b) => a.top - b.top);
+    const firstTop = candidates[0]?.top;
+    const firstRow = firstTop === undefined ? [] : candidates.filter((candidate) => Math.abs(candidate.top - firstTop) < 1);
+    const visible = firstRow.find(({ line }) => line.dataset["newLine"] !== undefined)?.line ?? firstRow[0]?.line;
+    if (!visible) return;
+    const newLine = Number(visible.dataset["newLine"]);
+    if (Number.isFinite(newLine) && newLine > 0) {
+      this.sourceAnchor = { line: newLine, side: "new" };
+      return;
+    }
+    const oldLine = Number(visible.dataset["oldLine"]);
+    if (Number.isFinite(oldLine) && oldLine > 0) this.sourceAnchor = { line: oldLine, side: "old" };
   }
 
-  private rowForNewLine(number: number): number {
+  private rememberSelectedSourcePassage(open: OpenDiff): boolean {
+    const change = open.markdownPreview?.changes[open.markdownChangeIndex];
+    const viewport = this.viewport()?.elementRef.nativeElement;
+    if (!change || !viewport) return false;
+    const side: SourceAnchor["side"] = change.newStart !== null && change.newStart !== change.newEnd ? "new" : "old";
+    const line = side === "new" ? change.newStart : change.oldStart;
+    if (line === null) return false;
+    const lineAttribute = side === "old" ? "oldLine" : "newLine";
+    const bounds = viewport.getBoundingClientRect();
+    const visible = Array.from(viewport.querySelectorAll<HTMLElement>(`[data-${side}-line]`)).some((element) => {
+      const number = Number(element.dataset[lineAttribute]);
+      if (number !== line + 1) return false;
+      const rect = element.getBoundingClientRect();
+      return rect.bottom > bounds.top && rect.top < bounds.bottom;
+    });
+    if (!visible) return false;
+    this.sourceAnchor = { line: line + 1, side };
+    return true;
+  }
+
+  private rowForLine(number: number, side: SourceAnchor["side"]): { index: number; fold: FoldRow | null } {
     const rows = this.rows();
     let before = 0;
     for (let index = 0; index < rows.length; index++) {
       const row = rows[index];
       if (row.type === "fold") {
-        const range = this.foldNewRange(row);
-        if (range && number >= range[0] && number <= range[1]) return index;
+        const range = this.foldRange(row, side);
+        if (range && number >= range[0] && number <= range[1]) return { index, fold: row };
         if (range && range[0] < number) before = index;
         continue;
       }
-      const line = this.newLineForRow(row);
-      if (line === number) return index;
+      const line = this.lineForRow(row, side);
+      if (line === number) return { index, fold: null };
       if (line !== null && line < number) before = index;
-      if (line !== null && line > number) return before;
+      if (line !== null && line > number) return { index: before, fold: null };
     }
-    return Math.max(0, Math.min(before, rows.length - 1));
+    return { index: Math.max(0, Math.min(before, rows.length - 1)), fold: null };
   }
 
-  private newLineForRow(row: UnifiedRow | SideBySideRow): number | null {
+  private lineForRow(row: UnifiedRow | SideBySideRow, side: SourceAnchor["side"]): number | null {
     if (row.type === "fold") return null;
-    if (row.type === "line") return row.line.newNumber;
-    return row.right?.number ?? null;
+    if (row.type === "line") return side === "old" ? row.line.oldNumber : row.line.newNumber;
+    const cell = side === "old" ? row.left : row.right;
+    return cell?.number ?? null;
   }
 
-  private foldNewRange(row: FoldRow): [number, number] | null {
+  private foldRange(row: FoldRow, side: SourceAnchor["side"]): [number, number] | null {
     const lines = this.lines();
     let first: number | null = null;
     let last: number | null = null;
     for (let index = row.start; index < row.end; index++) {
-      const number = lines[index]?.newNumber;
+      const number = side === "old" ? lines[index]?.oldNumber : lines[index]?.newNumber;
       if (number === null || number === undefined) continue;
       first ??= number;
       last = number;
     }
     return first === null || last === null ? null : [first, last];
+  }
+
+  private scrollToSourceAnchor(anchor: SourceAnchor, key: string, generation: number): void {
+    if (generation !== this.restoreGeneration || this.currentViewKey() !== key) return;
+    const id = this.store.activeId();
+    if (!id) return;
+    const target = this.rowForLine(anchor.line, anchor.side);
+    if (target.fold) {
+      this.store.expandFold(id, target.fold.id, "all");
+      requestAnimationFrame(() => {
+        if (generation !== this.restoreGeneration || this.currentViewKey() !== key) return;
+        this.scrollSourceViewport(this.rowForLine(anchor.line, anchor.side).index);
+      });
+      return;
+    }
+    this.scrollSourceViewport(target.index);
+  }
+
+  private scrollSourceViewport(index: number): void {
+    const viewport = this.viewport();
+    if (!viewport) return;
+    this.ignoredAnchorScrolls++;
+    viewport.scrollToIndex(index, "auto");
+    requestAnimationFrame(() => requestAnimationFrame(() => { this.ignoredAnchorScrolls = Math.max(0, this.ignoredAnchorScrolls - 1); }));
+  }
+
+  private scrollToActiveMarkdownChange(): void {
+    this.markdownViewport()?.nativeElement.querySelector('[aria-current="location"]')?.scrollIntoView({ block: "center", behavior: "auto" });
+  }
+
+  private viewKey(id: string, open: OpenDiff): string {
+    return `${id}|${targetKey([open.target])}|${this.store.activeChosen()?.group ?? ""}|${open.file.path}`;
+  }
+
+  private currentViewKey(): string | null {
+    const id = this.store.activeId();
+    const open = this.open();
+    return id && open ? this.viewKey(id, open) : null;
   }
 }
 

@@ -1,0 +1,3 @@
+export const MAX_MARKDOWN_BYTES = 1024 * 1024;
+export const MAX_MARKDOWN_LINES = 10_000;
+export const MAX_MARKDOWN_NODES = 10_000;

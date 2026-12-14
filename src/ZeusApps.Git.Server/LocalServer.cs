@@ -249,10 +249,11 @@ internal sealed record PreferencesResponse(
     int LabelsWidth,
     string FileListMode,
     string DiffLayout,
-    bool IgnoreWhitespace)
+    bool IgnoreWhitespace,
+    string MarkdownView)
 {
     public static PreferencesResponse From(Preferences value) =>
-        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace);
+        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace, value.MarkdownView);
 }
 
 /// <summary>The fields the interface may change. Fields that are left out keep their value, and the window's fields are never touched.</summary>
@@ -263,7 +264,8 @@ internal sealed record PreferencesChange(
     int? LabelsWidth = null,
     string? FileListMode = null,
     string? DiffLayout = null,
-    bool? IgnoreWhitespace = null)
+    bool? IgnoreWhitespace = null,
+    string? MarkdownView = null)
 {
     private const int MinimumWidth = 100;
     private const int MaximumWidth = 4000;
@@ -275,6 +277,7 @@ internal sealed record PreferencesChange(
         : LabelsWidth is < MinimumWidth or > MaximumWidth ? "Labels width is out of range."
         : FileListMode is not null && !FileListModes.IsValid(FileListMode) ? "Unknown file list mode."
         : DiffLayout is not null && !DiffLayouts.IsValid(DiffLayout) ? "Unknown diff layout."
+        : MarkdownView is not null && !MarkdownViews.IsValid(MarkdownView) ? "Unknown Markdown view."
         : null;
 
     public Preferences ApplyTo(Preferences current) => current with
@@ -286,5 +289,6 @@ internal sealed record PreferencesChange(
         FileListMode = FileListMode ?? current.FileListMode,
         DiffLayout = DiffLayout ?? current.DiffLayout,
         IgnoreWhitespace = IgnoreWhitespace ?? current.IgnoreWhitespace,
+        MarkdownView = MarkdownView ?? current.MarkdownView,
     };
 }

@@ -1,0 +1,13 @@
+@switch (item().kind) {
+  @case ('em') { <em>@for (child of children(); track $index) { <app-markdown-inline-view [item]="child" /> }</em> }
+  @case ('strong') { <strong>@for (child of children(); track $index) { <app-markdown-inline-view [item]="child" /> }</strong> }
+  @case ('code') { <code class="markdown-inline-mark" [class.markdown-inline-added]="item().change === 'added'" [class.markdown-inline-removed]="item().change === 'removed'" [class.markdown-inline-changed]="item().change === 'changed'" [class.markdown-inline-separated]="item().separatorBefore">{{ item().text }}</code> }
+  @case ('break') { <br /> }
+  @case ('image-placeholder') { <span class="markdown-inline-mark markdown-image-placeholder" [class.markdown-inline-added]="item().change === 'added'" [class.markdown-inline-removed]="item().change === 'removed'" [class.markdown-inline-changed]="item().change === 'changed'" [class.markdown-inline-separated]="item().separatorBefore">[Image: {{ item().text || 'no description' }}]</span> }
+  @case ('link') {
+        <span class="markdown-link-label" [class.markdown-inline-added]="item().change === 'added'" [class.markdown-inline-removed]="item().change === 'removed'" [class.markdown-inline-changed]="item().change === 'changed'" [class.markdown-inline-separated]="item().separatorBefore">@for (child of children(); track $index) { <app-markdown-inline-view [item]="child" /> }</span>
+        @if (item().destinationExcerpt) { <span class="markdown-destination"> ({{ item().destinationExcerpt }})</span> }
+  }
+  @case ('source-excerpt') { <span class="markdown-inline-mark markdown-source-excerpt" [class.markdown-inline-added]="item().change === 'added'" [class.markdown-inline-removed]="item().change === 'removed'" [class.markdown-inline-changed]="item().change === 'changed'" [class.markdown-inline-separated]="item().separatorBefore">{{ item().text }}</span> }
+  @default { <span class="markdown-inline-mark" [class.markdown-inline-added]="item().change === 'added'" [class.markdown-inline-removed]="item().change === 'removed'" [class.markdown-inline-changed]="item().change === 'changed'" [class.markdown-inline-separated]="item().separatorBefore">{{ item().text }}</span> }
+}

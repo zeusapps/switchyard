@@ -72,10 +72,10 @@ describe("withPreferences", () => {
 
   it("keeps the file list mode, the diff layout and the whitespace setting, and saves only the field that changed", async () => {
     const { store, saved } = setup({
-      preferences: async () => ({ theme: "dark", sidebarWidth: 300, detailsWidth: 400, labelsWidth: 220, fileListMode: "tree", diffLayout: "sideBySide", ignoreWhitespace: true }),
+      preferences: async () => ({ theme: "dark", sidebarWidth: 300, detailsWidth: 400, labelsWidth: 220, fileListMode: "tree", diffLayout: "sideBySide", ignoreWhitespace: true, markdownView: "source" }),
     });
     await store.loadPreferences();
-    expect([store.fileListMode(), store.diffLayout(), store.ignoreWhitespace()]).toEqual(["tree", "sideBySide", true]);
+    expect([store.fileListMode(), store.diffLayout(), store.ignoreWhitespace(), store.markdownView()]).toEqual(["tree", "sideBySide", true, "source"]);
 
     store.setFileListMode("path");
     store.setDiffLayout("unified");
@@ -90,6 +90,24 @@ describe("withPreferences", () => {
     const { store } = setup();
     await store.loadPreferences();
 
-    expect([store.fileListMode(), store.diffLayout(), store.ignoreWhitespace()]).toEqual(["path", "unified", false]);
+    expect([store.fileListMode(), store.diffLayout(), store.ignoreWhitespace(), store.markdownView()]).toEqual(["path", "unified", false, "rendered"]);
+  });
+
+  it("persists only an explicit Markdown choice and recovers after a failed save", async () => {
+    let failing = true;
+    const saved: PreferencesChange[] = [];
+    const { store } = setup({
+      savePreferences: async (change: PreferencesChange) => { saved.push(change); if (failing) throw new Error("offline"); },
+    });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await store.loadPreferences();
+    store.setMarkdownView("source");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(store.markdownView()).toBe("source");
+    expect(store.saveFailed()).toBe(true);
+    failing = false;
+    await store.savePending();
+    expect(store.saveFailed()).toBe(false);
+    expect(saved).toEqual([{ markdownView: "source" }, { markdownView: "source" }]);
   });
 });

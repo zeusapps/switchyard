@@ -1,0 +1,191 @@
+:host {
+  display: contents;
+}
+
+.markdown-passage {
+  position: relative;
+  min-width: 0;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 5px 12px;
+  border-inline-start: 3px solid transparent;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+
+.markdown-block > h1,
+.markdown-block > h2,
+.markdown-block > h3,
+.markdown-block > h4 {
+  margin: 0.65em 0 0.45em;
+  line-height: 1.25;
+}
+
+.markdown-block > h1 { font-size: 1.8em; }
+.markdown-block > h2 { font-size: 1.5em; }
+.markdown-block > h3 { font-size: 1.25em; }
+.markdown-block > h4 { font-size: 1.1em; }
+
+.markdown-added,
+.markdown-changed {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--diff-added) 24%, transparent);
+}
+
+.markdown-removed {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--diff-removed) 24%, transparent);
+}
+
+.markdown-active,
+.markdown-active td {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.markdown-change-label {
+  display: inline-block;
+  margin-inline-end: 6px;
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  user-select: none;
+}
+
+.list-change-label {
+  margin-inline-start: -1.5em;
+  list-style: none;
+}
+
+.markdown-task-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.markdown-task-state input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.markdown-task-copy {
+  display: inline;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  line-height: inherit;
+}
+
+.markdown-block > ul,
+.markdown-block > ol {
+  margin-block: 0.45em;
+  padding-inline-start: 2em;
+}
+
+.markdown-block > blockquote,
+blockquote.markdown-passage {
+  margin-block: 0.6em;
+  border-inline-start-color: var(--border);
+  color: var(--text-secondary);
+}
+
+.markdown-code {
+  max-width: 100%;
+  overflow: auto;
+  border-radius: 4px;
+  background: var(--surface-subtle);
+  font: 12px/1.55 ui-monospace, "Cascadia Code", Consolas, monospace;
+  white-space: pre;
+}
+
+.markdown-code-source {
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  font: inherit;
+  white-space: pre;
+}
+
+.markdown-code-source code {
+  font: inherit;
+}
+
+.markdown-code-version {
+  display: block;
+}
+
+.markdown-table-wrap {
+  max-width: min(100%, 900px);
+  margin-block: 0.6em;
+  overflow-x: auto;
+  border-inline-start-width: 3px;
+  padding-block: 8px;
+}
+
+table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95em;
+}
+
+.markdown-table-row {
+  background: transparent;
+}
+
+td {
+  min-width: 72px;
+  max-width: 440px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+th {
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  font-weight: 600;
+  text-align: start;
+}
+
+td[data-row-label]::before,
+th[data-row-label]::before {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 700;
+  content: attr(data-row-label);
+  user-select: none;
+}
+
+.markdown-table-row.markdown-added td {
+  background: color-mix(in srgb, var(--diff-added) 24%, transparent);
+}
+
+.markdown-table-row.markdown-removed td {
+  background: color-mix(in srgb, var(--diff-removed) 24%, transparent);
+}
+
+@media (max-width: 640px) {
+  .markdown-passage {
+    padding-inline: 8px;
+  }
+
+  .markdown-table-wrap {
+    margin-inline: -8px;
+    max-width: calc(100% + 16px);
+  }
+
+  td {
+    min-width: 64px;
+    max-width: 320px;
+  }
+}

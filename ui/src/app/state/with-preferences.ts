@@ -1,6 +1,6 @@
 import { inject } from "@angular/core";
 import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/signals";
-import { ApiClient, DiffLayout, FileListMode, PreferencesChange, Theme } from "../core/api-client";
+import { ApiClient, DiffLayout, FileListMode, MarkdownView, PreferencesChange, Theme } from "../core/api-client";
 
 export const DEFAULT_SIDEBAR_WIDTH = 280;
 export const DEFAULT_DETAILS_WIDTH = 360;
@@ -18,6 +18,7 @@ export function withPreferences() {
       labelsWidth: DEFAULT_LABELS_WIDTH,
       fileListMode: "path" as FileListMode,
       diffLayout: "unified" as DiffLayout,
+      markdownView: "rendered" as MarkdownView,
       ignoreWhitespace: false,
       /** The last save failed. The values in use stay as they are and are saved again with the next change or when the connection returns. */
       saveFailed: false,
@@ -70,6 +71,7 @@ export function withPreferences() {
               labelsWidth: saved.labelsWidth,
               fileListMode: saved.fileListMode ?? "path",
               diffLayout: saved.diffLayout ?? "unified",
+              markdownView: saved.markdownView ?? "rendered",
               ignoreWhitespace: saved.ignoreWhitespace ?? false,
             });
           } catch (error) {
@@ -82,6 +84,7 @@ export function withPreferences() {
         setLabelsWidth: (width: number) => change({ labelsWidth: Math.round(width) }),
         setFileListMode: (fileListMode: FileListMode) => change({ fileListMode }),
         setDiffLayout: (diffLayout: DiffLayout) => change({ diffLayout }),
+        setMarkdownView: (markdownView: MarkdownView) => change({ markdownView }),
         setIgnoreWhitespace: (ignoreWhitespace: boolean) => change({ ignoreWhitespace }),
         /** Saves what is waiting now, for example when the page is being closed or the connection returned. */
         savePending: flush,

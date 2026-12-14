@@ -9,8 +9,8 @@ bootstrapApplication(App, {
     // Everything else loads in the background and never holds the window back.
     provideAppInitializer(async () => {
       const store = inject(AppStore);
-      void store.start();
       await store.loadPreferences();
+      void store.start();
     }),
   ],
 }).catch((error: unknown) => console.error(error));

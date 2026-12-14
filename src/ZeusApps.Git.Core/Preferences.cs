@@ -28,6 +28,14 @@ public static class DiffLayouts
     public static bool IsValid(string? value) => value is Unified or SideBySide;
 }
 
+public static class MarkdownViews
+{
+    public const string Rendered = "rendered";
+    public const string Source = "source";
+
+    public static bool IsValid(string? value) => value is Rendered or Source;
+}
+
 /// <summary>The size, position and state of the window. Sizes and positions are in the units the window component uses.</summary>
 public sealed record SavedWindow(int X, int Y, int Width, int Height, bool Maximized, double Scale = 1.0);
 
@@ -58,6 +66,9 @@ public sealed record Preferences
 
     /// <summary>How diffs are shown: <c>unified</c> or <c>sideBySide</c>.</summary>
     public string DiffLayout { get; init; } = DiffLayouts.Unified;
+
+    /// <summary>How eligible Markdown diffs are presented: rendered or source.</summary>
+    public string MarkdownView { get; init; } = MarkdownViews.Rendered;
 
     /// <summary>Whether diffs hide changes that only touch whitespace.</summary>
     public bool IgnoreWhitespace { get; init; }

@@ -206,7 +206,7 @@ export const AppStore = signalStore(
       /** Selects a file in the list and opens the diff view for that exact target. */
       async openChosenFile(id: string, file: ChosenFile): Promise<void> {
         store.chooseFile(id, file);
-        await store.openDiff(id, file.target, file, store.ignoreWhitespace());
+        await store.openDiff(id, file.target, file, store.ignoreWhitespace(), store.markdownView());
       },
 
       /** The window came back to the foreground: the backend looks at the active repository again. Its changes arrive as notices. */

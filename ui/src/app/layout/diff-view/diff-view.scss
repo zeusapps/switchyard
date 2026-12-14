@@ -31,6 +31,27 @@
   min-width: 0;
 }
 
+.markdown-document {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px clamp(16px, 5vw, 64px) 48px;
+  background: var(--page);
+}
+
+.markdown-change-navigation {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
 .path-row {
   display: flex;
   align-items: center;

@@ -1,0 +1,118 @@
+@let block = this.block();
+@let changed = block.change !== null;
+@let current = active();
+@switch (block.kind) {
+  @case ('heading') {
+    <section class="markdown-passage markdown-block" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.aria-current]="current ? 'location' : null">
+      @if (block.changeId) { <span class="markdown-change-label" aria-hidden="true">{{ label() }}</span> }
+      @switch (block.level) {
+        @case (1) { <h1><ng-container [ngTemplateOutlet]="content" /></h1> }
+        @case (2) { <h2><ng-container [ngTemplateOutlet]="content" /></h2> }
+        @case (3) { <h3><ng-container [ngTemplateOutlet]="content" /></h3> }
+        @default { <h4><ng-container [ngTemplateOutlet]="content" /></h4> }
+      }
+    </section>
+  }
+  @case ('quote') {
+    <blockquote class="markdown-passage markdown-block" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.aria-current]="current ? 'location' : null">
+      @if (block.changeId) { <span class="markdown-change-label" aria-hidden="true">{{ label() }}</span> }
+      <ng-container [ngTemplateOutlet]="nested" />
+    </blockquote>
+  }
+  @case ('list') {
+    @if (block.ordered) {
+      <ol class="markdown-passage markdown-block" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.aria-current]="current ? 'location' : null">
+        @if (block.changeId) { <li class="markdown-change-label list-change-label" aria-hidden="true">{{ label() }}</li> }
+        <ng-container [ngTemplateOutlet]="nested" />
+      </ol>
+    } @else {
+      <ul class="markdown-passage markdown-block" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.aria-current]="current ? 'location' : null">
+        @if (block.changeId) { <li class="markdown-change-label list-change-label" aria-hidden="true">{{ label() }}</li> }
+        <ng-container [ngTemplateOutlet]="nested" />
+      </ul>
+    }
+  }
+  @case ('list-item') {
+    <li class="markdown-passage markdown-block" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.aria-current]="current ? 'location' : null">
+      @if (block.changeId) { <span class="markdown-change-label" aria-hidden="true">{{ label() }}</span> }
+      @if (block.checked !== undefined) {
+        <span class="markdown-task-state">
+          @if (block.previousChecked !== null && block.previousChecked !== undefined) {
+            <input type="checkbox" disabled [checked]="block.previousChecked" [attr.aria-label]="block.previousChecked ? 'Previous task state: completed' : 'Previous task state: incomplete'" />
+            <span aria-hidden="true">→</span>
+          }
+          <input type="checkbox" disabled [checked]="block.checked" [attr.aria-label]="block.checked ? 'Current task state: completed' : 'Current task state: incomplete'" />
+        </span>
+      }
+      <ng-container [ngTemplateOutlet]="content" />
+      @if (taskParagraph(block); as paragraph) {
+        <span class="markdown-passage markdown-task-copy" [class.markdown-added]="paragraph.change === 'added'" [class.markdown-changed]="paragraph.change === 'changed'" [class.markdown-removed]="paragraph.change === 'removed'" [class.markdown-active]="paragraph.changeId === change()?.id" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="paragraph.id" [attr.data-change-id]="paragraph.changeId" [attr.data-change-start]="paragraph.start" [attr.data-change-end]="paragraph.end" [attr.aria-current]="paragraph.changeId === change()?.id ? 'location' : null">
+          @if (paragraph.changeId) { <span class="markdown-change-label" aria-hidden="true">{{ label(paragraph) }}</span> }
+          @for (item of paragraph.inlines; track $index) { <app-markdown-inline-view [item]="item" /> }
+          @if (showSourceExcerpt(paragraph)) { <span class="markdown-source-excerpt">{{ paragraph.sourceExcerpt }}</span> }
+        </span>
+        @for (child of taskRemainingChildren(block); track child.id) { <app-markdown-block-view [block]="child" [change]="change()" /> }
+      } @else {
+        <ng-container [ngTemplateOutlet]="nested" />
+      }
+    </li>
+  }
+  @case ('table') {
+    <div class="markdown-table-wrap markdown-passage markdown-block" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.aria-current]="current ? 'location' : null">
+      @if (block.changeId) { <span class="markdown-change-label" aria-hidden="true">{{ label() }}</span> }
+      <table>
+        @if (tableHeadRows(block).length) {
+          <thead>@for (row of tableHeadRows(block); track row.id) { <app-markdown-block-view [block]="row" [change]="change()" /> }</thead>
+        }
+        <tbody>@for (row of tableBodyRows(block); track row.id) { <app-markdown-block-view [block]="row" [change]="change()" /> }</tbody>
+      </table>
+    </div>
+  }
+  @case ('table-row') {
+    <tr class="markdown-passage markdown-table-row" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.aria-label]="changed ? label() + ' table row' : null" [attr.aria-current]="current ? 'location' : null">
+      <ng-container [ngTemplateOutlet]="nested" />
+    </tr>
+  }
+  @case ('table-cell') {
+    @if (block.headerCell) {
+      <th class="markdown-passage markdown-table-cell" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.data-row-label]="rowLabel()" [attr.aria-label]="changed ? label() + ' table header cell' : null" [attr.aria-current]="current ? 'location' : null">
+        @if (block.changeId) { <span class="markdown-change-label" aria-hidden="true">{{ label() }}</span> }
+        <ng-container [ngTemplateOutlet]="content" />
+      </th>
+    } @else {
+      <td class="markdown-passage markdown-table-cell" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.data-row-label]="rowLabel()" [attr.aria-label]="changed ? label() + ' table cell' : null" [attr.aria-current]="current ? 'location' : null">
+        @if (block.changeId) { <span class="markdown-change-label" aria-hidden="true">{{ label() }}</span> }
+        <ng-container [ngTemplateOutlet]="content" />
+      </td>
+    }
+  }
+  @case ('code') {
+    <section class="markdown-passage markdown-block markdown-code" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.aria-current]="current ? 'location' : null">
+      @if (block.changeId) { <span class="markdown-change-label" aria-hidden="true">{{ label() }}</span> }
+      @if (block.inlines.length) {
+        @for (item of block.inlines; track $index) {
+          <span class="markdown-code-version">
+            <span class="markdown-change-label" aria-hidden="true">{{ item.change === 'removed' ? 'Old' : 'New' }}</span>
+            <pre class="markdown-code-source"><code><app-markdown-inline-view [item]="item" /></code></pre>
+          </span>
+        }
+      } @else {
+        <pre class="markdown-code-source"><code>{{ block.text ?? block.sourceExcerpt }}</code></pre>
+      }
+    </section>
+  }
+  @default {
+    <section class="markdown-passage markdown-block" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.aria-current]="current ? 'location' : null">
+      @if (block.changeId) { <span class="markdown-change-label" aria-hidden="true">{{ label() }}</span> }
+      <ng-container [ngTemplateOutlet]="content" />
+      <ng-container [ngTemplateOutlet]="nested" />
+    </section>
+  }
+}
+<ng-template #content>
+  @for (item of block.inlines; track $index) { <app-markdown-inline-view [item]="item" /> }
+  @if (showSourceExcerpt(block)) { <span class="markdown-source-excerpt">{{ block.sourceExcerpt }}</span> }
+</ng-template>
+<ng-template #nested>
+  @for (child of block.children; track child.id) { <app-markdown-block-view [block]="child" [change]="change()" [rowLabel]="block.kind === 'table-row' && block.changeId && $first ? label(block) : null" /> }
+</ng-template>

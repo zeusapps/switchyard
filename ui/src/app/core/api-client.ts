@@ -16,6 +16,7 @@ export type Theme = "system" | "light" | "dark";
 
 export type FileListMode = "path" | "tree";
 export type DiffLayout = "unified" | "sideBySide";
+export type MarkdownView = "rendered" | "source";
 
 export interface Preferences {
   theme: Theme;
@@ -24,6 +25,7 @@ export interface Preferences {
   labelsWidth: number;
   fileListMode: FileListMode;
   diffLayout: DiffLayout;
+  markdownView: MarkdownView;
   ignoreWhitespace: boolean;
 }
 
