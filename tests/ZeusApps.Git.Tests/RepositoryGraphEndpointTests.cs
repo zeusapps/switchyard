@@ -8,7 +8,12 @@ public sealed class RepositoryGraphEndpointTests
 {
     private static async Task<(TestServer App, RepositoryApi Api, string Id)> OpenAsync(GitTestRepo repo)
     {
-        var app = await TestServer.StartAsync(gitEnvironment: repo.BaseEnvironment());
+        // These endpoint tests drive refreshes through /check. Keep the operating-system watcher out of
+        // the fixture so a real filesystem event cannot refresh the graph between assertions.
+        var sources = new FakeChangeSources();
+        var app = await TestServer.StartAsync(
+            gitEnvironment: repo.BaseEnvironment(),
+            configure: options => options with { ChangeSources = sources.Factory });
         var api = await RepositoryApi.SignInAsync(app);
         return (app, api, await api.OpenAsync(repo.Path));
     }
@@ -107,6 +112,9 @@ public sealed class RepositoryGraphEndpointTests
         var (app, api, id) = await OpenAsync(repo);
         await using var _ = app;
         await api.GetAsync($"/api/repositories/{id}/graph");
+        // The first read queues a baseline check. Let it finish before changing Git state so that
+        // the initial read and its check cannot observe different points in the commit update.
+        await app.Server.Repositories.Find(id)!.WhenIdleAsync();
         repo.Commit("two");
         await api.PostAsync($"/api/repositories/{id}/check");
 

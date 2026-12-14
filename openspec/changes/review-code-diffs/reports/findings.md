@@ -8,7 +8,7 @@ Orchestrator-owned ledger. Preserve entries and dated history.
 - Session identity: 01a273a7-47aa-7ad2-bf93-de00a7919997
 - Since (UTC): 2026-12-14 08:27
 - Previous owner: Codex CLI 0.177.4, 01a26f3a-936b-76a0-92fa-78085f56c3fb, interrupted after D19. That session took over from Codex CLI 0.177.3, 01a26a6c-8dee-7ed1-85eb-89b824a8dd8c on 2026-12-13.
-- Status: Gate B approved. D19 cleared independent review. Awaiting cross-platform Validate.
+- Status: Gate B approved. D20 fixture correction cleared QA. Awaiting cross-platform Validate.
 
 ## Gates
 
@@ -134,6 +134,8 @@ Windows Codex CLI 0.177.4, role defaults. Paths `ui src tests docs scripts`. Bas
 | Q16 | QA gpt-6-luna | CI-002 through CI-004, unchanged D19 target as Q15 | reports/qa-016.md, QA-300 to QA-319 | returned, CI-003/004 passed, CI-002 browser case needs Q17 |
 | A15 | code-analyzer gpt-6.1-sol high | same D19 completion target | reports/analysis-015.md, ANALYSIS-280 to ANALYSIS-299 | returned, no new findings |
 | Q17 | QA gpt-6-luna | same D19 target, CI-002 exact changed-files case | reports/qa-017.md, QA-320 to QA-339 | returned, exact WIP case passed, hygiene passed |
+| D20 | developer gpt-6-luna | CI-005 round 1, 3.7 and 4.4, head=4021726 baseline=4021726 files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc | none | returned, 11 endpoint tests and format passed |
+| Q18 | QA gpt-6-luna | CI-005 harness, head=4021726 baseline=4021726 files=1 diff=456970628e56 untracked=0/e3b0c44298fc | reports/qa-018.md, QA-340 to QA-359 | returned, 11/11 plus three exact repeats, hygiene passed |
 
 ## Summary
 
@@ -143,6 +145,7 @@ Windows Codex CLI 0.177.4, role defaults. Paths `ui src tests docs scripts`. Bas
 | CI-002 | Validate 49145439293 macOS | 3.2, 3.7 and 4.4 WIP refresh | warning | yes, failed required CI | awaiting-verification | PM | D19 passed local checks, CI pending |
 | CI-003 | Validate 49145439293 macOS | 3.12 and 4.4 split scroll | warning | yes, failed required CI | awaiting-verification | PM | D19 passed local checks, CI pending |
 | CI-004 | Validate 49145439293 Windows | 4.4 initial graph read | warning | yes, failed required CI | awaiting-verification | PM | D19 passed local checks, CI pending |
+| CI-005 | Validate 49245365395 macOS | 3.7 and 4.4, stale graph version | warning | yes, failed required CI | awaiting-verification | PM | Q18 passed, macOS CI pending |
 | ANALYSIS-140 | A8 message and PM browser run | 3.18 horizontal reach | warning | yes, text clipped | verified | PM | [Q10](qa-010.md) and [A9](analysis-009.md), D14 round 1 |
 | ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.1, 4.1; changed-files "Large change lists" | warning | no, both generated cases met target | verified | PM | [A4](analysis-004.md), D7 measurements |
 | ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.1; design 12 | suggestion | no: severity gate | deferred | PM | not needed |
@@ -464,3 +467,11 @@ All 29 requirements have implementation and test evidence across 83 scenarios. T
 Q16's outside commit test checks the graph. The original CI-002 browser failure was the clean working tree case at changed-files.spec.ts:414. Retain the Q16 backend and graph regression evidence, and require Q17 for the exact browser case. This is a coverage correction on unchanged D19.
 
 [Q16](qa-016.md), [Q17](qa-017.md) and [A15](analysis-015.md) returned unchanged D19 identities and no new findings. Q16 passed 20 refresh tests and 47 Edge checks with eight opt-in skips. The exact CI-002 case passed in Edge and WebKit in Q17. Together the reports cover all three failed scenarios in both engines on Windows. The analyzer verified that status invalidation is limited to the affected worktree on HEAD movement and both synchronization changes retain their original assertions. Hygiene passed. The PM accepts the corrections for a fresh Validate run.
+
+### CI-005 — Stale snapshot after an outside commit
+
+[Validate 49245365395](https://github.com/zeusapps/switchyard/actions/runs/49245365395) ran on 4021726b676f95bd3174b0e0f6c7c96723aee476. The macOS .NET job passed 309 cases and failed RepositoryGraphEndpointTests.cs:118. The old version request correctly returned a conflict but reported version 3 instead of 2. Investigate how status notifications and the real watcher interact with the test. Preserve the stale request, current version, row count and successful current read assertions. Windows was still running.
+
+The graph endpoint test drives refresh explicitly through the check endpoint. In addition, the OS watcher could request a check while Git was writing, and the graph's first read independently queues a check of its baseline. If the branch and HEAD reads straddle the commit, an intermediate snapshot can be followed by another refresh. D20 uses the existing fake source and waits for that initial check to finish before the commit. The resulting endpoint checks still require versions 1 and 2, the conflict response, both row counts and a successful current read. The rebuilt class passed all eleven cases on Windows. The harness review excludes the PM's Step 4 roadmap notes.
+
+[Q18](qa-018.md) independently verified all eleven endpoint tests on Windows and repeated the stale snapshot test three times. The expected conflict, current version and both row counts remain intact. The implementation identity matched before and after. Hygiene passed and no finding was raised. Q16, Q17 and A15 still cover the unchanged product and browser tests. The macOS failure stopped the prior run before browser tests. Windows had passed unit tests and was running browser tests at review time. A new run must cover both platforms.
