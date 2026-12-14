@@ -2,7 +2,7 @@
 
 ## Why
 
-Step 2 shows the history, but not what any commit changed. This change delivers step 3 of the [version 1 roadmap](../../../docs/roadmaps/v1.md): see the files a commit, a stash or the working tree changed, and read their diffs. Reviewing an agent's work starts here. Step 4 (rendered Markdown diffs) builds on this diff view. Like step 2, it only reads, so it cannot damage a repository.
+Step 2 shows the history, but not what any commit changed. This change delivers step 3 of the [version 1 roadmap](../../../../docs/roadmaps/v1.md): see the files a commit, a stash or the working tree changed, and read their diffs. Reviewing an agent's work starts here. Step 4 (rendered Markdown diffs) builds on this diff view. Like step 2, it only reads, so it cannot damage a repository.
 
 ## What Changes
 

@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for the motivation and the specs for the required behavior. Step 2 left these pieces to build on (see [architecture](../../../docs/architecture.md)):
+See proposal.md for the motivation and the specs for the required behavior. Step 2 left these pieces to build on (see [architecture](../../../../docs/architecture.md)):
 
 - `GitClient` runs git with argument lists, can stream output, and runs reads with `GIT_OPTIONAL_LOCKS=0`. `GitCommands` holds the argument lists.
 - The commit summary is read on demand (`GET /api/repositories/{id}/commits/{hash}`) and gives the parents. Nothing about a commit's files is read yet.

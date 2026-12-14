@@ -1,0 +1,207 @@
+# code-diff-view Specification
+
+## Purpose
+
+Shows what changed in one file as a readable, highlighted diff, so the user can review a commit, a stash, the working tree or a comparison file by file.
+
+## Requirements
+
+### Requirement: Diff in the main view
+Opening a file's diff SHALL show it in the main view in place of the graph. A header SHALL name the file, its previous path if it was renamed, its kind of change, and what is compared (for example the commit and its parent, or the index and the working tree). Closing the diff with its close button or Escape SHALL return to the graph with the same selection and scroll position. The details panel SHALL stay visible while a diff is open, so the user can choose other files.
+
+#### Scenario: Match the file list status
+- **WHEN** the user opens a file from the list or navigates to another file
+- **THEN** the header SHALL show the same status badge as the entry inside the full status label, with the symbol and text centered vertically on one shared background
+
+#### Scenario: Open and close
+- **WHEN** the user opens a file's diff from the details panel and then presses Escape
+- **THEN** the diff replaces the graph, and after Escape the graph is shown again with the same commit selected and the same rows in view
+
+#### Scenario: Another file from the list
+- **WHEN** a diff is open and the user chooses another file in the details panel
+- **THEN** the diff of that file replaces the open one
+
+#### Scenario: Another commit selected
+- **WHEN** a diff is open and the selection changes to a different commit, stash or the uncommitted changes row
+- **THEN** the diff closes and the graph is shown with the new selection
+
+### Requirement: Unified and side-by-side layouts
+The diff SHALL be shown either unified, with removed and added lines in one column, or side by side, with the old version on the left and the new version on the right and unchanged lines aligned. Each line SHALL show its line number in the old version, the new version, or both. Removed and added lines SHALL be marked by color and by a sign or gutter marker, so that they differ without color. The chosen layout SHALL be remembered across restarts. Long lines SHALL NOT wrap; the diff SHALL scroll sideways, and in the side-by-side layout both sides SHALL scroll together.
+
+#### Scenario: Unified layout
+- **WHEN** the layout is unified and a hunk replaces two lines with three
+- **THEN** the two removed lines appear above the three added lines, each with its own line number and marker
+
+#### Scenario: Side-by-side layout
+- **WHEN** the user switches to side by side
+- **THEN** the old version is on the left and the new version on the right, unchanged lines line up, and replaced lines face each other, with empty space opposite lines that exist on one side only
+
+#### Scenario: Distinguish the two sides while scrolling
+- **WHEN** the user reads a side-by-side diff in either theme and scrolls horizontally or vertically
+- **THEN** a visible vertical divider SHALL separate the old and new panes at their shared edge, including opposite an empty cell
+- **AND** code SHALL stay within its own text column, leaving line numbers and change signs readable and the ends of long lines reachable
+
+#### Scenario: Layout remembered
+- **WHEN** the user switches the layout and restarts the app
+- **THEN** diffs open in the chosen layout
+
+#### Scenario: Scroll long lines with the scrollbar or thumb wheel
+- **WHEN** a line is wider than the unified view or either side of a side-by-side diff
+- **THEN** a horizontal scrollbar is available at the bottom of the viewport, visible on Windows without scrolling to the last row
+- **AND** dragging the thumb or using a horizontal wheel over the code scrolls left and right to reach the ends of long lines, with both sides moving together in side-by-side mode
+- **AND** horizontal input preserves the vertical reading position and the ordinary vertical wheel continues to scroll vertically
+
+### Requirement: Compact rows and whole-file overview
+Both layouts SHALL use compact, equally spaced code rows without clipping text or controls. In Whole file mode a narrow strip at the vertical scrollbar SHALL mark additions and removals at their proportional positions in the full diff, including changes outside the visible area. The marks SHALL update when the file, layout, whitespace setting or diff content changes.
+
+#### Scenario: Find changes in a long file
+- **WHEN** a whole-file diff has additions near the beginning, removals in the middle and a replacement near the end
+- **THEN** the scrollbar shows their positions and distinguishes additions from removals in both themes and layouts, while the scrollbar remains usable
+
+#### Scenario: Drag past a change
+- **WHEN** the user drags the vertical scrollbar through a marked part of a whole-file diff
+- **THEN** marks SHALL remain visible in a separate wider strip beside the track without overlapping the thumb or intercepting the drag in either layout
+
+#### Scenario: Switch files
+- **WHEN** the user moves to a different file or leaves Whole file mode
+- **THEN** no markers from the previous view remain
+
+### Requirement: Syntax highlighting
+Code SHALL be highlighted according to its language, chosen from the file's name. Highlighting SHALL follow the light or dark theme and SHALL take the whole file into account, so a line inside a block comment or a multi-line string is highlighted as such. A file whose language is not recognized SHALL be shown as plain text. A file larger than the highlighting limit set in the design SHALL be shown as plain text, and the diff SHALL say that highlighting is off because of its size. The diff SHALL be readable before highlighting finishes, and highlighting SHALL NOT stop the window from responding to input. File content SHALL be shown as text only; it SHALL NOT be interpreted as markup.
+
+#### Scenario: Known language
+- **WHEN** the user opens the diff of a C# or TypeScript file
+- **THEN** keywords, strings, comments and other parts are colored, in colors that suit the current theme
+
+#### Scenario: Block comment across a hunk
+- **WHEN** a changed line lies inside a block comment that starts above the shown context
+- **THEN** the line is colored as a comment
+
+#### Scenario: Unknown language
+- **WHEN** the file's type is not recognized
+- **THEN** the diff is shown as plain text
+
+#### Scenario: Markup in a file
+- **WHEN** a file contains text that looks like HTML, such as a script tag
+- **THEN** the text is shown as written, and nothing in it runs or is loaded
+
+### Requirement: Changed words
+When a changed line is paired with the line that replaced it, the parts of the two lines that differ SHALL be marked more strongly than the rest of the line.
+
+#### Scenario: One word changed
+- **WHEN** a line changes only one word
+- **THEN** the removed line marks the old word and the added line marks the new word, and the rest of both lines is marked only as changed
+
+### Requirement: Context and unchanged lines
+The diff SHALL show three unchanged lines around each change. Each hidden run of unchanged lines SHALL be shown as a single row that says how many lines are hidden and lets the user show more lines above, more lines below, or all of them. A switch SHALL show the whole file with its changes.
+
+#### Scenario: Reveal adjacent lines in the indicated direction
+- **WHEN** lines 40 through 461 are hidden between lines 39 and 462 and the user chooses Show more below
+- **THEN** lines 40 through 59 appear immediately after 39, and another click reveals 60 through 79
+- **WHEN** the user chooses Show more above at the other end of the remaining gap
+- **THEN** lines 442 through 461 appear immediately before 462, and the gap shrinks without skips or duplicates
+
+#### Scenario: Show hidden lines
+- **WHEN** two changes are 40 lines apart and the user chooses to show all hidden lines between them
+- **THEN** the 34 hidden lines appear in place, with their line numbers and highlighting
+
+#### Scenario: Whole file
+- **WHEN** the user switches on the whole file
+- **THEN** every line of the file is shown, with the changes marked in place
+
+### Requirement: Ignoring whitespace
+A switch SHALL hide changes that only add, remove or alter whitespace. The setting SHALL be remembered across restarts. When the only changes in a file are whitespace and the switch is on, the diff SHALL say so.
+
+#### Scenario: Reindented code
+- **WHEN** a commit reindents a block and changes one line inside it, and the user switches on ignoring whitespace
+- **THEN** only the line with the real change is marked
+
+#### Scenario: Whitespace only
+- **WHEN** a file's changes are whitespace only and ignoring whitespace is on
+- **THEN** the diff says that only whitespace changed
+
+### Requirement: Files that are not shown as text
+The diff SHALL describe, instead of showing as lines:
+
+- a binary file, with its old and new sizes;
+- a change of file mode only, with the old and new mode;
+- a symbolic link, with its old and new target;
+- a submodule, with its old and new commit;
+- a file whose only change is its line endings, saying which endings it had and has;
+- an added or deleted empty file, saying that it is empty.
+
+#### Scenario: Binary file
+- **WHEN** the user opens the diff of a changed binary file
+- **THEN** the diff says that the file is binary and shows its old and new sizes
+
+#### Scenario: Mode change
+- **WHEN** a commit only made a script executable
+- **THEN** the diff says that the file mode changed from 100644 to 100755
+
+#### Scenario: Line endings only
+- **WHEN** a file's only change is from CRLF to LF line endings
+- **THEN** the diff says that only the line endings changed, from CRLF to LF
+
+#### Scenario: Submodule
+- **WHEN** a commit moved a submodule to another commit
+- **THEN** the diff shows the submodule's old and new commit
+
+### Requirement: Raster image previews
+Opening a changed PNG, JPEG, GIF or WebP image SHALL show the available Before and After versions and retain the binary size summary. Each preview SHALL use the version from the selected comparison, fit the viewer in either theme, and update with the diff. Preview data SHALL be local, restricted to supported raster formats and limited to 5 MiB per side.
+
+#### Scenario: Modified image
+- **WHEN** both compared versions are supported images within the limit
+- **THEN** the viewer labels and shows both versions with the corresponding sizes
+
+#### Scenario: Added or deleted image
+- **WHEN** only the new or only the old version exists
+- **THEN** the viewer shows the new image as After or the old image as Before, without a broken image placeholder
+- **AND** the single side SHALL span the full available preview width with its size and label visible, preserving the image's proportions and avoiding upscaling small originals
+
+#### Scenario: Navigation and refresh
+- **WHEN** the user changes files, swaps the comparison or an open working tree image changes
+- **THEN** the displayed images match the new diff and no stale preview or stale failure remains
+
+#### Scenario: Unavailable preview
+- **WHEN** a side is oversized, corrupt or unsupported, including a file with a misleading image extension
+- **THEN** the summary remains usable, any valid other side is still shown, and the viewer executes no repository markup and requests no remote content
+
+### Requirement: Large diffs
+A diff SHALL render only the lines near the visible area, so a file with 100,000 lines scrolls without the window stopping. A diff larger than the limit set in the design SHALL NOT load until the user asks for it; until then the diff SHALL say how large it is and offer to show it.
+
+#### Scenario: Long file
+- **WHEN** the user opens the diff of a file with 100,000 lines and switches on the whole file
+- **THEN** scrolling from the top to the bottom shows every line once scrolling stops, and the window keeps responding to input
+
+#### Scenario: Diff over the limit
+- **WHEN** the user opens the diff of a generated file larger than the limit
+- **THEN** the diff says how large the file is and offers to show it, and shows it when asked
+
+### Requirement: Moving between files
+The diff header SHALL offer previous and next file buttons that open the diff of the neighboring entry in the current file list, in the list's order, and mark that entry. The buttons SHALL be unavailable at the ends of the list.
+
+#### Scenario: Read a commit file by file
+- **WHEN** the diff of the first file of a commit is open and the user chooses next file
+- **THEN** the second file's diff opens and the second entry is marked in the list
+
+#### Scenario: Last file
+- **WHEN** the diff of the last file in the list is open
+- **THEN** the next file button is unavailable
+
+### Requirement: Copying from a diff
+The user SHALL be able to select and copy text from a diff. Copying SHALL take only the code, without line numbers or change markers. A button in the header SHALL copy the file's path.
+
+#### Scenario: Copy lines
+- **WHEN** the user selects several lines of a diff and copies them
+- **THEN** the clipboard holds those lines' text without line numbers or signs
+
+#### Scenario: Copy path
+- **WHEN** the user chooses the copy path button
+- **THEN** the clipboard holds the file's path relative to the repository
+
+### Requirement: Diff reading failures
+When git cannot produce a file's diff, the main view SHALL show git's message in place of the diff and keep the header, so the user can move to another file or close it.
+
+#### Scenario: File missing from the working tree
+- **WHEN** a working tree file is deleted while its diff is being read and git reports an error
+- **THEN** the diff area shows git's message and the header still offers close, previous and next
