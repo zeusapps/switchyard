@@ -2,9 +2,9 @@
 
 ## Current orchestrator
 
-- Claude Code 2.1.347, session bda942d7-39be-4fe6-a680-f844c61e59b4
-- Since 2026-12-14 21:12 UTC, taken over from the [handoff](handoff-2026-12-14.md) after the user said to continue. Released at the user's request at the end of the day after Build 14. The next session may take over using the [handoff](handoff-2026-12-15.md).
-- Previous owner Codex CLI 0.177.4, session 01a274d3-0822-7be2-a091-732476a75827, paused and released at 20:53 UTC by user request. Before that 01a273f4-6e2b-7140-a094-03a1ddeb2821, stopped at the usage limit.
+- Claude Code 2.1.347, session 7ded8109-bffe-4e10-81e5-a4777feac775
+- Since 2026-12-15 08:35 UTC, taken over from the [handoff](handoff-2026-12-15.md) after the user said to continue.
+- Previous owner Claude Code 2.1.347, session bda942d7-39be-4fe6-a680-f844c61e59b4, from 2026-12-14 21:12 UTC, released at the user's request at the end of the day after Build 14. Before that Codex CLI 0.177.4, session 01a274d3-0822-7be2-a091-732476a75827, paused and released at 20:53 UTC by user request. Before that 01a273f4-6e2b-7140-a094-03a1ddeb2821, stopped at the usage limit.
 
 ## Assignments and reservations
 
@@ -36,8 +36,16 @@ All implementation identities use baseline `810fe9d73612a3149a60aa317ba9f7698195
 | QA 5 | QA | Claude Code claude-sonnet-5-5 | Role default | PM-005–007, PM-009, PM-010 and completion | [QA report](qa-005.md), screenshots `qa-005-{table,mixed,added,narrow,lists,rewrite}-{light,dark}.png` | QA-081–100 | Received |
 | Analysis 5 | Code analyzer | Claude Code claude-opus-5-5 | Role default | PM-005–007, PM-009, PM-010 and completion | [Analysis](analysis-005.md), saved by PM after a refused write | ANALYSIS-081–100 | Received |
 | Build 14 | Developer, integration | Claude Code claude-sonnet-5-5, continued Build 13 session | Role default | ANALYSIS-081–085, ANALYSIS-090, QA-081, QA-083, PM-011, PM-012 round 1 | Developer handoff | None | Handed off |
-| QA 6 | QA | Claude Code role default | Role default | Build 14 fix recheck and completion | [QA report](qa-006.md), screenshots `qa-006-{mixed,lists,rewrite,table}-{light,dark}.png` | QA-101–120 | Reserved |
-| Analysis 6 | Code analyzer | Claude Code role default | Role default | ANALYSIS-081–085, ANALYSIS-090 recheck | [Analysis](analysis-006.md) | ANALYSIS-101–120 | Reserved |
+| QA 6 | QA | Claude Code claude-sonnet-5-5 | Role default | Build 14 fix recheck and completion | [QA report](qa-006.md), screenshots `qa-006-{mixed,lists,rewrite,table}-{light,dark}.png` | QA-101–120 | Received |
+| Analysis 6 | Code analyzer | Claude Code claude-opus-5-5 | Role default | Build 14 fix recheck and completion | [Analysis](analysis-006.md) | ANALYSIS-101–120 | Received |
+| Build 15 | Developer, integration | Claude Code claude-sonnet-5-5 | Role default | ANALYSIS-101–104 and QA-103 and PM-013 round 1, ANALYSIS-082, ANALYSIS-084, PM-010 and PM-011 round 2 | Developer handoff | None | Handed off |
+| QA 7 | QA | Claude Code claude-sonnet-5-5 | Role default | Build 15 recheck and completion | [QA report](qa-007.md), screenshots `qa-007-{lists,rewrite,table}-{light,dark}.png` | QA-121–140 | Received |
+| Analysis 7 | Code analyzer | Claude Code claude-opus-5-5 | Role default | Build 15 pairing recheck | [Analysis](analysis-007.md) | ANALYSIS-121–140 | Received |
+| Build 16 | Developer, integration | Claude Code claude-sonnet-5-5, continued Build 15 session | Role default | ANALYSIS-121 and ANALYSIS-122 round 1, ANALYSIS-104 and QA-103 round 2, PM-010 and ANALYSIS-082 round 3 | Developer handoff | None | Handed off |
+| QA 8 | QA | Claude Code claude-sonnet-5-5 | Role default | Build 16 recheck and completion | [QA report](qa-008.md), screenshots `qa-008-{lists,rewrite}-{light,dark}.png` | QA-141–160 | Received |
+| Analysis 8 | Code analyzer | Claude Code claude-opus-5-5 | Role default | Build 16 recheck | [Analysis](analysis-008.md) | ANALYSIS-141–160 | Received |
+| Build 17 | Developer, integration | Claude Code claude-sonnet-5-5, continued Build 16 session | Role default | ANALYSIS-142 round 1 | Developer handoff | None | Handed off |
+| Analysis 9 | Code analyzer | Claude Code claude-opus-5-5, continued Analysis 8 session | Role default | ANALYSIS-142 recheck, fix tier | [Analysis](analysis-009.md) | ANALYSIS-161–170 | Passed |
 
 Build 1 handed off the model prototype to Build 2 and retains the worker and store. Build 3 owns browser cases except the existing preference fixture in `app.ts`, measurement scripts and architecture notes. No implementation file has concurrent owners.
 
@@ -67,34 +75,55 @@ The two reviewers saw four temporary screenshot files under an unintended UI out
 | PM-002 | [Dark capture](../screenshots/qa-002-markdown-dark-normal.png) | 2.2, 2.4, 3.2 | warning | Yes | verified | PM | [Analysis 3](analysis-003.md) |
 | PM-003 | Windows trial on `b7b0b18` | 3.2, 4.2 | warning | Yes | verified | PM | [QA 4](qa-004.md) and [Analysis 4](analysis-004.md) |
 | PM-004 | Windows trial on `b7b0b18` | 3.2, 4.2 | warning | Yes | verified | PM | [QA 4](qa-004.md) and [Analysis 4](analysis-004.md) |
-| PM-005 | Windows trial on `3eb2b87` | 3.2 | warning | Yes | awaiting-verification | Developer | QA 5 and Analysis 5 passed presentation, QA 6 and Analysis 6 final |
-| PM-006 | Windows trial on `3eb2b87` | 3.3 | warning | Yes | awaiting-verification | Developer | QA 5 and Analysis 5 passed presentation, QA 6 and Analysis 6 final |
-| PM-007 | Windows trial on `3eb2b87` | 3.2 | warning | Yes | awaiting-verification | Developer | QA 5 and Analysis 5 passed presentation, QA 6 and Analysis 6 final |
+| PM-005 | Windows trial on `3eb2b87` | 3.2 | warning | Yes | verified | PM | [QA 6](qa-006.md), [Analysis 6](analysis-006.md) |
+| PM-006 | Windows trial on `3eb2b87` | 3.3 | warning | Yes | verified | PM | [QA 6](qa-006.md), [Analysis 6](analysis-006.md) |
+| PM-007 | Windows trial on `3eb2b87` | 3.2 | warning | Yes | verified | PM | [QA 6](qa-006.md), [Analysis 6](analysis-006.md) |
 | PM-008 | Windows trial on `3eb2b87` | 3.2, 3.3 | warning | No | dismissed | PM | User confirmed the active selection |
-| PM-009 | Windows trial on `3eb2b87` | 3.2 | warning | Yes | awaiting-verification | Developer | QA 5 and Analysis 5 passed presentation, QA 6 and Analysis 6 final |
-| PM-010 | Windows trial on `3eb2b87` | 2.3, 3.2 | warning | Yes | awaiting-verification | Developer | QA 5 and Analysis 5 passed presentation, QA 6 and Analysis 6 final |
-| QA-081 | [QA 5](qa-005.md) | 3.2 | suggestion | Yes, within PM-007 | awaiting-verification | Developer | QA 6 and Analysis 6 |
+| PM-009 | Windows trial on `3eb2b87` | 3.2 | warning | Yes | verified | PM | [QA 6](qa-006.md), [Analysis 6](analysis-006.md) |
+| PM-010 | Windows trial on `3eb2b87` | 2.3, 3.2 | warning | Yes | verified | PM | [QA 8](qa-008.md), [Analysis 8](analysis-008.md) |
+| QA-081 | [QA 5](qa-005.md) | 3.2 | suggestion | Yes, within PM-007 | verified | PM | [QA 6](qa-006.md), [Analysis 6](analysis-006.md) |
 | QA-082 | [QA 5](qa-005.md) | 2.2, 3.2 | suggestion | Duplicate of ANALYSIS-083 | duplicate | PM | ANALYSIS-083 |
-| QA-083 | [QA 5](qa-005.md) | 3.3 | suggestion | Yes, narrow regression from PM-005 | awaiting-verification | Developer | QA 6 and Analysis 6 |
+| QA-083 | [QA 5](qa-005.md) | 3.3 | suggestion | Yes, narrow regression from PM-005 | verified | PM | [QA 6](qa-006.md), [Analysis 6](analysis-006.md) |
 | QA-084 | [QA 5](qa-005.md) | Spec | suggestion | No | verified | PM | Spec wording corrected by PM |
-| PM-011 | [Mixed capture](../screenshots/qa-005-mixed-light.png) | 2.2, 2.4 | warning | Yes, smallest meaningful unit | awaiting-verification | Developer | QA 6 and Analysis 6 |
-| PM-012 | [Mixed capture](../screenshots/qa-005-mixed-light.png) | 3.2 | warning | Yes, PM-005 readability | awaiting-verification | Developer | QA 6 and Analysis 6 |
-| ANALYSIS-081 | [Analysis 5](analysis-005.md) | 2.2, 2.3, 3.3 | warning | Yes, regression | awaiting-verification | Developer | QA 6 and Analysis 6 |
-| ANALYSIS-082 | [Analysis 5](analysis-005.md) | 2.2, 2.3 | warning | Yes, unchanged context once | awaiting-verification | Developer | QA 6 and Analysis 6 |
-| ANALYSIS-083 | [Analysis 5](analysis-005.md) | 2.2, 2.4, 3.2 | warning | Yes, unchanged context once and nested task state | awaiting-verification | Developer | QA 6 and Analysis 6 |
-| ANALYSIS-084 | [Analysis 5](analysis-005.md) | 2.3, 3.3 | warning | Yes, single stop required | awaiting-verification | Developer | QA 6 and Analysis 6 |
-| ANALYSIS-085 | [Analysis 5](analysis-005.md) | 3.2 | warning | Yes, PM-007 rule | awaiting-verification | Developer | QA 6 and Analysis 6 |
+| PM-011 | [Mixed capture](../screenshots/qa-005-mixed-light.png) | 2.2, 2.4 | warning | Yes, smallest meaningful unit | verified | PM | [QA 7](qa-007.md), [Analysis 7](analysis-007.md) |
+| PM-012 | [Mixed capture](../screenshots/qa-005-mixed-light.png) | 3.2 | warning | Yes, PM-005 readability | verified | PM | [QA 6](qa-006.md), [Analysis 6](analysis-006.md) |
+| PM-013 | Build 15 handoff, confirmed by PM in the pairing code | 2.2, 2.4 | warning | Yes, unchanged context once and smallest changed unit | verified | PM | [QA 7](qa-007.md), [Analysis 7](analysis-007.md) |
+| ANALYSIS-081 | [Analysis 5](analysis-005.md) | 2.2, 2.3, 3.3 | warning | Yes, regression | verified | PM | [QA 6](qa-006.md), [Analysis 6](analysis-006.md) |
+| ANALYSIS-082 | [Analysis 5](analysis-005.md) | 2.2, 2.3 | warning | Yes, unchanged context once | verified | PM | [QA 8](qa-008.md), [Analysis 8](analysis-008.md) |
+| ANALYSIS-083 | [Analysis 5](analysis-005.md) | 2.2, 2.4, 3.2 | warning | Yes, unchanged context once and nested task state | verified | PM | [QA 6](qa-006.md), [Analysis 6](analysis-006.md) |
+| ANALYSIS-084 | [Analysis 5](analysis-005.md) | 2.3, 3.3 | warning | Yes, single stop required | verified | PM | [QA 7](qa-007.md), [Analysis 7](analysis-007.md) |
+| ANALYSIS-085 | [Analysis 5](analysis-005.md) | 3.2 | warning | Yes, PM-007 rule | verified | PM | [QA 6](qa-006.md), [Analysis 6](analysis-006.md) |
 | ANALYSIS-086 | [Analysis 5](analysis-005.md) | 3.3 | suggestion | No | deferred | PM | Follow-up |
 | ANALYSIS-087 | [Analysis 5](analysis-005.md) | 3.2, 3.3 | suggestion | No | deferred | PM | Follow-up |
 | ANALYSIS-088 | [Analysis 5](analysis-005.md) | 2.5, 4.1 | suggestion | No | deferred | PM | Follow-up |
 | ANALYSIS-089 | [Analysis 5](analysis-005.md) | 2.3 | suggestion | No | deferred | PM | Follow-up |
-| ANALYSIS-090 | [Analysis 5](analysis-005.md) | 2.3 | warning | Yes, never silently omit a change | awaiting-verification | Developer | QA 6 and Analysis 6 |
+| ANALYSIS-090 | [Analysis 5](analysis-005.md) | 2.3 | warning | Yes, never silently omit a change | verified | PM | [QA 6](qa-006.md), [Analysis 6](analysis-006.md) |
+| ANALYSIS-101 | [Analysis 6](analysis-006.md) | 2.2, 2.4 | critical | Yes, invented task changes and duplicated context | verified | PM | [QA 7](qa-007.md), [Analysis 7](analysis-007.md) |
+| ANALYSIS-102 | [Analysis 6](analysis-006.md) | 2.2, 2.4 | warning | Yes, removed passages in place | verified | PM | [QA 7](qa-007.md), [Analysis 7](analysis-007.md) |
+| ANALYSIS-103 | [Analysis 6](analysis-006.md) | 2.2, 2.3, 3.3 | warning | Yes, remaining part of ANALYSIS-084 | verified | PM | [QA 7](qa-007.md), [Analysis 7](analysis-007.md) |
+| ANALYSIS-104 | [Analysis 6](analysis-006.md) | 2.3, 2.4 | warning | Yes, changed destination must be shown | verified | PM | [QA 8](qa-008.md), [Analysis 8](analysis-008.md) |
+| ANALYSIS-105 | [Analysis 6](analysis-006.md) | 2.3 | suggestion | No | deferred | PM | Next change to the rendered model |
+| ANALYSIS-106 | [Analysis 6](analysis-006.md) | 2.3, 2.4 | suggestion | No | deferred | PM | Next change to the rendered model |
+| ANALYSIS-107 | [Analysis 6](analysis-006.md) | 2.2, 2.5 | suggestion | No | deferred | PM | Next change to the rendered model |
+| ANALYSIS-108 | [Analysis 6](analysis-006.md) | 2.2, 2.3, 3.2 | suggestion | No | deferred | PM | Next change to the rendered model |
+| ANALYSIS-109 | [Analysis 6](analysis-006.md) | 2.3, 2.4, 3.2 | suggestion | No | deferred | PM | Next change to the rendered model |
+| ANALYSIS-121 | [Analysis 7](analysis-007.md) | 2.2, 2.4, 3.3 | warning | Yes, unaffected siblings unmarked | verified | PM | [QA 8](qa-008.md), [Analysis 8](analysis-008.md) |
+| ANALYSIS-122 | [Analysis 7](analysis-007.md) | 2.2 | warning | Yes, removed passages in place | verified | PM | [QA 8](qa-008.md), [Analysis 8](analysis-008.md), side effect in ANALYSIS-142 |
+| ANALYSIS-141 | [Analysis 8](analysis-008.md) | 2.2, 2.4 | warning | Before merge, not for the trial build | awaiting-user-decision | PM | User decides after the trial |
+| ANALYSIS-142 | [Analysis 8](analysis-008.md) | 2.2 | warning | Yes, removed passages in place | verified | PM | [Analysis 9](analysis-009.md) |
 | QA-001 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
 | QA-002 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
 | QA-003 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
 | QA-004 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
 | QA-005 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Word context check |
 | QA-006 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Word context check |
+| QA-101 | [QA 6](qa-006.md) | 2.2, 2.4 | warning | Yes, same cause as ANALYSIS-101 | duplicate | PM | ANALYSIS-101 |
+| QA-102 | [QA 6](qa-006.md) | 2.3, 3.2 | suggestion | No | deferred | PM | Next change to the rendered model |
+| QA-103 | [QA 6](qa-006.md) | 2.3 | warning, raised from suggestion by PM | Yes, unchanged words appear once | verified | PM | [QA 8](qa-008.md), [Analysis 8](analysis-008.md) |
+| QA-104 | [QA 6](qa-006.md) | 2.3, 2.4 | suggestion | No | awaiting-user-decision | PM | User answer |
+| QA-121 | [QA 7](qa-007.md) | 2.2, 2.4, 3.3 | warning | Yes, same cause as ANALYSIS-121 | duplicate | PM | ANALYSIS-121 |
+| QA-141 | [QA 8](qa-008.md) | 2.2, 2.4 | warning | No for the trial build | duplicate | PM | ANALYSIS-141 |
+| QA-142 | [QA 8](qa-008.md) | 2.3, 2.4 | warning | No for the trial build | awaiting-user-decision | PM | User decides after the trial |
 
 ## Finding details and history
 
@@ -230,6 +259,109 @@ Points for QA 6 and Analysis 6:
 - The changed task's old box and arrow sit left of the bullet column.
 
 The work paused at the user's request before QA 6 and Analysis 6 started.
+
+On 2026-12-15 the PM confirmed the same diff and untracked hashes. HEAD is now `4efdacb`, which added only change artifacts. QA 6 and Analysis 6 review `head=4efdacb baseline=3eb2b87 files=15 diff=34d2f7ef9e0f untracked=2/d20475bfad60` over `docs scripts src tests ui`. QA owns the builds and test runs in the checkout.
+
+### Analysis 6 triage
+
+[Analysis 6](analysis-006.md) was written by the analyzer itself. The client did not refuse the write this time. Before and after identities match the target. The PM confirmed ANALYSIS-101 to 104 by reading the cited code against the spec and design decision 2, and did not rerun the probes.
+
+- ANALYSIS-101 blocks acceptance and stays critical. The old fingerprint pass runs before context pairing and gives every list item the same key, so a line added under one task shifts the pairing of its untouched siblings and shows task changes that never happened. Expected: unchanged and changed blocks pair by surviving context lines, with one stop for the added line.
+- ANALYSIS-102 blocks acceptance. A removed item or row must keep its place relative to its paired siblings.
+- ANALYSIS-103 blocks acceptance and is round 2 of ANALYSIS-084. The guard on shared words is removed. The PM accepts changing the test "keeps ambiguous reordered paragraphs in source order within their diff hunk": its two edits sit in separate gaps with one old and one new paragraph each, so they are not ambiguous and become two paired stops. The two-by-two ambiguity test stays as it is.
+- ANALYSIS-104 blocks acceptance although it predates this change round, because the Formatting or destination only scenario and design decision 2 cover it.
+- ANALYSIS-105 to 109 are suggestions and are deferred. The cost in ANALYSIS-107 needs a single run of 200 long items replaced by 200 others to approach the five-second limit, and the fallback to Source is safe.
+
+The developer starts after QA 6 finishes, so the reviewed target stays unchanged and both reports go into one round.
+
+### QA 6 triage
+
+[QA 6](qa-006.md) passed format, Release, 311 .NET tests, 297 interface tests and the full browser suite with 202 passed and 2 skipped, all on Windows Edge. Before and after identities match the target and content hygiene passed. The native window, macOS and CI were not performed. The two delta specs hold 46 scenarios, not the 44 recorded earlier. The PM counted them again. The PM inspected one capture of each QA 6 document: mixed and table in dark, lists and rewrite in light.
+
+- QA-101 duplicates ANALYSIS-101. Removing a nested item makes the old parent changed and the new parent unchanged, so the fingerprint pass pairs the parent's sibling with the parent. The lists capture shows it. Its input joins the recheck.
+- QA-103 is raised to a blocking warning. Adding a line to a short paragraph strikes out and repeats its unchanged text, as the rewrite capture shows. Nothing was rewritten, so the Passages requirement applies: shared words appear once. Expected: a paragraph that only gains or only loses text always shows inline edits.
+- QA-102 is deferred. A link with both label and destination changed repeats its destination, which is noisy but loses nothing.
+- QA-104 waits for the user. Inserting an item at the top of a numbered list marks every later item, because its number changed in the source. The PM recommends not marking an item whose only difference is its list number. This changes what the spec requires to be marked, so it does not enter Build 15 without an answer.
+- The PM accepts QA's three judgements, including the extra marker gutter in a list that contains a changed task.
+
+Findings verified here get regression cover in QA 7 and Analysis 7, because Build 15 changes the pairing again. ANALYSIS-082, ANALYSIS-084, PM-010 and PM-011 are in round 2. If one of them fails again it goes to the user.
+
+Build 15 starts at `head=4efdacb baseline=3eb2b87 files=15 diff=34d2f7ef9e0f untracked=2/d20475bfad60`.
+
+### Build 15
+
+Build 15 handed off at `head=4efdacb baseline=3eb2b87 files=15 diff=1d50c0c7eda0 untracked=2/d20475bfad60`, and the PM confirmed the identity. It deleted the fingerprint pass and the shared-word guard, bounded the place of a removal by its paired siblings, compared link destinations in table cells, and measured the kept share of a paragraph against its shorter side. The developer reported that Release, 303 interface tests and the default browser suite passed on Windows Edge, with 184 passed and 20 skipped. Only the test named in the Analysis 6 triage was replaced. The .NET tests were not run.
+
+PM-013, from the developer's handoff. A list item whose own text is edited while it gains or loses nested items shows as the whole old item removed and the whole new item added. The score divides shared words by the larger side including children, so new children push it under 0.3. The PM read the code and confirmed the cause. It predates this build. Editing a task and adding subtasks is a common change in OpenSpec files, so it blocks acceptance. Expected: one item under one marker, its own text with inline edits or old then new, and only the new children Added. It went back to the same developer before review. The related case of a whole list that shrinks with no surviving line may stay as old then new unless the same rule covers it.
+
+The Build 15 follow-up handed off at `head=4efdacb baseline=3eb2b87 files=15 diff=11d4f2b5887e untracked=2/d20475bfad60`, and the PM confirmed the identity. A pair now scores as the better of two shares, with and without its nested lists. The developer reported that format, Release, 305 interface tests and the default browser suite passed on Windows Edge, with 184 passed and 20 skipped. In 3,000 generated documents, problem documents fell from 641 to 5. Four of those are allowed rewrites in quotes and one is the shrinking list. The .NET tests were not run. A whole list that shrinks with no surviving line still shows old then new, and very short items can pair on one shared word, as before.
+
+QA 7 and Analysis 7 review this identity over `docs scripts src tests ui`. QA owns the builds and test runs in the checkout.
+
+### Analysis 7 triage
+
+[Analysis 7](analysis-007.md) was written by the analyzer itself, and its identities match the target. The PM bundled a scratch copy of the model and reproduced PM-010, ANALYSIS-104, ANALYSIS-122 and the first and third inputs of ANALYSIS-121.
+
+- PM-010 failed its second round. The QA-103 fix measures the kept share against the shorter side, so a short paragraph replaced by a longer unrelated one alternates fragments again. Under the two-round rule it goes to the user. The PM recommends a third round, because the analyzer prototyped a rule that satisfies both PM-010 and QA-103: judge by the longer side, except when the shorter side survives almost whole.
+- ANALYSIS-121 blocks acceptance. The parser counts the blank line after a list item as part of the item, so adding or removing a section after a list marks the untouched last item. It is the open part of ANALYSIS-082, which is in its second round, so it goes to the user in the same question.
+- ANALYSIS-122 blocks acceptance. A removal moves below its neighbors when a neighbor has no unique partner. The first input is a regression from Build 15.
+- ANALYSIS-104 goes to round 2 for links inside bold or emphasis in a cell.
+- ANALYSIS-107 stays deferred although it became worse. Two hundred items of 600 words each, all changed at once, now exceed the five-second limit in Node and fall back to Source. Gaps of 200 items with 40 words stay under a second. The developer's 25 ms figure did not reach the ordered pairing.
+
+### QA 7 triage
+
+[QA 7](qa-007.md) passed format, Release, 311 .NET tests, 305 interface tests and the full browser suite on Windows Edge, with 184 passed and 20 skipped by default and 202 passed and 2 skipped with screenshot probes. Identities match and content hygiene passed. The native window, macOS and CI were not performed.
+
+- QA-121 duplicates ANALYSIS-121. QA found it independently and also recommends fixing it before the trial build. Its inputs join the recheck, including an item appended to a loose list.
+- QA 7 verified PM-010 and ANALYSIS-104 on its own inputs, which were long rewrites and plain links. Analysis 7 failed both on other inputs, and the PM reproduced those failures. Both stay open.
+- Tasks 2.3, 3.2, 3.3 and 4.2 stay open.
+
+The user was asked whether to run a third round for PM-010 and ANALYSIS-121 or to try the build with the known faults. ANALYSIS-104 and ANALYSIS-122 wait for the same answer, because any fix changes the target the user might choose to try.
+
+### Build 16
+
+On 2026-12-15 the user approved one more fix round before the trial build. It covers the third round for PM-010 and ANALYSIS-082. The plan the user approved: the developer fixes the four open problems, both reviewers recheck only these fixes and regression, then the PM commits locally and packages the trial build with a list of anything minor still open. The numbered list question (QA-104) is still unanswered.
+
+Build 16 starts at `head=4efdacb baseline=3eb2b87 files=15 diff=11d4f2b5887e untracked=2/d20475bfad60`.
+
+Build 16 handed off at `head=4efdacb baseline=3eb2b87 files=15 diff=c9809dd9fde7 untracked=2/d20475bfad60`, and the PM confirmed the identity.
+
+- A block ends at its last non-blank line, so a changed blank separator no longer marks an untouched item.
+- Removals are placed by surviving context lines as well as by pairs.
+- A paragraph counts as rewritten when it keeps under 40% of its longer side and under 65% of its shorter side.
+- Link destinations in cells are compared inside bold and emphasis.
+
+The developer reported that format, Release, 310 interface tests and the default browser suite passed on Windows Edge, with 184 passed and 20 skipped. The .NET tests were not run. In 3,000 generated documents with sections added and removed beside lists, empty stops fell from 1,020 to 0.
+
+The PM accepts one known limitation from the handoff. A short paragraph with one changed word next to another short word, plus a long addition, shows as the whole old text then the whole new text. The same happens in a short quote with an edited word and an inserted line. Both versions are readable and nothing is lost. A threshold that covers these cases would break PM-010 again. The trial notes will mention it.
+
+QA 8 and Analysis 8 review this identity over `docs scripts src tests ui`. QA owns the builds and test runs in the checkout.
+
+### QA 8 and Analysis 8 triage
+
+[QA 8](qa-008.md) passed format, Release, 311 .NET tests, 310 interface tests and the full browser suite on Windows Edge, with 202 passed and 2 skipped. Content hygiene passed. [Analysis 8](analysis-008.md) ran its probes on Windows. Identities match in both. All findings assigned to Build 16 are verified for their reported inputs. The PM inspected the light lists capture and the dark rewrite capture.
+
+- ANALYSIS-142 gets a fix before the trial build. It is a regression from the ANALYSIS-122 fix, with a one-condition correction that the PM reproduced and tried on a scratch bundle. The fix tier applies: one recheck by the analyzer, with the interface and browser suites run by the developer.
+- ANALYSIS-141, with its duplicate QA-141, does not hold the trial build. It needs a list to be split or merged and edited in one commit, it shows the old list and then the new one, and nothing is lost. The user was told it would be listed. The analyzer's correction is about 17 lines in the pairing core and still leaves some merged lists. The user decides after the trial whether it must be fixed before merge.
+- QA-142 also waits for the trial. A change of spacing only in a table, quote or list is marked without an excerpt, which the Formatting or destination only scenario asks for.
+- Trial notes also mention that a blank line added or removed between two untouched items can go unmarked when another item in the list changed. ANALYSIS-105 and ANALYSIS-106 became slightly worse and stay deferred.
+
+### Build 17 and the trial target
+
+Build 17 handed off at `head=4efdacb baseline=3eb2b87 files=15 diff=2b4170e6fd23 untracked=2/d20475bfad60`. The PM compared scratch bundles and confirmed that the deleted condition is the only logic change. The developer reported that format, Release, 311 interface tests and the default browser suite passed on Windows Edge, with 184 passed and 20 skipped. [Analysis 9](analysis-009.md) verified ANALYSIS-142 with no regression.
+
+QA 8 covered the target one condition earlier. Its coverage is carried forward, because the only later product change is in `contextEnd`, which only places removed blocks, and Analysis 9 rechecked that placement. No C# file changed, so its 311 .NET tests still apply.
+
+Tasks 3.2 and 3.3 are complete on this evidence. Task 2.3 stays open until the user decides on QA-142, and task 4.2 until the window is checked on the packaged build. The PM scanned every file in the commit for private data. The only hits are loopback addresses, the documented `token=` parameter and reports that quote pattern names.
+
+Known limitations for the trial notes:
+
+- A short paragraph or quote with an edited word and a long addition can show the whole old text, then the whole new text.
+- A heading removed between two lists that merge shows directly after the merged list.
+- A whole list that shrinks with no surviving line shows old then new.
+- A list that is split or merged and edited in the same commit shows old then new, with unchanged items twice (ANALYSIS-141).
+- A spacing-only change in a table, quote or list has no explanation, and a blank line between untouched items can go unmarked (QA-142, ANALYSIS-106).
+- Items in a numbered list are marked when only their number changed (QA-104).
 
 ## Completion assessment
 

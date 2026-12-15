@@ -48,6 +48,11 @@ export class DiffView {
     const open = this.open();
     return open?.markdownPreview?.changes.length ? `${open.markdownChangeIndex + 1} of ${open.markdownPreview.changes.length}` : "0 of 0";
   });
+  protected readonly markdownCurrentStatus = computed(() => {
+    const change = this.activeMarkdownChange();
+    return change?.kind === "added" ? "Added" : change?.kind === "removed" ? "Removed" : change ? "Changed" : "No changes";
+  });
+  protected readonly markdownOverviewMarkers = signal<readonly { id: string; top: number; height: number; kind: string }[]>([]);
   protected readonly markdownFallbackReason = computed(() => this.open()?.markdownPreview?.reason ?? null);
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
   private readonly viewportWidth = signal(0);
@@ -109,6 +114,7 @@ export class DiffView {
   });
   private readonly horizontalRail = viewChild<ElementRef<HTMLElement>>("horizontalRail");
   private readonly markdownViewport = viewChild<ElementRef<HTMLElement>>("markdownViewport");
+  private readonly markdownContent = viewChild<ElementRef<HTMLElement>>("markdownContent");
   protected readonly horizontalOffset = signal(0);
   protected readonly windowsScrollbar = !isMac();
   protected readonly horizontalThumb = computed(() => {
@@ -219,6 +225,46 @@ export class DiffView {
         this.previousPreviewDiff = currentDiff;
         this.failedImages.set({ before: null, after: null });
       }
+    });
+
+    // The overview marks follow the rendered geometry: they are measured again after a resize, a rewrap, a refresh or a new file.
+    effect((onCleanup) => {
+      const viewport = this.markdownViewport()?.nativeElement;
+      const content = this.markdownContent()?.nativeElement;
+      const preview = this.open()?.markdownPreview;
+      if (!viewport || !content || !preview || preview.reason) {
+        this.markdownOverviewMarkers.set([]);
+        return;
+      }
+      let frame = 0;
+      const measure = () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          const total = viewport.scrollHeight;
+          if (total <= 0) { this.markdownOverviewMarkers.set([]); return; }
+          const origin = viewport.getBoundingClientRect().top - viewport.scrollTop;
+          const spans = new Map<string, { top: number; bottom: number }>();
+          content.querySelectorAll<HTMLElement>("[data-change-id]").forEach((element) => {
+            const id = element.dataset["changeId"];
+            if (!id) return;
+            const rect = element.getBoundingClientRect();
+            const span = spans.get(id);
+            if (span) { span.top = Math.min(span.top, rect.top - origin); span.bottom = Math.max(span.bottom, rect.bottom - origin); }
+            else spans.set(id, { top: rect.top - origin, bottom: rect.bottom - origin });
+          });
+          this.markdownOverviewMarkers.set(preview.changes.flatMap((change) => {
+            const span = spans.get(change.id);
+            return span ? [{ id: change.id, top: span.top / total * 100, height: (span.bottom - span.top) / total * 100, kind: change.kind === "changed" ? "replacement" : change.kind }] : [];
+          }));
+        });
+      };
+      const resize = new ResizeObserver(measure);
+      resize.observe(viewport);
+      resize.observe(content);
+      const mutation = new MutationObserver(measure);
+      mutation.observe(content, { childList: true, subtree: true });
+      measure();
+      onCleanup(() => { mutation.disconnect(); resize.disconnect(); cancelAnimationFrame(frame); });
     });
 
     effect((onCleanup) => {

@@ -25,20 +25,16 @@
 .markdown-block > h3 { font-size: 1.25em; }
 .markdown-block > h4 { font-size: 1.1em; }
 
-.markdown-added,
-.markdown-changed,
-.markdown-removed {
-  background: transparent;
-}
-
+/* A whole added or removed passage uses the code view's single soft fill. Words are marked only inside edited passages, so no
+   second tint, rail or underline is stacked on the fill. */
 .markdown-passage.markdown-added {
+  background: var(--diff-added);
   --markdown-inline-added-background: transparent;
-  --markdown-inline-added-shadow: none;
 }
 
 .markdown-passage.markdown-removed {
+  background: var(--diff-removed);
   --markdown-inline-removed-background: transparent;
-  --markdown-inline-removed-shadow: none;
   --markdown-inline-removed-decoration: none;
 }
 
@@ -48,50 +44,89 @@
   outline-offset: -1px;
 }
 
-.markdown-change-label {
-  display: inline-block;
-  margin-inline-end: 6px;
-  color: var(--ink);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.4;
+/* Marker column: [sign slot][extra room for a changed task's previous box][bullet, number or task box]. One column per nesting
+   level and list, whatever the item's change state. */
+ul.markdown-passage,
+ol.markdown-passage {
+  --sign-slot: 14px;
+  --marker-width: 1.7em;
+  --marker-extra: 0px;
+  list-style: none;
+  counter-reset: markdown-item;
+}
+
+ul.markdown-task-change-list,
+ol.markdown-task-change-list {
+  --marker-extra: 1.5em;
+}
+
+li.markdown-passage {
+  --item-indent: calc(var(--sign-slot) + var(--marker-extra) + var(--marker-width));
+  --sign-left: 2px;
+  --sign-top: 2px;
+  display: block;
+  list-style: none;
+  padding-block: 2px;
+  padding-inline: var(--item-indent) 0;
+  counter-increment: markdown-item;
+}
+
+li.markdown-passage:not(.markdown-task-item)::before {
+  position: absolute;
+  top: 2px;
+  left: calc(var(--sign-slot) + var(--marker-extra));
+  content: "•";
+  line-height: 1.65;
   user-select: none;
 }
 
-.markdown-added > .markdown-change-label,
-.markdown-table-row.markdown-added th[data-row-label]::before,
-.markdown-table-row.markdown-added td[data-row-label]::before {
-  color: var(--success);
+li.markdown-passage.markdown-ordered-item:not(.markdown-task-item)::before {
+  content: counter(markdown-item) ".";
 }
 
-.markdown-changed > .markdown-change-label,
-.markdown-table-row.markdown-changed th[data-row-label]::before,
-.markdown-table-row.markdown-changed td[data-row-label]::before {
-  color: var(--accent);
+/* Everything nested in an item shares the item's text indent, so nothing adds its own left padding or centering. A sign of a
+   nested passage reaches back into the item's own sign slot. */
+li .markdown-passage:not(li) {
+  --sign-left: calc(2px - var(--item-indent));
+  --sign-top: 0px;
+  max-width: none;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: 0;
 }
 
-.markdown-removed > .markdown-change-label,
-.markdown-table-row.markdown-removed th[data-row-label]::before,
-.markdown-table-row.markdown-removed td[data-row-label]::before {
-  color: var(--danger);
+li > app-markdown-block-view + app-markdown-block-view > .markdown-passage:not(li) {
+  margin-top: 0.4em;
 }
 
-.list-change-label {
-  margin-inline-start: -1.5em;
-  list-style: none;
+li > .markdown-task-copy + app-markdown-block-view > .markdown-passage:not(li) {
+  margin-top: 0.25em;
+}
+
+li blockquote.markdown-passage {
+  padding-inline-start: 10px;
 }
 
 .markdown-task-state {
+  position: absolute;
+  top: 2px;
+  left: var(--sign-slot);
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  margin-inline-end: 6px;
-  vertical-align: middle;
+  justify-content: flex-end;
+  gap: 4px;
+  box-sizing: border-box;
+  width: calc(var(--marker-extra) + var(--marker-width));
+  height: 1.65em;
+  padding-inline-end: calc(var(--marker-width) - 14px);
   white-space: nowrap;
+  user-select: none;
 }
 
 .markdown-task-state input {
   flex: none;
+  width: 14px;
+  height: 14px;
   margin: 0;
   accent-color: var(--accent);
 }
@@ -105,12 +140,6 @@
   line-height: inherit;
 }
 
-.markdown-block > ul,
-.markdown-block > ol {
-  margin-block: 0.45em;
-  padding-inline-start: 2em;
-}
-
 .markdown-block > blockquote,
 blockquote.markdown-passage {
   margin-block: 0.6em;
@@ -121,21 +150,19 @@ blockquote.markdown-passage {
 
 .markdown-code {
   overflow: auto;
+  padding-inline: 0;
   border-radius: 4px;
   background: var(--surface-subtle);
   font: 12px/1.55 ui-monospace, "Cascadia Code", Consolas, monospace;
   white-space: pre;
 }
 
-.markdown-code-version > .markdown-change-label {
-  color: var(--text-secondary);
-  font-weight: 600;
-}
-
 .markdown-code-source {
+  box-sizing: border-box;
   width: max-content;
   min-width: 100%;
   margin: 0;
+  padding: 0 12px;
   font: inherit;
   white-space: pre;
 }
@@ -145,7 +172,46 @@ blockquote.markdown-passage {
 }
 
 .markdown-code-version {
+  --sign-top: 0px;
+  --markdown-inline-added-background: transparent;
+  --markdown-inline-removed-background: transparent;
+  --markdown-inline-removed-decoration: none;
+  position: relative;
   display: block;
+}
+
+/* A whole removed or added code block uses its fill and sign only, with no strikethrough or word fill. */
+.markdown-code.markdown-removed,
+.markdown-code.markdown-added {
+  --markdown-inline-added-background: transparent;
+  --markdown-inline-removed-background: transparent;
+  --markdown-inline-removed-decoration: none;
+}
+
+.markdown-code-version + .markdown-code-version {
+  margin-top: 6px;
+}
+
+.markdown-version-removed > .markdown-code-source {
+  background: var(--diff-removed);
+}
+
+.markdown-version-added > .markdown-code-source {
+  background: var(--diff-added);
+}
+
+.markdown-code.markdown-added > .markdown-code-source {
+  background: var(--diff-added);
+}
+
+.markdown-code.markdown-removed > .markdown-code-source {
+  background: var(--diff-removed);
+}
+
+/* The fill sits on the code lines themselves so it spans the whole scrollable width. */
+.markdown-passage.markdown-code.markdown-added,
+.markdown-passage.markdown-code.markdown-removed {
+  background: var(--surface-subtle);
 }
 
 .markdown-table-wrap {
@@ -155,42 +221,60 @@ blockquote.markdown-passage {
   padding-block: 8px;
 }
 
+/* The table takes the pane's width and wraps its cells. It scrolls locally only when the columns cannot fit at the minimum width. */
 table {
-  width: max-content;
-  min-width: 100%;
+  width: 100%;
   border-collapse: collapse;
   font-size: 0.95em;
 }
 
-.markdown-table-row {
-  background: transparent;
-}
-
-td {
-  min-width: 72px;
-  max-width: 440px;
-  padding: 6px 9px;
+td.markdown-passage,
+th.markdown-passage {
+  position: relative;
+  max-width: none;
+  margin: 0;
+  padding: 6px 8px;
   border: 1px solid var(--border);
   vertical-align: top;
-  overflow-wrap: anywhere;
 }
 
-th {
-  border: 1px solid var(--border);
+/* Words never break inside a cell: a column is at least as wide as its longest word or path segment. A long path breaks only at
+   "/", "-", "_" or "." (see the inline view), so the table scrolls locally only when the columns cannot fit at those widths. */
+td.markdown-passage {
+  overflow-wrap: normal;
+}
+
+td.markdown-short-cell,
+th.markdown-short-cell {
+  white-space: nowrap;
+}
+
+th.markdown-passage {
   background: var(--surface-subtle);
   font-weight: 600;
+  overflow-wrap: normal;
   text-align: start;
 }
 
-td[data-row-label]::before,
-th[data-row-label]::before {
-  display: block;
-  margin-bottom: 3px;
-  color: var(--ink);
-  font-size: 10px;
+td[data-row-sign]::before,
+th[data-row-sign]::before {
+  position: absolute;
+  top: 6px;
+  left: 1px;
+  width: 8px;
   font-weight: 700;
-  content: attr(data-row-label);
+  line-height: 1.65;
+  text-align: center;
+  content: attr(data-row-sign);
   user-select: none;
+}
+
+.markdown-table-row.markdown-added [data-row-sign]::before {
+  color: var(--success);
+}
+
+.markdown-table-row.markdown-removed [data-row-sign]::before {
+  color: var(--danger);
 }
 
 @media (max-width: 640px) {
@@ -201,10 +285,5 @@ th[data-row-label]::before {
   .markdown-table-wrap {
     margin-inline: -8px;
     max-width: calc(100% + 16px);
-  }
-
-  td {
-    min-width: 64px;
-    max-width: 320px;
   }
 }

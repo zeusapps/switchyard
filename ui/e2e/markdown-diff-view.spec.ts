@@ -262,6 +262,14 @@ test.describe("rendered Markdown diffs", () => {
       const code = article.querySelector<HTMLElement>(".markdown-code");
       const addedPassages = [...article.querySelectorAll<HTMLElement>(".markdown-passage.markdown-added")];
       const wholeBlocks = addedPassages.filter((element) => !element.classList.contains("markdown-code"));
+      const probe = (token: string) => {
+        const colorProbe = article.ownerDocument.createElement("span");
+        colorProbe.style.backgroundColor = `var(${token})`;
+        article.append(colorProbe);
+        const color = getComputedStyle(colorProbe).backgroundColor;
+        colorProbe.remove();
+        return color;
+      };
       const wholeBlockStyles = wholeBlocks.map((element) => {
         const computed = getComputedStyle(element);
         return { background: computed.backgroundColor, railWidth: parseFloat(computed.borderInlineStartWidth) };
@@ -271,14 +279,9 @@ test.describe("rendered Markdown diffs", () => {
         return { background: computed.backgroundColor, decoration: computed.textDecorationLine, shadow: computed.boxShadow };
       });
       const codeBackground = code ? getComputedStyle(code).backgroundColor : null;
-      const label = article.querySelector<HTMLElement>(".markdown-passage.markdown-added > .markdown-change-label");
-      const labelColor = label ? getComputedStyle(label).color : null;
-      const statusToken = getComputedStyle(article).getPropertyValue("--success").trim();
-      const colorProbe = article.ownerDocument.createElement("span");
-      colorProbe.style.color = statusToken;
-      article.append(colorProbe);
-      const expectedStatusColor = getComputedStyle(colorProbe).color;
-      colorProbe.remove();
+      const statusName = article.querySelector<HTMLElement>(".markdown-passage.markdown-added .markdown-status-name");
+      const statusBox = statusName?.getBoundingClientRect();
+      const sign = article.querySelector<HTMLElement>(".markdown-passage.markdown-added > app-markdown-change-label .markdown-sign");
       return {
         contentWidth: article.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
         heading: passage("h1"),
@@ -288,7 +291,10 @@ test.describe("rendered Markdown diffs", () => {
         wholeBlockStyles,
         inlineMarks,
         codeBackground,
-        labelUsesStatusColor: labelColor === expectedStatusColor,
+        addedFill: probe("--diff-added"),
+        statusNameText: statusName?.textContent ?? null,
+        statusNameDrawn: statusBox ? statusBox.width > 2 || statusBox.height > 2 : null,
+        signText: sign?.textContent ?? null,
       };
       });
       expect(edges.contentWidth).toBeGreaterThan(900);
@@ -300,10 +306,14 @@ test.describe("rendered Markdown diffs", () => {
       expect(Math.abs(edges.paragraph!.left - edges.code!.left)).toBeLessThanOrEqual(2);
       expect(Math.abs(edges.paragraph!.right - edges.code!.right)).toBeLessThanOrEqual(2);
       expect(edges.overflowsLocally).toBe(true);
-      expect(edges.wholeBlockStyles.every((style) => style.background === "rgba(0, 0, 0, 0)" && style.railWidth === 0)).toBe(true);
+      // A whole added passage takes the code view's single soft fill, with no rail and no second tint on its words.
+      expect(edges.wholeBlockStyles.length).toBeGreaterThan(0);
+      expect(edges.wholeBlockStyles.every((style) => style.background === edges.addedFill && style.railWidth === 0)).toBe(true);
       expect(edges.inlineMarks.every((mark) => mark.background === "rgba(0, 0, 0, 0)" && mark.decoration === "none" && mark.shadow === "none")).toBe(true);
       expect(edges.codeBackground).not.toBe("rgba(0, 0, 0, 0)");
-      expect(edges.labelUsesStatusColor).toBe(true);
+      expect(edges.signText).toBe("+");
+      expect(edges.statusNameText).toBe("Added");
+      expect(edges.statusNameDrawn).toBe(false);
     }
   });
 
@@ -857,5 +867,442 @@ test.describe("rendered Markdown diffs", () => {
     await page.getByTestId("next-file").click();
     await expect(page.getByTestId("diff-path")).toHaveText("second.md");
     await expect(page.getByTestId("markdown-document")).toContainText("After guide.");
+  });
+  test("colours additions and removals with the code view's fills, compact signs and a current status, in both themes", async ({ signedIn: page }) => {
+    const repo = sandbox.create("markdown-change-colours");
+    repo.write("README.md", ["# Guide", "", "The first paragraph keeps most words and changes Monday only.", "", "A paragraph that will be deleted entirely.", "", "Middle words stay.", "", "Closing words.", ""].join("\n"));
+    commitAll(repo, "Start colour fixtures");
+    repo.write("README.md", ["# Guide", "", "The first paragraph keeps most words and changes Friday only.", "", "Middle words stay.", "", "A brand new paragraph that was added later.", "", "Closing words.", ""].join("\n"));
+    repo.write("brand-new.md", ["# New document", "", "Every passage here is added.", "", "- first added item", "- second added item", ""].join("\n"));
+    commitAll(repo, "Change colour fixtures");
+    await open(page, repo);
+    await selectChange(page, "Change colour fixtures");
+    await entry(page, "README.md").click();
+    const document = page.getByTestId("markdown-document");
+    await expect(document).toBeVisible();
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      const styles = await document.evaluate((article) => {
+        const token = (name: string) => {
+          const probe = article.ownerDocument.createElement("span");
+          probe.style.backgroundColor = `var(${name})`;
+          article.append(probe);
+          const color = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return color;
+        };
+        const passage = (text: string) => [...article.querySelectorAll<HTMLElement>(".markdown-passage")].find((element) => element.textContent?.includes(text) && !element.querySelector(".markdown-passage"))!;
+        const edited = passage("first paragraph");
+        const removed = passage("deleted entirely");
+        const added = passage("brand new paragraph");
+        const word = (selector: string) => getComputedStyle(edited.querySelector<HTMLElement>(selector)!);
+        const unchanged = passage("Closing words");
+        return {
+          addedFill: token("--diff-added"), removedFill: token("--diff-removed"), wordAdded: token("--diff-word-added"), wordRemoved: token("--diff-word-removed"),
+          editedBackground: getComputedStyle(edited).backgroundColor, unchangedBackground: getComputedStyle(unchanged).backgroundColor,
+          removedBackground: getComputedStyle(removed).backgroundColor, addedBackground: getComputedStyle(added).backgroundColor,
+          removedWordBackground: word(".markdown-inline-removed").backgroundColor, addedWordBackground: word(".markdown-inline-added").backgroundColor,
+          removedWordShadow: word(".markdown-inline-removed").boxShadow, addedWordShadow: word(".markdown-inline-added").boxShadow,
+          unchangedWordInEdited: [...edited.querySelectorAll<HTMLElement>(".markdown-inline-mark:not(.markdown-inline-added):not(.markdown-inline-removed)")].map((element) => getComputedStyle(element).backgroundColor),
+          wholeWordsInAdded: [...added.querySelectorAll<HTMLElement>(".markdown-inline-mark")].map((element) => getComputedStyle(element).backgroundColor),
+          rails: [edited, removed, added].map((element) => parseFloat(getComputedStyle(element).borderInlineStartWidth)),
+          signs: [removed, added].map((element) => element.querySelector(".markdown-sign")?.textContent ?? null),
+          visibleStatusWords: [...article.querySelectorAll<HTMLElement>(".markdown-status-name")].every((element) => element.getBoundingClientRect().width <= 2),
+        };
+      });
+      expect(styles.addedBackground).toBe(styles.addedFill);
+      expect(styles.removedBackground).toBe(styles.removedFill);
+      expect(styles.editedBackground).toBe("rgba(0, 0, 0, 0)");
+      expect(styles.unchangedBackground).toBe("rgba(0, 0, 0, 0)");
+      expect(styles.removedWordBackground).toBe(styles.wordRemoved);
+      expect(styles.addedWordBackground).toBe(styles.wordAdded);
+      expect(styles.removedWordShadow).toBe("none");
+      expect(styles.addedWordShadow).toBe("none");
+      expect(styles.unchangedWordInEdited.every((color) => color === "rgba(0, 0, 0, 0)")).toBe(true);
+      expect(styles.wholeWordsInAdded.every((color) => color === "rgba(0, 0, 0, 0)")).toBe(true);
+      expect(styles.rails).toEqual([0, 0, 0]);
+      expect(styles.signs).toEqual(["−", "+"]);
+      expect(styles.visibleStatusWords).toBe(true);
+      // The current change's type sits beside the count, and the status names stay out of copied text.
+      await expect(page.getByTestId("markdown-change-status")).toHaveText("Changed");
+      await page.getByTestId("markdown-next-change").click();
+      await expect(page.getByTestId("markdown-change-status")).toHaveText(/Removed|Added/);
+      await page.getByTestId("markdown-previous-change").click();
+      const copied = await document.evaluate((article) => {
+        const range = article.ownerDocument.createRange();
+        range.selectNodeContents(article);
+        const selection = window.getSelection()!;
+        selection.removeAllRanges();
+        selection.addRange(range);
+        return selection.toString();
+      });
+      expect(copied).toContain("A brand new paragraph that was added later.");
+      expect(copied).not.toMatch(/\b(?:Added|Changed|Removed)\b|[+−]\s/);
+      const dir = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+      if (dir) { mkdirSync(dir, { recursive: true }); await page.screenshot({ path: join(dir, `colours-${theme}.png`) }); }
+    }
+    await page.getByTestId("next-file").click();
+    await expect(page.getByTestId("diff-path")).toHaveText("brand-new.md");
+    await expect(page.getByTestId("markdown-change-status")).toHaveText("Added");
+    // An entirely added document: every passage uses the one fill, each marked once.
+    const fills = await document.evaluate((article) => [...article.querySelectorAll<HTMLElement>("h1.markdown-passage, .markdown-passage.markdown-added")].map((element) => getComputedStyle(element).backgroundColor));
+    expect(new Set(fills.filter((color) => color !== "rgba(0, 0, 0, 0)")).size).toBe(1);
+    await expect(document.locator(".markdown-passage.markdown-removed")).toHaveCount(0);
+  });
+
+  test("fits an eight-column report table to the pane and scrolls locally only when columns cannot fit", async ({ signedIn: page }) => {
+    const repo = sandbox.create("markdown-eight-column-table");
+    const row = (id: string, change: string) => `| ${id} | Description of the requirement that says the viewer ${change} and keeps explaining a long sentence in the cell | docs/architecture/very-long-directory-name/another-long-folder/${id}-notes-and-details.md | [link text that is long enough to wrap](docs/a.md) | Done | 2026-12-14 | High | Reviewed by the team |`;
+    const header = ["| ID | Description | Path | Link | State | Date | Priority | Review |", "| --- | --- | --- | --- | --- | --- | --- | --- |"];
+    repo.write("report.md", ["# Report", "", ...header, row("R1", "wraps"), row("R2", "stays"), ""].join("\n"));
+    commitAll(repo, "Start report");
+    repo.write("report.md", ["# Report", "", ...header, row("R1", "wraps text"), row("R2", "stays"), row("R3", "is new"), ""].join("\n"));
+    commitAll(repo, "Update report");
+    await open(page, repo);
+    await selectChange(page, "Update report");
+    await entry(page, "report.md").click();
+    const document = page.getByTestId("markdown-document");
+    await expect(document.locator("table")).toHaveCount(1);
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+      await page.setViewportSize({ width: 1800, height: 900 });
+      const wide = await document.evaluate((article) => {
+        const wrap = article.querySelector<HTMLElement>(".markdown-table-wrap")!;
+        const paragraph = article.querySelector<HTMLElement>("h1")!.closest<HTMLElement>(".markdown-passage")!.getBoundingClientRect();
+        const rect = wrap.getBoundingClientRect();
+        return { overflows: wrap.scrollWidth > wrap.clientWidth + 1, left: Math.abs(rect.left - paragraph.left), right: Math.abs(rect.right - paragraph.right), cellWidths: [...wrap.querySelectorAll("thead th")].map((cell) => cell.getBoundingClientRect().width), articleOverflow: article.scrollWidth > article.clientWidth };
+      });
+      expect(wide.overflows).toBe(false);
+      expect(wide.left).toBeLessThanOrEqual(2);
+      expect(wide.right).toBeLessThanOrEqual(2);
+      expect(wide.articleOverflow).toBe(false);
+      expect(Math.min(...wide.cellWidths)).toBeGreaterThanOrEqual(30);
+      // No ordinary word is split across lines; only the long path may break.
+      const splitWords = () => document.evaluate((article) => {
+        const words: string[] = [];
+        for (const cell of article.querySelectorAll<HTMLElement>("tbody td")) {
+          const column = [...cell.closest("tr")!.querySelectorAll("td")].indexOf(cell);
+          if (column === 2) continue;
+          const walker = article.ownerDocument.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            for (const match of (node.textContent ?? "").matchAll(/(?<![./_])[\p{L}\p{N}:-]+/gu)) {
+              const range = article.ownerDocument.createRange();
+              range.setStart(node, match.index!);
+              range.setEnd(node, match.index! + match[0].length);
+              if (new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1) words.push(match[0]);
+            }
+          }
+        }
+        return words;
+      });
+      expect(await splitWords()).toEqual([]);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      expect(await splitWords()).toEqual([]);
+      // At a 1440 px window (a pane of about 780 px) the same table still fits without local scrolling.
+      expect(await document.evaluate((article) => { const wrap = article.querySelector<HTMLElement>(".markdown-table-wrap")!; return wrap.scrollWidth - wrap.clientWidth; })).toBeLessThanOrEqual(1);
+      const dir = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+      if (dir) { mkdirSync(dir, { recursive: true }); await page.screenshot({ path: join(dir, `table-1440-${theme}.png`) }); }
+      await page.setViewportSize({ width: 1800, height: 900 });
+      if (dir) { mkdirSync(dir, { recursive: true }); await page.screenshot({ path: join(dir, `table-wide-${theme}.png`) }); }
+      await page.setViewportSize({ width: 720, height: 900 });
+      const narrow = await document.evaluate((article) => {
+        const wrap = article.querySelector<HTMLElement>(".markdown-table-wrap")!;
+        return { localScroll: wrap.scrollWidth > wrap.clientWidth, articleOverflow: article.scrollWidth > article.clientWidth };
+      });
+      expect(narrow.localScroll).toBe(true);
+      expect(narrow.articleOverflow).toBe(false);
+      if (dir) await page.screenshot({ path: join(dir, `table-narrow-${theme}.png`) });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  test("aligns list markers, task boxes and item text in one column per level for every change state", async ({ signedIn: page }) => {
+    const repo = sandbox.create("markdown-list-alignment");
+    const long = "a long sentence that keeps going so that it wraps onto a second and a third line inside a narrow reading column";
+    repo.write("list.md", ["# Plan", "", "- Alpha item stays", `- Beta item with ${long}`, "- Gamma item removed later", "  - Nested kept item", `  - Nested removed item with ${long}`, "- [ ] Task one", "- [ ] Task two stays", "- [ ] Task gone", "", "1. First step", "2. Second step to change", "3. Third step", ""].join("\n"));
+    commitAll(repo, "Start list fixtures");
+    repo.write("list.md", ["# Plan", "", "- Alpha item stays", `- Beta item with edited ${long}`, `- Fresh addition with ${long}`, "  - Nested kept item", `  - Nested added item with ${long}`, "- [x] Task one", "- [ ] Task two stays", "- [ ] Task newly added", "", "1. First step", "2. Second step changed", "3. Third step", "4. Fourth step added", ""].join("\n"));
+    commitAll(repo, "Update list fixtures");
+    await open(page, repo);
+    await selectChange(page, "Update list fixtures");
+    await entry(page, "list.md").click();
+    const document = page.getByTestId("markdown-document");
+    await expect(document.locator("li").first()).toBeVisible();
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+      for (const width of [1440, 700]) {
+        await page.setViewportSize({ width, height: 900 });
+        const measured = await document.evaluate((article) => [...article.querySelectorAll<HTMLElement>("li.markdown-passage")].map((item) => {
+          const depth = [...article.querySelectorAll("li")].filter((other) => other !== item && other.contains(item)).length;
+          const walker = article.ownerDocument.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+          let textRect: DOMRect | null = null;
+          for (let node = walker.nextNode(); node && !textRect; node = walker.nextNode()) {
+            const parent = node.parentElement;
+            if (!node.textContent?.trim() || parent?.closest("app-markdown-change-label, .markdown-task-state") || parent?.closest("li") !== item) continue;
+            const range = article.ownerDocument.createRange();
+            range.selectNodeContents(node);
+            textRect = range.getClientRects()[0];
+          }
+          const boxes = item.querySelectorAll<HTMLInputElement>(":scope > .markdown-task-state input");
+          const box = boxes.item(boxes.length - 1) as HTMLInputElement | null;
+          const boxRect = box?.getBoundingClientRect();
+          const itemRect = item.getBoundingClientRect();
+          const before = getComputedStyle(item, "::before");
+          return {
+            depth, list: [...article.querySelectorAll("ul, ol")].indexOf(item.closest("ul, ol")!), left: itemRect.left, textLeft: textRect?.left ?? null, textTop: textRect?.top ?? null, textBottom: textRect?.bottom ?? null,
+            task: box !== null, boxLeft: boxRect ? boxRect.left - itemRect.left : null, boxMiddle: boxRect ? boxRect.top + boxRect.height / 2 : null, boxRight: boxRect?.right ?? null,
+            markerLeft: box ? null : before.left, markerTop: box ? null : before.top, markerContent: box ? null : before.content,
+            parentTextLeft: item.parentElement?.closest("li")?.getBoundingClientRect().left ?? null,
+          };
+        }));
+        expect(measured.length).toBeGreaterThanOrEqual(12);
+        expect(measured.every((entry) => entry.textLeft !== null)).toBe(true);
+        for (const list of new Set(measured.map((entry) => entry.list))) {
+          for (const depth of [0, 1]) {
+            const level = measured.filter((entry) => entry.list === list && entry.depth === depth);
+            if (level.length < 2) continue;
+            const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
+            // One marker column and one text indent per list and level, whether an item is unchanged, added, removed, changed or a task.
+            expect(spread(level.map((entry) => entry.left))).toBeLessThanOrEqual(1);
+            expect(spread(level.map((entry) => entry.textLeft! - entry.left))).toBeLessThanOrEqual(1);
+          }
+        }
+        const plain = measured.filter((entry) => !entry.task);
+        expect(plain.length).toBeGreaterThanOrEqual(8);
+        for (const list of new Set(plain.map((entry) => entry.list))) {
+          expect(new Set(plain.filter((entry) => entry.list === list).map((entry) => entry.markerLeft)).size).toBe(1);
+        }
+        for (const entry of plain) {
+          expect(parseFloat(entry.markerLeft!)).toBeGreaterThanOrEqual(14);
+          expect(entry.markerTop).toBe("2px");
+          expect(entry.markerContent).not.toBe("none");
+        }
+        const tasks = measured.filter((entry) => entry.task);
+        expect(tasks.length).toBeGreaterThanOrEqual(3);
+        // Every item, in every change state, shows its marker at the same x as its siblings in the same list and level.
+        expect(measured.every((entry) => entry.task || entry.markerContent !== "none")).toBe(true);
+        for (const list of new Set(measured.map((entry) => entry.list))) {
+          for (const depth of [0, 1]) {
+            const xs = measured.filter((entry) => entry.list === list && entry.depth === depth).map((entry) => entry.task ? entry.left + entry.boxLeft! : entry.left + parseFloat(entry.markerLeft!));
+            if (xs.length > 1) expect(Math.max(...xs) - Math.min(...xs)).toBeLessThanOrEqual(1.5);
+          }
+        }
+        for (const entry of tasks) {
+          expect(entry.boxLeft! + 0).toBeGreaterThanOrEqual(12);
+          expect(entry.boxRight!).toBeLessThanOrEqual(entry.textLeft! + 1);
+          expect(entry.boxMiddle!).toBeGreaterThan(entry.textTop!);
+          expect(entry.boxMiddle!).toBeLessThan(entry.textBottom!);
+        }
+        for (const entry of measured.filter((candidate) => candidate.depth === 1 && candidate.parentTextLeft !== null)) {
+          expect(entry.left).toBeGreaterThan(entry.parentTextLeft!);
+        }
+      }
+      const dir = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+      if (dir) { mkdirSync(dir, { recursive: true }); await page.setViewportSize({ width: 1000, height: 900 }); await page.screenshot({ path: join(dir, `list-${theme}.png`) }); }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  test("shows a heavily rewritten paragraph as old then new at one stop and keeps a light edit inline", async ({ signedIn: page }) => {
+    const repo = sandbox.create("markdown-rewrite-readability");
+    repo.write("spec.md", [
+      "The system SHALL provide the user with a list of the items in the queue of the day and the owner of each.", "",
+      "Ship on Monday morning with the careful team and review on Tuesday evening after lunch.", "",
+    ].join("\n"));
+    commitAll(repo, "Start rewrite fixtures");
+    repo.write("spec.md", [
+      "A reviewer MAY open the report of any file in a folder, so the notes of every run stay with the log of it.", "",
+      "Ship on Friday morning with the careful team and review on Wednesday evening after lunch.", "",
+    ].join("\n"));
+    commitAll(repo, "Update rewrite fixtures");
+    await open(page, repo);
+    await selectChange(page, "Update rewrite fixtures");
+    await entry(page, "spec.md").click();
+    const document = page.getByTestId("markdown-document");
+    await expect(page.getByTestId("markdown-change-count")).toHaveText("1 of 2");
+    const heavy = document.locator('[data-testid="markdown-passage"]').filter({ hasText: "reviewer MAY" }).first();
+    await expect(heavy.locator(".markdown-inline-removed")).toHaveCount(1);
+    await expect(heavy.locator(".markdown-inline-added")).toHaveCount(1);
+    await expect(heavy.locator(".markdown-inline-removed")).toContainText("The system SHALL provide the user with a list of the items in the queue of the day and the owner of each.");
+    await expect(heavy.locator(".markdown-inline-added")).toContainText("A reviewer MAY open the report of any file in a folder, so the notes of every run stay with the log of it.");
+    const light = document.locator('[data-testid="markdown-passage"]').filter({ hasText: "careful team" }).first();
+    await expect(light.locator(".markdown-inline-removed")).toHaveCount(2);
+    await expect(light.locator(".markdown-inline-added")).toHaveCount(2);
+    expect(((await light.innerText()).match(/careful team/g) ?? []).length).toBe(1);
+    await page.getByTestId("markdown-next-change").click();
+    await expect(page.getByTestId("markdown-change-count")).toHaveText("2 of 2");
+  });
+
+  test("keeps the overview beside the rendered scrollbar on the real geometry through resize, wrapping, refresh and file changes", async ({ signedIn: page }) => {
+    const repo = sandbox.create("markdown-overview");
+    const paragraph = (index: number) => `Paragraph ${index} has enough ordinary words to wrap onto several lines when the reading column is narrow, because the overview must follow real text flow and not guess from source line numbers.`;
+    const body = (edited: boolean) => ["# Overview", "", ...Array.from({ length: 24 }, (_, index) => `${edited && (index === 2 || index === 20) ? "Edited " : ""}${paragraph(index)}\n`)].join("\n");
+    repo.write("long.md", body(false));
+    repo.write("other.md", "Before other.\n\nTail.\n");
+    commitAll(repo, "Start overview fixtures");
+    repo.write("long.md", body(true));
+    repo.write("other.md", "After other.\n\nTail.\n");
+    commitAll(repo, "Update overview fixtures");
+    await open(page, repo);
+    await selectChange(page, "Update overview fixtures");
+    await entry(page, "long.md").click();
+    const document = page.getByTestId("markdown-document");
+    await expect(document.locator("[data-change-id]").first()).toBeVisible();
+    const geometry = () => page.evaluate(() => {
+      const article = window.document.querySelector<HTMLElement>('[data-testid="markdown-document"]');
+      if (!article) return { markers: [], expected: [], scrollHeight: 0, sideBySide: false };
+      const origin = article.getBoundingClientRect().top - article.scrollTop;
+      const stops = new Map<string, { top: number; bottom: number }>();
+      article.querySelectorAll<HTMLElement>("[data-change-id]").forEach((element) => {
+        const rect = element.getBoundingClientRect();
+        const span = stops.get(element.dataset["changeId"]!);
+        if (span) { span.top = Math.min(span.top, rect.top - origin); span.bottom = Math.max(span.bottom, rect.bottom - origin); } else stops.set(element.dataset["changeId"]!, { top: rect.top - origin, bottom: rect.bottom - origin });
+      });
+      const overview = window.document.querySelector<HTMLElement>('[data-testid="markdown-overview"]');
+      const markers = [...(overview?.querySelectorAll<HTMLElement>(".overview-marker") ?? [])].map((marker) => ({ top: parseFloat(marker.style.top), height: parseFloat(marker.style.height) }));
+      const expected = [...stops.values()].map((span) => ({ top: span.top / article.scrollHeight * 100, height: (span.bottom - span.top) / article.scrollHeight * 100 }));
+      const strip = overview?.getBoundingClientRect();
+      const box = article.getBoundingClientRect();
+      return { markers, expected, scrollHeight: article.scrollHeight, sideBySide: strip ? Math.abs(strip.top - box.top) <= 1 && Math.abs(strip.bottom - box.bottom) <= 1 && strip.left >= box.right - 1 : false };
+    });
+    const agrees = async () => {
+      const found = await geometry();
+      return found.markers.length === found.expected.length && found.markers.length > 0 && found.sideBySide
+        && found.markers.every((marker, index) => Math.abs(marker.top - found.expected[index].top) < 0.3 && Math.abs(marker.height - found.expected[index].height) < 0.3);
+    };
+    await expect.poll(agrees).toBe(true);
+    const wide = await geometry();
+    expect(wide.markers).toHaveLength(2);
+    expect(wide.markers[0].top).toBeLessThan(wide.markers[1].top);
+    await page.setViewportSize({ width: 720, height: 900 });
+    await expect.poll(async () => (await geometry()).scrollHeight).toBeGreaterThan(wide.scrollHeight);
+    await expect.poll(agrees).toBe(true);
+    const narrow = await geometry();
+    expect(Math.abs(narrow.markers[1].top - wide.markers[1].top)).toBeGreaterThan(0);
+    // Navigation and manual scrolling keep working beside the overview.
+    await page.getByTestId("markdown-next-change").click();
+    await expect(page.getByTestId("markdown-change-count")).toHaveText("2 of 2");
+    await document.evaluate((article) => { article.scrollTop = 0; });
+    await expect(page.getByTestId("markdown-change-count")).toHaveText("1 of 2");
+    // A refresh with a new change rebuilds the marks from the new layout.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByTestId("next-file").click();
+    await expect(page.getByTestId("diff-path")).toHaveText("other.md");
+    await expect(page.getByTestId("markdown-change-count")).toHaveText("1 of 1");
+    await expect.poll(async () => (await geometry()).markers.length).toBe(1);
+    await expect.poll(agrees).toBe(true);
+    await page.getByTestId("previous-file").click();
+    await expect(page.getByTestId("diff-path")).toHaveText("long.md");
+    await expect.poll(async () => (await geometry()).markers.length).toBe(2);
+    await expect.poll(agrees).toBe(true);
+    await page.getByTestId("markdown-source").click();
+    await expect(page.getByTestId("markdown-overview")).toHaveCount(0);
+    await page.getByTestId("markdown-rendered").click();
+    await expect.poll(agrees).toBe(true);
+    const dir = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+    if (dir) { mkdirSync(dir, { recursive: true }); await page.screenshot({ path: join(dir, "overview.png") }); }
+  });
+  test("pairs corresponding list items next to unrelated edits and keeps relabelled items under one marker", async ({ signedIn: page }) => {
+    const repo = sandbox.create("markdown-list-pairing");
+    repo.write("mixed.md", ["# Mixed", "", "- Alpha stays", "- Beta changes today", "- [ ] Task one", ""].join("\n"));
+    repo.write("relabel.md", ["# Relabel", "", "- Foo", "  - child a", "  - child b", "", "- [ ] Alpha", "  - [ ] nested task", "  - nested plain", "", "Ship the release candidate to every staging cluster tonight.", ""].join("\n"));
+    commitAll(repo, "Start pairing fixtures");
+    repo.write("mixed.md", ["# Mixed", "", "- Alpha stays", "- Beta changed today", "- Gamma is added", "- [x] Task one", ""].join("\n"));
+    repo.write("relabel.md", ["# Relabel", "", "- Bar", "  - child a", "  - child b", "", "- [ ] Omega", "  - [x] nested task", "  - nested plain", "", "Rotate vendor credentials quarterly, then archive stale tokens safely.", ""].join("\n"));
+    commitAll(repo, "Update pairing fixtures");
+    await open(page, repo);
+    await selectChange(page, "Update pairing fixtures");
+    const document = page.getByTestId("markdown-document");
+    const dir = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+    await entry(page, "mixed.md").click();
+    await expect(document.locator("li")).toHaveCount(4);
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+      // Beta is edited inline under one marker, the task shows its state change, and only Gamma is added.
+      await expect(document.locator("li.markdown-passage")).toHaveCount(4);
+      await expect(document.locator("li").filter({ hasText: "Beta" }).locator(".markdown-inline-removed")).toHaveText("changes");
+      await expect(document.locator("li").filter({ hasText: "Beta" }).locator(".markdown-inline-added")).toHaveText("changed");
+      await expect(document.locator("li.markdown-added")).toHaveCount(1);
+      await expect(document.locator("li.markdown-removed")).toHaveCount(0);
+      await expect(document.locator("li").filter({ hasText: "Task one" }).locator('input[type="checkbox"]')).toHaveCount(2);
+      await expect(page.getByTestId("markdown-change-count")).toHaveText("1 of 3");
+      if (dir) { mkdirSync(dir, { recursive: true }); await page.screenshot({ path: join(dir, `mixed-${theme}.png`) }); }
+    }
+    await page.getByTestId("next-file").click();
+    await expect(page.getByTestId("diff-path")).toHaveText("relabel.md");
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+      // Nested children appear once, each relabelled item reads old then new on one line under one marker, and the nested task keeps its state change.
+      for (const text of ["child a", "child b", "nested plain"]) await expect(document.locator("li:not(:has(li))").filter({ hasText: text })).toHaveCount(1);
+      const foo = document.locator("li").filter({ has: page.locator(".markdown-inline-removed", { hasText: "Foo" }) }).first();
+      await expect(foo.locator(".markdown-inline-added").first()).toHaveText("Bar");
+      await expect(document.locator("li:not(:has(li))", { hasText: "nested task" }).locator('input[type="checkbox"]')).toHaveCount(2);
+      const markers = await document.evaluate((article) => [...article.querySelectorAll<HTMLElement>("li.markdown-passage")].filter((item) => !item.querySelector(":scope > .markdown-task-state")).map((item) => getComputedStyle(item, "::before").content));
+      expect(markers.every((content) => content !== "none")).toBe(true);
+      // A rewrite sharing under 30% of its words is still one stop: old text, then new text.
+      const rewrite = document.locator('[data-testid="markdown-passage"]').filter({ hasText: "Rotate vendor" }).first();
+      await expect(rewrite.locator(".markdown-inline-removed")).toHaveCount(1);
+      await expect(rewrite.locator(".markdown-inline-added")).toHaveCount(1);
+      await expect(page.getByTestId("markdown-change-count")).toHaveText(/^1 of \d+$/);
+      if (dir) { mkdirSync(dir, { recursive: true }); await page.screenshot({ path: join(dir, `relabel-${theme}.png`) }); }
+    }
+    const stops = Number((await page.getByTestId("markdown-change-count").textContent())!.split(" of ")[1]);
+    expect(stops).toBeLessThanOrEqual(4);
+  });
+
+  test("never splits prose tokens such as Node.js, snake_case and and/or, and keeps signs on the first line", async ({ signedIn: page }) => {
+    const repo = sandbox.create("markdown-prose-tokens");
+    const prose = Array.from({ length: 12 }, () => "Use Node.js with snake_case names and/or and/or v1.25 before the build").join(" ");
+    repo.write("prose.md", ["# Prose", "", `${prose} one.`, "", "```text", "removed code line", "second removed line", "```", "", "Closing paragraph.", ""].join("\n"));
+    commitAll(repo, "Start prose fixtures");
+    repo.write("prose.md", ["# Prose", "", `${prose} two.`, "", "```text", "added code line", "```", "", "Closing paragraph.", ""].join("\n"));
+    commitAll(repo, "Update prose fixtures");
+    await open(page, repo);
+    await selectChange(page, "Update prose fixtures");
+    await entry(page, "prose.md").click();
+    const document = page.getByTestId("markdown-document");
+    await expect(document).toContainText("snake_case");
+    for (const width of [1440, 1100, 900, 720]) {
+      await page.setViewportSize({ width, height: 900 });
+      const split = await document.evaluate((article) => {
+        const found: string[] = [];
+        const walker = article.ownerDocument.createTreeWalker(article.querySelector("p, .markdown-passage")!.closest(".markdown-passage")!, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          for (const match of (node.textContent ?? "").matchAll(/Node\.js|snake_case|and\/or|v1\.25/g)) {
+            const range = article.ownerDocument.createRange();
+            range.setStart(node, match.index!);
+            range.setEnd(node, match.index! + match[0].length);
+            if (new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1) found.push(match[0]);
+          }
+        }
+        return found;
+      });
+      expect(split).toEqual([]);
+      // No wrapped count at the narrow width, and the count, status and buttons stay readable.
+      const lines = await page.getByTestId("markdown-change-count").evaluate((element) => { const range = element.ownerDocument.createRange(); range.selectNodeContents(element); return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size; });
+      expect(lines).toBe(1);
+      const status = await page.getByTestId("markdown-change-status").evaluate((element) => { const range = element.ownerDocument.createRange(); range.selectNodeContents(element); return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size; });
+      expect(status).toBe(1);
+      if (width === 720 && process.env["SWITCHYARD_SCREENSHOT_DIR"]) { mkdirSync(process.env["SWITCHYARD_SCREENSHOT_DIR"], { recursive: true }); await page.screenshot({ path: join(process.env["SWITCHYARD_SCREENSHOT_DIR"], "narrow-count.png") }); }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Whole old and new code uses fill and sign only, with no strikethrough, and each sign sits on the first line of its passage.
+    const checks = await document.evaluate((article) => {
+      const lineOf = (element: Element) => { const range = article.ownerDocument.createRange(); range.selectNodeContents(element); return range.getClientRects()[0]; };
+      const versions = [...article.querySelectorAll<HTMLElement>(".markdown-code-version")];
+      return versions.map((version) => {
+        const sign = version.querySelector<HTMLElement>(".markdown-sign")!.getBoundingClientRect();
+        const first = lineOf(version.querySelector("code")!);
+        const words = [...version.querySelectorAll<HTMLElement>(".markdown-inline-mark")].map((element) => getComputedStyle(element).textDecorationLine);
+        return { signMiddle: sign.top + sign.height / 2, lineTop: first.top, lineBottom: first.bottom, words };
+      });
+    });
+    expect(checks.length).toBe(2);
+    for (const entryCheck of checks) {
+      expect(entryCheck.words.every((decoration) => decoration === "none")).toBe(true);
+      expect(entryCheck.signMiddle).toBeGreaterThan(entryCheck.lineTop - 3);
+      expect(entryCheck.signMiddle).toBeLessThan(entryCheck.lineBottom + 3);
+    }
   });
 });

@@ -39,17 +39,38 @@
   background: var(--page);
 }
 
+.markdown-reading-area {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.markdown-reading-area > .markdown-document {
+  min-width: 0;
+}
+
+.markdown-change-status {
+  min-width: 4.5em;
+  color: var(--text-secondary);
+}
+
 .markdown-change-navigation {
   position: sticky;
   top: 0;
   z-index: 1;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
+  gap: 6px 12px;
   padding: 8px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
+}
+
+.markdown-change-navigation > span {
+  white-space: nowrap;
 }
 
 .path-row {

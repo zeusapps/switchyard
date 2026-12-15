@@ -72,13 +72,25 @@
                 <nav class="markdown-change-navigation" aria-label="Changed passages">
                   <button type="button" data-testid="markdown-previous-change" aria-label="Previous change" [disabled]="item.markdownChangeIndex <= 0" (click)="moveMarkdownChange(-1)">Previous change</button>
                   <span data-testid="markdown-change-count" aria-live="polite">{{ markdownChangePosition() }}</span>
+                  <span class="markdown-change-status" data-testid="markdown-change-status" aria-live="polite">{{ markdownCurrentStatus() }}</span>
                   <button type="button" data-testid="markdown-next-change" aria-label="Next change" [disabled]="item.markdownChangeIndex >= preview.changes.length - 1" (click)="moveMarkdownChange(1)">Next change</button>
                 </nav>
-                <article #markdownViewport class="markdown-document" data-testid="markdown-document" aria-label="Rendered Markdown changes" (scroll)="markdownScrolled($event)">
-                  @for (block of preview.root; track block.id) {
-                    <app-markdown-block-view [block]="block" [change]="activeMarkdownChange()" />
+                <div class="markdown-reading-area">
+                  <article #markdownViewport class="markdown-document" data-testid="markdown-document" aria-label="Rendered Markdown changes" (scroll)="markdownScrolled($event)">
+                    <div #markdownContent class="markdown-content">
+                      @for (block of preview.root; track block.id) {
+                        <app-markdown-block-view [block]="block" [change]="activeMarkdownChange()" />
+                      }
+                    </div>
+                  </article>
+                  @if (markdownOverviewMarkers().length) {
+                    <div class="diff-overview" data-testid="markdown-overview" aria-hidden="true">
+                      @for (marker of markdownOverviewMarkers(); track marker.id) {
+                        <span class="overview-marker" [attr.data-kind]="marker.kind" [style.top.%]="marker.top" [style.height.%]="marker.height"></span>
+                      }
+                    </div>
                   }
-                </article>
+                </div>
               }
             }
           }
