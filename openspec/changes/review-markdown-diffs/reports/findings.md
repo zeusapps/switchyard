@@ -139,7 +139,7 @@ The two reviewers saw four temporary screenshot files under an unintended UI out
 | ANALYSIS-182 | [Analysis 11](analysis-011.md) | 2.3, 2.4 | warning | No, cases 1 and 2 fixed with ANALYSIS-181 | verified | PM | [Analysis 12](analysis-012.md), cases 3 and 4 are a known limitation, rare remainder ANALYSIS-193 |
 | ANALYSIS-183 | [Analysis 11](analysis-011.md) | 2.3, 2.4 | critical | Yes | verified | PM | [Analysis 12](analysis-012.md) |
 | ANALYSIS-191 | [Analysis 12](analysis-012.md) | 2.3 | warning | Yes, remainder of PM-018 | verified | PM | [Analysis 13](analysis-013.md), rare remainder for the next change to the rendered model |
-| ANALYSIS-192 | [Analysis 12](analysis-012.md) | 2.3, 2.4 | warning | Yes, scenario Renumbered list | awaiting-user-decision | PM | PM reproduction |
+| ANALYSIS-192 | [Analysis 12](analysis-012.md) | 2.3, 2.4 | warning | Yes, scenario Renumbered list | deferred | PM | Accepted by the user for this merge, next change `pair-renumbered-list-items` |
 | ANALYSIS-193 | [Analysis 12](analysis-012.md) | 2.3 | warning | No, rare path | dismissed | PM | Known limitation, named in the architecture note |
 | ANALYSIS-194 | [Analysis 12](analysis-012.md) | 3.3 | suggestion | No | verified | PM | Corrected in design decision 4 |
 | ANALYSIS-195 | [Analysis 12](analysis-012.md) | 2.3 | suggestion | No | deferred | PM | Next change to the rendered model |
@@ -535,6 +535,12 @@ Build 21 handed off at `head=2a9c648 baseline=2a9c648 files=10 diff=62a8d5d23ce6
 [QA 12](qa-012.md) passed on the same target with no findings. On Windows, format, Release, 311 .NET tests, 410 interface tests and the full Edge suite passed, with 211 passed and 2 skipped. The Markdown spec passed on WebKit for Windows with 38 cases. QA opened the Release window, and content hygiene passed over all committable files, Analysis 13 included. QA 10, 11 and 12 together cover all 51 scenarios. Only Renumbered list fails, for lists with blank lines between the items (ANALYSIS-192). The PM inspected the light capture and the window.
 
 Task 4.2 is complete. Task 2.3 stays open until the user decides on ANALYSIS-192. The PM commits this target locally, so that the reviewed state is fixed. The push waits for that decision. macOS is unverified until Validate runs.
+
+### Decision on renumbered lists and approval to merge
+
+On 2026-12-15 the user approved the push and merge with ANALYSIS-192 as a known limitation, and asked for those lists to be fixed next. The PM narrowed the requirement and the scenario Renumbered list to lists without blank lines between the items, and added `pair-renumbered-list-items` to the roadmap before step 5. That change also takes the remainder of ANALYSIS-191 and the sentence from ANALYSIS-201. With this decision task 2.3 is complete.
+
+The reviewed target is committed as `35d951e`. Only planning files, reports and the roadmap change after it. Push, Validate on Windows and macOS, and merge follow.
 
 ## Completion assessment
 
