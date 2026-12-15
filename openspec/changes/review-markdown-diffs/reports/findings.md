@@ -396,6 +396,10 @@ The PM inspected three final captures: added in dark, removed in light, and the 
 - QA-161 does not hold the trial build. A list item that starts with a heading, `- ## Title`, has its sign and bullet about 15 px above the heading text. Such items are very rare. The sign rule covers them, so the user decides with the other open points. The PM recommends leaving it.
 - The PM accepts the observation that the current change stays selected in a stretch with no changes in view. After a jump straight into such a stretch, Next can lead back up. Ordinary scrolling updates the selection on the way. The trial notes mention it.
 
+### Fourth Windows trial
+
+The fixes for PM-014 and PM-015 are committed locally as `c683f97`. The PM packaged them under `artifacts/review-markdown-diffs-c683f97`, version `0.1.0 (c683f97)`, and the smoke test opened the window and passed on Windows. The build waits for the user at gate B, with the open decisions on QA-104, QA-142, ANALYSIS-141 and QA-161. Push, Validate, merge and macOS are outstanding.
+
 ## Completion assessment
 
 - The original assignment used diff `012c28035138`. The architecture note changed at 14:49:52 UTC before either reviewer began. Both reviewers and PM confirmed corrected diff `b8f2f06ccaf4` and identical untracked hashes. No product file changed between captures.
