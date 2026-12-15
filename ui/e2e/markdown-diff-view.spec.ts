@@ -394,6 +394,8 @@ test.describe("rendered Markdown diffs", () => {
     await page.getByTestId("markdown-source").click();
     await page.getByTestId("diff-fold").first().getByRole("button", { name: "Show all" }).click();
     const sourceViewport = page.getByTestId("diff-viewport");
+    // The unfolded lines must be laid out before a scroll position of 800 can be kept.
+    await expect.poll(() => sourceViewport.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThanOrEqual(800);
     await sourceViewport.evaluate((element) => { element.scrollTop = 800; });
     await expect(page.getByTestId("diff-line").filter({ hasText: "Unchanged context 40." }).first()).toBeInViewport();
 
@@ -1006,12 +1008,11 @@ test.describe("rendered Markdown diffs", () => {
       await page.setViewportSize({ width: 1800, height: 900 });
       if (dir) { mkdirSync(dir, { recursive: true }); await page.screenshot({ path: join(dir, `table-wide-${theme}.png`) }); }
       await page.setViewportSize({ width: 720, height: 900 });
-      const narrow = await document.evaluate((article) => {
+      // The window resize reaches the layout asynchronously on WebKit, so the measure waits for the resized layout.
+      await expect.poll(() => document.evaluate((article) => {
         const wrap = article.querySelector<HTMLElement>(".markdown-table-wrap")!;
         return { localScroll: wrap.scrollWidth > wrap.clientWidth, articleOverflow: article.scrollWidth > article.clientWidth };
-      });
-      expect(narrow.localScroll).toBe(true);
-      expect(narrow.articleOverflow).toBe(false);
+      })).toEqual({ localScroll: true, articleOverflow: false });
       if (dir) await page.screenshot({ path: join(dir, `table-narrow-${theme}.png`) });
     }
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -1039,7 +1040,7 @@ test.describe("rendered Markdown diffs", () => {
           let textRect: DOMRect | null = null;
           for (let node = walker.nextNode(); node && !textRect; node = walker.nextNode()) {
             const parent = node.parentElement;
-            if (!node.textContent?.trim() || parent?.closest("app-markdown-change-label, .markdown-task-state") || parent?.closest("li") !== item) continue;
+            if (!node.textContent?.trim() || parent?.closest("app-markdown-change-label, .markdown-task-state, .markdown-item-number") || parent?.closest("li") !== item) continue;
             const range = article.ownerDocument.createRange();
             range.selectNodeContents(node);
             textRect = range.getClientRects()[0];
@@ -1048,11 +1049,14 @@ test.describe("rendered Markdown diffs", () => {
           const box = boxes.item(boxes.length - 1) as HTMLInputElement | null;
           const boxRect = box?.getBoundingClientRect();
           const itemRect = item.getBoundingClientRect();
-          const before = getComputedStyle(item, "::before");
+          // A bullet is drawn by ::before; an ordered number is a real text span in the same column.
+          const numberSpan = item.querySelector<HTMLElement>(":scope > .markdown-item-number");
+          const before = numberSpan ? getComputedStyle(numberSpan) : getComputedStyle(item, "::before");
           return {
             depth, list: [...article.querySelectorAll("ul, ol")].indexOf(item.closest("ul, ol")!), left: itemRect.left, textLeft: textRect?.left ?? null, textTop: textRect?.top ?? null, textBottom: textRect?.bottom ?? null,
             task: box !== null, boxLeft: boxRect ? boxRect.left - itemRect.left : null, boxMiddle: boxRect ? boxRect.top + boxRect.height / 2 : null, boxRight: boxRect?.right ?? null,
-            markerLeft: box ? null : before.left, markerTop: box ? null : before.top, markerContent: box ? null : before.content,
+            numberRight: numberSpan ? numberSpan.getBoundingClientRect().right : null, numberMiddle: numberSpan ? numberSpan.getBoundingClientRect().top + numberSpan.getBoundingClientRect().height / 2 : null,
+            markerLeft: box ? null : before.left, markerTop: box ? null : before.top, markerContent: box ? null : numberSpan ? (numberSpan.textContent || "none") : before.content,
             parentTextLeft: item.parentElement?.closest("li")?.getBoundingClientRect().left ?? null,
           };
         }));
@@ -1077,6 +1081,12 @@ test.describe("rendered Markdown diffs", () => {
           expect(parseFloat(entry.markerLeft!)).toBeGreaterThanOrEqual(14);
           expect(entry.markerTop).toBe("2px");
           expect(entry.markerContent).not.toBe("none");
+          // An ordered number ends before the text and sits on its first line.
+          if (entry.numberRight !== null) {
+            expect(entry.numberRight).toBeLessThanOrEqual(entry.textLeft! + 0.5);
+            expect(entry.numberMiddle!).toBeGreaterThan(entry.textTop!);
+            expect(entry.numberMiddle!).toBeLessThan(entry.textBottom!);
+          }
         }
         const tasks = measured.filter((entry) => entry.task);
         expect(tasks.length).toBeGreaterThanOrEqual(3);
@@ -1238,7 +1248,7 @@ test.describe("rendered Markdown diffs", () => {
       const foo = document.locator("li").filter({ has: page.locator(".markdown-inline-removed", { hasText: "Foo" }) }).first();
       await expect(foo.locator(".markdown-inline-added").first()).toHaveText("Bar");
       await expect(document.locator("li:not(:has(li))", { hasText: "nested task" }).locator('input[type="checkbox"]')).toHaveCount(2);
-      const markers = await document.evaluate((article) => [...article.querySelectorAll<HTMLElement>("li.markdown-passage")].filter((item) => !item.querySelector(":scope > .markdown-task-state")).map((item) => getComputedStyle(item, "::before").content));
+      const markers = await document.evaluate((article) => [...article.querySelectorAll<HTMLElement>("li.markdown-passage")].filter((item) => !item.querySelector(":scope > .markdown-task-state")).map((item) => item.querySelector(":scope > .markdown-item-number") ? "number" : getComputedStyle(item, "::before").content));
       expect(markers.every((content) => content !== "none")).toBe(true);
       // A rewrite sharing under 30% of its words is still one stop: old text, then new text.
       const rewrite = document.locator('[data-testid="markdown-passage"]').filter({ hasText: "Rotate vendor" }).first();
@@ -1343,7 +1353,7 @@ test.describe("rendered Markdown diffs", () => {
         const walker = doc.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
           const parent = node.parentElement!;
-          if (!node.textContent?.trim() || parent.closest(".markdown-change-label, .markdown-task-state")) continue;
+          if (!node.textContent?.trim() || parent.closest(".markdown-change-label, .markdown-task-state, .markdown-item-number")) continue;
           const range = doc.createRange();
           range.selectNodeContents(node);
           const rect = range.getClientRects()[0];
@@ -1634,5 +1644,382 @@ test.describe("rendered Markdown diffs", () => {
     await settle();
     await document.hover();
     for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, 120); await settle(); await expect(count).toHaveText(`2 of ${total}`); }
+  });
+  /** What a reader selecting and copying the whole rendered document gets. */
+  async function copiedText(page: Page): Promise<string> {
+    return page.getByTestId("markdown-document").evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return selection.toString();
+    });
+  }
+  async function shot(page: Page, name: string) {
+    const dir = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+    if (dir) { mkdirSync(dir, { recursive: true }); await page.evaluate(() => window.getSelection()?.removeAllRanges()); await page.screenshot({ path: join(dir, `${name}.png`) }); }
+  }
+  /**
+   * The generated note: two labeled parts of real lines that start at one left edge, inside the pane and inside the outline of its
+   * change, never wrapped (a wide one scrolls inside itself and takes the keyboard focus), and not copied.
+   */
+  async function expectNoteFits(page: Page) {
+    const document = page.getByTestId("markdown-document");
+    // After a resize or a file switch WebKit lays the page out over several frames: measure once the notes' sizes have stopped changing.
+    await document.evaluate((article) => new Promise<void>((done) => {
+      let last = "", steady = 0;
+      const tick = () => {
+        const key = JSON.stringify([...article.querySelectorAll<HTMLElement>('[data-testid="markdown-source-note"]')].map((note) => { const box = note.getBoundingClientRect(); return [box.width, box.height]; }));
+        steady = key === last ? steady + 1 : 0;
+        last = key;
+        if (steady >= 5) done(); else requestAnimationFrame(tick);
+      };
+      tick();
+    }));
+    for (const note of await document.getByTestId("markdown-source-note").all()) {
+      const fit = await note.evaluate((element) => {
+        const pane = element.closest<HTMLElement>('[data-testid="markdown-document"]')!, box = element.getBoundingClientRect(), paneBox = pane.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        const lefts = [...element.querySelectorAll<HTMLElement>(".markdown-note-label, .markdown-note-lines")].map((part) => Math.round(part.getBoundingClientRect().left));
+        const lines = [...element.querySelectorAll<HTMLElement>(".markdown-note-lines")].map((part) => getComputedStyle(part).whiteSpace);
+        const passage = element.closest<HTMLElement>("[data-change-id]");
+        const outer = passage?.getBoundingClientRect();
+        const before = element.previousElementSibling?.getBoundingClientRect();
+        return {
+          inside: box.left >= paneBox.left && box.right <= paneBox.right + 1, userSelect: style.getPropertyValue("-webkit-user-select"), lines, tabindex: element.getAttribute("tabindex"),
+          sameEdge: new Set(lefts).size === 1, outerBox: outer ? [outer.top, outer.bottom, outer.left, outer.right] : null, noteBox: [box.top, box.bottom, box.left, box.right], inOutline: !outer || box.top >= outer.top - 1 && box.bottom <= outer.bottom + 1 && box.left >= outer.left - 1 && box.right <= outer.right + 1,
+          gap: before ? box.top - before.bottom : 99, scrolls: element.scrollWidth > element.clientWidth,
+        };
+      });
+      expect(fit.inside).toBe(true);
+      expect(fit.userSelect).toBe("none");
+      expect(fit.lines.every((value) => value === "pre")).toBe(true);
+      expect(fit.tabindex).toBe("0");
+      expect(fit.sameEdge).toBe(true);
+      expect(fit.inOutline, JSON.stringify(fit)).toBe(true);
+      expect(fit.gap).toBeGreaterThanOrEqual(2);
+      if (fit.scrolls) { await note.focus(); await expect(note).toBeFocused(); }
+    }
+    expect(await document.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  }
+  const numbers = (page: Page) => page.getByTestId("markdown-document").locator(".markdown-item-number").allTextContents();
+
+  test("keeps a renumbered list to its real changes, and marks and explains a list whose numbers are the only change", async ({ signedIn: page }) => {
+    const repo = sandbox.create("markdown-renumbered");
+    repo.write("insert.md", ["# Steps", "", "1. first thing", "2. second thing", "3. third thing", "", "Closing words.", ""].join("\n"));
+    repo.write("numbers.md", ["# Order", "", "1. alpha", "1. beta", "1. gamma", ""].join("\n"));
+    repo.write("digits.md", ["# Digits", "", "9. nine", "   continued here", "", "10. ten", "", "- bullet stays", ""].join("\n"));
+    repo.write("remove.md", ["# Remove", "", "1. keep one", "2. drop two", "3. keep three", ""].join("\n"));
+    commitAll(repo, "Start numbered lists");
+    repo.write("insert.md", ["# Steps", "", "1. zeroth thing", "2. first thing", "3. second thing", "4. third thing", "", "Closing words.", ""].join("\n"));
+    repo.write("numbers.md", ["# Order", "", "1. alpha", "2. beta", "3. gamma", ""].join("\n"));
+    repo.write("digits.md", ["# Digits", "", "10. nine", "    continued here", "", "11. ten", "", "- bullet stays", ""].join("\n"));
+    repo.write("remove.md", ["# Remove", "", "1. keep one", "2. keep three", ""].join("\n"));
+    commitAll(repo, "Renumber lists");
+    await open(page, repo);
+    await selectChange(page, "Renumber lists");
+    const document = page.getByTestId("markdown-document");
+    const count = page.getByTestId("markdown-change-count");
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+      await entry(page, "insert.md").click();
+      // Only the inserted item is a change; the three items after it show their new numbers, unmarked and without a note.
+      await expect(count).toHaveText("1 of 1");
+      await expect(document.locator("li.markdown-added")).toHaveCount(1);
+      await expect(document.locator("li.markdown-changed")).toHaveCount(0);
+      await expect(document.getByTestId("markdown-source-note")).toHaveCount(0);
+      await expect(document.locator(".markdown-source-excerpt")).toHaveCount(0);
+      await expect.poll(() => numbers(page)).toEqual(["1.", "2.", "3.", "4."]);
+      await shot(page, `renumbered-insert-${theme}`);
+
+      await entry(page, "remove.md").click();
+      // A removed item shows the number it had and takes none of the new list's, so the item after it shows its new number.
+      await expect(count).toHaveText("1 of 1");
+      await expect(document.locator("li.markdown-removed")).toHaveCount(1);
+      await expect.poll(() => numbers(page)).toEqual(["1.", "2.", "2."]);
+      await shot(page, `renumbered-remove-${theme}`);
+
+      await entry(page, "numbers.md").click();
+      // The numbers are the only difference: one stop for the list, one note with the old and new lines, nothing marked inside.
+      await expect(count).toHaveText("1 of 1");
+      const note = document.getByTestId("markdown-source-note");
+      await expect(note).toHaveCount(1);
+      await expect(note.locator(".markdown-note-label")).toHaveText(["Old source", "New source"]);
+      await expect(note.locator(".markdown-note-lines").nth(0)).toHaveText("1. alpha\n1. beta\n1. gamma");
+      await expect(note.locator(".markdown-note-lines").nth(1)).toHaveText("1. alpha\n2. beta\n3. gamma");
+      await expect(document.locator(".markdown-inline-added, .markdown-inline-removed, .markdown-inline-changed")).toHaveCount(0);
+      await expect(document.locator("[data-change-id]")).toHaveCount(1);
+      await expect.poll(() => numbers(page)).toEqual(["1.", "2.", "3."]);
+      const copied = await copiedText(page);
+      expect(copied).toContain("alpha");
+      expect(copied).not.toMatch(/Old source|New source|\d\.\s/);
+      expect(copied).not.toMatch(/\b(?:Added|Changed|Removed)\b/);
+      await expectNoteFits(page);
+      await shot(page, `renumbered-only-${theme}`);
+
+      await entry(page, "digits.md").click();
+      // A number that gains a digit moves its continuation line, which is still only a number change.
+      await expect(count).toHaveText("1 of 1");
+      await expect(document.getByTestId("markdown-source-note")).toHaveCount(1);
+      await expect(document.locator("li.markdown-changed, li.markdown-added, li.markdown-removed")).toHaveCount(0);
+      await expect.poll(() => numbers(page)).toEqual(["10.", "11."]);
+    }
+    await entry(page, "numbers.md").click();
+    await page.setViewportSize({ width: 560, height: 800 });
+    await expectNoteFits(page);
+    await shot(page, "renumbered-only-narrow");
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  test("counts a numbered list from the first number of its source, on each side", async ({ signedIn: page }) => {
+    const repo = sandbox.create("markdown-list-start");
+    repo.write("steps.md", ["# Steps", "", "1. Prepare", "", "```sh", "make", "```", "", "2. Build", "", "```sh", "make all", "```", "", "3. Ship", ""].join("\n"));
+    repo.write("start.md", ["# Start", "", "1. one", "2. two", "", "Paragraph.", "", "5. five", "6. six", "7. seven", ""].join("\n"));
+    repo.write("gone.md", ["# Gone", "", "1. first", "2. second", "3. third", "", "Middle.", "", "- keep", ""].join("\n"));
+    repo.write("nest.md", ["# Nest", "", "7. seven", "", "   3. inner three", "   4. inner four", "8. eight", ""].join("\n"));
+    commitAll(repo, "Start list counting");
+    repo.write("steps.md", ["# Steps", "", "1. Prepare", "", "```sh", "make", "```", "", "2. Build", "", "```sh", "make all", "```", "", "3. Ship now", ""].join("\n"));
+    repo.write("start.md", ["# Start", "", "1. one", "2. two", "", "Paragraph.", "", "20. five", "21. six", "22. seven", ""].join("\n"));
+    repo.write("gone.md", ["# Gone", "", "2. second", "3. third", "", "Middle.", "", "0. zero", "1. added", "", "- keep", ""].join("\n"));
+    repo.write("nest.md", ["# Nest", "", "7. seven", "", "   3. inner three", "   4. inner four changed", "8. eight", ""].join("\n"));
+    commitAll(repo, "Count lists");
+    await open(page, repo);
+    await selectChange(page, "Count lists");
+    const document = page.getByTestId("markdown-document");
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+      await entry(page, "steps.md").click();
+      // Steps interrupted by code blocks continue: each list counts from its own first number.
+      await expect.poll(() => numbers(page)).toEqual(["1.", "2.", "3."]);
+      await shot(page, `list-steps-${theme}`);
+      await entry(page, "start.md").click();
+      await expect.poll(() => numbers(page)).toEqual(["1.", "2.", "20.", "21.", "22."]);
+      await entry(page, "gone.md").click();
+      // The first item is gone, the list starts at its new first number, and the new list starts at 0.
+      await expect.poll(() => numbers(page)).toEqual(["1.", "2.", "3.", "0.", "1."]);
+      await entry(page, "nest.md").click();
+      await expect.poll(() => numbers(page)).toEqual(["7.", "3.", "4.", "8."]);
+    }
+    // The drawn number is real text that a screen reader reads once: the list itself shows no native marker.
+    await expect(document.locator(".markdown-item-number[aria-hidden]")).toHaveCount(0);
+    expect(await document.locator("ol").first().evaluate((list) => getComputedStyle(list).listStyleType)).toBe("none");
+    // A large number keeps clear of the text: the marker fits inside its column.
+    await entry(page, "start.md").click();
+    await expect.poll(() => numbers(page)).toEqual(["1.", "2.", "20.", "21.", "22."]);
+    const clear = await document.locator("li.markdown-passage").evaluateAll((items) => items.map((item) => {
+      const marker = item.querySelector<HTMLElement>(":scope > .markdown-item-number")!.getBoundingClientRect();
+      return marker.right <= item.getBoundingClientRect().left + parseFloat(getComputedStyle(item).paddingLeft);
+    }));
+    expect(clear.every(Boolean)).toBe(true);
+  });
+
+  test("keeps every change that a list number does not explain, and explains it", async ({ signedIn: page }) => {
+    const repo = sandbox.create("markdown-no-hidden-change");
+    const code = (last: string) => ["1. step", "", "\t```py", "\tif x:", "\t\ta()", last, "\t```", ""].join("\n");
+    const rows = (bold: boolean, pad: number) => Array.from({ length: 14 }, (_, index) => `| ${(bold && index === 11 ? "**cell 11**" : `cell ${index}`).padEnd(pad)} | value ${index} |`).join("\n");
+    repo.write("tabs.md", code("\tb()"));
+    repo.write("nested.md", "- a\n\t- b\n");
+    repo.write("box.md", "- [ ]\n  - sub\n");
+    repo.write("delim.md", "1. a\n2. b\n");
+    repo.write("table.md", `| Name | Val |\n| - | - |\n${rows(false, 0)}\n`);
+    repo.write("link.md", "See [the guide](https://example.com/one) now.\n");
+    repo.write("ending.md", "| a | b |\n| - | - |\n| 1 | 2 |");
+    commitAll(repo, "Start hidden changes");
+    repo.write("tabs.md", code("\t\tb()"));
+    repo.write("nested.md", "- a\n  - b\n");
+    repo.write("box.md", "- [x]\n  - sub\n");
+    repo.write("delim.md", "1) a\n2) b\n");
+    repo.write("table.md", `| Name     | Val |\n| -------- | - |\n${rows(true, 8)}\n`);
+    repo.write("link.md", "See [the guide](https://example.com/two) now.\n");
+    repo.write("ending.md", "| a   | b   |\n| --- | --- |\n| 1   | 2   |\n");
+    commitAll(repo, "Change what numbers do not explain");
+    await open(page, repo);
+    await selectChange(page, "Change what numbers do not explain");
+    const document = page.getByTestId("markdown-document");
+    const count = page.getByTestId("markdown-change-count");
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+      await entry(page, "tabs.md").click();
+      // Code indented with tabs inside an item: the moved line is a change with both versions of the code.
+      await expect(count).toHaveText("1 of 1");
+      await expect(document.locator(".markdown-code.markdown-changed")).toHaveCount(1);
+      await expect(document.locator(".markdown-code-version")).toHaveCount(2);
+      await shot(page, `hidden-tabs-${theme}`);
+
+      await entry(page, "nested.md").click();
+      await expect(count).toHaveText(/^1 of \d+$/);
+      await expect(document.getByTestId("markdown-source-note").or(document.locator(".markdown-source-excerpt, .markdown-inline-added"))).not.toHaveCount(0);
+
+      await entry(page, "box.md").click();
+      await expect(count).toHaveText(/^1 of \d+$/);
+
+      await entry(page, "delim.md").click();
+      await expect(count).toHaveText("1 of 2");
+      await expect(document.locator("[data-change-id]").first()).toBeVisible();
+      // The excerpt has a gap before it, outside its own highlight, and the gap is not part of the copied text.
+      const gap = await document.locator("li.markdown-passage").first().evaluate((item) => {
+        const excerpt = item.querySelector<HTMLElement>(".markdown-source-excerpt")!;
+        const walker = item.ownerDocument.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+        let right = 0;
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (excerpt.contains(node) || !node.textContent?.trim() || node.parentElement?.closest(".markdown-item-number, app-markdown-change-label")) continue;
+          const range = item.ownerDocument.createRange();
+          range.selectNodeContents(node);
+          right = Math.max(right, ...[...range.getClientRects()].map((rect) => rect.right));
+        }
+        return { gap: excerpt.getBoundingClientRect().left - right, copied: item.textContent ?? "" };
+      });
+      expect(gap.gap).toBeGreaterThanOrEqual(2);
+      expect(gap.copied).toContain('a');
+      expect(gap.copied).not.toMatch(/a\s{2,}old source/);
+      await shot(page, `hidden-delimiter-${theme}`);
+
+      await entry(page, "table.md").click();
+      // A bold-only cell far down a re-aligned table: its row is a stop of its own and the note starts at it.
+      await expect(count).toHaveText("1 of 1");
+      await expect(document.locator("tr.markdown-changed")).toHaveCount(1);
+      await expect(document.locator("tr.markdown-active, tr.markdown-changed").first()).toContainText("cell 11");
+      const note = document.getByTestId("markdown-source-note");
+      await expect(note).toHaveCount(1);
+      await expect(note.locator(".markdown-note-lines").nth(1)).toContainText("**cell 11**");
+      await expectNoteFits(page);
+      await shot(page, `hidden-table-${theme}`);
+
+      await entry(page, "link.md").click();
+      await expect(count).toHaveText("1 of 1");
+      await expect(document.locator(".markdown-destination")).toContainText("example.com");
+      await shot(page, `hidden-link-${theme}`);
+
+      await entry(page, "ending.md").click();
+      // The final newline added after a re-aligned table is drawn as its own passage.
+      await expect(count).toHaveText(/^1 of \d+$/);
+      await expect(document.getByText(/new ending: final newline/)).toBeVisible();
+    }
+  });
+
+  test("marks and explains passages that look the same when rendered, with the spacing visible in a note that is never copied", async ({ signedIn: page }) => {
+    const repo = sandbox.create("markdown-spacing-only");
+    const rows = (count: number, pad: (index: number) => string) => Array.from({ length: count }, (_, index) => `| row ${index}${pad(index)} | value ${index}${pad(index)} |`);
+    repo.write("table.md", ["# Table", "", "| Item | State |", "| - | - |", "| engine | ready |", "| bridge | old |", "", "After the table.", ""].join("\n"));
+    repo.write("quote.md", ["# Quote", "", "> first words", ">", "> second words", "", "After the quote.", ""].join("\n"));
+    repo.write("loose.md", ["# Loose", "", "- one", "", "- two", "", "- three", "", "After the list.", ""].join("\n"));
+    repo.write("long.md", ["# Long", "", "| Name | Value |", "| - | - |", ...rows(40, () => ""), "", "After the long table.", ""].join("\n"));
+    repo.write("edit.md", ["# Edit", "", "| Item | State |", "| - | - |", "| engine | ready |", "| bridge | old |", "| gate | open |", "", "After the edit.", ""].join("\n"));
+    commitAll(repo, "Start spacing documents");
+    repo.write("table.md", ["# Table", "", "| Item   | State |", "| ------ | ----- |", "| engine | ready |", "| bridge | old   |", "", "After the table.", ""].join("\n"));
+    repo.write("quote.md", ["# Quote", "", "> first words", ">", ">", "> second words", "", "After the quote.", ""].join("\n"));
+    repo.write("loose.md", ["# Loose", "", "- one", "- two", "- three", "", "After the list.", ""].join("\n"));
+    repo.write("long.md", ["# Long", "", "| Name | Value |", "| - | - |", ...rows(40, (index) => index >= 33 ? "   " : ""), "", "After the long table.", ""].join("\n"));
+    repo.write("edit.md", ["# Edit", "", "| Item   | State |", "| ------ | ----- |", "| engine | ready |", "| bridge | new   |", "| gate   | open  |", "", "After the edit.", ""].join("\n"));
+    commitAll(repo, "Respace documents");
+    await open(page, repo);
+    await selectChange(page, "Respace documents");
+    const document = page.getByTestId("markdown-document");
+    const count = page.getByTestId("markdown-change-count");
+    const expectations: [string, string, string, string][] = [
+      ["table.md", ".markdown-table-wrap.markdown-changed", "| Item | State |\n| - | - |", "| Item   | State |\n| ------ | ----- |"],
+      ["quote.md", "blockquote.markdown-changed", ">\n> second words", ">\n>\n> second words"],
+      ["loose.md", ".markdown-note-frame ul.markdown-changed", "- one\n(blank)\n- two", "- one\n- two\n- three"],
+    ];
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+      for (const [file, marked, oldStart, newStart] of expectations) {
+        await entry(page, file).click();
+        await expect(page.getByTestId("diff-path")).toHaveText(file);
+        await expect(count).toHaveText("1 of 1");
+        await expect(document.locator(marked)).toHaveCount(1);
+        const note = document.getByTestId("markdown-source-note");
+        await expect(note).toHaveCount(1);
+        await expect(note.locator(".markdown-note-label")).toHaveText(["Old source", "New source"]);
+        expect(await note.locator(".markdown-note-lines").nth(0).textContent()).toContain(oldStart);
+        expect(await note.locator(".markdown-note-lines").nth(1).textContent()).toContain(newStart);
+        // Nothing inside is marked, the note is not a second stop, and the generated text is not copied.
+        await expect(document.locator("[data-change-id]")).toHaveCount(1);
+        await expect(document.locator(".markdown-inline-added, .markdown-inline-removed, .markdown-inline-changed")).toHaveCount(0);
+        const copied = await copiedText(page);
+        expect(copied).not.toMatch(/Old source|New source|\(blank\)/);
+        expect(copied).toContain("After the");
+        await expectNoteFits(page);
+        await shot(page, `spacing-${file.replace(".md", "")}-${theme}`);
+      }
+      // A table with one real edit: its row is the only mark and stop, one note covers the re-aligned lines, and the table has one outline.
+      await entry(page, "edit.md").click();
+      await expect(count).toHaveText("1 of 1");
+      await expect(document.locator("tr.markdown-active")).toHaveCount(1);
+      await expect(document.locator(".markdown-inline-removed")).toHaveText("old");
+      await expect(document.getByTestId("markdown-source-note")).toHaveCount(1);
+      await expectNoteFits(page);
+      await shot(page, `spacing-edit-${theme}`);
+      // A long table whose only difference is far down: the note starts there and says how much it leaves out.
+      await entry(page, "long.md").click();
+      await expect(count).toHaveText("1 of 1");
+      const long = document.getByTestId("markdown-source-note");
+      await expect(long.locator(".markdown-note-gap").first()).toContainText("earlier lines not shown");
+      await expect(long.locator(".markdown-note-lines").nth(1)).toContainText("| row 33");
+      expect(await long.locator(".markdown-note-lines").nth(0).textContent()).not.toBe(await long.locator(".markdown-note-lines").nth(1).textContent());
+      // A table stop has one outline: the whole table, not each of its cells.
+      const cellOutlines = await document.locator("td, th").evaluateAll((cells) => cells.filter((cell) => getComputedStyle(cell).outlineStyle !== "none").length);
+      expect(cellOutlines).toBe(0);
+      await expectNoteFits(page);
+      await long.scrollIntoViewIfNeeded();
+      await shot(page, `spacing-long-${theme}`);
+    }
+    for (const file of ["table.md", "edit.md", "quote.md"]) {
+      await entry(page, file).click();
+      // The previous file's note stays in the page until the opened file has rendered, so wait for the new file before measuring.
+      await expect(page.getByTestId("diff-path")).toHaveText(file);
+      await expect(document.getByTestId("markdown-source-note")).toHaveCount(1);
+      await page.setViewportSize({ width: 560, height: 800 });
+      await expectNoteFits(page);
+      await shot(page, `spacing-${file.replace(".md", "")}-narrow`);
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+  });
+
+  test("counts and explains a trimmed separator and a whitespace-only code change, and draws code appended to a file without a final newline", async ({ signedIn: page }) => {
+    const repo = sandbox.create("markdown-invisible-whitespace");
+    repo.write("list.md", "# List\n\n- one\n  \n- two\n");
+    repo.write("quote.md", "# Quote\n\n> one\n> \n> two\n");
+    repo.write("code.md", "# Code\n\n```\nrun\n  \nstop\n```\n");
+    repo.write("append.md", "# Doc\n\nSome text");
+    commitAll(repo, "Start invisible documents");
+    repo.write("list.md", "# List\n\n- one\n\n- two\n");
+    repo.write("quote.md", "# Quote\n\n> one\n>\n> two\n");
+    repo.write("code.md", "# Code\n\n```\nrun\n\nstop\n```\n");
+    repo.write("append.md", "# Doc\n\nSome text\n\n```\nnpm i\n```\n");
+    commitAll(repo, "Trim documents");
+    await open(page, repo);
+    await selectChange(page, "Trim documents");
+    const document = page.getByTestId("markdown-document");
+    const count = page.getByTestId("markdown-change-count");
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+      for (const [file, oldPart] of [["list.md", "(blank, 2 spaces)"], ["quote.md", "> "], ["code.md", "(blank, 2 spaces)"]]) {
+        await entry(page, file).click();
+        await expect(page.getByTestId("diff-path")).toHaveText(file);
+        await expect(count).toHaveText("1 of 1");
+        const note = document.getByTestId("markdown-source-note");
+        await expect(note).toHaveCount(1);
+        await expect(note.locator(".markdown-note-lines").nth(0)).toContainText(oldPart);
+        await expectNoteFits(page);
+        if (file === "code.md") {
+          // Both versions of the code start at one x position: no word-separator margin.
+          const lefts = await document.locator(".markdown-code-version code").evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().left)));
+          expect(lefts).toHaveLength(2);
+          expect(lefts[0]).toBe(lefts[1]);
+        }
+        await shot(page, `invisible-${file.replace(".md", "")}-${theme}`);
+      }
+      await entry(page, "append.md").click();
+      await expect(document.locator(".markdown-code")).toContainText("npm i");
+      await expect(document).toContainText("no final newline");
+      // The paragraph that lost its final newline carries the ending note; the appended code is a plain added block; two stops.
+      await expect(count).toHaveText("1 of 2");
+      await expect(document.locator("[data-change-id]")).toHaveCount(2);
+      await expect(document.locator("[data-change-id]").first().locator(".markdown-source-excerpt")).toContainText("no final newline");
+      await expect(document.locator(".markdown-code.markdown-added")).toHaveCount(1);
+      await shot(page, `invisible-append-${theme}`);
+    }
   });
 });

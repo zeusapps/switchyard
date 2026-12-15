@@ -208,6 +208,8 @@ export class DiffView {
   private initialMarkdownKey: string | null = null;
   private lastMarkdownPreview: MarkdownPreview | null = null;
   private restoreGeneration = 0;
+  /** Where the app itself last scrolled the Markdown document; a scroll event that arrives there late must not undo a change selected since. */
+  private revealedTop: number | null = null;
   private ignoredAnchorScrolls = 0;
   private copyTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly copied = signal(false);
@@ -431,6 +433,10 @@ export class DiffView {
     // reveal it never changes the selection. Only after it has left the view, the change in view that is nearest the side it left by
     // becomes current: the first one in view after it left above, the last one in view after it left below. With none in view it stays.
     const viewport = event.currentTarget as HTMLElement;
+    if (this.revealedTop !== null) {
+      if (Math.abs(viewport.scrollTop - this.revealedTop) < 1) return;
+      this.revealedTop = null;
+    }
     const area = viewport.getBoundingClientRect();
     const visible = new Set<string>();
     let currentTop = Number.POSITIVE_INFINITY, currentBottom = Number.NEGATIVE_INFINITY;
@@ -738,7 +744,9 @@ export class DiffView {
   }
 
   private scrollToActiveMarkdownChange(): void {
-    this.markdownViewport()?.nativeElement.querySelector('[aria-current="location"]')?.scrollIntoView({ block: "center", behavior: "auto" });
+    const viewport = this.markdownViewport()?.nativeElement;
+    viewport?.querySelector('[aria-current="location"]')?.scrollIntoView({ block: "center", behavior: "auto" });
+    this.revealedTop = viewport?.scrollTop ?? null;
   }
 
   private viewKey(id: string, open: OpenDiff): string {

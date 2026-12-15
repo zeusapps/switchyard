@@ -27,7 +27,7 @@ For an eligible Markdown text diff the viewer SHALL offer Rendered and Source. I
 - **AND** returning to Source restores Ignore whitespace and its usual result
 
 ### Requirement: Passages in document order
-Rendered SHALL show unchanged context once and distinguish Added, Changed and Removed passages in both themes with the code view's added and removed colors and compact signs, so that they differ without color. Each sign SHALL be vertically centered on the first text line of its passage, clear of the text and of any list marker. Each change SHALL carry its status for assistive technology, and the status of the current change SHALL be shown beside the change count. Removed passages SHALL be rendered in place and expanded. Matched paragraphs SHALL show the old and new words at their point of change. Edits separated only by a few unchanged words SHALL read as one removed run followed by one added run, not as alternating fragments. A paragraph that is mostly rewritten SHALL be shown as the whole old paragraph marked removed followed by the whole new paragraph marked added, as one change. If matching is ambiguous the reader SHALL see both versions in order.
+Rendered SHALL show unchanged context once and distinguish Added, Changed and Removed passages in both themes with the code view's added and removed colors and compact signs, so that they differ without color. Each sign SHALL be vertically centered on the first text line of its passage, clear of the text and of any list marker. In a list item that opens with a heading, the sign and the marker MAY instead share the line where the marker sits. Each change SHALL carry its status for assistive technology, and the status of the current change SHALL be shown beside the change count. Removed passages SHALL be rendered in place and expanded. Matched paragraphs SHALL show the old and new words at their point of change. Edits separated only by a few unchanged words SHALL read as one removed run followed by one added run, not as alternating fragments. A paragraph that is mostly rewritten SHALL be shown as the whole old paragraph marked removed followed by the whole new paragraph marked added, as one change. If matching is ambiguous the reader SHALL see both versions in order. A numbered list item whose only difference is its number SHALL stay unmarked while another change is marked in the same list. A passage marked Changed whose rendering looks the same in both versions SHALL carry a concise note with its old and new source.
 
 #### Scenario: Edit inside a paragraph
 - **WHEN** the sentence “Ship on Monday morning.” becomes “Ship on Friday morning.”
@@ -58,8 +58,17 @@ Rendered SHALL show unchanged context once and distinguish Added, Changed and Re
 - **WHEN** a link destination changes without changing its label, or only Markdown punctuation or invisible whitespace changes
 - **THEN** the affected location is marked, with the old and new destinations or a concise source excerpt where the rendering would otherwise hide the difference
 
+#### Scenario: Renumbered list
+- **WHEN** an item is inserted at the top of a numbered list and the later items only take the next number
+- **THEN** the inserted item is the only change in the list and the later items show their new numbers unmarked
+- **AND** when the source numbers are the only difference in the whole list, the list is still marked and explained
+
+#### Scenario: Spacing only
+- **WHEN** a table is re-aligned, a blank line is added inside a quote, or the blank lines between list items are removed, without changing any text
+- **THEN** the affected passage is marked Changed with a short note that shows its old and new source line by line, in which the changed spacing can be told apart
+
 ### Requirement: Structured blocks
-The document SHALL keep meaningful table, list, task, quote and code structure. Marks SHALL identify the smallest meaningful changed unit and leave unaffected siblings unmarked. List markers and task boxes SHALL line up in one column at each nesting level, on the first line of their item, whether the item is unchanged, added, removed or changed. Code and wide tables SHALL be readable without widening the window.
+The document SHALL keep meaningful table, list, task, quote and code structure. Marks SHALL identify the smallest meaningful changed unit and leave unaffected siblings unmarked. List markers and task boxes SHALL line up in one column at each nesting level, on the first line of their item, whether the item is unchanged, added, removed or changed. A numbered list SHALL count from the first number its source gives. Code and wide tables SHALL be readable without widening the window.
 
 #### Scenario: Table rows
 - **WHEN** a table cell changes and a row is deleted
@@ -72,6 +81,10 @@ The document SHALL keep meaningful table, list, task, quote and code structure. 
 #### Scenario: List alignment
 - **WHEN** a list mixes unchanged, changed, added and removed items, including wrapped and nested items
 - **THEN** the markers at each level share one column, each sits on its item's first line, and the item text starts at one consistent indent
+
+#### Scenario: List that continues
+- **WHEN** a numbered list starts at 3 because a code block interrupts the steps
+- **THEN** its items show 3, 4 and so on
 
 #### Scenario: Code blocks
 - **WHEN** an indented or fenced code block containing Markdown delimiters and HTML changes

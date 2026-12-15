@@ -11,28 +11,31 @@
         @case (3) { <h3><ng-container [ngTemplateOutlet]="content" /></h3> }
         @default { <h4><ng-container [ngTemplateOutlet]="content" /></h4> }
       }
+      <ng-container [ngTemplateOutlet]="note" />
     </section>
   }
   @case ('quote') {
     <blockquote class="markdown-passage markdown-block" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.aria-current]="current ? 'location' : null">
       @if (block.changeId) { <app-markdown-change-label [change]="block.change" /> }
       <ng-container [ngTemplateOutlet]="nested" />
+      <ng-container [ngTemplateOutlet]="note" />
     </blockquote>
   }
   @case ('list') {
-    @if (block.ordered) {
-      <ol class="markdown-passage markdown-block" [class.markdown-task-change-list]="hasTaskChange(block)" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.aria-current]="current ? 'location' : null">
-        <ng-container [ngTemplateOutlet]="nested" />
-      </ol>
+    @if (block.sourceNote) {
+      <div class="markdown-note-frame" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.aria-current]="current ? 'location' : null">
+        @if (block.changeId) { <app-markdown-change-label [change]="block.change" /> }
+        <ng-container [ngTemplateOutlet]="listBody" [ngTemplateOutletContext]="{ framed: true }" />
+        <ng-container [ngTemplateOutlet]="note" />
+      </div>
     } @else {
-      <ul class="markdown-passage markdown-block" [class.markdown-task-change-list]="hasTaskChange(block)" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.aria-current]="current ? 'location' : null">
-        <ng-container [ngTemplateOutlet]="nested" />
-      </ul>
+      <ng-container [ngTemplateOutlet]="listBody" [ngTemplateOutletContext]="{ framed: false }" />
     }
   }
   @case ('list-item') {
     <li class="markdown-passage markdown-block" [class.markdown-task-item]="block.checked !== undefined" [class.markdown-ordered-item]="ordered()" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.aria-current]="current ? 'location' : null">
       @if (block.changeId) { <app-markdown-change-label [change]="block.change" /> }
+      @if (number() !== null && block.checked === undefined) { <span class="markdown-item-number">{{ number() }}.</span> }
       @if (block.checked !== undefined) {
         <span class="markdown-task-state">
           @if (block.previousChecked !== null && block.previousChecked !== undefined) {
@@ -49,10 +52,12 @@
           @for (item of paragraph.inlines; track $index) { <app-markdown-inline-view [item]="item" /> }
           @if (showSourceExcerpt(paragraph)) { <span class="markdown-source-excerpt">{{ paragraph.sourceExcerpt }}</span> }
         </span>
+        <ng-container [ngTemplateOutlet]="noteOf" [ngTemplateOutletContext]="{ source: paragraph.sourceNote }" />
         @for (child of taskRemainingChildren(block); track child.id) { <app-markdown-block-view [block]="child" [change]="change()" /> }
       } @else {
         <ng-container [ngTemplateOutlet]="nested" />
       }
+      <ng-container [ngTemplateOutlet]="note" />
     </li>
   }
   @case ('table') {
@@ -64,6 +69,7 @@
         }
         <tbody>@for (row of tableBodyRows(block); track row.id) { <app-markdown-block-view [block]="row" [change]="change()" /> }</tbody>
       </table>
+      <ng-container [ngTemplateOutlet]="note" />
     </div>
   }
   @case ('table-row') {
@@ -97,6 +103,7 @@
       } @else {
         <pre class="markdown-code-source"><code>{{ block.text ?? block.sourceExcerpt }}</code></pre>
       }
+      <ng-container [ngTemplateOutlet]="note" />
     </section>
   }
   @default {
@@ -104,6 +111,7 @@
       @if (block.changeId) { <app-markdown-change-label [change]="block.change" /> }
       <ng-container [ngTemplateOutlet]="content" />
       <ng-container [ngTemplateOutlet]="nested" />
+      <ng-container [ngTemplateOutlet]="note" />
     </section>
   }
 }
@@ -111,6 +119,36 @@
   @for (item of block.inlines; track $index) { <app-markdown-inline-view [item]="item" [breaks]="block.kind === 'table-cell' && !shortCell(block)" /> }
   @if (showSourceExcerpt(block)) { <span class="markdown-source-excerpt">{{ block.sourceExcerpt }}</span> }
 </ng-template>
+<ng-template #listBody let-framed="framed">
+  @if (block.ordered) {
+    <ol class="markdown-passage markdown-block" [class.markdown-task-change-list]="hasTaskChange(block)" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current && !framed" [style.--marker-width]="markerWidth(block)" [attr.data-testid]="framed ? null : 'markdown-passage'" [attr.data-block-id]="framed ? null : block.id" [attr.data-change-id]="framed ? null : block.changeId" [attr.data-change-start]="framed ? null : block.start" [attr.data-change-end]="framed ? null : block.end" [attr.aria-current]="current && !framed ? 'location' : null">
+      <ng-container [ngTemplateOutlet]="nested" />
+    </ol>
+  } @else {
+    <ul class="markdown-passage markdown-block" [class.markdown-task-change-list]="hasTaskChange(block)" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current && !framed" [attr.data-testid]="framed ? null : 'markdown-passage'" [attr.data-block-id]="framed ? null : block.id" [attr.data-change-id]="framed ? null : block.changeId" [attr.data-change-start]="framed ? null : block.start" [attr.data-change-end]="framed ? null : block.end" [attr.aria-current]="current && !framed ? 'location' : null">
+      <ng-container [ngTemplateOutlet]="nested" />
+    </ul>
+  }
+</ng-template>
 <ng-template #nested>
-  @for (child of block.children; track child.id) { <app-markdown-block-view [block]="child" [change]="change()" [ordered]="block.kind === 'list' && block.ordered === true" [rowSign]="block.kind === 'table-row' && block.changeId && $first ? sign(block) : null" /> }
+  @for (child of block.children; track child.id) { <app-markdown-block-view [block]="child" [change]="change()" [ordered]="block.kind === 'list' && block.ordered === true" [number]="child.number ?? null" [rowSign]="block.kind === 'table-row' && block.changeId && $first ? sign(block) : null" /> }
+</ng-template>
+<ng-template #note>
+  <ng-container [ngTemplateOutlet]="noteOf" [ngTemplateOutletContext]="{ source: block.sourceNote }" />
+</ng-template>
+<ng-template #noteOf let-source="source">
+  @if (source) {
+    <div class="markdown-source-note" data-testid="markdown-source-note" tabindex="0" role="group" aria-label="Source difference">
+      <div class="markdown-note-body">
+        @for (part of [{ name: 'Old source', lines: source.old }, { name: 'New source', lines: source.new }]; track part.name) {
+          <div class="markdown-note-part">
+            <div class="markdown-note-label">{{ part.name }}</div>
+            @if (part.lines.before > 0) { <div class="markdown-note-gap">… {{ part.lines.before }} earlier {{ part.lines.before === 1 ? 'line' : 'lines' }} not shown</div> }
+            <pre class="markdown-note-lines">{{ part.lines.lines.length ? part.lines.lines.join('\n') : '(no lines)' }}</pre>
+            @if (part.lines.after > 0) { <div class="markdown-note-gap">… {{ part.lines.after }} more {{ part.lines.after === 1 ? 'line' : 'lines' }} not shown</div> }
+          </div>
+        }
+      </div>
+    </div>
+  }
 </ng-template>

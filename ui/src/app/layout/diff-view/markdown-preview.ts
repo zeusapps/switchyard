@@ -39,7 +39,21 @@ export interface MarkdownBlock {
   previousChecked?: boolean | null;
   taskStateChanged?: boolean;
   sourceExcerpt?: string;
+  /** A note under a passage marked Changed whose rendering looks the same in both versions: its old and new source lines. */
+  sourceNote?: MarkdownSourceNote;
+  /** The number an ordered list counts from (its first source number, as Markdown reads it), and the old list's when it differs. */
+  numberStart?: number;
+  /** An item of an ordered list: the number its source gives it (the list's first number plus its place), also for an old-side item. */
+  number?: number;
 }
+export interface MarkdownSourcePart {
+  /** The lines to show, with blank lines spelled out; the same text columns on both sides. */
+  lines: readonly string[];
+  /** How many lines before and after the shown ones were left out. */
+  before: number;
+  after: number;
+}
+export interface MarkdownSourceNote { old: MarkdownSourcePart; new: MarkdownSourcePart; }
 export interface MarkdownChange {
   id: string;
   oldStart: number | null;
@@ -56,7 +70,17 @@ export type MarkdownWorkerAnswer = { type: "done"; id: number; result: MarkdownP
 const MAX_ALIGNMENT_CELLS = 1_000_000;
 
 interface Parsed { block: MarkdownBlock; }
+/**
+ * A block's source lines as the reader would compare them: list numbers shown as N, indentation relative to the enclosing list item,
+ * and a task box shown as [ ]. Two blocks with the same text differ only in such details, so a number never counts as a change.
+ */
 const blockSourceText = new WeakMap<MarkdownBlock, string>();
+/** The lines of the document a block was parsed from, for the old and new source of a note. */
+const blockDocument = new WeakMap<MarkdownBlock, readonly string[]>();
+/** The numbers of an ordered list's own items, which are compared only when nothing else in the list changed. */
+const listNumbers = new WeakMap<MarkdownBlock, string>();
+/** Lists marked only for their numbers. */
+const numberOnlyLists = new WeakSet<MarkdownBlock>();
 /** Old line to new line for each surviving non-blank context line, kept per span list. */
 const contextAnchors = new WeakMap<readonly DiffSpan[], Map<number, number>>();
 interface DiffSpan { oldStart: number; oldEnd: number; newStart: number; newEnd: number; oldLines: string[]; newLines: string[]; }
@@ -149,6 +173,8 @@ function parseDocument(parser: MarkdownItParser, source: string | null, side: "o
   if (source === null) return [];
   const tokens = parser.parse(source, {});
   const sourceLines = source.split("\n");
+  const lineInfo = listLineInfo(tokens, sourceLines);
+  const comparable = (from: number, to: number): string => comparableLines(sourceLines, lineInfo, from, to);
   /** A block ends at its last non-blank line, so a blank separator that changes with its neighbor never touches it. */
   const trimmed = (map: [number, number] | null | undefined): [number, number] | undefined => {
     if (!map) return undefined;
@@ -190,10 +216,13 @@ function parseDocument(parser: MarkdownItParser, source: string | null, side: "o
           inlines: childToken ? inlineNodes(childToken, change) : [],
           ...(kind === "heading" ? { level: Number(token.tag.slice(1)) || 1 } : {}),
           ...(kind === "list" ? { ordered: token.type === "ordered_list_open" } : {}),
+          ...(kind === "list" && token.type === "ordered_list_open" ? { numberStart: listStart(token) } : {}),
           ...(kind === "table-cell" ? { headerCell: token.tag === "th" } : {}),
         };
+        if (kind === "list" && block.numberStart !== undefined) block.children.forEach((item, index) => { if (item.kind === "list-item") item.number = block.numberStart! + index; });
         if (kind === "code") block.text = innerCode(tokens, i, close);
-        if (inlineAt >= 0 && (kind === "paragraph" || kind === "heading")) blockSourceText.set(block, source.split("\n").slice(range?.[0] ?? 0, range?.[1] ?? 0).join("\n"));
+        if (range && kind !== "table-cell") { blockSourceText.set(block, comparable(range[0], range[1])); blockDocument.set(block, sourceLines); }
+        if (kind === "list" && block.ordered) listNumbers.set(block, children.map((item) => item.block.start === null ? "" : /^[\s>]*(\d+)/.exec(sourceLines[item.block.start])?.[1] ?? "").join(","));
         if (kind === "list-item") {
           const itemSource = source.split("\n").slice(range?.[0] ?? 0, range?.[1] ?? 0).join("\n");
           const task = itemSource.split("\n", 1)[0].match(/^\s*(?:[-+*]|\d+\.)\s+\[([ xX])\]\s+/) ?? firstInlineText(block.children).match(/^\[([ xX])\]\s+/);
@@ -206,6 +235,7 @@ function parseDocument(parser: MarkdownItParser, source: string | null, side: "o
         const kind = token.type === "hr" ? "other" : "code";
         const change = changedKind(side, range ?? undefined, spans, wholeFileAdded);
         const block: MarkdownBlock = { id: `${side}-${range?.[0] ?? 0}-${serial++}`, side, kind, start: range?.[0] ?? null, end: range?.[1] ?? null, oldStart: side === "old" ? range?.[0] ?? null : null, oldEnd: side === "old" ? range?.[1] ?? null : null, newStart: side === "new" ? range?.[0] ?? null : null, newEnd: side === "new" ? range?.[1] ?? null : null, change, changeId: null, children: [], inlines: [], ...(kind === "code" ? { text: token.content.replace(/\n$/, "") } : {}) };
+        if (range) { blockSourceText.set(block, comparable(range[0], range[1])); blockDocument.set(block, sourceLines); }
         output.push({ block });
       }
     }
@@ -213,6 +243,60 @@ function parseDocument(parser: MarkdownItParser, source: string | null, side: "o
   };
   roots.push(...parseRange(0, tokens.length));
   return roots;
+}
+
+interface ItemLine { parent: number; ordered: boolean; }
+interface ListLineInfo { column: number[]; first: Map<number, ItemLine>; }
+const ITEM_FIRST_LINE = /^(\s*(?:>\s*)*)(\d+[.)]|[-+*])( *)/;
+/** For every line, the text column where its innermost list item's content starts, and for the first line of every item, the column of its parent's content. */
+function listLineInfo(tokens: readonly Token[], lines: readonly string[]): ListLineInfo {
+  const column = new Array<number>(lines.length).fill(0), first = new Map<number, ItemLine>();
+  for (const token of tokens) {
+    if (token.type !== "list_item_open" || !token.map) continue;
+    const [from, to] = token.map;
+    const match = ITEM_FIRST_LINE.exec(lines[from] ?? "");
+    if (!match) continue;
+    first.set(from, { parent: column[from] ?? 0, ordered: /^\d/.test(match[2]) });
+    const width = match[1].replace(/>/g, "").length + match[2].length + (match[3].length >= 1 && match[3].length <= 4 ? match[3].length : 1);
+    for (let line = from; line < to && line < lines.length; line++) column[line] = width;
+  }
+  return { column, first };
+}
+/**
+ * A block's source lines in a form that ignores only what a list number explains: the number itself, the task box a task shows
+ * as its state, and the indentation that moves with the item's text column. Everything else, a tab, a space that is not that
+ * column, the spaces between quote signs, stays in the text, so a difference outside the numbers is still a difference.
+ */
+function comparableLines(lines: readonly string[], info: ListLineInfo, from: number, to: number): string {
+  const result: string[] = [];
+  for (let line = from; line < to; line++) {
+    const raw = lines[line] ?? "";
+    const lead = LEAD.exec(raw)![0];
+    let rest = raw.slice(lead.length);
+    const item = info.first.get(line);
+    if (item) {
+      if (item.ordered) rest = rest.replace(/^\d+/, "N");
+      // The box is set aside only where the model shows a task state: a box followed by text.
+      rest = rest.replace(/^((?:N|[-+*])[.)]?\s+)\[[ xX]\](?=\s+\S)/, "$1[ ]");
+    }
+    // A tab or a non-breaking space is never explained by a column.
+    if (/[^ >]/.test(lead)) { result.push(`${lead}${rest}`); continue; }
+    const runs = lead.split(">"), depth = runs.length - 1, spaces = lead.length - depth;
+    const column = item ? item.parent : info.column[line] ?? 0;
+    // A line without any space stays one form whatever the column; a line with spaces, even without text, is compared by its indentation.
+    const indent = rest === "" && spaces === 0 ? "none" : spaces - column;
+    // Where the spaces sit around the quote signs always counts.
+    const gaps = depth > 0 ? runs.map((run) => run.length > 0 ? "1" : "0").join("") : "";
+    result.push(`${">".repeat(depth)}${gaps}:${indent}:${rest}`);
+  }
+  return result.join("\n");
+}
+const LEAD = /^(?:\s*>)*\s*/;
+
+/** The first number of an ordered list, checked to be a plain integer (Markdown allows nine digits) before it reaches the view. */
+function listStart(token: Token): number {
+  const value = Number(token.attrGet("start") ?? 1);
+  return Number.isSafeInteger(value) && value >= 0 && value <= 999_999_999 ? value : 1;
 }
 
 function findClose(tokens: Token[], open: number, end: number): number {
@@ -284,12 +368,19 @@ function trimTaskMarker(nodes: readonly MarkdownInline[]): MarkdownInline[] {
   const first = nodes[0];
   return [{ ...first, text: first.text.replace(/^\[[ xX]\]\s+/, "") }, ...nodes.slice(1)];
 }
+function keepSource(from: MarkdownBlock, to: MarkdownBlock): MarkdownBlock {
+  const text = blockSourceText.get(from), document = blockDocument.get(from), numbers = listNumbers.get(from);
+  if (text !== undefined) blockSourceText.set(to, text);
+  if (document) blockDocument.set(to, document);
+  if (numbers !== undefined) listNumbers.set(to, numbers);
+  return to;
+}
 function firstInlineText(blocks: readonly MarkdownBlock[]): string { for (const block of blocks) { if (block.inlines.length) return block.inlines.map(inlineText).join(""); const nested = firstInlineText(block.children); if (nested) return nested; } return ""; }
 function trimTaskInlines(blocks: readonly MarkdownBlock[]): MarkdownBlock[] {
   let trimmed = false;
   const visit = (block: MarkdownBlock): MarkdownBlock => {
-    if (!trimmed && block.inlines.length) { trimmed = true; return { ...block, inlines: trimTaskMarker(block.inlines) }; }
-    return { ...block, children: block.children.map(visit) };
+    if (!trimmed && block.inlines.length) { trimmed = true; return keepSource(block, { ...block, inlines: trimTaskMarker(block.inlines) }); }
+    return keepSource(block, { ...block, children: block.children.map(visit) });
   };
   return blocks.map(visit);
 }
@@ -455,7 +546,9 @@ function addResiduals(root: MarkdownBlock[], oldBlocks: readonly Parsed[], newBl
     const oldMissing = span.oldEnd > span.oldStart && !oldCovered;
     const newMissing = span.newEnd > span.newStart && !newCovered;
     if (!oldMissing && !newMissing) continue;
-    const oldText = span.oldLines.join("\n"), newText = span.newLines.join("\n");
+    // A line of only spaces or tabs is spelled out, so a reader can tell the two kinds apart.
+    const visible = (lines: readonly string[]) => lines.map((line) => line !== "" && line.trim() === "" ? noteLine(line, 0) : line).join("\n");
+    const oldText = visible(span.oldLines), newText = visible(span.newLines);
     const removed = span.oldEnd > span.oldStart;
     const added = span.newEnd > span.newStart;
     const start = added ? span.newStart : span.oldStart;
@@ -480,8 +573,15 @@ function addResiduals(root: MarkdownBlock[], oldBlocks: readonly Parsed[], newBl
 function addEndingDifference(root: MarkdownBlock[], oldText: string, newText: string): void {
   const excerptText = `old ending: ${oldText.endsWith("\n") ? "final newline" : "no final newline"}; new ending: ${newText.endsWith("\n") ? "final newline" : "no final newline"}`;
   let index = -1;
-  for (let i = root.length - 1; i >= 0; i--) if (root[i].change) { index = i; break; }
-  if (index >= 0) {
+  for (let i = root.length - 1; i >= 0; i--) if (hasChange(root[i])) { index = i; break; }
+  // When only added or removed passages come last, the paragraph before them is the one whose last line lost or gained the newline.
+  if (index >= 0 && root[index].side !== "both") {
+    let before = index;
+    while (before >= 0 && root[before].side !== "both") before--;
+    if (before >= 0 && before < index && hasChange(root[before]) && root.slice(before + 1).every((block) => block.side !== "both")) index = before;
+  }
+  // The note goes with the last changed passage only where the view draws a passage's own text; a list, quote, table or code block does not, so it gets its own block.
+  if (index >= 0 && ["paragraph", "heading", "other"].includes(root[index].kind)) {
     root[index] = { ...root[index], sourceExcerpt: [root[index].sourceExcerpt, excerptText].filter(Boolean).join("; "), inlines: [...root[index].inlines, { kind: "source-excerpt", text: excerptText, change: "changed" }] };
     return;
   }
@@ -565,12 +665,18 @@ function mapInlineChange(nodes: readonly MarkdownInline[], from: MarkdownChangeK
   return nodes.map((node) => ({ ...node, change: node.change === from ? to : node.change, children: node.children ? mapInlineChange(node.children, from, to) : undefined }));
 }
 function pairBlocks(old: MarkdownBlock, fresh: MarkdownBlock, spans: readonly DiffSpan[] = []): MarkdownBlock {
+  const oldSource = blockSourceText.get(old), freshSource = blockSourceText.get(fresh);
+  /** The same lines up to list numbers, indentation that follows them and task boxes: Git saw a change, a reader sees none. */
+  const touched = old.change !== null || fresh.change !== null;
+  // Identical lines that Git still flags (only the final newline differs) stay a change, reported by the ending note.
+  const sameSource = touched && oldSource !== undefined && oldSource === freshSource && sourceLinesOf(old).join("\n") !== sourceLinesOf(fresh).join("\n");
+  const numbersOnly = touched && sameSource && old.kind === "list" && old.ordered === true && fresh.ordered === true && listNumbers.get(old) !== listNumbers.get(fresh);
   const changed = old.kind === "table-cell"
     ? fingerprintOf(old) !== fingerprintOf(fresh) || linkDestinations(old.inlines) !== linkDestinations(fresh.inlines)
-    : old.change !== null || fresh.change !== null;
+    : touched && !sameSource;
   const merged = !changed ? fresh.inlines.map(clearInlineChange) : old.kind === "code" && old.text !== fresh.text
     ? [...(old.text ? [excerpt(old.text, "removed")] : []), ...(fresh.text ? [{ kind: "text" as const, text: fresh.text, change: "added" as const }] : [])]
-    : mergeInline(old.inlines, fresh.inlines, old.text, fresh.text, blockSourceText.get(old), blockSourceText.get(fresh));
+    : mergeInline(old.inlines, fresh.inlines, old.text, fresh.text, sourceLinesOf(old).join("\n"), sourceLinesOf(fresh).join("\n"));
   const oldChildren = old.children.map((block) => ({ block }));
   const newChildren = fresh.children.map((block) => ({ block }));
   const childPairs = matchBlocks(oldChildren, newChildren, spans);
@@ -582,13 +688,118 @@ function pairBlocks(old: MarkdownBlock, fresh: MarkdownBlock, spans: readonly Di
       if (compatible(oldCells[index].block, newCells[index].block)) childPairs.set(oldCells[index], newCells[index]);
     }
   }
-  const children = assemble(oldChildren, newChildren, childPairs, spans);
+  let children = assemble(oldChildren, newChildren, childPairs, spans);
+  // Rows that differ only in source (a re-aligned table) are not marked one by one; the table carries one note for them.
+  let tableNote: MarkdownSourceNote | undefined;
+  if (old.kind === "table") {
+    // Only a row that differs in its cell padding is set aside; a row whose formatting, image or text moved stays its own stop.
+    children = children.map((row) => isFormattingRow(row) && rowPaddingOnly(old, fresh, row) ? { ...row, change: null } : row);
+    tableNote = residualSourceNote(old, fresh, children);
+  }
+  // A list marked only for its numbers takes over any nested list marked for the same reason.
+  if (numbersOnly) children = withoutNumberOnlyMarks(children);
   const taskStateChanged = old.kind === "list-item" && old.checked !== fresh.checked;
   const changeExplainedByChildren = ["table-row", "list-item", "list", "quote", "table"].includes(old.kind) && children.some(hasChange);
-  return { ...fresh, id: `both-${old.id}-${fresh.id}`, side: "both", change: changed && !changeExplainedByChildren || taskStateChanged ? "changed" : null, changeId: null, taskStateChanged, previousChecked: taskStateChanged ? old.checked ?? null : null, inlines: markSeparators(merged), text: fresh.text ?? old.text,
+  let change: MarkdownChangeKind | null = changed && !changeExplainedByChildren || taskStateChanged ? "changed" : null;
+  if (tableNote !== undefined && !changeExplainedByChildren) change = "changed";
+  if (numbersOnly && !children.some(hasChange)) change = "changed";
+  const result: MarkdownBlock = { ...fresh, id: `both-${old.id}-${fresh.id}`, side: "both", change, changeId: null, taskStateChanged, previousChecked: taskStateChanged ? old.checked ?? null : null, inlines: old.kind === "code" ? merged : markSeparators(merged), text: fresh.text ?? old.text,
     oldStart: old.start, oldEnd: old.end, newStart: fresh.start, newEnd: fresh.end,
     children,
     sourceExcerpt: old.text !== fresh.text && old.text && fresh.text ? undefined : fresh.sourceExcerpt };
+  // A passage marked Changed with nothing marked inside it says what differs in the source.
+  // Two code versions that differ only in invisible whitespace look the same, so they get the note too.
+  const lookAlike = old.kind === "code" && old.text !== undefined && fresh.text !== undefined && visibleCode(old.text) === visibleCode(fresh.text);
+  const note = tableNote ?? (change === "changed" && !taskStateChanged && !children.some(hasChange) && (lookAlike || !hasMarkedInline(result.inlines)) && old.kind !== "table-row" ? sourceNote(sourceLinesOf(old), sourceLinesOf(fresh)) : undefined);
+  if (note !== undefined) result.sourceNote = note;
+  if (numbersOnly && change === "changed") numberOnlyLists.add(result);
+  return result;
+}
+
+/** Code as a reader sees it: no trailing spaces or tabs, and a tab as four spaces. */
+function visibleCode(text: string): string { return text.replace(/[ \t]+$/gm, "").replace(/\t/g, "    "); }
+
+function withoutNumberOnlyMarks(blocks: readonly MarkdownBlock[]): MarkdownBlock[] {
+  return blocks.map((block) => {
+    const children = withoutNumberOnlyMarks(block.children);
+    if (!numberOnlyLists.has(block)) return { ...block, children };
+    const { sourceNote: _note, ...rest } = block;
+    return { ...rest, change: null, children };
+  });
+}
+function hasMarkedInline(nodes: readonly MarkdownInline[]): boolean { return nodes.some((node) => node.change !== null || node.kind === "source-excerpt" || hasMarkedInline(node.children ?? [])); }
+function sourceLinesOf(block: MarkdownBlock): string[] { return (blockDocument.get(block) ?? []).slice(block.start ?? 0, block.end ?? 0); }
+
+/**
+ * The old and new source lines side by side in meaning, centered on the first line that differs: one line of context before it, then
+ * up to MAX_NOTE_LINES lines. A line longer than MAX_NOTE_COLUMNS is cut around its first difference, the same way on both sides.
+ * Blank lines are spelled out, trailing spaces show as dots, and the parts say how many lines they leave out.
+ */
+function sourceNote(oldLines: readonly string[], newLines: readonly string[], focus?: number): MarkdownSourceNote | undefined {
+  let first = 0;
+  while (first < oldLines.length && first < newLines.length && oldLines[first] === newLines[first]) first++;
+  if (first === oldLines.length && first === newLines.length) return undefined;
+  const start = Math.max(0, (focus ?? first) - 1);
+  const cuts: number[] = [];
+  for (let index = start; index < start + MAX_NOTE_LINES; index++) {
+    const before = oldLines[index], after = newLines[index];
+    let column = 0;
+    if (before !== undefined && after !== undefined && before !== after) while (column < before.length && column < after.length && before[column] === after[column]) column++;
+    cuts.push(column > MAX_NOTE_COLUMNS / 3 ? column - Math.floor(MAX_NOTE_COLUMNS / 3) : 0);
+  }
+  const part = (lines: readonly string[]): MarkdownSourcePart => {
+    const end = Math.min(lines.length, start + MAX_NOTE_LINES);
+    return { lines: lines.slice(start, end).map((line, index) => noteLine(line, cuts[index])), before: Math.min(start, lines.length), after: lines.length - end };
+  };
+  return { old: part(oldLines), new: part(newLines) };
+}
+const MAX_NOTE_LINES = 8;
+const MAX_NOTE_COLUMNS = 90;
+function noteLine(line: string, from: number): string {
+  if (line === "") return "(blank)";
+  if (line.trim() === "") {
+    const tabs = line.split("\t").length - 1, spaces = line.length - tabs;
+    return `(blank, ${[spaces > 0 && `${spaces} space${spaces === 1 ? "" : "s"}`, tabs > 0 && `${tabs} tab${tabs === 1 ? "" : "s"}`].filter(Boolean).join(", ")})`;
+  }
+  const trailing = /[ \t]+$/.exec(line)?.[0] ?? "";
+  const visible = line.slice(0, line.length - trailing.length) + trailing.replace(/ /g, "·").replace(/\t/g, "→");
+  if (visible.length <= MAX_NOTE_COLUMNS && from === 0) return visible;
+  const piece = visible.slice(from, from + MAX_NOTE_COLUMNS);
+  return `${from > 0 ? "…" : ""}${piece}${from + MAX_NOTE_COLUMNS < visible.length ? "…" : ""}`;
+}
+
+/** A table's lines outside its marked rows (the header, the delimiter row and the rows that only look different), compared old to new. */
+function residualSourceNote(old: MarkdownBlock, fresh: MarkdownBlock, rows: readonly MarkdownBlock[]): MarkdownSourceNote | undefined {
+  const skipOld = new Set<number>(), skipNew = new Set<number>(), focusOld = new Set<number>(), focusNew = new Set<number>();
+  for (const row of rows) {
+    if (!hasChange(row)) continue;
+    // A marked row with nothing marked inside is a stop of its own that this note explains, and the note starts at it.
+    const explained = !isFormattingRow(row);
+    for (let line = row.oldStart ?? 0; row.oldStart !== null && line < (row.oldEnd ?? 0); line++) (explained ? skipOld : focusOld).add(line);
+    for (let line = row.newStart ?? 0; row.newStart !== null && line < (row.newEnd ?? 0); line++) (explained ? skipNew : focusNew).add(line);
+  }
+  const rest = (block: MarkdownBlock, skip: ReadonlySet<number>, focus: ReadonlySet<number>) => {
+    const lines: string[] = [];
+    let at = -1;
+    (blockDocument.get(block) ?? []).slice(block.start ?? 0, block.end ?? 0).forEach((line, index) => {
+      const number = (block.start ?? 0) + index;
+      if (skip.has(number)) return;
+      if (at < 0 && focus.has(number)) at = lines.length;
+      lines.push(line);
+    });
+    return { lines, at };
+  };
+  const before = rest(old, skipOld, focusOld), after = rest(fresh, skipNew, focusNew);
+  return sourceNote(before.lines, after.lines, before.at >= 0 ? before.at : undefined);
+}
+/** A table row marked Changed with no cell marked inside it. */
+function isFormattingRow(row: MarkdownBlock): boolean { return row.kind === "table-row" && row.change === "changed" && !row.children.some(hasChange); }
+/** True when the old and new source of a row are equal once the spaces around the cell bars and runs of spaces are removed. */
+function rowPaddingOnly(old: MarkdownBlock, fresh: MarkdownBlock, row: MarkdownBlock): boolean {
+  if (row.oldStart === null || row.newStart === null) return false;
+  const key = (line: string | undefined) => (line ?? "").trim().replace(/ *\| */g, "|").replace(/ {2,}/g, " ");
+  const before = (blockDocument.get(old) ?? [])[row.oldStart], after = (blockDocument.get(fresh) ?? [])[row.newStart];
+  return before !== undefined && after !== undefined && key(before) === key(after);
 }
 
 /** Token alignment is capped; common prefix/suffix survive even when the middle exceeds the budget. */

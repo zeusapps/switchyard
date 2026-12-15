@@ -17,11 +17,19 @@ export class MarkdownBlockView {
   readonly rowSign = input<string | null>(null);
   /** Set by an ordered list for its items, which number themselves instead of using a bullet. */
   readonly ordered = input(false);
+  /** The number an ordered list gave this item, set by the list. */
+  readonly number = input<number | null>(null);
 
   protected readonly active = computed(() => {
     const block = this.block(), change = this.change();
     return change !== null && block.changeId === change.id;
   });
+
+  /** A list whose numbers reach three digits or more widens its marker column so a number never runs into the text. */
+  protected markerWidth(block: MarkdownBlock): string | null {
+    const digits = String(Math.max(0, ...block.children.map((item) => item.number ?? 0))).length;
+    return digits > 2 ? `${(1.7 + 0.62 * (digits - 2)).toFixed(2)}em` : null;
+  }
 
   protected label(block = this.block()): string {
     return block.change === "removed" ? "Removed" : block.change === "added" ? "Added" : "Changed";

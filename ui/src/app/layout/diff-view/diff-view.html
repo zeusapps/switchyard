@@ -76,7 +76,7 @@
                   <button type="button" data-testid="markdown-next-change" aria-label="Next change" [disabled]="item.markdownChangeIndex >= preview.changes.length - 1" (click)="moveMarkdownChange(1)">Next change</button>
                 </nav>
                 <div class="markdown-reading-area">
-                  <article #markdownViewport class="markdown-document" data-testid="markdown-document" aria-label="Rendered Markdown changes" (scroll)="markdownScrolled($event)">
+                  <article #markdownViewport class="markdown-document" tabindex="0" data-testid="markdown-document" aria-label="Rendered Markdown changes" (scroll)="markdownScrolled($event)">
                     <div #markdownContent class="markdown-content">
                       @for (block of preview.root; track block.id) {
                         <app-markdown-block-view [block]="block" [change]="activeMarkdownChange()" />

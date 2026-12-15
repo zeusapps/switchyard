@@ -2,9 +2,10 @@
 
 ## Current orchestrator
 
-- Claude Code 2.1.347, session 7ded8109-bffe-4e10-81e5-a4777feac775
-- Since 2026-12-15 08:35 UTC, taken over from the [handoff](handoff-2026-12-15.md) after the user said to continue. Paused on 2026-12-15 at the usage limit during Build 18, with a [second handoff](handoff-2026-12-15-b.md), and resumed by the same session.
-- Previous owner Claude Code 2.1.347, session bda942d7-39be-4fe6-a680-f844c61e59b4, from 2026-12-14 21:12 UTC, released at the user's request at the end of the day after Build 14. Before that Codex CLI 0.177.4, session 01a274d3-0822-7be2-a091-732476a75827, paused and released at 20:53 UTC by user request. Before that 01a273f4-6e2b-7140-a094-03a1ddeb2821, stopped at the usage limit.
+- Claude Code 2.1.347, session bf1a401c-0748-46dc-bc62-cabff7f29b81
+- Since 2026-12-15 16:44 UTC, taken over after the user said to carry on. The previous session had ended during Analysis 11, and no other session or agent was running.
+- Previous owner Claude Code 2.1.347, session 7ded8109-bffe-4e10-81e5-a4777feac775, from 2026-12-15 08:35 UTC, taken over from the [handoff](handoff-2026-12-15.md) after the user said to continue. Paused on 2026-12-15 at the usage limit during Build 18, with a [second handoff](handoff-2026-12-15-b.md), and resumed by the same session.
+- Before that Claude Code 2.1.347, session bda942d7-39be-4fe6-a680-f844c61e59b4, from 2026-12-14 21:12 UTC, released at the user's request at the end of the day after Build 14. Before that Codex CLI 0.177.4, session 01a274d3-0822-7be2-a091-732476a75827, paused and released at 20:53 UTC by user request. Before that 01a273f4-6e2b-7140-a094-03a1ddeb2821, stopped at the usage limit.
 
 ## Assignments and reservations
 
@@ -48,6 +49,16 @@ All implementation identities use baseline `810fe9d73612a3149a60aa317ba9f7698195
 | Analysis 9 | Code analyzer | Claude Code claude-opus-5-5, continued Analysis 8 session | Role default | ANALYSIS-142 recheck, fix tier | [Analysis](analysis-009.md) | ANALYSIS-161–170 | Passed |
 | Build 18 | Developer, integration | Claude Code claude-sonnet-5-5 | Role default | PM-014 and PM-015 round 1, tasks 3.2 and 3.3 | Developer handoff | None | Handed off |
 | QA 9 | QA | Claude Code claude-sonnet-5-5 | Role default | PM-014 and PM-015 recheck, fix tier | [QA report](qa-009.md), screenshots `qa-009-signs-{light,dark}.png`, `qa-009-navigation.png` | QA-161–170 | Received |
+| Build 19 | Developer, integration | Claude Code claude-sonnet-5-5 | Role default | QA-104, QA-142 and PM-016 round 1, tasks 2.3 and 2.4 | Developer handoff | None | Handed off |
+| QA 10 | QA | Claude Code claude-sonnet-5-5 | Role default | QA-104, QA-142 and PM-016 recheck, and completion | [QA report](qa-010.md), screenshots `qa-010-{notes,numbers}-{light,dark}.png`, `qa-010-window.png` | QA-171–180 | Received |
+| Analysis 10 | Code analyzer | Claude Code claude-opus-5-5 | Role default | Build 19 model and view, completion | [Analysis](analysis-010.md) | ANALYSIS-171–180 | Received |
+| Build 20 | Developer, integration | Claude Code claude-sonnet-5-5, continued Build 19 session | Role default | ANALYSIS-171–177 round 1 | Developer handoff | None | Handed off, follow-up checked by the PM |
+| Analysis 11 | Code analyzer | Claude Code claude-opus-5-5, new session after the first run was interrupted without a report | Role default | ANALYSIS-171–177 recheck and regression | [Analysis](analysis-011.md) | ANALYSIS-181–190 | Received |
+| QA 11 | QA | Claude Code claude-sonnet-5-5 | Role default | Functional recheck of ANALYSIS-171–177, the excerpt gap, full suites and completion | [QA report](qa-011.md), screenshots `qa-011-fixes-{light,dark}.png`, `qa-011-window.png` | QA-181–190 | Received |
+| Build 21 | Developer, integration | Claude Code claude-sonnet-5-5 | Role default | ANALYSIS-181 and 183 round 1, ANALYSIS-182 cases 1 and 2, PM-017–019, WebKit diagnosis | Developer handoff | None | Handed off |
+| Analysis 12 | Code analyzer | Claude Code claude-opus-5-5, continued Analysis 11 session | Role default | ANALYSIS-181–183 and PM-017–021 recheck | [Analysis](analysis-012.md) | ANALYSIS-191–200 | Received |
+| QA 12 | QA | Claude Code claude-sonnet-5-5, continued QA 11 session | Role default | Functional check of Build 21, full suites, hygiene and completion | [QA report](qa-012.md), screenshots `qa-012-fixes-{light,dark}.png`, `qa-012-window.png` | QA-191–200 | Received |
+| Analysis 13 | Code analyzer | Claude Code claude-opus-5-5, continued Analysis 12 session | Role default | ANALYSIS-191 recheck, fix tier | [Analysis](analysis-013.md) | ANALYSIS-201–205 | Received |
 
 Build 1 handed off the model prototype to Build 2 and retains the worker and store. Build 3 owns browser cases except the existing preference fixture in `app.ts`, measurement scripts and architecture notes. No implementation file has concurrent owners.
 
@@ -92,6 +103,7 @@ The two reviewers saw four temporary screenshot files under an unintended UI out
 | PM-013 | Build 15 handoff, confirmed by PM in the pairing code | 2.2, 2.4 | warning | Yes, unchanged context once and smallest changed unit | verified | PM | [QA 7](qa-007.md), [Analysis 7](analysis-007.md) |
 | PM-014 | Third Windows trial on `821accd` | 3.2 | warning | Yes | verified | PM | [QA 9](qa-009.md) |
 | PM-015 | Third Windows trial on `821accd` | 3.3 | critical | Yes, change navigation does not work | verified | PM | [QA 9](qa-009.md) |
+| PM-016 | PM review of Build 19 | 2.4, 3.2 | warning | Yes, the new numbers must be true | verified | PM | [QA 10](qa-010.md) |
 | ANALYSIS-081 | [Analysis 5](analysis-005.md) | 2.2, 2.3, 3.3 | warning | Yes, regression | verified | PM | [QA 6](qa-006.md), [Analysis 6](analysis-006.md) |
 | ANALYSIS-082 | [Analysis 5](analysis-005.md) | 2.2, 2.3 | warning | Yes, unchanged context once | verified | PM | [QA 8](qa-008.md), [Analysis 8](analysis-008.md) |
 | ANALYSIS-083 | [Analysis 5](analysis-005.md) | 2.2, 2.4, 3.2 | warning | Yes, unchanged context once and nested task state | verified | PM | [QA 6](qa-006.md), [Analysis 6](analysis-006.md) |
@@ -113,8 +125,30 @@ The two reviewers saw four temporary screenshot files under an unintended UI out
 | ANALYSIS-109 | [Analysis 6](analysis-006.md) | 2.3, 2.4, 3.2 | suggestion | No | deferred | PM | Next change to the rendered model |
 | ANALYSIS-121 | [Analysis 7](analysis-007.md) | 2.2, 2.4, 3.3 | warning | Yes, unaffected siblings unmarked | verified | PM | [QA 8](qa-008.md), [Analysis 8](analysis-008.md) |
 | ANALYSIS-122 | [Analysis 7](analysis-007.md) | 2.2 | warning | Yes, removed passages in place | verified | PM | [QA 8](qa-008.md), [Analysis 8](analysis-008.md), side effect in ANALYSIS-142 |
-| ANALYSIS-141 | [Analysis 8](analysis-008.md) | 2.2, 2.4 | warning | Before merge, not for the trial build | awaiting-user-decision | PM | User decides after the trial |
+| ANALYSIS-141 | [Analysis 8](analysis-008.md) | 2.2, 2.4 | warning | Before merge, not for the trial build | deferred | PM | Accepted by the user, next change to the rendered model |
 | ANALYSIS-142 | [Analysis 8](analysis-008.md) | 2.2 | warning | Yes, removed passages in place | verified | PM | [Analysis 9](analysis-009.md) |
+| ANALYSIS-171 | [Analysis 10](analysis-010.md) | 2.3, 2.4 | critical | Yes | verified | PM | [Analysis 11](analysis-011.md), remainder ANALYSIS-181 and 182 |
+| ANALYSIS-172 | [Analysis 10](analysis-010.md) | 2.4 | critical | Yes | verified | PM | [Analysis 11](analysis-011.md), rare remainder ANALYSIS-182 |
+| ANALYSIS-173 | [Analysis 10](analysis-010.md) | 2.3 | warning | Yes | verified | PM | [Analysis 11](analysis-011.md) |
+| ANALYSIS-174 | [Analysis 10](analysis-010.md) | 2.3, 2.4 | warning | Yes | verified | PM | [Analysis 11](analysis-011.md) |
+| ANALYSIS-175 | [Analysis 10](analysis-010.md) | 2.4, 3.2 | warning | No, fixed in the same round | verified | PM | [Analysis 11](analysis-011.md) |
+| ANALYSIS-176 | [Analysis 10](analysis-010.md) | 2.3 | warning | No, fixed in the same round | verified | PM | [Analysis 11](analysis-011.md), code blocks in ANALYSIS-183 |
+| ANALYSIS-177 | [Analysis 10](analysis-010.md) | 2.3 | suggestion | No, fixed in the same round | verified | PM | [Analysis 11](analysis-011.md) |
+| ANALYSIS-178 | [Analysis 10](analysis-010.md) | 2.2, 2.5 | suggestion | No | deferred | PM | Next change to the rendered model |
+| ANALYSIS-181 | [Analysis 11](analysis-011.md) | 2.3, 2.4 | critical | Yes | verified | PM | [Analysis 12](analysis-012.md) |
+| ANALYSIS-182 | [Analysis 11](analysis-011.md) | 2.3, 2.4 | warning | No, cases 1 and 2 fixed with ANALYSIS-181 | verified | PM | [Analysis 12](analysis-012.md), cases 3 and 4 are a known limitation, rare remainder ANALYSIS-193 |
+| ANALYSIS-183 | [Analysis 11](analysis-011.md) | 2.3, 2.4 | critical | Yes | verified | PM | [Analysis 12](analysis-012.md) |
+| ANALYSIS-191 | [Analysis 12](analysis-012.md) | 2.3 | warning | Yes, remainder of PM-018 | verified | PM | [Analysis 13](analysis-013.md), rare remainder for the next change to the rendered model |
+| ANALYSIS-192 | [Analysis 12](analysis-012.md) | 2.3, 2.4 | warning | Yes, scenario Renumbered list | awaiting-user-decision | PM | PM reproduction |
+| ANALYSIS-193 | [Analysis 12](analysis-012.md) | 2.3 | warning | No, rare path | dismissed | PM | Known limitation, named in the architecture note |
+| ANALYSIS-194 | [Analysis 12](analysis-012.md) | 3.3 | suggestion | No | verified | PM | Corrected in design decision 4 |
+| ANALYSIS-195 | [Analysis 12](analysis-012.md) | 2.3 | suggestion | No | deferred | PM | Next change to the rendered model |
+| ANALYSIS-201 | [Analysis 13](analysis-013.md) | 2.3 | suggestion | No | deferred | PM | Next change to the rendered model |
+| PM-017 | [QA 11](qa-011.md) observation | 2.3, 2.4 | warning | Yes, Spacing only | verified | PM | [Analysis 12](analysis-012.md) |
+| PM-018 | PM review of Build 21 captures | 2.3 | warning | Yes, explained changes | verified | PM | [Analysis 12](analysis-012.md), lists and quotes in ANALYSIS-191 |
+| PM-019 | PM review of Build 21 captures | 2.4, 3.2 | warning | Yes, code with indentation intact | verified | PM | [Analysis 12](analysis-012.md) |
+| PM-020 | Build 21 WebKit diagnosis | 3.3 | warning | Yes, next and previous by keyboard | verified | PM | [Analysis 12](analysis-012.md) and WebKit on Windows, Validate on macOS outstanding |
+| PM-021 | Build 21 WebKit diagnosis | 3.3 | warning | Yes, keyboard use | verified | PM | [Analysis 12](analysis-012.md) and WebKit on Windows, Validate on macOS outstanding |
 | QA-001 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
 | QA-002 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
 | QA-003 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
@@ -124,11 +158,12 @@ The two reviewers saw four temporary screenshot files under an unintended UI out
 | QA-101 | [QA 6](qa-006.md) | 2.2, 2.4 | warning | Yes, same cause as ANALYSIS-101 | duplicate | PM | ANALYSIS-101 |
 | QA-102 | [QA 6](qa-006.md) | 2.3, 3.2 | suggestion | No | deferred | PM | Next change to the rendered model |
 | QA-103 | [QA 6](qa-006.md) | 2.3 | warning, raised from suggestion by PM | Yes, unchanged words appear once | verified | PM | [QA 8](qa-008.md), [Analysis 8](analysis-008.md) |
-| QA-104 | [QA 6](qa-006.md) | 2.3, 2.4 | suggestion | No | awaiting-user-decision | PM | User answer |
+| QA-104 | [QA 6](qa-006.md) | 2.3, 2.4 | suggestion | No | verified | PM | [QA 10](qa-010.md), side effects ANALYSIS-171 to 173 |
 | QA-121 | [QA 7](qa-007.md) | 2.2, 2.4, 3.3 | warning | Yes, same cause as ANALYSIS-121 | duplicate | PM | ANALYSIS-121 |
 | QA-141 | [QA 8](qa-008.md) | 2.2, 2.4 | warning | No for the trial build | duplicate | PM | ANALYSIS-141 |
-| QA-142 | [QA 8](qa-008.md) | 2.3, 2.4 | warning | No for the trial build | awaiting-user-decision | PM | User decides after the trial |
-| QA-161 | [QA 9](qa-009.md) | 3.2 | warning | No for the trial build | awaiting-user-decision | PM | Trial notes |
+| QA-142 | [QA 8](qa-008.md) | 2.3, 2.4 | warning | No for the trial build | verified | PM | [QA 10](qa-010.md) |
+| QA-161 | [QA 9](qa-009.md) | 3.2 | warning | No for the trial build | deferred | PM | Accepted by the user, next change to the rendered model |
+| QA-171 | [QA 10](qa-010.md) | 2.3 | warning | Yes | duplicate | PM | ANALYSIS-173 |
 
 ## Finding details and history
 
@@ -399,6 +434,107 @@ The PM inspected three final captures: added in dark, removed in light, and the 
 ### Fourth Windows trial
 
 The fixes for PM-014 and PM-015 are committed locally as `c683f97`. The PM packaged them under `artifacts/review-markdown-diffs-c683f97`, version `0.1.0 (c683f97)`, and the smoke test opened the window and passed on Windows. The build waits for the user at gate B, with the open decisions on QA-104, QA-142, ANALYSIS-141 and QA-161. Push, Validate, merge and macOS are outstanding.
+
+The user tried `c683f97` on 2026-12-15, said it looks good and told the PM to go ahead. The PM had recommended an answer to each open question and takes this as agreement with all of them:
+
+- QA-104: numbered items stay unmarked when only their number changed. To keep the rule that no change is omitted, a list whose numbers are its only difference is still marked.
+- QA-142: spacing-only changes get a short source note. The same rule covers the first two cases of ANALYSIS-106, a fence language and a table alignment.
+- ANALYSIS-141 and QA-161 are left as they are. The specification names the exception for list items that open with a heading.
+- Push and merge are approved, after the two fixes are reviewed and once Validate passes on Windows and macOS.
+
+Build 19 starts from `2a9c648`, whose product files equal `c683f97`. QA 10 reviews it as a fix-tier recheck.
+
+Build 19 first returned `head=2a9c648 baseline=2a9c648 files=6 diff=9512e14a0c7c untracked=0/e3b0c44298fc`. The developer reported 336 interface tests, 208 browser tests passed and 2 skipped, and 4,000 generated documents with no lost change and no unexplained mark. The PM inspected five captures and returned it within round 1 for two reasons:
+
+- The source note prints a whole table or list in one quoted line with `\n` codes, its first line is indented by mistake, and the note of a list sits outside the outline. It must show the old and new lines as lines.
+- PM-016: every numbered list is drawn from 1, whatever its source says. Steps interrupted by a code block all show 1. This predates Build 19, but unmarked renumbered items now rely on the drawn numbers.
+
+The follow-up returned `head=2a9c648 baseline=2a9c648 files=7 diff=250a9d79796f untracked=0/e3b0c44298fc`. The note now shows old and new source as lines inside the outline of its change, centered on the first difference, and numbers count from the source's first number. The PM inspected five captures and accepted the design. The developer reported 343 interface tests passed. The full browser run ended after the handback with 208 passed, 2 skipped and 1 failed. The failed list alignment test reads the marker from generated content that numbered items no longer use, and its capture shows a correct layout. The PM returned it to the developer for a test that measures the new number element as strictly, and for numbers that screen readers can still read.
+
+Build 19 handed off at `head=2a9c648 baseline=2a9c648 files=7 diff=6749d3b6ff9e untracked=0/e3b0c44298fc`, and the PM confirmed the identity. Three tests that read the old generated number now measure the number element, and numbers are no longer hidden from screen readers. The developer reported on Windows Edge that format, Release, 343 interface tests and the full browser suite passed, with 209 passed and 2 skipped. This target is the one to merge, so QA 10 and Analysis 10 both review it. Both cover only the change since `c683f97` and regression. QA 8, QA 9 and Analysis 9 still cover the rest.
+
+### QA 10 and Analysis 10 triage
+
+[QA 10](qa-010.md) passed format, Release, 311 .NET tests, 343 interface tests and the full browser suite on Windows Edge, with 209 passed and 2 skipped, and opened the Release window. It mapped all 51 scenarios. It verified QA-104, QA-142 and PM-016 and saw no reason to block. [Analysis 10](analysis-010.md) found hidden changes with inputs that QA 10 did not try, so the PM holds the push.
+
+- ANALYSIS-171 and ANALYSIS-172 are critical. Both give a changed document zero changes, which breaks design decision 2. `c683f97` marks both, so they come from the QA-104 fix.
+- ANALYSIS-173 and ANALYSIS-174 break the excerpt and smallest-unit rules and enter the same round. QA-171 is a duplicate of ANALYSIS-173.
+- ANALYSIS-175 makes the accepted ANALYSIS-141 worse, ANALYSIS-176 loses an explanation that existed, and ANALYSIS-177 is the rest of QA-142. Each is small, so Build 20 takes them too.
+- ANALYSIS-178, more than 200 renumbered or re-aligned siblings in one run, existed before and is deferred.
+- QA 10 lists WebKit risks for Validate, mainly copied text. Build 20 checks that the numbers and notes carry the prefix that WebKit needs.
+
+Build 20 starts from the Build 19 target. Analysis 11 rechecks it, and the developer runs the full suites.
+
+Build 20 returned `head=2a9c648 baseline=2a9c648 files=7 diff=e3aa0d6c9acd untracked=0/e3b0c44298fc` with ANALYSIS-171 to 177 fixed. The developer reported on Windows Edge that format, Release, 400 interface tests and the full browser suite passed, with 210 passed and 2 skipped. A fixed table of 46 hard inputs now guards the rule that no change is hidden, and a wider generator found no lost line in 4,500 documents. The PM inspected captures of the tab-indented code, the bold cell and the delimiter change.
+
+The PM saw that the short inline excerpt runs into the text before it, which QA-104 had already mentioned. Build 20 adds a gap in the style sheets and corrects a wrong reference in a test comment. Analysis 11 reviews the model, the block view and the docs at the same time. Those files do not change in this follow-up.
+
+The session ended before the follow-up was handed back and before Analysis 11 wrote a report. The new orchestrator found the gap in `markdown-inline-view.scss` with a browser assertion, and recorded `head=2a9c648 baseline=2a9c648 files=8 diff=68a3af590965 untracked=0/e3b0c44298fc` over `docs scripts src tests ui`. On Windows the format check and 400 interface tests passed on it. The browser suite had no recorded run after the gap was added. QA 11 runs it.
+
+This is the target to merge and the correction touches critical findings, so both roles review it. Both cover the change since Build 19 and regression. QA 10 and Analysis 10 still cover the rest.
+
+### Analysis 11 triage
+
+[Analysis 11](analysis-011.md) verified the reported inputs of ANALYSIS-171 to 177 on an unchanged target, and found three further defects. The PM read both blocking causes in the code and holds the push.
+
+- ANALYSIS-181 is critical and a regression from Build 19. The comparison gives every line without text an indentation of zero, so a commit that only trims trailing spaces can show zero changes. It shares its root cause with ANALYSIS-171, so the PM counts this as the second round of that problem. If it fails again, the user decides.
+- ANALYSIS-183 is critical and existed before. The final-newline note takes the place of the code in an added or removed code block.
+- ANALYSIS-182 cases 1 and 2 are fixed by the correction for ANALYSIS-181. Case 3, a task box in code that starts on the first line of a list item, and case 4, `[x]` to `[X]`, stay as a known limitation under the project rule for rare paths. The PM tells the user at the next report.
+
+Build 21 starts after QA 11, because both use this checkout.
+
+### QA 11 triage
+
+[QA 11](qa-011.md) passed format, Release, 311 .NET tests, 400 interface tests and the full browser suite on Windows Edge, with 210 passed and 2 skipped. It opened the Release window, and content hygiene passed. It found no defect. Its documents did not include the inputs of ANALYSIS-181 and 183, so those stay open. The PM inspected the dark capture and the window.
+
+- PM-017 comes from a QA observation. A code block whose only difference is invisible whitespace shows two versions that look the same. The specification requires a note there, and the correction for ANALYSIS-181 makes the case reachable more often. Build 21 takes it.
+- QA 11 predicts that WebKit drops the excerpt gap because of `:has()` inside `:host()`. The PM read the built style: Angular compiles it to an attribute selector, so that reason does not apply. A WebKit build for Windows is installed with the test tools, so Build 21 tries the Markdown browser cases on it. That run is early evidence and does not replace Validate on macOS.
+
+### Build 21
+
+Build 21 first returned `head=2a9c648 baseline=2a9c648 files=8 diff=0a995d40805f untracked=0/e3b0c44298fc`, and the PM confirmed the identity. The developer reported on Windows that format, Release, 407 interface tests and the full Edge suite passed, with 193 passed and 20 skipped. The skips are the 18 optional screenshot cases and the two measurement suites. On WebKit for Windows the Markdown spec had 36 passed and 2 failed. The PM inspected three captures and returned the build within round 1:
+
+- PM-018: when text is appended to a file without a final newline, the old last paragraph is marked Changed without an explanation, and the ending note is a separate stop.
+- PM-019: the first line of a new code version is drawn 0.3em to the right when the old code ends and the new code starts with a word character, so the code looks indented. `c683f97` already had this rule.
+- Both WebKit failures concern keys: Enter on Next change, and End in the document. The developer called them specific to Windows without isolating a cause, which the PM did not accept. The follow-up finds the cause before the push.
+
+The follow-up returned `head=2a9c648 baseline=2a9c648 files=10 diff=f698fac437e8 untracked=0/e3b0c44298fc`, and the PM confirmed the identity. `diff-view.ts` and `diff-view.html` joined the target with the PM's permission. Both WebKit failures were product defects that only WebKit showed:
+
+- PM-020: a late scroll event from an earlier press moved the selection back, so rapid Next presses lost steps. The view now ignores a scroll event at the position that it scrolled to itself.
+- PM-021: WebKit does not make the scrolling document focusable, so End and Home did nothing until the user clicked it. It now has a tab stop, which Chromium already gave it.
+
+The developer reported on Windows that format, Release, 409 interface tests and the full Edge suite passed, with 193 passed and 20 skipped, and that after test-only edits the Markdown spec passed again on Edge with 38 cases. WebKit for Windows had 37 passed and 1 failed. The remaining failure reads the unprefixed `user-select` style, which came back empty while the prefixed one was correct. The PM asked for a prefixed read in the test with the same expectation. The PM inspected the new captures and accepted PM-018 and PM-019 for review.
+
+The prefixed read returned `head=2a9c648 baseline=2a9c648 files=10 diff=53c2d8be0f52 untracked=0/e3b0c44298fc` and did not help: 4 of 5 repeated WebKit runs failed. The PM's explanation was wrong. The note element is detached when the test reads it, so something draws the document again. The developer called this a test issue without knowing the trigger, and the PM found no expected second render in the code. The developer now probes the trigger. An eight-column table case also failed once on WebKit without a recorded reason, then passed three times alone, and is repeated in the same round.
+
+Analysis 12 runs at the same time on the product files, `head=2a9c648 baseline=2a9c648 files=9 diff=427de97fd21f untracked=0/e3b0c44298fc` over `docs scripts src tests ui/src`. If the probe leads to a product fix, the affected part is reviewed again.
+
+### Analysis 12 triage
+
+[Analysis 12](analysis-012.md) verified both critical corrections on an unchanged target. None of 19,961 distinct generated documents lost its change. It also corrects the counts of Analysis 11, whose generator repeated itself; those findings stand on direct inputs.
+
+- ANALYSIS-192 needs the user. The scenario Renumbered list fails when blank lines separate the items. The PM reproduced it with the current model and a real Git diff: one item inserted at the top of five gives 7 stops and shows false replacements, while the same list without blank lines gives 1. Nothing is hidden, and the trial build does the same. The analyzer's earlier check of QA-104 covered only lists without blank lines. The PM recommends merging now and fixing it as the next small change, because the known correction changes how all list items are paired.
+- ANALYSIS-191 is the rest of PM-018. The ending note can land on an edited paragraph when the last shared passage is a list or quote. The correction is two conditions, so the Build 21 follow-up takes it.
+- ANALYSIS-193 is a rare path and becomes a known limitation in the architecture note, with the same follow-up.
+- ANALYSIS-194 was a sentence in design decision 4. The PM corrected it.
+- ANALYSIS-195 is deferred. Both versions are shown and marked, only the note is missing.
+
+### WebKit probe and last follow-up
+
+The probe returned `head=2a9c648 baseline=2a9c648 files=10 diff=768321dcc0c1 untracked=0/e3b0c44298fc`, with only the browser spec changed. Each open file is drawn once, and no request or redraw follows. On WebKit for Windows the page lags behind a file switch followed by a resize, so the tests read the previous note or an unfinished layout. Four places now wait for the real condition. The PM read the waits: no expectation is weaker, and there is no fixed delay or retry of a whole check. The Markdown spec passed twice in full on WebKit for Windows and once on Edge, with 38 cases each. The developer could not capture a failing run with the instrumentation in place, so a rare failure in Validate on macOS is not ruled out.
+
+The last follow-up of Build 21 takes ANALYSIS-191 and the sentence for ANALYSIS-193, then runs all suites on the final tree. ANALYSIS-192 stays out of it until the user decides.
+
+Build 21 handed off at `head=2a9c648 baseline=2a9c648 files=10 diff=62a8d5d23ce6 untracked=0/e3b0c44298fc`, and the PM confirmed the identity. The developer reported on Windows that format, Release, 410 interface tests and the full Edge suite passed, with 193 passed and 20 skipped, and that the Markdown spec passed on WebKit for Windows with 38 cases. QA 12 covers this target as the one to commit. Analysis 13 covers only the last model edit, and Analysis 12 still covers the rest, because no other product file changed since.
+
+[Analysis 13](analysis-013.md) verified ANALYSIS-191 on an unchanged target and saw no reason to block. The note was shown exactly once in all 28,907 generated documents whose final newline changed.
+
+- A rare remainder of ANALYSIS-191 stays: the note can still sit on an edited paragraph when the last passage is rewritten so far that it counts as removed and added. Nothing is hidden. The next change to the rendered model takes the one-line condition from the report.
+- ANALYSIS-201 is deferred to the same change. The architecture sentence on the third accepted difference is too narrow, because it also applies to quotes and only while both sides of the `>` keep a space.
+
+[QA 12](qa-012.md) passed on the same target with no findings. On Windows, format, Release, 311 .NET tests, 410 interface tests and the full Edge suite passed, with 211 passed and 2 skipped. The Markdown spec passed on WebKit for Windows with 38 cases. QA opened the Release window, and content hygiene passed over all committable files, Analysis 13 included. QA 10, 11 and 12 together cover all 51 scenarios. Only Renumbered list fails, for lists with blank lines between the items (ANALYSIS-192). The PM inspected the light capture and the window.
+
+Task 4.2 is complete. Task 2.3 stays open until the user decides on ANALYSIS-192. The PM commits this target locally, so that the reviewed state is fixed. The push waits for that decision. macOS is unverified until Validate runs.
 
 ## Completion assessment
 

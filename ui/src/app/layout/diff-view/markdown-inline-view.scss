@@ -32,3 +32,9 @@
   color: var(--text-secondary);
 }
 
+
+/* An excerpt that follows other text gets a gap before it. The gap is a collapsing space outside the excerpt's own highlight, so it is not copied,
+   it vanishes where a line wraps or where the text before already ends in a space, and an excerpt that stands alone or comes first has none. */
+:host(:not(:first-child):has(> .markdown-source-excerpt))::before {
+  content: " ";
+}

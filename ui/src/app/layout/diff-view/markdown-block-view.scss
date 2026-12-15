@@ -59,7 +59,7 @@
 }
 
 .markdown-active,
-.markdown-active td {
+.markdown-table-row.markdown-active td {
   outline: 1px solid var(--muted);
   outline-offset: -1px;
 }
@@ -72,7 +72,6 @@ ol.markdown-passage {
   --marker-extra: 0px;
   padding-inline-start: 0;
   list-style: none;
-  counter-reset: markdown-item;
 }
 
 ul.markdown-task-change-list,
@@ -87,10 +86,9 @@ li.markdown-passage {
   list-style: none;
   padding-block: 2px;
   padding-inline: var(--item-indent) 0;
-  counter-increment: markdown-item;
 }
 
-li.markdown-passage:not(.markdown-task-item)::before {
+li.markdown-passage:not(.markdown-task-item):not(.markdown-ordered-item)::before {
   position: absolute;
   top: 2px;
   left: calc(var(--gutter) + var(--marker-extra));
@@ -100,8 +98,15 @@ li.markdown-passage:not(.markdown-task-item)::before {
   user-select: none;
 }
 
-li.markdown-passage.markdown-ordered-item:not(.markdown-task-item)::before {
-  content: counter(markdown-item) ".";
+/* A numbered item's number is text the list counted (see the block view), in the same column as a bullet. */
+.markdown-item-number {
+  position: absolute;
+  top: 2px;
+  left: calc(var(--gutter) + var(--marker-extra));
+  z-index: 1;
+  line-height: 1.65;
+  user-select: none;
+  white-space: nowrap;
 }
 
 /* The item's marker, task box and sign stay above the fill that a passage inside the item extends over the item's indent. */
@@ -130,6 +135,75 @@ li > app-markdown-block-view + app-markdown-block-view > .markdown-passage:not(l
 
 li > .markdown-task-copy + app-markdown-block-view > .markdown-passage:not(li) {
   margin-top: 0.25em;
+}
+
+/* The old and new source of a passage that looks the same in both versions: two labeled parts of real lines, spaces kept, one
+   under the other so columns and blank lines can be compared. It is generated text, so it is never selected or copied. A line is
+   never wrapped: a note wider than the pane scrolls inside itself (it takes the keyboard focus for that) and widens nothing. */
+.markdown-source-note {
+  box-sizing: border-box;
+  max-width: 900px;
+  margin: 0.45em auto 0.2em;
+  padding: 2px 12px 4px var(--gutter, 20px);
+  overflow-x: auto;
+  color: var(--text-secondary);
+  font: 0.82em/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-variant-ligatures: none;
+  user-select: none;
+}
+
+.markdown-note-body {
+  width: max-content;
+  min-width: 100%;
+}
+
+.markdown-note-part + .markdown-note-part {
+  margin-top: 0.55em;
+}
+
+.markdown-note-label {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.markdown-note-lines {
+  margin: 0;
+  font: inherit;
+  white-space: pre;
+}
+
+.markdown-note-gap {
+  font-style: italic;
+}
+
+section.markdown-passage:not(.markdown-code) > .markdown-source-note,
+li > .markdown-source-note,
+li > app-markdown-block-view > .markdown-note-frame > .markdown-source-note {
+  margin-inline: 0;
+  padding-inline-start: 0;
+}
+
+li > .markdown-source-note {
+  margin-top: 0.25em;
+}
+
+/* A list with a note is wrapped, so the outline, the overview mark and the scroll position take in the note as well. */
+.markdown-note-frame {
+  position: relative;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+li > app-markdown-block-view > .markdown-note-frame {
+  max-width: none;
+}
+
+li > app-markdown-block-view > .markdown-note-frame > ul.markdown-passage,
+li > app-markdown-block-view > .markdown-note-frame > ol.markdown-passage {
+  --pad: 0px;
+  max-width: none;
+  margin: 0;
+  padding: 0;
 }
 
 /* The border (2px) and the quoted paragraphs' own gutter (20px) take the rest of the item's indent. */
