@@ -27,7 +27,7 @@ For an eligible Markdown text diff the viewer SHALL offer Rendered and Source. I
 - **AND** returning to Source restores Ignore whitespace and its usual result
 
 ### Requirement: Passages in document order
-Rendered SHALL show unchanged context once and distinguish Added, Changed and Removed passages in both themes with the code view's added and removed colors and compact signs, so that they differ without color. Each change SHALL carry its status for assistive technology, and the status of the current change SHALL be shown beside the change count. Removed passages SHALL be rendered in place and expanded. Matched paragraphs SHALL show the old and new words at their point of change. Edits separated only by a few unchanged words SHALL read as one removed run followed by one added run, not as alternating fragments. A paragraph that is mostly rewritten SHALL be shown as the whole old paragraph marked removed followed by the whole new paragraph marked added, as one change. If matching is ambiguous the reader SHALL see both versions in order.
+Rendered SHALL show unchanged context once and distinguish Added, Changed and Removed passages in both themes with the code view's added and removed colors and compact signs, so that they differ without color. Each sign SHALL be vertically centered on the first text line of its passage, clear of the text and of any list marker. Each change SHALL carry its status for assistive technology, and the status of the current change SHALL be shown beside the change count. Removed passages SHALL be rendered in place and expanded. Matched paragraphs SHALL show the old and new words at their point of change. Edits separated only by a few unchanged words SHALL read as one removed run followed by one added run, not as alternating fragments. A paragraph that is mostly rewritten SHALL be shown as the whole old paragraph marked removed followed by the whole new paragraph marked added, as one change. If matching is ambiguous the reader SHALL see both versions in order.
 
 #### Scenario: Edit inside a paragraph
 - **WHEN** the sentence “Ship on Monday morning.” becomes “Ship on Friday morning.”
@@ -78,12 +78,20 @@ The document SHALL keep meaningful table, list, task, quote and code structure. 
 - **THEN** the old and new code are readable as literal code with indentation intact and long lines reachable
 
 ### Requirement: Move between rendered changes
-Rendered SHALL provide keyboard-accessible Previous change and Next change controls with the current position and total. Each labeled change SHALL be one stop, including a replacement with multiple word marks. The controls SHALL stay inside the current file, stop at the ends and distinguish the active change without relying on color.
+Rendered SHALL provide keyboard-accessible Previous change and Next change controls with the current position and total. Each labeled change SHALL be one stop, including a replacement with multiple word marks. The controls SHALL stay inside the current file, stop at the ends and distinguish the active change without relying on color. Moving to a change SHALL keep that change current after the document has scrolled to it. When the reader scrolls, the current change SHALL stay current while any part of it is in view, and otherwise become a change that is in view.
 
 #### Scenario: Traverse an edit and a removal
 - **WHEN** a paragraph has three word edits and a later final paragraph is removed
 - **THEN** opening the document reveals change 1 of 2 with Previous change disabled
 - **AND** Next change reveals the removed paragraph at 2 of 2 with Next change disabled, and Previous change returns to the edited paragraph
+
+#### Scenario: Several changes in view
+- **WHEN** several changes fit in the view and the reader presses Next change repeatedly, then Previous change repeatedly
+- **THEN** each press moves the position and the outline by exactly one change, through every change in both directions, and the scrolling it causes does not select another one
+
+#### Scenario: Scroll away from the current change
+- **WHEN** the reader scrolls until the current change is out of view and another one is in view
+- **THEN** the position and the outline move to a change in view, the document does not jump, and Next change continues from there
 
 #### Scenario: Follow a change to source
 - **WHEN** the reader chooses Source at a removal, then returns to Rendered

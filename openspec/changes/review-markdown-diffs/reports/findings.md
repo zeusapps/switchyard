@@ -3,7 +3,7 @@
 ## Current orchestrator
 
 - Claude Code 2.1.347, session 7ded8109-bffe-4e10-81e5-a4777feac775
-- Since 2026-12-15 08:35 UTC, taken over from the [handoff](handoff-2026-12-15.md) after the user said to continue.
+- Since 2026-12-15 08:35 UTC, taken over from the [handoff](handoff-2026-12-15.md) after the user said to continue. Released on 2026-12-15 at the usage limit, during Build 18. The next session may take over using the [second handoff](handoff-2026-12-15-b.md).
 - Previous owner Claude Code 2.1.347, session bda942d7-39be-4fe6-a680-f844c61e59b4, from 2026-12-14 21:12 UTC, released at the user's request at the end of the day after Build 14. Before that Codex CLI 0.177.4, session 01a274d3-0822-7be2-a091-732476a75827, paused and released at 20:53 UTC by user request. Before that 01a273f4-6e2b-7140-a094-03a1ddeb2821, stopped at the usage limit.
 
 ## Assignments and reservations
@@ -46,6 +46,8 @@ All implementation identities use baseline `810fe9d73612a3149a60aa317ba9f7698195
 | Analysis 8 | Code analyzer | Claude Code claude-opus-5-5 | Role default | Build 16 recheck | [Analysis](analysis-008.md) | ANALYSIS-141–160 | Received |
 | Build 17 | Developer, integration | Claude Code claude-sonnet-5-5, continued Build 16 session | Role default | ANALYSIS-142 round 1 | Developer handoff | None | Handed off |
 | Analysis 9 | Code analyzer | Claude Code claude-opus-5-5, continued Analysis 8 session | Role default | ANALYSIS-142 recheck, fix tier | [Analysis](analysis-009.md) | ANALYSIS-161–170 | Passed |
+| Build 18 | Developer, integration | Claude Code claude-sonnet-5-5 | Role default | PM-014 and PM-015 round 1, tasks 3.2 and 3.3 | Developer handoff | None | Stopped, partial follow-up in the tree |
+| QA 9 | QA | Claude Code claude-sonnet-5-5 | Role default | PM-014 and PM-015 recheck, fix tier | [QA report](qa-009.md), screenshots `qa-009-signs-{light,dark}.png`, `qa-009-navigation.png` | QA-161–170 | Reserved |
 
 Build 1 handed off the model prototype to Build 2 and retains the worker and store. Build 3 owns browser cases except the existing preference fixture in `app.ts`, measurement scripts and architecture notes. No implementation file has concurrent owners.
 
@@ -88,6 +90,8 @@ The two reviewers saw four temporary screenshot files under an unintended UI out
 | PM-011 | [Mixed capture](../screenshots/qa-005-mixed-light.png) | 2.2, 2.4 | warning | Yes, smallest meaningful unit | verified | PM | [QA 7](qa-007.md), [Analysis 7](analysis-007.md) |
 | PM-012 | [Mixed capture](../screenshots/qa-005-mixed-light.png) | 3.2 | warning | Yes, PM-005 readability | verified | PM | [QA 6](qa-006.md), [Analysis 6](analysis-006.md) |
 | PM-013 | Build 15 handoff, confirmed by PM in the pairing code | 2.2, 2.4 | warning | Yes, unchanged context once and smallest changed unit | verified | PM | [QA 7](qa-007.md), [Analysis 7](analysis-007.md) |
+| PM-014 | Third Windows trial on `821accd` | 3.2 | warning | Yes | assigned | Developer | Round 1 in Build 18, then QA 9 |
+| PM-015 | Third Windows trial on `821accd` | 3.3 | critical | Yes, change navigation does not work | assigned | Developer | Round 1 in Build 18, then QA 9 |
 | ANALYSIS-081 | [Analysis 5](analysis-005.md) | 2.2, 2.3, 3.3 | warning | Yes, regression | verified | PM | [QA 6](qa-006.md), [Analysis 6](analysis-006.md) |
 | ANALYSIS-082 | [Analysis 5](analysis-005.md) | 2.2, 2.3 | warning | Yes, unchanged context once | verified | PM | [QA 8](qa-008.md), [Analysis 8](analysis-008.md) |
 | ANALYSIS-083 | [Analysis 5](analysis-005.md) | 2.2, 2.4, 3.2 | warning | Yes, unchanged context once and nested task state | verified | PM | [QA 6](qa-006.md), [Analysis 6](analysis-006.md) |
@@ -366,6 +370,19 @@ Known limitations for the trial notes:
 ### Third Windows trial
 
 The implementation is committed locally as `821accd` on `change/review-markdown-diffs`. The PM packaged it with `scripts/build.ps1` under `artifacts/review-markdown-diffs-821accd`, version `0.1.0 (821accd)`. `scripts/smoke-test.ps1` opened its window and passed on Windows. No wider check of the packaged window was made. The build waits for the user at gate B, with the decisions on ANALYSIS-141, QA-142 and QA-104. Push, Validate, merge and macOS are outstanding.
+
+The user tried `821accd` on 2026-12-15 and reported two problems. They did not answer the questions on push and merge, ANALYSIS-141, QA-142 or QA-104, so those stay open.
+
+- PM-014. The plus sign looks better than before but sits in the wrong place. The PM sees it in the QA 8 lists captures: the sign has a fixed offset from the top of the block, while a heading's text starts lower and has its own line height. In list items the sign almost touches the bullet. Expected: the sign is vertically centered on the first text line of every passage kind, with a visible gap to the text or marker.
+- PM-015. Next change conflicts with scrolling: the jump triggers a scroll and the selection switches to the top paragraph. The PM read the cause in `markdownScrolled` in `diff-view.ts`. A jump centers its target, the resulting scroll event selects the first change below the top edge, and that is a different change whenever several fit in the view. Earlier reviews missed it because the browser cases have only one change in view after a jump. Expected: the current change stays current while it is in view.
+
+The spec gains two scenarios and the sign position, for 48 scenarios in all. Design decision 4 and task 3.3 are updated, and tasks 3.2 and 3.3 are open again. Build 18 starts from a clean tree at `efe773b` in `docs scripts src tests ui`.
+
+Build 18 first handed off at `head=efe773b baseline=efe773b files=7 diff=d40526a3ed2d untracked=0/e3b0c44298fc`, and the PM confirmed the identity. The current change now stays current while any part of it is in view. After it leaves, the nearest change on the side it left by becomes current. Both new navigation tests failed on the old code. The developer reported that format, Release, 311 interface tests and the default browser suite passed on Windows Edge, with 188 passed and 20 skipped.
+
+The PM inspected the captures before review and returned PM-014 within round 1. The signs are vertically centered, but they are squeezed against the fill edge on headings, paragraphs, code and tables, do not share a column with list signs, and sit outside the fill for a paragraph inside a list item. The follow-up gives every passage one shared sign gutter.
+
+The follow-up was stopped at the usage limit before its report, with `head=efe773b baseline=efe773b files=7 diff=492fef59d9b0 untracked=0/e3b0c44298fc` in the tree. That state has no reported checks.
 
 ## Completion assessment
 
