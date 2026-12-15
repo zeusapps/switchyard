@@ -363,6 +363,10 @@ Known limitations for the trial notes:
 - A spacing-only change in a table, quote or list has no explanation, and a blank line between untouched items can go unmarked (QA-142, ANALYSIS-106).
 - Items in a numbered list are marked when only their number changed (QA-104).
 
+### Third Windows trial
+
+The implementation is committed locally as `821accd` on `change/review-markdown-diffs`. The PM packaged it with `scripts/build.ps1` under `artifacts/review-markdown-diffs-821accd`, version `0.1.0 (821accd)`. `scripts/smoke-test.ps1` opened its window and passed on Windows. No wider check of the packaged window was made. The build waits for the user at gate B, with the decisions on ANALYSIS-141, QA-142 and QA-104. Push, Validate, merge and macOS are outstanding.
+
 ## Completion assessment
 
 - The original assignment used diff `012c28035138`. The architecture note changed at 14:49:52 UTC before either reviewer began. Both reviewers and PM confirmed corrected diff `b8f2f06ccaf4` and identical untracked hashes. No product file changed between captures.
