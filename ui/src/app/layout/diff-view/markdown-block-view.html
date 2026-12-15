@@ -3,7 +3,7 @@
 @let current = active();
 @switch (block.kind) {
   @case ('heading') {
-    <section class="markdown-passage markdown-block" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.aria-current]="current ? 'location' : null">
+    <section class="markdown-passage markdown-block" [class.markdown-added]="block.change === 'added'" [class.markdown-changed]="block.change === 'changed'" [class.markdown-removed]="block.change === 'removed'" [class.markdown-active]="current" [attr.data-testid]="'markdown-passage'" [attr.data-block-id]="block.id" [attr.data-level]="block.level" [attr.data-change-id]="block.changeId" [attr.data-change-start]="block.start" [attr.data-change-end]="block.end" [attr.aria-current]="current ? 'location' : null">
       @if (block.changeId) { <app-markdown-change-label [change]="block.change" /> }
       @switch (block.level) {
         @case (1) { <h1><ng-container [ngTemplateOutlet]="content" /></h1> }

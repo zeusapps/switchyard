@@ -6,17 +6,28 @@
   user-select: none;
 }
 
-/* The sign sits in the passage's own left padding, so it never moves any text. */
-.markdown-sign {
+/* The sign sits in the passage's own left padding, so it never moves any text. Its line is as tall as, and starts where, the first
+   text line of the passage (--sign-lead and --sign-line come from the passage), and the glyph is centered in that line whatever the
+   font size, line height or margins. The line takes the passage's font so em lengths in those two values match the text. */
+.markdown-sign-line {
   position: absolute;
-  top: var(--sign-top, 5px);
-  left: var(--sign-left, 2px);
-  width: 10px;
+  top: var(--sign-lead, 5px);
+  left: var(--sign-left, 4px);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 8px;
+  height: var(--sign-line, 1.65em);
+  user-select: none;
+}
+
+.markdown-sign {
   color: var(--ink);
-  font-size: 0.9em;
+  font-size: var(--markdown-sign-size, 12.6px);
   font-weight: 700;
-  line-height: 1.65;
-  text-align: center;
+  line-height: 1;
   user-select: none;
 }
 

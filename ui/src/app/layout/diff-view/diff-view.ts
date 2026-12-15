@@ -427,16 +427,28 @@ export class DiffView {
     const open = this.open();
     const change = open?.markdownPreview?.changes ?? [];
     if (!id || change.length < 2) return;
+    // The current change stays current while any part of it is inside the document's visible area, so a scroll that the app made to
+    // reveal it never changes the selection. Only after it has left the view, the change in view that is nearest the side it left by
+    // becomes current: the first one in view after it left above, the last one in view after it left below. With none in view it stays.
     const viewport = event.currentTarget as HTMLElement;
-    const top = viewport.getBoundingClientRect().top + 20;
-    const candidate = Array.from(viewport.querySelectorAll<HTMLElement>("[data-change-id]"))
-      .filter((element) => element.dataset["changeId"])
-      .map((element) => ({ element, top: element.getBoundingClientRect().top }))
-      .filter((entry) => entry.top >= top - 8)
-      .sort((a, b) => a.top - b.top)[0];
-    if (!candidate) return;
-    const index = change.findIndex((entry) => entry.id === candidate.element.dataset["changeId"]);
-    if (index >= 0 && index !== open.markdownChangeIndex) this.store.setMarkdownChangeIndex(id, index);
+    const area = viewport.getBoundingClientRect();
+    const visible = new Set<string>();
+    let currentTop = Number.POSITIVE_INFINITY, currentBottom = Number.NEGATIVE_INFINITY;
+    for (const element of Array.from(viewport.querySelectorAll<HTMLElement>("[data-change-id]"))) {
+      const changeId = element.dataset["changeId"];
+      if (!changeId) continue;
+      const rect = element.getBoundingClientRect();
+      if (rect.bottom <= area.top || rect.top >= area.bottom) {
+        if (changeId === change[open.markdownChangeIndex]?.id) { currentTop = Math.min(currentTop, rect.top); currentBottom = Math.max(currentBottom, rect.bottom); }
+        continue;
+      }
+      visible.add(changeId);
+    }
+    if (visible.size === 0 || visible.has(change[open.markdownChangeIndex]?.id ?? "")) return;
+    const inView = change.map((entry, index) => ({ entry, index })).filter(({ entry }) => visible.has(entry.id));
+    const leftAbove = currentBottom <= area.top || currentTop === Number.POSITIVE_INFINITY;
+    const target = leftAbove ? inView[0] : inView[inView.length - 1];
+    if (target && target.index !== open.markdownChangeIndex) this.store.setMarkdownChangeIndex(id, target.index);
   }
 
   protected horizontalWheel(event: WheelEvent): void {

@@ -1305,4 +1305,334 @@ test.describe("rendered Markdown diffs", () => {
       expect(entryCheck.signMiddle).toBeLessThan(entryCheck.lineBottom + 3);
     }
   });
+
+  test("centers every plus and minus sign on the first text line of its passage, for every kind of passage", async ({ signedIn: page, browserName }) => {
+    const set = (tag: string) => [
+      `# ${tag} heading one`, "", `## ${tag} heading two`, "", `### ${tag} heading three`, "", `#### ${tag} heading four`, "",
+      `A ${tag} paragraph with enough words to wrap onto a second line when the pane is narrow, because the sign must stay on the first line only and never follow the wrap.`, "",
+      `> A ${tag} quoted paragraph.`, ">", `> A second ${tag} quoted paragraph.`, "",
+      `- ${tag} bullet`, `  - ${tag} nested bullet`, `- ${tag} loose item first paragraph`, "", `  ${tag} loose item second paragraph`, "",
+      `1. ${tag} numbered`, `2. ${tag} second numbered`, "",
+      `- [ ] ${tag} task`, `- [x] ${tag} done task`, "",
+      "```text", `${tag} code line one`, `${tag} code line two`, "```", "",
+      `| ${tag} A | ${tag} B |`, "| --- | --- |", `| ${tag} cell | ${tag} cell |`, "",
+      `[${tag}-ref]: https://example.invalid/${tag} "${tag}"`, "",
+    ];
+    const repo = sandbox.create("markdown-sign-geometry");
+    // Kept structures that gain or lose one nested item, one paragraph in an item or one quoted paragraph.
+    const kept = (tag: string | null) => [
+      "## Kept heading", "", "Kept paragraph text.", "", "```text", "kept code line", "```", "",
+      "- Kept item", "  - kept child", ...(tag ? [`  - ${tag} nested child`] : []), "", ...(tag ? [`  ${tag} paragraph inside the item`, ""] : []),
+      "> Kept quote", ">", ...(tag ? [`> ${tag} quoted paragraph`] : []), "",
+      "- [ ] Kept task", ...(tag ? [`  - [ ] ${tag} nested task`] : []), "",
+    ];
+    // Whole removed passages and whole added passages are kept in separate files, so no removed passage pairs with an added one.
+    repo.write("signs-a.md", ["Anchor one.", "", ...set("removed"), "Anchor two.", "", ...kept("removed"), "| Kept A | Kept B |", "| --- | --- |", "| kept | kept |", "| removed row | row |", ""].join("\n"));
+    repo.write("signs-b.md", ["Anchor one.", "", "Anchor two.", "", ...kept(null), "| Kept A | Kept B |", "| --- | --- |", "| kept | kept |", ""].join("\n"));
+    commitAll(repo, "Start sign fixtures");
+    repo.write("signs-a.md", ["Anchor one.", "", "Anchor two.", "", ...kept(null), "| Kept A | Kept B |", "| --- | --- |", "| kept | kept |", ""].join("\n"));
+    repo.write("signs-b.md", ["Anchor one.", "", ...set("added"), "Anchor two.", "", ...kept("added"), "| Kept A | Kept B |", "| --- | --- |", "| kept | kept |", "| added row | row |", ""].join("\n"));
+    commitAll(repo, "Update sign fixtures");
+    await open(page, repo);
+    await selectChange(page, "Update sign fixtures");
+    const document = page.getByTestId("markdown-document");
+    const showFile = async (name: string, text: string) => { await entry(page, name).click(); await expect(document).toContainText(text); };
+    const measure = () => document.evaluate((article) => {
+      const doc = article.ownerDocument;
+      const firstLine = (scope: Element) => {
+        const walker = doc.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const parent = node.parentElement!;
+          if (!node.textContent?.trim() || parent.closest(".markdown-change-label, .markdown-task-state")) continue;
+          const range = doc.createRange();
+          range.selectNodeContents(node);
+          const rect = range.getClientRects()[0];
+          if (rect && rect.height > 0) return rect;
+        }
+        return null;
+      };
+      const found: { kind: string; sign: string; delta: number; gap: number; x: number; inside: boolean; visible: boolean }[] = [];
+      const edges: { kind: string; signed: boolean; left: number }[] = [];
+      const kindOf = (passage: HTMLElement) => {
+        const tag = passage.tagName.toLowerCase();
+        return passage.classList.contains("markdown-code") ? "code"
+          : passage.classList.contains("markdown-task-copy") ? "task-copy"
+            : tag === "li" ? `li${passage.classList.contains("markdown-ordered-item") ? "-ordered" : ""}${passage.classList.contains("markdown-task-item") ? "-task" : ""}${passage.parentElement?.closest("li") ? "-nested" : ""}`
+              : tag === "section" && passage.dataset["level"] ? `h${passage.dataset["level"]}`
+                : tag === "div" ? "table" : passage.closest("li") ? `${tag}-in-item` : passage.closest("blockquote") ? `${tag}-in-quote` : tag;
+      };
+      for (const label of article.querySelectorAll<HTMLElement>("app-markdown-change-label")) {
+        const glyph = label.querySelector<HTMLElement>(".markdown-sign");
+        if (!glyph) continue;
+        const scope = label.closest<HTMLElement>(".markdown-code-version, .markdown-passage")!;
+        const passage = label.closest<HTMLElement>(".markdown-passage")!;
+        glyph.scrollIntoView({ block: "center" });
+        const line = firstLine(scope);
+        if (!line) continue;
+        const box = glyph.getBoundingClientRect();
+        const slot = label.querySelector<HTMLElement>(".markdown-sign-line")!.getBoundingClientRect();
+        const kind = scope.classList.contains("markdown-code-version") ? "code-version" : kindOf(passage);
+        // The fill: code lines carry it, an item's text belongs to the item, anything else is the passage itself.
+        const owner = passage.classList.contains("markdown-task-copy") ? passage.closest<HTMLElement>("li")! : passage;
+        const fill = (scope.querySelector(".markdown-code-source") ?? owner).getBoundingClientRect();
+        // An item's marker column starts at the gutter; everything else starts with its text.
+        const edge = owner.tagName === "LI" ? owner.getBoundingClientRect().left + parseFloat(getComputedStyle(owner).getPropertyValue("--gutter")) : line.left;
+        found.push({ kind, sign: glyph.textContent!, delta: box.top + box.height / 2 - (line.top + line.height / 2), gap: edge - box.right, x: slot.left, inside: slot.left >= fill.left - 0.5 && slot.right <= fill.right + 0.5, visible: !!doc.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest(".markdown-sign-line") });
+      }
+      // A table row's sign is drawn by its first cell.
+      for (const cell of article.querySelectorAll<HTMLElement>("[data-row-sign]")) {
+        const style = getComputedStyle(cell, "::before");
+        const line = firstLine(cell);
+        if (!line) continue;
+        const rect = cell.getBoundingClientRect();
+        const left = rect.left + parseFloat(getComputedStyle(cell).borderLeftWidth) + parseFloat(style.left);
+        const top = rect.top + parseFloat(getComputedStyle(cell).borderTopWidth) + parseFloat(style.top);
+        found.push({ kind: `row-${cell.tagName.toLowerCase()}`, sign: cell.dataset["rowSign"]!, delta: top + parseFloat(style.height) / 2 - (line.top + line.height / 2), gap: line.left - (left + parseFloat(style.width)), x: left, inside: left >= rect.left && left + parseFloat(style.width) <= rect.right, visible: true });
+      }
+      // The text edge of top-level passages, changed or not.
+      for (const passage of article.querySelectorAll<HTMLElement>(".markdown-passage")) {
+        const cell = passage.classList.contains("markdown-table-cell") && passage.parentElement?.parentElement?.firstElementChild === passage.parentElement;
+        if (passage.closest("li, blockquote") && !cell) continue;
+        if (passage.tagName === "UL" || passage.tagName === "OL" || passage.tagName === "TR" || passage.tagName === "DIV" || (passage.classList.contains("markdown-table-cell") && !cell)) continue;
+        const line = firstLine(passage);
+        if (!line) continue;
+        const signed = !!passage.querySelector(":scope > app-markdown-change-label .markdown-sign, :scope .markdown-code-version .markdown-sign") || passage.hasAttribute("data-row-sign");
+        edges.push({ kind: cell ? "cell-first" : kindOf(passage), signed, left: line.left });
+      }
+      return { found, edges };
+    });
+    const kinds = new Set<string>();
+    for (const [name, text] of [["signs-a.md", "removed heading four"], ["signs-b.md", "added heading four"]]) {
+      await showFile(name, text);
+      for (const width of [1440, 720]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect.poll(async () => (await measure()).found.length).toBeGreaterThan(15);
+        const { found: signs, edges } = await measure();
+        for (const item of signs) {
+          kinds.add(item.kind);
+          expect(Math.abs(item.delta), `${name} ${item.kind} ${item.sign} at ${width}`).toBeLessThanOrEqual(1.5);
+          expect(item.gap, `${name} ${item.kind} ${item.sign} gap at ${width}`).toBeGreaterThanOrEqual(4);
+          expect(item.inside, `${name} ${item.kind} ${item.sign} inside its fill at ${width}`).toBe(true);
+          expect(item.visible, `${name} ${item.kind} ${item.sign} is not covered at ${width}`).toBe(true);
+        }
+        // Signs of all top-level passages share one column.
+        const topLevel = signs.filter((item) => /^(h[1-4]|section|li|li-ordered|li-task|code|row-td|row-th)$/.test(item.kind));
+        expect(topLevel.length).toBeGreaterThan(8);
+        for (const item of topLevel) expect(Math.abs(item.x - topLevel[0].x), `${name} ${item.kind} column at ${width}`).toBeLessThanOrEqual(1);
+        // The text edge is the same for changed and unchanged passages of a kind, and shared by prose, headings, code and tables.
+        expect(edges.some((edge) => edge.signed) && edges.some((edge) => !edge.signed)).toBe(true);
+        for (const kind of new Set(edges.map((edge) => edge.kind))) {
+          const lefts = edges.filter((edge) => edge.kind === kind).map((edge) => edge.left);
+          expect(Math.max(...lefts) - Math.min(...lefts), `${name} text edge of ${kind} at ${width}`).toBeLessThanOrEqual(1);
+        }
+        const shared = edges.filter((edge) => /^(h[1-4]|section|code|cell-first)$/.test(edge.kind)).map((edge) => edge.left);
+        expect(Math.max(...shared) - Math.min(...shared), `${name} shared text edge at ${width}`).toBeLessThanOrEqual(1.5);
+      }
+    }
+    for (const expected of ["h1", "h2", "h3", "h4", "section", "section-in-quote", "li", "li-ordered", "li-task", "li-nested", "li-task-nested", "section-in-item", "code", "row-td", "row-th"]) expect(kinds, expected).toContain(expected);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const dir = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+    if (dir) {
+      mkdirSync(dir, { recursive: true });
+      for (const theme of ["light", "dark"] as const) {
+        await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        for (const [name, text, label] of [["signs-a.md", "removed heading four", "removed"], ["signs-b.md", "added heading four", "added"]]) {
+          await showFile(name, text);
+          for (const [part, share] of [["top", 0], ["middle", 0.45], ["end", 1]] as const) {
+            await document.evaluate((article, ratio) => { article.scrollTop = article.scrollHeight * ratio; }, share);
+            await page.screenshot({ path: join(dir, `signs-${label}-${part}-${theme}.png`) });
+          }
+          await page.setViewportSize({ width: 720, height: 900 });
+          for (const [part, share] of [["top", 0], ["middle", 0.45]] as const) {
+            await document.evaluate((article, ratio) => { article.scrollTop = article.scrollHeight * ratio; }, share);
+            await page.screenshot({ path: join(dir, `signs-${label}-narrow-${part}-${theme}.png`) });
+          }
+          await page.setViewportSize({ width: 1440, height: 900 });
+          // A 2x capture of a heading, a list item and a code block (Chromium only: it needs a device scale factor).
+          if (browserName === "chromium") {
+            const session = await page.context().newCDPSession(page);
+            await session.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
+            for (const [part, selector] of [["heading", "[data-level='2']"], ["item", "li.markdown-passage"], ["item-paragraph", "li > app-markdown-block-view > section.markdown-passage"], ["code", ".markdown-code"], ["row", "tr.markdown-table-row"]] as const) {
+              await document.evaluate((article, query) => article.querySelector(query)?.scrollIntoView({ block: "center" }), selector);
+              const box = await document.locator(selector).first().boundingBox();
+              if (box) await page.screenshot({ path: join(dir, `signs-${label}-zoom-${part}-${theme}.png`), clip: { x: Math.max(0, box.x - 4), y: Math.max(0, box.y - 4), width: Math.min(520, box.width + 8), height: Math.min(120, box.height + 8) } });
+            }
+            await session.send("Emulation.clearDeviceMetricsOverride");
+            await session.detach();
+          }
+        }
+      }
+    }
+  });
+
+  test("moves through every change in both directions, however many fit in one view, and keeps the selection when scrolling settles", async ({ signedIn: page }) => {
+    const filler = (from: number, count: number) => Array.from({ length: count }, (_, i) => `Unchanged filler ${from + i}.\n`);
+    const change = (n: number, word: string) => [`Change ${n} says ${word}.`, ""];
+    const build = (word: string) => [
+      ...change(1, word), ...change(2, word), ...change(3, word), ...filler(0, 40),
+      ...change(4, word), ...change(5, word), ...change(6, word), ...change(7, word), ...filler(100, 40),
+      ...change(8, word), ...change(9, word),
+    ].join("\n");
+    const repo = sandbox.create("markdown-change-stops");
+    repo.write("stops.md", build("old"));
+    repo.write("tiny.md", ["Short one.", "", "Short two.", "", "Short three.", "", "Short four.", "", "Short five.", ""].join("\n"));
+    commitAll(repo, "Start stop fixtures");
+    repo.write("stops.md", build("new"));
+    repo.write("tiny.md", ["Short one!", "", "Short two!", "", "Short three!", "", "Short four!", "", "Short five!", ""].join("\n"));
+    commitAll(repo, "Update stop fixtures");
+    await open(page, repo);
+    await selectChange(page, "Update stop fixtures");
+    await entry(page, "stops.md").click();
+    const document = page.getByTestId("markdown-document");
+    const count = page.getByTestId("markdown-change-count");
+    const next = page.getByTestId("markdown-next-change");
+    const previous = page.getByTestId("markdown-previous-change");
+    const active = page.locator('[data-testid="markdown-passage"][aria-current="location"]');
+    await expect(count).toHaveText("1 of 9");
+    // Waits until a scroll has finished moving the document.
+    const settle = async () => {
+      let last = -1, steady = 0;
+      await expect.poll(async () => {
+        const top = await document.evaluate((element) => element.scrollTop);
+        steady = top === last ? steady + 1 : 0;
+        last = top;
+        return steady;
+      }).toBeGreaterThanOrEqual(4);
+    };
+    const expectStop = async (n: number) => {
+      await expect(count).toHaveText(`${n} of 9`);
+      await expect(active).toHaveCount(1);
+      await expect(active).toContainText(`Change ${n} says`);
+      await expect(active).toBeInViewport();
+      await settle();
+      await expect(count).toHaveText(`${n} of 9`);
+      await expect(active).toContainText(`Change ${n} says`);
+      await expect(page.getByTestId("markdown-change-status")).toHaveText("Changed");
+      await expect(document.locator('[aria-current="location"]')).toHaveCount(1);
+    };
+    await expectStop(1);
+    for (let n = 2; n <= 9; n++) { await next.click(); await expectStop(n); }
+    await expect(next).toBeDisabled();
+    for (let n = 8; n >= 1; n--) { await previous.click(); await expectStop(n); }
+    await expect(previous).toBeDisabled();
+
+    // Rapid presses by mouse and by keyboard land on the right stop and stay there.
+    for (let i = 0; i < 5; i++) await next.click({ delay: 0 });
+    await expectStop(6);
+    await next.focus();
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Enter");
+    await expectStop(9);
+    await previous.focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
+    await expectStop(5);
+
+    // A document that does not scroll at all.
+    await entry(page, "tiny.md").click();
+    await expect(page.getByTestId("diff-path")).toHaveText("tiny.md");
+    await expect(count).toHaveText("1 of 5");
+    expect(await document.evaluate((element) => element.scrollHeight <= element.clientHeight)).toBe(true);
+    for (let n = 2; n <= 5; n++) { await next.click(); await expect(count).toHaveText(`${n} of 5`); await expect(active).toContainText(["Short one", "Short two", "Short three", "Short four", "Short five"][n - 1]); }
+    for (let n = 4; n >= 1; n--) { await previous.click(); await expect(count).toHaveText(`${n} of 5`); await expect(active).toContainText(["Short one", "Short two", "Short three", "Short four", "Short five"][n - 1]); }
+  });
+
+  test("changes the current passage only after it has scrolled out of view, and never makes the document jump", async ({ signedIn: page }) => {
+    const filler = (from: number, count: number) => Array.from({ length: count }, (_, i) => `Unchanged filler ${from + i}.\n`);
+    const build = (word: string) => [`Change 1 says ${word}.\n`, ...filler(0, 60), `Change 2 says ${word}.\n`, `Change 3 says ${word}.\n`, ...filler(100, 60), `Change 4 says ${word}.\n`].join("\n");
+    const repo = sandbox.create("markdown-scroll-away");
+    repo.write("away.md", build("old"));
+    commitAll(repo, "Start scroll fixtures");
+    repo.write("away.md", build("new"));
+    commitAll(repo, "Update scroll fixtures");
+    await open(page, repo);
+    await selectChange(page, "Update scroll fixtures");
+    await entry(page, "away.md").click();
+    const document = page.getByTestId("markdown-document");
+    const count = page.getByTestId("markdown-change-count");
+    const active = page.locator('[data-testid="markdown-passage"][aria-current="location"]');
+    await expect(count).toHaveText("1 of 4");
+    const top = () => document.evaluate((element) => element.scrollTop);
+    const settle = async () => {
+      let last = -1, steady = 0;
+      await expect.poll(async () => { const now = await top(); steady = now === last ? steady + 1 : 0; last = now; return steady; }).toBeGreaterThanOrEqual(4);
+      return last;
+    };
+    await settle();
+    // Scrolling a little keeps the first change while part of it is still in view.
+    await document.hover();
+    await page.mouse.wheel(0, 10);
+    await expect.poll(top).toBeGreaterThan(0);
+    await settle();
+    await expect(count).toHaveText("1 of 4");
+    // Scrolling by wheel to the middle moves to the first change that is now in view, and the document stays where the wheel put it.
+    await expect.poll(async () => { await page.mouse.wheel(0, 300); return count.textContent(); }).toBe("2 of 4");
+    const resting = await settle();
+    await expect(count).toHaveText("2 of 4");
+    await expect(active).toContainText("Change 2 says");
+    expect(await top()).toBe(resting);
+    await page.getByTestId("markdown-next-change").click();
+    await expect(count).toHaveText("3 of 4");
+    await expect(active).toContainText("Change 3 says");
+    await expect(active).toBeInViewport();
+    await settle();
+    await expect(count).toHaveText("3 of 4");
+    // The scrollbar and the keyboard work the same way, and scrolling back up picks the last change in view.
+    await document.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+    await expect(count).toHaveText("4 of 4");
+    await expect(page.getByTestId("markdown-change-status")).toHaveText("Changed");
+    await document.evaluate((element) => { element.scrollTop = 0; });
+    await expect(count).toHaveText("1 of 4");
+    await document.focus();
+    await page.keyboard.press("End");
+    await expect(count).toHaveText("4 of 4");
+    await page.keyboard.press("Home");
+    await expect(count).toHaveText("1 of 4");
+    await expect(active).toContainText("Change 1 says");
+    await expect(document.locator('[aria-current="location"]')).toHaveCount(1);
+  });
+
+  test("keeps a change taller than the view, a changed item with changed children and changed table cells as single stops", async ({ signedIn: page }) => {
+    const build = (word: string) => [
+      `First change ${word}.`, "",
+      "```text", ...Array.from({ length: 70 }, (_, i) => `tall block line ${i + 1} ${i === 3 || i === 66 ? word : "same"}`), "```", "",
+      "- Parent item " + word, `  - child one ${word}`, `  - child two ${word}`, "",
+      "| Name | State |", "| --- | --- |", `| alpha ${word} | beta ${word} |`, "| fixed | fixed |", "",
+      `Last change ${word}.`, "",
+    ].join("\n");
+    const repo = sandbox.create("markdown-tall-and-nested");
+    repo.write("tall.md", build("old"));
+    commitAll(repo, "Start tall fixtures");
+    repo.write("tall.md", build("new"));
+    commitAll(repo, "Update tall fixtures");
+    await open(page, repo);
+    await selectChange(page, "Update tall fixtures");
+    await entry(page, "tall.md").click();
+    const document = page.getByTestId("markdown-document");
+    const count = page.getByTestId("markdown-change-count");
+    const next = page.getByTestId("markdown-next-change");
+    const previous = page.getByTestId("markdown-previous-change");
+    const total = Number((await count.textContent())!.split(" of ")[1]);
+    expect(total).toBeGreaterThanOrEqual(5);
+    const settle = async () => {
+      let last = -1, steady = 0;
+      await expect.poll(async () => { const now = await document.evaluate((element) => element.scrollTop); steady = now === last ? steady + 1 : 0; last = now; return steady; }).toBeGreaterThanOrEqual(4);
+    };
+    // Every stop is visited once, forward and back, and its outlined passage stays in view and selected once scrolling settles.
+    for (let n = 1; n <= total; n++) {
+      if (n > 1) await next.click();
+      await expect(count).toHaveText(`${n} of ${total}`);
+      await expect(document.locator('[aria-current="location"]').first()).toBeInViewport();
+      await settle();
+      await expect(count).toHaveText(`${n} of ${total}`);
+      await expect(document.locator('[aria-current="location"]')).not.toHaveCount(0);
+    }
+    for (let n = total - 1; n >= 1; n--) { await previous.click(); await expect(count).toHaveText(`${n} of ${total}`); await settle(); await expect(count).toHaveText(`${n} of ${total}`); }
+    // Inside the tall block, scrolling by a few lines keeps it current for as long as any part of it is in view.
+    await next.click();
+    await expect(count).toHaveText(`2 of ${total}`);
+    await expect(document.locator(".markdown-code.markdown-active, .markdown-active .markdown-code").first()).toBeVisible();
+    await settle();
+    await document.hover();
+    for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, 120); await settle(); await expect(count).toHaveText(`2 of ${total}`); }
+  });
 });

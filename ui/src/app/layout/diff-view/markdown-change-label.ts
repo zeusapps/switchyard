@@ -8,7 +8,7 @@ import { MarkdownChangeKind } from "./markdown-preview";
 @Component({
   selector: "app-markdown-change-label",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<span class="markdown-change-label">@if (sign()) {<span class="markdown-sign" [class.added]="change() === 'added'" [class.removed]="change() === 'removed'" aria-hidden="true">{{ sign() }}</span>}<span class="markdown-status-name">{{ name() }}</span></span>`,
+  template: `<span class="markdown-change-label">@if (sign()) {<span class="markdown-sign-line" aria-hidden="true"><span class="markdown-sign" [class.added]="change() === 'added'" [class.removed]="change() === 'removed'">{{ sign() }}</span></span>}<span class="markdown-status-name">{{ name() }}</span></span>`,
   styleUrl: "./markdown-change-label.scss",
 })
 export class MarkdownChangeLabel {

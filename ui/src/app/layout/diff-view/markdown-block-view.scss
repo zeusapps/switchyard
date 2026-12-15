@@ -7,10 +7,30 @@
   min-width: 0;
   max-width: 900px;
   margin: 0 auto;
-  padding: 5px 12px;
+  padding: 5px 12px 5px var(--gutter);
   overflow-wrap: anywhere;
   line-height: 1.65;
+  --markdown-sign-size: 12.6px;
+  /* The one left gutter of every passage, changed or not: the sign sits 4px inside the fill and the text or list marker starts at
+     the gutter's end, so the signs of all top-level passages form one column and the text keeps one edge. */
+  --gutter: 20px;
+  /* Where the sign goes: the first text line starts --sign-lead below the passage's top edge and is --sign-line tall. A kind of
+     passage whose first line differs sets only these. */
+  --pad: 5px;
+  --sign-lead: var(--pad);
+  --sign-line: 1.65em;
+  --sign-left: 4px;
 }
+
+/* A heading's first line starts below its own top margin and is as tall as its line height, both scaled by the level's size. */
+.markdown-passage[data-level] {
+  --sign-lead: calc(var(--pad) + 0.715em);
+  --sign-line: 1.375em;
+}
+
+.markdown-passage[data-level="1"] { --sign-lead: calc(var(--pad) + 1.17em); --sign-line: 2.25em; }
+.markdown-passage[data-level="2"] { --sign-lead: calc(var(--pad) + 0.975em); --sign-line: 1.875em; }
+.markdown-passage[data-level="3"] { --sign-lead: calc(var(--pad) + 0.8125em); --sign-line: 1.5625em; }
 
 .markdown-block > h1,
 .markdown-block > h2,
@@ -48,9 +68,9 @@
    level and list, whatever the item's change state. */
 ul.markdown-passage,
 ol.markdown-passage {
-  --sign-slot: 14px;
   --marker-width: 1.7em;
   --marker-extra: 0px;
+  padding-inline-start: 0;
   list-style: none;
   counter-reset: markdown-item;
 }
@@ -61,9 +81,8 @@ ol.markdown-task-change-list {
 }
 
 li.markdown-passage {
-  --item-indent: calc(var(--sign-slot) + var(--marker-extra) + var(--marker-width));
-  --sign-left: 2px;
-  --sign-top: 2px;
+  --item-indent: calc(var(--gutter) + var(--marker-extra) + var(--marker-width));
+  --pad: 2px;
   display: block;
   list-style: none;
   padding-block: 2px;
@@ -74,7 +93,8 @@ li.markdown-passage {
 li.markdown-passage:not(.markdown-task-item)::before {
   position: absolute;
   top: 2px;
-  left: calc(var(--sign-slot) + var(--marker-extra));
+  left: calc(var(--gutter) + var(--marker-extra));
+  z-index: 1;
   content: "•";
   line-height: 1.65;
   user-select: none;
@@ -84,15 +104,24 @@ li.markdown-passage.markdown-ordered-item:not(.markdown-task-item)::before {
   content: counter(markdown-item) ".";
 }
 
-/* Everything nested in an item shares the item's text indent, so nothing adds its own left padding or centering. A sign of a
-   nested passage reaches back into the item's own sign slot. */
-li .markdown-passage:not(li) {
-  --sign-left: calc(2px - var(--item-indent));
-  --sign-top: 0px;
+/* The item's marker, task box and sign stay above the fill that a passage inside the item extends over the item's indent. */
+/* A passage directly inside an item has its text at the item's text edge, and its fill reaches back over the item's own indent, so its
+   sign sits in the same gutter column as the item's. A list inside an item starts at the item's text edge like any item list. */
+li > app-markdown-block-view > .markdown-passage:where(:not(ul, ol)) {
+  --pad: 0px;
+  --gutter: var(--item-indent);
+  max-width: none;
+  margin: 0 0 0 calc(-1 * var(--item-indent));
+  padding-block: 0;
+  padding-inline: var(--item-indent) 0;
+}
+
+li > app-markdown-block-view > ul.markdown-passage,
+li > app-markdown-block-view > ol.markdown-passage {
+  --pad: 0px;
   max-width: none;
   margin: 0;
-  padding-block: 0;
-  padding-inline: 0;
+  padding: 0;
 }
 
 li > app-markdown-block-view + app-markdown-block-view > .markdown-passage:not(li) {
@@ -103,14 +132,16 @@ li > .markdown-task-copy + app-markdown-block-view > .markdown-passage:not(li) {
   margin-top: 0.25em;
 }
 
-li blockquote.markdown-passage {
-  padding-inline-start: 10px;
+/* The border (2px) and the quoted paragraphs' own gutter (20px) take the rest of the item's indent. */
+li > app-markdown-block-view > blockquote.markdown-passage {
+  padding-inline-start: calc(var(--item-indent) - 22px);
 }
 
 .markdown-task-state {
   position: absolute;
   top: 2px;
-  left: var(--sign-slot);
+  left: var(--gutter);
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
@@ -131,6 +162,12 @@ li blockquote.markdown-passage {
   accent-color: var(--accent);
 }
 
+/* A task's text is the item's first line, so its sign is placed by the item, in the same slot as the item's own sign. */
+li > .markdown-task-copy.markdown-passage {
+  --pad: 2px;
+  position: static;
+}
+
 .markdown-task-copy {
   display: inline;
   max-width: none;
@@ -144,11 +181,16 @@ li blockquote.markdown-passage {
 blockquote.markdown-passage {
   margin-block: 0.6em;
   border-inline-start: 2px solid var(--border);
-  padding-inline-start: 10px;
+  padding-inline-start: 0;
   color: var(--text-secondary);
 }
 
+blockquote.markdown-passage {
+  --sign-lead: calc(var(--pad) * 2);
+}
+
 .markdown-code {
+  --sign-line: 1.55em;
   overflow: auto;
   padding-inline: 0;
   border-radius: 4px;
@@ -162,7 +204,7 @@ blockquote.markdown-passage {
   width: max-content;
   min-width: 100%;
   margin: 0;
-  padding: 0 12px;
+  padding: 0 12px 0 var(--gutter);
   font: inherit;
   white-space: pre;
 }
@@ -172,7 +214,8 @@ blockquote.markdown-passage {
 }
 
 .markdown-code-version {
-  --sign-top: 0px;
+  --sign-lead: 0px;
+  --sign-line: 1.55em;
   --markdown-inline-added-background: transparent;
   --markdown-inline-removed-background: transparent;
   --markdown-inline-removed-decoration: none;
@@ -208,6 +251,10 @@ blockquote.markdown-passage {
   background: var(--diff-removed);
 }
 
+li > app-markdown-block-view > .markdown-code.markdown-passage {
+  padding-inline: 0;
+}
+
 /* The fill sits on the code lines themselves so it spans the whole scrollable width. */
 .markdown-passage.markdown-code.markdown-added,
 .markdown-passage.markdown-code.markdown-removed {
@@ -215,10 +262,13 @@ blockquote.markdown-passage {
 }
 
 .markdown-table-wrap {
+  --sign-lead: 14.5px;
+  --sign-line: calc(1.65em * 0.95);
   max-width: min(100%, 900px);
   margin-block: 0.6em;
   overflow-x: auto;
   padding-block: 8px;
+  padding-inline: 0 12px;
 }
 
 /* The table takes the pane's width and wraps its cells. It scrolls locally only when the columns cannot fit at the minimum width. */
@@ -233,13 +283,20 @@ th.markdown-passage {
   position: relative;
   max-width: none;
   margin: 0;
-  padding: 6px 8px;
+  --pad: 6px;
+  --sign-left: 3px;
+  padding: 6px 8px 6px 15px;
   border: 1px solid var(--border);
   vertical-align: top;
 }
 
 /* Words never break inside a cell: a column is at least as wide as its longest word or path segment. A long path breaks only at
    "/", "-", "_" or "." (see the inline view), so the table scrolls locally only when the columns cannot fit at those widths. */
+/* The first column has the gutter, in every row, so the table's text keeps the prose edge (1px border + 19px). */
+.markdown-table-row > app-markdown-block-view:first-child > .markdown-table-cell {
+  padding-inline-start: 19px;
+}
+
 td.markdown-passage {
   overflow-wrap: normal;
 }
@@ -259,12 +316,16 @@ th.markdown-passage {
 td[data-row-sign]::before,
 th[data-row-sign]::before {
   position: absolute;
-  top: 6px;
-  left: 1px;
+  top: var(--pad);
+  left: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 8px;
+  height: 1.65em;
+  font-size: var(--markdown-sign-size);
   font-weight: 700;
-  line-height: 1.65;
-  text-align: center;
+  line-height: 1;
   content: attr(data-row-sign);
   user-select: none;
 }
@@ -279,7 +340,7 @@ th[data-row-sign]::before {
 
 @media (max-width: 640px) {
   .markdown-passage {
-    padding-inline: 8px;
+    padding-inline-end: 8px;
   }
 
   .markdown-table-wrap {
