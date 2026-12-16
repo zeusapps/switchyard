@@ -2,8 +2,9 @@
 
 ## Current orchestrator
 
-- Claude Code 2.1.347, session bf1a401c-0748-46dc-bc62-cabff7f29b81
-- Since 2026-12-15 16:44 UTC, taken over after the user said to carry on. The previous session had ended during Analysis 11, and no other session or agent was running.
+- Claude Code 2.1.348, session dc57a3fc-04ab-40c4-8546-f60575a003b0
+- Since 2026-12-16 08:25 UTC, taken over after the user asked to finish the change. The previous session had ended during QA 13, which left no report, and no other session or agent was running.
+- Previous owner Claude Code 2.1.347, session bf1a401c-0748-46dc-bc62-cabff7f29b81, from 2026-12-15 16:44 UTC, taken over after the user said to carry on. The previous session had ended during Analysis 11, and no other session or agent was running.
 - Previous owner Claude Code 2.1.347, session 7ded8109-bffe-4e10-81e5-a4777feac775, from 2026-12-15 08:35 UTC, taken over from the [handoff](handoff-2026-12-15.md) after the user said to continue. Paused on 2026-12-15 at the usage limit during Build 18, with a [second handoff](handoff-2026-12-15-b.md), and resumed by the same session.
 - Before that Claude Code 2.1.347, session bda942d7-39be-4fe6-a680-f844c61e59b4, from 2026-12-14 21:12 UTC, released at the user's request at the end of the day after Build 14. Before that Codex CLI 0.177.4, session 01a274d3-0822-7be2-a091-732476a75827, paused and released at 20:53 UTC by user request. Before that 01a273f4-6e2b-7140-a094-03a1ddeb2821, stopped at the usage limit.
 
@@ -59,6 +60,9 @@ All implementation identities use baseline `810fe9d73612a3149a60aa317ba9f7698195
 | Analysis 12 | Code analyzer | Claude Code claude-opus-5-5, continued Analysis 11 session | Role default | ANALYSIS-181–183 and PM-017–021 recheck | [Analysis](analysis-012.md) | ANALYSIS-191–200 | Received |
 | QA 12 | QA | Claude Code claude-sonnet-5-5, continued QA 11 session | Role default | Functional check of Build 21, full suites, hygiene and completion | [QA report](qa-012.md), screenshots `qa-012-fixes-{light,dark}.png`, `qa-012-window.png` | QA-191–200 | Received |
 | Analysis 13 | Code analyzer | Claude Code claude-opus-5-5, continued Analysis 12 session | Role default | ANALYSIS-191 recheck, fix tier | [Analysis](analysis-013.md) | ANALYSIS-201–205 | Received |
+| Build 22 | Developer, browser | Claude Code claude-sonnet-5-5, continued Build 21 session | Role default | CI-001 round 1, test only | Developer handoff | None | Handed off |
+| QA 13 | QA | Claude Code claude-sonnet-5-5, continued QA 12 session | Role default | CI-001, light test-only review | None | None used | Interrupted |
+| QA 14 | QA | Claude Code, new session | Role default | CI-001, light test-only review, replaces QA 13 | [QA report](qa-014.md) | QA-211–215 | Received |
 
 Build 1 handed off the model prototype to Build 2 and retains the worker and store. Build 3 owns browser cases except the existing preference fixture in `app.ts`, measurement scripts and architecture notes. No implementation file has concurrent owners.
 
@@ -149,6 +153,7 @@ The two reviewers saw four temporary screenshot files under an unintended UI out
 | PM-019 | PM review of Build 21 captures | 2.4, 3.2 | warning | Yes, code with indentation intact | verified | PM | [Analysis 12](analysis-012.md) |
 | PM-020 | Build 21 WebKit diagnosis | 3.3 | warning | Yes, next and previous by keyboard | verified | PM | [Analysis 12](analysis-012.md) and WebKit on Windows, Validate on macOS outstanding |
 | PM-021 | Build 21 WebKit diagnosis | 3.3 | warning | Yes, keyboard use | verified | PM | [Analysis 12](analysis-012.md) and WebKit on Windows, Validate on macOS outstanding |
+| CI-001 | Validate 49636257552 | 3.2, 4.3 | warning | Yes, Validate must pass | awaiting-verification | Build 22 | [QA 14](qa-014.md) on Windows, Validate on macOS outstanding |
 | QA-001 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
 | QA-002 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
 | QA-003 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
@@ -541,6 +546,17 @@ Task 4.2 is complete. Task 2.3 stays open until the user decides on ANALYSIS-192
 On 2026-12-15 the user approved the push and merge with ANALYSIS-192 as a known limitation, and asked for those lists to be fixed next. The PM narrowed the requirement and the scenario Renumbered list to lists without blank lines between the items, and added `pair-renumbered-list-items` to the roadmap before step 5. That change also takes the remainder of ANALYSIS-191 and the sentence from ANALYSIS-201. With this decision task 2.3 is complete.
 
 The reviewed target is committed as `35d951e`. Only planning files, reports and the roadmap change after it. Push, Validate on Windows and macOS, and merge follow.
+
+### Validate 49636257552
+
+[Validate 49636257552](https://github.com/zeusapps/switchyard/actions/runs/49636257552) ran on `9caec2d64949855730fa14c0355a3b7c863c1165`. Both systems passed 311 .NET tests and 410 interface tests. Windows passed 193 browser tests with 20 skipped. macOS WebKit passed 192 with 20 skipped and failed one, so the PM holds the merge. All cases for the keyboard, notes, renumbering and whitespace passed on macOS.
+
+CI-001: the eight-column fixture is 17 px wider than its pane at a 1440 px window on macOS. The PM read the failure screenshot. The macOS system font is wider, the columns cannot fit without splitting words, and the table scrolls locally as the rule says. The product is correct and the assertion was tuned for the Windows font. Build 22 makes the test check the rule on every platform and keeps the exact fit on Windows. QA 13 was to review it as a test-only correction, but its session ended without a report, so QA 14 replaced it.
+
+[QA 14](qa-014.md) passed with no findings on the unchanged target `head=9caec2d baseline=9caec2d files=1 diff=8ecd37172685 untracked=0/e3b0c44298fc`. On Windows the Markdown spec passed on Edge with 38 cases, and the changed case passed 15 times on WebKit for Windows. With a simulated wider font the new rule passed where the old assertion would have failed. Tables made wider than necessary by a percentage, fixed or max-content width fail the new rule; a minimum width or a ban on wrapping is caught by the older check at 1800 px. Content hygiene passed.
+
+- QA suggested waiting for the resized layout before this measurement. A late resize cannot cause a false failure, so the PM defers it to `pair-renumbered-list-items`.
+- CI-001 stays open until Validate passes on macOS. The fix is pushed under the approval of 2026-12-15, which the user confirmed on 2026-12-16 by asking to finish the change.
 
 ## Completion assessment
 

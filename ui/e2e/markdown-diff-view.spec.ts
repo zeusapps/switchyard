@@ -1001,8 +1001,20 @@ test.describe("rendered Markdown diffs", () => {
       expect(await splitWords()).toEqual([]);
       await page.setViewportSize({ width: 1440, height: 900 });
       expect(await splitWords()).toEqual([]);
-      // At a 1440 px window (a pane of about 780 px) the same table still fits without local scrolling.
-      expect(await document.evaluate((article) => { const wrap = article.querySelector<HTMLElement>(".markdown-table-wrap")!; return wrap.scrollWidth - wrap.clientWidth; })).toBeLessThanOrEqual(1);
+      // On every platform the table is wider than its pane only when its columns cannot fit: its width never exceeds the larger of the room it has and its own min-content width.
+      const fit = await document.evaluate((article) => {
+        const wrap = article.querySelector<HTMLElement>(".markdown-table-wrap")!, table = wrap.querySelector("table")!;
+        const style = getComputedStyle(wrap), room = wrap.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const width = table.getBoundingClientRect().width, inline = table.style.width;
+        table.style.setProperty("width", "min-content", "important");
+        const minimum = table.getBoundingClientRect().width;
+        if (inline) table.style.width = inline; else table.style.removeProperty("width");
+        return { width, room, minimum, articleOverflow: article.scrollWidth > article.clientWidth + 1, scroll: wrap.scrollWidth - wrap.clientWidth };
+      });
+      expect(fit.width, JSON.stringify(fit)).toBeLessThanOrEqual(Math.max(fit.room, fit.minimum) + 1);
+      expect(fit.articleOverflow).toBe(false);
+      // The Windows font is the daily one and gives this table an exact fit at 1440 px (a pane of about 780 px), so it never scrolls locally there; the macOS font is wider, and the rule above covers it.
+      if (process.platform === "win32") expect(fit.scroll).toBeLessThanOrEqual(1);
       const dir = process.env["SWITCHYARD_SCREENSHOT_DIR"];
       if (dir) { mkdirSync(dir, { recursive: true }); await page.screenshot({ path: join(dir, `table-1440-${theme}.png`) }); }
       await page.setViewportSize({ width: 1800, height: 900 });
