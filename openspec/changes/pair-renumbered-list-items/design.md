@@ -38,7 +38,7 @@ The note moves to an earlier passage only when that passage is the last one of t
 
 ## Risks / Trade-offs
 
-- A wrong pair could hide a change. Every changed line must still lead to a mark or a note. The existing checks for unexplained changes run over the new cases, and the code analyzer repeats its generated comparison of step 4 against the version before this change.
+- A wrong pair could hide a change. Every changed line must still lead to a mark or a note, with one exception: a blank `>` line added or removed between the items of a quoted numbered list stays unmarked while the list has another change, as a blank line does in a list outside quotes. The existing checks for unexplained changes run over the new cases, and the code analyzer repeats its generated comparison of step 4 against the version before this change.
 - Two items that change places across an unchanged item cannot both keep their partner, because pairs never cross. They are shown as edits, or as removed and added text. Every change is visible.
 - A list with many identical items has several equally good pairings. Any of them is correct, because the items read the same.
 - A removed item must stay at its old place between paired neighbors. The tests check the order of all items, not only the number of stops.

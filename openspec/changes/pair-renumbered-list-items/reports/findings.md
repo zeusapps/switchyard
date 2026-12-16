@@ -29,9 +29,11 @@ Implementation identities use the paths `docs scripts src tests ui`.
 | Build 3 | Developer | Claude Code, continued Build 2 session | none: role default | Fix round: ANALYSIS-021, 022, 024, round 1 for each | Developer handoff | None | Handed off |
 | QA 3 | QA | Claude Code, continued QA 2 session | none: role default | Functional recheck, full suites, hygiene | `qa-003.md`, screenshots `qa-003-list-{light,dark}.png` | QA-031–040 | Received |
 | Analysis 3 | Code analyzer | Claude Code, continued Analysis 2 session | none: role default | Recheck and generated comparison | `analysis-003.md` | ANALYSIS-031–040 | Received |
-| Build 4 | Developer | Claude Code, continued Build 3 session | none: role default | Last round: ANALYSIS-031, 032, 033, 036 | Developer handoff | None | Running |
-| QA 4 | QA | Claude Code, continued QA 3 session | none: role default | Recheck, full suites, hygiene | `qa-004.md` | QA-041–050 | Reserved |
-| Analysis 4 | Code analyzer | Claude Code, continued Analysis 3 session | none: role default | Recheck and generated comparison | `analysis-004.md` | ANALYSIS-041–050 | Reserved |
+| Build 4 | Developer | Claude Code, continued Build 3 session | none: role default | Last round: ANALYSIS-031, 032, 033, 036 | Developer handoff | None | Handed off |
+| QA 4 | QA | Claude Code, continued QA 3 session | none: role default | Recheck, full suites, hygiene | `qa-004.md`, screenshots `qa-004-code-steps-{light,dark}.png` | QA-041–050 | Received |
+| Analysis 4 | Code analyzer | Claude Code, continued Analysis 3 session | none: role default | Recheck and generated comparison | `analysis-004.md` | ANALYSIS-041–050 | Received |
+| Build 5 | Developer | Claude Code, continued Build 4 session | none: role default | ANALYSIS-042, one sentence in the architecture note | Developer handoff | None | Handed off |
+| QA 5 | QA | Claude Code, continued QA 4 session | none: role default | Docs tier, the sentence and hygiene | `qa-005.md` | QA-051–055 | Received |
 
 ## Summary
 
@@ -49,12 +51,15 @@ Implementation identities use the paths `docs scripts src tests ui`.
 | ANALYSIS-022 | [Analysis 2](analysis-002.md) | 1.1, Renumbered list | warning | Yes | verified | PM | [Analysis 3](analysis-003.md), [QA 3](qa-003.md) |
 | ANALYSIS-023 | [Analysis 2](analysis-002.md) | Design decision 2 | suggestion | No, older than this change | deferred | PM | Next change to the rendered model |
 | ANALYSIS-024 | [Analysis 2](analysis-002.md) | 1.1, Heavily rewritten paragraph | warning | Yes, regression | verified | PM | [Analysis 3](analysis-003.md), [QA 3](qa-003.md) |
-| ANALYSIS-031 | [Analysis 3](analysis-003.md) | 1.1, Item moved | warning | Yes, user decision of 2026-12-16 | assigned | Build 4 | Pending |
-| ANALYSIS-032 | [Analysis 3](analysis-003.md) | 1.1, Item moved | warning | Yes, user decision of 2026-12-16 | assigned | Build 4 | Pending |
-| ANALYSIS-033 | [Analysis 3](analysis-003.md) | 1.1 | suggestion | No, taken along | assigned | Build 4 | Pending |
+| ANALYSIS-031 | [Analysis 3](analysis-003.md) | 1.1, Item moved | warning | Yes, user decision of 2026-12-16 | verified | PM | [Analysis 4](analysis-004.md), [QA 4](qa-004.md) |
+| ANALYSIS-032 | [Analysis 3](analysis-003.md) | 1.1, Item moved | warning | Yes, user decision of 2026-12-16 | verified | PM | [Analysis 4](analysis-004.md), [QA 4](qa-004.md) |
+| ANALYSIS-033 | [Analysis 3](analysis-003.md) | 1.1 | suggestion | No, taken along | verified | PM | [Analysis 4](analysis-004.md), [QA 4](qa-004.md) |
 | ANALYSIS-034 | [Analysis 3](analysis-003.md) | 1.1 | suggestion | No, known limitation | deferred | PM | Next change to the rendered model |
 | ANALYSIS-035 | [Analysis 3](analysis-003.md) | 1.1 | suggestion | No, rare | deferred | PM | Next change to the rendered model |
-| ANALYSIS-036 | [Analysis 3](analysis-003.md) | 1.4 | suggestion | Yes, task 1.4 asks for true text | assigned | Build 4 | Pending |
+| ANALYSIS-036 | [Analysis 3](analysis-003.md) | 1.4 | suggestion | Yes, task 1.4 asks for true text | verified | PM | [Analysis 4](analysis-004.md), [QA 4](qa-004.md) |
+| ANALYSIS-041 | [Analysis 4](analysis-004.md) | 1.1 | suggestion | No, one stop more with the same text | deferred | PM | Next change to the rendered model |
+| ANALYSIS-042 | [Analysis 4](analysis-004.md) | First design risk | warning | Code accepted by the PM, reported to the user at gate B; the text must say it | verified | PM | [QA 5](qa-005.md) |
+| ANALYSIS-043 | [Analysis 4](analysis-004.md) | 1.1 | suggestion | No, very rare | deferred | PM | Next change to the rendered model |
 | QA-001 | [QA 1](qa-001.md) | 1.1 | warning | Yes | duplicate | PM | ANALYSIS-001 |
 | QA-002 | [QA 1](qa-001.md) | 1.1 | warning | Yes | duplicate | PM | ANALYSIS-004 |
 | QA-021 | [QA 2](qa-002.md) | 1.1 | warning | No, known limitation | deferred | PM | [QA 3](qa-003.md), 4 stops as before this change |
@@ -120,3 +125,23 @@ Stops before this change, in Build 2 and now: a heading put into a list with an 
 ### Decision on the last round
 
 On 2026-12-16 the user chose to correct ANALYSIS-031 and 032 in one last round instead of accepting them. The PM commits the reviewed Build 3 target locally first. If Build 4 makes anything worse, its code is dropped, that commit stands, and only the architecture sentences are corrected.
+
+### Build 4
+
+The PM committed the reviewed Build 3 target locally as `ce4d07c`. Build 4 returned `head=ce4d07c baseline=3aeeb19 files=4 diff=55fde6778585 untracked=0/e3b0c44298fc`, which against `ce4d07c` is `diff=7dc52fbea08f`. The PM confirmed both and read the product diff, 3 lines net. The developer reported that all Windows checks passed, with 442 interface tests, and that no earlier test changed. Swapped neighbors with code went from 4 stops to 2, the last two items of a quoted list from 4 to 2, and the table from 2 to 1.
+
+The developer reported the round as partial, because the stop rule applies in the strict sense: of 3,000 generated numbered documents 406 have fewer stops than in Build 3 and 3 have more. In the one that the developer described, the extra stops replace a false pairing. The PM does not drop the round on the count alone and does not keep it on the developer's word. Both reviewers judge the documents that became worse. If they are real defects in plausible documents, the round is dropped. The user is told either way.
+
+### QA 4 and Analysis 4 triage
+
+Both reviews cover the unchanged target `diff=55fde6778585`. [Analysis 4](analysis-004.md) recommends keeping the round: 804 of 72,000 documents have fewer stops than in Build 3 and 7 have more, with no new hidden text or unexplained mark. In 20,000 generated guides with code, documents with a false replacement fall from 3,601 to 592. [QA 4](qa-004.md) has no findings, passed all suites on Windows, and found none of 2,373 documents worse than Build 3. Its documents have no code or tables inside items, so the analyzer's judgment covers those.
+
+The PM keeps Build 4. The documents that became worse are longer views of the same text, or lists whose steps repeat the same text. The PM inspected both QA captures. ANALYSIS-042 is an accepted exception, because it affects no text and lists outside quotes already behave this way. Design and architecture must say so, and the user hears it at gate B.
+
+### Build 5
+
+Build 5 changed one sentence in `docs/architecture.md` and returned `head=ce4d07c baseline=3aeeb19 files=4 diff=c34df385a3f5 untracked=0/e3b0c44298fc`. The PM confirmed it. Code and tests alone are `files=3 diff=f639796d7847`; their files were last written before QA 4 and Analysis 4 reported on them, so those results still apply.
+
+### QA 5 and acceptance
+
+[QA 5](qa-005.md) has no findings on `diff=c34df385a3f5`. The PM accepts tasks 1.1 to 1.4 and 2.1 and commits the target locally. Push and merge wait for the user at gate B, who also hears about ANALYSIS-041 and 042. macOS is unverified until Validate runs on the pushed commit.

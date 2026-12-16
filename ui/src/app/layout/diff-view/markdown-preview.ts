@@ -223,7 +223,10 @@ function parseDocument(parser: MarkdownItParser, source: string | null, side: "o
         };
         if (kind === "list" && block.numberStart !== undefined) block.children.forEach((item, index) => { if (item.kind === "list-item") item.number = block.numberStart! + index; });
         if (kind === "code") block.text = innerCode(tokens, i, close);
-        if (range && kind !== "table-cell") { blockSourceText.set(block, comparable(range[0], range[1])); blockDocument.set(block, sourceLines); }
+        // The separator lines after a numbered item are not part of what it says, so the last item of a quoted list reads like itself elsewhere.
+        let textEnd = range?.[1] ?? 0;
+        if (range && kind === "list-item" && /^[\s>]*\d+[.)]/.test(sourceLines[range[0]] ?? "")) while (textEnd > range[0] + 1 && !(sourceLines[textEnd - 1] ?? "").replace(/[\s>]/g, "")) textEnd--;
+        if (range && kind !== "table-cell") { blockSourceText.set(block, comparable(range[0], textEnd)); blockDocument.set(block, sourceLines); }
         if (kind === "list" && block.ordered) listNumbers.set(block, children.map((item) => item.block.start === null ? "" : /^[\s>]*(\d+)/.exec(sourceLines[item.block.start])?.[1] ?? "").join(","));
         if (kind === "list-item") {
           const itemSource = source.split("\n").slice(range?.[0] ?? 0, range?.[1] ?? 0).join("\n");
@@ -406,8 +409,8 @@ function pairByContext(oldBlocks: readonly Parsed[], newBlocks: readonly Parsed[
     if (pairs.has(old) || old.block.start === null || old.block.end === null) continue;
     for (let line = old.block.start; line < old.block.end; line++) {
       const mapped = anchors.get(line);
-      // Between numbered items a line of only `>` and spaces is a separator, as a blank line is, and pairs nothing.
-      if (numbered && !(blockDocument.get(old.block)?.[line] ?? "").replace(/[\s>]/g, "")) continue;
+      // Between numbered items a separator (only `>` and spaces) and a line that only opens or closes a code fence say nothing about the item and pair nothing.
+      if (numbered && /^[\s>]*(?:(?:`{3,}|~{3,})[^`]*)?$/.test(blockDocument.get(old.block)?.[line] ?? "")) continue;
       const fresh = mapped === undefined ? undefined : owner.get(mapped);
       if (!fresh) continue;
       (targets.get(old) ?? targets.set(old, new Set()).get(old)!).add(fresh);
@@ -778,7 +781,7 @@ function pairBlocks(old: MarkdownBlock, fresh: MarkdownBlock, spans: readonly Di
   let children = assemble(oldChildren, newChildren, childPairs, spans);
   // Rows that differ only in source (a re-aligned table) are not marked one by one; the table carries one note for them.
   let tableNote: MarkdownSourceNote | undefined;
-  if (old.kind === "table") {
+  if (old.kind === "table" && !(inNumbered && sameSource)) {
     // Only a row that differs in its cell padding is set aside; a row whose formatting, image or text moved stays its own stop.
     children = children.map((row) => isFormattingRow(row) && rowPaddingOnly(old, fresh, row) ? { ...row, change: null } : row);
     tableNote = residualSourceNote(old, fresh, children);

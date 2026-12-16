@@ -933,6 +933,7 @@ describe("numbered lists with blank lines between the items", () => {
   const top = (count: number) => spaced(steps.slice(0, count)), topNew = (count: number) => spaced([fresh, ...steps.slice(0, count)]);
   const edited = (count: number) => steps.slice(0, count).map((text, index) => index === count - 2 ? `${text} today` : text);
   const three = steps.slice(0, 3);
+  const greek = ["Alpha", "Beta", "Gamma", "Delta"];
   // The kinds of every case were produced by `git diff --no-index -U99999` with GIT_CONFIG_GLOBAL and GIT_CONFIG_SYSTEM pointing at nothing.
   const cases: [string, string, string, string, string[], number][] = [
     ["an item is inserted at the top of 3", top(3), topNew(3), "-+ -+ -+++", [`+${fresh}`, ...same(...steps.slice(0, 3))], 1],
@@ -952,6 +953,7 @@ describe("numbered lists with blank lines between the items", () => {
     ["items read the same", spaced(["Same step", "Same step", "Same step"]), spaced(["Same step", "Same step", "Same step", "Fresh idea"]), "     ++", [...same("Same step", "Same step", "Same step"), "+Fresh idea"], 1],
     ["the list is inside a quote", quote(three), quote([fresh, ...three]), "-+ -+ -+++", [`+${fresh}`, ...same(...three)], 1],
     ["numbers gain a digit", spaced(three, undefined, 8), spaced([fresh, ...three], undefined, 8), "-+ -+ -+++", [`+${fresh}`, ...same(...three)], 1],
+    ["the last two items of a quoted list change places", quote(greek), quote([greek[0], greek[1], greek[3], greek[2]]), "    -+ -+", ["=Alpha", "=Beta", "-Gamma", "=Delta", "+Gamma"], 2],
   ];
   it.each(cases)("shows only the real change when %s", (_name, before, after, kinds, expected, stops) => {
     const stream = fromGit(before, after, kinds);
@@ -975,6 +977,8 @@ describe("numbered lists with blank lines between the items", () => {
   const long = steps.slice(0, 5);
   const gains = (text: string, number: number) => text === steps[1] ? `${number}. ${text}\n\n   It is on the wiki` : `${number}. ${text}`;
   const shifted = (parts: string[]) => (text: string, number: number) => text === steps[1] ? `${number}. ${text}\n\n   ${parts.join("\n\n   ")}` : one(text, number);
+  const fenced = (text: string, number: number) => `${number}. ${text}\n\n   \`\`\`${text === "Alpha" ? "bash" : ""}\n   run ${text}\n   \`\`\``;
+  const table = (text: string, number: number) => text === "Deploy it" ? `${number}. ${text}\n\n${" ".repeat(String(number).length + 2)}| a | b |\n${" ".repeat(String(number).length + 2)}| - | - |\n${" ".repeat(String(number).length + 2)}| 1 | 2 |` : `${number}. ${text}`;
   const partCases: [string, string, string, string, string[], number][] = [
     ["a two-paragraph item moves", spaced(long, one), spaced([long[1], long[0], ...long.slice(2)], one), "-+ -+ -+ -+            ",
       [...entry("-", long[0]), ...entry("=", long[1]), ...entry("+", long[0]), ...long.slice(2).flatMap((text) => entry("=", text))], 2],
@@ -997,6 +1001,10 @@ describe("numbered lists with blank lines between the items", () => {
       ["item =", "=Fix the build", "item +", "+Fresh idea", "item =", "=Deploy it", "item =", "=first part", "item =", "=second part", "item =", "=Tell the team"], 1],
     ["a word is edited and the next paragraph is rewritten", "1. Install the tools\n\n   The quick brown fox jumps over the lazy dog today.\n\n   Entirely different second paragraph with many unrelated words here.\n\n2. Read the guide\n", "1. Install the tools\n\n   The quick brown fox jumps over the lazy cat today.\n\n   Nothing alike remains in this replaced closing paragraph at all.\n\n2. Read the guide\n", "  -+ -+  ",
       ["item =", "=Install the tools", "~The quick brown fox jumps over the lazy cat today.", "~Nothing alike remains in this replaced closing paragraph at all.", "item =", "=Read the guide"], 2],
+    ["two neighbors with code blocks, one with a language, change places", spaced(greek, fenced), spaced([greek[1], greek[0], greek[2], greek[3]], fenced), "-+ --++  -+ --++             ",
+      ["item -", "-Alpha", "item =", "=Beta", "item +", "+Alpha", "item =", "=Gamma", "item =", "=Delta"], 2],
+    ["a table in an item goes from 9 to 10", spaced(["Fix the build", "Deploy it", "Tell the team"], table, 8), spaced(["Fix the build", "Fresh idea", "Deploy it", "Tell the team"], table, 8), "  -+ ---+ -+++++",
+      ["item =", "=Fix the build", "item +", "+Fresh idea", "item =", "=Deploy it", "item =", "=Tell the team"], 1],
   ];
   it.each(partCases)("pairs the parts of an item by their own text when %s", (_name, before, after, kinds, expected, stops) => {
     const stream = fromGit(before, after, kinds);
