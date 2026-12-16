@@ -2,7 +2,7 @@
 
 ## Why
 
-Adding one step at the top of a numbered list with blank lines between its steps marks every step as changed, and shows false replacements such as "Install the tools" becoming "Read the guide". Step 4 was merged with this known limitation. This change is step 4a of the [version 1 roadmap](../../../docs/roadmaps/v1.md), placed before step 5 by the user on 2026-12-15.
+Adding one step at the top of a numbered list with blank lines between its steps marks every step as changed, and shows false replacements such as "Install the tools" becoming "Read the guide". Step 4 was merged with this known limitation. This change is step 4a of the [version 1 roadmap](../../../../docs/roadmaps/v1.md), placed before step 5 by the user on 2026-12-15.
 
 ## What Changes
 

@@ -2,7 +2,7 @@
 
 ## Context
 
-Git compares lines. In a list without blank lines, an inserted item and the renumbered items after it form one run of changed lines, and the model pairs the items inside that run by their shared words. With blank lines between the items, each blank line survives as context and splits the run, so every gap holds one old and one new item. The model pairs those two by position, although they are different steps. See `matchBlocks` in `markdown-preview.ts` and ANALYSIS-192 in the [step 4 findings](../archive/2026-12-16-review-markdown-diffs/reports/findings.md).
+Git compares lines. In a list without blank lines, an inserted item and the renumbered items after it form one run of changed lines, and the model pairs the items inside that run by their shared words. With blank lines between the items, each blank line survives as context and splits the run, so every gap holds one old and one new item. The model pairs those two by position, although they are different steps. See `matchBlocks` in `markdown-preview.ts` and ANALYSIS-192 in the [step 4 findings](../2026-12-16-review-markdown-diffs/reports/findings.md).
 
 The model already has the text it needs: for each block it keeps a comparison text with the list number and the indentation that moves with it set aside.
 

@@ -10,5 +10,5 @@
 ## 2. Acceptance and closure
 
 - [x] 2.1 On Windows run the Release build, format verification, and the .NET, interface and browser suites. QA and the code analyzer review the target. The analyzer compares generated documents with the version before this change and reports any hidden change or added stop. The PM inspects both screenshots.
-- [ ] 2.2 After the user approves push and merge, verify Validate on the reviewed commit with Windows Edge and macOS WebKit.
-- [ ] 2.3 Update step 4a and the known limitations of step 4 in `docs/roadmaps/v1.md` after the merge.
+- [x] 2.2 After the user approves push and merge, verify Validate on the reviewed commit. Windows passed. The macOS job never got a machine, and the user approved the merge without it on 2026-12-16.
+- [x] 2.3 Update step 4a and the known limitations of step 4 in `docs/roadmaps/v1.md` after the merge.

@@ -145,3 +145,19 @@ Build 5 changed one sentence in `docs/architecture.md` and returned `head=ce4d07
 ### QA 5 and acceptance
 
 [QA 5](qa-005.md) has no findings on `diff=c34df385a3f5`. The PM accepts tasks 1.1 to 1.4 and 2.1 and commits the target locally. Push and merge wait for the user at gate B, who also hears about ANALYSIS-041 and 042. macOS is unverified until Validate runs on the pushed commit.
+
+### Gate B
+
+The PM packaged `7bf8be5` with `scripts/build.ps1`, and the smoke test opened its window on Windows. On 2026-12-16 the user approved the push, and the merge if the checks pass on Windows and macOS. The user was told about ANALYSIS-041, ANALYSIS-042, QA-021 and the lists whose steps repeat the same text. The branch was pushed at `7bf8be5`, and Validate run 49822428659 checks it.
+
+### Validate on the pushed branch
+
+Run 49822428659 on `7bf8be5`: Windows passed with 311 .NET, 442 interface and 194 browser tests, 20 skipped. The macOS job was cancelled twice before its first step, because GitHub did not assign a machine ("not acquired by Runner", with a notice about macOS arm64 capacity). No macOS test has run on this commit. The PM retries the job on the same commit at intervals, and does not merge before it passes.
+
+### Validate turned off
+
+On 2026-12-16 the user asked to stop the GitHub builds, because the build minutes are almost used up. The PM stopped the macOS retries before another one started and disabled the Validate workflow on GitHub, so pushes start no run. The workflow file is unchanged. macOS stays unverified for `7bf8be5`, so the condition of the merge approval is not met and the user decides about the merge again.
+
+### Merge and closure
+
+On 2026-12-16 the user approved the merge without the macOS check and asked not to push. The PM merged `7bf8be5` into the local `main` by fast-forward, updated the roadmap, synced the specification and archived the change. The macOS check of this step is open and recorded in the roadmap.
