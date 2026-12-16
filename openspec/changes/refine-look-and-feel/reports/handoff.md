@@ -9,7 +9,7 @@ For a new session in Claude Code or Codex. The PM keeps this page current at the
 
 | Phase | Tasks | State |
 | --- | --- | --- |
-| 1. Shared look, graph and details panel | 1.1–1.4 | Building |
+| 1. Shared look, graph and details panel | 1.1–1.4 | Done: built, reviewed, fixed, rechecked and committed |
 | 2. Color themes | 2.1–2.5 | Not started |
 | 3. Question, command panel and context menus | 3.1–3.5 | Not started |
 | 4. Mascot | 4.1–4.5 | Not started |
@@ -17,7 +17,17 @@ For a new session in Claude Code or Codex. The PM keeps this page current at the
 
 ## Next step
 
-If no developer is running: check the uncommitted changes against tasks 1.1 to 1.4 and assign what is missing to a developer. Then run QA 1 and Analysis 1 as reserved in the ledger, triage, commit phase 1 and start phase 2.
+Phase 1 is committed. Start phase 2: assign tasks 2.1 to 2.5 to a developer, including ANALYSIS-003, 004 and 011 from the ledger. If the working tree has uncommitted product code, phase 2 has already started: compare it with those tasks first.
+
+## Building on this machine
+
+`global.json` needs SDK 10.0.115 exactly, and the installed SDK is newer. Use the copy in the ignored folder `artifacts/sdk-10.0.115`, for the current process only:
+
+```
+$env:DOTNET_ROOT = (Resolve-Path artifacts/sdk-10.0.115).Path; $env:PATH = "$env:DOTNET_ROOT;$env:PATH"
+```
+
+Do not change `global.json`, and do not build from outside the repository to avoid it.
 
 ## Rules from the user
 

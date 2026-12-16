@@ -82,10 +82,15 @@
         <path class="line join-line" [attr.d]="'M0 ' + center + 'H' + node()!.x" [attr.stroke]="nodeColor()" />
       }
       @if (node(); as at) {
-        <g class="node" [class.stash-node]="stash()" data-testid="node">
+        <g class="node" [class.stash-node]="stash()" data-testid="node" [attr.data-node]="stash() ? 'stash' : merge() ? 'merge' : 'commit'">
           <title>{{ nodeTitle() }}</title>
-          <circle [attr.cx]="at.x" [attr.cy]="center" [attr.r]="radius" [attr.fill]="stash() ? 'var(--surface)' : nodeColor()" [attr.stroke]="stash() ? dull : nodeColor()" [attr.stroke-dasharray]="stash() ? '3 2' : null" />
-          @if (!stash()) {
+          @if (stash()) {
+            <circle [attr.cx]="at.x" [attr.cy]="center" [attr.r]="radius" fill="var(--surface-muted)" [attr.stroke]="dull" stroke-dasharray="3 2" />
+            <svg class="stash-icon" [attr.x]="at.x - 6" [attr.y]="center - 6" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v3H2zM3 6.5v6.5h10V6.5M6.5 9.5h3" /></svg>
+          } @else if (merge()) {
+            <circle [attr.cx]="at.x" [attr.cy]="center" [attr.r]="mergeRadius" [attr.fill]="nodeColor()" [attr.stroke]="nodeColor()" />
+          } @else {
+            <circle [attr.cx]="at.x" [attr.cy]="center" [attr.r]="radius" [attr.fill]="nodeColor()" [attr.stroke]="nodeColor()" />
             <text [attr.x]="at.x" [attr.y]="center" dy="0.35em" text-anchor="middle">{{ initialsText() }}</text>
           }
         </g>

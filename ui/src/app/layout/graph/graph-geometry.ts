@@ -4,6 +4,8 @@ import { GraphLine } from "../../core/repository-types";
 export const ROW_HEIGHT = 26;
 export const LANE_WIDTH = 20;
 export const NODE_RADIUS = 9;
+/** The node of a merge commit is smaller and has no initials. */
+export const MERGE_NODE_RADIUS = 5;
 /** Room left of lane 0's center and right of the last lane. */
 export const GRAPH_PADDING = 14;
 /** How much of the main view the graph column may take. Wider graphs are clipped with a fade. */

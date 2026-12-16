@@ -1,7 +1,7 @@
 <aside aria-labelledby="details-title">
   <h2 id="details-title">Details</h2>
   @if (comparisonTarget(); as comparison) {
-    <section class="comparison" data-testid="comparison-panel">
+    <section class="card comparison" data-testid="comparison-panel">
       <div class="comparison-title">
         <h3>Comparing commits</h3>
         <button type="button" data-testid="comparison-end" (click)="endComparison()">End comparison</button>
@@ -31,95 +31,137 @@
     </section>
   }
   @if (workingTree()) {
-    <section class="top" data-testid="working-tree-summary">
+    <section class="card" data-testid="working-tree-summary">
       <h3 class="subject">Uncommitted changes</h3>
-      <p>The working tree against the index, and the index against HEAD.</p>
+      <p class="lead">The working tree against the index, and the index against HEAD.</p>
     </section>
   } @else if (!selected()) {
-    <p data-testid="nothing-selected">Nothing selected.</p>
+    <p class="empty" data-testid="nothing-selected">Nothing selected.</p>
   } @else if (comparisonTarget()) {
   } @else if (summary(); as item) {
-    <section class="top" data-testid="summary" [attr.data-kind]="item.kind">
+    <section class="card top" data-testid="summary" [attr.data-kind]="item.kind">
       @if (isStash()) {
-        <p class="stash-name" data-testid="stash-name">{{ item.stashName }}</p>
+        <p class="eyebrow stash-name" data-testid="stash-name">{{ item.stashName }}</p>
         <h3 class="subject" data-testid="subject">{{ subject() }}</h3>
-        @if (body()) { <pre class="body" data-testid="body">{{ body() }}</pre> }
-        <dl>
-          <dt>Made by</dt>
-          <dd data-testid="author">
-            {{ item.author.name }} <span class="email">&lt;{{ item.author.email }}&gt;</span>
-            <span class="time">{{ formatDate(item.author.time) }}</span>
-          </dd>
-          <dt class="wide">Stash commit</dt>
-          <dd class="hash-line">
-            <code data-testid="hash">{{ item.hash }}</code>
-            <button type="button" class="copy" data-testid="copy-hash" (click)="copyHash(item.hash)">{{ copied() ? "Copied" : "Copy hash" }}</button>
-          </dd>
-          <dt>Made on</dt>
-          <dd>
+        <p class="people" data-testid="author">
+          <span class="person">{{ item.author.name }}</span>{{ " " }}<span class="email">&lt;{{ item.author.email }}&gt;</span>
+          <time class="when" [attr.datetime]="item.author.time">{{ formatDate(item.author.time) }}</time>
+        </p>
+        <div class="hash-row">
+          <code class="hash" data-testid="hash" [attr.data-hash]="item.hash" [title]="item.hash">{{ short(item.hash) }}</code>
+          <button type="button" class="copy" data-testid="copy-hash" title="Copy the full hash of the stash commit" (click)="copyHash(item.hash)">{{ copied() ? "Copied" : "Copy hash" }}</button>
+        </div>
+        @if (body()) {
+          <section class="part">
+            <h4>Message</h4>
+            <pre class="body" data-testid="body">{{ body() }}</pre>
+          </section>
+        }
+        <section class="part">
+          <h4>Stash commit</h4>
+          <code class="full-hash" data-testid="full-hash">{{ item.hash }}</code>
+        </section>
+        <section class="part">
+          <h4>Made on</h4>
+          <div class="parents">
             @for (parent of item.parents; track parent) {
               <button type="button" class="parent" data-testid="parent" [title]="parent" (click)="goToParent(parent)">{{ short(parent) }}</button>
             } @empty { <span class="none">None</span> }
-          </dd>
-        </dl>
+          </div>
+        </section>
       } @else {
         <h3 class="subject" data-testid="subject">{{ subject() }}</h3>
         <div class="commit-compact" data-testid="commit-compact">
-          <span class="compact-author">{{ item.author.name }} <span class="time">{{ formatDate(item.author.time) }}</span></span>
-          <div class="compact-hash">
-            <code data-testid="hash">{{ item.hash }}</code>
-            <button type="button" class="copy" data-testid="copy-hash" (click)="copyHash(item.hash)">{{ copied() ? "Copied" : "Copy hash" }}</button>
+          <p class="people">
+            <span class="person" data-testid="compact-author">{{ item.author.name }}</span>
+            <time class="when" [attr.datetime]="item.author.time">{{ formatDate(item.author.time) }}</time>
+          </p>
+          @if (coAuthors().length > 0) {
+            <ul class="co-authors" data-testid="co-authors" aria-label="Co-authors">
+              @for (person of coAuthors(); track $index) {
+                <li class="badge" data-testid="co-author" [attr.title]="person.email || null"><span class="badge-label">Co-author</span><span class="badge-name">{{ person.name }}</span></li>
+              }
+            </ul>
+          }
+          <div class="hash-row">
+            <code class="hash" data-testid="hash" [attr.data-hash]="item.hash" [title]="item.hash">{{ short(item.hash) }}</code>
+            <button type="button" class="copy" data-testid="copy-hash" title="Copy the full hash" (click)="copyHash(item.hash)">{{ copied() ? "Copied" : "Copy hash" }}</button>
           </div>
         </div>
         <button type="button" class="details-toggle" data-testid="details-toggle" [attr.aria-expanded]="detailsExpanded()" aria-controls="commit-details" (click)="toggleDetails()">
+          <svg class="chevron" [class.open]="detailsExpanded()" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" /></svg>
           {{ detailsExpanded() ? "Hide commit details" : "Show commit details" }}
         </button>
         @if (detailsExpanded()) {
           <div class="commit-details" id="commit-details" data-testid="commit-details" tabindex="0">
-            @if (body()) { <pre class="body" data-testid="body">{{ body() }}</pre> }
-            <dl>
-              <dt>Author</dt>
-              <dd data-testid="author">
-                {{ item.author.name }} <span class="email">&lt;{{ item.author.email }}&gt;</span>
-                <span class="time">{{ formatDate(item.author.time) }}</span>
-              </dd>
-              <dt>Committer</dt>
-              <dd data-testid="committer">
-                {{ item.committer.name }} <span class="email">&lt;{{ item.committer.email }}&gt;</span>
-                <span class="time">{{ formatDate(item.committer.time) }}</span>
-              </dd>
-              <dt>Parent{{ item.parents.length === 1 ? "" : "s" }}</dt>
-              <dd>
+            @if (body()) {
+              <section class="part">
+                <h4>Message</h4>
+                <pre class="body" data-testid="body">{{ body() }}</pre>
+              </section>
+            }
+            <section class="part">
+              <h4>People</h4>
+              <dl>
+                @if (sameCommitter()) {
+                  <dt>Author and committer</dt>
+                  <dd data-testid="author">
+                    <span class="person">{{ item.author.name }}</span>{{ " " }}<span class="email">&lt;{{ item.author.email }}&gt;</span>
+                    <time class="when" [attr.datetime]="item.author.time">{{ formatDate(item.author.time) }}</time>
+                    @if (commitDateDiffers()) {
+                      <time class="when" [attr.datetime]="item.committer.time">Committed {{ formatDate(item.committer.time) }}</time>
+                    }
+                  </dd>
+                } @else {
+                  <dt>Author</dt>
+                  <dd data-testid="author">
+                    <span class="person">{{ item.author.name }}</span>{{ " " }}<span class="email">&lt;{{ item.author.email }}&gt;</span>
+                    <time class="when" [attr.datetime]="item.author.time">{{ formatDate(item.author.time) }}</time>
+                  </dd>
+                  <dt>Committer</dt>
+                  <dd data-testid="committer">
+                    <span class="person">{{ item.committer.name }}</span>{{ " " }}<span class="email">&lt;{{ item.committer.email }}&gt;</span>
+                    <time class="when" [attr.datetime]="item.committer.time">{{ formatDate(item.committer.time) }}</time>
+                  </dd>
+                }
+              </dl>
+            </section>
+            <section class="part">
+              <h4>{{ item.parents.length === 1 ? "Parent" : "Parents" }}</h4>
+              <div class="parents">
                 @for (parent of item.parents; track parent) {
                   <button type="button" class="parent" data-testid="parent" [title]="parent" (click)="goToParent(parent)">{{ short(parent) }}</button>
                 } @empty { <span class="none">None</span> }
-              </dd>
-            </dl>
+              </div>
+            </section>
+            <section class="part">
+              <h4>Full hash</h4>
+              <code class="full-hash" data-testid="full-hash">{{ item.hash }}</code>
+            </section>
           </div>
         }
       }
     </section>
   } @else {
-    <p aria-busy="true">Reading the commit</p>
+    <p class="empty" aria-busy="true">Reading the commit</p>
   }
 
   @if (listState() !== "none" && (workingTree() || selected())) {
     <section class="changes" data-testid="changes">
       <div class="changes-head">
-        @if (totals(); as total) {
-          <span class="totals" data-testid="change-totals">
-            {{ total.files }} {{ total.files === 1 ? "file" : "files" }} changed
-            <span class="plus">+{{ total.added }}</span>
-            <span class="minus">&minus;{{ total.removed }}</span>
-          </span>
-        } @else {
-          <span class="totals">Changes</span>
-        }
+        <h3 class="section-title">Changed files</h3>
         <span class="modes" role="group" aria-label="File list mode">
           <button type="button" data-testid="mode-path" [attr.aria-pressed]="store.fileListMode() === 'path'" (click)="setMode('path')">List</button>
           <button type="button" data-testid="mode-tree" [attr.aria-pressed]="store.fileListMode() === 'tree'" (click)="setMode('tree')">Tree</button>
         </span>
       </div>
+      @if (totals(); as total) {
+        <p class="totals" data-testid="change-totals">
+          {{ total.files }} {{ total.files === 1 ? "file" : "files" }} changed
+          <span class="plus">+{{ total.added }}</span>
+          <span class="minus">&minus;{{ total.removed }}</span>
+        </p>
+      }
       @if (store.fileListMode() === "tree") {
         <div class="tree-controls" role="group" aria-label="Tree folders">
           <button type="button" data-testid="expand-all-folders" (click)="setAllFolders(false)">Expand all</button>

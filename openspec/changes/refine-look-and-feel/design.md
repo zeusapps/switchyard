@@ -82,8 +82,9 @@ A boolean `calmMode`, false when absent, along the existing path through Prefere
 
 - Blend colors with transparency onto the background they are drawn on, because the contrast check needs solid colors.
 - Mix missing diff backgrounds from the theme's green and red and its editor background. Keep the marks of changed words stronger than the line.
-- Correct text colors last, against every background that the property is used on, by changing lightness in small steps. Today's rule of falling back to plain text would remove the comment color from 44 of the 65 themes.
-- Keep the ten lane colors of the graph and correct them the same way to at least 3:1 against the graph background. Deriving ten distinct lanes from a theme is unreliable.
+- Correct text colors last, against every background that the property is used on, by changing lightness in small steps. One table lists each text property with those backgrounds, including diff lines, hovered and selected rows and warnings. The correction and the test both read it. Text has no opacity of its own, because that would undo the correction; the line numbers of the diff have one today. Today's rule of falling back to plain text would remove the comment color from 44 of the 65 themes.
+- Keep the lane colors of the graph and correct them the same way to at least 3:1 against the graph background. Deriving distinct lanes from a theme is unreliable. They are constants in code today, which a style element cannot change, so they become eight properties. The backend assigns eight; the other two constants are never used.
+- Rename `--scrim` to what it is, a shadow, with a dark value in both modes. It is white in the light theme today, where the shadow cannot be seen. Phase 3 adds its own property for the cover behind a dialog if it needs one.
 
 **Applying.** The two chosen themes become the light and the dark block of one style element, with the same selectors as today. Following the system then still needs no code. The initializer that waits for the preferences also waits for the theme of the current mode, and falls back to Switchyard if it cannot be loaded, so a theme can never keep the app from starting.
 

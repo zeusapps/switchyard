@@ -1,3 +1,5 @@
+@use "../../../styles/controls";
+
 header {
   display: flex;
   align-items: center;
@@ -37,7 +39,7 @@ header {
   height: 30px;
   border: 1px solid transparent;
   border-bottom: none;
-  border-radius: 6px 6px 0 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
   color: var(--text-secondary);
 
   &:hover {
@@ -68,7 +70,7 @@ header {
   border: 0;
   background: none;
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--text-md);
 }
 
 .label {
@@ -83,7 +85,7 @@ header {
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 svg {
@@ -103,30 +105,19 @@ svg {
 
 .close,
 .open {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 22px;
-  height: 22px;
-  margin-right: 4px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
+  @include controls.button-icon;
+  margin-right: var(--space-1);
+}
 
-  &:hover {
-    background: var(--surface-muted);
-    color: var(--ink);
-  }
+// On an inactive tab the hovered tab already has the --hover fill, so the button takes a different one.
+.close:hover:not(:disabled) {
+  background: var(--surface-muted);
 }
 
 // The tabs stand on the bar's bottom edge and are 30px high, so the button sits in the same band to share their centre line.
 .open {
   align-self: flex-end;
-  width: 26px;
-  height: 26px;
-  margin: 0 0 2px;
+  margin: 0 0 3px;
 }
 
 app-theme-picker {
@@ -140,7 +131,7 @@ app-theme-picker {
   height: 30px;
   background: var(--surface-muted);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   box-shadow: 0 2px 8px var(--scrim);
 }
 

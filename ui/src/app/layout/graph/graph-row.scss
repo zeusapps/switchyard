@@ -5,7 +5,7 @@
   align-items: stretch;
   cursor: default;
   user-select: none;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   color: var(--text);
   white-space: nowrap;
 
@@ -66,8 +66,8 @@
   height: 18px;
   padding: 0 5px;
   border: 1px solid transparent;
-  border-radius: 4px;
-  font-size: 11px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
   font-weight: 600;
   line-height: 1;
 
@@ -180,6 +180,17 @@
     stroke-width: 1.5;
   }
 
+  .stash-icon {
+    overflow: visible;
+    color: var(--muted);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+
   .node-wip {
     fill: var(--page);
     stroke-width: 1.5;
@@ -213,10 +224,10 @@
     display: inline-block;
     margin-right: 7px;
     padding: 1px 5px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     color: var(--accent);
     background: var(--accent-bg);
-    font-size: 10px;
+    font-size: var(--text-xs);
     font-weight: 650;
     line-height: 16px;
     vertical-align: 1px;

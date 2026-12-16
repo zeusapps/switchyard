@@ -9,7 +9,7 @@ cdk-virtual-scroll-viewport {
   outline: none;
   background: var(--page);
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 
   &:focus-visible {
     outline: 2px solid var(--accent);
@@ -27,7 +27,7 @@ cdk-virtual-scroll-viewport {
   gap: 6px;
   height: 26px;
   padding-right: 8px;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   color: var(--text);
   white-space: nowrap;
   cursor: default;
@@ -122,7 +122,7 @@ cdk-virtual-scroll-viewport {
   flex: none;
   padding: 0 5px;
   border-radius: 8px;
-  font-size: 10.5px;
+  font-size: var(--text-xs);
   border: 1px solid var(--border);
   color: var(--muted);
 
@@ -139,7 +139,7 @@ cdk-virtual-scroll-viewport {
   display: inline-flex;
   gap: 6px;
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
+  font-size: var(--text-sm);
 
   &.binary {
     color: var(--muted);

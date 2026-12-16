@@ -20,14 +20,14 @@
         </div>
       }
       <div class="navigation" role="group" aria-label="Move between changed files">
-        <button type="button" data-testid="previous-file" aria-label="Previous file" title="Previous file" [disabled]="!previousAndNext().previous" (click)="navigate(previousAndNext().previous)">
+        <button type="button" class="icon" data-testid="previous-file" aria-label="Previous file" title="Previous file" [disabled]="!previousAndNext().previous" (click)="navigate(previousAndNext().previous)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
         </button>
-        <button type="button" data-testid="next-file" aria-label="Next file" title="Next file" [disabled]="!previousAndNext().next" (click)="navigate(previousAndNext().next)">
+        <button type="button" class="icon" data-testid="next-file" aria-label="Next file" title="Next file" [disabled]="!previousAndNext().next" (click)="navigate(previousAndNext().next)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
         </button>
       </div>
-      <button type="button" data-testid="close-diff" aria-label="Close diff" title="Close diff (Escape)" (click)="close()">
+      <button type="button" class="icon" data-testid="close-diff" aria-label="Close diff" title="Close diff (Escape)" (click)="close()">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>
       </button>
     </header>

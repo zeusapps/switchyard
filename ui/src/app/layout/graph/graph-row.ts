@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
 import { GraphLine, WorkingTreeStatus } from "../../core/repository-types";
 import { RowView } from "../../state/with-graph";
-import { ROW_CENTER, ROW_HEIGHT, NODE_RADIUS, drawingOrder, initials, laneColor, laneX, lineColor, lineDashed, linePath, lineTo } from "./graph-geometry";
+import { ROW_CENTER, ROW_HEIGHT, MERGE_NODE_RADIUS, NODE_RADIUS, drawingOrder, initials, laneColor, lineFrom, laneX, lineColor, lineDashed, linePath, lineTo } from "./graph-geometry";
 import { DisplayLabel, visibleCount } from "./label-fit";
 
 /** The dull color of stash and uncommitted-changes lines and nodes. It is not one of the lane colors. */
@@ -69,6 +69,7 @@ export class GraphRow {
 
   protected readonly rowHeight = ROW_HEIGHT;
   protected readonly radius = NODE_RADIUS;
+  protected readonly mergeRadius = MERGE_NODE_RADIUS;
   protected readonly center = ROW_CENTER;
   protected readonly dull = DULL_COLOR;
 
@@ -94,8 +95,13 @@ export class GraphRow {
   });
 
   protected readonly stash = computed(() => this.view()?.row.kind === 'stash');
+  /** A merge commit has a line to each of its parents, and every one of them leaves the node's own column. */
+  protected readonly merge = computed(() => {
+    const layout = this.view()?.layout;
+    return !!layout && !this.stash() && layout.lines.filter((line) => lineFrom(line) === layout.column).length > 1;
+  });
   protected readonly nodeColor = computed(() => (this.stash() ? DULL_COLOR : laneColor(this.node()?.color ?? 0)));
-  protected readonly initialsText = computed(() => (this.stash() ? "" : initials(this.view()?.row.authorName ?? "")));
+  protected readonly initialsText = computed(() => initials(this.view()?.row.authorName ?? ""));
   protected readonly nodeTitle = computed(() => {
     const row = this.view()?.row;
     if (!row) return "";

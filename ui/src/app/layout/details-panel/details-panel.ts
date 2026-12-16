@@ -3,6 +3,7 @@ import { AppStore } from "../../state/app.store";
 import { ChosenFile, groupsOf } from "../../state/with-changes";
 import { rowAt } from "../../state/with-graph";
 import { FileList } from "../file-list/file-list";
+import { coAuthorsOf } from "./co-authors";
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
 
@@ -59,6 +60,17 @@ export class DetailsPanel {
     const message = this.summary()?.message ?? "";
     const lineEnd = message.indexOf("\n");
     return lineEnd < 0 ? "" : message.slice(lineEnd).trim();
+  });
+
+  protected readonly coAuthors = computed(() => coAuthorsOf(this.summary()?.message ?? ""));
+  /** People are the same when name and email agree. */
+  protected readonly sameCommitter = computed(() => {
+    const item = this.summary();
+    return !!item && item.author.name === item.committer.name && item.author.email === item.committer.email;
+  });
+  protected readonly commitDateDiffers = computed(() => {
+    const item = this.summary();
+    return !!item && item.author.time !== item.committer.time;
   });
 
   protected readonly groups = computed(() => groupsOf(this.store.activeChanges()));

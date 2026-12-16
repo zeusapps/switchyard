@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { join } from "node:path";
 import { test, expect } from "./app";
-import { Sandbox, createDemoRepository, createGraphShapes, createLongHistory, shallowClone } from "./repository";
+import { ADA, LEE, SAM, Sandbox, createDemoRepository, git, createGraphShapes, createLongHistory, shallowClone } from "./repository";
 
 const sandbox = new Sandbox();
 test.afterAll(async () => {
@@ -296,8 +296,9 @@ test.describe("selecting a commit", () => {
     await expect(page.getByTestId("details-toggle")).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByTestId("body")).toContainText("The header grew taller than the page on narrow windows.");
     await expect(page.getByTestId("author")).toContainText("Lee Tester <lee@example.test>");
-    await expect(page.getByTestId("committer")).toContainText("Lee Tester <lee@example.test>");
-    await expect(page.getByTestId("hash")).toHaveText(/^[0-9a-f]{40}$/);
+    await expect(page.getByTestId("committer")).toHaveCount(0); // the same person is named once
+    await expect(page.getByTestId("hash")).toHaveText(/^[0-9a-f]{7}$/);
+    await expect(page.getByTestId("full-hash")).toHaveText(/^[0-9a-f]{40}$/);
     await expect(page.getByTestId("nothing-selected")).toHaveCount(0);
   });
 
@@ -350,18 +351,19 @@ test.describe("selecting a commit", () => {
 
   test("commit details start compact and expand without losing the open file or tree position", async ({ openApp }) => {
     const page = await openApp(undefined, { viewport: { width: 1440, height: 900 } });
+    const subject = "Review a wide change that touches many folders and needs a subject long enough to wrap in the panel";
     const repo = sandbox.create("details-compact-14-files");
     for (let index = 0; index < 14; index++) repo.write(`folder${String(index).padStart(2, "0")}/file.txt`, `before ${index}\n`);
     repo.git("add", "--all");
     repo.git("commit", "--quiet", "-m", "Start");
-    const body = [...Array.from({ length: 22 }, (_, line) => `Review detail ${line + 1}.`), "Co-Authored-By: Pat Example <pat@example.test>"].join("\n");
+    const body = [...Array.from({ length: 22 }, (_, line) => `Review detail ${line + 1}.`), "Co-Authored-By: Pat Example <pat@example.test>", "Co-Authored-By: Robin Reviewer <robin@example.test>", "Co-Authored-By: Alex Example <alex@example.test>", "Co-Authored-By: Jo Tester <jo@example.test>"].join("\n");
     for (let index = 0; index < 14; index++) repo.write(`folder${String(index).padStart(2, "0")}/file.txt`, `after ${index}\n`);
     repo.git("add", "--all");
-    repo.git("commit", "--quiet", "-m", "Review a wide change", "-m", body);
+    repo.git("commit", "--quiet", "-m", subject, "-m", body);
     await open(page, repo.path);
-    await row(page, "Review a wide change").click();
+    await row(page, subject).click();
     await expect(page.getByTestId("details-toggle")).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByTestId("subject")).toHaveText("Review a wide change");
+    await expect(page.getByTestId("subject")).toHaveText(subject);
     await expect(page.getByTestId("body")).toHaveCount(0);
     await expect(page.getByTestId("file-entry")).toHaveCount(14);
 
@@ -436,8 +438,14 @@ test.describe("selecting a commit", () => {
     const toggle = page.getByTestId("details-toggle");
     await toggle.scrollIntoViewIfNeeded();
     await expect(toggle).toBeInViewport();
-    await toggle.click();
+    const copy = page.getByTestId("copy-hash");
+    await copy.scrollIntoViewIfNeeded();
+    await expect(copy).toBeInViewport();
+    await toggle.focus();
+    await page.keyboard.press("Enter"); // by keyboard
     await expect(page.getByTestId("body")).toContainText("full body remains available");
+    await page.getByTestId("body").scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("body")).toBeInViewport();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
@@ -463,8 +471,9 @@ test.describe("selecting a commit", () => {
     );
     await open(page, createDemoRepository(sandbox, "select-copy").path);
     await row(page, "Speed up the start of the application").click();
-    await expect(page.getByTestId("hash")).toHaveText(/^[0-9a-f]{40}$/);
-    const hash = await page.getByTestId("hash").innerText();
+    await expect(page.getByTestId("hash")).toHaveText(/^[0-9a-f]{7}$/);
+    const hash = (await page.getByTestId("hash").getAttribute("data-hash"))!;
+    expect(hash).toMatch(/^[0-9a-f]{40}$/);
 
     await page.getByTestId("copy-hash").click();
 
@@ -501,23 +510,28 @@ test.describe("small windows and popups", () => {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
-  test("the full hash of a commit and of a stash fits on one line at the default panel width", async ({ signedIn: page }) => {
+  test("the short hash and, when expanded, the full hash of a commit fit on one line at the default panel width", async ({ signedIn: page }) => {
     await openDemo(page, "hash-line");
-    for (const [kind, open] of [
-      ["commit", () => row(page, "Prepare version 1.1").click()],
-      ["stash", () => stashRow(page).click()],
-    ] as const) {
-      await open();
-      await expect(page.getByTestId("summary")).toHaveAttribute("data-kind", kind); // the panel shows this item, not the one before
-      const hash = page.getByTestId("hash");
-      await expect(hash).toHaveText(/^[0-9a-f]{40}$/);
+    const fits = async (hash: Locator) => {
       await expect(async () => {
         const box = (await hash.boundingBox())!;
-        expect(box.height).toBeLessThan(20);
+        expect(box.height).toBeLessThan(24);
         const panel = (await page.getByRole("complementary", { name: "Details" }).boundingBox())!;
         expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width);
       }).toPass();
-    }
+    };
+    await row(page, "Prepare version 1.1").click();
+    await expect(page.getByTestId("summary")).toHaveAttribute("data-kind", "commit");
+    await expect(page.getByTestId("hash")).toHaveText(/^[0-9a-f]{7}$/);
+    await fits(page.getByTestId("hash"));
+    await page.getByTestId("details-toggle").click();
+    await expect(page.getByTestId("full-hash")).toHaveText(/^[0-9a-f]{40}$/);
+    await fits(page.getByTestId("full-hash"));
+
+    await stashRow(page).click();
+    await expect(page.getByTestId("summary")).toHaveAttribute("data-kind", "stash"); // the panel shows this item, not the one before
+    await expect(page.getByTestId("hash")).toHaveText(/^[0-9a-f]{7}$/);
+    await fits(page.getByTestId("hash"));
   });
 
   test("the +N list stays inside the window for the last row and closes with Escape", async ({ openApp }) => {
@@ -550,7 +564,7 @@ test.describe("a new snapshot", () => {
     await page.keyboard.press("ArrowDown");
     for (let press = 0; press < 8; press++) await page.keyboard.press("PageDown");
     await expect(page.getByTestId("subject")).not.toHaveText("Commit 800");
-    await expect(page.getByTestId("hash")).toHaveText(/^[0-9a-f]{40}$/);
+    await expect(page.getByTestId("hash")).toHaveText(/^[0-9a-f]{7}$/);
     const hash = await page.getByTestId("hash").innerText();
     await graph(page).evaluate((element) => element.scrollTo({ top: 0 }));
 
@@ -667,5 +681,126 @@ test.describe("screenshots for review", () => {
     await row(page, "Start the project").getByTestId("labels-more").hover();
     await expect(page.getByTestId("labels-popover")).toBeVisible();
     await page.screenshot({ path: `${dir}/dev-d8-popover-last-row.png` });
+  });
+});
+
+test.describe("the nodes of merges and stashes", () => {
+  test("a merge commit has a smaller node without initials, in its lane color, with the same hover text", async ({ signedIn: page }) => {
+    await openDemo(page, "node-merge");
+    const merge = row(page, "Merge the login branch").getByTestId("node");
+    const ordinary = row(page, "Prepare version 1.1").getByTestId("node");
+    await expect(merge).toHaveAttribute("data-node", "merge");
+    await expect(ordinary).toHaveAttribute("data-node", "commit");
+    const radius = async (node: Locator) => Number(await node.locator("circle").getAttribute("r"));
+    expect(await radius(merge)).toBeLessThan(await radius(ordinary));
+    await expect(merge.locator("text")).toHaveCount(0);
+    await expect(ordinary.locator("text")).toHaveText("AE");
+    expect(await merge.locator("circle").getAttribute("fill")).toMatch(/^#[0-9a-f]{6}$/); // a lane color
+    await expect(merge.locator("title")).toHaveText(/^Ada Example · [0-9a-f]{7}$/);
+    await expect(ordinary.locator("title")).toHaveText(/^Ada Example · [0-9a-f]{7}$/);
+  });
+
+  test("a stash has a dull dashed node with a stash icon, unlike the uncommitted changes node", async ({ signedIn: page }) => {
+    await openDemo(page, "node-stash");
+    const stash = stashRow(page).getByTestId("node");
+    await expect(stash).toHaveAttribute("data-node", "stash");
+    await expect(stash.locator(".stash-icon")).toHaveCount(1);
+    await expect(stash.locator("circle")).toHaveAttribute("stroke-dasharray", "3 2");
+    await expect(stash.locator("title")).toHaveText(/^stash@\{0\} · [0-9a-f]{7}$/);
+    const wip = graph(page).locator("app-graph-row.wip");
+    await expect(wip.locator(".stash-icon")).toHaveCount(0);
+    await expect(wip.locator("circle.node-wip")).toHaveCount(1);
+  });
+});
+
+test.describe("the details of a commit", () => {
+  const trailers = (...lines: string[]) => ["The reasons for the change.", "", ...lines].join("\n");
+
+  test("co-authors get a badge each, in any letter case, once per person, with the email on hover", async ({ signedIn: page }) => {
+    const repo = sandbox.create("details-co-authors");
+    repo.commit("Pair on the parser", {
+      body: trailers("Co-Authored-By: Sam Sample <sam@example.test>", "co-authored-by: Lee Tester <lee@example.test>", "CO-AUTHORED-BY: Sam S. <SAM@example.test>", "Co-Authored-By: Pat Example"),
+    });
+    await open(page, repo.path);
+    await row(page, "Pair on the parser").click();
+
+    const badges = page.getByTestId("co-author");
+    await expect(badges).toHaveCount(3);
+    await expect(badges.nth(0)).toContainText("Co-author");
+    await expect(badges.nth(0)).toContainText("Sam Sample");
+    await expect(badges.nth(0)).toHaveAttribute("title", "sam@example.test");
+    await expect(badges.nth(1)).toContainText("Lee Tester");
+    await expect(badges.nth(2)).toContainText("Pat Example"); // no email: the name alone
+    await expect(badges.nth(2)).not.toHaveAttribute("title", /./);
+    await page.getByTestId("details-toggle").click();
+    await expect(page.getByTestId("body")).toContainText("Co-Authored-By: Pat Example"); // the message keeps its lines
+  });
+
+  test("a commit without co-authors shows no badge and the compact summary names author, date and short hash", async ({ signedIn: page }) => {
+    await openDemo(page, "details-no-co-authors");
+    await row(page, "Prepare version 1.1").click();
+    await expect(page.getByTestId("co-author")).toHaveCount(0);
+    await expect(page.getByTestId("compact-author")).toHaveText("Ada Example");
+    await expect(page.getByTestId("hash")).toHaveText(/^[0-9a-f]{7}$/);
+    await expect(page.getByTestId("copy-hash")).toBeVisible();
+  });
+
+  test("the author and the committer are named once when they are the same person, and both when they are not", async ({ signedIn: page }) => {
+    const repo = sandbox.create("details-people");
+    repo.commit("Written by Lee", { author: LEE });
+    repo.write("other.txt", "x\n");
+    repo.git("add", "--all");
+    const identity = (person: { name: string; email: string }, date: string) => ({
+      GIT_AUTHOR_NAME: person.name, GIT_AUTHOR_EMAIL: person.email, GIT_AUTHOR_DATE: date,
+      GIT_COMMITTER_NAME: SAM.name, GIT_COMMITTER_EMAIL: SAM.email, GIT_COMMITTER_DATE: "2026-11-20T09:00:00Z",
+    });
+    git(repo.path, ["commit", "--quiet", "--message", "Applied by Sam"], identity(ADA, "2026-11-10T09:00:00Z"));
+    await open(page, repo.path);
+
+    await row(page, "Written by Lee").click();
+    await page.getByTestId("details-toggle").click();
+    await expect(page.getByTestId("author")).toContainText("Lee Tester <lee@example.test>");
+    await expect(page.getByTestId("committer")).toHaveCount(0);
+
+    await row(page, "Applied by Sam").click();
+    await page.getByTestId("details-toggle").click();
+    await expect(page.getByTestId("author")).toContainText("Ada Example <ada@example.test>");
+    await expect(page.getByTestId("author")).toContainText("Nov 10, 2026");
+    await expect(page.getByTestId("committer")).toContainText("Sam Sample <sam@example.test>");
+    await expect(page.getByTestId("committer")).toContainText("Nov 20, 2026");
+  });
+
+  test("message, people, parents and changed files each have a heading", async ({ signedIn: page }) => {
+    await openDemo(page, "details-headings");
+    await row(page, "Fix the layout of the header").click();
+    await page.getByTestId("details-toggle").click();
+    const panel = page.getByRole("complementary", { name: "Details" });
+    for (const name of ["Message", "People", "Parent", "Changed files"]) await expect(panel.getByRole("heading", { name })).toBeVisible();
+  });
+
+  test("a stash, the working tree and a comparison keep their content in the new panel", async ({ signedIn: page }) => {
+    await openDemo(page, "details-kinds");
+    await stashRow(page).click();
+    await expect(page.getByTestId("stash-name")).toHaveText("stash@{0}");
+    await expect(page.getByTestId("author")).toContainText("Sam Sample <sam@example.test>"); // the helper makes stashes as Sam
+    await expect(page.getByTestId("full-hash")).toHaveText(/^[0-9a-f]{40}$/);
+    expect(await page.getByTestId("full-hash").innerText()).toBe(await page.getByTestId("hash").getAttribute("data-hash"));
+    await expect(page.getByTestId("copy-hash")).toBeVisible();
+
+    await graph(page).locator("app-graph-row.wip").click();
+    await expect(page.getByTestId("working-tree-summary")).toContainText("Uncommitted changes");
+    await expect(page.getByTestId("changes")).toBeVisible();
+
+    await row(page, "Prepare version 1.1").click();
+    await row(page, "Add the settings page").click({ modifiers: ["ControlOrMeta"] });
+    const comparison = page.getByTestId("comparison-panel");
+    await expect(comparison).toBeVisible();
+    await expect(page.getByTestId("comparison-sides")).toContainText("Prepare version 1.1");
+    await expect(page.getByTestId("comparison-sides")).toContainText("Add the settings page");
+    await expect(page.getByTestId("comparison-ancestor")).toContainText("Common ancestor:");
+    await expect(comparison.getByTestId("comparison-swap")).toBeVisible();
+    await expect(comparison.getByTestId("comparison-end")).toBeVisible();
+    await expect(page.getByTestId("changes")).toBeVisible();
+    await expect(page.getByTestId("file-entry").first()).toBeVisible();
   });
 });

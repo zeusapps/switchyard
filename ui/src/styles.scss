@@ -1,3 +1,4 @@
+@use "styles/controls";
 @use "styles/tokens";
 
 // Dark is the base. "System" sets no attribute and follows the operating system; light and dark set it.
@@ -20,6 +21,7 @@
 }
 
 :root {
+  @include controls.size-tokens;
   font-family: system-ui, "Segoe UI", -apple-system, sans-serif;
   font-size: 14px;
   color: var(--text);

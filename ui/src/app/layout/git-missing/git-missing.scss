@@ -1,14 +1,16 @@
+@use "../../../styles/controls";
+
 .notice {
   max-width: 460px;
   padding: 20px 22px;
   border: 1px solid var(--warning-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--warning-bg);
 }
 
 h2 {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: var(--text-md);
   color: var(--warning);
 }
 
@@ -19,7 +21,7 @@ p {
 }
 
 .detail {
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
@@ -32,23 +34,14 @@ p {
 }
 
 button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  border: 1px solid var(--warning-border);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--ink);
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--hover);
-  }
+  @include controls.button-plain;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border-color: var(--warning-border);
+  font-size: var(--text-md);
 
   &:disabled {
     cursor: progress;
-    color: var(--text-secondary);
   }
 }
 
