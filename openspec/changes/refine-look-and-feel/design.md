@@ -4,7 +4,7 @@
 
 See the [proposal](proposal.md) for the reasons. What the code looks like today:
 
-- Themes are custom properties in `ui/src/styles/_tokens.scss`, but there are no shared sizes. The layout styles use seven text sizes between 10 and 18 pixels and six corner radii, and each component styles its own buttons.
+- Themes are custom properties in `ui/src/styles/_tokens.scss`, but there are no shared sizes. The highlighter worker loads GitHub Light and GitHub Dark and has the diff backgrounds of both built-in themes written into it. A code color with too little contrast is replaced by the plain text color. The layout styles use seven text sizes between 10 and 18 pixels and six corner radii, and each component styles its own buttons.
 - Three components listen for keys on the document: the tab bar in the capture phase, and the graph and diff views. None of them knows about a dialog, because there is none.
 - The commit summary carries the whole message, so co-authors can be read from it in the interface.
 - `@angular/cdk` 21.2.14 is installed and used for scrolling and drag and drop.
@@ -14,7 +14,7 @@ See the [proposal](proposal.md) for the reasons. What the code looks like today:
 
 **Goals:** one place for control styles, for the open overlay, for the list of actions and for the mascot's pose, so later steps add an action or a pose in one line.
 
-**Non-Goals:** a component library, a plugin system for commands, new colors for the themes, and unused mascot art for later steps.
+**Non-Goals:** a component library, a plugin system for commands, importing themes, and unused mascot art for later steps.
 
 ## Decisions
 
@@ -42,7 +42,7 @@ The question asks "Close `name`?" and says that the repository itself is not cha
 
 An action has an ID, a title, a group, an optional shortcut text, a check whether it can run, and a function that calls the store. The command panel lists the actions that can run. Context menus take their entries from the same place where the action is the same. Existing buttons keep calling the store; rewriting them gains nothing.
 
-First actions: open a repository, close the tab, next and previous tab, the three themes, calm mode, list or tree, unified or side by side, ignore whitespace, rendered or source, find commits, copy the hash of the selected commit, end or swap the comparison, and show the uncommitted changes.
+First actions: open a repository, close the tab, next and previous tab, the three modes, calm mode, choose a color theme for light or for dark, list or tree, unified or side by side, ignore whitespace, rendered or source, find commits, copy the hash of the selected commit, end or swap the comparison, and show the uncommitted changes.
 
 Places come from data already in the store: tabs and the active repository's references. Filter with a plain loop over words, rank by start of name, start of word, then elsewhere, and draw at most 50 entries with a count of the rest. Fuzzy matching is left out until plain matching proves too strict.
 
@@ -74,7 +74,30 @@ Entries are plain data. Later steps add theirs (staging in step 6, branches in s
 
 A boolean `calmMode`, false when absent, along the existing path through Preferences, the preferences endpoint, ApiClient and `withPreferences`.
 
+### 8. Color themes
+
+**Source.** Use the themes in `@shikijs/themes`, which the app already ships two of. A generated list holds each theme's ID, name and kind (light or dark), so the list can open without loading a theme. Each theme is its own lazily loaded file. The Marketplace is excluded by its terms, see the roadmap. Reading a theme file from disk is left out until someone needs it.
+
+**Mapping.** A pure function turns a theme into the app's existing color properties. The components do not change, because they use only those properties. For each property it has an ordered list of VS Code keys, for example `sideBar.background` for the sidebar and `focusBorder` then `button.background` for the accent, and a rule to derive the color when none is defined. Some rules:
+
+- Blend colors with transparency onto the background they are drawn on, because the contrast check needs solid colors.
+- Mix missing diff backgrounds from the theme's green and red and its editor background. Keep the marks of changed words stronger than the line.
+- Correct text colors last, against every background that the property is used on, by changing lightness in small steps. Today's rule of falling back to plain text would remove the comment color from 44 of the 65 themes.
+- Keep the ten lane colors of the graph and correct them the same way to at least 3:1 against the graph background. Deriving ten distinct lanes from a theme is unreliable.
+
+**Applying.** The two chosen themes become the light and the dark block of one style element, with the same selectors as today. Following the system then still needs no code. The initializer that waits for the preferences also waits for the theme of the current mode, and falls back to Switchyard if it cannot be loaded, so a theme can never keep the app from starting.
+
+**Code.** A highlight request names the light and dark theme and their diff backgrounds. The worker loads a theme on first use and corrects its token colors with the same function. A theme change highlights the open file again and swaps the colors in place, so the rows and the scroll position stay. Switchyard keeps the GitHub themes and their present corrections.
+
+**Choosing.** The list is a second page of the command panel, so it has its filter and keys. Previewing sets the style element without saving. It colors the window at once and the code after the marked entry has been still for 150 ms. A list for the mode that is not in use has no preview and says so. There are two preferences, `lightTheme` and `darkTheme`, beside the existing `theme`, which stays the mode. The backend checks only the form of an ID (lowercase letters, digits and hyphens, at most 64), because the interface owns the list.
+
+Alternative: one theme for both modes. It would give up following the system.
+
 ## Risks / Trade-offs
+
+- 65 themes cannot all be looked at by hand. → A test runs the mapping for every theme and checks contrast, that added and removed differ, and that every property has a color. People look at screenshots of eight chosen for their differences: Dark+, Light+, One Dark Pro, Dracula, Nord, Solarized Light, Catppuccin Latte and GitHub Dark High Contrast.
+- A corrected theme does not match VS Code exactly. → Accepted: readable diffs come first, and only colors that fail the check are changed.
+- The mascot's fixed colors may sit badly on some themes. → Check the small head on the same eight themes, and give it a thin outline if it disappears.
 
 - Style changes touch every view and can break layouts that earlier steps tuned. → Do the shared styles first, take the same screenshots before and after in both themes and at the minimum size, and run the whole browser suite.
 - A question for every closed tab may become tiresome. The user asked for it. → Enter confirms, and the trial asks about it.
@@ -84,4 +107,4 @@ A boolean `calmMode`, false when absent, along the existing path through Prefere
 
 ## Migration Plan
 
-No data changes. An older build keeps the unknown `calmMode` value.
+No data changes. `theme` keeps its meaning, and missing values mean Switchyard and no calm mode. An older build keeps the unknown values.
