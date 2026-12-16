@@ -12,7 +12,8 @@ The reading views work, but they were built one at a time and look like it. The 
 - **Command panel.** Ctrl+P (Cmd+P on macOS), or a button in the top bar, opens one box to run an action, jump to a branch, tag, stash, worktree or open tab, or find commits.
 - **Context menus.** A right click offers actions for the item under the pointer. The browser's menu remains only for text fields and selected text.
 - **Closing a tab asks first.** The question names the tab. This also covers the middle click and Ctrl+W.
-- **Mascot.** The raccoon switchman rests in the status bar, naps in empty views, swings a lantern during long reads and holds a red signal beside problems. Calm mode keeps it still.
+- **Mascot.** The raccoon switchman rests in the status bar, naps in empty views, swings a lantern during long reads and holds a red signal beside problems. It looks through a magnifier during a search, shrugs when nothing is found, perks an ear when something outside the app changes the repository, and tips its cap on a click. Calm mode keeps it still.
+- **Notice of outside changes.** The status bar says when an agent, editor or terminal has changed the open repository, and what changed.
 
 ## Non-goals
 

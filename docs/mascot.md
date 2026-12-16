@@ -2,7 +2,7 @@
 
 Read this before working on UI states, empty states, dialogs, or any AI feature. It describes the app's mascot, where the mascot appears, and the rules that keep it from getting in the way.
 
-Visual reference: [mascot-reference.html](mascot-reference.html) (open it in a browser). It has animated SVG + CSS sketches of the six AI-related states. Treat its geometry, colors and motion as the spec for now. The final art will be redrawn, probably in Rive.
+Visual reference: [mascot-reference.html](mascot-reference.html) (open it in a browser). It has animated SVG + CSS sketches of the six AI-related states. The small reactions are in [mascot-reactions.html](mascot-reactions.html). Treat its geometry, colors and motion as the spec for now. The final art will be redrawn, probably in Rive.
 
 ## What is agreed for version 1
 
@@ -11,6 +11,7 @@ The user's research below was adopted on 2026-12-16. The [roadmap](roadmaps/v1.m
 | State | Arrives with |
 |---|---|
 | `idle`, `empty`, `fetch` (first used while a history is being read), `problem` (added: red signal and puzzled look, for a repository, git or connection that fails) | Step 5 |
+| The reactions searching, nothing found, ear perk and cap tip, drawn by the user on 2026-12-16 | Step 5 |
 | `think`, `commit` | Step 7 |
 | `push`, `pull`, `forcePush` | Step 8 |
 | `merge`, `conflict` | Step 10 |
@@ -18,19 +19,17 @@ The user's research below was adopted on 2026-12-16. The [roadmap](roadmaps/v1.m
 | `review`, `explain` | Not planned in version 1; see the roadmap's open questions |
 
 - The small size shows only the head. Below about 48 pixels the whole figure is not recognizable, and the head is from about 26 pixels (tried on 2026-12-16 in both themes).
+- At the small size the shrug needs a tilt of the head, because its arms are outside the crop, and the ear perk needs room above the ear. The magnifier may cross the face: it is the one exception to that rule.
 - The small mascot sits in the status bar. The reference page says toolbar.
 - The `commit` sketch contains the text `feat:`, which rule 7 forbids. Redraw it as lines in step 7.
 - The feedback list at the end is from an early review. The sidebar, the labels column and the resizable details panel were already in place. Step 5 takes the rest.
 
 ### More reactions: ideas
 
-Suggested by the PM on 2026-12-16 at the user's request. None is agreed yet. Each would be built with the step that brings its trigger.
+Suggested by the PM on 2026-12-16 at the user's request. The first three suggestions were agreed and moved to step 5. None of these is agreed yet. Each would be built with the step that brings its trigger.
 
 | Reaction | Trigger | Step |
 |---|---|---|
-| Looks through a magnifier; shrugs when nothing is found | Commit search | 5 |
-| An ear perks up and the eyes glance at the graph, under 400 ms | An agent or a terminal changed the open repository | 5 |
-| Tips its cap | A click on the mascot | 5 |
 | Stamps a ticket | A commit was made in the app | 6 |
 | Holds the drafted ticket out for reading, without celebrating | A commit message draft is ready | 7 |
 | Stops the train at a red signal | The remote rejected a push | 8 |

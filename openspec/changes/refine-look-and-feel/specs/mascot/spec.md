@@ -12,6 +12,7 @@ The app SHALL show a raccoon switchman whose pose follows what the app is doing:
 - resting, when nothing else applies;
 - napping, in an empty view;
 - swinging a lantern, while a history is being read for longer than a moment;
+- looking through a magnifier, while a commit search runs for longer than a moment;
 - holding a red signal, beside a problem: git is missing, a repository cannot be opened or its folder is gone, a history cannot be read or refreshed, or the connection is lost.
 
 #### Scenario: Resting
@@ -42,6 +43,50 @@ The app SHALL show a raccoon switchman whose pose follows what the app is doing:
 - **WHEN** the connection is lost and then returns
 - **THEN** the mascot shows the problem pose while the connection is lost and goes back to the pose that applies
 
+### Requirement: Small reactions
+The mascot SHALL react briefly and then return to the pose that applies:
+
+- it shrugs once when a commit search finds nothing and the user has stopped typing for 600 ms;
+- an ear perks up once for each burst of changes that something outside the app makes to the active repository;
+- it tips its cap when the user clicks it or activates it with the keyboard, at most once in two seconds.
+
+A problem SHALL take precedence over a reaction. No reaction SHALL follow a loss of work, such as a discard.
+
+#### Scenario: Nothing found
+- **WHEN** a search for text that no commit contains ends and the user has stopped typing
+- **THEN** the mascot shrugs once, and the search says that nothing was found
+
+#### Scenario: Still typing
+- **WHEN** the user keeps typing while searches come back empty
+- **THEN** the mascot does not shrug until the typing pauses
+
+#### Scenario: Cap tip
+- **WHEN** the user clicks the mascot three times within a second
+- **THEN** it tips its cap once, and the selection, the search and the keyboard focus in the graph are as before
+
+#### Scenario: Reaction during a problem
+- **WHEN** the connection is lost and the user clicks the mascot
+- **THEN** the problem pose stays
+
+### Requirement: Notice of outside changes
+When something outside the app changes the active repository, the status bar SHALL say so in text for 10 seconds, and name what changed: the number of files with uncommitted changes, the history, or branches and tags. Changes that arrive in one burst SHALL make one notice. When the app's window is not active, the notice and the mascot's reaction SHALL wait until the user returns to it.
+
+#### Scenario: Agent changes files
+- **WHEN** the window is active and an agent edits five files of the active repository that had no changes
+- **THEN** the status bar says that the repository was changed outside Switchyard and that five files have uncommitted changes, and the mascot's ear perks up once
+
+#### Scenario: Back from a terminal
+- **WHEN** the user commits in a terminal and then returns to the window
+- **THEN** the notice says that the history changed and stays for 10 seconds from the return
+
+#### Scenario: Nothing new
+- **WHEN** the user returns to the window and the repository is as before
+- **THEN** there is no notice and no reaction
+
+#### Scenario: Another tab
+- **WHEN** something changes a repository whose tab is not active
+- **THEN** there is no notice for it
+
 ### Requirement: One mascot at a time
 At most one mascot SHALL be visible. The main view SHALL take precedence over the details panel, and the details panel over the status bar.
 
@@ -50,7 +95,7 @@ At most one mascot SHALL be visible. The main view SHALL take precedence over th
 - **THEN** the status bar does not show it, and the text of the status bar does not move
 
 ### Requirement: Mascot never in the way
-The mascot SHALL NOT delay a result, an action or a key press, SHALL NOT take the keyboard focus and SHALL NOT cover text or controls. A message SHALL always say in text what the pose shows. Screen readers SHALL get that text and not the drawing. In a view too small for both, the text and controls SHALL remain and the mascot SHALL be left out.
+The mascot SHALL NOT delay a result, an action or a key press, SHALL NOT move the keyboard focus on its own and SHALL NOT cover text or controls. A message SHALL always say in text what the pose shows. Screen readers SHALL get that text and not the drawing, and the mascot SHALL be a button with a name. In a view too small for both, the text and controls SHALL remain and the mascot SHALL be left out.
 
 #### Scenario: Result during an animation
 - **WHEN** a history arrives while the mascot swings its lantern

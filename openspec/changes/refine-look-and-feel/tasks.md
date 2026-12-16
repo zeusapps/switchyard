@@ -17,9 +17,10 @@
 ## 3. Mascot
 
 - [ ] 3.1 Add the calm mode preference through Core, Server and the store. Test the default, an old file, an invalid value and a restart with the existing preference tests.
-- [ ] 3.2 Add the mascot component with the poses resting, napping, reading and problem in three sizes. Verify each pose at rest and in motion with screenshots in both themes against the rules in `docs/mascot.md`: nothing crosses the face, no arm passes through an object, unique gradient IDs.
+- [ ] 3.2 Add the mascot component with the poses resting, napping, reading, searching and problem and the reactions shrug, ear perk and cap tip in three sizes. Verify each pose at rest and in motion with screenshots in both themes against the rules in `docs/mascot.md`: nothing except the magnifier crosses the face, no arm passes through an object, unique gradient IDs.
 - [ ] 3.3 Derive the pose and its place from the store and put the mascot into the main view, details panel and status bar. Unit test the priority, the 400 ms delay and the single visible mascot. Browser test every scenario of the mascot capability, including the minimum window.
-- [ ] 3.4 Verify calm mode, reduced motion and the pause in the background with browser tests. Measure the processor time of the running app at rest with the mascot moving, still and absent, and the size of the startup bundle, and record them in the architecture notes.
+- [ ] 3.4 Add the reactions and the notice of outside changes. Unit test precedence, the pauses, one reaction for a burst and the wait for an inactive window. Browser test their scenarios with a disposable repository that the test changes with git.
+- [ ] 3.5 Verify calm mode, reduced motion and the pause in the background with browser tests. Measure the processor time of the running app at rest with the mascot moving, still and absent, and the size of the startup bundle, and record them in the architecture notes.
 
 ## 4. Acceptance and closure
 
