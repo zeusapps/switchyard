@@ -903,6 +903,110 @@ describe("numbered lists", () => {
   });
 });
 
+describe("numbered lists with blank lines between the items", () => {
+  const steps = ["Install the tools", "Read the guide", "Configure the server", "Run the tests", "Check the logs", "Deploy the build", "Review the output", "Update the notes", "Archive the files", "Restart the service", "Verify the result", "Close the ticket"];
+  const fresh = "Brand new step";
+  const spaced = (items: readonly string[], format: (text: string, number: number) => string = (text, number) => `${number}. ${text}`, start = 1, separator = "") =>
+    items.map((text, index) => format(text, start + index)).join(`\n${separator}\n`) + "\n";
+  const same = (...texts: string[]) => texts.map((text) => `=${text}`);
+  /** The line stream for kinds as `git diff --no-index` reports them (the lines follow from the two texts). */
+  function fromGit(oldText: string, newText: string, kinds: string): { kinds: string[]; lines: string[] } {
+    const split = (text: string) => text.replace(/\n$/, "").split("\n");
+    const before = split(oldText), after = split(newText);
+    let old = 0, added = 0;
+    return { kinds: [...kinds], lines: [...kinds].map((kind) => kind === "-" ? before[old++] : kind === "+" ? after[added++] : (added++, before[old++])) };
+  }
+  /** Each item of the first list in output order, as its mark and its own text: + added, - removed, ~ edited, = unmarked. */
+  function items(root: readonly MarkdownBlock[]): string[] {
+    const list = descendants(root).find((block) => block.kind === "list")!;
+    return list.children.map((item) => {
+      const paragraph = item.children[0];
+      const change = item.change ?? paragraph?.change ?? null;
+      const text = paragraph.inlines.filter((node) => change === "removed" || node.change !== "removed").map((node) => node.text).join("");
+      return `${change === null ? "=" : { added: "+", removed: "-", changed: "~" }[change]}${text}`;
+    });
+  }
+  const one = (text: string, number: number) => `${number}. ${text}\n\n   Details of ${text}.`;
+  const nested = (text: string, number: number) => `${number}. ${text}\n\n   - ${text} a\n   - ${text} b`;
+  const task = (text: string, number: number) => `${number}. [ ] ${text}`;
+  const quote = (items2: readonly string[]) => items2.map((text, index) => `> ${index + 1}. ${text}`).join("\n>\n") + "\n";
+  const top = (count: number) => spaced(steps.slice(0, count)), topNew = (count: number) => spaced([fresh, ...steps.slice(0, count)]);
+  const edited = (count: number) => steps.slice(0, count).map((text, index) => index === count - 2 ? `${text} today` : text);
+  const three = steps.slice(0, 3);
+  // The kinds of every case were produced by `git diff --no-index -U99999` with GIT_CONFIG_GLOBAL and GIT_CONFIG_SYSTEM pointing at nothing.
+  const cases: [string, string, string, string, string[], number][] = [
+    ["an item is inserted at the top of 3", top(3), topNew(3), "-+ -+ -+++", [`+${fresh}`, ...same(...steps.slice(0, 3))], 1],
+    ["an item is inserted at the top of 5", top(5), topNew(5), "-+ -+ -+ -+ -+++", [`+${fresh}`, ...same(...steps.slice(0, 5))], 1],
+    ["an item is inserted at the top of 12", top(12), topNew(12), "-+ -+ -+ -+ -+ -+ -+ -+ -+ -+ -+ -+++", [`+${fresh}`, ...same(...steps)], 1],
+    ["an item is inserted in the middle of 5", top(5), spaced([...steps.slice(0, 2), fresh, ...steps.slice(2, 5)]), "    -+ -+ -+++", [...same(...steps.slice(0, 2)), `+${fresh}`, ...same(...steps.slice(2, 5))], 1],
+    ["an item is added at the end of 5", top(5), spaced([...steps.slice(0, 5), fresh]), "         ++", [...same(...steps.slice(0, 5)), `+${fresh}`], 1],
+    ["the second of 3 is removed", top(3), spaced([steps[0], steps[2]]), "  ---+", [`=${steps[0]}`, `-${steps[1]}`, `=${steps[2]}`], 1],
+    ["the second of 5 is removed", top(5), spaced([steps[0], ...steps.slice(2, 5)]), "  -+ -+ ---+", [`=${steps[0]}`, `-${steps[1]}`, ...same(...steps.slice(2, 5))], 1],
+    ["the second of 12 is removed", top(12), spaced([steps[0], ...steps.slice(2)]), "  -+ -+ -+ -+ -+ -+ -+ -+ -+ ---+", [`=${steps[0]}`, `-${steps[1]}`, ...same(...steps.slice(2))], 1],
+    ["two items change places", top(5), spaced([steps[1], steps[0], ...steps.slice(2, 5)]), "-+ -+      ", [`-${steps[0]}`, `=${steps[1]}`, `+${steps[0]}`, ...same(...steps.slice(2, 5))], 2],
+    ["an item is inserted at the top of 5 and a later one gains a word", top(5), spaced([fresh, ...edited(5)]), "-+ -+ -+ -+ -+++", [`+${fresh}`, ...same(...steps.slice(0, 3)), `~${steps[3]} today`, `=${steps[4]}`], 2],
+    ["an item is inserted at the top of 12 and a later one gains a word", top(12), spaced([fresh, ...edited(12)]), "-+ -+ -+ -+ -+ -+ -+ -+ -+ -+ -+ -+++", [`+${fresh}`, ...same(...steps.slice(0, 10)), `~${steps[10]} today`, `=${steps[11]}`], 2],
+    ["items have a second paragraph", spaced(three, one), spaced([fresh, ...three], one), "-+++++   -+   -+  ", [`+${fresh}`, ...same(...three)], 1],
+    ["items hold nested lists", spaced(three, nested), spaced([fresh, ...three], nested), "-++++++    -+    -+   ", [`+${fresh}`, ...same(...three)], 1],
+    ["items are task boxes", spaced(three, task), spaced([fresh, ...three], task), "-+ -+ -+++", [`+${fresh}`, ...same(...three)], 1],
+    ["items read the same", spaced(["Same step", "Same step", "Same step"]), spaced(["Same step", "Same step", "Same step", "Fresh idea"]), "     ++", [...same("Same step", "Same step", "Same step"), "+Fresh idea"], 1],
+    ["the list is inside a quote", quote(three), quote([fresh, ...three]), "-+ -+ -+++", [`+${fresh}`, ...same(...three)], 1],
+    ["numbers gain a digit", spaced(three, undefined, 8), spaced([fresh, ...three], undefined, 8), "-+ -+ -+++", [`+${fresh}`, ...same(...three)], 1],
+  ];
+  it.each(cases)("shows only the real change when %s", (_name, before, after, kinds, expected, stops) => {
+    const stream = fromGit(before, after, kinds);
+    const result = makeMarkdownPreview(before, after, stream.kinds, stream.lines);
+    expect(items(result.root)).toEqual(expected);
+    expect(result.changes).toHaveLength(stops);
+    expect(unexplained(result.root)).toEqual([]);
+    const list = descendants(result.root).find((block) => block.kind === "list")!;
+    const numbers = list.children.filter((item) => item.change !== "removed").map((item) => item.number!);
+    expect(numbers, "the numbers of the items that stay in the new list").toEqual(numbers.map((_, index) => numbers[0] + index));
+  });
+
+  /** Every item and paragraph in output order: an item as "item" and its mark, a paragraph as its mark and its own text. */
+  function flow(root: readonly MarkdownBlock[]): string[] {
+    const mark = (block: MarkdownBlock) => block.change === null ? "=" : { added: "+", removed: "-", changed: "~" }[block.change];
+    return descendants(root).filter((block) => block.kind === "list-item" || block.kind === "paragraph" || block.kind === "heading").map((block) =>
+      block.kind === "list-item" ? `item ${mark(block)}` : `${mark(block)}${block.inlines.filter((node) => block.change === "removed" || node.change !== "removed").map((node) => node.text).join("")}`);
+  }
+  /** An item with its title paragraph and, unless it has none, the "Details" paragraph, all with one mark. */
+  const entry = (mark: string, title: string, details = true) => [`item ${mark}`, `${mark}${title}`, ...(details ? [`${mark}Details of ${title}.`] : [])];
+  const long = steps.slice(0, 5);
+  const gains = (text: string, number: number) => text === steps[1] ? `${number}. ${text}\n\n   It is on the wiki` : `${number}. ${text}`;
+  const shifted = (parts: string[]) => (text: string, number: number) => text === steps[1] ? `${number}. ${text}\n\n   ${parts.join("\n\n   ")}` : one(text, number);
+  const partCases: [string, string, string, string, string[], number][] = [
+    ["a two-paragraph item moves", spaced(long, one), spaced([long[1], long[0], ...long.slice(2)], one), "-+ -+ -+ -+            ",
+      [...entry("-", long[0]), ...entry("=", long[1]), ...entry("+", long[0]), ...long.slice(2).flatMap((text) => entry("=", text))], 2],
+    ["an item is inserted at the top and the last is removed", spaced(long, one), spaced([fresh, ...long.slice(0, 4)], one), "-+++++   -+   -+   -+  ----",
+      [...entry("+", fresh), ...long.slice(0, 4).flatMap((text) => entry("=", text)), ...entry("-", long[4])], 2],
+    ["an item gains a paragraph beside an insertion", spaced(three), spaced([fresh, ...three], gains), "-+ -+ -+++++",
+      [...entry("+", fresh, false), ...entry("=", three[0], false), ...entry("=", three[1], false), "+It is on the wiki", ...entry("=", three[2], false)], 2],
+    ["an item loses a paragraph beside an insertion", spaced(three, gains), spaced([fresh, ...three]), "-+ -+ -+ -+",
+      [...entry("+", fresh, false), ...entry("=", three[0], false), ...entry("=", three[1], false), "-It is on the wiki", ...entry("=", three[2], false)], 2],
+    ["an item shifts its paragraphs beside an insertion", spaced(three, shifted(["Alpha", "Beta", "Gamma"])), spaced([fresh, ...three], shifted(["Beta", "Gamma", "Delta"])), "-+ -+++ -+ -+     -+++  ",
+      [...entry("+", fresh), ...entry("=", three[0]), "item =", `=${three[1]}`, "-Alpha", "=Beta", "=Gamma", "+Delta", ...entry("=", three[2])], 3],
+    ["a quote of two paragraphs is rewritten", "> Alpha beta gamma delta.\n>\n> Epsilon zeta eta theta.\n", "> Iota kappa lambda mu.\n>\n> Nu xi omicron pi.\n", "-+ -+", ["~Iota kappa lambda mu.", "~Nu xi omicron pi."], 2],
+    ["an item that Git did not flag is left without a partner", "1. Same step\n\n2. Same step\n\n   Same step\n", "1. Same step\n\n   Same step\n\n2. Fresh idea\n", "  -- ++",
+      ["item -", "-Same step", "item =", "=Same step", "=Same step", "item +", "+Fresh idea"], 2],
+    ["a heading is put into the list and a later item is edited", "1. Install the tools\n\n2. Read the guide\n\n3. Configure the server\n\n4. Run the tests\n", "1. Install the tools\n\n2. Read the guide today\n\n# Part two\n\n3. Configure the server\n\n4. Run the tests\n", "  -+++    ",
+      ["item =", "=Install the tools", "item =", "~Read the guide today", "+Part two", "item =", "=Configure the server", "item =", "=Run the tests"], 2],
+    ["a paragraph of an item is split by a blank line", "1. Install the tools\n\n   First part here.\n   Second part here.\n\n2. Read the guide\n", "1. Install the tools\n\n   First part here.\n\n   Second part here.\n\n2. Read the guide\n", "   +   ",
+      ["item ~", "=Install the tools", "=First part here.", "=Second part here.", "item =", "=Read the guide"], 1],
+    ["an item with nested bullets goes from 9 to 10", "8. Fix the build\n\n9. Deploy it\n\n   - first part\n   - second part\n\n10. Tell the team\n", "8. Fix the build\n\n9. Fresh idea\n\n10. Deploy it\n\n    - first part\n    - second part\n\n11. Tell the team\n", "  -+ --+ -++++",
+      ["item =", "=Fix the build", "item +", "+Fresh idea", "item =", "=Deploy it", "item =", "=first part", "item =", "=second part", "item =", "=Tell the team"], 1],
+    ["a word is edited and the next paragraph is rewritten", "1. Install the tools\n\n   The quick brown fox jumps over the lazy dog today.\n\n   Entirely different second paragraph with many unrelated words here.\n\n2. Read the guide\n", "1. Install the tools\n\n   The quick brown fox jumps over the lazy cat today.\n\n   Nothing alike remains in this replaced closing paragraph at all.\n\n2. Read the guide\n", "  -+ -+  ",
+      ["item =", "=Install the tools", "~The quick brown fox jumps over the lazy cat today.", "~Nothing alike remains in this replaced closing paragraph at all.", "item =", "=Read the guide"], 2],
+  ];
+  it.each(partCases)("pairs the parts of an item by their own text when %s", (_name, before, after, kinds, expected, stops) => {
+    const stream = fromGit(before, after, kinds);
+    const result = makeMarkdownPreview(before, after, stream.kinds, stream.lines);
+    expect(flow(result.root)).toEqual(expected);
+    expect(result.changes).toHaveLength(stops);
+    expect(unexplained(result.root)).toEqual([]);
+  });
+});
+
 describe("changes that look the same when rendered", () => {
   it("marks a re-aligned table once with one note that shows the spacing, and no row", () => {
     const result = compare("| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |\n", "| a   | b |\n| --- | - |\n| 1   | 2 |\n| 3   | 4 |\n");
@@ -1329,6 +1433,23 @@ describe("indentation, task boxes, excerpts, rows, endings and notes", () => {
       expect(endings, name).toHaveLength(1);
       expect(endings[0].kind, name).toBe("other");
       expect(descendants(root).find((block) => block.kind === "paragraph" && block.change !== null)?.inlines.some((node) => /final newline/.test(node.text)), name).toBe(false);
+    }
+  });
+
+  it("keeps the ending note off an edited paragraph that ends neither file, when the last block is rewritten", () => {
+    const cases: [string, string, string][] = [
+      ["a list with other words", "one\n\n- alpha beta", "two\n\n- gamma delta\n"],
+      ["a quote with other words", "one\n\n> alpha beta", "two\n\n> gamma delta\n"],
+      ["a heading with another level", "one\n\n# Title", "two\n\n## Title\n"],
+      ["a paragraph that becomes a list", "one\n\nalpha beta", "two\n\n- gamma\n"],
+      ["a list with only an empty task box", "one\n\n- alpha", "two\n\n- [ ]\n"],
+    ];
+    for (const [name, before, after] of cases) {
+      const { kinds, lines } = gitLikeDiff(before, after);
+      const root = makeMarkdownPreview(before, after, kinds, lines).root;
+      const edited = root.find((block) => block.kind === "paragraph" && block.change === "changed")!;
+      expect(edited.inlines.some((node) => /final newline/.test(node.text)), name).toBe(false);
+      expect(descendants(root).filter((block) => block.inlines.some((node) => /final newline/.test(node.text))), name).toHaveLength(1);
     }
   });
 

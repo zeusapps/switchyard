@@ -1784,6 +1784,31 @@ test.describe("rendered Markdown diffs", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
+  test("keeps a numbered list with blank lines between its items to the inserted item", async ({ signedIn: page }) => {
+    const repo = sandbox.create("markdown-spaced-list");
+    const steps = ["Install the tools", "Read the guide", "Configure the server", "Run the tests", "Check the logs"];
+    const spaced = (items: string[]) => ["# Setup", "", ...items.flatMap((item, index) => [`${index + 1}. ${item}`, ""])].join("\n");
+    repo.write("steps.md", spaced(steps));
+    commitAll(repo, "Start spaced list");
+    repo.write("steps.md", spaced(["Brand new step", ...steps]));
+    commitAll(repo, "Insert a step");
+    await open(page, repo);
+    await selectChange(page, "Insert a step");
+    const document = page.getByTestId("markdown-document");
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+      await entry(page, "steps.md").click();
+      // One stop for the inserted item; the five items after it only take the next number and carry no mark.
+      await expect(page.getByTestId("markdown-change-count")).toHaveText("1 of 1");
+      await expect(document.locator("li.markdown-added")).toHaveCount(1);
+      await expect(document.locator("li.markdown-added")).toContainText("Brand new step");
+      await expect(document.locator("li.markdown-changed, li.markdown-removed")).toHaveCount(0);
+      await expect(document.getByTestId("markdown-source-note")).toHaveCount(0);
+      await expect.poll(() => numbers(page)).toEqual(["1.", "2.", "3.", "4.", "5.", "6."]);
+      await shot(page, `spaced-renumbered-${theme}`);
+    }
+  });
+
   test("counts a numbered list from the first number of its source, on each side", async ({ signedIn: page }) => {
     const repo = sandbox.create("markdown-list-start");
     repo.write("steps.md", ["# Steps", "", "1. Prepare", "", "```sh", "make", "```", "", "2. Build", "", "```sh", "make all", "```", "", "3. Ship", ""].join("\n"));

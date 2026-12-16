@@ -48,7 +48,7 @@ Rendered SHALL show unchanged context once and distinguish Added, Changed and Re
 - **THEN** there are two changes, the inserted item and the edited word inside its own item, and no item is shown as a replacement of a different one
 
 #### Scenario: Item moved in a spaced list
-- **WHEN** two items of a numbered list with blank lines between its items change places
+- **WHEN** two neighboring items of a numbered list with blank lines between its items change places
 - **THEN** the move is marked as one removal and one addition, and the other items stay unmarked
 
 #### Scenario: Spacing only

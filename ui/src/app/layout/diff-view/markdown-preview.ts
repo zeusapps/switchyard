@@ -81,6 +81,8 @@ const blockDocument = new WeakMap<MarkdownBlock, readonly string[]>();
 const listNumbers = new WeakMap<MarkdownBlock, string>();
 /** Lists marked only for their numbers. */
 const numberOnlyLists = new WeakSet<MarkdownBlock>();
+/** The blocks inside a numbered list, old side, whose equal blocks pair their parts one to one. */
+const inNumberedList = new WeakSet<MarkdownBlock>();
 /** Old line to new line for each surviving non-blank context line, kept per span list. */
 const contextAnchors = new WeakMap<readonly DiffSpan[], Map<number, number>>();
 interface DiffSpan { oldStart: number; oldEnd: number; newStart: number; newEnd: number; oldLines: string[]; newLines: string[]; }
@@ -393,7 +395,7 @@ function isLeafKind(block: MarkdownBlock): boolean { return block.kind === "para
  * Pair blocks that contain the same surviving non-blank context line, when each side has a unique owner for it. Blank lines never
  * anchor. A paragraph split in two, or two blocks sharing one context line, has no unique owner and falls back to gap matching.
  */
-function pairByContext(oldBlocks: readonly Parsed[], newBlocks: readonly Parsed[], pairs: Map<Parsed, Parsed>, available: Set<Parsed>, anchors: Map<number, number>): void {
+function pairByContext(oldBlocks: readonly Parsed[], newBlocks: readonly Parsed[], pairs: Map<Parsed, Parsed>, available: Set<Parsed>, anchors: Map<number, number>, numbered: boolean): void {
   const owner = new Map<number, Parsed>();
   for (const fresh of newBlocks) {
     if (!available.has(fresh) || fresh.block.start === null || fresh.block.end === null) continue;
@@ -404,6 +406,8 @@ function pairByContext(oldBlocks: readonly Parsed[], newBlocks: readonly Parsed[
     if (pairs.has(old) || old.block.start === null || old.block.end === null) continue;
     for (let line = old.block.start; line < old.block.end; line++) {
       const mapped = anchors.get(line);
+      // Between numbered items a line of only `>` and spaces is a separator, as a blank line is, and pairs nothing.
+      if (numbered && !(blockDocument.get(old.block)?.[line] ?? "").replace(/[\s>]/g, "")) continue;
       const fresh = mapped === undefined ? undefined : owner.get(mapped);
       if (!fresh) continue;
       (targets.get(old) ?? targets.set(old, new Set()).get(old)!).add(fresh);
@@ -418,9 +422,9 @@ function pairByContext(oldBlocks: readonly Parsed[], newBlocks: readonly Parsed[
 }
 
 /** The order-preserving pairing of two short lists that maximizes the total match score, for items that correspond despite unrelated neighbors. */
-function monotonePairs(oldItems: readonly Parsed[], newItems: readonly Parsed[], minScore: number): [Parsed, Parsed][] {
+function monotonePairs(oldItems: readonly Parsed[], newItems: readonly Parsed[], minScore: number, scoreOf: (old: Parsed, fresh: Parsed) => number = (old, fresh) => matchScore(old.block, fresh.block)): [Parsed, Parsed][] {
   if (oldItems.length * newItems.length > 40_000) return [];
-  const score = oldItems.map((old) => newItems.map((fresh) => { const value = matchScore(old.block, fresh.block); return value >= minScore ? value : 0; }));
+  const score = oldItems.map((old) => newItems.map((fresh) => { const value = scoreOf(old, fresh); return value >= minScore ? value : 0; }));
   const columns = newItems.length + 1;
   const best = new Float64Array((oldItems.length + 1) * columns);
   for (let i = oldItems.length - 1; i >= 0; i--) for (let j = newItems.length - 1; j >= 0; j--) {
@@ -436,20 +440,63 @@ function monotonePairs(oldItems: readonly Parsed[], newItems: readonly Parsed[],
   return result;
 }
 
-/** Pair blocks sharing a surviving context line, then the remaining changed blocks inside each gap. */
-function matchBlocks(oldBlocks: readonly Parsed[], newBlocks: readonly Parsed[], spans: readonly DiffSpan[]): Map<Parsed, Parsed> {
+/** The pairs as places in both lists, in order, between two sentinels: what lies between two of them is one section. Pairs never cross. */
+function pairBounds(oldItems: readonly Parsed[], newItems: readonly Parsed[], pairs: ReadonlyMap<Parsed, Parsed>): [number, number][] {
+  const newIndex = new Map(newItems.map((item, index) => [item, index]));
+  const places = oldItems.flatMap((old, index) => pairs.has(old) ? [[index, newIndex.get(pairs.get(old)!)!] as [number, number]] : []);
+  return [[-1, -1], ...places, [oldItems.length, newItems.length]];
+}
+
+/**
+ * For the items of two numbered lists, or the parts of two paired numbered items, pair those that read the same (numbers set aside) in order,
+ * between the pairs made from context, as many as possible. Blank lines keep the old and the new item of each Git gap apart, so position
+ * alone cannot tell which correspond. Returns the section of every block, counted in pairs before it: what is left over is paired only
+ * inside its section, so no pairing crosses another. For items it returns null when none was paired, which leaves Git's gaps in charge.
+ */
+function pairEqualItems(oldItems: readonly Parsed[], newItems: readonly Parsed[], pairs: Map<Parsed, Parsed>, available: Set<Parsed>, parts: boolean): Map<Parsed, number> | null {
+  const bounds = pairBounds(oldItems, newItems, pairs);
+  const equal = (old: Parsed, fresh: Parsed) => blockSourceText.get(old.block) !== undefined && blockSourceText.get(old.block) === blockSourceText.get(fresh.block) ? 1 : 0;
+  let added = false;
+  for (let part = 1; part < bounds.length; part++) {
+    const left = oldItems.slice(bounds[part - 1][0] + 1, bounds[part][0]).filter((item) => !pairs.has(item));
+    const right = newItems.slice(bounds[part - 1][1] + 1, bounds[part][1]).filter((item) => available.has(item));
+    // Blocks equal from both ends go first, so a long list with one change needs no table.
+    let head = 0, tail = 0;
+    while (head < left.length && head < right.length && equal(left[head], right[head])) head++;
+    while (tail < left.length - head && tail < right.length - head && equal(left[left.length - 1 - tail], right[right.length - 1 - tail])) tail++;
+    const found: [Parsed, Parsed][] = [
+      ...left.slice(0, head).map((old, index) => [old, right[index]] as [Parsed, Parsed]),
+      ...left.slice(left.length - tail).map((old, index) => [old, right[right.length - tail + index]] as [Parsed, Parsed]),
+      ...monotonePairs(left.slice(head, left.length - tail), right.slice(head, right.length - tail), 1, equal),
+    ];
+    for (const [old, fresh] of found) { pairs.set(old, fresh); available.delete(fresh); added = true; }
+  }
+  if (!added && !parts) return null;
+  const sections = new Map<Parsed, number>();
+  const pairedNew = new Set(pairs.values());
+  let before = 0;
+  for (const item of oldItems) { sections.set(item, before); if (pairs.has(item)) before++; }
+  before = 0;
+  for (const item of newItems) { sections.set(item, before); if (pairedNew.has(item)) before++; }
+  return sections;
+}
+
+/** Pair blocks sharing a surviving context line, then the remaining changed blocks inside each gap. The items of numbered lists are also paired by what they say. */
+function matchBlocks(oldBlocks: readonly Parsed[], newBlocks: readonly Parsed[], spans: readonly DiffSpan[], numbered: "items" | "parts" | null = null): Map<Parsed, Parsed> {
   const pairs = new Map<Parsed, Parsed>();
   const available = new Set(newBlocks);
-  pairByContext(oldBlocks, newBlocks, pairs, available, contextAnchors.get(spans) ?? new Map());
+  pairByContext(oldBlocks, newBlocks, pairs, available, contextAnchors.get(spans) ?? new Map(), numbered !== null);
+  const sections = numbered ? pairEqualItems(oldBlocks, newBlocks, pairs, available, numbered === "parts") : null;
+  const gapOf = (item: Parsed, side: "old" | "new") => sections ? String(sections.get(item)) : overlappingGapKey(item.block, side, spans);
   const oldGaps = new Map<string, Parsed[]>(), newGaps = new Map<string, Parsed[]>();
   for (const item of oldBlocks) {
     if (!item.block.change || pairs.has(item)) continue;
-    const gap = overlappingGapKey(item.block, "old", spans);
+    const gap = gapOf(item, "old");
     if (gap !== null) pushGroup(oldGaps, gap, item);
   }
   for (const item of newBlocks) {
     if (!item.block.change || !available.has(item)) continue;
-    const gap = overlappingGapKey(item.block, "new", spans);
+    const gap = gapOf(item, "new");
     if (gap !== null) pushGroup(newGaps, gap, item);
   }
   const tentative: { old: Parsed; fresh: Parsed }[] = [];
@@ -476,7 +523,7 @@ function matchBlocks(oldBlocks: readonly Parsed[], newBlocks: readonly Parsed[],
           const fresh = oldItems.length === 1 ? best : fixed;
           tentative.push({ old, fresh });
         }
-      } else if (oldItems[0].block.kind === "list-item" || oldItems[0].block.kind === "table-row") {
+      } else if (oldItems[0].block.kind === "list-item" || oldItems[0].block.kind === "table-row" || numbered === "parts") {
         // Items that correspond keep their pairing next to unrelated additions or removals in the same gap.
         for (const [old, fresh] of monotonePairs(oldItems, newItems, 0.5)) tentative.push({ old, fresh });
       }
@@ -487,7 +534,37 @@ function matchBlocks(oldBlocks: readonly Parsed[], newBlocks: readonly Parsed[],
     pairs.set(candidate.old, candidate.fresh);
     available.delete(candidate.fresh);
   }
+  if (numbered === "parts") {
+    // Position decides only at the end: as many old as new parts left between two pairs correspond in order, so a rewritten paragraph stays one change.
+    const bounds = pairBounds(oldBlocks, newBlocks, pairs);
+    for (let part = 1; part < bounds.length; part++) {
+      const left = oldBlocks.slice(bounds[part - 1][0] + 1, bounds[part][0]).filter((item) => !pairs.has(item) && item.block.change !== null);
+      const right = newBlocks.slice(bounds[part - 1][1] + 1, bounds[part][1]).filter((item) => available.has(item) && item.block.change !== null);
+      if (left.length === right.length && left.every((item, index) => compatible(item.block, right[index].block))) left.forEach((item, index) => { pairs.set(item, right[index]); available.delete(right[index]); });
+    }
+  }
+  const strayOld = numbered ? oldBlocks.filter((item) => !pairs.has(item) && item.block.change === null) : [];
+  const strayNew = numbered ? newBlocks.filter((item) => available.has(item) && item.block.change === null) : [];
+  if (strayOld.length || strayNew.length) {
+    // A block that Git did not flag, whose lines now belong to a block that went to an equal one, would vanish, so it is shown as removed or added. A block whose text is drawn elsewhere is left alone.
+    const anchors = contextAnchors.get(spans) ?? new Map<number, number>();
+    const lost = (item: Parsed, others: readonly Parsed[], map: ReadonlyMap<number, number>, taken: (other: Parsed) => boolean) => {
+      for (let line = item.block.start ?? 0; line < (item.block.end ?? 0); line++) {
+        const at = map.get(line), holder = at === undefined ? undefined : others.find((other) => other.block.start !== null && other.block.end !== null && other.block.start <= at && at < other.block.end);
+        if (holder) return taken(holder);
+      }
+      return false;
+    };
+    const pairedNew = new Set(pairs.values());
+    for (const item of strayOld) if (lost(item, newBlocks, anchors, (holder) => pairedNew.has(holder))) item.block = markWhole(item.block, "removed");
+    const back = new Map([...anchors].map(([old, fresh]) => [fresh, old]));
+    for (const item of strayNew) if (lost(item, oldBlocks, back, (holder) => pairs.has(holder))) item.block = markWhole(item.block, "added");
+  }
   return pairs;
+}
+function markWhole(block: MarkdownBlock, change: MarkdownChangeKind): MarkdownBlock {
+  const mark = (nodes: readonly MarkdownInline[]): MarkdownInline[] => nodes.map((node) => node.children ? { ...node, children: mark(node.children) } : { ...node, change });
+  return keepSource(block, { ...block, change, children: block.children.map((child) => markWhole(child, change)), inlines: mark(block.inlines) });
 }
 function pushGroup(groups: Map<string, Parsed[]>, key: string, item: Parsed): void {
   const group = groups.get(key);
@@ -570,6 +647,10 @@ function addResiduals(root: MarkdownBlock[], oldBlocks: readonly Parsed[], newBl
     root.splice(at, 0, block);
   }
 }
+/** Whether a passage is the last of the old or of the new file, the only passages whose last line can have lost or gained the final newline. */
+function endsFile(block: MarkdownBlock, oldText: string, newText: string): boolean {
+  return (block.oldEnd !== null && block.oldEnd >= lineCount(oldText)) || (block.newEnd !== null && block.newEnd >= lineCount(newText));
+}
 function addEndingDifference(root: MarkdownBlock[], oldText: string, newText: string): void {
   const excerptText = `old ending: ${oldText.endsWith("\n") ? "final newline" : "no final newline"}; new ending: ${newText.endsWith("\n") ? "final newline" : "no final newline"}`;
   let index = -1;
@@ -578,7 +659,7 @@ function addEndingDifference(root: MarkdownBlock[], oldText: string, newText: st
   if (index >= 0 && root[index].side !== "both") {
     let before = index;
     while (before >= 0 && root[before].side !== "both") before--;
-    if (before >= 0 && before < index && hasChange(root[before]) && root.slice(before + 1).every((block) => block.side !== "both")) index = before;
+    if (before >= 0 && before < index && hasChange(root[before]) && root.slice(before + 1).every((block) => block.side !== "both") && endsFile(root[before], oldText, newText)) index = before;
   }
   // The note goes with the last changed passage only where the view draws a passage's own text; a list, quote, table or code block does not, so it gets its own block.
   if (index >= 0 && ["paragraph", "heading", "other"].includes(root[index].kind)) {
@@ -668,8 +749,8 @@ function pairBlocks(old: MarkdownBlock, fresh: MarkdownBlock, spans: readonly Di
   const oldSource = blockSourceText.get(old), freshSource = blockSourceText.get(fresh);
   /** The same lines up to list numbers, indentation that follows them and task boxes: Git saw a change, a reader sees none. */
   const touched = old.change !== null || fresh.change !== null;
-  // Identical lines that Git still flags (only the final newline differs) stay a change, reported by the ending note.
-  const sameSource = touched && oldSource !== undefined && oldSource === freshSource && sourceLinesOf(old).join("\n") !== sourceLinesOf(fresh).join("\n");
+  // Identical lines that Git still flags are a change only where the final newline differs (exactly one of the two ends its file without one); the ending note reports it.
+  const sameSource = touched && oldSource !== undefined && oldSource === freshSource && !(sourceLinesOf(old).join("\n") === sourceLinesOf(fresh).join("\n") && endsWithoutNewline(old) !== endsWithoutNewline(fresh));
   const numbersOnly = touched && sameSource && old.kind === "list" && old.ordered === true && fresh.ordered === true && listNumbers.get(old) !== listNumbers.get(fresh);
   const changed = old.kind === "table-cell"
     ? fingerprintOf(old) !== fingerprintOf(fresh) || linkDestinations(old.inlines) !== linkDestinations(fresh.inlines)
@@ -679,7 +760,13 @@ function pairBlocks(old: MarkdownBlock, fresh: MarkdownBlock, spans: readonly Di
     : mergeInline(old.inlines, fresh.inlines, old.text, fresh.text, sourceLinesOf(old).join("\n"), sourceLinesOf(fresh).join("\n"));
   const oldChildren = old.children.map((block) => ({ block }));
   const newChildren = fresh.children.map((block) => ({ block }));
-  const childPairs = matchBlocks(oldChildren, newChildren, spans);
+  // The parts of a numbered item are matched as the items of a list are, inside the item and not by Git's gaps.
+  const numbered = old.kind === "list" && old.ordered === true && fresh.ordered === true ? "items" : old.kind === "list-item" && old.number !== undefined && fresh.number !== undefined ? "parts" : null;
+  // Inside a numbered list, blocks that read the same have the same parts, which pair one to one.
+  const inNumbered = numbered !== null || inNumberedList.has(old);
+  if (inNumbered) for (const child of old.children) inNumberedList.add(child);
+  const sameParts = inNumbered && oldSource !== undefined && oldSource === freshSource && oldChildren.length === newChildren.length && oldChildren.every((child, index) => compatible(child.block, newChildren[index].block));
+  const childPairs = sameParts ? new Map(oldChildren.map((child, index) => [child, newChildren[index]] as [Parsed, Parsed])) : matchBlocks(oldChildren, newChildren, spans, numbered);
   if (old.kind === "table-row") {
     const pairedNew = new Set(childPairs.values());
     const oldCells = oldChildren.filter((item) => !childPairs.has(item) && item.block.change !== null);
@@ -728,6 +815,8 @@ function withoutNumberOnlyMarks(blocks: readonly MarkdownBlock[]): MarkdownBlock
   });
 }
 function hasMarkedInline(nodes: readonly MarkdownInline[]): boolean { return nodes.some((node) => node.change !== null || node.kind === "source-excerpt" || hasMarkedInline(node.children ?? [])); }
+/** Whether a block ends its file and the file has no final newline. */
+function endsWithoutNewline(block: MarkdownBlock): boolean { const document = blockDocument.get(block); return document !== undefined && document.at(-1) !== "" && block.end === document.length; }
 function sourceLinesOf(block: MarkdownBlock): string[] { return (blockDocument.get(block) ?? []).slice(block.start ?? 0, block.end ?? 0); }
 
 /**
