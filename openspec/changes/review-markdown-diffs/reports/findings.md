@@ -63,6 +63,10 @@ All implementation identities use baseline `810fe9d73612a3149a60aa317ba9f7698195
 | Build 22 | Developer, browser | Claude Code claude-sonnet-5-5, continued Build 21 session | Role default | CI-001 round 1, test only | Developer handoff | None | Handed off |
 | QA 13 | QA | Claude Code claude-sonnet-5-5, continued QA 12 session | Role default | CI-001, light test-only review | None | None used | Interrupted |
 | QA 14 | QA | Claude Code, new session | Role default | CI-001, light test-only review, replaces QA 13 | [QA report](qa-014.md) | QA-211–215 | Received |
+| Build 23 | Developer, browser | Claude Code, new session | Role default | CI-002 round 1, test only | Developer handoff | None | Handed off |
+| QA 15 | QA | Claude Code, continued QA 14 session | Role default | CI-002, light test-only review | [QA report](qa-015.md) | QA-221–225 | Received |
+| Build 24 | Developer, browser | Claude Code, continued Build 23 session | Role default | QA-221, one wait, test only | Developer handoff | None | Handed off |
+| QA 16 | QA | Claude Code, continued QA 15 session | Role default | QA-221 recheck, light | [QA report](qa-016.md) | QA-231–235 | Received |
 
 Build 1 handed off the model prototype to Build 2 and retains the worker and store. Build 3 owns browser cases except the existing preference fixture in `app.ts`, measurement scripts and architecture notes. No implementation file has concurrent owners.
 
@@ -153,7 +157,9 @@ The two reviewers saw four temporary screenshot files under an unintended UI out
 | PM-019 | PM review of Build 21 captures | 2.4, 3.2 | warning | Yes, code with indentation intact | verified | PM | [Analysis 12](analysis-012.md) |
 | PM-020 | Build 21 WebKit diagnosis | 3.3 | warning | Yes, next and previous by keyboard | verified | PM | [Analysis 12](analysis-012.md) and WebKit on Windows, Validate on macOS outstanding |
 | PM-021 | Build 21 WebKit diagnosis | 3.3 | warning | Yes, keyboard use | verified | PM | [Analysis 12](analysis-012.md) and WebKit on Windows, Validate on macOS outstanding |
-| CI-001 | Validate 49636257552 | 3.2, 4.3 | warning | Yes, Validate must pass | awaiting-verification | Build 22 | [QA 14](qa-014.md) on Windows, Validate on macOS outstanding |
+| CI-001 | Validate 49636257552 | 3.2, 4.3 | warning | Yes, Validate must pass | verified | Build 22 | [QA 14](qa-014.md) and macOS in Validate 49754824667 |
+| CI-002 | Validate 49754824667 | 4.3 | warning | Yes, Validate must pass | awaiting-verification | Build 23 | [QA 15](qa-015.md), Validate on Windows outstanding |
+| QA-221 | [QA 15](qa-015.md) | 4.3 | suggestion | Yes, part of CI-002 | verified | PM | [QA 16](qa-016.md) |
 | QA-001 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
 | QA-002 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
 | QA-003 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
@@ -557,6 +563,29 @@ CI-001: the eight-column fixture is 17 px wider than its pane at a 1440 px windo
 
 - QA suggested waiting for the resized layout before this measurement. A late resize cannot cause a false failure, so the PM defers it to `pair-renumbered-list-items`.
 - CI-001 stays open until Validate passes on macOS. The fix is pushed under the approval of 2026-12-15, which the user confirmed on 2026-12-16 by asking to finish the change.
+
+### Validate 49754824667
+
+[Validate 49754824667](https://github.com/zeusapps/switchyard/actions/runs/49754824667) ran on `fe6f28f9eb6f8cfc596e369e2a303ca3ca8c0a68`. macOS passed in full, with 311 .NET tests, 410 interface tests and 193 browser tests with 20 skipped, so CI-001 is verified. Windows passed the .NET and interface tests and 190 browser tests, and failed three. The PM holds the merge.
+
+CI-002: three step 3 browser tests, whose files this change does not touch, act before the page has shown the previous step. The PM read the traces and the failure screenshots:
+
+- `changed-files.spec.ts`, arrow keys in the tree: the key is pressed 8 ms after the click on Tree. The list ignores Left until it is a tree. The screenshot shows the tree open and waiting.
+- `code-diff-view.spec.ts`, Show more: the loop counts the button, then clicks it. The 20th click had revealed the last lines, the count still saw the button, and the next click waited for it until the test ended. The screenshot shows every line revealed.
+- `highlighting.spec.ts`, unrecognized file: the check for no colors read the first line of the previous file, 4 ms after the click. The screenshot shows the new file being read.
+
+The product is correct in all three. Build 23 makes these tests wait for the visible result of the previous step, without fixed delays, retries or weaker checks, and corrects the same three patterns elsewhere in the browser tests.
+
+Build 23 handed off `head=fe6f28f baseline=fe6f28f files=3 diff=5d4a1d30d53c untracked=0/e3b0c44298fc`, and the PM confirmed the identity and read the diff. The developer reported on Windows that the three tests passed 30 times at normal speed and 30 times with a processor slowed six times, and that the full Edge suite passed with 193 passed and 20 skipped. The old failures were not reproduced locally, so QA 15 tries to demonstrate them.
+
+[QA 15](qa-015.md) confirmed on an unchanged target that each of the three waits closes its race, that no expectation is weaker and that a user cannot hit these. It could not reproduce the old failures either, because a delayed response clears the view at once, so the causes rest on the CI traces and the code.
+
+- QA-221: the second loop of the Show more test reads a button of short.txt without waiting for that file. It is the pattern that Build 23 was asked to find, so the PM takes the one-line wait now instead of deferring it as a suggestion.
+- On WebKit for Windows the Show more test sometimes hangs on a click, in the old form as well. It passed on macOS in both Validate runs. The PM records it as a limitation of that local engine and acts only if macOS shows it.
+
+Build 24 added the wait for short.txt and one for fold.txt at `head=fe6f28f baseline=fe6f28f files=3 diff=3c1234f6d8bf untracked=0/e3b0c44298fc`. [QA 16](qa-016.md) verified QA-221 on the unchanged target with no new findings.
+
+One of the developer's runs failed with the processor slowed six times while another run competed for it, and its error was not kept. QA 16 did not reproduce it in 26 slowed runs, 16 of them with competing runs. The test took about 9 seconds at normal speed and up to 60 seconds, its limit, with three competing runs. A timeout from load is therefore likely but not proven. CI runs one test at a time at normal speed.
 
 ## Completion assessment
 

@@ -234,6 +234,9 @@ test.describe("the file list modes and choosing a file", () => {
     await selectCommit(page, "Add the tree");
     const marked = page.locator('[data-testid="file-entry"][aria-selected="true"]');
     await page.getByTestId("mode-tree").click();
+    // The arrow keys fold only once the list is drawn as a tree.
+    const first = folder(page, "docs/guide/deep");
+    await expect(first).toBeVisible();
     await page.getByTestId("file-list").focus();
     // The tree: docs/guide/deep, page.md, src, app/core, a.ts, b.ts, main.ts, README.md.
     await page.keyboard.press("ArrowLeft"); // on the first folder: collapses it
@@ -241,9 +244,11 @@ test.describe("the file list modes and choosing a file", () => {
     await page.keyboard.press("ArrowRight"); // expands it
     await expect(entry(page, "page.md")).toBeVisible();
     await page.keyboard.press("ArrowRight"); // on an expanded folder: onto its first child
+    await expect(entry(page, "page.md")).toHaveClass(/\bcursor\b/);
     await page.keyboard.press("Enter");
     await expect(marked.getByTestId("file-name")).toHaveText("page.md");
     await page.keyboard.press("ArrowLeft"); // on a file: onto the folder that holds it
+    await expect(first).toHaveClass(/\bcursor\b/);
     await page.keyboard.press("ArrowLeft"); // and again: collapses it
     await expect(entry(page, "page.md")).toHaveCount(0);
   });

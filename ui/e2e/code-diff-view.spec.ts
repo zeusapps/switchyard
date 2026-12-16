@@ -365,12 +365,19 @@ test.describe("the code diff view", () => {
         await expect(page.locator(`[data-new-line="${line}"]`).first()).toBeVisible();
       }
       const revealMore = page.getByTestId(`fold-below-${foldId}`);
-      for (let clicks = 0; clicks < 30 && await revealMore.count() > 0; clicks++) await revealMore.click();
+      // The fold now holds lines 60 to 441. Each click opens the next 20, and the next click waits for them.
+      for (let last = 59; last < 441;) {
+        await revealMore.click();
+        last = Math.min(last + 20, 441);
+        await expect(page.locator(`[data-new-line="${last}"]`).first()).toBeVisible();
+      }
       await expect(revealMore).toHaveCount(0);
     }
 
     for (const layout of ["unified", "sideBySide"] as const) {
       await entry(page, "short.txt").click();
+      await expect(page.getByTestId("diff-path")).toHaveText("short.txt");
+      await expect(page.getByTestId("diff-line").filter({ hasText: "short-upper" }).first()).toBeVisible();
       await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
       const shortFold = page.locator("button[data-testid^='fold-below-']").nth(1);
       const shortFoldId = (await shortFold.getAttribute("data-testid"))!.replace("fold-below-", "");
@@ -378,7 +385,10 @@ test.describe("the code diff view", () => {
       await expect(page.getByTestId(`fold-below-${shortFoldId}`)).toBeVisible();
       await page.getByTestId(`fold-below-${shortFoldId}`).click();
       await expect(page.getByTestId(`fold-below-${shortFoldId}`)).toHaveCount(0);
-      if (layout === "unified") await entry(page, "fold.txt").click();
+      if (layout === "unified") {
+        await entry(page, "fold.txt").click();
+        await expect(page.getByTestId("diff-path")).toHaveText("fold.txt");
+      }
     }
   });
 

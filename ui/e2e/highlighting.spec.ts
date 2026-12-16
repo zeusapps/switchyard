@@ -53,7 +53,9 @@ test("highlights a whole C# block comment and renders HTML script text without c
   expect(await page.evaluate(() => (window as Window & { __highlightXss?: boolean }).__highlightXss)).toBeUndefined();
 
   await entry(page, "opaque.mystery").click();
-  await expect(page.getByTestId("diff-line").first().locator(".token")).not.toHaveAttribute("style", /--token-light:/);
+  const opaqueLine = page.getByTestId("diff-line").filter({ hasText: "old unrecognized content" });
+  await expect(opaqueLine).toBeVisible();
+  await expect(opaqueLine.locator(".token")).not.toHaveAttribute("style", /--token-light:/);
 });
 
 test("keeps TypeScript keywords, strings and comments distinct and readable in both themes", async ({ signedIn: page }) => {
