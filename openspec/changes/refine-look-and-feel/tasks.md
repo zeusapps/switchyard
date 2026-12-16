@@ -10,9 +10,9 @@
 ## 2. Color themes
 
 - [ ] 2.1 Add the `lightTheme` and `darkTheme` preferences through Core, Server and the store. Test the defaults, an old file, an invalid ID, an unknown ID that is kept, and a restart with the existing preference tests.
-- [ ] 2.2 Generate the theme list and write the mapping of design decision 8 with its contrast correction, the table of color pairs, the lane properties and the shadow (ANALYSIS-003, 004, 011). Unit test blending, derived colors, hue and lightness, and run the checks for contrast, added against removed, and complete properties over all themes of the installed package. Test that the list matches the package.
+- [ ] 2.2 Use the theme list of the `shiki` package and write the mapping of design decision 8 with its contrast correction, the table of color pairs, the lane properties and the shadow (ANALYSIS-003, 004, 011). Unit test blending, derived colors, hue and lightness, and run the checks for contrast, added against removed, and complete properties over all themes of the installed package.
 - [ ] 2.3 Apply the chosen themes to the window before the first paint, in all three modes. Browser test the scenarios Choose for the other mode, Restart, Unknown theme and Following the system, and a theme file that fails to load.
-- [ ] 2.4 Highlight code with the chosen themes and recolor an open diff in place. Extend the highlighting tests with Faint comments, a theme change during highlighting and the kept scroll position, and check that Switchyard's code colors have not changed.
+- [ ] 2.4 Highlight code with the chosen themes and recolor an open diff in place. Extend the highlighting tests with Faint comments and a theme change during highlighting, and check that Switchyard's code colors have not changed.
 - [ ] 2.5 Inspect the eight themes named in the design, with the graph, details, both diff views and rendered Markdown, in screenshots.
 
 ## 3. Question, command panel and context menus
@@ -20,7 +20,7 @@
 - [ ] 3.1 Add the overlay state and make the existing shortcuts respect it. Unit test that only one overlay is open, and browser test both scenarios of Shortcuts behind a dialog.
 - [ ] 3.2 Ask before closing a tab on every route. Browser test the closing scenarios, with the mouse, middle click and Ctrl+W, Cancel and Escape with an open diff, another tab, and a tab that disappears.
 - [ ] 3.3 Add the actions registry and the command panel with its button. Unit test matching, ranking and which actions can run. Browser test every scenario of the command panel, with 1,000 generated tags for the long list.
-- [ ] 3.4 Add the theme lists to the command panel and the button beside the mode switch. Browser test both scenarios of Choosing a color theme, and the list for the mode that is not in use.
+- [ ] 3.4 Add the theme lists to the command panel and the button beside the mode switch. Browser test both scenarios of Choosing a color theme, and the list for the mode that is not in use. Also browser test that a theme change recolors an open diff and keeps its rows, folds and scroll position (from 2.4, because only this list can change the theme of a running window).
 - [ ] 3.5 Add the context menus per design decision 5. Browser test every scenario, each kind of item with the mouse, the graph, sidebar and file list with the keyboard, and the refused clipboard.
 
 ## 4. Mascot
