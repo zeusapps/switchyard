@@ -158,7 +158,7 @@ The two reviewers saw four temporary screenshot files under an unintended UI out
 | PM-020 | Build 21 WebKit diagnosis | 3.3 | warning | Yes, next and previous by keyboard | verified | PM | [Analysis 12](analysis-012.md) and WebKit on Windows, Validate on macOS outstanding |
 | PM-021 | Build 21 WebKit diagnosis | 3.3 | warning | Yes, keyboard use | verified | PM | [Analysis 12](analysis-012.md) and WebKit on Windows, Validate on macOS outstanding |
 | CI-001 | Validate 49636257552 | 3.2, 4.3 | warning | Yes, Validate must pass | verified | Build 22 | [QA 14](qa-014.md) and macOS in Validate 49754824667 |
-| CI-002 | Validate 49754824667 | 4.3 | warning | Yes, Validate must pass | awaiting-verification | Build 23 | [QA 15](qa-015.md), Validate on Windows outstanding |
+| CI-002 | Validate 49754824667 | 4.3 | warning | Yes, Validate must pass | verified | PM | [QA 15](qa-015.md), [QA 16](qa-016.md) and Windows in Validate 49775866066 |
 | QA-221 | [QA 15](qa-015.md) | 4.3 | suggestion | Yes, part of CI-002 | verified | PM | [QA 16](qa-016.md) |
 | QA-001 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
 | QA-002 | [QA 1](qa-001.md) | Hygiene | critical | No, false positive | dismissed | PM | Baseline and category check |
@@ -590,10 +590,18 @@ One of the developer's runs failed with the processor slowed six times while ano
 ## Completion assessment
 
 - The original assignment used diff `012c28035138`. The architecture note changed at 14:49:52 UTC before either reviewer began. Both reviewers and PM confirmed corrected diff `b8f2f06ccaf4` and identical untracked hashes. No product file changed between captures.
-- The final Windows browser run passed 176 cases with no failures. The 20 optional skips comprise 18 screenshot probes and two measurement suites from prior steps. Separate QA captures and the new Markdown performance cases ran. The final targeted five-run medians are recorded in [architecture](../../../../docs/architecture.md).
+- The final Windows browser run passed 176 cases with no failures. The 20 optional skips comprise 18 screenshot probes and two measurement suites from prior steps. Separate QA captures and the new Markdown performance cases ran. The final targeted five-run medians are recorded in [architecture](../../../../../docs/architecture.md).
 - [Analysis 3](analysis-003.md) verifies the seven blocking corrections. The six content scan alerts were false positives. ANALYSIS-006 remains a nonblocking cleanup for future work on word alignment.
 - The PM verified a single active outline, clear separation of word edits, table column alignment, nested checkboxes, literal indentation and old/new order in all four final browser captures. No user trial was claimed.
 - [QA 3](qa-003.md) and [Analysis 3](analysis-003.md) agree on the final 32-file target. Both reviews found no new defects. The PM reviewed the [final Windows window](../screenshots/qa-003-window.png) and confirmed the visible replacement. QA independently checked the scan alerts and the two additional natural-language matches in Analysis 2 and Analysis 3. Content hygiene passed.
 - The Windows trial identified PM-003 and PM-004. [QA 4](qa-004.md) and [Analysis 4](analysis-004.md) independently verified both corrections against the same three files. Both reported no findings. QA confirmed content hygiene and reviewed the six [wide](../screenshots/qa-004-wide-dark.png), [mixed](../screenshots/qa-004-mixed-dark.png) and [narrow](../screenshots/qa-004-narrow-light.png) captures across both themes. QA 3 and Analysis 3 still cover the unchanged model, source view, application state, backend and window host.
 - The second Windows trial used `3eb2b87` on `change/review-markdown-diffs`. Before the trial, tasks 1.1–4.2 were complete, covering all 13 requirements and 44 scenarios. Tasks 4.3 and 4.4 require the approved push, Validate run, merge and roadmap update. Record the branch commit and Validate run at closure.
 - Push, Validate on Windows and macOS, merge and roadmap closure await user approval. The physical Mac trial belongs to milestone C.
+
+### Completion, 2026-12-16
+
+[Validate 49775866066](https://github.com/zeusapps/switchyard/actions/runs/49775866066) passed on `8fb250f67df0189605bbc105e391f7e88afaa5c7`. Windows and macOS each passed 311 .NET tests, 410 interface tests and 193 browser tests with 20 skipped, and their desktop checks. This completes 4.3 and verifies CI-002 on the system where it failed. CI-001 passed again on macOS.
+
+The user approved push and merge on 2026-12-15 and asked on 2026-12-16 to finish the change. The PM fast-forwarded `main` to that commit and pushed it. The roadmap is updated, the two specifications are synced and the change is archived, which completes 4.4. All 17 tasks are complete, and no blocking finding is open. ANALYSIS-192 is the one accepted gap and is the next change.
+
+Not verified: a real Mac, which waits for milestone C. The causes of CI-002 rest on the CI traces and the code, because nobody could reproduce the failures locally.

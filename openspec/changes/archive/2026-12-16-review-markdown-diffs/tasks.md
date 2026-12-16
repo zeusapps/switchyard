@@ -26,5 +26,5 @@
 
 - [x] 4.1 Measure release startup bundle impact and preview time for a generated representative OpenSpec document and a document near the proposed limits. Verify the app accepts input during processing, over-budget input falls back with a reason and the 100,000-line source case remains usable. Record fixtures, timings and limitations in the architecture notes.
 - [x] 4.2 Run the release build, format verification, .NET, interface and browser suites on Windows. Map the scenarios in both delta specs to evidence including source regressions. Independently review both themes and verify the actual Windows window with a disposable repository. Record any user trial feedback separately.
-- [ ] 4.3 After the user approves push and merge, verify Validate on the reviewed commit with Windows Edge and macOS WebKit, including all new browser cases. Record the CI result separately from physical Mac testing.
-- [ ] 4.4 Update step 4 in `docs/roadmaps/v1.md` after acceptance and merge. Verify its status, archive link, measured results, remaining limitations and any follow-up decisions.
+- [x] 4.3 After the user approves push and merge, verify Validate on the reviewed commit with Windows Edge and macOS WebKit, including all new browser cases. Record the CI result separately from physical Mac testing.
+- [x] 4.4 Update step 4 in `docs/roadmaps/v1.md` after acceptance and merge. Verify its status, archive link, measured results, remaining limitations and any follow-up decisions.

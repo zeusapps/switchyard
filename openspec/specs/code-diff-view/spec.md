@@ -26,7 +26,7 @@ Opening a file's diff SHALL show it in the main view in place of the graph. A he
 - **THEN** the diff closes and the graph is shown with the new selection
 
 ### Requirement: Unified and side-by-side layouts
-The diff SHALL be shown either unified, with removed and added lines in one column, or side by side, with the old version on the left and the new version on the right and unchanged lines aligned. Each line SHALL show its line number in the old version, the new version, or both. Removed and added lines SHALL be marked by color and by a sign or gutter marker, so that they differ without color. The chosen layout SHALL be remembered across restarts. Long lines SHALL NOT wrap; the diff SHALL scroll sideways, and in the side-by-side layout both sides SHALL scroll together.
+The source view of a text diff, including Markdown Source, SHALL be shown either unified, with removed and added lines in one column, or side by side, with the old version on the left and the new version on the right and unchanged lines aligned. Each line SHALL show its line number in the old version, the new version, or both. Removed and added lines SHALL be marked by color and by a sign or gutter marker, so that they differ without color. The chosen layout SHALL be remembered across restarts. Long lines SHALL stay unwrapped and scroll sideways. Both panes SHALL scroll together.
 
 #### Scenario: Unified layout
 - **WHEN** the layout is unified and a hunk replaces two lines with three
@@ -67,7 +67,7 @@ Both layouts SHALL use compact, equally spaced code rows without clipping text o
 - **THEN** no markers from the previous view remain
 
 ### Requirement: Syntax highlighting
-Code SHALL be highlighted according to its language, chosen from the file's name. Highlighting SHALL follow the light or dark theme and SHALL take the whole file into account, so a line inside a block comment or a multi-line string is highlighted as such. A file whose language is not recognized SHALL be shown as plain text. A file larger than the highlighting limit set in the design SHALL be shown as plain text, and the diff SHALL say that highlighting is off because of its size. The diff SHALL be readable before highlighting finishes, and highlighting SHALL NOT stop the window from responding to input. File content SHALL be shown as text only; it SHALL NOT be interpreted as markup.
+In the source view, code SHALL be highlighted according to the language indicated by the file name. Highlighting SHALL follow the light or dark theme and SHALL take the whole file into account, so a line inside a block comment or a multi-line string is highlighted as such. A file whose language is not recognized SHALL be shown as plain text. A file larger than the highlighting limit set in the design SHALL be shown as plain text, and the diff SHALL say that highlighting is off because of its size. The diff SHALL be readable before highlighting finishes, and highlighting SHALL NOT stop the window from responding to input. Source view SHALL display file content literally and SHALL NOT interpret it as markup. Only the separate Rendered view of Markdown can format document structure.
 
 #### Scenario: Known language
 - **WHEN** the user opens the diff of a C# or TypeScript file
@@ -85,15 +85,19 @@ Code SHALL be highlighted according to its language, chosen from the file's name
 - **WHEN** a file contains text that looks like HTML, such as a script tag
 - **THEN** the text is shown as written, and nothing in it runs or is loaded
 
+#### Scenario: Markdown source stays literal
+- **WHEN** the user switches a Markdown diff containing a heading, raw HTML and an image to Source
+- **THEN** the original Markdown characters and HTML are visible as text, with no markup executed and no image request
+
 ### Requirement: Changed words
-When a changed line is paired with the line that replaced it, the parts of the two lines that differ SHALL be marked more strongly than the rest of the line.
+In Source, when a changed line is paired with the line that replaced it, the parts of the two lines that differ SHALL be marked more strongly than the rest of the line.
 
 #### Scenario: One word changed
 - **WHEN** a line changes only one word
 - **THEN** the removed line marks the old word and the added line marks the new word, and the rest of both lines is marked only as changed
 
 ### Requirement: Context and unchanged lines
-The diff SHALL show three unchanged lines around each change. Each hidden run of unchanged lines SHALL be shown as a single row that says how many lines are hidden and lets the user show more lines above, more lines below, or all of them. A switch SHALL show the whole file with its changes.
+The source view SHALL show three unchanged lines around each change. Each hidden run of unchanged lines SHALL be shown as a single row that says how many lines are hidden and lets the user show more lines above, more lines below, or all of them. A switch SHALL show the whole file with its changes.
 
 #### Scenario: Reveal adjacent lines in the indicated direction
 - **WHEN** lines 40 through 461 are hidden between lines 39 and 462 and the user chooses Show more below
@@ -110,7 +114,7 @@ The diff SHALL show three unchanged lines around each change. Each hidden run of
 - **THEN** every line of the file is shown, with the changes marked in place
 
 ### Requirement: Ignoring whitespace
-A switch SHALL hide changes that only add, remove or alter whitespace. The setting SHALL be remembered across restarts. When the only changes in a file are whitespace and the switch is on, the diff SHALL say so.
+In the source view a switch SHALL hide changes that only add, remove or alter whitespace. The setting SHALL be remembered across restarts. When the only changes in a file are whitespace and the switch is on, the diff SHALL say so.
 
 #### Scenario: Reindented code
 - **WHEN** a commit reindents a block and changes one line inside it, and the user switches on ignoring whitespace
@@ -167,7 +171,7 @@ Opening a changed PNG, JPEG, GIF or WebP image SHALL show the available Before a
 - **THEN** the summary remains usable, any valid other side is still shown, and the viewer executes no repository markup and requests no remote content
 
 ### Requirement: Large diffs
-A diff SHALL render only the lines near the visible area, so a file with 100,000 lines scrolls without the window stopping. A diff larger than the limit set in the design SHALL NOT load until the user asks for it; until then the diff SHALL say how large it is and offer to show it.
+The source view SHALL render only the lines near the visible area, so a file with 100,000 lines scrolls without the window stopping. In every view a diff larger than the limit set in the design SHALL remain unloaded until the user asks for it. Until then the diff SHALL state its size and offer to show it.
 
 #### Scenario: Long file
 - **WHEN** the user opens the diff of a file with 100,000 lines and switches on the whole file
@@ -189,7 +193,7 @@ The diff header SHALL offer previous and next file buttons that open the diff of
 - **THEN** the next file button is unavailable
 
 ### Requirement: Copying from a diff
-The user SHALL be able to select and copy text from a diff. Copying SHALL take only the code, without line numbers or change markers. A button in the header SHALL copy the file's path.
+The user SHALL be able to select and copy text from a diff. Copying SHALL take only the selected content, without line numbers, change markers or generated change labels. A button in the header SHALL copy the file's path.
 
 #### Scenario: Copy lines
 - **WHEN** the user selects several lines of a diff and copies them

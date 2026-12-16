@@ -2,7 +2,7 @@
 
 ## Why
 
-A one-word edit can make a whole paragraph look new in a line diff. Step 4 of the [version 1 roadmap](../../../docs/roadmaps/v1.md) lets the reader review Markdown as a document, see exactly what changed and check the original lines whenever needed.
+A one-word edit can make a whole paragraph look new in a line diff. Step 4 of the [version 1 roadmap](../../../../docs/roadmaps/v1.md) lets the reader review Markdown as a document, see exactly what changed and check the original lines whenever needed.
 
 ## What Changes
 
