@@ -1,0 +1,61 @@
+# Spec Delta
+
+## Purpose
+
+Offers the actions that fit the item under the pointer or the keyboard focus, in place of a browser menu that has nothing to do with git.
+
+## ADDED Requirements
+
+### Requirement: Menus for items
+A right click, or a Ctrl+click on macOS, SHALL open a menu of actions for the item under the pointer:
+
+- a commit or stash in the graph: copy the hash, copy the short hash, copy the subject, and compare with the selected commit;
+- a branch, tag or stash in the sidebar: show it in the graph, copy its name, and compare with the selected commit;
+- a worktree: open it in a tab, and copy its full path;
+- a file in a list: open its changes, copy its path inside the repository, and copy its name;
+- a repository tab: close it, and copy its full path;
+- the mascot: turn calm mode on or off.
+
+Opening a menu SHALL NOT change the selection. The menu's item SHALL be marked while the menu is open. Actions that cannot run SHALL be disabled or left out.
+
+#### Scenario: Copy a hash
+- **WHEN** one commit is selected and the user right-clicks another commit and chooses to copy its hash
+- **THEN** the clipboard holds the full hash of the commit that was right-clicked, and the first commit stays selected
+
+#### Scenario: Compare
+- **WHEN** a commit is selected and the user chooses to compare another commit with it
+- **THEN** the comparison of the two starts, as with Ctrl+click
+
+#### Scenario: Nothing to compare
+- **WHEN** no commit is selected, or the menu belongs to the selected commit
+- **THEN** the compare action cannot be chosen
+
+#### Scenario: Missing worktree
+- **WHEN** the user opens the menu of a worktree whose folder is gone
+- **THEN** it offers to copy the path and not to open the worktree
+
+#### Scenario: Copy fails
+- **WHEN** the system refuses access to the clipboard
+- **THEN** the app says that nothing was copied
+
+### Requirement: Keyboard use of menus
+The context menu key or Shift+F10 SHALL open the menu of the item that has the keyboard focus, next to that item. The arrow keys, Enter and Escape SHALL work in the menu. Closing it SHALL return the focus.
+
+#### Scenario: Menu from the keyboard
+- **WHEN** the file list has the focus and the user presses Shift+F10, chooses an action with the arrow keys and presses Enter
+- **THEN** the action runs for the current file and the file list has the focus again
+
+### Requirement: No generic browser menu
+The browser's own menu SHALL NOT appear, except in text fields and on selected text, where it SHALL keep cut, copy and paste.
+
+#### Scenario: Empty area
+- **WHEN** the user right-clicks an area without an item
+- **THEN** no menu appears
+
+#### Scenario: Text field
+- **WHEN** the user right-clicks in the search box
+- **THEN** the usual menu with paste appears
+
+#### Scenario: Selected text
+- **WHEN** the user selects text in a diff and right-clicks the selection
+- **THEN** the usual menu with copy appears

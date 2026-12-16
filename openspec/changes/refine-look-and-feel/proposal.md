@@ -1,0 +1,40 @@
+# Proposal
+
+## Why
+
+The reading views work, but they were built one at a time and look like it. The details panel reads as one block, actions are scattered over small buttons, and the browser's own menu shows through. Step 5 of the [version 1 roadmap](../../../docs/roadmaps/v1.md) makes the app pleasant to use every day before the writing steps add more controls. It also introduces the mascot that the user designed.
+
+## What Changes
+
+- **Details panel.** Clear headings, spacing and emphasis for the message, people, parents and files. Show the short hash with its copy button, name the author and committer once when they are the same person, and show co-authors as labeled badges.
+- **One look.** Buttons, headings, text sizes and spacing follow one small set of styles in all reading views.
+- **Graph.** Merge commits get a smaller node and stashes an icon of their own.
+- **Command panel.** Ctrl+P (Cmd+P on macOS), or a button in the top bar, opens one box to run an action, jump to a branch, tag, stash, worktree or open tab, or find commits.
+- **Context menus.** A right click offers actions for the item under the pointer. The browser's menu remains only for text fields and selected text.
+- **Closing a tab asks first.** The question names the tab. This also covers the middle click and Ctrl+W.
+- **Mascot.** The raccoon switchman rests in the status bar, naps in empty views, swings a lantern during long reads and holds a red signal beside problems. Calm mode keeps it still.
+
+## Non-goals
+
+- Mascot states for operations that do not exist yet: commit drafts (step 7), push and pull (step 8), merges and conflicts (step 10) and sending comments (step 12). Final art in Rive is out of scope too.
+- AI review and AI explanations, which the mascot research mentions and no roadmap step contains.
+- Browsing unchanged files (step 5a), staging and commits (step 6), grouped worktree tabs (step 9), and menu actions that change a repository.
+- A settings page, configurable shortcuts and new themes.
+
+## Capabilities
+
+### New Capabilities
+
+- `mascot`: where the mascot appears, what each state means, and the rules that keep it from getting in the way.
+- `command-panel`: finding and running actions, jumping to places and starting a commit search from one box.
+- `context-menus`: the actions offered for the item under the pointer or the keyboard focus.
+
+### Modified Capabilities
+
+- `app-shell`: consistent controls across the reading views, and shortcuts that wait while a dialog, menu or the command panel is open.
+- `repository-tabs`: closing a tab asks for confirmation.
+- `commit-graph`: nodes of merges and stashes, and the content of the commit details.
+
+## Impact
+
+Mostly the Angular interface: the layout components, shared styles, and the store. One new preference, calm mode, passes through Core and Server like the existing ones. `@angular/cdk`, already in use, supplies the menu behavior. No new dependency, no new repository endpoint and no write to a repository.
