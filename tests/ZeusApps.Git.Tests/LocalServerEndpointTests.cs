@@ -60,6 +60,42 @@ public sealed class LocalServerEndpointTests
     }
 
     [Fact]
+    public async Task Color_themes_are_changed_one_by_one_and_only_the_form_of_an_id_is_checked()
+    {
+        await using var app = await TestServer.StartAsync();
+        var cookie = await app.SignInAsync();
+
+        using var unknown = new HttpRequestMessage(HttpMethod.Put, "/api/preferences") { Content = JsonContent.Create(new { darkTheme = "not-in-this-build" }) };
+        Assert.Equal(HttpStatusCode.OK, (await app.SendAsync(unknown, cookie)).StatusCode);
+        var reread = await app.GetJsonAsync("/api/preferences", cookie);
+        Assert.Equal("not-in-this-build", reread.GetProperty("darkTheme").GetString());
+        Assert.Equal(ColorThemes.Switchyard, reread.GetProperty("lightTheme").GetString());
+
+        foreach (var invalid in new[] { "Dracula", "has space", "", new string('a', 65) })
+        {
+            using var bad = new HttpRequestMessage(HttpMethod.Put, "/api/preferences") { Content = JsonContent.Create(new { lightTheme = invalid }) };
+            Assert.Equal(HttpStatusCode.BadRequest, (await app.SendAsync(bad, cookie)).StatusCode);
+        }
+
+        Assert.Equal(ColorThemes.Switchyard, app.Preferences.Current.LightTheme);
+    }
+
+    [Fact]
+    public async Task Only_a_signed_in_document_has_the_startup_style()
+    {
+        await using var app = await TestServer.StartAsync();
+        app.Preferences.Update(p => p with { Theme = Themes.Dark, DarkTheme = "dracula" });
+        var cookie = await app.SignInAsync();
+        var signedIn = await app.GetAsync("/", cookie);
+        Assert.Contains("startup-page", await signedIn.Content.ReadAsStringAsync());
+        foreach (var path in new[] { "/", "/index.html", "/some/route" })
+        {
+            var anonymous = await app.GetAsync(path);
+            Assert.DoesNotContain("startup-page", await anonymous.Content.ReadAsStringAsync());
+        }
+    }
+
+    [Fact]
     public async Task The_embedded_interface_is_served_and_unknown_files_are_not_found()
     {
         await using var app = await TestServer.StartAsync();

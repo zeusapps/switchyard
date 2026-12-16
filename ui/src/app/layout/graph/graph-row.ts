@@ -101,6 +101,7 @@ export class GraphRow {
     return !!layout && !this.stash() && layout.lines.filter((line) => lineFrom(line) === layout.column).length > 1;
   });
   protected readonly nodeColor = computed(() => (this.stash() ? DULL_COLOR : laneColor(this.node()?.color ?? 0)));
+  protected readonly initialsColor = computed(() => `var(--lane-ink-${this.node()?.color ?? 0}, #0f1d26)`);
   protected readonly initialsText = computed(() => initials(this.view()?.row.authorName ?? ""));
   protected readonly nodeTitle = computed(() => {
     const row = this.view()?.row;

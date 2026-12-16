@@ -228,7 +228,9 @@ public sealed class LocalServer : IAsyncDisposable
         app.Map("/api/{**rest}", () => Results.NotFound());
 
         // Public: the connect exchange above and the interface files here. Every other endpoint, and any path that matches none, needs the cookie.
-        app.MapFallback("/{**path}", (HttpContext context) => EmbeddedInterface.Find(context.Request.Path.Value ?? "/")).WithMetadata(new PublicEndpoint());
+        app.MapFallback("/{**path}", (HttpContext context) => EmbeddedInterface.Find(
+            context.Request.Path.Value ?? "/",
+            access.IsValidSession(context.Request.Cookies[access.CookieName]) ? options.Preferences.Current : null)).WithMetadata(new PublicEndpoint());
     }
 }
 
@@ -250,10 +252,12 @@ internal sealed record PreferencesResponse(
     string FileListMode,
     string DiffLayout,
     bool IgnoreWhitespace,
-    string MarkdownView)
+    string MarkdownView,
+    string LightTheme,
+    string DarkTheme)
 {
     public static PreferencesResponse From(Preferences value) =>
-        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace, value.MarkdownView);
+        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace, value.MarkdownView, value.LightTheme, value.DarkTheme);
 }
 
 /// <summary>The fields the interface may change. Fields that are left out keep their value, and the window's fields are never touched.</summary>
@@ -265,7 +269,9 @@ internal sealed record PreferencesChange(
     string? FileListMode = null,
     string? DiffLayout = null,
     bool? IgnoreWhitespace = null,
-    string? MarkdownView = null)
+    string? MarkdownView = null,
+    string? LightTheme = null,
+    string? DarkTheme = null)
 {
     private const int MinimumWidth = 100;
     private const int MaximumWidth = 4000;
@@ -278,6 +284,8 @@ internal sealed record PreferencesChange(
         : FileListMode is not null && !FileListModes.IsValid(FileListMode) ? "Unknown file list mode."
         : DiffLayout is not null && !DiffLayouts.IsValid(DiffLayout) ? "Unknown diff layout."
         : MarkdownView is not null && !MarkdownViews.IsValid(MarkdownView) ? "Unknown Markdown view."
+        : LightTheme is not null && !ColorThemes.IsValidId(LightTheme) ? "Invalid color theme for light."
+        : DarkTheme is not null && !ColorThemes.IsValidId(DarkTheme) ? "Invalid color theme for dark."
         : null;
 
     public Preferences ApplyTo(Preferences current) => current with
@@ -290,5 +298,7 @@ internal sealed record PreferencesChange(
         DiffLayout = DiffLayout ?? current.DiffLayout,
         IgnoreWhitespace = IgnoreWhitespace ?? current.IgnoreWhitespace,
         MarkdownView = MarkdownView ?? current.MarkdownView,
+        LightTheme = LightTheme ?? current.LightTheme,
+        DarkTheme = DarkTheme ?? current.DarkTheme,
     };
 }

@@ -20,6 +20,9 @@ export type MarkdownView = "rendered" | "source";
 
 export interface Preferences {
   theme: Theme;
+  /** The color theme for light mode and for dark mode: an ID from the theme list, or "switchyard". The backend keeps an ID it does not know. */
+  lightTheme: string;
+  darkTheme: string;
   sidebarWidth: number;
   detailsWidth: number;
   labelsWidth: number;

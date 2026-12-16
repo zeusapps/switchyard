@@ -72,7 +72,7 @@ export function withDiff() {
           const diff = cached ?? await service.fileDiff(id, open.target, open.file, { ignoreWhitespace: requestedFilter, force: open.force }, signal);
           if (signal.aborted) return;
           patchDiff(id, { status: "ready", diff, error: null, diffIgnoreWhitespace: requestedFilter });
-          if (!rendered && diff.kind === "text" && diff.lines.length > 0) void colorize(id, diff, signal);
+          if (!rendered && diff.kind === "text" && diff.lines.length > 0) void colorize(id, diff);
           if (rendered && diff.kind === "text" && !diff.conflicted && diff.lines.length > 0) {
             const previewKey = `${id}|${open.file.path}`;
             const sides = sidesOf(numberLines(diff.kinds, diff.lines));
@@ -107,10 +107,13 @@ export function withDiff() {
         }
       }
 
-      async function colorize(id: string, diff: FileDiff, signal: AbortSignal): Promise<void> {
+      const isRendered = (open: OpenDiff): boolean => open.markdownView === "rendered" && isMarkdownPath(open.file.path) && !open.file.conflicted;
+
+      async function colorize(id: string, diff: FileDiff): Promise<void> {
         const { oldText, newText } = sidesOf(numberLines(diff.kinds, diff.lines));
         const tokens = await highlighter.highlight(id, { path: diff.path, oldText, newText });
-        if (tokens && !signal.aborted) patchDiff(id, { tokens });
+        // A newer read of the same tab replaced the diff in the meantime: its own colors are on their way.
+        if (tokens && store.diffs()[id]?.diff === diff) patchDiff(id, { tokens });
       }
 
       return {
@@ -130,6 +133,18 @@ export function withDiff() {
         async showAnyway(id: string, ignoreWhitespace: boolean): Promise<void> {
           patchDiff(id, { force: true });
           await read(id, ignoreWhitespace);
+        },
+
+        /**
+         * Colors the open diffs again, for example after the color theme changed. The rows and the scroll position stay: the new colors
+         * replace the old ones when they arrive, and a request that is still running is replaced by this one.
+         */
+        recolorDiffs(): void {
+          for (const [id, open] of Object.entries(store.diffs())) {
+            const diff = open.diff;
+            if (open.status !== "ready" || diff?.kind !== "text" || diff.lines.length === 0 || isRendered(open)) continue;
+            void colorize(id, diff);
+          }
         },
 
         closeDiff(id: string): void {

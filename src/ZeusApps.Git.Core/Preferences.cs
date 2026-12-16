@@ -12,6 +12,19 @@ public static class Themes
     public static bool IsValid(string? value) => value is System or Light or Dark;
 }
 
+/// <summary>
+/// The choice of a color theme for light or for dark. The interface owns the list of themes, so only the form of an ID is checked
+/// here: an ID that this build does not know is kept, and the interface shows Switchyard until the user chooses another.
+/// </summary>
+public static class ColorThemes
+{
+    public const string Switchyard = "switchyard";
+    public const int MaximumLength = 64;
+
+    public static bool IsValidId(string? value) =>
+        value is { Length: > 0 and <= MaximumLength } && value.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-');
+}
+
 public static class FileListModes
 {
     public const string Path = "path";
@@ -53,6 +66,12 @@ public sealed record Preferences
     public const int DefaultDetailsWidth = 360;
 
     public string Theme { get; init; } = Themes.System;
+
+    /// <summary>The color theme used in light mode: an ID from the interface's list, or <c>switchyard</c>.</summary>
+    public string LightTheme { get; init; } = ColorThemes.Switchyard;
+
+    /// <summary>The color theme used in dark mode.</summary>
+    public string DarkTheme { get; init; } = ColorThemes.Switchyard;
 
     public int SidebarWidth { get; init; } = DefaultSidebarWidth;
 

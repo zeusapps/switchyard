@@ -1,5 +1,5 @@
 import { Injectable, InjectionToken, inject } from "@angular/core";
-import { FromWorker, HighlightRequest, HighlightResult, ToWorker } from "./highlighting";
+import { CodeThemes, FromWorker, HighlightRequest, HighlightResult, ToWorker, WorkerThemes } from "./highlighting";
 
 /** The way the worker is made, so that a test can use a fake. */
 export const HIGHLIGHT_WORKER = new InjectionToken<() => Worker>("HIGHLIGHT_WORKER", {
@@ -24,6 +24,14 @@ export class Highlighter {
   private next = 0;
   private readonly waiting = new Map<number, Waiting>();
   private readonly latest = new Map<string, number>();
+  private themes: CodeThemes = { light: null, dark: null };
+  /** The IDs of the themes that the current worker has received a theme file for. */
+  private readonly sentThemes = new Set<string>();
+
+  /** The color themes that the next requests use. A request that is already running keeps the ones it was made with. */
+  setThemes(themes: CodeThemes): void {
+    this.themes = themes;
+  }
 
   /** Resolves with the tokens, or null when the request was replaced, cancelled or could not be done. */
   highlight(key: string, request: HighlightRequest): Promise<HighlightResult | null> {
@@ -36,9 +44,21 @@ export class Highlighter {
     this.latest.set(key, id);
     return new Promise((done) => {
       this.waiting.set(id, { key, done });
-      const message: ToWorker = { type: "highlight", id, request };
+      const themes = this.sendThemes(worker);
+      const message: ToWorker = { type: "highlight", id, request: { ...request, themes } };
       worker.postMessage(message);
     });
+  }
+
+  /** Sends the theme files that this worker has not got yet, each in a message of its own before the request, and returns the IDs the request names. */
+  private sendThemes(worker: Worker): WorkerThemes {
+    for (const theme of [this.themes.light, this.themes.dark]) {
+      if (!theme || this.sentThemes.has(theme.id)) continue;
+      this.sentThemes.add(theme.id);
+      const message: ToWorker = { type: "theme", id: theme.id, source: theme.source };
+      worker.postMessage(message);
+    }
+    return { light: this.themes.light?.id ?? null, dark: this.themes.dark?.id ?? null };
   }
 
   /** Ends the running request of a key, if any. */
@@ -76,6 +96,7 @@ export class Highlighter {
   private failAll(): void {
     this.worker?.terminate();
     this.worker = undefined;
+    this.sentThemes.clear();
     const waiting = [...this.waiting.values()];
     this.waiting.clear();
     this.latest.clear();

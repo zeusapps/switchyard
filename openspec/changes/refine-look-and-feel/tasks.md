@@ -9,11 +9,11 @@
 
 ## 2. Color themes
 
-- [ ] 2.1 Add the `lightTheme` and `darkTheme` preferences through Core, Server and the store. Test the defaults, an old file, an invalid ID, an unknown ID that is kept, and a restart with the existing preference tests.
-- [ ] 2.2 Use the theme list of the `shiki` package and write the mapping of design decision 8 with its contrast correction, the table of color pairs, the lane properties and the shadow (ANALYSIS-003, 004, 011). Unit test blending, derived colors, hue and lightness, and run the checks for contrast, added against removed, and complete properties over all themes of the installed package.
-- [ ] 2.3 Apply the chosen themes to the window before the first paint, in all three modes. Browser test the scenarios Choose for the other mode, Restart, Unknown theme and Following the system, and a theme file that fails to load.
-- [ ] 2.4 Highlight code with the chosen themes and recolor an open diff in place. Extend the highlighting tests with Faint comments and a theme change during highlighting, and check that Switchyard's code colors have not changed.
-- [ ] 2.5 Inspect the eight themes named in the design, with the graph, details, both diff views and rendered Markdown, in screenshots.
+- [x] 2.1 Add the `lightTheme` and `darkTheme` preferences through Core, Server and the store. Test the defaults, an old file, an invalid ID, an unknown ID that is kept, and a restart with the existing preference tests.
+- [x] 2.2 Use the theme list of the `shiki` package and write the mapping of design decision 8 with its contrast correction, the table of color pairs, the lane properties and the shadow (ANALYSIS-003, 004, 011). Unit test blending, derived colors, hue and lightness, and run the checks for contrast, added against removed, and complete properties over all themes of the installed package.
+- [x] 2.3 Apply the chosen themes to the window before the first paint, including the empty background before the interface loads, in all three modes. Browser test the scenarios Choose for the other mode, Restart, Unknown theme and Following the system, and a theme file that fails to load.
+- [x] 2.4 Highlight code with the chosen themes and recolor an open diff in place. Extend the highlighting tests with Faint comments and a theme change during highlighting, and check that Switchyard's code colors have not changed.
+- [x] 2.5 Inspect the eight themes named in the design, with the graph, details, both diff views and rendered Markdown, in screenshots.
 
 ## 3. Question, command panel and context menus
 

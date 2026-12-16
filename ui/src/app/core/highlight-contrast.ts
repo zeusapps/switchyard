@@ -1,3 +1,5 @@
+import { contrast } from "./themes/color";
+
 const safeColors = new Map<string, string>();
 
 /** GitHub's shared comment color is adjusted per theme so comment text keeps its syntax role on diff row backgrounds. */
@@ -22,15 +24,4 @@ export function contrastSafeColor(color: string | undefined, foreground: string,
   const result = backgrounds.every((background) => contrast(color, background) >= 4.5) ? color : foreground;
   safeColors.set(key, result);
   return result;
-}
-
-export function contrast(foreground: string, background: string): number {
-  const [light, dark] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
-  return (light + 0.05) / (dark + 0.05);
-}
-
-function luminance(hex: string): number {
-  const [red, green, blue] = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
-  const linear = [red, green, blue].map((channel) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
 }

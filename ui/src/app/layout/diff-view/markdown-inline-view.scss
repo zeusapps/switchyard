@@ -1,15 +1,3 @@
-.markdown-inline-added,
-.markdown-inline-changed {
-  border-radius: 2px;
-  background: var(--markdown-inline-added-background, var(--diff-word-added));
-}
-
-.markdown-inline-removed {
-  border-radius: 2px;
-  background: var(--markdown-inline-removed-background, var(--diff-word-removed));
-  text-decoration: var(--markdown-inline-removed-decoration, line-through);
-}
-
 .markdown-inline-separated {
   margin-inline-start: 0.3em;
 }
@@ -32,6 +20,20 @@
   color: var(--text-secondary);
 }
 
+
+.markdown-inline-added,
+.markdown-inline-changed {
+  border-radius: 2px;
+  background: var(--markdown-inline-added-background, var(--diff-word-added));
+  color: var(--ink);
+}
+
+.markdown-inline-removed {
+  border-radius: 2px;
+  background: var(--markdown-inline-removed-background, var(--diff-word-removed));
+  text-decoration: var(--markdown-inline-removed-decoration, line-through);
+  color: var(--ink);
+}
 
 /* An excerpt that follows other text gets a gap before it. The gap is a collapsing space outside the excerpt's own highlight, so it is not copied,
    it vanishes where a line wraps or where the text before already ends in a space, and an excerpt that stands alone or comes first has none. */

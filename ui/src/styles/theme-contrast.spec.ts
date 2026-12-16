@@ -1,49 +1,37 @@
 // Reads the real token file, so a color change that makes text hard to read fails here.
 // @ts-expect-error The unit test builder loads this as text; the project has no module declaration for it.
 import tokenSource from "./_tokens.scss" with { loader: "text" };
+import { contrast } from "../app/core/themes/color";
 import lightTheme from "@shikijs/themes/github-light";
 import darkTheme from "@shikijs/themes/github-dark";
 import { contrastSafeColor, shikiThemeColorReplacements } from "../app/core/highlight-contrast";
+import { LANE_COUNT, TEXT_CONTRAST, TEXT_ON } from "../app/core/themes/color-pairs";
+import { BASE_LANES } from "../app/core/themes/theme-mapping";
+// @ts-expect-error The unit test builder loads this as text; the project has no module declaration for it.
+import diffViewSource from "../app/layout/diff-view/diff-view.scss" with { loader: "text" };
 
 function theme(name: string): Record<string, string> {
   const block = new RegExp(`@mixin ${name}-tokens \{([^}]*)\}`).exec(tokenSource as string)![1];
-  return Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/g)].map((match) => [match[1], match[2]]));
+  return Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6,8})/g)].map((match) => [match[1], match[2]]));
 }
 
-function luminance(hex: string): number {
-  const channels = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
-  const [r, g, b] = channels.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function contrast(a: string, b: string): number {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (light + 0.05) / (dark + 0.05);
-}
-
-const textColors = ["text", "ink", "text-secondary", "muted", "accent"];
-const surfaces = ["page", "surface", "surface-subtle", "surface-muted", "hover"];
-const notices = [
-  ["success", "success-bg"],
-  ["warning", "warning-bg"],
-  ["danger", "danger-bg"],
-  ["accent", "accent-bg"],
-];
 const diffSurfaces = ["diff-context", "diff-added", "diff-removed", "diff-word-added", "diff-word-removed"];
 
 describe.each(["dark", "light"])("%s theme", (name) => {
   const colors = theme(name);
 
-  it.each(textColors.flatMap((text) => surfaces.map((surface) => [text, surface])))("%s text is readable on %s", (text, surface) => {
-    expect(contrast(colors[text], colors[surface])).toBeGreaterThanOrEqual(4.5);
+  it.each(Object.entries(TEXT_ON).flatMap(([text, backgrounds]) => backgrounds.map((background) => [text, background])))("%s text is readable on %s (the table of color pairs)", (text, background) => {
+    expect(contrast(colors[text], colors[background])).toBeGreaterThanOrEqual(TEXT_CONTRAST);
   });
 
-  it.each(notices)("%s text is readable on its own background", (text, background) => {
-    expect(contrast(colors[text], colors[background])).toBeGreaterThanOrEqual(4.5);
+  it("has the eight lane colors that the graph reads, the same as before and the same in both modes", () => {
+    expect(Array.from({ length: LANE_COUNT }, (_, lane) => colors[`lane-${lane}`])).toEqual([...BASE_LANES]);
   });
 
-  it.each(["text", "ink"].flatMap((text) => diffSurfaces.map((surface) => [text, surface])))("%s text is readable on the %s diff background", (text, surface) => {
-    expect(contrast(colors[text], colors[surface])).toBeGreaterThanOrEqual(4.5);
+  it("has a dark shadow with transparency, so that it can be seen on the light theme too", () => {
+    expect(colors["shadow"]).toMatch(/^#0{6}[0-9a-f]{2}$/);
+    expect(parseInt(colors["shadow"].slice(7), 16)).toBeGreaterThanOrEqual(0x33);
+    expect(colors["scrim"]).toBeUndefined();
   });
 
   it("keeps every Shiki syntax color readable on context, added and removed rows", () => {
@@ -57,5 +45,12 @@ describe.each(["dark", "light"])("%s theme", (name) => {
       const safe = contrastSafeColor(replacement ?? source, foreground, backgrounds);
       for (const background of backgrounds) expect(contrast(safe, background)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+describe("diff line numbers", () => {
+  it("have no opacity of their own, which would undo the correction of their color", () => {
+    const rule = /\n\.number \{([^}]*)\}/.exec(diffViewSource as string)![1];
+    expect(rule).not.toMatch(/opacity/);
   });
 });

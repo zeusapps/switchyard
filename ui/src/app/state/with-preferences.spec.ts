@@ -8,7 +8,7 @@ const Store = signalStore({ providedIn: "root" }, withPreferences());
 function setup(overrides: Partial<Record<"preferences" | "savePreferences", unknown>> = {}) {
   const saved: PreferencesChange[] = [];
   const api = {
-    preferences: async () => ({ theme: "dark", sidebarWidth: 300, detailsWidth: 400 }),
+    preferences: async () => ({ theme: "dark", sidebarWidth: 300, detailsWidth: 400, lightTheme: "switchyard", darkTheme: "switchyard" }),
     savePreferences: async (change: PreferencesChange) => void saved.push(change),
     ...overrides,
   };
@@ -31,6 +31,19 @@ describe("withPreferences", () => {
     const failing = setup({ preferences: () => Promise.reject(new Error("401")) });
     await failing.store.loadPreferences();
     expect(failing.store.theme()).toBe("system");
+  });
+
+  it("reads and saves the color themes for light and dark", async () => {
+    const { store, saved } = setup({ preferences: async () => ({ theme: "dark", sidebarWidth: 300, detailsWidth: 400, lightTheme: "switchyard", darkTheme: "nord" }) });
+    await store.loadPreferences();
+    expect(store.darkTheme()).toBe("nord");
+    expect(store.lightTheme()).toBe("switchyard");
+
+    store.setLightTheme("light-plus");
+    store.setDarkTheme("dracula");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    expect(saved).toEqual([{ lightTheme: "light-plus", darkTheme: "dracula" }]);
   });
 
   it("applies a change at once and saves a whole drag as one request", async () => {
@@ -72,7 +85,7 @@ describe("withPreferences", () => {
 
   it("keeps the file list mode, the diff layout and the whitespace setting, and saves only the field that changed", async () => {
     const { store, saved } = setup({
-      preferences: async () => ({ theme: "dark", sidebarWidth: 300, detailsWidth: 400, labelsWidth: 220, fileListMode: "tree", diffLayout: "sideBySide", ignoreWhitespace: true, markdownView: "source" }),
+      preferences: async () => ({ theme: "dark", lightTheme: "switchyard", darkTheme: "switchyard", sidebarWidth: 300, detailsWidth: 400, labelsWidth: 220, fileListMode: "tree", diffLayout: "sideBySide", ignoreWhitespace: true, markdownView: "source" }),
     });
     await store.loadPreferences();
     expect([store.fileListMode(), store.diffLayout(), store.ignoreWhitespace(), store.markdownView()]).toEqual(["tree", "sideBySide", true, "source"]);

@@ -1,7 +1,8 @@
 import { CdkVirtualScrollViewport, ScrollingModule } from "@angular/cdk/scrolling";
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from "@angular/core";
 import { DiffLayout } from "../../core/api-client";
-import { HighlightToken } from "../../core/highlighting";
+import { codeColor } from "../../core/themes/color";
+import { CodeThemes, HighlightToken } from "../../core/highlighting";
 import { FileDiff, FileDiffKind, RasterPreview } from "../../core/repository-types";
 import { AppStore } from "../../state/app.store";
 import type { OpenDiff } from "../../state/with-diff";
@@ -576,7 +577,7 @@ export class DiffView {
     const tokens = side === "old"
       ? open?.tokens?.oldLines[(line.oldNumber ?? 0) - 1]
       : open?.tokens?.newLines[(line.newNumber ?? 0) - 1];
-    return colorParts(line.text, tokens ?? [], marks);
+    return colorParts(line.text, tokens ?? [], marks, line.kind, this.store.codeThemes());
   }
 
   protected cellParts(cell: Cell): ColoredPart[] {
@@ -760,7 +761,8 @@ export class DiffView {
   }
 }
 
-function colorParts(text: string, tokens: readonly HighlightToken[], marks: readonly Span[]): ColoredPart[] {
+function colorParts(text: string, tokens: readonly HighlightToken[], marks: readonly Span[], kind: DiffLine["kind"], themes: CodeThemes): ColoredPart[] {
+  const background = kind === "added" ? 1 : kind === "removed" ? 2 : 0;
   const usable = tokens.length > 0 && tokens.map((token) => token.text).join("") === text ? tokens : [{ text, light: null, dark: null }];
   const parts: ColoredPart[] = [];
   let offset = 0;
@@ -776,11 +778,13 @@ function colorParts(text: string, tokens: readonly HighlightToken[], marks: read
       const start = edges[index];
       const end = edges[index + 1];
       const absolute = offset + start;
+      const marked = marks.some((mark) => absolute < mark.end && absolute + (end - start) > mark.start);
+      const indexOfFill = marked ? background + 2 : background;
       parts.push({
         text: token.text.slice(start, end),
-        light: token.light,
-        dark: token.dark,
-        marked: marks.some((mark) => absolute < mark.end && absolute + (end - start) > mark.start),
+        light: themes.light && token.light ? codeColor(token.light, themes.light.backgrounds[indexOfFill]) : token.light,
+        dark: themes.dark && token.dark ? codeColor(token.dark, themes.dark.backgrounds[indexOfFill]) : token.dark,
+        marked,
       });
     }
     offset = tokenEnd;

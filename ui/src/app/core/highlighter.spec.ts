@@ -52,6 +52,35 @@ describe("Highlighter", () => {
     expect(sent).toMatchObject({ type: "highlight", request });
   });
 
+  it("sends a theme file to the worker once, in a message before the first request that names it", () => {
+    const { highlighter, workers } = setup();
+    const nord = { id: "nord", backgrounds: ["#2e3440"], source: { type: "dark" } };
+
+    void highlighter.highlight("tab", request);
+    highlighter.setThemes({ light: null, dark: nord });
+    void highlighter.highlight("other", request);
+    void highlighter.highlight("third", request);
+
+    const sent = workers[0].sent;
+    expect(sent.map((message) => (message as { type: string }).type)).toEqual(["highlight", "theme", "highlight", "highlight"]);
+    expect(sent[0]).toMatchObject({ request: { themes: { light: null, dark: null } } });
+    expect(sent[1]).toEqual({ type: "theme", id: "nord", source: { type: "dark" } });
+    expect(sent[2]).toMatchObject({ request: { ...request, themes: { light: null, dark: "nord" } } });
+    expect(sent[3]).toMatchObject({ request: { themes: { light: null, dark: "nord" } } });
+  });
+
+  it("sends the theme files again to a worker that replaces a broken one", () => {
+    const { highlighter, workers } = setup();
+    highlighter.setThemes({ light: null, dark: { id: "nord", backgrounds: ["#2e3440"], source: { type: "dark" } } });
+
+    void highlighter.highlight("tab", request);
+    workers[0].fail();
+    void highlighter.highlight("tab", request);
+
+    expect(workers).toHaveLength(2);
+    expect(workers[1].sent[0]).toMatchObject({ type: "theme", id: "nord" });
+  });
+
   it("skips files over the size or line limit without creating a worker", async () => {
     const { highlighter, workers } = setup();
     const tooManyBytes = await highlighter.highlight("large", { ...request, newText: "x".repeat(1024 * 1024 + 1) });

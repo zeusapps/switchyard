@@ -94,6 +94,32 @@ public sealed class PreferencesTests
     }
 
     [Fact]
+    public void Color_themes_default_to_switchyard_keep_an_unknown_id_and_replace_an_invalid_one()
+    {
+        using var folder = new TempFolder();
+        var path = folder.File("preferences.json");
+
+        File.WriteAllText(path, """{"theme":"dark","futureFlag":true}""");
+        var old = new PreferencesStore(path);
+        Assert.Equal(ColorThemes.Switchyard, old.Current.LightTheme);
+        Assert.Equal(ColorThemes.Switchyard, old.Current.DarkTheme);
+
+        File.WriteAllText(path, """{"lightTheme":"a-theme-from-a-newer-build","darkTheme":"Not Valid!"}""");
+        var next = new PreferencesStore(path);
+        Assert.Equal("a-theme-from-a-newer-build", next.Current.LightTheme);
+        Assert.Equal(ColorThemes.Switchyard, next.Current.DarkTheme);
+
+        next.Update(value => value with { SidebarWidth = 301 });
+        using var saved = JsonDocument.Parse(File.ReadAllText(path));
+        Assert.Equal("a-theme-from-a-newer-build", saved.RootElement.GetProperty("lightTheme").GetString());
+
+        next.Update(value => value with { DarkTheme = "one-dark-pro" });
+        var restarted = new PreferencesStore(path);
+        Assert.Equal("one-dark-pro", restarted.Current.DarkTheme);
+        Assert.Equal("a-theme-from-a-newer-build", restarted.Current.LightTheme);
+    }
+
+    [Fact]
     public async Task Saves_from_different_threads_do_not_overwrite_each_others_fields()
     {
         using var folder = new TempFolder();

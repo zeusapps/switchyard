@@ -92,7 +92,8 @@ The script creates all commits inside its own repository under the system tempor
 - Shared state is NgRx SignalStore: one `with-*` feature per concern in `state/`, composed in `AppStore`. State is protected; derived values are `computed`. HTTP and the live connection live in `core/` services that features call, never in components.
 - A failing part shows its own state and does not block the others.
 - Sizes and control styles come from `ui/src/styles/_controls.scss` (size properties and button, switch group and heading mixins); do not set a new font size, height or corner radius in a component when one of them fits.
-- Colors come from the tokens in `ui/src/styles/_tokens.scss`. Text must keep a contrast of 4.5:1 in both themes (a unit test checks it). Keyboard focus must stay visible.
+- Colors come from the tokens in `ui/src/styles/_tokens.scss`. Text must keep a contrast of 4.5:1 in Switchyard's two themes and in every color theme (unit tests check it). A text color that is drawn on a new kind of background goes into the table in `ui/src/app/core/themes/color-pairs.ts` first, and no text color has an opacity of its own. Keyboard focus must stay visible.
+- Color themes come from the highlighter's package. The package supplies the list directly. The interface build also maps each theme to its startup page color. Until the command panel has its theme list, set `lightTheme` and `darkTheme` through `PUT /api/preferences` or the preferences file in a disposable data folder to look at a theme; `ui/e2e/theme-screenshots.spec.ts` takes pictures of eight themes when `SWITCHYARD_SCREENSHOT_DIR` names a folder.
 - Empty states say what is true. Do not add buttons for features that do not exist yet, and no placeholder data.
 
 ## Tests

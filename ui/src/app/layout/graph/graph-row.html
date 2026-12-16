@@ -91,7 +91,7 @@
             <circle [attr.cx]="at.x" [attr.cy]="center" [attr.r]="mergeRadius" [attr.fill]="nodeColor()" [attr.stroke]="nodeColor()" />
           } @else {
             <circle [attr.cx]="at.x" [attr.cy]="center" [attr.r]="radius" [attr.fill]="nodeColor()" [attr.stroke]="nodeColor()" />
-            <text [attr.x]="at.x" [attr.y]="center" dy="0.35em" text-anchor="middle">{{ initialsText() }}</text>
+            <text [attr.fill]="initialsColor()" [attr.x]="at.x" [attr.y]="center" dy="0.35em" text-anchor="middle">{{ initialsText() }}</text>
           }
         </g>
       }

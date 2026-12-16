@@ -81,6 +81,8 @@ public sealed class PreferencesStore
     private static Preferences Normalize(Preferences value) => value with
     {
         Theme = Themes.IsValid(value.Theme) ? value.Theme : Themes.System,
+        LightTheme = ColorThemes.IsValidId(value.LightTheme) ? value.LightTheme : ColorThemes.Switchyard,
+        DarkTheme = ColorThemes.IsValidId(value.DarkTheme) ? value.DarkTheme : ColorThemes.Switchyard,
         SidebarWidth = value.SidebarWidth > 0 ? value.SidebarWidth : Preferences.DefaultSidebarWidth,
         DetailsWidth = value.DetailsWidth > 0 ? value.DetailsWidth : Preferences.DefaultDetailsWidth,
         LabelsWidth = value.LabelsWidth > 0 ? value.LabelsWidth : Preferences.DefaultLabelsWidth,

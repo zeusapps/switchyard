@@ -9,6 +9,7 @@ import { withGitStatus } from "./with-git-status";
 import { ChosenFile, targetKey, withChanges } from "./with-changes";
 import { withDiff } from "./with-diff";
 import { GraphData, rowAt, withGraph } from "./with-graph";
+import { withColorThemes } from "./with-color-themes";
 import { withPreferences } from "./with-preferences";
 import { withReferences } from "./with-references";
 import { withRepositories } from "./with-repositories";
@@ -21,6 +22,7 @@ export const AppStore = signalStore(
   withAppInfo(),
   withGitStatus(),
   withPreferences(),
+  withColorThemes(),
   withConnection(),
   withRepositories(),
   withReferences(),
@@ -256,6 +258,13 @@ export const AppStore = signalStore(
       /** Jumps to a branch, tag or stash of the sidebar. */
       jumpTo: (id: string, hash: string) => store.goToHash(id, hash),
 
+      /** Keeps a color theme for one mode: it ends a preview and saves the choice. */
+      chooseColorTheme(kind: "light" | "dark", id: string): void {
+        store.clearColorThemePreview();
+        if (kind === "light") store.setLightTheme(id);
+        else store.setDarkTheme(id);
+      },
+
       /**
        * Loads what the window shows and starts the live connection. The parts do not wait for each other:
        * a failing git check does not delay the connection, which is what tells the backend that the interface is ready.
@@ -273,6 +282,18 @@ export const AppStore = signalStore(
   withHooks({
     onInit(store) {
       effect(() => applyTheme(store.theme()));
+      // The color themes of the saved choice or of a preview, and the code that follows them.
+      effect(() => {
+        store.theme();
+        store.lightTheme();
+        store.darkTheme();
+        store.themePreview();
+        untracked(() => void store.syncColorThemes());
+      });
+      effect(() => {
+        store.codeThemes();
+        untracked(() => store.recolorDiffs());
+      });
       // The file list follows the selection of the active tab. The same targets are not read again.
       effect(() => {
         const id = store.activeId();

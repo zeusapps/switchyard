@@ -695,7 +695,7 @@ test.describe("the nodes of merges and stashes", () => {
     expect(await radius(merge)).toBeLessThan(await radius(ordinary));
     await expect(merge.locator("text")).toHaveCount(0);
     await expect(ordinary.locator("text")).toHaveText("AE");
-    expect(await merge.locator("circle").getAttribute("fill")).toMatch(/^#[0-9a-f]{6}$/); // a lane color
+    expect(await merge.locator("circle").getAttribute("fill")).toMatch(/^var\(--lane-[0-7]\)$/); // a lane color
     await expect(merge.locator("title")).toHaveText(/^Ada Example · [0-9a-f]{7}$/);
     await expect(ordinary.locator("title")).toHaveText(/^Ada Example · [0-9a-f]{7}$/);
   });

@@ -16,7 +16,6 @@
   --accent-bg: #19352f;
   --border: #30414f;
   --success: #82cbb3;
-  --success-bg: #19352f;
   --warning: #dfbf82;
   --warning-bg: #362f21;
   --warning-border: #665334;
@@ -28,7 +27,16 @@
   --diff-removed: #3c2928;
   --diff-word-added: #315a46;
   --diff-word-removed: #69413c;
-  --scrim: #00000066;
+  --shadow: #00000066;
+  // The graph's lane colors. They are mid tones that work on both surfaces and are the same in both modes. The backend assigns eight.
+  --lane-0: #5aa9e6;
+  --lane-1: #e8875b;
+  --lane-2: #6fc47a;
+  --lane-3: #c08be0;
+  --lane-4: #e0be4a;
+  --lane-5: #e26d8a;
+  --lane-6: #47bfc0;
+  --lane-7: #9aa5ea;
 }
 
 @mixin light-tokens {
@@ -46,7 +54,6 @@
   --accent-bg: #e1f1ee;
   --border: #d3dce2;
   --success: #3d6b5a;
-  --success-bg: #edf5f2;
   --warning: #70591f;
   --warning-bg: #fdf8e9;
   --warning-border: #e3d3a6;
@@ -58,5 +65,14 @@
   --diff-removed: #fff0ee;
   --diff-word-added: #d3ead5;
   --diff-word-removed: #f3d9d4;
-  --scrim: #ffffff66;
+  --shadow: #00000033;
+  // The graph's lane colors. They are mid tones that work on both surfaces and are the same in both modes. The backend assigns eight.
+  --lane-0: #5aa9e6;
+  --lane-1: #e8875b;
+  --lane-2: #6fc47a;
+  --lane-3: #c08be0;
+  --lane-4: #e0be4a;
+  --lane-5: #e26d8a;
+  --lane-6: #47bfc0;
+  --lane-7: #9aa5ea;
 }

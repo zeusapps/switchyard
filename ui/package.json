@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "ng build && node scripts/stamp.mjs",
+    "build": "ng build && tsc src/app/core/themes/theme-mapping.ts --target es2022 --module commonjs --skipLibCheck --outDir dist/ui/mapping && node scripts/stamp.mjs",
     "test": "node scripts/check-boundaries.mjs && ng test --watch=false",
     "test:e2e": "playwright test"
   },

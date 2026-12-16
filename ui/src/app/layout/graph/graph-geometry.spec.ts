@@ -1,4 +1,4 @@
-import { CORNER_RADIUS, LANE_COLORS, drawingOrder, MAX_COLUMN, ROW_HEIGHT, graphWidth, initials, laneColor, laneX, lineColor, lineDashed, lineFrom, lineTo, linePath, packLine } from "./graph-geometry";
+import { CORNER_RADIUS, LANE_COUNT, drawingOrder, MAX_COLUMN, ROW_HEIGHT, graphWidth, initials, laneColor, laneX, lineColor, lineDashed, lineFrom, lineTo, linePath, packLine } from "./graph-geometry";
 import { DisplayLabel, visibleCount } from "./label-fit";
 
 describe("graph geometry", () => {
@@ -11,9 +11,9 @@ describe("graph geometry", () => {
   });
 
   it("gives every color index a lane color, also a large or negative one", () => {
-    expect(laneColor(0)).toBe(LANE_COLORS[0]);
-    expect(laneColor(LANE_COLORS.length + 2)).toBe(LANE_COLORS[2]);
-    expect(laneColor(-1)).toBe(LANE_COLORS[LANE_COLORS.length - 1]);
+    expect(laneColor(0)).toBe("var(--lane-0)");
+    expect(laneColor(LANE_COUNT + 2)).toBe("var(--lane-2)");
+    expect(laneColor(-1)).toBe(`var(--lane-${LANE_COUNT - 1})`);
   });
 
   it("draws a straight line for a line that stays in its lane", () => {

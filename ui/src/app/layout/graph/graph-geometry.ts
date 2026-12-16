@@ -11,8 +11,8 @@ export const GRAPH_PADDING = 14;
 /** How much of the main view the graph column may take. Wider graphs are clipped with a fade. */
 export const GRAPH_MAX_SHARE = 0.4;
 
-/** Lane colors. They are mid tones that work on the light and the dark surface, and the initials in them use dark text. */
-export const LANE_COLORS = ["#5aa9e6", "#e8875b", "#6fc47a", "#c08be0", "#e0be4a", "#e26d8a", "#47bfc0", "#9aa5ea", "#d99a5e", "#93cf63"] as const;
+/** The backend gives each lane one of eight colors (three bits). They are the custom properties `--lane-0` to `--lane-7`, so a color theme can replace them. */
+export const LANE_COUNT = 8;
 
 /** The columns of a packed line are 13 bits wide; the backend clamps a wider graph. */
 export const MAX_COLUMN = 8191;
@@ -28,7 +28,7 @@ export const lineColor = (line: GraphLine): number => (line >> 26) & 7;
 export const lineDashed = (line: GraphLine): boolean => (line & (1 << 29)) !== 0;
 
 export function laneColor(color: number): string {
-  return LANE_COLORS[((color % LANE_COLORS.length) + LANE_COLORS.length) % LANE_COLORS.length];
+  return `var(--lane-${((color % LANE_COUNT) + LANE_COUNT) % LANE_COUNT})`;
 }
 
 export function laneX(column: number): number {

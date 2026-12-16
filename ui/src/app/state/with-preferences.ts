@@ -13,6 +13,8 @@ export function withPreferences() {
   return signalStoreFeature(
     withState({
       theme: "system" as Theme,
+      lightTheme: "switchyard",
+      darkTheme: "switchyard",
       sidebarWidth: DEFAULT_SIDEBAR_WIDTH,
       detailsWidth: DEFAULT_DETAILS_WIDTH,
       labelsWidth: DEFAULT_LABELS_WIDTH,
@@ -66,6 +68,8 @@ export function withPreferences() {
             const saved = await api.preferences();
             patchState(store, {
               theme: saved.theme,
+              lightTheme: saved.lightTheme,
+              darkTheme: saved.darkTheme,
               sidebarWidth: saved.sidebarWidth,
               detailsWidth: saved.detailsWidth,
               labelsWidth: saved.labelsWidth,
@@ -79,6 +83,8 @@ export function withPreferences() {
           }
         },
         setTheme: (theme: Theme) => change({ theme }),
+        setLightTheme: (lightTheme: string) => change({ lightTheme }),
+        setDarkTheme: (darkTheme: string) => change({ darkTheme }),
         setSidebarWidth: (width: number) => change({ sidebarWidth: Math.round(width) }),
         setDetailsWidth: (width: number) => change({ detailsWidth: Math.round(width) }),
         setLabelsWidth: (width: number) => change({ labelsWidth: Math.round(width) }),

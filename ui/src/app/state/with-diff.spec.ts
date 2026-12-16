@@ -67,6 +67,35 @@ describe("withDiff", () => {
     expect(store.diffs()["a"]).toMatchObject({ status: "ready", wholeFile: false });
   });
 
+  it("colors an open diff again with new themes and keeps the rows, the folds and the whole-file switch", async () => {
+    const before: HighlightResult = { oldLines: [], newLines: [[{ text: "new", light: "#111111", dark: "#eeeeee" }]] };
+    const after: HighlightResult = { oldLines: [], newLines: [[{ text: "new", light: "#222222", dark: "#dddddd" }]] };
+    const highlight = vi.fn<Highlighter["highlight"]>(async () => before);
+    const { store } = setup({}, { highlight });
+    await store.openDiff("a", target, file, false);
+    await vi.waitFor(() => expect(store.diffs()["a"].tokens).toEqual(before));
+    store.setWholeFile("a", true);
+    store.expandFold("a", 3, "below");
+    const open = store.diffs()["a"];
+
+    highlight.mockImplementation(async () => after);
+    store.recolorDiffs();
+
+    // The colors are replaced only when the new ones arrive; nothing else of the diff changes.
+    expect(store.diffs()["a"].tokens).toEqual(before);
+    await vi.waitFor(() => expect(store.diffs()["a"].tokens).toEqual(after));
+    expect(store.diffs()["a"]).toEqual({ ...open, tokens: after });
+    expect(highlight).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not color again a diff that is still loading, is not text or is shown as rendered Markdown", async () => {
+    const highlight = vi.fn<Highlighter["highlight"]>(async () => null);
+    const { store } = setup({ fileDiff: async () => textDiff({ kind: "binary", kinds: "", lines: [] }) }, { highlight });
+    await store.openDiff("a", target, file, false);
+    store.recolorDiffs();
+    expect(highlight).not.toHaveBeenCalled();
+  });
+
   it("does not highlight a file that is not text or has no lines", async () => {
     const { store, highlighter } = setup({ fileDiff: async () => textDiff({ kind: "binary", kinds: "", lines: [] }) });
 

@@ -122,7 +122,7 @@ cdk-virtual-scroll-viewport {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: 0 4px 14px var(--scrim);
+  box-shadow: 0 4px 14px var(--shadow);
   font-size: var(--text-sm);
 
   .entry {
