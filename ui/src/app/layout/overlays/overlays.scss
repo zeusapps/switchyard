@@ -1,0 +1,48 @@
+@use "../../../styles/controls";
+
+:host { display: contents; }
+
+dialog, .menu, .toast {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 32px var(--shadow);
+  padding: 0;
+  font-size: var(--text-md);
+}
+
+dialog::backdrop { background: rgb(0 0 0 / 28%); }
+dialog:has(app-command-panel) { margin: min(12vh, 104px) auto auto; }
+
+.question {
+  width: min(388px, 90vw);
+  padding: var(--space-4);
+  overflow-wrap: anywhere;
+  h2 { margin: 0; font-size: var(--text-lg); color: var(--ink); }
+  p { margin: var(--space-2) 0; }
+  .path { font-size: var(--text-sm); color: var(--muted); }
+  footer { margin-top: 20px; display: flex; justify-content: flex-end; gap: var(--space-2); }
+  button { @include controls.button-plain; }
+  .confirm { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+}
+
+.menu {
+  display: grid;
+  padding: var(--space-1);
+  min-width: 178px;
+
+  button {
+    @include controls.button-quiet;
+    justify-content: flex-start;
+    color: var(--text);
+    &:focus { outline: none; background: var(--accent-bg); color: var(--ink); }
+  }
+}
+
+.toast {
+  position: fixed;
+  bottom: 40px;
+  right: 16px;
+  padding: var(--space-2) var(--space-3);
+}

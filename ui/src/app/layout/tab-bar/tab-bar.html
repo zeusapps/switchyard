@@ -6,12 +6,14 @@
         <div
           class="tab"
           cdkDrag
+          [menuTarget]="{ kind: 'tab', tab: tab }"
           cdkDragLockAxis="x"
           data-testid="tab"
           [class.active]="tab.id === store.activeId()"
           [class.problem]="tab.state !== 'ready'"
           [attr.data-state]="tab.state"
           [title]="tab.path"
+          (mousedown)="($event.button === 1) && $event.preventDefault()"
           (auxclick)="auxClick($event, tab.id)"
         >
           <button type="button" class="select" role="tab" [attr.aria-selected]="tab.id === store.activeId()" (click)="activate(tab.id)">
@@ -23,7 +25,7 @@
               <span class="parent">{{ tab.parentName }}</span>
             }
           </button>
-          <button type="button" class="close" [attr.aria-label]="'Close ' + tab.name" [title]="'Close ' + tab.name" (click)="close(tab.id)">
+          <button type="button" class="close" (mousedown)="$event.preventDefault()" [attr.aria-label]="'Close ' + tab.name" [title]="'Close ' + tab.name" (click)="close(tab.id)">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
           </button>
         </div>
@@ -33,5 +35,12 @@
   <button type="button" class="open" data-testid="open-tab" aria-label="Open repository" [title]="'Open repository (' + shortcut + ')'" (click)="open()">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
   </button>
+  <button type="button" class="commands" data-testid="commands" [title]="'Commands (' + commandsShortcut + ')'" (mousedown)="$event.preventDefault()" (click)="store.showCommands()">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4l4 4-4 4M8 12h5" /></svg>
+    Commands <kbd>{{ commandsShortcut }}</kbd>
+  </button>
   <app-theme-picker [theme]="store.theme()" (themeChange)="store.setTheme($event)" />
+  <button type="button" class="palette" data-testid="color-themes" title="Choose color theme" aria-label="Choose color theme" (mousedown)="$event.preventDefault()" (click)="store.showCommands(store.shownKind())">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14c3 0-1-5 3-5h1c5 0 3-9-4-9Z"/><circle cx="4.5" cy="8" r=".6"/><circle cx="7" cy="5" r=".6"/><circle cx="11" cy="5.5" r=".6"/></svg>
+  </button>
 </header>

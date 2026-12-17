@@ -1,0 +1,472 @@
+import type { Locator, Page } from "@playwright/test";
+import { join } from "node:path";
+import { test, expect } from "./app";
+import { Sandbox, createLongHistory, createSidebarRepository, git } from "./repository";
+
+const sandbox = new Sandbox();
+test.afterAll(async () => sandbox.dispose());
+const graph = (page: Page) => page.getByTestId("graph");
+const selected = (page: Page) => graph(page).locator("app-graph-row.selected");
+const dialog = (page: Page) => page.getByRole("dialog");
+const input = (page: Page) => page.getByRole("combobox");
+const menu = (page: Page) => page.getByRole("menu");
+const item = (page: Page, name: string) => page.getByRole("menuitem", { name, exact: true });
+const press = (page: Page) => page.keyboard.press("ControlOrMeta+p");
+const open = (page: Page, path: string) => page.request.post("/api/repositories", { data: { path } });
+const right = (target: Locator) => target.click({ button: "right" });
+const mode = (page: Page) => page.locator("html").getAttribute("data-theme");
+const surface = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--surface").trim());
+const command = async (page: Page, title: string) => {
+  await press(page);
+  await input(page).fill(title);
+  await input(page).press("Enter");
+};
+
+async function history(page: Page, name: string) {
+  const repo = sandbox.create(name);
+  const first = repo.commit("Start parser");
+  repo.git("branch", "feature/parser");
+  repo.git("tag", "v1");
+  const second = repo.commit("Improve search", { file: "src/search.ts" });
+  await open(page, repo.path);
+  await expect(graph(page).locator("app-graph-row")).toHaveCount(2);
+  return { repo, first, second };
+}
+
+async function diff(page: Page, name: string) {
+  const repo = sandbox.create(name);
+  const lines = Array.from({ length: 220 }, (_, index) => `export const number${index} = ${index};`);
+  for (const stage of ["before", "after"]) {
+    lines[0] = lines[219] = `export const stage = "${stage}";`;
+    repo.write("src/example.ts", lines.join("\n") + "\n");
+    repo.git("add", "--all");
+    repo.git("commit", "--quiet", "-m", stage === "before" ? "Start parser" : "Update example");
+  }
+  await open(page, repo.path);
+  await graph(page).getByText("Update example", { exact: true }).click();
+  await page.getByTestId("file-entry").first().click();
+  await page.getByTestId("diff-fold").first().getByRole("button", { name: "Show all" }).click();
+  const viewport = page.getByTestId("diff-viewport");
+  await expect.poll(() => viewport.evaluate((el) => el.scrollHeight)).toBeGreaterThan(3000);
+  await viewport.evaluate((el) => { el.scrollTop = 1100; });
+  await expect(page.getByTestId("diff-line").filter({ hasText: "number60 " }).first()).toBeVisible();
+  return viewport;
+}
+
+test("commands with no repository, shortcut toggle, outside click and a mode action", async ({ signedIn: page }) => {
+  await page.getByTestId("commands").click();
+  await expect(input(page)).toBeFocused();
+  await expect(dialog(page)).toContainText("Open repository");
+  await expect(dialog(page)).not.toContainText("Close tab");
+  await expect(dialog(page)).toContainText("Choose dark color theme");
+  await press(page);
+  await expect(dialog(page)).toBeHidden();
+  await press(page);
+  await expect(input(page)).toBeFocused();
+  await page.mouse.click(10, 10);
+  await expect(dialog(page)).toBeHidden();
+  await press(page);
+  for (const key of ["Tab", "Shift+Tab", "Control+Tab"]) {
+    await page.keyboard.press(key);
+    await expect(input(page)).toBeFocused();
+  }
+  await page.keyboard.type("dark");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => mode(page)).toBe("dark");
+});
+
+test("the marked branch survives external edits and an insertion before it", async ({ signedIn: page }) => {
+  const repo = sandbox.create("command-refresh");
+  repo.commit("First");
+  repo.git("branch", "topic-one");
+  repo.commit("Second");
+  repo.git("branch", "topic-two");
+  await open(page, repo.path);
+  await graph(page).getByText("First", { exact: true }).click();
+  await press(page);
+  await input(page).fill("topic");
+  const marked = dialog(page).getByRole("option", { selected: true });
+  await expect(marked).toContainText("topic-one");
+  await page.keyboard.press("ArrowDown");
+  await expect(marked).toContainText("topic-two");
+  repo.write("notes.txt", "external edit\n");
+  await expect(graph(page).locator("app-graph-row.wip")).toBeVisible();
+  await expect(marked).toContainText("topic-two");
+  repo.git("branch", "topic-extra", "HEAD~1");
+  await expect(dialog(page).getByRole("option").first()).toContainText("topic-extra");
+  await expect(marked).toContainText("topic-two");
+  await page.keyboard.press("Enter");
+  await expect(selected(page)).toContainText("Second");
+});
+
+test("graph focus and place survive dismissal, branch names and 1,001 tags can be searched", async ({ signedIn: page }) => {
+  const repo = sandbox.create("command-places");
+  const hash = repo.commit("Feature base");
+  repo.git("branch", "feature/login");
+  repo.commit("Latest");
+  git(repo.path, ["update-ref", "--stdin"], {}, Array.from({ length: 1001 }, (_, index) => `create refs/tags/series-${index} ${hash}\n`).join(""));
+  await open(page, repo.path);
+  await graph(page).getByText("Latest", { exact: true }).click();
+  await graph(page).focus();
+  await press(page);
+  await input(page).press("Escape");
+  await expect(graph(page)).toBeFocused();
+  await expect(selected(page)).toContainText("Latest");
+  await expect(graph(page)).toHaveJSProperty("scrollTop", 0);
+  await press(page);
+  await input(page).fill("series");
+  await expect(dialog(page)).toContainText("952 more matches");
+  await expect(dialog(page).getByRole("option")).toHaveCount(50);
+  await input(page).press("ArrowUp");
+  await expect(dialog(page).getByRole("option", { selected: true })).toBeInViewport();
+  await input(page).press("ArrowDown");
+  await expect(dialog(page).getByRole("option", { selected: true })).toContainText("series-0");
+  await expect(input(page)).toBeFocused();
+  await input(page).fill("LOGIN feature");
+  await input(page).press("Enter");
+  await expect(selected(page)).toContainText("Feature base");
+});
+
+test("the question blocks shortcuts, restores a diff on Cancel or Escape, then search opens the graph", async ({ signedIn: page }) => {
+  const viewport = await diff(page, "protected-diff");
+  const close = page.getByTestId("close-diff");
+  await close.focus();
+  await page.keyboard.press("ControlOrMeta+w");
+  await expect(page.getByTestId("confirm-close")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(dialog(page).getByText("Cancel")).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByTestId("confirm-close")).toBeFocused();
+  for (const key of ["ControlOrMeta+w", "Control+Tab", "ControlOrMeta+f", "ControlOrMeta+p"]) await page.keyboard.press(key);
+  await expect(page.getByTestId("confirm-close")).toBeFocused();
+  await expect(dialog(page)).toHaveCount(1);
+  await expect(dialog(page)).toContainText("protected-diff");
+  await dialog(page).getByText("Cancel").click();
+  await expect(close).toBeFocused();
+  await page.getByRole("button", { name: "Close protected-diff" }).click();
+  await dialog(page).press("Escape");
+  await expect(close).toBeFocused();
+  await expect(viewport).toHaveJSProperty("scrollTop", 1100);
+  await press(page);
+  await input(page).press("Escape");
+  await expect(viewport).toHaveJSProperty("scrollTop", 1100);
+  await expect(page.getByTestId("search-input")).toHaveCount(0);
+  await press(page);
+  await input(page).fill("parser");
+  await expect(dialog(page).getByRole("option")).toHaveCount(1);
+  await input(page).press("Enter");
+  await expect(page.getByTestId("search-input")).toHaveValue("parser");
+  await expect(selected(page)).toContainText("Start parser");
+});
+
+test("middle click names another tab, outside removal cancels the question, menu and commands ask too", async ({ signedIn: page }) => {
+  await history(page, "other-tab");
+  const id = (await (await page.request.get("/api/repositories")).json()).activeId;
+  await history(page, "current-tab");
+  const tabs = page.getByTestId("tab");
+  await expect(tabs).toHaveCount(2);
+  await tabs.first().click({ button: "middle" });
+  await expect(dialog(page)).toContainText("Close other-tab?");
+  await page.keyboard.press("Control+Tab");
+  await expect(page.getByTestId("tab").last()).toHaveClass(/active/);
+  await page.keyboard.press("Escape");
+  await right(tabs.first());
+  await item(page, "Close tab").click();
+  await expect(dialog(page)).toContainText("Close other-tab?");
+  await page.request.delete(`/api/repositories/${id}`);
+  await expect(dialog(page)).toBeHidden();
+  await expect(page.getByRole("tab", { selected: true })).toContainText("current-tab");
+  await right(tabs.first());
+  await item(page, "Close tab").click();
+  await expect(dialog(page)).toContainText("Close current-tab?");
+  await page.keyboard.press("Escape");
+  await command(page, "close tab");
+  await page.getByTestId("confirm-close").click();
+  await expect(tabs).toHaveCount(0);
+});
+
+test("active themes preview without saving and the other mode has no preview", async ({ openApp }) => {
+  const page = await openApp(undefined, { colorScheme: "dark" });
+  await page.getByTestId("color-themes").click();
+  await expect(dialog(page).getByRole("option", { selected: true })).toContainText("Switchyard");
+  await page.keyboard.press("Tab");
+  await expect(dialog(page).getByRole("button", { name: "Light" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(dialog(page).getByRole("button", { name: "Dark" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(input(page)).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(input(page)).toBeFocused();
+  const original = await surface(page);
+  for (const [name, color] of [["Dracula", "#282a36"], ["Nord", "#2e3440"], ["One Dark Pro", "#282c34"]]) {
+    await input(page).fill(name);
+    await expect.poll(() => surface(page)).toBe(color);
+  }
+  await input(page).press("Escape");
+  await expect.poll(() => surface(page)).toBe(original);
+  await page.reload();
+  await expect.poll(() => surface(page)).toBe(original);
+  await command(page, "choose dark color");
+  await input(page).fill("Nord");
+  await expect.poll(() => surface(page)).toBe("#2e3440");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(dialog(page)).toContainText("No preview");
+  await expect.poll(() => surface(page)).toBe("#ffffff");
+  await dialog(page).getByRole("option").filter({ hasText: "Nord" }).first().click();
+  await expect.poll(() => surface(page)).toBe("#ffffff");
+  await page.getByTestId("theme-dark").click();
+  await expect.poll(() => surface(page)).toBe("#2e3440");
+  await page.getByTestId("color-themes").click();
+  const current = dialog(page).getByRole("option", { selected: true });
+  await expect(current).toContainText("Nord");
+  await expect(current).toContainText("Current");
+  await expect(current).toBeInViewport();
+});
+
+test("a live theme change keeps the same unfolded rows and scroll while recoloring the code", async ({ signedIn: page }) => {
+  await page.getByTestId("theme-dark").click();
+  const viewport = await diff(page, "live-theme");
+  const token = page.getByTestId("diff-line").filter({ hasText: "number60 " }).first().locator(".token").first();
+  await expect(token).toHaveAttribute("style", /--token-dark: #/);
+  const before = await token.evaluate((el) => getComputedStyle(el).color);
+  const line = await token.elementHandle();
+  await command(page, "choose dark color");
+  await input(page).fill("One Dark Pro");
+  await expect.poll(() => token.evaluate((el) => getComputedStyle(el).color)).not.toBe(before);
+  await input(page).press("Enter");
+  await expect(dialog(page)).toBeHidden();
+  await expect.poll(async () => (await (await page.request.get("/api/preferences")).json()).darkTheme).toBe("one-dark-pro");
+  expect(await line!.evaluate((el) => el.isConnected)).toBe(true);
+  await expect(viewport).toHaveJSProperty("scrollTop", 1100);
+  await expect(page.getByTestId("diff-fold")).toHaveCount(0);
+});
+
+async function clipboard(page: Page) {
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+      writeText: async (value: string) => { document.body.dataset["copied"] = value; },
+    } });
+  });
+  return (value: string) => expect(page.locator("body")).toHaveAttribute("data-copied", value);
+}
+
+test("menu on another commit copies that commit, keyboard addresses the selection, and compare requires two commits", async ({ signedIn: page }) => {
+  const copied = await clipboard(page);
+  const { first, second } = await history(page, "graph-menu");
+  const rows = graph(page).locator("app-graph-row");
+  await right(rows.last());
+  await expect(menu(page)).toBeVisible();
+  await expect(item(page, "Compare with selected commit")).toHaveCount(0);
+  await expect(rows.last()).toHaveClass(/menu-target/);
+  await right(rows.first());
+  await expect(rows.first()).toHaveClass(/menu-target/);
+  await expect(page.locator(".menu-target")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".menu-target")).toHaveCount(0);
+  await rows.first().click();
+  await graph(page).focus();
+  await page.keyboard.press("Shift+F10");
+  await expect(item(page, "Copy commit hash")).toBeFocused();
+  await expect(item(page, "Compare with selected commit")).toHaveCount(0);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await copied(second.slice(0, 7));
+  await expect(graph(page)).toBeFocused();
+  await right(rows.last());
+  await expect(rows.last()).toHaveClass(/menu-target/);
+  await item(page, "Copy commit hash").click();
+  await copied(first);
+  await expect(selected(page)).toContainText("Improve search");
+  await right(rows.last());
+  await item(page, "Compare with selected commit").click();
+  await expect(page.getByTestId("comparison-panel")).toBeVisible();
+});
+
+test("keyboard menus reveal the current item after scrolling and scrolling away dismisses a file menu", async ({ signedIn: page }) => {
+  const copied = await clipboard(page);
+  const repo = createLongHistory(sandbox, "menu-scroll", 120);
+  for (let i = 0; i < 150; i++) repo.write(`file-${String(i).padStart(3, "0")}.txt`, "text\n");
+  const hash = repo.commit("Many files");
+  git(repo.path, ["update-ref", "--stdin"], {}, Array.from({ length: 60 }, (_, i) => `create refs/tags/tag-${i} ${hash}\n`).join(""));
+  await open(page, repo.path);
+  const bottom = (list: Locator) => list.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  const commit = graph(page).getByText("Many files", { exact: true });
+  await commit.click();
+  await graph(page).focus();
+  await bottom(graph(page));
+  await expect(commit).toHaveCount(0);
+  await page.keyboard.press("ContextMenu");
+  await expect(item(page, "Copy commit hash")).toBeFocused();
+  await expect(selected(page)).toBeInViewport();
+  await expect(selected(page)).toHaveClass(/menu-target/);
+  await page.keyboard.press("Enter");
+  await copied(hash);
+  await expect(graph(page)).toBeFocused();
+
+  const files = page.getByTestId("file-list");
+  const file = files.getByText("file-001.txt", { exact: true });
+  await right(file);
+  await expect(menu(page)).toBeVisible();
+  await bottom(files);
+  await expect(file).toHaveCount(0);
+  await expect(menu(page)).toBeHidden();
+  await files.focus();
+  await page.keyboard.press("Shift+F10");
+  await expect(item(page, "Open changes")).toBeFocused();
+  await expect(files.locator(".menu-target")).toHaveCount(1);
+  await expect(files.locator(".menu-target")).toContainText("file-000.txt");
+  await expect(files.locator(".menu-target")).toBeInViewport();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await copied("file-000.txt");
+  await expect(files).toBeFocused();
+  await expect(files.locator(".menu-target")).toHaveCount(0);
+
+  const tree = page.getByTestId("sidebar-tree");
+  const branch = tree.locator('[data-kind="local"][data-name="main"]');
+  await branch.click();
+  await tree.focus();
+  await bottom(tree);
+  await expect(branch).not.toBeInViewport();
+  await page.keyboard.press("Shift+F10");
+  await expect(item(page, "Show in graph")).toBeFocused();
+  await expect(branch).toBeInViewport();
+  await expect(branch).toHaveClass(/menu-target/);
+  await page.keyboard.press("Escape");
+  await expect(tree).toBeFocused();
+  await expect(selected(page)).toContainText("Many files");
+});
+
+test("file menus address the current file by keyboard or mouse and report a refused copy", async ({ signedIn: page }) => {
+  const copied = await clipboard(page);
+  await history(page, "file-menu");
+  await graph(page).locator("app-graph-row").first().click();
+  const files = page.getByTestId("file-list");
+  await files.focus();
+  await page.keyboard.press("Shift+F10");
+  await expect(item(page, "Open changes")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ControlOrMeta+f");
+  await expect(item(page, "Open changes")).toBeFocused();
+  await expect(page.getByTestId("search-input")).toHaveCount(0);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await copied("src/search.ts");
+  await expect(files).toBeFocused();
+  await right(page.getByTestId("file-entry"));
+  await item(page, "Copy file name").click();
+  await copied("search.ts");
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("denied")) } }));
+  await right(page.getByTestId("file-entry"));
+  await item(page, "Copy file path").click();
+  await expect(page.getByText("Nothing was copied.", { exact: false })).toBeVisible();
+  await right(page.getByTestId("file-entry"));
+  await item(page, "Open changes").click();
+  await expect(page.getByTestId("diff-path")).toHaveText("src/search.ts");
+});
+
+test("menus on sidebar items, stashes, tabs and worktrees use their own names and paths", async ({ signedIn: page }) => {
+  const copied = await clipboard(page);
+  const repo = createSidebarRepository(sandbox, "menu-demo");
+  await open(page, repo.path);
+  const row = (kind: string, name: string) => page.locator(`[data-testid="sidebar-row"][data-kind="${kind}"][data-name="${name}"]`);
+  for (const [kind, name] of [["local", "feature/login"], ["remote-branch", "origin/main"], ["tag", "v1.0"], ["stash", "stash@{0}"]]) {
+    await right(row(kind, name));
+    await item(page, "Copy name").click();
+    await copied(name);
+  }
+  await row("local", "feature/login").click();
+  await page.getByTestId("sidebar-tree").focus();
+  await page.keyboard.press("ContextMenu");
+  await expect(item(page, "Show in graph")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("sidebar-tree")).toBeFocused();
+  await right(row("tag", "v0.1"));
+  await item(page, "Show in graph").click();
+  await expect(selected(page)).toContainText("Start the project");
+  await right(row("remote-branch", "origin/main"));
+  await item(page, "Compare with selected commit").click();
+  await expect(page.getByTestId("comparison-panel")).toBeVisible();
+  await right(graph(page).locator("app-graph-row.stash").first());
+  await item(page, "Copy commit hash").click();
+  await copied(repo.git("rev-parse", "stash@{0}").trim());
+  await right(page.getByTestId("tab"));
+  await item(page, "Copy full path").click();
+  await copied(repo.path);
+  const trees = page.locator('[data-testid="sidebar-row"][data-kind="worktree"]');
+  await trees.filter({ hasText: "menu-demo-spike" }).click({ button: "right", force: true });
+  await expect(item(page, "Open worktree")).toHaveCount(0);
+  await item(page, "Copy full path").click();
+  await copied(join(sandbox.root, "menu-demo-spike"));
+  await right(trees.filter({ hasText: "menu-demo-review" }));
+  await item(page, "Open worktree").click();
+  await expect(page.getByRole("tab", { selected: true })).toContainText("menu-demo-review");
+});
+
+test("the native menu remains for editing and for a selection under the pointer only", async ({ signedIn: page }) => {
+  await history(page, "native-menu");
+  const prevented = (target: Locator) => target.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: rect.left + 2, clientY: rect.top + 2 });
+    return !element.dispatchEvent(event);
+  });
+  await page.keyboard.press("ControlOrMeta+f");
+  expect(await prevented(page.getByTestId("search-input"))).toBe(false);
+  await graph(page).locator("app-graph-row").first().click();
+  await page.getByTestId("file-entry").click();
+  const text = page.getByTestId("diff-line").first().locator(".token").first();
+  await text.evaluate((element) => document.getSelection()!.selectAllChildren(element));
+  expect(await prevented(text)).toBe(false);
+  expect(await prevented(page.getByTestId("app-name"))).toBe(true);
+  await expect(menu(page)).toBeHidden();
+});
+
+test("a Mac Ctrl+click opens a menu without selecting the clicked row", async ({ openApp }) => {
+  const page = await openApp(async (page) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, "platform", { value: "MacIntel" }));
+  });
+  await history(page, "mac-menu");
+  const rows = graph(page).locator("app-graph-row");
+  await rows.first().click();
+  await rows.last().click({ modifiers: ["Control"] });
+  await expect(menu(page)).toBeVisible();
+  await expect(selected(page)).toContainText("Improve search");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Meta+p");
+  await expect(input(page)).toBeFocused();
+  await expect(dialog(page)).toContainText("Cmd+W");
+});
+
+test("review pictures of the overlays at normal and minimum sizes", async ({ signedIn: page }) => {
+  const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+  test.skip(!folder, "Review pictures only");
+  await history(page, "switchyard-demo");
+  await graph(page).locator("app-graph-row").first().click();
+  await expect(page.getByTestId("file-entry")).toBeVisible();
+  for (const [size, width, height] of [["normal", 1440, 900], ["minimum", 800, 500]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.getByTestId(width === 800 ? "theme-light" : "theme-dark").click();
+    const shot = (view: string) => page.screenshot({
+      path: join(folder!, `dev-007-${size}-${view}.png`),
+      mask: [page.locator("dialog .path")], maskColor: "#8995a2",
+    });
+    await press(page);
+    await expect(input(page)).toBeFocused();
+    await shot("commands");
+    await input(page).press("Escape");
+    await page.getByTestId("color-themes").click();
+    await expect(input(page)).toBeFocused();
+    await shot("themes");
+    await input(page).press("Escape");
+    await right(graph(page).locator("app-graph-row").last());
+    await expect(item(page, "Copy commit hash")).toBeFocused();
+    await shot("menu");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+w");
+    await expect(page.getByTestId("confirm-close")).toBeFocused();
+    await shot("question");
+    await page.keyboard.press("Escape");
+  }
+});

@@ -73,6 +73,7 @@
 >
   <app-graph-row
     *cdkVirtualFor="let index of items(); trackBy: trackItem"
+    [menuTarget]="commitTarget(index)"
     [view]="index < 0 ? undefined : viewFor(index)"
     [wip]="index < 0 ? wip() : null"
     [wipHasHead]="data()?.headRow !== null && data()?.headRow !== undefined"

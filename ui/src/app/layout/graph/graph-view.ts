@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRe
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { WorkingTreeStatus } from "../../core/repository-types";
 import { ResizeHandle } from "../../shared/resize-handle/resize-handle";
+import { MenuItem, isMenuKey } from "../../shared/menu-target";
 import { AppStore } from "../../state/app.store";
 import { isMac, shortcutLetter } from "../../shared/platform";
 import { DEFAULT_LABELS_WIDTH } from "../../state/with-preferences";
@@ -25,7 +26,7 @@ const POPOVER_WIDTH = 360;
 @Component({
   selector: "app-graph-view",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ScrollingModule, GraphRow, ResizeHandle],
+  imports: [MenuItem, ScrollingModule, GraphRow, ResizeHandle],
   templateUrl: "./graph-view.html",
   styleUrl: "./graph-view.scss",
   host: { "(document:keydown.escape)": "escape($event)", "(document:keydown)": "shortcut($event)" },
@@ -238,6 +239,11 @@ export class GraphView {
     return index < headRow ? "through" : index === headRow ? "end" : null;
   }
 
+  protected commitTarget(index: number) {
+    const row = index >= 0 ? this.viewFor(index)?.row : null;
+    return row ? { kind: "commit" as const, row } : null;
+  }
+
   protected select(index: number, event?: MouseEvent): void {
     const compareModifier = isMac() ? event?.metaKey : event?.ctrlKey;
     if (compareModifier) void this.store.compareWith(this.repositoryId(), index);
@@ -245,6 +251,7 @@ export class GraphView {
   }
 
   protected escape(event: Event): void {
+    if (this.store.overlay()) return;
     this.overflow.set(null);
     const target = event.target as Node | null;
     const graph = this.viewport()?.elementRef.nativeElement;
@@ -280,6 +287,7 @@ export class GraphView {
     }
     const onWip = this.workingTreeSelected() && !!this.wip();
     const current = onWip ? -1 : (this.selection()?.index ?? -1);
+    if (isMenuKey(event) && current >= 0) this.reveal(current + this.offset());
     const page = Math.max(1, Math.floor((this.viewport()?.getViewportSize() ?? 0) / ROW_HEIGHT) - 1);
     let next: number;
     switch (event.key) {
@@ -386,6 +394,7 @@ export class GraphView {
   }
 
   protected shortcut(event: KeyboardEvent): void {
+    if (this.store.overlay()) return;
     if (shortcutLetter(event) !== "f" || event.altKey || event.shiftKey || (isMac() ? !event.metaKey : !event.ctrlKey)) return;
     if (this.data()?.status !== "ready") return;
     event.preventDefault();

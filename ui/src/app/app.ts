@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
+import { ContextMenus } from "./layout/overlays/context-menus";
+import { Overlays } from "./layout/overlays/overlays";
 import { StatusBar } from "./layout/status-bar/status-bar";
 import { TabBar } from "./layout/tab-bar/tab-bar";
 import { Workspace } from "./layout/workspace/workspace";
@@ -7,7 +9,8 @@ import { Workspace } from "./layout/workspace/workspace";
 @Component({
   selector: "app-root",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TabBar, Workspace, StatusBar],
+  hostDirectives: [ContextMenus],
+  imports: [TabBar, Workspace, StatusBar, Overlays],
   templateUrl: "./app.html",
   styleUrl: "./app.scss",
 })

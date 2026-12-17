@@ -1,5 +1,5 @@
-import { inject } from "@angular/core";
-import { patchState, signalStoreFeature, type, withMethods, withState } from "@ngrx/signals";
+import { computed, DestroyRef, inject, signal } from "@angular/core";
+import { patchState, signalStoreFeature, type, withComputed, withMethods, withState } from "@ngrx/signals";
 import { Theme } from "../core/api-client";
 import { Highlighter } from "../core/highlighter";
 import { CodeTheme, CodeThemes } from "../core/highlighting";
@@ -9,7 +9,7 @@ import { MappedTheme, ThemeKind } from "../core/themes/theme-mapping";
 /** A previewed theme colors the code only after the marked entry has been still for this long, so that moving through the list stays light. */
 export const PREVIEW_CODE_DELAY_MS = 150;
 
-type Slots = { light: string | null; dark: string | null };
+type Preview = { kind: ThemeKind; id: string };
 
 /**
  * The color themes of the window and of highlighted code. The saved choice is in the preferences; this feature loads the themes of
@@ -20,26 +20,33 @@ export function withColorThemes() {
   return signalStoreFeature(
     { state: type<{ theme: Theme; lightTheme: string; darkTheme: string }>() },
     withState({
-      /** A theme shown in the window without being saved, for each mode. Null is no preview. */
-      themePreview: { light: null, dark: null } as Slots,
+      /** A theme shown in the window without being saved, in the visible mode. Null is no preview. */
+      themePreview: null as Preview | null,
       /** The themes that code is colored with: null is Switchyard's own colors. */
       codeThemes: { light: null, dark: null } as CodeThemes,
+    }),
+    withComputed((store) => {
+      const media = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: light)") : null;
+      const light = signal(media?.matches ?? false);
+      const update = () => light.set(!!media?.matches);
+      media?.addEventListener("change", update);
+      inject(DestroyRef).onDestroy(() => media?.removeEventListener("change", update));
+      return {
+        shownKind: computed<ThemeKind>(() => {
+          const mode = store.theme();
+          return mode === "system" ? (light() ? "light" : "dark") : mode;
+        }),
+      };
     }),
     withMethods((store, themes = inject(ThemeService), highlighter = inject(Highlighter)) => {
       const mapped: Record<ThemeKind, MappedTheme | null> = { light: null, dark: null };
       let sequence = 0;
       let codeTimer: ReturnType<typeof setTimeout> | undefined;
 
-      /** The mode that the window shows now, which is the one to load first. The built-in sheet is dark unless the system says light. */
-      function shownKind(): ThemeKind {
-        const theme = store.theme();
-        if (theme !== "system") return theme;
-        return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-      }
-
       function wanted(kind: ThemeKind): string {
         const preview = store.themePreview();
-        return kind === "light" ? preview.light ?? store.lightTheme() : preview.dark ?? store.darkTheme();
+        if (preview?.kind === kind && kind === store.shownKind()) return preview.id;
+        return kind === "light" ? store.lightTheme() : store.darkTheme();
       }
 
       const toCode = (kind: ThemeKind): CodeTheme | null => {
@@ -61,7 +68,7 @@ export function withColorThemes() {
 
       function show(): void {
         themes.apply(mapped.light, mapped.dark);
-        const previewing = store.themePreview().light !== null || store.themePreview().dark !== null;
+        const previewing = store.themePreview()?.kind === store.shownKind();
         if (!previewing) setCode();
         else {
           clearTimeout(codeTimer);
@@ -85,18 +92,18 @@ export function withColorThemes() {
          */
         async syncColorThemes(): Promise<void> {
           const run = ++sequence;
-          const first = shownKind();
+          const first = store.shownKind();
           if (await loadInto(first, run)) void loadInto(first === "light" ? "dark" : "light", run);
         },
 
         /** Shows a theme for one mode in the window, without saving it. The code follows once it has been still for a moment. */
         previewColorTheme(kind: ThemeKind, id: string): void {
-          patchState(store, { themePreview: { ...store.themePreview(), [kind]: id } });
+          patchState(store, { themePreview: { kind, id } });
         },
 
         /** Ends the preview and shows the saved choice again. */
         clearColorThemePreview(): void {
-          patchState(store, { themePreview: { light: null, dark: null } });
+          patchState(store, { themePreview: null });
         },
       };
     }),

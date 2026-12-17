@@ -1,0 +1,35 @@
+<header>
+  <h2 id="overlay-title">{{ page() ? "Color theme" : "Commands" }}</h2>
+  @if (page()) {
+    <span class="modes" role="group" aria-label="Choose themes for">
+      <button type="button" [attr.aria-pressed]="page() === 'light'" (click)="switchPage('light')">Light</button>
+      <button type="button" [attr.aria-pressed]="page() === 'dark'" (click)="switchPage('dark')">Dark</button>
+    </span>
+  }
+  <kbd>Esc</kbd>
+</header>
+<input autofocus #field role="combobox" aria-expanded="true" aria-controls="choices" aria-autocomplete="list"
+  [attr.aria-activedescendant]="entries().length ? 'choice-' + marked() : null"
+  [attr.aria-label]="page() ? 'Filter color themes' : 'Find an action or place'"
+  [placeholder]="page() ? 'Filter color themes' : 'Find an action, branch, tab or commit'"
+  autocomplete="off" spellcheck="false" [value]="query()" (input)="query.set(field.value)" (keydown)="key($event)" />
+@if (page() && page() !== store.shownKind()) {
+  <p>No preview. This theme will appear in {{ page() }} mode.</p>
+}
+<div #list id="choices" role="listbox" aria-labelledby="overlay-title">
+  @for (entry of entries(); track entry.id; let i = $index) {
+    <div [id]="'choice-' + i" role="option" [attr.aria-selected]="i === marked()" [title]="entry.title"
+      (mousemove)="marked.set(i)" (mousedown)="$event.preventDefault()" (click)="run(entry)">
+      @if (!page()) { <span class="group">{{ entry.group }}</span> }
+      <span class="title">{{ entry.title }}</span>
+      @if (entry.shortcut) { <kbd>{{ entry.shortcut }}</kbd> }
+      @if (current() === entry.id) { <strong>Current</strong> }
+    </div>
+  } @empty {
+    <p>No matches</p>
+  }
+</div>
+<footer>
+  <span>{{ more() ? more() + " more matches" : "↑ ↓  Move" }}</span>
+  <span>Enter  {{ page() ? "Keep theme" : "Choose" }}</span>
+</footer>

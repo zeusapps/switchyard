@@ -120,8 +120,25 @@ svg {
   margin: 0 0 3px;
 }
 
-app-theme-picker {
+.commands {
+  @include controls.button-plain;
   margin-left: auto;
+
+  kbd {
+    margin-left: var(--space-2);
+    font: inherit;
+    color: var(--muted);
+  }
+}
+
+.palette {
+  @include controls.button-icon;
+  margin-left: -8px;
+}
+
+@media (max-width: 950px) {
+  header { gap: var(--space-2); }
+  .commands kbd { display: none; }
 }
 
 .cdk-drag-preview {

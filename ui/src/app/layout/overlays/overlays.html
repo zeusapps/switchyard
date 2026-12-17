@@ -1,0 +1,27 @@
+@let overlay = store.overlay();
+<dialog #dialog aria-labelledby="overlay-title" (cancel)="cancel($event)" (keydown.escape)="cancel($event)" (keydown)="cycleFocus($event)" (click)="outside($event)">
+  @if (tab(); as closing) {
+    <section class="question">
+      <h2 id="overlay-title">Close {{ closing.name }}?</h2>
+      <p class="path">{{ closing.path }}</p>
+      <p>The repository itself will not change.</p>
+      <footer>
+        <button type="button" (click)="cancel()">Cancel</button>
+        <button autofocus type="button" class="confirm" data-testid="confirm-close" (click)="confirm()">Close tab</button>
+      </footer>
+    </section>
+  } @else if (overlay && overlay.kind === "commands") {
+    <app-command-panel [initialPage]="overlay.page" />
+  }
+</dialog>
+<span hidden [cdkContextMenuTriggerFor]="context" (cdkContextMenuClosed)="menuClosed()"></span>
+<ng-template #context>
+  <div cdkMenu appFocusMenu class="menu" aria-label="Actions" (keydown)="menuKey($event)">
+    @for (action of entries(); track action.id) {
+      <button type="button" cdkMenuItem (cdkMenuItemTriggered)="execute(action)">{{ action.title }}</button>
+    }
+  </div>
+</ng-template>
+@if (actions.copyMessage(); as message) {
+  <div role="status" class="toast">{{ message }}</div>
+}

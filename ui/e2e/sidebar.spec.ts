@@ -227,6 +227,7 @@ test.describe("jumping from the sidebar", () => {
     await review.click();
     await expect(tabs(page)).toHaveCount(2);
     await tabs(page).nth(1).getByRole("button", { name: /^Close/ }).click();
+    await page.getByTestId("confirm-close").click();
     await expect(tabs(page)).toHaveCount(1);
     await expect(tabs(page).first()).toHaveClass(/active/);
 

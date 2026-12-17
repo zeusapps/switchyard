@@ -9,6 +9,7 @@ import { withGitStatus } from "./with-git-status";
 import { ChosenFile, targetKey, withChanges } from "./with-changes";
 import { withDiff } from "./with-diff";
 import { GraphData, rowAt, withGraph } from "./with-graph";
+import { withOverlay } from "./with-overlay";
 import { withColorThemes } from "./with-color-themes";
 import { withPreferences } from "./with-preferences";
 import { withReferences } from "./with-references";
@@ -30,6 +31,7 @@ export const AppStore = signalStore(
   withChanges(),
   withDiff(),
   withSearch(),
+  withOverlay(),
   withComputed((store) => ({
     /** The graph of the active tab as far as it was read, or undefined before the first page. */
     activeGraph: computed<GraphData | undefined>(() => store.graphs()[store.activeId() ?? ""]),
@@ -284,7 +286,7 @@ export const AppStore = signalStore(
       effect(() => applyTheme(store.theme()));
       // The color themes of the saved choice or of a preview, and the code that follows them.
       effect(() => {
-        store.theme();
+        store.shownKind();
         store.lightTheme();
         store.darkTheme();
         store.themePreview();

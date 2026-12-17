@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
 import { FileListMode } from "../../core/api-client";
 import { ChangedFile, ChangeTarget } from "../../core/repository-types";
 import { ChosenFile, FileGroup } from "../../state/with-changes";
+import { MenuItem, isMenuKey } from "../../shared/menu-target";
 import { FILE_ROW_HEIGHT, FileRow, ListRow, listRows } from "./file-rows";
 import { CHANGE_STATUS, FileStatusBadge } from "../file-status-badge/file-status-badge";
 
@@ -13,7 +14,7 @@ import { CHANGE_STATUS, FileStatusBadge } from "../file-status-badge/file-status
 @Component({
   selector: "app-file-list",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ScrollingModule, FileStatusBadge],
+  imports: [MenuItem, ScrollingModule, FileStatusBadge],
   templateUrl: "./file-list.html",
   styleUrl: "./file-list.scss",
 })
@@ -81,7 +82,7 @@ export class FileList {
     else if (row.type === "folder") this.folderToggle.emit({ key: row.key, collapsed: !row.collapsed });
   }
 
-  private chosenOf(row: FileRow): ChosenFile {
+  protected chosenOf(row: FileRow): ChosenFile {
     return { ...row.file, group: row.group, target: row.target as ChangeTarget };
   }
 
@@ -100,6 +101,7 @@ export class FileList {
     const at = this.cursor();
     if (at < 0) return;
     const row = rows[at];
+    if (isMenuKey(event) && row.type === "file") this.reveal(at);
     const move = (to: number, step: 1 | -1) => {
       const next = this.selectable(rows, to, step);
       if (next >= 0) {

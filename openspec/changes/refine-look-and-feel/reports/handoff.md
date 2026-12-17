@@ -10,16 +10,20 @@ For a new session in Claude Code or Codex. The PM keeps this page current at the
 | Phase | Tasks | State |
 | --- | --- | --- |
 | 1. Shared look, graph and details panel | 1.1–1.4 | Done: built, reviewed, fixed, rechecked and committed |
-| 2. Color themes | 2.1–2.5 | Done. All five tasks reviewed and accepted for the phase 2 commit |
-| 3. Question, command panel and context menus | 3.1–3.5 | Not started |
+| 2. Color themes | 2.1–2.5 | Done. Reviewed and committed in `5062d1a` |
+| 3. Question, command panel and context menus | 3.1–3.5 | Done. Build 6 accepted in the local commit containing this handoff |
 | 4. Mascot | 4.1–4.5 | Not started |
 | 5. Acceptance and closure | 5.1–5.4 | Not started |
 
+## User trial
+
+The user tried the command panel on 2026-12-16 and reported the next day that it looked very good.
+
 ## Next step
 
-Start phase 3 from the local phase 2 commit. Review [the tasks](../tasks.md), decisions 3–5 and 8, the app-shell, repository-tabs, command-panel and context-menus specs, and ANALYSIS-026. Confirm the current baseline before assigning a developer. Keep working phase by phase with a local commit and a fresh handoff after each reviewed phase.
+Stop here until the user asks to start phase 4. Then use the phase 3 commit on this branch as the baseline for mascot tasks 4.1–4.5. Read `docs/mascot.md` and the reference art before assigning implementation.
 
-Phase 2 now includes the first empty background on startup. The user asked for that fix before acceptance. The authored theme lists and live preview are phase 3, with the on-screen check of recoloring an open diff. Windows real-window acceptance is in phase 5. macOS remains open.
+[QA 7](qa-007.md) and [Analysis 5](analysis-005.md) verified the fixes on Windows. The original preview in `artifacts/phase3-preview-5062d1a/` predates the fixes. Phase 5 still needs the native window trial, including Tab and Shift+Tab inside the dialogs. WebKit on Windows does not verify macOS. See [findings.md](findings.md) for evidence and deferred suggestions.
 
 ## Building on this machine
 

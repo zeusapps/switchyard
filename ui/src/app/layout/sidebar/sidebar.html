@@ -30,6 +30,7 @@
           <div
             class="row"
             role="treeitem"
+            [menuTarget]="row.expandable ? null : { kind: 'reference', row: row }"
             data-testid="sidebar-row"
             [id]="'sidebar-row-' + index"
             [attr.data-kind]="row.kind"

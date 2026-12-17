@@ -1,0 +1,90 @@
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, effect, inject, input, linkedSignal, signal, untracked, viewChild } from "@angular/core";
+import { ThemeKind } from "../../core/themes/theme-mapping";
+import { AppStore } from "../../state/app.store";
+import { Action, Actions, matches } from "../overlays/actions";
+
+@Component({
+  selector: "app-command-panel",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: "./command-panel.html",
+  styleUrl: "./command-panel.scss",
+})
+export class CommandPanel {
+  protected readonly store = inject(AppStore);
+  private readonly registry = inject(Actions);
+  readonly initialPage = input.required<ThemeKind | null>();
+  protected readonly page = linkedSignal(() => this.initialPage());
+  protected readonly query = signal("");
+  private readonly field = viewChild.required<ElementRef<HTMLInputElement>>("field");
+  private readonly list = viewChild.required<ElementRef<HTMLElement>>("list");
+  private readonly choices = computed(() => {
+    const page = this.page();
+    return page ? this.registry.themes(page) : this.registry.commands();
+  });
+  protected readonly current = computed(() => {
+    if (!this.page()) return null;
+    const saved = this.page() === "dark" ? this.store.darkTheme() : this.store.lightTheme();
+    return this.choices().some((action) => action.id === saved) ? saved : "switchyard";
+  });
+  private readonly results = computed(() => {
+    const query = this.query().trim();
+    const found = matches(this.choices(), query);
+    const search = !this.page() && !!query && this.registry.searchable();
+    const entries = found.slice(0, search ? 49 : 50);
+    const more = found.length - entries.length;
+    if (search) entries.push(this.registry.find(query));
+    return { entries, more };
+  });
+  protected readonly entries = computed(() => this.results().entries);
+  protected readonly more = computed(() => this.results().more);
+  protected readonly marked = linkedSignal<{ query: string; page: ThemeKind | null; entries: Action[] }, number>({
+    source: () => ({ query: this.query(), page: this.page(), entries: this.entries() }),
+    computation: ({ query, page, entries }, previous) => {
+      // A repository refresh can insert or remove commands while the user is choosing one.
+      if (previous && previous.source.query === query && previous.source.page === page) {
+        const id = previous.source.entries[previous.value]?.id;
+        const index = entries.findIndex((entry) => entry.id === id);
+        if (index >= 0) return index;
+      }
+      return Math.max(0, entries.findIndex((entry) => entry.id === this.current()));
+    },
+  });
+
+  constructor() {
+    effect(() => {
+      const page = this.page();
+      const choice = this.entries()[this.marked()];
+      if (page && choice && page === this.store.shownKind() && choice.id !== this.current()) this.store.previewColorTheme(page, choice.id);
+      else this.store.clearColorThemePreview();
+    });
+    afterRenderEffect(() => {
+      const marked = this.marked();
+      const list = this.list().nativeElement;
+      this.entries();
+      untracked(() => list.children[marked]?.scrollIntoView({ block: "nearest" }));
+    });
+  }
+
+  protected switchPage(page: ThemeKind): void {
+    this.query.set("");
+    this.page.set(page);
+    this.field().nativeElement.focus();
+  }
+
+  protected run(action: Action): void {
+    this.query.set("");
+    this.store.dismissOverlay();
+    action.run();
+  }
+
+  protected key(event: KeyboardEvent): void {
+    const items = this.entries();
+    if (event.isComposing || !items.length) return;
+    if (event.key === "Enter") this.run(items[this.marked()]);
+    else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      this.marked.set((this.marked() + direction + items.length) % items.length);
+    } else return;
+    event.preventDefault();
+  }
+}

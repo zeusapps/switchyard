@@ -109,6 +109,7 @@ test.describe("opening a repository", () => {
     await page.getByTestId("search-input").dispatchEvent("keydown", { key: "z", code: "KeyW", ...shortcutModifier, bubbles: true, cancelable: true });
     await expect(tabs(page)).toHaveCount(1);
     await page.getByTestId("search-input").dispatchEvent("keydown", { key: "w", code: "KeyZ", ...shortcutModifier, bubbles: true, cancelable: true });
+    await page.getByTestId("confirm-close").click();
     await expect(tabs(page)).toHaveCount(0);
   });
 
@@ -231,13 +232,16 @@ test.describe("repository tabs", () => {
     await expect(page.getByRole("tab", { selected: true })).toContainText("close-b");
 
     await page.getByRole("button", { name: "Close close-b" }).click();
+    await page.getByTestId("confirm-close").click();
     await expect(tabs(page)).toHaveCount(2);
     await expect(page.getByRole("tab", { selected: true })).toContainText("close-c");
 
     await page.keyboard.press("ControlOrMeta+w");
+    await page.getByTestId("confirm-close").click();
     await expect(tabs(page)).toHaveCount(1);
     await expect(page.getByRole("tab", { selected: true })).toContainText("close-a");
     await page.keyboard.press("ControlOrMeta+w");
+    await page.getByTestId("confirm-close").click();
 
     await expect(tabs(page)).toHaveCount(0);
     await expect(page.getByTestId("no-repository")).toBeVisible();

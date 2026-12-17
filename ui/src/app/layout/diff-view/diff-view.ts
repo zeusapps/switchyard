@@ -1,5 +1,5 @@
 import { CdkVirtualScrollViewport, ScrollingModule } from "@angular/cdk/scrolling";
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, untracked, viewChild } from "@angular/core";
 import { DiffLayout } from "../../core/api-client";
 import { codeColor } from "../../core/themes/color";
 import { CodeThemes, HighlightToken } from "../../core/highlighting";
@@ -9,6 +9,7 @@ import type { OpenDiff } from "../../state/with-diff";
 import { ChosenFile, groupsOf, targetKey } from "../../state/with-changes";
 import { Cell, DiffLine, FoldRow, SideBySideRow, UnifiedRow, numberLines, sideBySideRows, sidesOf, unifiedRows } from "./diff-rows";
 import { Span, wordMarksByLine } from "./changed-words";
+import { Actions } from "../overlays/actions";
 import { listRows } from "../file-list/file-rows";
 import { isMac } from "../../shared/platform";
 import { CHANGE_STATUS, FileStatusBadge } from "../file-status-badge/file-status-badge";
@@ -219,6 +220,11 @@ export class DiffView {
   private previousPreviewKey: string | null = null;
 
   constructor() {
+    inject(DestroyRef).onDestroy(inject(Actions).registerDiff({
+      markdown: this.markdownPath,
+      layout: (layout) => this.setLayout(layout),
+      view: (view) => this.setMarkdownView(view),
+    }));
     effect(() => {
       const open = this.open();
       const currentDiff = open?.diff ?? null;
@@ -551,6 +557,7 @@ export class DiffView {
   }
 
   protected escape(event: Event): void {
+    if (this.store.overlay()) return;
     if (!this.open()) return;
     event.preventDefault();
     event.stopPropagation();

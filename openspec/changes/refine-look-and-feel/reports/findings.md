@@ -5,15 +5,17 @@ Orchestrator-owned ledger. Preserve entries and dated history across rechecks, r
 ## Current orchestrator
 
 - Client / version: Codex CLI 0.178.0
-- Session identity: 01a280a2-2623-7c31-900c-809d4a00cef9
-- Since (UTC): 2026-12-16 20:56
-- Previous owner: Claude Code 2.1.348, 750b5630-f3ca-4769-9d90-59f9c2046921
+- Session identity: 01a28312-b5bf-75a3-9df4-413baeb0e755
+- Since (UTC): 2026-12-17 08:20
+- Previous owner: Codex CLI 0.178.0, 01a280a2-2623-7c31-900c-809d4a00cef9 (finished)
 
-The user authorized the handoff to Codex and asked to resume phase 2. [handoff.md](handoff.md) has the current state.
+The user authorized resuming phase 3 through local commit. [handoff.md](handoff.md) has the current state.
 
 ## Gates
 
 - Gate A: the user approved the plan on 2026-12-16 and asked for an implementation in phases. A phase is one task group.
+- The user first asked to stop after the phase 3 commit, then requested an immediate wrap-up and preview at 9% usage remaining. Stop before phase 3 review.
+- On 2026-12-17 the user reported a positive command panel trial and asked to proceed. Resume QA 6 and Analysis 4 on the unchanged Build 5 target. Stop after the phase 3 commit.
 - Gate B, merge into the local `main`: not requested yet. Nothing is pushed (roadmap, GitHub builds and local commits).
 
 ## Assignments and reservations
@@ -36,6 +38,12 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | QA 4 | QA | Codex, gpt-6-luna | none: role default | Recheck of the Build 4 findings, full suites, hygiene | `qa-004.md`, `screenshots/qa-004-*.png` | QA-051–060 | Received |
 | Analysis 3 | Code analyzer | Codex, gpt-6.1-sol high | none: role default | Recheck of ANALYSIS-021 to 025 and 027, plus QA-034 | `analysis-003.md` | ANALYSIS-041–050 | Received |
 | QA 5 | QA | Codex, gpt-6-luna | role default | Light review of the phase 2 evidence and visual hygiene, same Build 4 identity | `qa-005.md` | QA-061–065 | Received |
+| Build 5 | Developer | Codex, gpt-6.3-astra | Continue the successful Build 4 developer after repeated early returns on the role default | Phase 3 tasks 3.1–3.5 and ANALYSIS-026 | Developer handoff, `screenshots/dev-007-*.png` | None | Handed off |
+| QA 6 | QA | Codex, gpt-6.3-astra | Generic agent with QA instructions after repeated partial returns during QA 4 | Phase 3 milestone, tasks 3.1–3.5 | `qa-006.md`, `screenshots/qa-006-*.png` | QA-066–085 | Received |
+| Analysis 4 | Code analyzer | Codex, gpt-6.1-sol high | role default | Phase 3 milestone, tasks 3.1–3.5 and ANALYSIS-026 | `analysis-004.md` | ANALYSIS-051–070 | Received |
+| Build 6 | Developer | Codex, gpt-6.3-astra | Continue with the model used for Build 5 after repeated early returns on the role default | Phase 3 fix round 1 on Build 5, QA-066–070 and ANALYSIS-051 | Developer handoff | None | Handed off |
+| QA 7 | QA | Codex, gpt-6.3-astra | Continue QA 6 with its existing probes | Build 6, QA-066–070, ANALYSIS-051 and regression | `qa-007.md`, `screenshots/qa-007-*.png` | QA-086–095 | Received |
+| Analysis 5 | Code analyzer | Codex, gpt-6.1-sol high | role default | Build 6, ANALYSIS-051 and regression | `analysis-005.md` | ANALYSIS-071–080 | Received |
 
 ## Summary
 
@@ -57,7 +65,7 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | ANALYSIS-023 | [Analysis 2](analysis-002.md) | 2.4, Readable in every theme | warning | Yes: the requirement says that comments, strings and keywords still differ | verified | Build 4 | [Analysis 3](analysis-003.md) |
 | ANALYSIS-024 | [Analysis 2](analysis-002.md) | 2.2, Readable in every theme | warning | Yes: text below 4.5:1 in 23 themes | verified | Build 4 | [Analysis 3](analysis-003.md) |
 | ANALYSIS-025 | [Analysis 2](analysis-002.md) | 2.2, design decision 8 | suggestion | No, accepted as a simplification before phase 3 builds on the list | verified | Build 4 | [Analysis 3](analysis-003.md) |
-| ANALYSIS-026 | [Analysis 2](analysis-002.md) | 3.4, Choosing a color theme | suggestion | No | deferred | Phase 3, task 3.4 | Pending |
+| ANALYSIS-026 | [Analysis 2](analysis-002.md) | 3.4, Choosing a color theme | suggestion | No | verified | Build 5 | [Analysis 4](analysis-004.md) |
 | ANALYSIS-027 | [Analysis 2](analysis-002.md) | 2.1–2.4 | suggestion | No, taken along in files that Build 4 opens | verified | Build 4 | [Analysis 3](analysis-003.md) |
 | QA-031 | [QA 3](qa-003.md) | 2.2, Readable in every theme | warning | Yes | duplicate | See ANALYSIS-024 | [QA 4](qa-004.md) |
 | QA-032 | [QA 3](qa-003.md) | 2.2, Readable in every theme | warning | Yes: initials below 4.5:1 in 15 light themes | verified | Build 4 | [QA 4](qa-004.md) |
@@ -68,6 +76,13 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | QA-003 | [QA 1](qa-001.md) | 1.2, Merge node | suggestion | No | dismissed | None | Not needed |
 | QA-004 | [QA 1](qa-001.md) | 1.1, Consistent controls | suggestion | Yes: the requirement asks for a name on hover | verified | Build 2 | [QA 2](qa-002.md) |
 | QA-005 | [QA 1](qa-001.md) | 1.1 | suggestion | No | deferred | Follow-up | Not needed |
+| QA-070 | [QA 6](qa-006.md) | 3.5, Menus for items | warning | Yes, mark and menu action can refer to different files | verified | Build 6 | [QA 7](qa-007.md) |
+| QA-069 | [QA 6](qa-006.md) | 3.3, Finding an entry | warning | Yes, refresh can change which branch Enter chooses | verified | Build 6 | [QA 7](qa-007.md) |
+| ANALYSIS-052 | [Analysis 4](analysis-004.md) | 3.3 and 3.5, worktree activation | suggestion | No, behavior matches | deferred | Step 9 | Pending |
+| QA-068 | [QA 6](qa-006.md) | 3.1, Shortcuts behind a dialog | warning | Yes, Tab can move focus outside the dialog | verified | Build 6 | [QA 7](qa-007.md) |
+| QA-066 | [QA 6](qa-006.md) | 3.3, No repository open | warning | Yes, the default Edge suite fails | verified | Build 6 | [QA 7](qa-007.md) |
+| QA-067 | [QA 6](qa-006.md) | 3.5, Menus for items | warning | Yes, the old menu target stays marked | verified | Build 6 | [QA 7](qa-007.md) |
+| ANALYSIS-051 | [Analysis 4](analysis-004.md) | 3.5, Keyboard use of menus | warning | Yes, the focused item can lose its keyboard menu | verified | Build 6 | [Analysis 5](analysis-005.md) |
 
 ## Finding details and history
 
@@ -155,6 +170,62 @@ Build 4 handed off as `head=fc7634c baseline=27b5165 files=49 diff=740fe35315a5 
 ### Phase 2 acceptance
 
 [QA 5](qa-005.md) inspected all 93 images directly and passed the evidence and content hygiene checks on the same target. All phase 2 findings have a disposition. Tasks 2.1 to 2.5 are accepted for a local commit. The user-facing list and preserving the open diff through a live selection are due in task 3.4.
+
+### Build 5
+
+The phase 2 commit `5062d1a` is the phase 3 baseline. The starting review identity is `head=5062d1a baseline=5062d1a files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc`. This phase covers the overlay, tab-close question, action registry, command panel, live theme picker and context menus. Calm mode and mascot actions become available with the mascot in phase 4.
+
+### Phase 3 preview, 2026-12-16
+
+Build 5 handed off as `head=5062d1a baseline=5062d1a files=30 diff=d85e4187391a untracked=13/c283640dfa5a`. The developer reported a successful Windows Release build, format verification, 581 interface tests and 12 focused Edge cases. Mac shortcuts were simulated in Edge. The PM checked the browser report and inspected eight dev-007 pictures of the commands, themes, tab question and menu at normal and minimum sizes. The disposable path in the question is masked. The PM packaged the working tree with the pinned SDK and the self-contained Windows x64 build passed the native startup smoke test. This covers startup only.
+
+At the user's request to wrap up, QA 6 and Analysis 4 remain reserved and have not started. The developer's changes for ANALYSIS-026 await verification. Phase 3 remains uncommitted with the full regression and WebKit checks outstanding. No new .NET run for this UI-only phase. The user can try the preview independently.
+
+### Phase 3 review, 2026-12-17
+
+The user tried the command panel on 2026-12-16 and liked the result. The previous session finished before independent review. The PM confirmed the Build 5 identity, checked all eight dev-007 pictures again and started QA 6 and Analysis 4. The command panel, theme list, menu and close question fit both the 800 by 500 light window and the 1440 by 900 dark window. In the menu pictures the outlined target is distinct from the selected commit.
+
+### Analysis 4 triage
+
+[Analysis 4](analysis-004.md) matched the Build 5 identity before and after the review.
+
+- ANALYSIS-026 is verified. With the system setting changing from dark to light and back during preview, the list and the window shared the visible mode. Escape left both saved themes untouched.
+- ANALYSIS-051 blocks keyboard use. The focused file in a 300-file list had scrolled out of the rendered rows, so Shift+F10 did nothing. Build 6 must reveal the original item and open the menu next to it without changing selection. Check the graph as well.
+- ANALYSIS-052 is deferred to step 9. The sidebar and the commands make the same choice between switching to an existing worktree tab and opening its folder. Revisit the duplication when worktree handling changes.
+
+### QA 6 triage
+
+The following findings need a fix in phase 3. The PM also inspected both QA screenshots.
+
+- QA-066. The empty view now has two additional controls. Check the two buttons that open a repository by name so adding a control does not break this test again.
+- QA-067. A second right click can leave two commits marked. Keep only the most recent target marked and remove its outline when the menu closes.
+- QA-068. Tab can leave the question or panel in both Edge and WebKit. Cycle focus inside each dialog in both directions. Keep shortcuts behind it inactive.
+- QA-069. A working tree update can move the highlight to another branch even though the same matches are still available. Keep the chosen entry across refreshes so Enter runs the command the user picked.
+- QA-070. When a list reuses a row after scrolling, an unrelated file can inherit the mark while the menu still opens the original file. Dismiss a menu whose target has scrolled away or changed.
+
+### Build 6 assignment, 2026-12-17
+
+[QA 6](qa-006.md) matched the Build 5 identity before and after review. The Windows Release build, format verification, 314 .NET tests, 581 UI tests and hygiene passed. Edge had 224 passes, 45 opt-in skips and QA-066. WebKit on Windows had 61 passes and five skips. Additional checks found QA-067 through QA-070. The Windows host and a real Mac remain unverified.
+
+The developer investigated without edits while review ran. After both reports, the PM reconfirmed `head=5062d1a baseline=5062d1a files=30 diff=d85e4187391a untracked=13/c283640dfa5a` and assigned round one for QA-066 through QA-070 and ANALYSIS-051 in `ui/src/app` and `ui/e2e`. QA will verify the functional fixes and regression suites. The analyzer will recheck keyboard targeting in the virtual lists.
+
+The first Build 6 session stopped before tests and handoff. The developer resumed the same round at `head=5062d1a baseline=5062d1a files=31 diff=8d910e346418 untracked=13/be20a56b23d1`. No reviewer was assigned to the partial edits.
+
+### Build 6 handoff
+
+The PM confirmed `head=5062d1a baseline=5062d1a files=31 diff=8d910e346418 untracked=13/065a6549af2d`. The developer reported a clean Windows Release build and format verification, 581 UI tests and 16 passes with one opt-in skip per engine for the app and overlay tests in Edge and WebKit on Windows. The keyboard handler waits up to 30 animation frames for the matching row and stops if focus or the active item changes. QA 7 and Analysis 5 will check the fixes on this target.
+
+### Analysis 5
+
+[Analysis 5](analysis-005.md) verified ANALYSIS-051 on the unchanged Build 6 target. Both keyboard routes revealed the original file and commit after scrolling, and focus returned to the list. Repeating QA-067 and QA-070 also left only the current item marked and cleared the mark on dismissal. No new findings.
+
+### QA 7 and phase 3 acceptance, 2026-12-17
+
+[QA 7](qa-007.md) and [Analysis 5](analysis-005.md) both matched the final Build 6 identity before and after review. QA verified QA-066 through QA-070 and ANALYSIS-051. The empty screen offers both open controls, a new menu clears the old target, Tab and Shift+Tab stay within each dialog, the highlighted branch survives external edits, and scrolling a target away closes its menu. An offscreen keyboard target returns to view with its own actions. No new findings.
+
+The Windows Release build, format verification, 581 UI tests, Edge (227 passed, 45 optional skips), targeted WebKit (50 passed, five optional skips) and hygiene passed. QA 6's 314 .NET passes still apply because only UI files changed. QA 6 and Analysis 4 covered the Build 5 scenarios. Build 6 changed focus, menu targeting and command selection, with no change to styles or the theme mapping. The final Edge run covered the full suite, and WebKit repeated the affected app, overlay, sidebar and tab cases. The original eight pictures still show the same layout.
+
+Tasks 3.1–3.5 are accepted for local commit. The user tried the earlier command panel. Native window checks remain in phase 5 and a real Mac trial in milestone C. The next session must wait for the user to start phase 4.
 
 ## Completion assessment
 

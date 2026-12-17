@@ -1,0 +1,38 @@
+@use "../../../styles/controls";
+
+:host {
+  display: grid;
+  width: min(540px, 90vw);
+  padding: var(--space-3);
+  gap: var(--space-2);
+}
+
+header, footer, [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--text-md);
+  color: var(--ink);
+}
+
+.modes { @include controls.switch-group; }
+input { @include controls.text-field; width: 100%; height: var(--control-height); font-size: var(--text-md); }
+[role="listbox"] { overflow: auto; max-height: min(348px, 54vh); }
+[role="option"] {
+  padding: 0 var(--space-2);
+  height: var(--control-height);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  &[aria-selected="true"] { background: var(--accent-bg); color: var(--ink); }
+}
+
+.title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.group { flex: 0 0 94px; }
+.group, kbd, p, footer, strong { color: var(--muted); font: inherit; font-size: var(--text-sm); }
+kbd, strong { margin-left: auto; white-space: nowrap; }
+p { margin: var(--space-1); }
+footer { justify-content: space-between; border-top: 1px solid var(--border); padding-top: var(--space-2); }

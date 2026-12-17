@@ -12,6 +12,7 @@
   <div
     *cdkVirtualFor="let row of rows(); trackBy: trackRow; let at = index"
     class="row"
+    [menuTarget]="row.type === 'file' ? { kind: 'file', file: chosenOf(row) } : null"
     [class.group]="row.type === 'group'"
     [class.folder]="row.type === 'folder'"
     [class.file]="row.type === 'file'"

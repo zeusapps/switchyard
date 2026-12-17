@@ -1,0 +1,110 @@
+import { CdkContextMenuTrigger, CdkMenu, CdkMenuItem } from "@angular/cdk/menu";
+import { ChangeDetectionStrategy, Component, Directive, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, untracked, viewChild } from "@angular/core";
+import { AppStore } from "../../state/app.store";
+import { Actions, Action } from "./actions";
+import { CommandPanel } from "../command-panel/command-panel";
+
+/** Focus through the menu so the first arrow moves from the first item, too. */
+@Directive({ selector: "[appFocusMenu]" })
+class FocusMenu {
+  constructor() {
+    const menu = inject(CdkMenu);
+    afterNextRender(() => menu.focusFirstItem("keyboard"));
+  }
+}
+
+@Component({
+  selector: "app-overlays",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommandPanel, CdkContextMenuTrigger, CdkMenu, CdkMenuItem, FocusMenu],
+  templateUrl: "./overlays.html",
+  styleUrl: "./overlays.scss",
+})
+export class Overlays {
+  protected readonly store = inject(AppStore);
+  protected readonly actions = inject(Actions);
+  private readonly trigger = viewChild.required(CdkContextMenuTrigger);
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog");
+  private previous: HTMLElement | null = null;
+  protected readonly tab = computed(() => {
+    const overlay = this.store.overlay();
+    return overlay?.kind === "question" ? this.store.tabs().find((tab) => tab.id === overlay.id) : null;
+  });
+  protected readonly entries = computed(() => {
+    const overlay = this.store.overlay();
+    return overlay?.kind === "menu" ? this.actions.menu(overlay.target) : [];
+  });
+
+  constructor() {
+    effect(() => {
+      if (this.tab() === undefined) this.store.dismissOverlay();
+    });
+
+    afterRenderEffect(() => {
+      const overlay = this.store.overlay();
+      const dialog = this.dialog().nativeElement;
+      const trigger = this.trigger();
+      untracked(() => {
+        if (!overlay) {
+          dialog.close();
+          trigger.close();
+          this.previous?.focus({ preventScroll: true });
+          this.previous = null;
+          return;
+        }
+        this.previous ??= document.activeElement as HTMLElement;
+        if (overlay.kind === "menu") {
+          trigger.open({ x: overlay.x, y: overlay.y });
+        } else {
+          if (!dialog.open) dialog.showModal();
+          dialog.querySelector<HTMLElement>("[autofocus]")?.focus();
+        }
+      });
+    });
+  }
+
+  /** Native modal dialogs can still tab out into the browser's own controls. */
+  protected cycleFocus(event: KeyboardEvent): void {
+    if (event.key !== "Tab" || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
+    event.preventDefault();
+    const controls = Array.from(this.dialog().nativeElement.querySelectorAll<HTMLElement>("button:enabled, input:enabled"));
+    const index = controls.indexOf(document.activeElement as HTMLElement);
+    const step = event.shiftKey ? -1 : 1;
+    controls[(index + step + controls.length) % controls.length]?.focus();
+  }
+
+  protected cancel(event?: Event): void {
+    event?.preventDefault();
+    event?.stopPropagation();
+    this.store.clearColorThemePreview();
+    this.store.dismissOverlay();
+  }
+
+  protected confirm(): void {
+    const tab = this.tab();
+    this.store.dismissOverlay();
+    if (tab) void this.store.close(tab.id);
+  }
+
+  protected outside(event: MouseEvent): void {
+    if (event.target === this.dialog().nativeElement) this.cancel();
+  }
+
+  protected menuClosed(): void {
+    if (this.store.overlay()?.kind === "menu") this.store.dismissOverlay();
+  }
+
+  protected execute(action: Action): void {
+    this.trigger().close();
+    this.menuClosed();
+    action.run();
+  }
+
+  protected menuKey(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      this.trigger().close();
+    }
+  }
+}

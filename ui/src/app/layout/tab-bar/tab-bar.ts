@@ -3,18 +3,20 @@ import { DOCUMENT } from "@angular/common";
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from "@angular/core";
 import { isMac, openShortcutText, shortcutLetter } from "../../shared/platform";
 import { ThemePicker } from "../../shared/theme-picker/theme-picker";
+import { MenuItem } from "../../shared/menu-target";
 import { AppStore } from "../../state/app.store";
 
 /** The top bar: the app name, the repository tabs, the open button and the theme choice. Also takes the tab shortcuts. */
 @Component({
   selector: "app-tab-bar",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ThemePicker, DragDropModule],
+  imports: [MenuItem, ThemePicker, DragDropModule],
   templateUrl: "./tab-bar.html",
   styleUrl: "./tab-bar.scss",
 })
 export class TabBar {
   protected readonly store = inject(AppStore);
+  protected readonly commandsShortcut = isMac() ? "Cmd+P" : "Ctrl+P";
   protected readonly shortcut = openShortcutText();
 
   constructor() {
@@ -48,7 +50,7 @@ export class TabBar {
   }
 
   protected close(id: string): void {
-    void this.store.close(id);
+    this.store.askClose(id);
   }
 
   protected dropped(event: CdkDragDrop<unknown>): void {
@@ -68,6 +70,27 @@ export class TabBar {
   protected key(event: KeyboardEvent): void {
     const modifier = isMac() ? event.metaKey : event.ctrlKey;
     const key = shortcutLetter(event);
+    const overlay = this.store.overlay();
+    if (modifier && !event.shiftKey && !event.altKey && key === "p") {
+      event.preventDefault();
+      if (!event.repeat) {
+        if (!overlay) this.store.showCommands();
+        else if (overlay.kind === "commands") {
+          this.store.clearColorThemePreview();
+          this.store.dismissOverlay();
+        }
+      }
+      return;
+    }
+    if (overlay) {
+      // The CDK normally dismisses a menu on Tab. Keep focus inside until the user chooses or dismisses it.
+      if (overlay.kind === "menu" && event.key === "Tab") {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      if ((modifier && ["o", "w", "f"].includes(key)) || (event.ctrlKey && ["Tab", "PageUp", "PageDown"].includes(event.key))) event.preventDefault();
+      return;
+    }
     if (modifier && !event.shiftKey && !event.altKey && key === "o") {
       event.preventDefault();
       if (!event.repeat) this.open();

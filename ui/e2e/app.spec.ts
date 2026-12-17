@@ -9,7 +9,9 @@ test("the interface shows the app name and versions and connects to the live hub
 
 test("the main view says that no repository is open and offers to open one", async ({ signedIn: page }) => {
   await expect(page.getByRole("heading", { name: "No repository open" })).toBeVisible();
-  await expect(page.getByRole("button")).toHaveCount(5); // the three theme buttons, and the two that open a repository
+  for (const area of [page.getByRole("banner"), page.getByRole("main")]) {
+    await expect(area.getByRole("button", { name: "Open repository", exact: true })).toBeVisible();
+  }
 });
 
 test("the content security policy blocks images from other hosts", async ({ signedIn: page }) => {

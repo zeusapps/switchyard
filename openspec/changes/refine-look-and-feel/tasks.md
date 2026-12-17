@@ -17,11 +17,11 @@
 
 ## 3. Question, command panel and context menus
 
-- [ ] 3.1 Add the overlay state and make the existing shortcuts respect it. Unit test that only one overlay is open, and browser test both scenarios of Shortcuts behind a dialog.
-- [ ] 3.2 Ask before closing a tab on every route. Browser test the closing scenarios, with the mouse, middle click and Ctrl+W, Cancel and Escape with an open diff, another tab, and a tab that disappears.
-- [ ] 3.3 Add the actions registry and the command panel with its button. Unit test matching, ranking and which actions can run. Browser test every scenario of the command panel, with 1,000 generated tags for the long list.
-- [ ] 3.4 Add the theme lists to the command panel and the button beside the mode switch. Browser test both scenarios of Choosing a color theme, and the list for the mode that is not in use. Also browser test that a theme change recolors an open diff and keeps its rows, folds and scroll position (from 2.4, because only this list can change the theme of a running window).
-- [ ] 3.5 Add the context menus per design decision 5. Browser test every scenario, each kind of item with the mouse, the graph, sidebar and file list with the keyboard, and the refused clipboard.
+- [x] 3.1 Add the overlay state and make the existing shortcuts respect it. Unit test that only one overlay is open, and browser test both scenarios of Shortcuts behind a dialog.
+- [x] 3.2 Ask before closing a tab on every route. Browser test the closing scenarios, with the mouse, middle click and Ctrl+W, Cancel and Escape with an open diff, another tab, and a tab that disappears.
+- [x] 3.3 Add the actions registry and the command panel with its button. Unit test matching, ranking and which actions can run. Browser test every scenario of the command panel, with 1,000 generated tags for the long list.
+- [x] 3.4 Add the theme lists to the command panel and the button beside the mode switch. Browser test both scenarios of Choosing a color theme, and the list for the mode that is not in use. Also browser test that a theme change recolors an open diff and keeps its rows, folds and scroll position (from 2.4, because only this list can change the theme of a running window).
+- [x] 3.5 Add the context menus per design decision 5. Browser test every scenario, each kind of item with the mouse, the graph, sidebar and file list with the keyboard, and the refused clipboard.
 
 ## 4. Mascot
 
