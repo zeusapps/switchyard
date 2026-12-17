@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { openShortcutText } from "../../shared/platform";
 import { AppStore } from "../../state/app.store";
+import { Mascot } from "../mascot/mascot";
 import { GitMissing } from "../git-missing/git-missing";
 import { GraphView } from "../graph/graph-view";
 import { DiffView } from "../diff-view/diff-view";
@@ -8,7 +9,7 @@ import { DiffView } from "../diff-view/diff-view";
 @Component({
   selector: "app-main-view",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [GitMissing, GraphView, DiffView],
+  imports: [GitMissing, GraphView, DiffView, Mascot],
   templateUrl: "./main-view.html",
   styleUrl: "./main-view.scss",
 })

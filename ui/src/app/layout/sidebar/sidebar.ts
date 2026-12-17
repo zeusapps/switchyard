@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from "@angular/core";
 import { SidebarState } from "../../core/repository-types";
 import { MenuItem } from "../../shared/menu-target";
+import { Mascot } from "../mascot/mascot";
 import { AppStore } from "../../state/app.store";
 import { SidebarRow, buildTree } from "./sidebar-tree";
 import { isMac } from "../../shared/platform";
@@ -11,7 +12,7 @@ const NOTHING_COLLAPSED: SidebarState = { collapsedSections: [], collapsedFolder
 @Component({
   selector: "app-sidebar",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuItem],
+  imports: [MenuItem, Mascot],
   templateUrl: "./sidebar.html",
   styleUrl: "./sidebar.scss",
 })

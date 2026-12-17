@@ -13,12 +13,13 @@ The reading views work, but they were built one at a time and look like it. The 
 - **Command panel.** Ctrl+P (Cmd+P on macOS), or a button in the top bar, opens one box to run an action, jump to a branch, tag, stash, worktree or open tab, or find commits.
 - **Context menus.** A right click offers actions for the item under the pointer. The browser's menu remains only for text fields and selected text.
 - **Closing a tab asks first.** The question names the tab. This also covers the middle click and Ctrl+W.
-- **Mascot.** The raccoon switchman rests in the status bar, naps in empty views, swings a lantern during long reads and holds a red signal beside problems. It looks through a magnifier during a search, shrugs when nothing is found, perks an ear when something outside the app changes the repository, and tips its cap on a click. Calm mode keeps it still.
+- **Mascot.** The raccoon switchman lives in the bottom left corner of the window, on a track under the sidebar. He swings a lantern during long reads and holds a red signal during problems. With no repository open he naps in the main view, and he travels between the two places in a puff of steam. It looks through a magnifier during a search, shrugs when nothing is found, perks an ear when something outside the app changes the repository, and tips its cap on a click. Calm mode keeps it still.
+- **App icon.** The raccoon is the icon of the program, the window, the taskbar and the page, and stands beside the name in the top bar.
 - **Notice of outside changes.** The status bar says when an agent, editor or terminal has changed the open repository, and what changed.
 
 ## Non-goals
 
-- Mascot states for operations that do not exist yet: commit drafts (step 7), push and pull (step 8), merges and conflicts (step 10) and sending comments (step 12). Final art in Rive is out of scope too.
+- Mascot states for operations that do not exist yet: commit drafts (step 7), push and pull (step 8), merges and conflicts (step 10) and sending comments (step 12). Final art in Rive is out of scope too, and so are walking along the track and hopping between places. The icon of the macOS app bundle comes with the bundle (step 13).
 - AI review and AI explanations, which the mascot research mentions and no roadmap step contains.
 - Browsing unchanged files (step 5a), staging and commits (step 6), grouped worktree tabs (step 9), and menu actions that change a repository.
 - A settings page and configurable shortcuts.
@@ -34,7 +35,7 @@ The reading views work, but they were built one at a time and look like it. The 
 
 ### Modified Capabilities
 
-- `app-shell`: color themes for light and dark, consistent controls across the reading views, and shortcuts that wait while a dialog, menu or the command panel is open.
+- `app-shell`: color themes for light and dark, the app icon, consistent controls across the reading views, and shortcuts that wait while a dialog, menu or the command panel is open.
 - `repository-tabs`: closing a tab asks for confirmation.
 - `code-diff-view`: highlighted code follows the chosen color theme.
 - `commit-graph`: nodes of merges and stashes, and the content of the commit details.

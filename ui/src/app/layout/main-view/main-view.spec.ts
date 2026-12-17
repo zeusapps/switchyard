@@ -1,11 +1,16 @@
 import { TestBed } from "@angular/core/testing";
-import { signalStore } from "@ngrx/signals";
+import { signalStore, withMethods, withState } from "@ngrx/signals";
 import { ApiClient } from "../../core/api-client";
 import { AppStore } from "../../state/app.store";
 import { withGitStatus } from "../../state/with-git-status";
 import { MainView } from "./main-view";
 
-const GitStore = signalStore({ providedIn: "root" }, withGitStatus());
+const GitStore = signalStore(
+  { providedIn: "root" },
+  withGitStatus(),
+  withState({ mascotMove: { place: "main", phase: "idle" }, mascotPose: "problem", mascotStill: true, mascotActive: true, mascotGesture: 0, connection: "connected", activeTab: null }),
+  withMethods(() => ({ tipMascot: () => undefined })),
+);
 
 function setup() {
   const git = async () => ({ found: false, version: null, problem: "not installed" });

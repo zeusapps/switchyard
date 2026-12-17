@@ -23,6 +23,7 @@ export interface Preferences {
   /** The color theme for light mode and for dark mode: an ID from the theme list, or "switchyard". The backend keeps an ID it does not know. */
   lightTheme: string;
   darkTheme: string;
+  calmMode: boolean;
   sidebarWidth: number;
   detailsWidth: number;
   labelsWidth: number;

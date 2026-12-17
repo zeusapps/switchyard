@@ -4,18 +4,20 @@ Orchestrator-owned ledger. Preserve entries and dated history across rechecks, r
 
 ## Current orchestrator
 
-- Client / version: Codex CLI 0.178.0
-- Session identity: 01a28312-b5bf-75a3-9df4-413baeb0e755
-- Since (UTC): 2026-12-17 08:20
-- Previous owner: Codex CLI 0.178.0, 01a280a2-2623-7c31-900c-809d4a00cef9 (finished)
+- Client / version: Claude Code 2.1.352
+- Session identity: 34600cc8-e160-42ff-b16f-c6627b7385c9
+- Since (UTC): 2026-12-17 18:56
+- Previous owner: Codex CLI 0.178.0, 01a28312-b5bf-75a3-9df4-413baeb0e755 (hand-off confirmed by the user on 2026-12-17)
 
-The user authorized resuming phase 3 through local commit. [handoff.md](handoff.md) has the current state.
+The user authorized phase 4 on 2026-12-17. [handoff.md](handoff.md) has the current state.
 
 ## Gates
 
 - Gate A: the user approved the plan on 2026-12-16 and asked for an implementation in phases. A phase is one task group.
 - The user first asked to stop after the phase 3 commit, then requested an immediate wrap-up and preview at 9% usage remaining. Stop before phase 3 review.
 - On 2026-12-17 the user reported a positive command panel trial and asked to proceed. Resume QA 6 and Analysis 4 on the unchanged Build 5 target. Stop after the phase 3 commit.
+- On 2026-12-17 the user approved the revised mascot plan (home in the bottom left corner, moves in steam, raccoon icon) and lifted the hold on the animation fixes.
+- On 2026-12-17 the user postponed their trial of step 5 and asked for overnight work: phase 5 without the user's trial, then steps 5a and 6. Gate B waits for the user.
 - Gate B, merge into the local `main`: not requested yet. Nothing is pushed (roadmap, GitHub builds and local commits).
 
 ## Assignments and reservations
@@ -44,6 +46,16 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | Build 6 | Developer | Codex, gpt-6.3-astra | Continue with the model used for Build 5 after repeated early returns on the role default | Phase 3 fix round 1 on Build 5, QA-066–070 and ANALYSIS-051 | Developer handoff | None | Handed off |
 | QA 7 | QA | Codex, gpt-6.3-astra | Continue QA 6 with its existing probes | Build 6, QA-066–070, ANALYSIS-051 and regression | `qa-007.md`, `screenshots/qa-007-*.png` | QA-086–095 | Received |
 | Analysis 5 | Code analyzer | Codex, gpt-6.1-sol high | role default | Build 6, ANALYSIS-051 and regression | `analysis-005.md` | ANALYSIS-071–080 | Received |
+| Build 7 | Developer | Codex, gpt-6-luna | Role default | Phase 4 tasks 4.1–4.5 from `aacae86` | Developer handoff and `screenshots/dev-009-*.png` | None | No edits after two failed starts |
+| Build 7 resumed | Developer | Codex, gpt-6.2-sol | Generic developer after two failed starts on the default model | Phase 4 tasks 4.1–4.5 from `aacae86` | Developer handoff and `screenshots/dev-010-*.png` | None | Handed off |
+| QA 8 | QA | Claude Code | none: role default | Phase 4 milestone, 4.1–4.5 | `qa-008.md`, `screenshots/qa-008-*.png` | QA-096–115 | Received, art check stopped by the PM |
+| Analysis 6 | Code analyzer | Claude Code | none: role default | Phase 4 milestone, 4.1–4.5 | `analysis-006.md` | ANALYSIS-081–100 | Received as text, saved by the PM |
+| Build 8 | Developer | Claude Code, new session | none: role default | Revised phase 4, tasks 4.2–4.7, with ANALYSIS-081 to 085, 087, 088 and QA-096, on the Build 7 tree | Developer handoff, `screenshots/dev-011-*.png` | None | Handed off |
+| QA 9 | QA | Claude Code | none: role default | Revised phase 4 milestone, tasks 4.2–4.7 | `qa-009.md`, `screenshots/qa-009-*.png` | QA-116–135 | Received |
+| Analysis 7 | Code analyzer | Claude Code | none: role default | Revised phase 4 milestone, tasks 4.2–4.7 | `analysis-007.md` | ANALYSIS-101–120 | Received as text, saved by the PM |
+| Build 9 | Developer | Claude Code, new session | none: role default | Fix round 1 of Build 8: ANALYSIS-101, 103, 104, 105, 108, QA-116, 117 | Developer handoff, `screenshots/dev-012-*.png` | None | Handed off |
+| QA 10 | QA | Claude Code | none: role default | Fix recheck: ANALYSIS-101, 104, QA-116, 117 and regression | `qa-010.md`, `screenshots/qa-010-*.png` | QA-136–145 | Received |
+| Analysis 8 | Code analyzer | Claude Code | none: role default | Fix recheck: ANALYSIS-103, 105, 108 | `analysis-008.md` | ANALYSIS-121–130 | Received as text, saved by the PM |
 
 ## Summary
 
@@ -83,6 +95,34 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | QA-066 | [QA 6](qa-006.md) | 3.3, No repository open | warning | Yes, the default Edge suite fails | verified | Build 6 | [QA 7](qa-007.md) |
 | QA-067 | [QA 6](qa-006.md) | 3.5, Menus for items | warning | Yes, the old menu target stays marked | verified | Build 6 | [QA 7](qa-007.md) |
 | ANALYSIS-051 | [Analysis 4](analysis-004.md) | 3.5, Keyboard use of menus | warning | Yes, the focused item can lose its keyboard menu | verified | Build 6 | [Analysis 5](analysis-005.md) |
+| ANALYSIS-081 | [Analysis 6](analysis-006.md) | 4.5, design decision 6 (Motion) | warning | Yes: the design keeps the mascot mostly still, and the nap runs all day in an idle window | verified | Build 8 | [Analysis 7](analysis-007.md) |
+| ANALYSIS-082 | [Analysis 6](analysis-006.md) | 4.2, Small reactions | warning | Yes: the ear perk, which marks an outside change, is drawn broken | verified | Build 8 | [QA 9](qa-009.md) |
+| ANALYSIS-083 | [Analysis 6](analysis-006.md) | 4.4, Back from a terminal | warning | Yes: the history notice must stay for 10 seconds | verified | Build 8 | [QA 9](qa-009.md) |
+| ANALYSIS-084 | [Analysis 6](analysis-006.md) | 4.4, Nothing found | warning | Yes: the shrug must come once | verified | Build 8 | [QA 9](qa-009.md) |
+| ANALYSIS-085 | [Analysis 6](analysis-006.md) | 4.2 | suggestion | Yes, with 082: the second ear inside is part of the broken ear perk | verified | Build 8 | [QA 9](qa-009.md) |
+| ANALYSIS-086 | [Analysis 6](analysis-006.md) | 4.2, 4.3 | suggestion | No, the new design has no small head | dismissed | None | Pending |
+| ANALYSIS-087 | [Analysis 6](analysis-006.md) | 4.5 | suggestion | No, taken along in files that Build 8 rewrites | verified | Build 8 | [Analysis 7](analysis-007.md) |
+| ANALYSIS-088 | [Analysis 6](analysis-006.md) | 4.3 | suggestion | No, the new placement rewrites these call sites | verified | Build 8 | [Analysis 7](analysis-007.md) |
+| ANALYSIS-089 | [Analysis 6](analysis-006.md) | 4.3 | suggestion | No | deferred | Follow-up, with 088 | Pending |
+| ANALYSIS-090 | [Analysis 6](analysis-006.md) | 4.4 | suggestion | No | verified | Build 8 | [Analysis 7](analysis-007.md) |
+| ANALYSIS-091 | [Analysis 6](analysis-006.md) | 4.1 | suggestion | No | dismissed | None | Not needed |
+| ANALYSIS-092 | [Analysis 6](analysis-006.md) | 4.4 | suggestion | No, unless the suite fails from it | deferred | Follow-up | Pending |
+| QA-096 | [QA 8](qa-008.md) | 4.4, Notice of outside changes | suggestion | No, taken along with ANALYSIS-083 in the same function | verified | Build 8 | [QA 9](qa-009.md) |
+| ANALYSIS-101 | [Analysis 7](analysis-007.md) | 4.4, Notice of outside changes | warning | Yes: part of the notice is lost | verified | Build 9 | [QA 10](qa-010.md) |
+| ANALYSIS-102 | [Analysis 7](analysis-007.md) | 4.6, Motion | suggestion | No: smooth motion is what the user asked for | deferred | User trial | Pending |
+| ANALYSIS-103 | [Analysis 7](analysis-007.md) | 4.6, architecture notes | suggestion | Yes: task 4.6 asks for correct notes | verified | Build 9 | [Analysis 8](analysis-008.md) |
+| ANALYSIS-104 | [Analysis 7](analysis-007.md) | 4.5, Moving in steam | suggestion | No, one line taken along | verified | Build 9 | [QA 10](qa-010.md) |
+| ANALYSIS-105 | [Analysis 7](analysis-007.md) | 4.6, tests of calm mode and background | suggestion | Yes: the required evidence cannot fail | verified | Build 9 | [Analysis 8](analysis-008.md) |
+| ANALYSIS-106 | [Analysis 7](analysis-007.md) | 4.3, tests | suggestion | No | deferred | Follow-up | Pending |
+| ANALYSIS-107 | [Analysis 7](analysis-007.md) | 4.2, screenshot spec | suggestion | No | deferred | Step 8, with the next poses | Pending |
+| ANALYSIS-108 | [Analysis 7](analysis-007.md) | 4.3, Mascot home | suggestion | No, taken along: it prevents the floating that the user saw | verified | Build 9 | [Analysis 8](analysis-008.md) |
+| ANALYSIS-109 | [Analysis 7](analysis-007.md) | 4.5, 4.6 | suggestion | No | deferred | Follow-up | Pending |
+| QA-116 | [QA 9](qa-009.md) | 4.2, hygiene of pictures | warning | Yes: the next picture round would write a home-folder path | verified | Build 9 | [QA 10](qa-010.md) |
+| QA-117 | [QA 9](qa-009.md) | 4.5, Moving in steam | suggestion | No, taken along: he should not fall asleep while he leaves | verified | Build 9 | [QA 10](qa-010.md) |
+| QA-118 | [QA 9](qa-009.md) | 4.2, pictures in motion | suggestion | No | duplicate | See ANALYSIS-107 | Pending |
+| QA-119 | [QA 9](qa-009.md) | 4.6, architecture notes | suggestion | Yes | duplicate | See ANALYSIS-103 | Pending |
+| QA-120 | [QA 9](qa-009.md) | Tests of the theme preview in WebKit | suggestion | No: it failed before this phase too | deferred | Phase 5, task 5.1 | Pending |
+| ANALYSIS-121 | [Analysis 8](analysis-008.md) | 4.6, architecture notes | suggestion | No, one word taken along with task 5.2 | assigned | Phase 5, task 5.2 | Pending |
 
 ## Finding details and history
 
@@ -226,6 +266,105 @@ The PM confirmed `head=5062d1a baseline=5062d1a files=31 diff=8d910e346418 untra
 The Windows Release build, format verification, 581 UI tests, Edge (227 passed, 45 optional skips), targeted WebKit (50 passed, five optional skips) and hygiene passed. QA 6's 314 .NET passes still apply because only UI files changed. QA 6 and Analysis 4 covered the Build 5 scenarios. Build 6 changed focus, menu targeting and command selection, with no change to styles or the theme mapping. The final Edge run covered the full suite, and WebKit repeated the affected app, overlay, sidebar and tab cases. The original eight pictures still show the same layout.
 
 Tasks 3.1–3.5 are accepted for local commit. The user tried the earlier command panel. Native window checks remain in phase 5 and a real Mac trial in milestone C. The next session must wait for the user to start phase 4.
+
+### Build 7, 2026-12-17
+
+The user asked to start the raccoon phase after the phase 3 commit `aacae86`. Initial target `head=aacae86 baseline=aacae86 files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc`. Build 7 covers tasks 4.1 through 4.5. Use the existing sketches, verify motion and stills, and measure processor time and bundle size. Stop after the local phase commit.
+
+### Build 7 progress
+
+Two attempts with the default developer ended without implementation edits. The next developer started from the same clean baseline. The Windows build and initial 316 .NET and 586 UI tests passed. A browser check caught the nap animation overriding calm mode after restart. The developer corrected the styles and repeated the focused browser checks. Edge passed 19 and WebKit on Windows passed nine. The PM opened the empty view in Edge with disposable data and inspected the dark pose sheet and the five-file outside-change notice. Native processor measurements, final handoff and independent review are still due.
+
+### Build 7 handoff
+
+The PM confirmed `head=aacae86 baseline=aacae86 files=39 diff=3d2f6b25a115 untracked=9/d3d6eb90dd5f`. The eight dev-010 images have identity `head=aacae86 baseline=aacae86 files=8 diff=e3b0c44298fc untracked=8/918e198481fd` for the screenshots directory. The PM also reviewed the head at actual size across all eight theme samples. Windows Release and 587 UI tests passed. The developer measured median native process-tree CPU times of 516, 78 and 31 ms over roughly 15.6 seconds with motion, still and absent respectively. Initial assets grew by 18,559 bytes, or 2.71%. See `docs/architecture.md`.
+
+QA 8 and Analysis 6 have not started. Check the milestone including gesture repetition, notices, actual-size art, motion, idle processor cost, full regression, WebKit Windows, and hygiene. Preserve all untracked files. Tasks remain open pending independent evidence.
+
+### Phase 4 review, 2026-12-17
+
+The user confirmed the hand-off to Claude Code and asked to start the reviews. The PM reconfirmed `head=aacae86 baseline=aacae86 files=39 diff=3d2f6b25a115 untracked=9/d3d6eb90dd5f`. No report file existed for QA 8 or Analysis 6, so both reservations were kept and moved to Claude Code. QA runs the builds and suites. The analyzer reads the code and does not build in the shared checkout at the same time.
+
+### Analysis 6 triage
+
+[Analysis 6](analysis-006.md) matched the target identity before and after. It returned its report as text without attempting the write, because its client instructions forbid report files. The PM saved the text unchanged under a header. The PM checked the pivots and the notice and shrug logic in the source, and saw the detached small ear and the hidden large ear in the analyzer's comparison picture. The earlier PM look at the dev-010 pose sheets missed this.
+
+- ANALYSIS-081: fix. The recorded measurement covers only the small head. PM decision: idle motion comes in short gestures with still pauses at every size. The nap breathes now and then and does not stop for good. Reading and searching may keep moving, because they end with the work. Measure the nap in the desktop window too.
+- ANALYSIS-082 and 085: fix together, then look at every pose again at all sizes in both themes.
+- ANALYSIS-083 and 084: fix, each by extending the unit test the report names.
+- ANALYSIS-086: deferred. Task 4.2 asks for the poses in three sizes, so the art stays.
+- ANALYSIS-087, 088, 089, 090 and 092: deferred, optional simplifications without a visible fault. Consider 088 and 089 before step 6 adds a mascot state.
+- ANALYSIS-091: dismissed. Task 4.1 asks for the invalid value case, and a wrong calm mode value should not reset the other preferences.
+
+Nothing is assigned yet. The developer gets one fix round after QA 8 reports.
+
+### Hold on animation fixes, 2026-12-17
+
+After the triage the user asked not to fix the raccoon animations yet. ANALYSIS-081, 082, 084 and 085 are on hold, and so is any QA 8 finding about the drawing, motion or reactions. Do not assign them until the user lifts the hold. The findings stay open and are not deferred, so phase 4 cannot be accepted yet. ANALYSIS-083 concerns the text of the notice and is not part of the hold. QA 8 continues, because it changes no code.
+
+### New mascot design from the user, 2026-12-17
+
+The user supplied an updated mascot handoff and asked the PM to look at it. It makes a strip at the bottom of the sidebar the mascot's home, adds walking and travel between places, redraws the git poses and the nap, smooths the reactions, and adds two sets of app icons. It conflicts with the built placement in the status bar and the details panel. The files are not in the repository yet. The scope is awaiting the user's decision, and no plan, code or assignment has changed. The hold on animation fixes stays.
+
+### QA 8 triage
+
+[QA 8](qa-008.md) reviewed the committed plan of `aacae86` on the unchanged product files. The PM added one roadmap line during the review, so the closing identity leaves that file out and matches. On Windows the Release build, format verification, 316 .NET tests, 587 UI tests and Edge (236 passed, 45 optional skips) passed. WebKit on Windows passed 58 of the affected tests with one skip. QA's own probes of the notice, timing, focus, preferences and the minimum window passed, and so did hygiene. The PM stopped the art check because a new design is pending. The real window and macOS were not tested.
+
+QA-096: the notice names "0 files have uncommitted changes" after a commit or a clean-up. Optional, taken along with ANALYSIS-083.
+
+The user then explained the new design on 2026-12-17: the raccoon's home is the bottom left corner of the window, and a move to another place shows steam. The PM proposes the revised plan to the user before editing the planning files. Nothing is assigned.
+
+### Revised plan and Build 8, 2026-12-17
+
+The user approved the revised plan, confirmed the raccoon as the app icon and lifted the hold on the animation fixes. The PM updated the proposal, design decisions 6 and 9, the mascot and app-shell specs, tasks 4.2 to 4.7 and the roadmap. `openspec validate --strict` passed. Task 4.1 is complete: QA 8 verified the calm mode preference, and the new design does not change it.
+
+Build 8 starts on the uncommitted Build 7 tree: product files `files=39 diff=3d2f6b25a115 untracked=9/d3d6eb90dd5f` without the roadmap. ANALYSIS-086 is dismissed, because the cropped head goes away and the remaining art is all used. ANALYSIS-087 and 088 are taken along, because Build 8 rewrites those files.
+
+While Build 8 was running, the user saw in a test window that the raccoon and the lantern left behind float above the rails. The PM passed it to the developer as part of the same build and added the scenario "On the rail" to the mascot spec. QA 9 checks it.
+
+### Build 8 handoff
+
+The PM confirmed `head=aacae86 baseline=aacae86 files=50 diff=f12d69a676a8 untracked=15/6c7f550bc26d`. The developer reports on Windows: Release build without warnings, 316 .NET tests, 594 UI tests, Edge 247 passed with 53 optional skips, and WebKit 55 passed with five skips and one timeout in the theme preview test, which passed when repeated alone. The full Edge run came before the last change to the pauses between gestures. Median processor time for samples of 18 to 19 seconds: resting 781 ms moving, 156 ms still, 141 ms absent; napping 1,391, 234 and 203 ms. The startup bundle grew by 4.7% against `aacae86`.
+
+The PM looked at the pose sheets, the corner in the themes, the rail close-ups, the steam, the long list at the minimum window, the problem view and the top bar. Feet and lantern stand on the rail. Questions for QA: the raccoon already shows the nap while he leaves the corner, and the ear perk pictures taken in motion do not show a raised ear.
+
+Hygiene: five uncommitted screenshots showed a path in the user's home folder, two of dev-011 and three of qa-008, which the QA 8 check had missed. The PM covered the path in each of them on 2026-12-17. This is the one permitted edit to earlier evidence.
+
+### Analysis 7 triage
+
+[Analysis 7](analysis-007.md) matched the target before and after and returned its report as text, which the PM saved unchanged. It verified ANALYSIS-081, 086, 087, 088 and 090. The move between places held in 3,000 random steps.
+
+- ANALYSIS-101: fix. It is the remaining path of ANALYSIS-083.
+- ANALYSIS-103 and 105: fix. Notes and tests are part of task 4.6.
+- ANALYSIS-104 and 108: taken along, one small change each. Both touch what the user sees: the steam, and the place on the rail.
+- ANALYSIS-102: no change now. The cost is about 3.5% of one core at rest and 6% in the nap, only while the window is active and on displays of 180 and 240 Hz. Stepped motion would save about 70% but look less smooth. Reconsider after the user's trial.
+- ANALYSIS-106, 107 and 109: deferred.
+
+The fix round waits for QA 9.
+
+### QA 9 triage and Build 9, 2026-12-17
+
+[QA 9](qa-009.md) matched the Build 8 target before and after. On Windows: Release build, format verification, 316 .NET tests, 594 UI tests, Edge 247 passed with 53 optional skips, and WebKit 56 passed with five optional skips in the five mascot and layout specs. QA verified ANALYSIS-082 to 085 and QA-096. Feet and lantern touch the rail within 0.01 px at scale factors 1, 1.25 and 1.5. The moves never showed two raccoons or a stuck state. The icon is in the program file and the published folder. QA confirmed the five covered pictures. The title bar and taskbar, a real loss of focus, and macOS were not tested.
+
+- QA-116: fix before the next picture round.
+- QA-117: taken along. He keeps the pose he had while he leaves.
+- QA-118: duplicate of ANALYSIS-107. Seeked frames show the raised ear, so the drawing is right.
+- QA-119: duplicate of ANALYSIS-103.
+- QA-120: the theme preview test failed 2 of 20 times on `aacae86` too. Deferred to task 5.1.
+
+Build 9 takes the fixes of both reports in one round. QA 10 and Analysis 8 recheck them.
+
+### Build 9 handoff
+
+The PM confirmed `head=aacae86 baseline=aacae86 files=50 diff=dd851c80dba7 untracked=15/36c002d0a4c1`, which includes the PM's roadmap note about the night. The developer reports on Windows: Release build, 594 UI tests, Edge 247 passed with 53 optional skips, WebKit 40 passed with four skips in the mascot, layout and sidebar specs, and format verification. Removing the guard made the calm mode unit test fail, and restoring it made it pass. No .NET file changed. The PM looked at the leaving steam at 100 to 550 ms and at the problem view: he keeps his pose, the steam fades out, and the path is masked. QA 10 and Analysis 8 recheck the findings.
+
+### Analysis 8
+
+[Analysis 8](analysis-008.md) matched the Build 9 target before and after and returned its report as text, which the PM saved unchanged. It verified ANALYSIS-103, 105 and 108. Removing either condition of the gesture guard made the unit test fail. The move held in 15,000 random steps, and the held pose exists only while leaving. ANALYSIS-121: one word in the notes, taken along with the documentation task 5.2.
+
+### QA 10
+
+[QA 10](qa-010.md) matched the Build 9 target before and after and verified ANALYSIS-101, 104, QA-116 and QA-117 in Edge with no new finding. The notice keeps both parts after a return, the steam is gone when each phase ends, he keeps his pose while leaving and naps only after arriving, and the problem pictures cover the folder path. Release build with 0 warnings, 594 interface tests, the full Edge suite (247 passed, 53 skipped) and the WebKit mascot, layout and sidebar tests (40 passed, 4 skipped) passed. The .NET suite and format were not run, because no .NET file changed since QA 9. The PM looked at the four pictures and checked the address that QA flagged at `qa-002.md:34`: it is the test address `sam@example.test`. Phase 4 has no open blocking finding; ANALYSIS-121 goes with task 5.2.
 
 ## Completion assessment
 

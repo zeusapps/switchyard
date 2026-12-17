@@ -61,10 +61,12 @@ ui/src/app/
   core/         ApiClient, RepositoryService (HTTP) and LiveConnection (SignalR): the only code that talks to the backend;
                 themes/ holds the color themes (list, mapping, contrast, style sheet) and has no dependency on the store
   state/        AppStore, made of with-app-info, with-git-status, with-preferences, with-color-themes, with-connection,
-                with-repositories, with-graph, with-references, with-changes, with-diff and with-search
+                with-repositories, with-graph, with-references, with-changes, with-diff, with-search, with-overlay
+                and with-mascot (search and overlay are joined in one feature because signalStore takes at most 15)
   layout/       tab-bar, workspace, sidebar, main-view, details-panel, graph, file-list, diff-view,
-                git-missing and status-bar
-  shared/       resize-handle and theme-picker: inputs and outputs only
+                git-missing, status-bar, command-panel, overlays and mascot
+  shared/       resize-handle, theme-picker and mascot (MascotArt, the drawing): inputs and outputs only;
+                menu-target, the directive that marks a menu item, and platform helpers
 ```
 
 - Container components inject `AppStore`; presentational components use only `input()` and `output()`. The rules are decision 12 of the roadmap.
@@ -82,6 +84,40 @@ ui/src/app/
 - Sizes and control styles are in one file, `ui/src/styles/_controls.scss`: custom properties for text (11, 12, 13 and 18 px), control height (24 px), corners (4 and 6 px) and spacing (4, 8, 12, 16 px), and the mixins for a plain button, a quiet button, an icon button, a switch group, a section heading and a text field. Components include the mixins and keep their own templates; rendered Markdown and code keep their own sizes, and the fixed row heights of the graph (26 px) and the diff (20 px) stay as they are. In the graph, a merge commit is a node of radius 5 without initials (it has more than one line leaving its own column), and a stash is a dashed dull node with a stash icon. In the details panel the summary card gives up height first (its expanded details shrink to a few lines, then the card scrolls) while the files keep a flex basis of half the panel, so the files keep half of it for any height of the summary; `coAuthorsOf` reads the `Co-Authored-By` lines of the message.
 - The layout copes with a window smaller than the 800 by 500 that the host asks for: limits shrink in proportion, and the main view keeps room.
 - The live connection retries with growing delays (0.5 s doubling up to 15 s) and never gives up. When it returns, the store reads the app info and git status again.
+
+## Mascot and outside changes
+
+`withMascot` derives the pose from the active tab, connection, Git check, history and search, with the priority problem, reaction, reading, searching, napping (no repository open) and resting. Long reads and searches get their pose after 400 ms. A completed search with no results can trigger one shrug after 600 ms of quiet typing, and only once for each text and tab. A reaction ends when the window becomes inactive and is dropped during a move.
+
+The place is separate from the pose. The wanted place is derived from one fact, whether a repository is open: home (the strip at the bottom of the sidebar) or the empty main view. The shown place follows it through a small state machine, `idle`, `leaving` (0.55 s) and `arriving` (0.7 s). Nothing waits for it. A new target cancels the timers and arrives at the newest place. The leaving part is skipped when the old place has disappeared (the empty main view), and there is no steam at the first display, in calm mode, with reduced motion or while the window is inactive. `layout/mascot` takes its place as an input and shows the figure and its steam, at home only the lantern while the figure is in the main view, or nothing, so at most one figure exists. `shared/mascot` (`MascotArt`) is the drawing, which knows only the pose and whether it may move. The steam is a separate drawing in plain colors, so it shares no paint with the figure.
+
+The home strip is 130 px at the bottom of the sidebar, outside the scrolling list, and it is a size container: it is left out below 180 px of sidebar width or 270 px of height. The figure is 124 px wide at any sidebar width and 216 px in the main view. The status bar and details panel hold no mascot, and the status bar is 24 px high.
+
+The button keeps pointer focus where it was and also works by keyboard. The drawing is hidden from assistive technology, and every message says in text what the pose shows. A view too small for both the text and the drawing keeps only the text.
+
+The existing debounced repository notice includes whether the history's commits or stashes changed, and the current file count when the working tree changed. First reads and reconnects do not make notices. Inactive tabs still drop stale data, and only the active tab contributes notices. A second burst joins the notice that is shown or waiting, keeping the newest file count; a count of zero is not named when something else changed, and a clean-up alone says that no uncommitted changes are left. The window holds one combined notice while inactive and displays it for ten seconds on return. A new burst can start a fresh ear perk. A problem pose takes precedence.
+
+Motion uses only `transform` and `opacity`. Each pivot is in drawing coordinates, because with `transform-box: view-box` Edge and WebKit measure from the origin of those coordinates. At rest the drawing does nothing but wait for a timer: after a pause of 4.5 s (resting) or 6.5 s (napping) it starts the next gesture (a blink, the tail, an ear, a breath or a swing of the lantern; for the nap a breath and the drifting z), each lasting 0.3 to 1.6 s, and the attribute that starts it is cleared again. Reading and searching may animate until the work ends. The timer stops while the window is hidden or inactive and in calm mode or with the system's reduced-motion setting, and the global reduced-motion rule is not enough for an endless animation, so the drawing has its own.
+
+### Mascot startup size
+
+The Windows production interface grew from 683,926 raw bytes at `aacae86` to 716,200 bytes (`ng build` "Initial total": main 709.94 kB and styles 5.35 kB; 165.17 kB estimated transfer), an increase of 32,274 bytes (4.7%). The drawing is part of the main bundle: a deferred chunk saved 12.8 kB of startup code at the cost of 8.5 kB overall and an empty button until it arrived, so it was removed. The steam, the lantern and the home strip are templates and styles in the same bundle.
+
+### Mascot processor time
+
+Measured on Windows on 2026-12-17 in the real desktop window (the foreground window, WebView2, a Release build), with a disposable Git repository (resting at home, nothing selected) and with an empty data folder (napping, no repository open). The probe summed the processor time of Switchyard and its WebView2 process tree at both ends of each sample, 15 s apart (18.1 to 19.4 s including the process queries), with nobody touching the window. "Moving" is the gestures started by the timer, "still" is calm mode, and "absent" is the mascot removed from the page. Three samples each; each mode was a fresh start. The figures are the median in milliseconds of processor time per sample, with the range.
+
+| Mascot | Moving | Still | Absent |
+|---|---:|---:|---:|
+| Resting at home (124 px) | 781 ms (609-1375) | 156 ms (47-469) | 141 ms (78-313) |
+| Napping in the main view (216 px) | 1,391 ms (1,234-1,438) | 234 ms (0-234) | 203 ms (156-344) |
+
+An endless animation costs far more than the same gesture started by a timer. The first version, with a gesture every 1.7 s, took a median of 3,656 ms resting and 5,563 ms napping; a gesture that is always running costs about 35% of a core in the component alone, and a pause costs nothing. The cost follows the display: each drawn frame takes about 2 ms of processor time over all processes (about 80% of it in the GPU process), so one second of motion costs about 350 to 400 ms on the 180 and 240 Hz displays measured, and a 60 Hz display should need about a third of that (not measured). The gestures are now 0.3 to 1.6 s long with 4.5 s (resting) or 6.5 s (napping) of stillness between them. Longer pauses are the lever if this proves too much: the napping figure at 216 px costs more for each second of motion than the resting one.
+
+### App icon
+
+The raccoon is the program file's icon (`ApplicationIcon`, from `src/ZeusApps.Git.Desktop/Assets/switchyard.ico`, which holds the 16, 24, 32, 48, 64 and 256 pixel images), the window's and the taskbar's, the page's and the one beside the name in the top bar (`ui/src/favicon.svg`, the simplified drawing, hidden from screen readers). The window library takes its icon from a file, so the build copies the `.ico` next to the program, also when publishing, and `PhotinoWindowHost` passes it only on Windows: the library has no window icon on macOS. A missing file leaves the default icon. The `.icns` file waits for the app bundle in step 13.
+
 
 ## Speed of the graph
 

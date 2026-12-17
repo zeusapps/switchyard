@@ -54,6 +54,10 @@ public sealed class RepositorySnapshot
     /// <summary>The row index of a commit or stash hash, or null when it is not in the graph.</summary>
     public int? IndexOf(string hash) => indexByHash.TryGetValue(hash, out var index) ? index : null;
 
+    /// <summary>Whether the history contains different commits or stashes, regardless of labels and row order.</summary>
+    public bool HistoryDiffers(RepositorySnapshot other) =>
+        indexByHash.Count != other.indexByHash.Count || indexByHash.Keys.Any(hash => !other.indexByHash.ContainsKey(hash));
+
     /// <summary>Rows and their layout from <paramref name="start"/>, as many as exist up to <paramref name="count"/>.</summary>
     public (IReadOnlyList<GraphRow> Rows, IReadOnlyList<LayoutRow> Layout) GetPage(int start, int count)
     {

@@ -1,0 +1,48 @@
+@let move = store.mascotMove();
+@if (move.place === place()) {
+  <div class="figure" [attr.data-phase]="move.phase">
+    <!-- A new gesture restarts the drawing while the button keeps its focus. -->
+    <button type="button" class="mascot" [attr.data-pose]="store.mascotPose()" [attr.data-place]="place()"
+      [menuTarget]="{ kind: 'mascot' }" aria-label="Raccoon switchman" title="Raccoon switchman"
+      data-testid="mascot" (mousedown)="retainFocus($event)" (click)="store.tipMascot()">
+      @for (gesture of [store.mascotGesture()]; track gesture) {
+        <sy-mascot-art [state]="store.mascotPose()" [still]="store.mascotStill()" [active]="store.mascotActive()" />
+      }
+    </button>
+    @if (move.phase !== "idle") {
+      <svg class="steam" viewBox="0 0 200 160" aria-hidden="true" focusable="false" data-testid="steam">
+        <g fill="var(--text-secondary)" opacity=".5">
+          <circle cx="62" cy="104" r="34" />
+          <circle cx="100" cy="86" r="42" />
+          <circle cx="142" cy="104" r="34" />
+          <circle cx="80" cy="128" r="26" />
+          <circle cx="124" cy="128" r="26" />
+          <circle cx="36" cy="128" r="16" />
+          <circle cx="166" cy="126" r="18" />
+        </g>
+        <g fill="var(--muted)" opacity=".4">
+          <circle cx="88" cy="96" r="12" />
+          <circle cx="120" cy="108" r="9" />
+        </g>
+      </svg>
+    }
+  </div>
+} @else if (place() === "home" && move.place === "main") {
+  <svg class="lantern" viewBox="-60 0 520 440" aria-hidden="true" focusable="false" data-testid="lantern">
+    <defs>
+      <radialGradient id="sy-lantern-glow">
+        <stop offset="0" stop-color="#f5d76e" stop-opacity=".35" />
+        <stop offset=".5" stop-color="#f5d76e" stop-opacity=".12" />
+        <stop offset="1" stop-color="#f5d76e" stop-opacity="0" />
+      </radialGradient>
+    </defs>
+    <g transform="translate(200 423) scale(2.2) translate(-200 -423)">
+      <circle cx="200" cy="402" r="52" fill="url(#sy-lantern-glow)" />
+      <line x1="200" y1="362" x2="200" y2="376" stroke="#cfd5de" stroke-width="3" />
+      <rect x="183" y="374" width="34" height="9" rx="3" fill="#3a404c" />
+      <rect x="187" y="382" width="26" height="36" rx="7" fill="#f5d76e" />
+      <ellipse cx="200" cy="402" rx="5" ry="10" fill="#fff" opacity=".85" />
+      <rect x="185" y="416" width="30" height="7" rx="3" fill="#3a404c" />
+    </g>
+  </svg>
+}

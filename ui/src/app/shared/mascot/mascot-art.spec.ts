@@ -1,0 +1,55 @@
+import { TestBed } from "@angular/core/testing";
+import { MascotArt } from "./mascot-art";
+
+function setup(state: string, still = false, active = true) {
+  const fixture = TestBed.createComponent(MascotArt);
+  fixture.componentRef.setInput("state", state);
+  fixture.componentRef.setInput("still", still);
+  fixture.componentRef.setInput("active", active);
+  fixture.detectChanges();
+  const svg = () => (fixture.nativeElement as HTMLElement).querySelector("svg")!;
+  const advance = (ms: number) => {
+    vi.advanceTimersByTime(ms);
+    fixture.detectChanges();
+  };
+  return { fixture, svg, advance };
+}
+
+describe("MascotArt", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("starts one finite gesture at a time with long still pauses between them while it rests", () => {
+    const { svg, advance } = setup("resting");
+    expect(svg().getAttribute("data-gesture")).toBeNull();
+    advance(1200);
+    expect(svg().getAttribute("data-gesture")).toBe("blink");
+    advance(320);
+    expect(svg().getAttribute("data-gesture")).toBeNull();
+    advance(4499);
+    expect(svg().getAttribute("data-gesture")).toBeNull();
+    advance(1);
+    expect(svg().getAttribute("data-gesture")).toBe("ear");
+  });
+
+  it("naps with a breath and the drifting z, and does not move in calm mode or in the background", () => {
+    const nap = setup("napping");
+    nap.advance(1200);
+    expect(nap.svg().getAttribute("data-gesture")).toBe("breath");
+
+    for (const [still, active] of [[true, true], [false, false]]) {
+      const quiet = setup("napping", still, active);
+      // The moment the first gesture would start: a timer that ignored the rule would have set it by now.
+      quiet.advance(1200);
+      expect(quiet.svg().getAttribute("data-gesture")).toBeNull();
+    }
+  });
+
+  it("gives every drawing its own gradient ids", () => {
+    const ids = (markup: string) => [...markup.matchAll(/id="(sy-mascot-\d+-[a-z]+)"/g)].map((match) => match[1]);
+    const first = ids(setup("resting").svg().outerHTML);
+    const second = ids(setup("problem").svg().outerHTML);
+    expect(first.length).toBe(4);
+    expect(first.filter((id) => second.includes(id))).toEqual([]);
+  });
+});

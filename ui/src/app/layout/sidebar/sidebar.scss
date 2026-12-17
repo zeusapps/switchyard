@@ -171,3 +171,53 @@ aside {
 .row:has(.badge:last-child) .label {
   flex: 0 1 auto;
 }
+
+// The raccoon's home: a strip below the list, with the track along its bottom edge. The list scrolls above it. The strip is left
+// out when the sidebar is too narrow or too low for the filter, a few rows and the strip.
+aside {
+  container-type: size;
+}
+
+.home {
+  // The top edge of the rail, from the bottom of the strip. He stands on it with the bottom of his feet, which are 17 of the 440
+  // units of his drawing above the bottom of its box, so the box is lowered by that share of its own height and never positioned by
+  // its own edge. The rail is 3px thick and ends at this line, so each size stands in one place.
+  --rail-top: 14px;
+  position: relative;
+  flex: none;
+  margin-top: auto;
+  block-size: 130px;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+
+  sy-mascot {
+    position: absolute;
+    inset-inline-start: 8px;
+    inset-block-end: var(--rail-top);
+    translate: 0 calc(100% * 17 / 440);
+  }
+}
+
+.track,
+.rail {
+  position: absolute;
+  inset-inline: 0;
+}
+
+.track {
+  inset-block-end: 6px;
+  block-size: 6px;
+  background: repeating-linear-gradient(90deg, #4a3a2c 0 10px, transparent 10px 26px);
+}
+
+.rail {
+  inset-block-end: calc(var(--rail-top) - 3px);
+  block-size: 3px;
+  background: #56607a;
+}
+
+@container (max-width: 178px) or (max-height: 269px) {
+  .home {
+    display: none;
+  }
+}

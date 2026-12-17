@@ -15,12 +15,12 @@ it("offers only commands that can run with the current selection and tab", () =>
   const none = () => null;
   const store = {
     activeId, activeSelection: selected, activeChanges: none, activeDiff: none, activeGraph: none,
-    activeComparison: none, activeStatus: none, references: () => ({}), tabs: () => [],
+    activeComparison: none, activeStatus: none, references: () => ({}), tabs: () => [], calmMode: () => false,
   };
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
   const actions = TestBed.inject(Actions);
   const ids = () => actions.commands().map((action) => action.id);
-  expect(ids()).toEqual(["open", "system", "light", "dark", "theme-light", "theme-dark"]);
+  expect(ids()).toEqual(["open", "system", "light", "dark", "theme-light", "theme-dark", "calm-mode"]);
   activeId.set("tab");
   expect(ids()).toContain("close");
   expect(ids()).not.toContain("hash");

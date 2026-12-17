@@ -78,6 +78,13 @@ export class Actions {
     return this.copy("hash", "Copy commit hash", hash);
   }
 
+  private calmMode(): Action {
+    return {
+      id: "calm-mode", title: this.store.calmMode() ? "Turn calm mode off" : "Turn calm mode on", group: "Appearance",
+      run: () => this.store.setCalmMode(!this.store.calmMode()),
+    };
+  }
+
   private showGraph(id: string): void {
     this.store.chooseFile(id, null);
     this.store.closeDiff(id);
@@ -127,6 +134,7 @@ export class Actions {
     for (const kind of ["light", "dark"] as const) {
       add("Appearance", "theme-" + kind, `Choose ${kind} color theme`, () => store.showCommands(kind));
     }
+    actions.push(this.calmMode());
     if (this.searchable()) actions.push(this.find());
     const selection = store.activeSelection();
     if (selection) actions.push(this.hash(selection.hash));
@@ -189,6 +197,7 @@ export class Actions {
   menu(target: MenuTarget): Action[] {
     const id = this.store.activeId();
     const item = (id: string, title: string, run: () => void): Action => ({ id, title, run, group: "Menu" });
+    if (target.kind === "mascot") return [this.calmMode()];
     if (target.kind === "tab") return [this.close(target.tab.id), this.copy("path", "Copy full path", target.tab.path)];
     if (!id) return [];
     if (target.kind === "file") {

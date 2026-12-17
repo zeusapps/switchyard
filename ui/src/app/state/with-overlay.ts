@@ -4,6 +4,7 @@ import type { ThemeKind } from "../core/themes/theme-mapping";
 import type { ChosenFile } from "./with-changes";
 
 export type MenuTarget =
+  | { kind: "mascot" }
   | { kind: "tab"; tab: RepositoryTab }
   | { kind: "commit"; row: GraphRow }
   | { kind: "reference"; row: { hash: string | null; title: string; worktree?: Worktree } }

@@ -1,0 +1,123 @@
+// Every pivot is written in the coordinates of the drawing. With transform-box: view-box the browser measures from the origin of
+// those coordinates, not from the corner of the viewBox, so no offset is added.
+svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  pointer-events: none;
+}
+
+.head,
+.sy-ear,
+.sy-perk,
+.sy-tail,
+.sy-breathe,
+.sy-swing,
+.sy-shrug,
+.sy-tip,
+.sy-alert,
+.sy-blink,
+.sleep-z {
+  transform-box: view-box;
+}
+
+.sy-blink { transform-origin: 200px 190px; }
+.sy-ear { transform-origin: 140px 156px; }
+.sy-tail { transform-origin: 282px 382px; }
+.sy-breathe { transform-origin: 200px 410px; }
+.sy-swing { transform-origin: 296px 316px; }
+.sy-perk { transform-origin: 272px 152px; }
+.sy-tip { transform-origin: 250px 300px; }
+.head { transform-origin: 200px 250px; }
+
+// Gestures for a mascot at rest. The component sets one of them for a moment and then clears it, so nothing moves in between.
+[data-gesture="blink"] .sy-blink { animation: blink 320ms ease-in-out; }
+[data-gesture="ear"] .sy-ear { animation: twitch 700ms ease-in-out; }
+[data-gesture="tail"] .sy-tail { animation: tail 1000ms ease-in-out; }
+[data-gesture="lantern"] .sy-swing { animation: lantern 1200ms ease-in-out; }
+[data-gesture="breath"] .sy-breathe { animation: breathe 1000ms ease-in-out; }
+[data-pose="napping"][data-gesture="breath"] .head { animation: bob 1000ms ease-in-out; }
+[data-gesture="zzz"] .sleep-z { animation: drift 1600ms ease-in-out; }
+
+// Reading and searching may move until the work ends.
+.swinging { animation: lantern 2400ms ease-in-out infinite; }
+.looking { animation: look 3000ms ease-in-out infinite; }
+
+// Reactions play once.
+.sy-shrug { animation: shrug 900ms ease-in-out; }
+.sy-perk { animation: perk 850ms ease-out; }
+.sy-alert { animation: rays 850ms linear; }
+.sy-tip { animation: cap-tip 1100ms ease-in-out; }
+
+svg.paused * { animation-play-state: paused !important; }
+svg.still * { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  svg * { animation: none !important; }
+}
+
+@keyframes blink {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(.1); }
+}
+
+@keyframes twitch {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-14deg); }
+  60% { transform: rotate(5deg); }
+}
+
+@keyframes tail {
+  0%, 100% { transform: rotate(0); }
+  35% { transform: rotate(-7deg); }
+  70% { transform: rotate(8deg); }
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.015, 1.03); }
+}
+
+@keyframes lantern {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-7deg); }
+  70% { transform: rotate(7deg); }
+}
+
+@keyframes look {
+  0%, 20%, 100% { transform: translateX(0); }
+  35%, 50% { transform: translateX(-6px); }
+  65%, 80% { transform: translateX(6px); }
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(5px); }
+}
+
+@keyframes drift {
+  0%, 100% { opacity: 1; transform: translate(0, 0); }
+  50% { opacity: .4; transform: translate(8px, -14px); }
+}
+
+@keyframes shrug {
+  0%, 20%, 100% { transform: translateY(0); }
+  40%, 70% { transform: translateY(-12px); }
+}
+
+@keyframes perk {
+  0%, 100% { transform: rotate(0) scale(1); }
+  8% { transform: rotate(-14deg) scale(1.14, 1.45); }
+  16%, 55% { transform: rotate(-10deg) scale(1.1, 1.3); }
+  78% { transform: rotate(0) scale(1); }
+}
+
+@keyframes rays {
+  0%, 5%, 75%, 100% { opacity: 0; }
+  10%, 55% { opacity: 1; }
+}
+
+@keyframes cap-tip {
+  0%, 10%, 92%, 100% { transform: rotate(0); }
+  36%, 70% { transform: rotate(19deg); }
+}

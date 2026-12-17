@@ -13,6 +13,7 @@ public sealed class PreferencesTests
 
         Assert.Equal(new Preferences(), store.Current);
         Assert.Equal(Themes.System, store.Current.Theme);
+        Assert.False(store.Current.CalmMode);
     }
 
     [Fact]
@@ -20,11 +21,12 @@ public sealed class PreferencesTests
     {
         using var folder = new TempFolder();
         var path = folder.File("preferences.json");
-        new PreferencesStore(path).Update(p => p with { Theme = Themes.Dark, SidebarWidth = 321, Window = new SavedWindow(10, 20, 900, 700, true, 1.5) });
+        new PreferencesStore(path).Update(p => p with { Theme = Themes.Dark, CalmMode = true, SidebarWidth = 321, Window = new SavedWindow(10, 20, 900, 700, true, 1.5) });
 
         var reloaded = new PreferencesStore(path).Current;
 
         Assert.Equal(Themes.Dark, reloaded.Theme);
+        Assert.True(reloaded.CalmMode);
         Assert.Equal(321, reloaded.SidebarWidth);
         Assert.Equal(new SavedWindow(10, 20, 900, 700, true, 1.5), reloaded.Window);
     }
@@ -117,6 +119,22 @@ public sealed class PreferencesTests
         var restarted = new PreferencesStore(path);
         Assert.Equal("one-dark-pro", restarted.Current.DarkTheme);
         Assert.Equal("a-theme-from-a-newer-build", restarted.Current.LightTheme);
+    }
+
+    [Theory]
+    [InlineData("""{"theme":"dark"}""")]
+    [InlineData("""{"theme":"dark","calmMode":{"enabled":true}}""")]
+    public void Missing_or_invalid_calm_mode_leaves_animation_on_and_keeps_other_preferences(string json)
+    {
+        using var folder = new TempFolder();
+        var path = folder.File("preferences.json");
+        File.WriteAllText(path, json);
+
+        var store = new PreferencesStore(path);
+
+        Assert.False(store.Current.CalmMode);
+        Assert.Equal(Themes.Dark, store.Current.Theme);
+        Assert.Null(store.UnreadableCopy);
     }
 
     [Fact]

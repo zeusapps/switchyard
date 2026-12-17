@@ -1,5 +1,8 @@
 <header>
-  <span class="name" data-testid="app-name">{{ store.name() }}</span>
+  <span class="brand">
+    <img class="logo" src="favicon.svg" alt="" width="20" height="20" aria-hidden="true" data-testid="app-icon" />
+    <span class="name" data-testid="app-name">{{ store.name() }}</span>
+  </span>
   <nav class="tabs" aria-label="Repository tabs">
     <div class="list" role="tablist" cdkDropList cdkDropListOrientation="horizontal" (cdkDropListDropped)="dropped($event)">
       @for (tab of store.tabs(); track tab.id) {

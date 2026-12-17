@@ -8,6 +8,7 @@
 }
 
 main {
+  container-type: size;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -21,6 +22,10 @@ main {
   padding: 24px;
   max-width: 520px;
   text-align: center;
+
+  sy-mascot {
+    margin-bottom: var(--space-2);
+  }
 }
 
 h1 {
@@ -99,6 +104,19 @@ button {
   color: var(--warning);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
+}
+
+// Without a repository the raccoon naps here. A view too small for him and the text keeps the text.
+.git-mascot {
+  flex: none;
+  align-self: center;
+  margin-top: var(--space-3);
+}
+
+@container (max-width: 235px) or (max-height: 380px) {
+  main sy-mascot {
+    display: none;
+  }
 }
 
 app-graph-view {

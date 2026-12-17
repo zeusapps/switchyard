@@ -27,7 +27,7 @@ internal sealed record TabListDto(string? ActiveId, IReadOnlyList<TabDto> Tabs);
 
 internal sealed record OpenFailedDto(string Path, string Message);
 
-internal sealed record RepositoryChangedDto(string Id, long Version, IReadOnlyList<string> Parts);
+internal sealed record RepositoryChangedDto(string Id, long Version, IReadOnlyList<string> Parts, RepositoryChangeSummary Summary);
 
 /// <summary>
 /// The backend's list of open repositories (decision 1): their order, the active one, what state each is in, and their
@@ -390,8 +390,8 @@ public sealed class RepositoryManager : IDisposable
 
     private Task ChangedWithoutSaveAsync() => hub.Clients.All.SendAsync(TabsMessage, List());
 
-    private Task PublishAsync(RepositoryTab tab, IReadOnlyList<string> parts) =>
-        hub.Clients.All.SendAsync(ChangedMessage, new RepositoryChangedDto(tab.Id, tab.Repository?.Snapshot?.Version ?? 0, parts));
+    private Task PublishAsync(RepositoryTab tab, IReadOnlyList<string> parts, RepositoryChangeSummary summary) =>
+        hub.Clients.All.SendAsync(ChangedMessage, new RepositoryChangedDto(tab.Id, tab.Repository?.Snapshot?.Version ?? 0, parts, summary));
 
     private static TabDto ToDto(RepositoryTab tab)
     {

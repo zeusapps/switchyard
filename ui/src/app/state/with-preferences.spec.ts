@@ -104,6 +104,17 @@ describe("withPreferences", () => {
     await store.loadPreferences();
 
     expect([store.fileListMode(), store.diffLayout(), store.ignoreWhitespace(), store.markdownView()]).toEqual(["path", "unified", false, "rendered"]);
+    expect(store.calmMode()).toBe(false);
+  });
+
+  it("applies a saved calm preference and persists an explicit toggle", async () => {
+    const { store, saved } = setup({ preferences: async () => ({ calmMode: true }) });
+    await store.loadPreferences();
+    expect(store.calmMode()).toBe(true);
+
+    store.setCalmMode(false);
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(saved).toEqual([{ calmMode: false }]);
   });
 
   it("persists only an explicit Markdown choice and recovers after a failed save", async () => {

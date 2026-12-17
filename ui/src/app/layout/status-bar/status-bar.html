@@ -2,14 +2,15 @@
   <span class="connection" role="status" data-testid="status" [attr.data-state]="store.connection()">
     <span class="dot" aria-hidden="true"></span>{{ connectionText() }}
   </span>
+  <span class="outside-notice" role="status" [attr.title]="store.outsideNotice() || null" data-testid="outside-notice">{{ store.outsideNotice() }}</span>
   <span class="spacer"></span>
   @if (store.saveFailed()) {
     <span class="quiet" data-testid="save-failed" title="Your settings are applied but could not be saved. Switchyard will try again.">Settings not saved</span>
   }
   @if (gitText()) {
-    <span data-testid="git-version" [class.problem]="!store.gitFound()">{{ gitText() }}</span>
+    <span class="version" data-testid="git-version" [class.problem]="!store.gitFound()">{{ gitText() }}</span>
   }
   @if (store.version()) {
-    <span data-testid="app-version">Version {{ store.version() }}</span>
+    <span class="version" data-testid="app-version">Version {{ store.version() }}</span>
   }
 </footer>

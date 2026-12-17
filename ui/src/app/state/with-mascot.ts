@@ -1,0 +1,291 @@
+import { computed, DestroyRef, effect, inject, type Signal, signal, untracked } from "@angular/core";
+import { signalStoreFeature, type, withComputed, withMethods } from "@ngrx/signals";
+import type { RepositoryChange, RepositoryTab } from "../core/repository-types";
+import type { ConnectionStatus } from "./with-connection";
+import type { OpenDiff } from "./with-diff";
+import type { GitResult } from "./with-git-status";
+import type { GraphData } from "./with-graph";
+import type { OpenMessage } from "./with-repositories";
+import type { SearchState } from "./with-search";
+
+type Reaction = "shrug" | "ear-perk" | "cap-tip";
+export type MascotPose = "resting" | "napping" | "reading" | "searching" | "problem" | Reaction;
+/** Home is the corner of the sidebar. The main view holds the mascot while no repository is open. */
+export type MascotPlace = "home" | "main";
+/** Where the mascot is shown, and whether he is leaving it or arriving there in steam. */
+export type MascotMove = { place: MascotPlace | null; phase: "idle" | "leaving" | "arriving"; held?: MascotPose };
+type Notice = { id: string; history: boolean; references: boolean; files: number | null };
+
+const POSE_DELAY = 400;
+const TYPING_PAUSE = 600;
+const CAP_INTERVAL = 2000;
+const NOTICE_TIME = 10000;
+const LEAVE_TIME = 550;
+const ARRIVE_TIME = 700;
+const reactionTimes: Record<Reaction, number> = { shrug: 900, "ear-perk": 850, "cap-tip": 1100 };
+
+/** Tracks the same request until it ends, even when other parts of the view update. */
+function afterDelay(source: () => string | null, ms: number) {
+  const ready = signal<string | null>(null);
+  effect((cleanup) => {
+    const key = source();
+    ready.set(null);
+    if (key !== null) {
+      const timer = setTimeout(() => ready.set(key), ms);
+      cleanup(() => clearTimeout(timer));
+    }
+  });
+  return computed(() => source() !== null && ready() === source());
+}
+
+function noticeText(notice: Notice): string {
+  const parts: string[] = [];
+  if (notice.history) parts.push("history changed");
+  if (notice.references) parts.push("branches, tags or other references changed");
+  if (notice.files === 0) {
+    if (parts.length === 0) parts.push("no uncommitted changes left");
+  } else if (notice.files !== null) {
+    parts.push(notice.files === 1 ? "1 file has uncommitted changes" : `${notice.files} files have uncommitted changes`);
+  }
+  return `Changed outside Switchyard · ${parts.join(" · ")}`;
+}
+
+/** What the notice says when a second burst arrives while the first is still shown or waiting. The newest file count wins. */
+function mergeNotice(previous: Notice | null | undefined, next: Notice): Notice {
+  if (previous?.id !== next.id) return next;
+  return {
+    ...next,
+    history: previous.history || next.history,
+    references: previous.references || next.references,
+    files: next.files ?? previous.files,
+  };
+}
+
+export function withMascot() {
+  return signalStoreFeature(
+    {
+      state: type<{
+        activeId: string | null;
+        tabsKnown: boolean;
+        gitResult: GitResult;
+        connection: ConnectionStatus;
+        calmMode: boolean;
+        searches: Record<string, SearchState>;
+        openMessage: OpenMessage | null;
+        graphs: Record<string, GraphData>;
+        diffs: Record<string, OpenDiff>;
+      }>(),
+      props: type<{
+        activeTab: Signal<RepositoryTab | null>;
+      }>(),
+    },
+    withComputed((store) => {
+      const activeGraph = computed<GraphData | undefined>(() => store.graphs()[store.activeId() ?? ""]);
+      const activeDiff = computed<OpenDiff | undefined>(() => store.diffs()[store.activeId() ?? ""]);
+      const gitProblem = computed(() => store.gitResult() === "missing" || store.gitResult() === "failed");
+      const mainReady = computed(() => store.gitResult() !== "unknown" && store.tabsKnown());
+      const search = computed(() => activeDiff() ? undefined : store.searches()[store.activeId() ?? ""]);
+      const query = computed(() => {
+        const found = search();
+        return found?.text.trim() ? { id: store.activeId()!, text: found.text } : null;
+      }, { equal: (a, b) => a?.id === b?.id && a?.text === b?.text });
+      const reading = computed(() => {
+        const tab = store.activeTab();
+        const graph = activeGraph();
+        return tab?.state === "ready" && !activeDiff() && (!graph || (graph.status === "loading" && graph.rowCount === 0)) ? tab.id : null;
+      });
+      const showRead = afterDelay(reading, POSE_DELAY);
+      const showSearch = afterDelay(computed(() => search()?.searching ? store.activeId() : null), POSE_DELAY);
+      const typingPaused = afterDelay(() => {
+        const found = query();
+        return found ? JSON.stringify([found.id, found.text]) : null;
+      }, TYPING_PAUSE);
+      const problem = computed(() => {
+        if (gitProblem()) return true;
+        if (mainReady()) {
+          const tab = store.activeTab();
+          if (store.openMessage() || (tab && tab.state !== "ready") || tab?.refreshError || activeGraph()?.status === "failed") return true;
+        }
+        return store.connection() === "lost";
+      });
+      return {
+        _mascotProblem: problem,
+        _mascotQuery: query,
+        _mascotNoMatches: computed(() => {
+          const found = search();
+          return !!found && typingPaused() && !found.searching && found.searched === found.text &&
+            found.version === activeGraph()?.version && found.count === 0;
+        }),
+        _mascotBase: computed<MascotPose>(() => {
+          if (problem()) return "problem";
+          if (mainReady() && !store.activeTab()) return "napping";
+          if (showRead()) return "reading";
+          return showSearch() ? "searching" : "resting";
+        }),
+        /** The place the mascot should be in: home with a repository open, the main view without one. Unknown at the start. */
+        _mascotWanted: computed<MascotPlace | null>(() => mainReady() ? (store.activeTab() ? "home" : "main") : null),
+      };
+    }),
+    withMethods((store) => {
+      const focused = () => document.visibilityState === "visible" && document.hasFocus();
+      const active = signal(focused());
+      const reducedQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+      const reduced = signal(reducedQuery?.matches ?? false);
+      const reaction = signal<{ pose: Reaction; sequence: number } | null>(null);
+      const shownNotice = signal<Notice | null>(null);
+      const move = signal<MascotMove>({ place: null, phase: "idle" });
+      let pending: Notice | null = null;
+      let noticeTimer: ReturnType<typeof setTimeout>;
+      let reactionTimer: ReturnType<typeof setTimeout>;
+      let moveTimer: ReturnType<typeof setTimeout>;
+      let lastCap = -Infinity;
+      let sequence = 0;
+      const shrugged = new Map<string, string>();
+
+      function stopReaction(): void {
+        clearTimeout(reactionTimer);
+        reaction.set(null);
+      }
+
+      function play(next: Reaction): boolean {
+        if (!active() || store._mascotProblem() || move().phase !== "idle") return false;
+        reaction.set({ pose: next, sequence: ++sequence });
+        clearTimeout(reactionTimer);
+        reactionTimer = setTimeout(stopReaction, reactionTimes[next]);
+        return true;
+      }
+
+      /** A notice that arrives while the same one is shown adds to it, whether the burst came live or waited for the return. */
+      function showNotice(notice: Notice): void {
+        shownNotice.set(mergeNotice(shownNotice(), notice));
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => shownNotice.set(null), NOTICE_TIME);
+        play("ear-perk");
+      }
+
+      function focusChanged(): void {
+        const now = focused();
+        if (now === active()) return;
+        active.set(now);
+        if (now) {
+          if (pending?.id === store.activeId()) showNotice(pending);
+          pending = null;
+        } else {
+          stopReaction();
+        }
+      }
+
+      const reducedChanged = () => reduced.set(reducedQuery?.matches ?? false);
+      window.addEventListener("focus", focusChanged);
+      window.addEventListener("blur", focusChanged);
+      document.addEventListener("visibilitychange", focusChanged);
+      reducedQuery?.addEventListener("change", reducedChanged);
+      inject(DestroyRef).onDestroy(() => {
+        window.removeEventListener("focus", focusChanged);
+        window.removeEventListener("blur", focusChanged);
+        document.removeEventListener("visibilitychange", focusChanged);
+        reducedQuery?.removeEventListener("change", reducedChanged);
+        clearTimeout(noticeTimer);
+        clearTimeout(reactionTimer);
+        clearTimeout(moveTimer);
+      });
+
+      const still = computed(() => store.calmMode() || reduced());
+
+      /** The interface never waits for a move: the wanted place is derived and the shown place follows it. */
+      function arrive(place: MascotPlace): void {
+        move.set({ place, phase: "arriving" });
+        moveTimer = setTimeout(() => move.set({ place, phase: "idle" }), ARRIVE_TIME);
+      }
+
+      /** `before` is the pose he had, which he keeps while he leaves. */
+      function follow(target: MascotPlace | null, instant: boolean, before: MascotPose): void {
+        if (target === null) return;
+        const current = move();
+        clearTimeout(moveTimer);
+        if (current.place === null || instant) {
+          move.set({ place: target, phase: "idle" });
+        } else if (current.place === target && current.phase !== "leaving") {
+          if (current.phase === "arriving") arrive(target);
+        } else if (current.phase === "idle" && current.place === "home") {
+          // The strip stays, so he leaves it in steam. The empty main view disappears, so he only arrives from there.
+          move.set({ place: current.place, phase: "leaving", held: before });
+          moveTimer = setTimeout(() => arrive(target), LEAVE_TIME);
+        } else {
+          arrive(target);
+        }
+      }
+
+      let lastBase: MascotPose = "resting";
+      let lastTarget: MascotPlace | null = null;
+      let lastInstant = true;
+      effect(() => {
+        const target = store._mascotWanted();
+        const instant = still() || !active();
+        const base = store._mascotBase();
+        untracked(() => {
+          const before = lastBase;
+          lastBase = base;
+          if (target === lastTarget && instant === lastInstant) return;
+          lastTarget = target;
+          lastInstant = instant;
+          follow(target, instant, before);
+        });
+      });
+      effect(() => {
+        const id = store.activeId();
+        untracked(() => {
+          if (pending && pending.id !== id) pending = null;
+          if (shownNotice()?.id !== id) shownNotice.set(null);
+          stopReaction();
+        });
+      });
+      effect(() => {
+        if (store._mascotProblem()) untracked(stopReaction);
+      });
+      effect(() => {
+        const query = store._mascotQuery();
+        const empty = store._mascotNoMatches();
+        const foreground = active();
+        untracked(() => {
+          if (reaction()?.pose === "shrug" && (!query || shrugged.get(query.id) !== query.text)) stopReaction();
+          if (query && empty && foreground && shrugged.get(query.id) !== query.text && play("shrug")) shrugged.set(query.id, query.text);
+        });
+      });
+
+      return {
+        mascotPose: computed<MascotPose>(() => {
+          const held = move().held;
+          if (move().phase === "leaving" && held) return held;
+          const base = store._mascotBase();
+          return base === "problem" ? base : reaction()?.pose ?? base;
+        }),
+        mascotMove: move.asReadonly(),
+        mascotStill: still,
+        mascotActive: active.asReadonly(),
+        mascotGesture: computed(() => reaction()?.sequence ?? 0),
+        outsideNotice: computed(() => {
+          const notice = shownNotice();
+          return notice && notice.id === store.activeId() ? noticeText(notice) : "";
+        }),
+        tipMascot(): void {
+          const now = Date.now();
+          if (now - lastCap >= CAP_INTERVAL && play("cap-tip")) lastCap = now;
+        },
+        noticeOutsideChange(change: RepositoryChange): void {
+          const summary = change.summary;
+          if (change.id !== store.activeId() || !summary) return;
+          const next: Notice = {
+            id: change.id,
+            history: summary.historyChanged,
+            references: !summary.historyChanged && change.parts.includes("sidebar"),
+            files: summary.changedFiles,
+          };
+          if (!next.history && !next.references && next.files === null) return;
+          if (active()) showNotice(next);
+          else pending = mergeNotice(pending, next);
+        },
+      };
+    }),
+  );
+}

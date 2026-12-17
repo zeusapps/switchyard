@@ -74,7 +74,7 @@ public sealed class RepositoryTabFirstReadTests
             var (repository, _) = OpenRepository.OpenAsync(client, repo.Path).GetAwaiter().GetResult();
             Tab = new RepositoryTab(
                 repo.Path,
-                (_, parts) =>
+                (_, parts, _) =>
                 {
                     lock (notices)
                     {

@@ -1,5 +1,5 @@
 import { computed, effect, inject, untracked } from "@angular/core";
-import { signalStore, withComputed, withHooks, withMethods } from "@ngrx/signals";
+import { signalStore, signalStoreFeature, withComputed, withHooks, withMethods } from "@ngrx/signals";
 import { applyTheme } from "../core/document-theme";
 import { RepositoryService } from "../core/repository-service";
 import { ChangeTarget, RepositoryChange, TabList, WorkingTreeStatus } from "../core/repository-types";
@@ -15,8 +15,11 @@ import { withPreferences } from "./with-preferences";
 import { withReferences } from "./with-references";
 import { withRepositories } from "./with-repositories";
 import { withSearch } from "./with-search";
+import { withMascot } from "./with-mascot";
 
 const SEARCH_DELAY_MS = 250;
+// signalStore takes at most 15 features, so these two are joined in one.
+const searchAndOverlay = signalStoreFeature(withSearch(), withOverlay());
 
 export const AppStore = signalStore(
   { providedIn: "root" },
@@ -30,8 +33,8 @@ export const AppStore = signalStore(
   withGraph(),
   withChanges(),
   withDiff(),
-  withSearch(),
-  withOverlay(),
+  searchAndOverlay,
+  withMascot(),
   withComputed((store) => ({
     /** The graph of the active tab as far as it was read, or undefined before the first page. */
     activeGraph: computed<GraphData | undefined>(() => store.graphs()[store.activeId() ?? ""]),
@@ -157,6 +160,7 @@ export const AppStore = signalStore(
       if (!tab || tab.state !== "ready") return;
       const active = tab.id === store.activeId();
       const parts = new Set(change.parts);
+      if (active) store.noticeOutsideChange(change);
       if (parts.has("graph")) {
         // The active tab reads again at once, keeping its place. A tab in the background is read when it becomes active.
         if (active) void store.loadGraph(tab.id);

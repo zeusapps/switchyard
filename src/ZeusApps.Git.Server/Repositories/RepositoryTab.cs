@@ -28,13 +28,15 @@ public static class ChangeParts
     public const string Status = "status";
 }
 
+internal sealed record RepositoryChangeSummary(bool HistoryChanged, int? ChangedFiles);
+
 /// <summary>One open repository: its state, its snapshot and its watcher (decisions 1, 3 and 6).</summary>
 internal sealed class RepositoryTab : IDisposable
 {
     private static readonly TimeSpan Quiet = TimeSpan.FromMilliseconds(300);
     private static readonly TimeSpan Longest = TimeSpan.FromSeconds(2);
 
-    private readonly Func<RepositoryTab, IReadOnlyList<string>, Task> publish;
+    private readonly Func<RepositoryTab, IReadOnlyList<string>, RepositoryChangeSummary, Task> publish;
     private readonly ILogger log;
     private readonly SemaphoreSlim loading = new(1, 1);
     private readonly CancellationTokenSource stopped = new();
@@ -44,7 +46,7 @@ internal sealed class RepositoryTab : IDisposable
     private Debouncer? debouncer;
     private RepositoryCheck? baseline;
 
-    public RepositoryTab(string path, Func<RepositoryTab, IReadOnlyList<string>, Task> publish, Func<Task> tabsChanged, ILogger log)
+    public RepositoryTab(string path, Func<RepositoryTab, IReadOnlyList<string>, RepositoryChangeSummary, Task> publish, Func<Task> tabsChanged, ILogger log)
     {
         Path = path;
         this.publish = publish;
@@ -207,10 +209,13 @@ internal sealed class RepositoryTab : IDisposable
 
             var graph = check.References != baseline.References || check.Stashes != baseline.Stashes;
             var headMoved = check.Head != baseline.Head;
+            var statusChanged = check.StatusDiffers(baseline);
+            var historyChanged = false;
             var parts = new List<string>();
-            if (graph && repository.Snapshot is not null)
+            if (graph && repository.Snapshot is { } past)
             {
-                await repository.RefreshAsync(check, stopped.Token);
+                var next = await repository.RefreshAsync(check, stopped.Token);
+                historyChanged = next.HistoryDiffers(past);
                 parts.Add(ChangeParts.Graph);
             }
 
@@ -219,7 +224,7 @@ internal sealed class RepositoryTab : IDisposable
                 parts.Add(ChangeParts.Sidebar);
             }
 
-            if (headMoved || check.StatusDiffers(baseline))
+            if (headMoved || statusChanged)
             {
                 parts.Add(ChangeParts.Status);
             }
@@ -229,7 +234,8 @@ internal sealed class RepositoryTab : IDisposable
             RefreshError = null;
             if (parts.Count > 0)
             {
-                await publish(this, parts);
+                var counts = check.Status;
+                await publish(this, parts, new(historyChanged, statusChanged ? counts.Modified + counts.Added + counts.Deleted : null));
             }
 
             if (recovered)

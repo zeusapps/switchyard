@@ -8,7 +8,7 @@ See the [proposal](proposal.md) for the reasons. What the code looks like today:
 - Three components listen for keys on the document: the tab bar in the capture phase, and the graph and diff views. None of them knows about a dialog, because there is none.
 - The commit summary carries the whole message, so co-authors can be read from it in the interface.
 - `@angular/cdk` 21.2.14 is installed and used for scrolling and drag and drop.
-- The mascot's states, rules and sketches are in [docs/mascot.md](../../../docs/mascot.md) and [docs/mascot-reference.html](../../../docs/mascot-reference.html).
+- The mascot's states, rules and sketches are in [docs/mascot.md](../../../docs/mascot.md) and [docs/mascot-reference.html](../../../docs/mascot-reference.html). The user supplied a new version on 2026-12-17, with pages for the git poses and for travelling.
 
 ## Goals / Non-Goals
 
@@ -60,15 +60,21 @@ Entries are plain data. Later steps add theirs (staging in step 6, branches in s
 
 **Pose from state.** A `withMascot` feature derives the pose with `computed` from what the store already knows. There are no calls from feature code, so a pose cannot get stuck. The research proposes `enter` and `leave` calls; a derived value gives the same priority rule with less to get wrong. Reactions need an event: one method starts a reaction, a timer ends it, and a new one does not queue behind it. Priority now: problem, reaction, reading, searching, empty, resting. The 400 ms delay, the 600 ms pause in typing and the two seconds between cap tips use timers that a test can control. The search already waits 250 ms before it asks the backend, so its own debounce does not change.
 
-**Places.** Each place asks the feature whether the mascot is its own. Large in the main view (no repository, long read, problem), medium in the details panel (nothing selected), small in the status bar. The status bar keeps the small one's room when it is elsewhere.
+**Places.** Revised on 2026-12-17 from the user's new design. Two places: home and the main view. Home is a strip of about 130 pixels at the bottom of the sidebar, outside the scrolling list, with the track along its bottom edge and the mascot at its left end. The main view has him only while no repository is open, because he would otherwise travel with every change to a broken tab. The place therefore depends only on whether a repository is open, and the pose on everything else. The strip is left out below 180 pixels of width, or when the sidebar is too low for the filter, a few rows and the strip; at the smallest window he still fits. The details panel and the status bar have no mascot, and the status bar goes back to 24 pixels.
+
+One component, `layout/mascot`, gets its place as an input and decides from the store whether it shows the mascot, the lantern or nothing. `MascotArt` stays in `shared` and knows only the pose and its state of motion.
+
+**Moving.** A small state machine in the mascot feature: idle, leaving (0.55 s), arriving (0.7 s), with the place that is shown. The wanted place is derived; the shown place follows it. A new target during a move cancels the timers and arrives at the newest place. The leaving phase is skipped when the old place no longer exists, so opening a repository shows only the arrival. Closing the last one shows both. There is no steam at the first display, in calm mode, with reduced motion, or while the window is inactive. A reaction that starts during a move is dropped; its text still shows. In the user's travel page the fur turns black during the puff. The likely cause is gradients that are defined in a hidden copy of the drawing, so do not port that structure.
 
 **Outside changes.** The store already receives a notice with the changed parts for each burst, because the backend collects events for 300 ms to 2 s. In this step the app writes nothing to a repository, so every such notice comes from outside. Step 6 must tell the app's own writes apart. The first read of a tab and a reconnect are not changes. Keep one pending notice while the window is inactive and start its 10 seconds on return.
 
-**Art.** Port the idle sketch and the four reactions from the reference pages as one Angular component with the shared body and a pose for arms, eyes and props, and draw the nap and the red signal in the same style. Angular templates give each drawing its own gradient IDs. The small size is the same drawing cropped to the head (`78 78 244 190` of the reference coordinates), 26 pixels high in a status bar that grows from 24 to 30. At that size a whole figure is a smudge; this was tried in both themes. The head shows resting, reading (moving eyes), problem (raised brows), searching (magnifier), shrug (tilted head, since the arms are outside the crop), ear perk (the crop needs room above the ear) and cap tip. The sketches loop for display; reactions play once, in at most 1.5 seconds. The crop leaves out the tail, whose tip otherwise shows as a dark speck at the edge.
+**Art.** Port the idle sketch, the four reactions, the nap and the steam from the user's new pages as one Angular component with the shared body and a pose for arms, eyes and props. The problem pose takes the red signal and the worried brows of the new conflict sketch, without the question mark and the head scratching, which belong to a conflict. Reading is the idle pose with the swinging lantern. Angular templates give each drawing its own gradient IDs. Write every pivot in the coordinates of the drawing, as the pages do: with `transform-box: view-box` the corner of the `viewBox` is not added. There is one size of the whole figure at home and a larger one in the main view. The cropped head is gone. The sketches loop for display; reactions play once, in at most 1.5 seconds.
 
-**Motion.** Only `transform` and `opacity`. The small head moves in short gestures with pauses, a blink about every four seconds and a rare ear twitch, not continuously, because an animated drawing is repainted for every frame. Pause everything while the window is hidden or inactive. For calm mode and reduced motion use `animation: none`. The app's global rule sets a duration of 0.01 ms, which would make an endless animation flicker, so the mascot needs its own rule.
+**Motion.** Only `transform` and `opacity`. An endless animation costs processor time even while nothing changes, and the drawing at rest is visible all day. So a timer starts finite gestures while the mascot rests or naps: a blink about every four seconds, now and then an ear, the tail or a breath, and nothing between them. Reading and searching may move until the work ends. Pause everything while the window is hidden or inactive. For calm mode and reduced motion use `animation: none`. The app's global rule sets a duration of 0.01 ms, which would make an endless animation flicker, so the mascot needs its own rule.
 
-**Later.** Callers know only pose and size, so Rive can replace the drawing. It would need WebAssembly, which the content security policy blocks; that is a decision for after version 1.
+**Reference files.** The user's pages replace the two in `docs/`, and the pages for git poses, travelling and the sidebar are added, without the links to web fonts. `docs/mascot.md` takes over the new text but keeps its section "What is agreed for version 1", corrected for the new home, the steam and the parts left out: walking, hopping and the choice of hiding the strip for a long list.
+
+**Later.** Only `MascotArt` knows the drawing, so Rive can replace it. Steps 8 and 10 add places, such as the force-push dialog, and the git poses. It would need WebAssembly, which the content security policy blocks; that is a decision for after version 1.
 
 ### 7. Calm mode preference
 
@@ -96,15 +102,20 @@ A boolean `calmMode`, false when absent, along the existing path through Prefere
 
 Alternative: one theme for both modes. It would give up following the system.
 
+### 9. App icon
+
+The user chose the raccoon. Use the supplied files as they are: the `.ico` for the program file and the window, the small SVG for the page and the top bar. The window host sets the window icon, because the icon of the program file does not reach the title bar on its own. The track icon is not added. The `.icns` file waits for the app bundle in step 13.
+
 ## Risks / Trade-offs
 
 - 65 themes cannot all be looked at by hand. → A test runs the mapping for every theme and checks contrast, that added and removed differ, and that every property has a color. People look at screenshots of eight chosen for their differences: Dark+, Light+, One Dark Pro, Dracula, Nord, Solarized Light, Catppuccin Latte and GitHub Dark High Contrast.
 - A corrected theme does not match VS Code exactly. → Accepted: readable diffs come first, and only colors that fail the check are changed.
-- The mascot's fixed colors may sit badly on some themes. → Check the small head on the same eight themes, and give it a thin outline if it disappears.
+- The mascot's fixed colors may sit badly on some themes. → Check him in the corner on the same eight themes, and give him a thin outline if he disappears.
 
 - Style changes touch every view and can break layouts that earlier steps tuned. → Do the shared styles first, take the same screenshots before and after in both themes and at the minimum size, and run the whole browser suite.
 - A question for every closed tab may become tiresome. The user asked for it. → Enter confirms, and the trial asks about it.
-- An idle animation could use the processor all day. → Pauses, and a measurement with and without the mascot; without a visible gain from continuous motion the head stays mostly still.
+- An idle animation could use the processor all day. → Finite gestures with pauses, and a measurement of resting and napping, with and without the mascot.
+- The strip takes about 130 pixels from the list of branches. The user wants him there. → The list scrolls above it, and the trial asks about it.
 - Hiding the browser menu also hides its developer entries. → They stay reachable in the development run through a browser.
 - GitHub builds are off, so nothing is checked on macOS. `<dialog>`, the menu and SVG transforms are the likely differences. → Run the browser tests for them in WebKit for Windows, and record macOS as open.
 

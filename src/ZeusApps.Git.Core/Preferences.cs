@@ -73,6 +73,9 @@ public sealed record Preferences
     /// <summary>The color theme used in dark mode.</summary>
     public string DarkTheme { get; init; } = ColorThemes.Switchyard;
 
+    [JsonConverter(typeof(CalmModeConverter))]
+    public bool CalmMode { get; init; }
+
     public int SidebarWidth { get; init; } = DefaultSidebarWidth;
 
     public int DetailsWidth { get; init; } = DefaultDetailsWidth;
@@ -106,4 +109,18 @@ public sealed record Preferences
     /// <summary>Settings written by a newer build. They are kept so that an older build does not drop them.</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
+}
+
+/// <summary>Ignores an invalid calm mode value while retaining the other saved preferences.</summary>
+internal sealed class CalmModeConverter : JsonConverter<bool>
+{
+    public override bool Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        var enabled = reader.TokenType == JsonTokenType.True;
+        reader.Skip();
+        return enabled;
+    }
+
+    public override void Write(Utf8JsonWriter writer, bool value, JsonSerializerOptions options) =>
+        writer.WriteBooleanValue(value);
 }

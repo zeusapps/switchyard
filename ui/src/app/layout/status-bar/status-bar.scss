@@ -22,6 +22,22 @@ footer {
   flex: 1;
 }
 
+.outside-notice {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.outside-notice:empty {
+  display: none;
+}
+
+@media (max-width: 799px) {
+  footer:has(.outside-notice:not(:empty)) .version {
+    display: none;
+  }
+}
+
 .connection {
   display: inline-flex;
   align-items: center;

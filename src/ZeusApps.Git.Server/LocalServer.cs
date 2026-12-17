@@ -254,10 +254,11 @@ internal sealed record PreferencesResponse(
     bool IgnoreWhitespace,
     string MarkdownView,
     string LightTheme,
-    string DarkTheme)
+    string DarkTheme,
+    bool CalmMode)
 {
     public static PreferencesResponse From(Preferences value) =>
-        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace, value.MarkdownView, value.LightTheme, value.DarkTheme);
+        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace, value.MarkdownView, value.LightTheme, value.DarkTheme, value.CalmMode);
 }
 
 /// <summary>The fields the interface may change. Fields that are left out keep their value, and the window's fields are never touched.</summary>
@@ -271,7 +272,8 @@ internal sealed record PreferencesChange(
     bool? IgnoreWhitespace = null,
     string? MarkdownView = null,
     string? LightTheme = null,
-    string? DarkTheme = null)
+    string? DarkTheme = null,
+    bool? CalmMode = null)
 {
     private const int MinimumWidth = 100;
     private const int MaximumWidth = 4000;
@@ -300,5 +302,6 @@ internal sealed record PreferencesChange(
         MarkdownView = MarkdownView ?? current.MarkdownView,
         LightTheme = LightTheme ?? current.LightTheme,
         DarkTheme = DarkTheme ?? current.DarkTheme,
+        CalmMode = CalmMode ?? current.CalmMode,
     };
 }

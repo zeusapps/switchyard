@@ -36,6 +36,7 @@ export interface RepositoryChange {
   id: string;
   version: number;
   parts: string[];
+  summary?: { historyChanged: boolean; changedFiles: number | null };
 }
 
 export interface Label {

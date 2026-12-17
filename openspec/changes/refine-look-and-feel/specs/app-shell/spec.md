@@ -82,6 +82,17 @@ Controls with the same purpose SHALL look and behave the same in the sidebar, gr
 - **WHEN** the window has its minimum size
 - **THEN** every control stays reachable and no text covers another
 
+### Requirement: App icon
+The app SHALL use the raccoon icon for the program file, the window and the taskbar, the page, and beside the app's name in the top bar. Sizes up to 32 pixels SHALL use the simplified drawing.
+
+#### Scenario: Running on Windows
+- **WHEN** the app runs on Windows
+- **THEN** Explorer, the title bar, the taskbar and the window switcher show the raccoon icon
+
+#### Scenario: Top bar
+- **WHEN** the window is open in a light or a dark theme
+- **THEN** the icon stands beside the name Switchyard, and screen readers get only the name
+
 ### Requirement: Shortcuts behind a dialog
 While a question, a menu or the command panel is open, the app's other shortcuts SHALL NOT act on the window behind it, and the keyboard focus SHALL stay inside it. Only one of them SHALL be open at a time.
 

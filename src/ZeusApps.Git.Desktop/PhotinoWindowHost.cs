@@ -33,6 +33,13 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
             .RegisterSizeChangedHandler((_, _) => Observe())
             .RegisterLocationChangedHandler((_, _) => Observe())
             .RegisterWindowClosingHandler((_, _) => Save());
+        // The icon of the program file does not reach the title bar and the taskbar on its own. The library takes a file, and its macOS
+        // build has no window icon, so this is left to Windows. A missing file only leaves the default icon.
+        if (OperatingSystem.IsWindows() && Path.Combine(AppContext.BaseDirectory, "switchyard.ico") is { } icon && File.Exists(icon))
+        {
+            created.SetIconFile(icon);
+        }
+
         created.Load(startUrl);
 
         // The screens can be asked only once the native window exists, which is when the library calls this handler. Until then, and

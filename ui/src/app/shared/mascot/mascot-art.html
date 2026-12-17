@@ -1,0 +1,261 @@
+<svg viewBox="-60 0 520 440" [class.still]="still()" [class.paused]="!active()" [attr.data-pose]="state()" [attr.data-gesture]="gesture()" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient [attr.id]="id + '-fur'" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bcc4d0" />
+      <stop offset="1" stop-color="#8f98a8" />
+    </linearGradient>
+    <linearGradient [attr.id]="id + '-cap'" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f86ea" />
+      <stop offset="1" stop-color="#2459b8" />
+    </linearGradient>
+    <linearGradient [attr.id]="id + '-vest'" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f58a45" />
+      <stop offset="1" stop-color="#dc6527" />
+    </linearGradient>
+    <radialGradient [attr.id]="id + '-glow'">
+      <stop offset="0" stop-color="#f5d76e" stop-opacity=".35" />
+      <stop offset=".5" stop-color="#f5d76e" stop-opacity=".12" />
+      <stop offset="1" stop-color="#f5d76e" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <ng-template #cap>
+    <path d="M122 150 Q200 64 278 150 Z" [attr.fill]="paint('cap')" />
+    <rect x="124" y="140" width="152" height="16" fill="#1f4f9e" />
+    <ellipse cx="200" cy="158" rx="90" ry="12" fill="#1a4590" />
+    <circle cx="200" cy="118" r="13" fill="#f2a541" />
+    <path d="M200 128 L200 120 M200 120 L194 111 M200 120 L206 111" stroke="#1f4f9e" stroke-width="2.8" stroke-linecap="round" fill="none" />
+  </ng-template>
+  <ellipse cx="200" cy="424" rx="150" ry="10" fill="#000" opacity=".22" />
+  <g class="sy-tail">
+    <line x1="282" y1="382" x2="346" y2="256" [attr.stroke]="paint('fur')" stroke-width="50" stroke-linecap="round" />
+    <line x1="282" y1="382" x2="346" y2="256" stroke="#262b35" stroke-width="50" stroke-dasharray="18 18" stroke-dashoffset="6" />
+    <circle cx="346" cy="256" r="25" fill="#262b35" />
+  </g>
+  <ellipse cx="160" cy="408" rx="30" ry="15" fill="#6f7889" />
+  <ellipse cx="240" cy="408" rx="30" ry="15" fill="#6f7889" />
+  <path d="M146 402 L146 414 M160 400 L160 416 M174 402 L174 414 M226 402 L226 414 M240 400 L240 416 M254 402 L254 414" stroke="#5c6577" stroke-width="2.5" />
+  <g class="sy-breathe">
+    <ellipse cx="200" cy="340" rx="82" ry="70" [attr.fill]="paint('fur')" />
+    <ellipse cx="200" cy="352" rx="44" ry="46" fill="#dfe4eb" />
+    <rect x="132" y="280" width="56" height="102" rx="22" [attr.fill]="paint('vest')" />
+    <rect x="212" y="280" width="56" height="102" rx="22" [attr.fill]="paint('vest')" />
+    <rect x="132" y="322" width="56" height="12" fill="#f5d76e" />
+    <rect x="212" y="322" width="56" height="12" fill="#f5d76e" />
+    <rect x="224" y="346" width="30" height="22" rx="4" fill="#c9581f" />
+    <line x1="232" y1="336" x2="232" y2="350" stroke="#cfd5de" stroke-width="4" stroke-linecap="round" />
+  </g>
+  <g class="head">
+    <g class="sy-ear">
+      <ellipse cx="128" cy="124" rx="28" ry="34" fill="#6f7889" />
+      <ellipse cx="128" cy="128" rx="14" ry="19" fill="#3a404c" />
+    </g>
+    <g [class.sy-perk]="state() === 'ear-perk'">
+      <ellipse cx="272" cy="124" rx="28" ry="34" fill="#6f7889" />
+      <ellipse cx="272" cy="128" rx="14" ry="19" fill="#3a404c" />
+    </g>
+    <ellipse cx="200" cy="188" rx="100" ry="84" [attr.fill]="paint('fur')" />
+    <path d="M106 176 L82 206 L106 204 L88 232 L122 220 Z" fill="#bcc4d0" />
+    <path d="M294 176 L318 206 L294 204 L312 232 L278 220 Z" fill="#bcc4d0" />
+    <path d="M200 150 L186 176 L214 176 Z" fill="#6f7889" opacity=".55" />
+    @if (state() !== "cap-tip" && state() !== "napping") {
+      <ng-container [ngTemplateOutlet]="cap" />
+    }
+    <path d="M110 194 Q140 160 184 184 Q200 192 216 184 Q260 160 290 194 Q264 218 224 204 Q200 196 176 204 Q136 218 110 194 Z" fill="#262b35" />
+    @switch (state()) {
+      @case ("shrug") {
+        <path d="M138 168 Q154 155 176 158 M224 158 Q246 155 262 168" fill="none" stroke="#e8ecf2" stroke-width="5" stroke-linecap="round" />
+      }
+      @case ("problem") {
+        <path d="M138 168 Q154 155 176 158 M224 158 Q246 155 262 168" fill="none" stroke="#e8ecf2" stroke-width="5" stroke-linecap="round" />
+      }
+      @default {
+        <path d="M138 166 Q158 152 176 162 M224 162 Q242 152 262 166" fill="none" stroke="#e8ecf2" stroke-width="5" stroke-linecap="round" />
+      }
+    }
+    @switch (state()) {
+      @case ("napping") {
+        <path d="M148 190 Q160 200 172 190 M228 190 Q240 200 252 190" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" />
+      }
+      @case ("cap-tip") {
+        <path d="M148 196 Q160 180 172 196 M228 196 Q240 180 252 196" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" />
+      }
+      @case ("searching") {
+        <circle cx="160" cy="190" r="13" fill="#fff" />
+        <g>
+          <circle cx="163" cy="191" r="7" fill="#111" />
+          <circle cx="166" cy="188" r="2.5" fill="#fff" />
+        </g>
+      }
+      @default {
+        <g class="sy-blink">
+          <circle cx="160" cy="190" r="13" fill="#fff" />
+          <circle cx="240" cy="190" r="13" fill="#fff" />
+          <g [class.looking]="state() === 'reading'">
+            @switch (state()) {
+              @case ("shrug") {
+                <circle cx="156" cy="189" r="7" fill="#111" />
+                <circle cx="236" cy="189" r="7" fill="#111" />
+                <circle cx="159" cy="186" r="2.5" fill="#fff" />
+                <circle cx="239" cy="186" r="2.5" fill="#fff" />
+              }
+              @case ("problem") {
+                <circle cx="154" cy="189" r="7" fill="#111" />
+                <circle cx="234" cy="189" r="7" fill="#111" />
+                <circle cx="157" cy="186" r="2.5" fill="#fff" />
+                <circle cx="237" cy="186" r="2.5" fill="#fff" />
+              }
+              @case ("ear-perk") {
+                <circle cx="167" cy="188" r="7" fill="#111" />
+                <circle cx="247" cy="188" r="7" fill="#111" />
+                <circle cx="170" cy="185" r="2.5" fill="#fff" />
+                <circle cx="250" cy="185" r="2.5" fill="#fff" />
+              }
+              @default {
+                <circle cx="160" cy="191" r="7" fill="#111" />
+                <circle cx="240" cy="191" r="7" fill="#111" />
+                <circle cx="163" cy="188" r="2.5" fill="#fff" />
+                <circle cx="243" cy="188" r="2.5" fill="#fff" />
+              }
+            }
+          </g>
+        </g>
+      }
+    }
+    <ellipse cx="200" cy="224" rx="46" ry="32" fill="#eef1f5" />
+    <path d="M185 206 Q200 197 215 206 Q208 219 200 219 Q192 219 185 206 Z" fill="#1b1f26" />
+    <ellipse cx="195" cy="205" rx="4" ry="1.8" fill="#fff" opacity=".5" />
+    @switch (state()) {
+      @case ("napping") {
+        <ellipse cx="202" cy="234" rx="5" ry="4" fill="#1b1f26" />
+      }
+      @case ("shrug") {
+        <path d="M186 234 Q200 229 214 236" stroke="#1b1f26" stroke-width="4" fill="none" stroke-linecap="round" />
+      }
+      @case ("cap-tip") {
+        <path d="M180 226 Q200 252 220 226 Z" fill="#1b1f26" />
+        <path d="M190 238 Q200 244 210 238" stroke="#e5737a" stroke-width="5" fill="none" stroke-linecap="round" />
+      }
+      @case ("searching") {
+        <path d="M188 232 Q200 228 212 232" stroke="#1b1f26" stroke-width="4" fill="none" stroke-linecap="round" />
+      }
+      @case ("ear-perk") {
+        <ellipse cx="200" cy="234" rx="7" ry="8" fill="#1b1f26" />
+      }
+      @case ("problem") {
+        <path d="M184 234 Q192 228 200 234 Q208 240 216 234" stroke="#1b1f26" stroke-width="4" fill="none" stroke-linecap="round" />
+      }
+      @default {
+        <path d="M200 218 L200 227" stroke="#1b1f26" stroke-width="4" stroke-linecap="round" />
+        <path d="M182 228 Q191 238 200 228 Q209 238 218 228" stroke="#1b1f26" stroke-width="4" fill="none" stroke-linecap="round" />
+      }
+    }
+    <g stroke="#fff" stroke-width="1.6" opacity=".55" stroke-linecap="round">
+      <line x1="162" y1="222" x2="116" y2="212" />
+      <line x1="162" y1="230" x2="118" y2="234" />
+      <line x1="238" y1="222" x2="284" y2="212" />
+      <line x1="238" y1="230" x2="282" y2="234" />
+    </g>
+    @if (state() === "napping") {
+      <g transform="rotate(-10 200 150) translate(0 16)">
+        <ng-container [ngTemplateOutlet]="cap" />
+      </g>
+    }
+  </g>
+  @if (state() === "ear-perk") {
+    <g class="sy-alert" stroke="#f5d76e" stroke-width="5" stroke-linecap="round">
+      <line x1="306" y1="92" x2="324" y2="78" />
+      <line x1="314" y1="114" x2="336" y2="110" />
+      <line x1="290" y1="74" x2="296" y2="54" />
+    </g>
+  }
+  @switch (state()) {
+    @case ("napping") {
+      <path d="M150 300 L188 350 M250 300 L212 350" fill="none" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+      <circle cx="188" cy="350" r="14" fill="#6f7889" />
+      <circle cx="180" cy="340" r="4.5" fill="#5c6577" />
+      <circle cx="188" cy="337" r="4.5" fill="#5c6577" />
+      <circle cx="196" cy="340" r="4.5" fill="#5c6577" />
+      <circle cx="212" cy="350" r="14" fill="#6f7889" />
+      <circle cx="204" cy="340" r="4.5" fill="#5c6577" />
+      <circle cx="212" cy="337" r="4.5" fill="#5c6577" />
+      <circle cx="220" cy="340" r="4.5" fill="#5c6577" />
+      <g class="sleep-z" fill="none" stroke="#9fc3f5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M300 78 H324 L300 106 H324" stroke-width="6" />
+        <path d="M334 52 H352 L334 74 H352" stroke-width="5" />
+        <path d="M360 30 H374 L360 46 H374" stroke-width="4" />
+      </g>
+    }
+    @case ("shrug") {
+      <g class="sy-shrug">
+        <line x1="150" y1="300" x2="100" y2="266" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+        <circle cx="100" cy="266" r="14" fill="#6f7889" />
+        <circle cx="92" cy="256" r="4.5" fill="#5c6577" />
+        <circle cx="100" cy="253" r="4.5" fill="#5c6577" />
+        <circle cx="108" cy="256" r="4.5" fill="#5c6577" />
+        <line x1="250" y1="300" x2="300" y2="266" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+        <circle cx="300" cy="266" r="14" fill="#6f7889" />
+        <circle cx="292" cy="256" r="4.5" fill="#5c6577" />
+        <circle cx="300" cy="253" r="4.5" fill="#5c6577" />
+        <circle cx="308" cy="256" r="4.5" fill="#5c6577" />
+      </g>
+    }
+    @default {
+      <line x1="150" y1="300" x2="124" y2="364" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+      <circle cx="124" cy="364" r="14" fill="#6f7889" />
+      <circle cx="116" cy="354" r="4.5" fill="#5c6577" />
+      <circle cx="124" cy="351" r="4.5" fill="#5c6577" />
+      <circle cx="132" cy="354" r="4.5" fill="#5c6577" />
+      @switch (state()) {
+        @case ("problem") {
+          <path d="M250 300 L327 330" fill="none" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+          <path d="M327 292 V397" stroke="#5c6577" stroke-width="10" stroke-linecap="round" />
+          <rect x="302" y="243" width="50" height="72" rx="18" fill="#262b35" stroke="#9ba6b7" stroke-width="3" />
+          <path d="M307 262 Q327 244 347 262 L343 254 Q327 242 311 254 Z" fill="#6f7889" />
+          <circle cx="327" cy="274" r="17" fill="#e5484d" />
+          <path d="M317 274 A10 10 0 0 1 327 264" fill="none" stroke="#ff9ea4" stroke-width="4" stroke-linecap="round" />
+          <circle cx="327" cy="330" r="14" fill="#6f7889" />
+        }
+        @case ("searching") {
+          <line x1="250" y1="300" x2="282" y2="254" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+          <line x1="262" y1="212" x2="282" y2="254" stroke="#8a5a2b" stroke-width="9" stroke-linecap="round" />
+          <circle cx="240" cy="190" r="19" fill="#fff" />
+          <g class="looking">
+            <circle cx="243" cy="191" r="10" fill="#111" />
+            <circle cx="247" cy="186" r="3.5" fill="#fff" />
+          </g>
+          <circle cx="240" cy="190" r="30" fill="#cfe1fb" fill-opacity=".22" stroke="#cfd5de" stroke-width="7" />
+          <circle cx="282" cy="254" r="14" fill="#6f7889" />
+        }
+        @case ("ear-perk") {
+          <line x1="250" y1="300" x2="276" y2="364" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+          <circle cx="276" cy="364" r="14" fill="#6f7889" />
+          <circle cx="268" cy="354" r="4.5" fill="#5c6577" />
+          <circle cx="276" cy="351" r="4.5" fill="#5c6577" />
+          <circle cx="284" cy="354" r="4.5" fill="#5c6577" />
+        }
+        @case ("cap-tip") {
+          <g class="sy-tip">
+            <ng-container [ngTemplateOutlet]="cap" />
+            <polyline points="250,300 318,252 292,162" fill="none" stroke="#6f7889" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="292" cy="162" r="14" fill="#6f7889" />
+          </g>
+        }
+        @default {
+          <g class="sy-swing" [class.swinging]="state() === 'reading'">
+            <circle cx="296" cy="356" r="52" [attr.fill]="paint('glow')" />
+            <line x1="296" y1="316" x2="296" y2="330" stroke="#cfd5de" stroke-width="3" />
+            <rect x="279" y="328" width="34" height="9" rx="3" fill="#3a404c" />
+            <rect x="283" y="336" width="26" height="36" rx="7" fill="#f5d76e" />
+            <ellipse cx="296" cy="356" rx="5" ry="10" fill="#fff" opacity=".85" />
+            <rect x="281" y="370" width="30" height="7" rx="3" fill="#3a404c" />
+          </g>
+          <line x1="250" y1="300" x2="296" y2="320" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+          <circle cx="296" cy="320" r="14" fill="#6f7889" />
+          <circle cx="288" cy="310" r="4.5" fill="#5c6577" />
+          <circle cx="296" cy="307" r="4.5" fill="#5c6577" />
+          <circle cx="304" cy="310" r="4.5" fill="#5c6577" />
+        }
+      }
+    }
+  }
+</svg>

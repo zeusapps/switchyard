@@ -1,5 +1,8 @@
 <main>
   @if (gitUnavailable()) {
+    @if (!store.activeTab()) {
+      <sy-mascot class="git-mascot" place="main" />
+    }
     <app-git-missing
       [failed]="store.gitResult() === 'failed'"
       [problem]="store.gitProblem()"
@@ -48,6 +51,7 @@
       }
     } @else {
       <section class="empty" data-testid="no-repository">
+        <sy-mascot place="main" />
         <h1>No repository open</h1>
         <p>Choose a folder that is a git working tree.</p>
         <button type="button" class="primary" data-testid="open-repository" (click)="open()">Open repository</button>
