@@ -176,7 +176,6 @@ export class DiffView {
     if (!open || !data) return { previous: null, next: null };
     const groups = groupsOf(data);
     const mode = this.store.fileListMode();
-    const fileRows = listRows(groups, mode, []).filter((row): row is FileRow => row.type === "file" && row.file !== null);
     const chosen = this.store.activeChosen();
     const chosenOf = (row: FileRow): ChosenFile => ({ ...row.file!, group: row.group, target: row.target });
     if (open.file.unchanged) {
@@ -195,6 +194,7 @@ export class DiffView {
       };
       return at < 0 ? { previous: null, next: null } : { previous: near(-1), next: near(1) };
     }
+    const fileRows = listRows(groups, mode, []).filter((row): row is FileRow => row.type === "file" && row.file !== null);
     const targetKeyOfOpen = targetKey([open.target]);
     const at = fileRows.findIndex((row) => row.group === (chosen?.group ?? null) && row.path === open.file.path);
     const byPath = at < 0 ? fileRows.findIndex((row) => row.path === open.file.path && targetKey([row.target]) === targetKeyOfOpen) : at;

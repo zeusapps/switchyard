@@ -217,7 +217,7 @@ public static class VersionFiles
                 var name = prefix + rest[..slash].ToString();
                 if (seen.Add(name))
                 {
-                    items.Add(IsLinkToFolder(Path.Combine(top, name))
+                    items.Add(FileDiffReader.ContainsLink(top, Path.Combine(top, name))
                         ? new Item(name, DiffRecord.SymbolicLink, string.Empty)
                         : new Item(name + "/", TreeMode, string.Empty));
                 }
@@ -234,19 +234,6 @@ public static class VersionFiles
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return false;
-        }
-    }
-
-    private static bool IsLinkToFolder(string fullPath)
-    {
-        try
-        {
-            var info = new DirectoryInfo(fullPath);
-            return info.LinkTarget is not null || (info.Attributes & FileAttributes.ReparsePoint) != 0;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return true;
         }
     }
 
@@ -323,7 +310,7 @@ public static class VersionFiles
                     }
 
                     // Git for Windows lists the files below a junction, never the junction itself. The listing shows it as a link, so it opens as one.
-                    return listed.Any(entry => entry.StartsWith(path + "/", StringComparison.Ordinal)) && IsLinkToFolder(Path.Combine(Path.GetFullPath(location.TopFolder), path))
+                    return listed.Any(entry => entry.StartsWith(path + "/", StringComparison.Ordinal)) && FileDiffReader.ContainsLink(Path.GetFullPath(location.TopFolder), Path.Combine(Path.GetFullPath(location.TopFolder), path))
                         ? new Item(path, DiffRecord.SymbolicLink, string.Empty)
                         : null;
                 }

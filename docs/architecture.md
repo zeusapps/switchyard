@@ -230,7 +230,7 @@ One function, `VersionSources`, maps a target to the version that both endpoints
 | staged | the index | `ls-files -s` |
 | unstaged | the working folder | `ls-files` (tracked and untracked, not ignored) and the disk |
 
-Paths are given after `--` with literal pathspecs. A tree or index folder is cut to its next level on the server. Size limit, binary check, line endings and image previews reuse the helpers of the diff reader, so a file reads as it would in a diff.
+Paths are given after `--` with literal pathspecs. The server cuts the index and working folder listings to the next level; a tree comes back one level from git. Size limit, binary check, line endings and image previews reuse the helpers of the diff reader, so a file reads as it would in a diff.
 
 Rules for reading the working folder:
 
@@ -249,7 +249,7 @@ The unchanged view is the diff view with one column of unchanged lines: no signs
 - A working folder file is read a moment after git listed it. The file or a folder above it can become a link between git's listing, the check for links and the open, and the read does not guard against that short time.
 - A folder line that joins a chain of single folders (`a/b`) can show only its first part after a refresh, with the second part closed under it, until the second part is opened again.
 - A full hash of a tree or an annotated tag, sent by a hand-made request, lists that tree. The interface only sends commit hashes.
-- During a conflict, a folder whose only file is conflicted shows in the unstaged group until it is opened, and then disappears, because it holds nothing there.
+- During a conflict, a folder whose only file is conflicted shows in the unstaged group until All files has read it, and then disappears, because it holds nothing there.
 
 ## Versions and builds
 

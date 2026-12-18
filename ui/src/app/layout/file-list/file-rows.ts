@@ -125,21 +125,20 @@ interface Node {
   path: string;
   folders: Map<string, Node>;
   files: Leaf[];
-  /** The files below it, changed or not, and the changed ones. */
-  count: number;
+  /** The changed files below it, in all its subfolders. */
   changed: number;
   /** The read of this folder's entries, where All files has one. */
   read: FolderRead | null;
 }
 
 function treeRows(group: FileGroup, files: readonly ChangedFile[], closed: ReadonlySet<string>, allMode: boolean, listing: Listing | null, opened: ReadonlySet<string>): ListRow[] {
-  const root: Node = { name: "", path: "", folders: new Map(), files: [], count: 0, changed: 0, read: null };
+  const root: Node = { name: "", path: "", folders: new Map(), files: [], changed: 0, read: null };
   const nodeAt = (path: string): Node => {
     let node = root;
     for (const part of path === "" ? [] : path.split("/")) {
       const childPath = node.path ? `${node.path}/${part}` : part;
       let child = node.folders.get(part);
-      if (!child) node.folders.set(part, (child = { name: part, path: childPath, folders: new Map(), files: [], count: 0, changed: 0, read: null }));
+      if (!child) node.folders.set(part, (child = { name: part, path: childPath, folders: new Map(), files: [], changed: 0, read: null }));
       node = child;
     }
     return node;
@@ -185,7 +184,7 @@ function treeRows(group: FileGroup, files: readonly ChangedFile[], closed: Reado
       }
       const key = `${group.id}:${last.path}`;
       const collapsed = closed.has(key) || (allMode && last.changed === 0 && !opened.has(key));
-      rows.push({ type: "folder", key, group: group.id, name, depth, collapsed, count: allMode ? last.changed : last.count });
+      rows.push({ type: "folder", key, group: group.id, name, depth, collapsed, count: last.changed });
       if (!collapsed) visit(last, depth + 1);
     }
     for (const leaf of [...node.files].sort((a, b) => comparePaths(a.path, b.path))) rows.push(fileRow(group, leaf, depth, false));
@@ -202,15 +201,12 @@ function holdsNothing(node: Node): boolean {
   return node.read?.status === "ready" && node.files.length === 0 && [...node.folders.values()].every(holdsNothing);
 }
 
-/** Sets each folder's count to the files below it, including its subfolders, and the number of those that are changed. */
+/** Sets each folder's count to the changed files below it, including its subfolders. */
 function countBelow(node: Node): void {
-  let total = node.files.length;
   let changed = node.files.filter((leaf) => leaf.file !== null).length;
   for (const folder of node.folders.values()) {
     countBelow(folder);
-    total += folder.count;
     changed += folder.changed;
   }
-  node.count = total;
   node.changed = changed;
 }
