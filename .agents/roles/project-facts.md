@@ -61,6 +61,7 @@ What is not supported, so add no code for it and raise no findings about it:
 - Stop only processes you started. Never stop a running Switchyard window, Bell Tower, WorkLog or agent session of the user.
 - Never call a real AI provider in an automated test; use a fake client executable.
 - Never push, or contact a remote other than package registries and documentation.
+- A worktree's `.git` is a file that points at the real repository. A copy of a worktree must not keep it: make copies with `git archive` or from `git ls-files`, check that the copy has no `.git`, and run no git write command in a copy. Git writes belong only in disposable repositories that a test or probe creates in a separate folder.
 - Fetch current primary library or API documentation through the repository documentation workflow when you depend on it.
 
 ## Committable content hygiene
