@@ -4,16 +4,9 @@ For a new session in Claude Code or Codex. Read `.agents/roles/pm.md` and `.agen
 
 ## Where the work is
 
-- Worktree `D:/Code/ZeusApps.Git.6`, local branch `change/stage-and-commit`, still on step 5a's old commit `11cc17d`. Nothing is pushed.
-- Steps 5 and 5a are closed and merged into the local `main` (`86e57e7`, 2026-12-18). This branch still has to be rebased onto `main`; expect conflicts in `docs/roadmaps/v1.md`, `docs/architecture.md`, the diff view and `overlays.spec.ts`, and give the resolution to a developer.
-- The user asked on 2026-12-17 for steps 5a and 6 to be built overnight, with the PM approving the plans. Choices the user would notice are listed in [findings.md](findings.md) under "Choices for the user's review".
-- This is the first step that writes to a repository: every test uses temporary repositories and an isolated git configuration.
-
-| Group | Tasks | State |
-| --- | --- | --- |
-| 1. Writing in Core and Server | 1.1–1.4 | Done, reviewed and committed |
-| 2. Interface | 2.1–2.4 | Done, reviewed and committed |
-| 3. Acceptance | 3.1–3.3 | 3.1 and 3.2 done and committed on 2026-12-18 (see the completion assessment in the ledger); 3.3 waits for the user |
+- Worktree `D:/Code/ZeusApps.Git.6`, local branch `change/stage-and-commit`, rebased onto the local `main` (`86e57e7`) on 2026-12-19 with no conflicts. The old branch is `backup/stage-and-commit-pre-rebase`. Nothing is pushed.
+- Tasks 1.1 to 3.2 and 3.4 are done. Task 3.3, the merge, waits for the user's trial.
+- Overnight on 2026-12-18 to 19, the user asked for: step 6 finished up to the trial, then step 6a built on a branch from this one, then experiments for step 7 (roadmap section of that night).
 
 ## Next step
 

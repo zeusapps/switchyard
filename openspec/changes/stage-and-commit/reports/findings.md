@@ -15,6 +15,7 @@ Orchestrator-owned ledger. Preserve entries and dated history across rechecks, r
 - Gate B, merge into the local `main`: waits for the user, after steps 5 and 5a.
 - Nothing is pushed. The branch `change/stage-and-commit` is built in the worktree `D:/Code/ZeusApps.Git.6` and starts at step 5a's last commit `11cc17d`.
 - On 2026-12-18 the user ended the break and asked to resume step 6: recheck Build 15, then rebase onto `main` and the trial.
+- On 2026-12-18, late, the user went to sleep and asked the PM to finish step 6 up to the trial, then build step 6a and experiment with step 7. The merge waits for the user's trial.
 - Two milestones: task group 1 (writing in Core and Server), then task group 2 (interface), each reviewed by QA and the code analyzer.
 
 ## Choices for the user's review
@@ -224,6 +225,10 @@ Build 16 moves the focus to the diff body, without a scroll, when a landed row l
 ### QA 13
 
 [QA 13](qa-013.md) matched the target before and after (`diff=2aba389608f9`). On Windows: Release build with 0 warnings, format, interface 670, full Edge suite 337 passed, 61 skipped, 0 failed, WebKit for Windows `code-diff-view` and `overlays` 39 passed, 2 skipped. QA-202 verified: the arrow and page keys kept scrolling after a row landing in 12 of 12 probes (first, middle and last run, both layouts, both themes). The focus is not pulled back after a Tab or a click elsewhere (4 of 4). The 4 new tests fail without the fix (QA's own mutation). QA-192 verified: the focus test passed 64 of 64 in WebKit for Windows, alternating with its neighbour. One runner stall in a first batch, with no test timeout and no app process, is unexplained and is recorded here as a watch item. `overlays.spec.ts:133` and `:233` passed 10 of 10 each. Hygiene passed. The PM looked at `qa-013-keys-last-sideBySide-Light`: the diff is scrolled near the end of the file with the focus ring on the diff body. The harness still showed background work after the handoff, so the PM stopped the agent. An empty temporary folder is left in the system temp folder. Task 3.4 is complete on 2026-12-19.
+
+### Onto `main`
+
+On 2026-12-19 the PM rebased the step's own eight commits onto the local `main` (`86e57e7`, steps 5 and 5a closed) with `git rebase --onto main 11cc17d`, because step 5a's commits on `main` were rewritten after this branch started. The rebase had no conflicts. A preview with `git merge-tree` had shown none. The old branch is kept as `backup/stage-and-commit-pre-rebase` (`b0e7313`). The rebased HEAD is `03eb890`. The completion checks and reviews run again on this target.
 
 ### Analysis 15
 
