@@ -25,7 +25,7 @@ For the user's trial of step 5, beyond the look: QA 11 could not give real keybo
 
 On 2026-12-17 the user approved a new mascot design: home in the bottom left corner, moves in steam, and the raccoon as the app icon. [design.md](../design.md) decisions 6 and 9, the mascot spec and tasks 4.2 to 4.7 describe it. The earlier hold on animation fixes is lifted.
 
-Phases 4 and 5 (the PM's part) are committed. Next for step 5: the user's trial, including the real-input checks under User trial, then task 5.4 after the user's approval. Step 5a `browse-unchanged-files` is built in the worktree `D:/Code/ZeusApps.Git.5a` on the local branch `change/browse-unchanged-files`, which starts at `aaaeca6`; the PM rebases it onto this branch before its notes task 3.2. Step 6 `stage-and-commit` is planned and approved by the PM; its planning folder sits untracked in this checkout (keep it out of step 5's commits) and moves to its own worktree on a branch from step 5a's commit once 5a is reviewed.
+Phases 4 and 5 (the PM's part) are committed. Next for step 5: the user's trial, including the real-input checks under User trial, then task 5.4 after the user's approval. Step 5a `browse-unchanged-files` is finished up to the user's trial in the worktree `D:/Code/ZeusApps.Git.5a`, local branch `change/browse-unchanged-files` (commit `11cc17d`, on top of this branch's `e58ecef`). Step 6 `stage-and-commit` is being built in the worktree `D:/Code/ZeusApps.Git.6`, local branch `change/stage-and-commit` on top of 5a; each has its own `reports/handoff.md`. The order of trials and merges is 5, then 5a, then 6.
 
 [QA 8](qa-008.md) and [Analysis 6](analysis-006.md) reviewed Build 7. The preference, the notice and the timing passed there. The art and the places are replaced.
 
