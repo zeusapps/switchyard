@@ -5,7 +5,7 @@ For a new session in Claude Code or Codex. Read `.agents/roles/pm.md` and `.agen
 ## Where the work is
 
 - Worktree `D:/Code/ZeusApps.Git.5a`, local branch `change/browse-unchanged-files`. Nothing is pushed.
-- The branch starts at step 5's last commit `e58ecef` (branch `change/refine-look-and-feel`). The step's work so far is the working commit `b0e390a`, rebased from `cdb1b3c`; it is not the completion commit.
+- Step 5 is closed and merged into the local `main` (`07aa7ec`, 2026-12-18). This branch was rebased onto it: the step's work is `a612556` and its trial script `68fb089`.
 - The user asked on 2026-12-17 for steps 5a and 6 to be built overnight, with the PM approving the plans. Choices the user would notice are listed in [findings.md](findings.md) under "Choices for the user's review".
 
 | Group | Tasks | State |
@@ -16,7 +16,7 @@ For a new session in Claude Code or Codex. Read `.agents/roles/pm.md` and `.agen
 
 ## Next step
 
-The step is committed on its branch. Step 6 `stage-and-commit` starts in its own worktree on a branch from this one. Its plan moves from the main checkout into that worktree.
+The user's trial. The Windows package of `a612556` is `artifacts/switchyard-0.1.0-a612556-win-x64` in the main checkout, started by `artifacts/trial-step5a/Start-Switchyard.cmd` with its own preferences folder; it started and served its page with a scratch data folder. The script is [trial-script.md](trial-script.md): step 5's two trial changes, the ten choices made in the user's place, and the mode switch during a preview (step 5's QA-182). Record the user's results as TRIAL-nnn rows in [findings.md](findings.md). Step 6 `stage-and-commit` in `D:/Code/ZeusApps.Git.6` is rebased onto this branch after its own last fixes.
 
 ## User trial and gate B
 
