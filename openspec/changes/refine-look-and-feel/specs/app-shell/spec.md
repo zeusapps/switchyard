@@ -38,8 +38,12 @@ The app SHALL offer the VS Code color themes that its code highlighter includes,
 - **THEN** the whole window, including the code in an open diff, uses its colors, and the place in the diff does not change
 
 #### Scenario: Choose for the other mode
-- **WHEN** the app is in light mode and the user chooses a theme for dark
-- **THEN** the window keeps its light theme, and the chosen theme appears when the mode changes to dark
+- **WHEN** the app is in dark mode and the user moves through the list of light themes and chooses one
+- **THEN** each light theme shows in the window while it is marked, and afterwards the app is in light mode with the chosen theme
+
+#### Scenario: Choose while following the system
+- **WHEN** the mode is system, the system is dark, and the user chooses a light theme
+- **THEN** the mode becomes light, and the app uses the chosen theme
 
 #### Scenario: Restart
 - **WHEN** the user chooses a theme and restarts the app
@@ -54,11 +58,11 @@ The app SHALL offer the VS Code color themes that its code highlighter includes,
 - **THEN** the app uses Switchyard, and keeps the saved choice until the user makes another
 
 ### Requirement: Choosing a color theme
-The command panel and a button beside the mode switch SHALL offer a list of the color themes for light and one for dark. Moving through the list of the mode in use SHALL preview each theme in the window. Enter or a click SHALL keep it. Escape SHALL restore the theme from before.
+The command panel and a button beside the mode switch SHALL offer a list of the color themes for light and one for dark. Moving through either list SHALL preview each theme in the window. Enter or a click SHALL keep it, and when it belongs to the other mode, the app SHALL switch to that mode (light or dark). Escape SHALL restore the theme and the mode from before.
 
 #### Scenario: Preview and cancel
-- **WHEN** the user opens the list for the mode in use, moves over three themes and presses Escape
-- **THEN** each theme shows in the window while it is marked, and the earlier theme is back afterwards and after a restart
+- **WHEN** the user opens either list, moves over three themes and presses Escape
+- **THEN** each theme shows in the window while it is marked, and the earlier theme and mode are back afterwards and after a restart
 
 #### Scenario: Current theme
 - **WHEN** the list opens

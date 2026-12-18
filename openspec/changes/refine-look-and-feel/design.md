@@ -74,6 +74,8 @@ One component, `layout/mascot`, gets its place as an input and decides from the 
 
 **Reference files.** The user's pages replace the two in `docs/`, and the pages for git poses, travelling and the sidebar are added, without the links to web fonts. `docs/mascot.md` takes over the new text but keeps its section "What is agreed for version 1", corrected for the new home, the steam and the parts left out: walking, hopping and the choice of hiding the strip for a long list.
 
+**Questions.** Added after the user's trial on 2026-12-18: a third place, the open question. While the overlay shows a question, the wanted place is the question, so the existing state machine moves the mascot there and back in steam, and the one-mascot rule holds without new code paths. The question's layout has a slot for him beside the text that is left out when the dialog is too narrow. The command panel and menus are not questions and have no mascot.
+
 **Later.** `MascotArt` knows the figure, and `layout/mascot` draws the lantern left on the track and the steam, so a Rive version replaces those three. Steps 8 and 10 add places, such as the force-push dialog, and the git poses. It would need WebAssembly, which the content security policy blocks; that is a decision for after version 1.
 
 ### 7. Calm mode preference
@@ -98,7 +100,7 @@ A boolean `calmMode`, false when absent, along the existing path through Prefere
 
 **Code.** A highlight request names the light and dark theme. The window sends a theme file to the worker once, in its own message before the first request that names it, so each theme file is in the app only once. The worker returns the theme's own token colors. The diff view corrects each part for the one background it stands on: its line or its mark. Correcting one color for all five backgrounds at once made the code of many themes nearly one color. A theme change highlights the open file again and swaps the colors in place, so the rows and the scroll position stay. Switchyard keeps the GitHub themes and their present corrections.
 
-**Choosing.** The list is a second page of the command panel, so it has its filter and keys. Previewing sets the style element without saving. It colors the window at once and the code after the marked entry has been still for 150 ms. A list for the mode that is not in use has no preview and says so. There are two preferences, `lightTheme` and `darkTheme`, beside the existing `theme`, which stays the mode. The backend checks only the form of an ID (lowercase letters, digits and hyphens, at most 64), because the interface owns the list.
+**Choosing.** The list is a second page of the command panel, so it has its filter and keys. Previewing sets the style element without saving. It colors the window at once and the code after the marked entry has been still for 150 ms. Both lists preview (the user's trial, 2026-12-18): marking a theme of the other kind shows it in the window as if its mode were in use. Choosing it sets the mode to light or dark, also when the mode was system, and saves both. Escape restores the theme and the mode. There are two preferences, `lightTheme` and `darkTheme`, beside the existing `theme`, which stays the mode. The backend checks only the form of an ID (lowercase letters, digits and hyphens, at most 64), because the interface owns the list.
 
 Alternative: one theme for both modes. It would give up following the system.
 

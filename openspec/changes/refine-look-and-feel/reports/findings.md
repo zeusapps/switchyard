@@ -137,6 +137,21 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | ANALYSIS-134 | [Analysis 9](analysis-009.md) | 1.1, 3.5, 4.3, styles | suggestion | No, two lines taken along | verified | Build 11 | [Analysis 10](analysis-010.md) |
 | QA-146 | [QA 11](qa-011.md) | Color themes: Unknown language | suggestion | No, one assertion taken along | verified | Build 11 | [QA 12](qa-012.md) |
 | QA-147 | [QA 11](qa-011.md) | Consistent controls: Same kind of control | suggestion | No | dismissed | PM | Covered by the pictures of earlier rounds; a visual rule has no useful automated assertion |
+| TRIAL-001 | User trial, 2026-12-18 | Uncommitted changes: the graph's row says 4 changed files while the file list says the working tree has no changes | warning | No: older than this step (the list and the count come from step 3, `e41324b` and earlier) | assigned | Step 6, Build 10 | Pending |
+
+### User trial, 2026-12-18
+
+The user started the trial of step 5 with `artifacts/trial-step5` (build of `efd5a47`) and the script in [trial-script.md](trial-script.md). TRIAL-001, seen on the main checkout: the row "Uncommitted changes" counts 4 files, and the file list beside it says the working tree has no changes. The PM checked with read-only git commands: `git status` and `git diff-files` list the four files as modified, while `git diff` shows no difference in content, so the index holds stale file sizes for unchanged files. The count follows one git command and the list another. The bug is older than this step, does not block the trial, and is fixed on step 6's branch, where staging such a file also clears it. The PM leaves the main checkout's index as it is, so the case stays reproducible.
+| TRIAL-002 | User trial, 2026-12-18 | 2.5: in dark mode, the list of light themes does not preview, and choosing one does not switch to it | suggestion | Yes: the user decided the new behavior | assigned | Task 5.5, after the trial | Pending |
+
+
+TRIAL-002 (item 2.5): the user found it counterintuitive that a light theme chosen in dark mode only applies later. Decided by the user: moving through the light list previews each theme, and choosing one switches the app to it. The PM updated the spec scenarios Choose for the other mode (with a new one for system mode, where choosing switches the mode to light or dark) and Preview and cancel, design decision 8 and task 5.5. The fix is built after the trial, with the other trial findings.
+| TRIAL-003 | User trial, 2026-12-18 | 5.2: show the raccoon in the question about closing a tab | suggestion | Yes: the user asked for it | assigned | Task 5.5, after the trial | Pending |
+
+
+TRIAL-003 (item 5.2): the user suggested showing the raccoon in the question about closing a tab. The PM added the requirement Mascot in questions: the question is a third place, the raccoon moves there and back in steam, the question never waits for it, calm mode has no steam, and a dialog without room leaves him out. It applies to every question the app asks, so step 6's discard and amend questions get him too. The command panel and menus are not questions.
+
+The user passed the rest of the trial on 2026-12-18. The PM takes that as the approval for gate B once TRIAL-002 and TRIAL-003 are built and rechecked: the merge into the local `main` follows, and the user can see both fixes in step 5a's trial build.
 
 ## Finding details and history
 
