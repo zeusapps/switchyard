@@ -19,10 +19,7 @@ For a new session in Claude Code or Codex. Read `.agents/roles/pm.md` and `.agen
 
 Step 6 is complete up to the user's trial. Nothing is open in the ledger. The order of trials and merges is step 5, then 5a, then 6, each after the user's approval (gate B); merging means a local merge into `main` without a push, then the roadmap result and the archive of the change.
 
-Decisions waiting for the user (bring each with the recommendation):
-- ANALYSIS-094: the rule for later steps says writes return at once and report over the live connection; step 6's writes answer in their own request and are recorded as an exception in `docs/architecture.md`. Recommendation: amend the rule to "quick local writes answer in their request; network commands and long work report over the live connection".
-- The copy rule below belongs in `.agents/roles/project-facts.md`. Recommendation: add it.
-- The choices in the ledger under "Choices for the user's review" (1–18) and ANALYSIS-036 item 3.
+Decided by the user on 2026-12-18: the trials run one at a time, each with a build and a trial script that also covers the choices in the ledger; quick writes answer in their request (the rule in `docs/architecture.md` is amended); the copy rule is in `.agents/roles/project-facts.md`. Still open for the user: the choices in the ledger under "Choices for the user's review" (1–18), tried in step 6's trial, and ANALYSIS-036 item 3.
 
 **Copies of a worktree:** a worktree's `.git` is a file that points at the real repository. A copy that keeps it changes the real branch and the shared `.git/config` when git runs in it; QA 3 did that on 2026-12-18 and the PM repaired it (see the ledger). Every assignment must say: make copies with `git archive` or without the `.git` file, and run no git write command in a copy.
 

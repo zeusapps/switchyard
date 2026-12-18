@@ -211,7 +211,7 @@ The user reported that the Windows trial went well overall and confirmed that ho
 ## Rules for later steps
 
 - Reads are requests. They stop when the request stops.
-- Writes and network commands are started by a request that returns at once. They belong to the repository's queue, keyed by git's common folder so that all worktrees share it, and report progress and results over the live connection. Cancelling a write is an explicit action.
+- Writes that finish quickly answer in their own request. Network commands and other long work are started by a request that returns at once, and report progress and results over the live connection. All writes belong to the repository's queue, keyed by git's common folder so that all worktrees share it. Cancelling long work is an explicit action.
 
 ## Browsing unchanged files (step 5a)
 
@@ -255,7 +255,7 @@ The unchanged view is the diff view with one column of unchanged lines: no signs
 
 The working tree view writes to the repository: it stages, unstages and discards whole files, chosen lines and hunks, and it commits and amends. Every write goes through one queue per repository, shared by all open tabs whose git common folder is the same (the worktrees of one repository), and none of them reads or changes git's configuration.
 
-Step 6's writes answer in their own request (204, 200 or 409, and a commit stays open while a hook runs), which differs from the rule in "Rules for later steps" that writes return at once and report over the live connection. This is a named exception for step 6, until the user decides whether to change the rule or the writes. A write that still waits in the queue is dropped when its request ends, for example on a page reload.
+Step 6's writes are quick writes, so under the rule in "Rules for later steps" they answer in their own request (204, 200 or 409, and a commit stays open while a hook runs). A known limitation: a write that still waits in the queue is dropped when its request ends, for example on a page reload.
 
 ### The write queue and the own-write notice
 
