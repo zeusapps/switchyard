@@ -600,3 +600,57 @@ test("shows the raccoon in the question at once without steam in calm mode, and 
   await expectMascot(page, "resting", home);
   await expect(page.getByTestId("steam")).toHaveCount(0);
 });
+
+/** How far the question's content overflows a box that scrolls, sampled on every frame. */
+async function watchOverflow(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const seen = { worst: 0, frames: 0, stop: false };
+    (window as unknown as { __overflow: typeof seen }).__overflow = seen;
+    const tick = () => {
+      const box = document.querySelector("dialog");
+      if (box?.open) {
+        seen.frames++;
+        // Content that drifts out over a visible edge is no scrollbar; only a box that scrolls or clips counts.
+        const scrolls = !["visible", "clip"].includes(getComputedStyle(box).overflowX);
+        if (scrolls) seen.worst = Math.max(seen.worst, box.scrollWidth - box.clientWidth);
+      }
+      if (!seen.stop) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+async function overflow(page: Page): Promise<{ worst: number; frames: number }> {
+  return page.evaluate(() => {
+    const seen = (window as unknown as { __overflow: { worst: number; frames: number; stop: boolean } }).__overflow;
+    seen.stop = true;
+    return { worst: seen.worst, frames: seen.frames };
+  });
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  for (const size of [{ width: 800, height: 500 }, { width: 1920, height: 1080 }]) {
+    for (const calm of [false, true]) {
+      test(`shows no horizontal scrollbar in the question while he moves in and out (${scheme}, ${size.width} by ${size.height}${calm ? ", calm" : ""})`, async ({ openApp }) => {
+        const page = await openApp(undefined, { colorScheme: scheme, viewport: size });
+        if (calm) await page.request.put("/api/preferences", { data: { ...(await (await page.request.get("/api/preferences")).json()), calmMode: true } });
+        if (calm) await page.reload();
+        await open(page, fixture(`overflow-${scheme}-${size.width}-${calm}`));
+        await expectMascot(page, "resting", home);
+        await graph(page).focus();
+        await watchOverflow(page);
+        await page.keyboard.press("ControlOrMeta+w");
+        await expect(question(page)).toContainText("Close overflow-");
+        await expect(inQuestion(page)).toHaveCount(1);
+        await expect(page.getByTestId("steam")).toHaveCount(0);
+        await page.keyboard.press("Escape");
+        await expect(question(page)).toBeHidden();
+        await expectMascot(page, "resting", home);
+        await expect(page.getByTestId("steam")).toHaveCount(0);
+        const seen = await overflow(page);
+        expect(seen.frames).toBeGreaterThan(0);
+        expect(seen.worst).toBe(0);
+      });
+    }
+  }
+}

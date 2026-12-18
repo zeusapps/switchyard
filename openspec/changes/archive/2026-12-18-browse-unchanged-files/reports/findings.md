@@ -47,6 +47,8 @@ The PM made these choices in place of the user. Each can change after the trial.
 | Analysis 4 | Code analyzer | Claude Code | none: role default | Fix recheck: ANALYSIS-042, 043, 044 | `analysis-004.md` | ANALYSIS-061–070 | Received |
 | Build 5 | Developer | Claude Code | none: role default | ANALYSIS-043, one sentence | inline handoff | none | Received |
 | Analysis 5 | Code analyzer | Claude Code | none: role default | Docs recheck: ANALYSIS-043 | `analysis-005.md` | ANALYSIS-071–075 | Received |
+| Build 6 | Developer | Claude Code | none: role default | TRIAL-001 | inline handoff | none | Received |
+| QA 4 | QA | Claude Code | none: role default | Recheck of TRIAL-001 | `qa-004.md` | QA-061–070 | Received |
 
 ## Summary
 
@@ -71,6 +73,15 @@ The PM made these choices in place of the user. Each can change after the trial.
 | ANALYSIS-044 | [Analysis 3](analysis-003.md) | 2.1, 2.3, two leftovers in the interface | suggestion | No, taken along with ANALYSIS-043 | verified | Build 4 | [Analysis 4](analysis-004.md) |
 | QA-041 | [QA 3](qa-003.md) | 3.2, wording of the conflict folder | suggestion | No | duplicate | ANALYSIS-043 | Same sentence as the first part of ANALYSIS-043 |
 | QA-042 | [QA 3](qa-003.md) | WebKit test of the widest CJK line (`code-diff-view.spec.ts:617`) | suggestion | No: it fails as often on `e58ecef` (5 of 8) as on this change; the file is not touched here | deferred | Step 13 or the next macOS check | Recorded by the PM from QA 3's observation, which QA did not number |
+| TRIAL-001 | User trial, 2026-12-18 | Step 5's close question: a horizontal scrollbar appears in the question while the raccoon moves into it, and disappears after | warning | Yes: the user asked to get rid of it before the merge | verified | Build 6 | [QA 4](qa-004.md) |
+
+## User trial, 2026-12-18
+
+The user tried the build of `a612556` on Windows with [trial-script.md](trial-script.md). Item 1.5: when the tab is closed while the raccoon is still moving, the question shows a horizontal scrollbar for a moment (TRIAL-001). The user keeps all ten choices made in their place. The user also asked for file icons like VS Code's in the file lists; that is a new wish, recorded in the roadmap, not part of this step. The user passed the rest of the script (sections 2 to 5), which approves the merge into the local `main` once TRIAL-001 is verified.
+
+### Build 6
+
+The question is a native dialog, which scrolls by default; the steam around the arriving and leaving raccoon reaches about 22 px past its right edge, so a scrollbar shows until the steam fades. Build 6 lets the question's dialog overflow (`overflow: visible`), so the steam drifts over its edge as elsewhere; the command panel is unchanged. Eight browser tests sample the dialog on every frame (light and dark, 800 by 500 and 1920 by 1080, normal and calm). Developer checks on Windows: Release build with 0 warnings, format, interface 628, full Edge suite 286 passed, 56 skipped, 1 failed (`overlays.spec.ts:78`, unrelated, passed when its file was rerun; step 6's QA saw the same flake), WebKit for Windows on `overlays` and `mascot` 47 passed, 2 skipped. Handed off at `head=690050c baseline=690050c files=3 diff=bdc59d1ea67b untracked=0/e3b0c44298fc`, which includes the PM's roadmap edit; confirmed by the PM.
 
 ## Finding details and history
 
@@ -128,3 +139,7 @@ Build 5 deleted the wrong sentence. [Analysis 5](analysis-005.md) matched the ta
 ## Completion assessment
 
 Tasks 1.1 to 3.2 are complete on 2026-12-18 at `head=b0e390a baseline=e58ecef files=38 diff=e648364c90fa untracked=0/e3b0c44298fc`, committed on top of `b0e390a`. No finding is open except QA-042, deferred and older than this step. Task 3.3, the merge into the local `main` and the roadmap result, waits for the user's trial and approval, after step 5's. Not verified: macOS (WebKit for Windows is not a Mac check) and the native window.
+
+### Closure, 2026-12-18
+
+[QA 4](qa-004.md) sampled every frame of 40 closing flows in Edge (both themes, 800 by 500, 1920 by 1080, 125 % zoom, calm mode): no scrollbar in the question, the page or the body; a long repository name wraps inside the box; the command panel is unchanged. Four of the eight new tests fail with the old style; the four calm ones cannot, because calm mode has no steam. `mascot` and `overlays` three times in Edge: 141 passed, 6 skipped; once in WebKit for Windows: 47 passed, 2 skipped. The user passed the trial and approved the merge. Task 3.3 is complete; merged into the local `main` as a fast-forward, with no push. Not verified: macOS and the native window for the scrollbar fix.

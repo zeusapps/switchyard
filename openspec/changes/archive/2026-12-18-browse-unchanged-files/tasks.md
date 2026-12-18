@@ -16,4 +16,4 @@
 
 - [x] 3.1 Run the release build, format verification, and the .NET, interface and browser suites on Windows, and the new browser tests in WebKit for Windows. Map every scenario to evidence. Take screenshots of All files and of an unchanged file in both themes.
 - [x] 3.2 Update `docs/architecture.md` with the two endpoints, the version mapping and the safety rules for reading the working folder. Verify it against the code.
-- [ ] 3.3 After the user's approval, merge into the local `main` without a push. Update step 5a in `docs/roadmaps/v1.md` with the result and the remaining limitations, and verify its links.
+- [x] 3.3 After the user's approval, merge into the local `main` without a push. Update step 5a in `docs/roadmaps/v1.md` with the result and the remaining limitations, and verify its links.
