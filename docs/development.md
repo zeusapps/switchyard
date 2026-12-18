@@ -102,6 +102,7 @@ The script creates all commits inside its own repository under the system tempor
 - Store features have unit tests with fake services. Browser tests cover what a user sees; they may intercept requests for states that are hard to produce (git missing), but use the real backend where practical.
 - No wall-clock budgets: inject a clock. Only the smoke test starts the real window.
 - Never run tests against your own repositories, and never against the default data folder.
+- A browser test that writes (stage, discard, commit) uses `Sandbox` from `ui/e2e/repository.ts` for its repositories, and `ui/e2e/app.ts` gives the backend its own git configuration (identity, `core.autocrlf=false`, no system file). Do not point either at a repository the test did not create. Picture specs (`*-screenshots.spec.ts`) write only when `SWITCHYARD_SCREENSHOT_DIR` names a folder.
 
 Set `SWITCHYARD_E2E_CPU_THROTTLE` to a number above 1 to run the browser tests under load: it slows every Chromium page down by that factor (`Emulation.setCPUThrottlingRate`), so a test that only passes on a fast machine fails. A value of 6 is about the speed of the slower GitHub Windows runner. It is off by default and has no effect in WebKit. For example, in PowerShell: `$env:SWITCHYARD_E2E_CPU_THROTTLE = 6; npm run test:e2e`.
 

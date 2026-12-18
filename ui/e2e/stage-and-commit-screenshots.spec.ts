@@ -66,5 +66,22 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(page.getByTestId("stage-file").first()).toBeVisible();
       await panel.screenshot({ path: join(folder!, `dev-004-hover-untracked-list-${scheme}.png`) });
     });
+
+    test("the mark of a missing final newline on a long line, in both layouts", async ({ signedIn: page }) => {
+      const repo = sandbox.create(`pictures-mark-${scheme}`);
+      const longLine = (word: string) => `export const ${word} = "${"abcdefghij".repeat(40)}";`;
+      repo.write("src/parser.ts", `export const a = 1;\n${longLine("last")}`);
+      commitAll(repo, "Start the parser");
+      repo.write("src/parser.ts", `export const a = 1;\n${longLine("LAST")}`);
+      await openWorkingTree(page, repo);
+      await entry(page, "unstaged", "parser.ts").click();
+      await expect(page.getByTestId("diff-view")).toBeVisible();
+
+      for (const layout of ["unified", "side-by-side"] as const) {
+        await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
+        await expect(page.locator(".no-newline").first()).toBeVisible();
+        await page.getByTestId("diff-view").screenshot({ path: join(folder!, `dev-006-no-newline-${layout}-${scheme}.png`) });
+      }
+    });
   });
 }

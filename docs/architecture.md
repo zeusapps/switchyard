@@ -251,6 +251,75 @@ The unchanged view is the diff view with one column of unchanged lines: no signs
 - A full hash of a tree or an annotated tag, sent by a hand-made request, lists that tree. The interface only sends commit hashes.
 - During a conflict, a folder whose only file is conflicted shows in the unstaged group until All files has read it, and then disappears, because it holds nothing there.
 
+## Staging and committing (step 6)
+
+The working tree view writes to the repository: it stages, unstages and discards whole files, chosen lines and hunks, and it commits and amends. Every write goes through one queue per repository, shared by all open tabs whose git common folder is the same (the worktrees of one repository), and none of them reads or changes git's configuration.
+
+Step 6's writes answer in their own request (204, 200 or 409, and a commit stays open while a hook runs), which differs from the rule in "Rules for later steps" that writes return at once and report over the live connection. This is a named exception for step 6, until the user decides whether to change the rule or the writes. A write that still waits in the queue is dropped when its request ends, for example on a page reload.
+
+### The write queue and the own-write notice
+
+`OpenRepository.WriteAsync` takes the repository's `WriteQueue` (a `SemaphoreSlim(1, 1)`) in arrival order, runs the write, and then runs the writing tab's own `AfterWrite` while the queue is still held, so that tab's lists are up to date when a write returns. `WriteQueue.For` finds the queue by `RepositoryLocation.Key`, the common folder that opening reads with `git rev-parse`, normalised and compared as the app compares paths (ignoring case on Windows and macOS). The registry is a `ConcurrentDictionary` that keeps one queue for each common folder for the rest of the run. A write takes the shared queue, then its own tab's lock, and the tab's own check runs inside both. Other tabs of the same repository learn of a write through their watchers on the common folder. A watcher check (`WaitForWritesAsync`) takes only its own tab's lock and never the shared queue, so it waits only for that tab's own write, and a long hook in another tab does not freeze it. A write takes the queue before its lock and a check takes no queue, so there is no lock cycle; the check that follows a write runs inside the write and does not take either lock again. `AfterWrite` runs even when the write failed or was refused, because git may have changed something before it failed. The request's token only ends the wait in the queue; a write that has started is never cancelled, because ending git half way could leave a lock file behind. Writes run git with optional locks allowed (`GitClient.RunWriteAsync`), so they take the index lock as git normally does; reads keep `GIT_OPTIONAL_LOCKS=0`.
+
+The tab sets `AfterWrite` to its change check with `ownWrite` set (`RepositoryTab.CheckCoreAsync`). That check always publishes the `status` part, and the message carries `ownWrite: true`. The interface does not announce such a message as a change from outside, and it reads the lists, the open diff and the commit state again from the message alone, whatever the outcome of the write. A background tab drops the status part, and reads everything when it becomes active. The watcher's own check takes the tab's own lock (`WaitForWritesAsync`), so it never sees that tab's write half done, and its next check finds no new difference.
+
+### Endpoints
+
+The writes are `POST` with a JSON body and the two reads are `GET`. All pass the same credential, origin and fetch-metadata checks as every endpoint; a foreign form cannot send one.
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `/api/repositories/{id}/stage`, `/unstage`, `/discard` | `paths`, or `path`, `oldPath`, `hash` and `lines` for chosen lines | 204 |
+| `/api/repositories/{id}/commit` | `message`, `amend` | 200 with the new `hash` |
+| `GET /api/repositories/{id}/commit/state` | | the commit state: in progress, has a commit, detached, prepared message, last message |
+| `GET /api/repositories/{id}/commit/pushed` | | the remote-tracking branches that contain `HEAD` |
+
+A 400 for a body that the framework cannot read has no text. The 400s that the endpoints write themselves carry an `error` text: no `paths`, chosen lines without a `path` and `hash` or together with `paths`, a path that is not relative or contains `..`, a discard of a path that is a folder or an ignored file, and a commit without a message. A refusal by the app (a stale hash, a line choice that cannot be made, nothing staged, an operation in progress, no commit to amend) and a failure of git are a 409 with `{ "error": "..." }`. So are a git that cannot be started and a file that cannot be reached (`Win32Exception`, `IOException`, `UnauthorizedAccessException`), so the interface always has words to show.
+
+### Files
+
+Stage runs `git add -A`, unstage runs `git reset -q`, and discard of tracked files runs `git restore --worktree`. Each takes the paths on standard input (`--pathspec-from-file=-` with `--pathspec-file-nul`), with `--literal-pathspecs`, so the number and the characters of the names never meet a command-line limit or git's pattern rules. A rename sends both paths. Unstage also works before the first commit.
+
+### The patch guard for hunks and lines
+
+- **Hash.** The diff endpoint returns `hash` for diffs of the working tree and the index (not for commits, stashes or comparisons): the SHA-256 of the diff's `kinds`, the two no-final-newline flags and its lines (`PatchGuard.Hash`). The interface sends it back with the chosen line indexes and never computes one. The server reads the diff again under the queue; a different hash, or a file that is unchanged now, is refused with "The file changed; look again." (409). The interface sends the path and the hash of the read the lines were chosen in, taken from the same render.
+- **Patch.** The server builds the patch itself from the bytes of git's whole-file diff (`PatchBuilder`), so each line keeps its ending (a carriage return stays) and its bytes, with three lines of context and the hunk headers counted again. It is passed on standard input: `git apply --cached --whitespace=nowarn -` to stage, `--cached --reverse` to unstage against the staged diff, and `--reverse` to discard against the unstaged diff.
+- **Mirrored rules.** For stage, a chosen added line stays added, an unchosen added line is left out, a chosen removed line stays removed and an unchosen removed line becomes context. Unstage and discard apply the patch in reverse, so an unchosen added line becomes context and an unchosen removed line is left out. A hunk is the same as choosing all of its changed lines.
+- **Pair order.** Within a block that replaces lines, the removed and added lines are taken in turns (the first removed with the first added, and so on), so choosing the first of each replaces only the first line.
+- **Final newline.** A choice is refused, with a reason and no change, when a line marked as having no final newline would stay while another line on the same side comes after it in the patch, because git would join the two lines. Choosing the change at the end of the file as well makes it valid.
+- **Fixed prefixes and options.** The diff that a patch is made from is read with `DiffBase` in `GitClient`: `--src-prefix=a/ --dst-prefix=b/`, no color, no external diff or text conversion, whatever the user's git configuration says. A patch of some lines never carries the mode lines, so a staged change of mode stays as it is.
+- **Refused.** Line choice is refused for an untracked, conflicted, renamed, copied or type-changed entry, for a file that is not text, and for part of an added or deleted file. The exception is part of a file that is new in the index, which can be unstaged: its header is changed to modify the file.
+
+### Discard safety
+
+Discard asks first in the interface, in the question dialog with the destructive button not focused, and names the files or the number of lines. In the server each path must be exactly a tracked file or a file that git neither tracks nor ignores (`ls-files --cached` and `--others --exclude-standard`); anything else is refused before any change. Tracked files are restored by git. An untracked file is deleted by the server, after a check that it is inside the repository with no link in the folders above it; a folder is never deleted, and a symbolic link is removed itself, never its target. A read-only file loses its read-only attribute first.
+
+### Commit and amend
+
+`git commit -F -` (`--amend -F -` for amend) with the message on standard input, git's default cleanup for a message from a file, so lines that start with `#` stay. No `--no-verify`, so hooks run, and no signing or author option, so git's configuration decides. A hook has no time limit and runs with standard input closed after the message; the interface shows that the commit is working. Before the command the server refuses when a merge, a rebase, a cherry-pick or a revert is in progress (`MERGE_HEAD`, `rebase-merge`, `rebase-apply`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`), when there is nothing staged (not for amend), when amend has no commit or `HEAD` is detached, and when the message is empty. The pushed check for amend is `git branch -r --contains HEAD` (the lines of the form `origin/HEAD -> ...` are dropped); the interface asks before amending a commit that a remote branch contains. The last message for Amend is read with the plain log options, so a signature check never enters it. The prepared message is the text of `MERGE_MSG` or `SQUASH_MSG` without its `#` lines, read as text and never run; it fills an empty box once.
+
+### The interface
+
+- **`withWrites`.** The app store is at the limit of 15 features of `signalStore`, so the writes, the drafts and the commit state are a store feature of their own, joined with `withChanges` through `signalStoreFeature` (`changesAndWrites`). A write puts its entries into a working state (`entryKey`, `lines`, `commit`), and a failure keeps git's message for its group, shown in the details panel below the lists, or in the bar above the diff for lines, or in the commit box. Whole-file actions are in the row buttons (on hover and focus), the context menu and the command panel. Several entries of a group can be marked with Ctrl or Cmd+click, Shift+click, Ctrl+Space and Shift+arrows. In All files only changed entries get actions.
+- **`LineChoiceState`.** The chosen lines of the open diff (gutter click, Shift extends, Ctrl toggles, Space on the focused line, arrows between changed lines, Escape clears the choice before it closes the diff), and `lineChoiceOf`, which gives the actions or the reason they are unavailable. The choice belongs to one read of the diff: another file or a different hash clears it.
+- **Focus rules.** The pressed button is removed or disabled by a write, so the focus goes back to a field on its own: to the diff view after a line or hunk write, with the cursor on the changed line nearest to the one acted on, and to the commit summary after a commit, so that Ctrl+Enter works again after a refusal. All three returns (a line write, a refused line write, a commit) use one guard, `focusIsFree` in `shared/focus-free.ts`: the focus moves only when it is on the page body, nowhere, or inside the component's own element, so a slow write or hook never takes it from where the user went meanwhile.
+- **No newline at end of file.** A line without a final newline gets a small mark at the left edge of its gutter, with a tooltip and the accessible name "No newline at end of file", in both layouts. It is outside the grid, so it never covers code.
+
+### Test isolation
+
+The browser tests start the real backend with a disposable data folder and its own git configuration (`GIT_CONFIG_GLOBAL` and `GIT_CONFIG_NOSYSTEM` in `ui/e2e/app.ts`: an identity and `core.autocrlf=false`), so a commit or restore by the backend ignores the user's and the system's configuration. The repositories they write to are created by `Sandbox` in `ui/e2e/repository.ts`, in a temporary folder, with the same isolation for the test's own git calls. The .NET tests use a temporary repository with an isolated configuration (`GitTestRepo`). The pictures for review are taken by `ui/e2e/stage-and-commit-screenshots.spec.ts` only when `SWITCHYARD_SCREENSHOT_DIR` names a folder.
+
+### Known limitations of writing
+
+- A change from outside that falls in the same burst as an own write is shown in the lists but is folded into the own-write notice, so it is not announced.
+- A staged line that differs from the committed one only in invalid UTF-8 bytes reads as a change of line endings only and offers no line choice (QA-002); whole-file actions work.
+- Line choice is refused for renamed, copied and type-changed entries; use the whole file.
+- In List mode, a very long folder part pushes the file name out of view (QA-063); Tree mode shows the name.
+- Whole-file discard carries no hash (decision 3), so it also removes changes that another program made after the user looked.
+- A hook that waits holds the writes of every tab of that repository, one at a time; no time limit ends a hook. The other tabs' checks keep running.
+- Ticking Amend within about half a second of a commit can show the previous commit's message, because the commit state is read again a little later (QA-081).
+- macOS has not been tried for the writes.
+
 ## Versions and builds
 
 The assembly version is `Version` from `Directory.Build.props` plus the commit, for example `0.1.0 (58dc2e5)`, or `0.1.0 (58dc2e5, modified)` when the working tree has uncommitted changes or untracked files that are not ignored (`Directory.Build.targets`). Without git or outside a checkout it is the plain version. `scripts/build.ps1` produces the self-contained `win-x64` folder and zip.

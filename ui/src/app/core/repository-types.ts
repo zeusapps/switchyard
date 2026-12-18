@@ -253,7 +253,7 @@ export interface FileDiff {
   newSize: number | null;
   oldImage: RasterPreview | null;
   newImage: RasterPreview | null;
-  /** Guard for chosen lines: send it back with them. Null unless the kind is text. */
+  /** Guard for chosen lines: send it back with them. Null unless the diff is of the working tree or the index. */
   hash?: string | null;
   oldTarget: string | null;
   newTarget: string | null;

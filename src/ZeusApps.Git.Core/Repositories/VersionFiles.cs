@@ -371,8 +371,7 @@ public static class VersionFiles
 
         var top = Path.GetFullPath(location.TopFolder);
         var full = Path.GetFullPath(Path.Combine(top, item.Path));
-        var parent = Path.GetDirectoryName(full)!;
-        if (!FileDiffReader.IsContainedPath(top, full) || (!RepositoryPath.Comparer.Equals(parent, top) && FileDiffReader.ContainsLink(top, parent)))
+        if (!FileDiffReader.IsInsideWithoutLinkAbove(top, full))
         {
             throw new VersionFileNotFoundException("The file is not in this version.");
         }

@@ -12,15 +12,15 @@ See the [proposal](proposal.md). What the code looks like today:
 
 ## Goals / Non-Goals
 
-**Goals:** writes that can never act on a version the user did not see; one queue per repository; no write without a confirmation where work can be lost; git's messages unchanged.
+**Goals:** writes that can never act on a version the user did not see; one queue per repository, shared by its worktrees; no write without a confirmation where work can be lost; git's messages unchanged.
 
 **Non-Goals:** a git library, retries, conflict resolution, and saving drafts across restarts.
 
 ## Decisions
 
-### 1. A write queue per repository
+### 1. One write queue per repository, shared by its worktrees
 
-`OpenRepository` gets one write queue (a `SemaphoreSlim(1, 1)` taken in arrival order). Every write takes it, runs git with optional locks allowed (writes must take the index lock as git normally does), then refreshes the tab before it releases the queue. A refresh started by the watcher while a write runs waits for it. The refresh after an own write runs while the queue is held and marks its change message `ownWrite`; the interface does not announce such a message as an outside change, and the watcher's next check finds no new difference. Every write that reaches the queue, including one that fails or is refused, is followed by that check, and it always publishes the status part, so the interface reads the lists and the open diff again from the notice alone. A change outside the app that falls in the same burst is still shown in the lists, but without the notice; this is accepted.
+Following the rule in `docs/architecture.md`, the queue is keyed by git's common folder: every `OpenRepository` takes the shared `WriteQueue` for its common folder (a `SemaphoreSlim(1, 1)` taken in arrival order, held in a registry for the life of the app), so the tabs of all worktrees of one repository share it. Every write takes it, then its own tab's lock, runs git with optional locks allowed (writes must take the index lock as git normally does), then refreshes the writing tab before it releases the queue; other tabs of the same repository learn of the change through their watchers. A refresh started by a tab's watcher takes only that tab's lock, so it waits for a running write of its own tab but never for the shared queue: other tabs keep refreshing while a hook runs, and a write never waits for another tab's check. The refresh after an own write runs while the queue is held and marks its change message `ownWrite`; the interface does not announce such a message as an outside change, and the watcher's next check finds no new difference. Every write that reaches the queue, including one that fails or is refused, is followed by that check, and it always publishes the status part, so the interface reads the lists and the open diff again from the notice alone. A change outside the app that falls in the same burst is still shown in the lists, but without the notice; this is accepted.
 
 ### 2. Endpoints
 
@@ -34,7 +34,7 @@ See the [proposal](proposal.md). What the code looks like today:
 
 ### 4. Hunks and lines: a patch with a guard
 
-The diff endpoint returns a hash of the text diff it served (SHA-256 of `kinds`, the two no-final-newline flags and the lines); the interface sends the file, the group, that hash and the chosen line indexes back, and does not compute a hash itself. The server reads the same diff again. If the hash differs, the file changed since the user looked at it, and the server refuses with "The file changed; look again" (409). Otherwise it builds a unified patch with three lines of context, made only of the chosen changes:
+For working tree and index diffs, the diff endpoint returns a hash of the text diff it served (SHA-256 of `kinds`, the two no-final-newline flags and the lines); the interface sends the file, the group, that hash and the chosen line indexes back, and does not compute a hash itself. The server reads the same diff again. If the hash differs, the file changed since the user looked at it, and the server refuses with "The file changed; look again" (409). Otherwise it builds a unified patch with three lines of context, made only of the chosen changes:
 
 - a chosen added line stays added; an unchosen added line is left out;
 - a chosen removed line stays removed; an unchosen removed line becomes context;
@@ -60,7 +60,7 @@ Alternative: send the patch from the interface. Rejected: the server would trust
 
 ## Risks / Trade-offs
 
-- A hook that waits for input blocks the queue. → The commit shows that it is working and the tab stays usable for reading; the user can close the hook's program. No timeout kills a hook.
+- A hook that waits for input blocks the queue, and so the writes of every tab of that repository; the other tabs' lists keep refreshing. → The commit shows that it is working and the tab stays usable for reading; the user can close the hook's program. No timeout kills a hook.
 - The guard rejects a stage when an agent edits the file in the same second. → The message asks the user to look again; the diff has already refreshed by then.
 - Patches with unusual endings or encodings can fail to apply. → Tests cover CRLF, a missing final newline, non-ASCII content and a file with mixed endings; a failed apply shows git's message and changes nothing.
 - Deleting untracked files is permanent. → Confirmation names the files; nothing else ever deletes.

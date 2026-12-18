@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
 import { FileListMode } from "../../core/api-client";
 import { ChangeTarget, FileWriteAction } from "../../core/repository-types";
 import { ChosenFile, FileGroup, targetKey, writable } from "../../state/with-changes";
+import { entryKey } from "../../state/with-writes";
 import { MenuItem, isMenuKey } from "../../shared/menu-target";
 import { FILE_ROW_HEIGHT, FileRow, Listing, ListRow, listRows } from "./file-rows";
 import { CHANGE_STATUS, FileStatusBadge } from "../file-status-badge/file-status-badge";
@@ -57,7 +58,7 @@ export class FileList {
     return chosenAt >= 0 ? chosenAt : rows.findIndex((row) => row.type !== "group" && row.type !== "note");
   });
 
-  /** Names the list that is shown: its mode and the targets of its groups. The same list read again has the same key. */
+  /** Names the list that is shown: its tab, its mode and the targets of its groups. The same list read again has the same key. */
   private readonly listKey = computed(() => `${this.listId() ?? ""}|${this.mode()}|${this.groups().map((group) => `${group.id}=${targetKey([group.target])}`).join(",")}`);
   /** The keys of the rows of the changed files that the groups hold, whether or not their folders are open. */
   private readonly fileKeys = computed(() => new Set(this.groups().flatMap((group) => group.files.map((file) => `${group.id}:file:${file.path}`))));
@@ -134,7 +135,7 @@ export class FileList {
 
   protected isWorking(row: ListRow): boolean {
     const working = this.working();
-    if (row.type === "file") return working.includes(`${row.group}:${row.path}`);
+    if (row.type === "file") return working.includes(entryKey(row));
     return row.type === "group" && working.some((key) => key.startsWith(`${row.group}:`));
   }
 

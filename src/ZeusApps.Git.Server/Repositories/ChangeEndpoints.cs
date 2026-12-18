@@ -25,7 +25,7 @@ internal sealed record ChangeListDto(IReadOnlyList<ChangedFileDto> Files, int Ad
 
 /// <summary>
 /// One file's diff. <c>kinds</c> has one character per line (space, <c>-</c> or <c>+</c>) and <c>lines</c> the texts, so the
-/// interface gets no object for each line. <c>hash</c> is the guard that goes back with chosen lines (<see cref="PatchGuard.Hash"/>), null unless the kind is text.
+/// interface gets no object for each line. <c>hash</c> is the guard that goes back with chosen lines (<see cref="PatchGuard.Hash"/>), null unless the kind is text and the target is the working tree or the index.
 /// </summary>
 internal sealed record FileDiffDto(
     string Kind,
@@ -87,7 +87,7 @@ internal static class ChangeEndpoints
             path is null
                 ? Task.FromResult(Results.BadRequest(new { error = "A path is needed." }))
                 : WithTarget(manager, id, kind, hash, baseHash, other, sinceSplit, async (repository, target) =>
-                    Results.Ok(ToDto(await repository.ReadFileDiffAsync(target, path, oldPath, ignoreWhitespace ?? false, force ?? false, cancellationToken)))));
+                    Results.Ok(ToDto(await repository.ReadFileDiffAsync(target, path, oldPath, ignoreWhitespace ?? false, force ?? false, cancellationToken), target))));
 
         app.MapGet("/api/repositories/{id}/files", (
             string id,
@@ -123,7 +123,7 @@ internal static class ChangeEndpoints
                 {
                     try
                     {
-                        return Results.Ok(ToDto(await repository.ReadVersionFileAsync(target, path, force ?? false, cancellationToken)));
+                        return Results.Ok(ToDto(await repository.ReadVersionFileAsync(target, path, force ?? false, cancellationToken), target));
                     }
                     catch (VersionFileNotFoundException e)
                     {
@@ -186,7 +186,8 @@ internal static class ChangeEndpoints
         list.CommonAncestor,
         list.SinceSplitApplied);
 
-    private static FileDiffDto ToDto(FileDiff diff) => new(
+    /// <summary>The patch hash is the guard for line writes, so only working tree diffs carry it.</summary>
+    private static FileDiffDto ToDto(FileDiff diff, ChangeTarget target) => new(
         diff.Kind switch
         {
             FileDiffKind.Text => "text",
@@ -220,7 +221,7 @@ internal static class ChangeEndpoints
         diff.Untracked,
         diff.OldImage,
         diff.NewImage,
-        PatchGuard.Hash(diff));
+        target.Kind is ChangeTargetKind.Unstaged or ChangeTargetKind.Staged ? PatchGuard.Hash(diff) : null);
 
     private static string ChangeName(ChangeKind kind) => kind switch
     {

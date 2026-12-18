@@ -38,13 +38,15 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     public const int MinimumHashPrefix = 4;
 
     private readonly SemaphoreSlim refreshing = new(1, 1);
-    private readonly SemaphoreSlim writing = new(1, 1);
+    private readonly WriteQueue queue = WriteQueue.For(location.Key);
+    // This tab's own lock: a write holds it after the queue, the watcher's check holds only it, so a check never waits for another tab's write.
+    private readonly SemaphoreSlim tabLock = new(1, 1);
     private RepositorySnapshot? snapshot;
     private long version;
 
     public RepositoryLocation Location { get; } = location;
 
-    /// <summary>Brings the lists up to date after a write, while the write queue is still held. Set by the tab that watches this repository.</summary>
+    /// <summary>Brings this tab's lists up to date after a write that it made, while the shared write queue is still held. Set by the tab that watches this repository.</summary>
     public Func<Task>? AfterWrite { get; set; }
 
     /// <summary>The last good snapshot, or null before the first <see cref="RefreshAsync(CancellationToken)"/> succeeded.</summary>
@@ -116,42 +118,50 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     }
 
     /// <summary>
-    /// Decision 1: runs one write after the writes that arrived before it, one at a time, then runs <see cref="AfterWrite"/> before
+    /// Decision 1: runs one write after the writes that arrived before it in any tab with the same git common folder, one at a time, then runs <see cref="AfterWrite"/> before
     /// the next write starts, so the lists are up to date when a write returns. A write is not cancelled once it has started; the
     /// token only ends the wait in the queue. The refresh runs even when the write failed, because git may have changed something
     /// before it failed.
     /// </summary>
     public async Task<T> WriteAsync<T>(Func<Task<T>> write, CancellationToken cancellationToken = default)
     {
-        await writing.WaitAsync(cancellationToken);
+        await queue.WaitAsync(cancellationToken);
         try
         {
+            await tabLock.WaitAsync(CancellationToken.None);
             try
             {
-                return await write();
+                try
+                {
+                    return await write();
+                }
+                finally
+                {
+                    if (AfterWrite is { } refresh)
+                    {
+                        await refresh();
+                    }
+                }
             }
             finally
             {
-                if (AfterWrite is { } refresh)
-                {
-                    await refresh();
-                }
+                tabLock.Release();
             }
         }
         finally
         {
-            writing.Release();
+            queue.Release();
         }
     }
 
-    /// <summary>Waits until no write runs and holds the queue until the result is disposed. Reads that compare with a past state, such as the watcher's check, take it so that they never see a write half done.</summary>
+    /// <summary>Waits until this tab's own write, if any, has finished and holds this tab's lock until the result is disposed. It never takes the shared queue, so a long write in another tab does not hold it. The watcher's check takes it so that it never sees this tab's write half done.</summary>
     public async Task<IDisposable> WaitForWritesAsync(CancellationToken cancellationToken = default)
     {
-        await writing.WaitAsync(cancellationToken);
-        return new Release(writing);
+        await tabLock.WaitAsync(cancellationToken);
+        return new Release(tabLock);
     }
 
-    private sealed class Release(SemaphoreSlim semaphore) : IDisposable
+    private sealed class Release(SemaphoreSlim gate) : IDisposable
     {
         private int released;
 
@@ -159,7 +169,7 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
         {
             if (Interlocked.Exchange(ref released, 1) == 0)
             {
-                semaphore.Release();
+                gate.Release();
             }
         }
     }

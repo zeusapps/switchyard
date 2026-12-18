@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, untracked, viewChild } from "@angular/core";
+import { focusIsFree } from "../../shared/focus-free";
 import { AppStore } from "../../state/app.store";
 import { emptyDraft, messageOf, splitMessage } from "../../state/with-writes";
 
 /** The sentence that says why Commit is unavailable, or null when it is available. */
 export function commitReason(input: { summary: string; staged: number; amend: boolean; inProgress: string | null }): string | null {
-  if (input.inProgress === "merge") return "Finishing a merge comes in a later version.";
   if (input.inProgress === "rebase") return "Continuing a rebase comes in a later version.";
   if (input.inProgress) return `Finishing a ${input.inProgress} comes in a later version.`;
   if (!input.summary.trim()) return "Write a summary to commit.";
@@ -21,6 +21,7 @@ export function commitReason(input: { summary: string; staged: number; amend: bo
 })
 export class CommitBox {
   protected readonly store = inject(AppStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly summary = viewChild<ElementRef<HTMLInputElement>>("summary");
   protected readonly draft = computed(() => this.store.drafts()[this.store.activeId() ?? ""] ?? emptyDraft);
   protected readonly state = computed(() => this.store.commitStates()[this.store.activeId() ?? ""] ?? null);
@@ -105,10 +106,10 @@ export class CommitBox {
     await this.finish(id, messageOf(draft), draft.amend);
   }
 
-  /** Commits, and gives the keyboard back to the summary whatever the outcome, so that Ctrl+Enter works again after a refusal. */
+  /** Commits, and gives the keyboard back to the summary whatever the outcome, so that Ctrl+Enter works again after a refusal, unless the user moved on. */
   private async finish(id: string, message: string, amend: boolean): Promise<void> {
     await this.store.commitStaged(id, message, amend);
-    this.summary()?.nativeElement.focus({ preventScroll: true });
+    if (focusIsFree(this.host.nativeElement)) this.summary()?.nativeElement.focus({ preventScroll: true });
   }
 
   protected dismiss(): void {

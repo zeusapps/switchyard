@@ -10,12 +10,12 @@
 ## 2. Interface
 
 - [x] 2.1 Add the file actions to the working tree entries, the context menu and the command panel, with the confirmation for discard (decision 6). Unit test the store's write methods and failure messages; browser test the scenarios of Staging files and Discarding changes with a disposable repository, by mouse and keyboard.
-- [ ] 2.2 Add hunk and line choice and actions to the source view in both layouts, and the reasons when they are unavailable. Browser test the scenarios of Staging hunks and lines.
+- [x] 2.2 Add hunk and line choice and actions to the source view in both layouts, and the reasons when they are unavailable. Browser test the scenarios of Staging hunks and lines.
 - [x] 2.3 Add the commit box, commit and amend. Browser test the scenarios of the commit capability, including Ctrl+Enter and the pushed confirmation against a local bare remote.
 - [x] 2.4 Browser test One write at a time: quick clicks, the index lock, the absent notice for own writes, and an outside change during a write.
 
 ## 3. Acceptance
 
-- [ ] 3.1 Run the release build, format verification, and the .NET, interface and browser suites on Windows, and the new browser tests in WebKit for Windows. Map every scenario to evidence. Take screenshots of the working tree view, line choice and the commit box in both themes.
-- [ ] 3.2 Update `docs/architecture.md` with the write queue, the endpoints, the patch guard and the safety rules. Verify it against the code.
+- [x] 3.1 Run the release build, format verification, and the .NET, interface and browser suites on Windows, and the new browser tests in WebKit for Windows. Map every scenario to evidence. Take screenshots of the working tree view, line choice and the commit box in both themes.
+- [x] 3.2 Update `docs/architecture.md` with the write queue, the endpoints, the patch guard and the safety rules. Verify it against the code.
 - [ ] 3.3 After the user's approval, merge into the local `main` without a push. Update step 6 in `docs/roadmaps/v1.md` with the result and the remaining limitations, and verify its links.

@@ -131,9 +131,7 @@ internal static class RepositoryWriter
         foreach (var path in delete)
         {
             var full = Path.GetFullPath(Path.Combine(location.TopFolder, path));
-            var parent = Path.GetDirectoryName(full)!;
-            if (!FileDiffReader.IsContainedPath(location.TopFolder, full)
-                || (RepositoryPath.Normalize(parent) != RepositoryPath.Normalize(location.TopFolder) && FileDiffReader.ContainsLink(location.TopFolder, parent)))
+            if (!FileDiffReader.IsInsideWithoutLinkAbove(location.TopFolder, full))
             {
                 throw new ArgumentException($"'{path}' is not inside the repository.", nameof(paths));
             }

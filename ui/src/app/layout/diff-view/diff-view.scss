@@ -184,6 +184,8 @@ button {
 }
 
 .diff-viewport {
+  // The number column grows with the digits of the largest line number, and keeps 26px beside the digits free for the no-newline mark.
+  --number-width: max(48px, calc(var(--number-digits, 3) * 1ch + 26px));
   flex: 1;
   width: 100%;
   min-width: 0;
@@ -210,7 +212,7 @@ button {
 
 .unified-line {
   display: grid;
-  grid-template-columns: 48px 48px 22px minmax(0, 1fr);
+  grid-template-columns: var(--number-width) var(--number-width) 22px minmax(0, 1fr);
   align-items: center;
   width: 100%;
   min-width: 100%;
@@ -248,7 +250,7 @@ button {
 
 // An unchanged file has one number column and no sign.
 .unchanged-view .unified-line {
-  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-columns: var(--number-width) minmax(0, 1fr);
 
   .old-number,
   .marker {
@@ -305,7 +307,7 @@ button {
 
 .side-line {
   display: grid;
-  grid-template-columns: 48px 22px minmax(0, 1fr);
+  grid-template-columns: var(--number-width) 22px minmax(0, 1fr);
   align-items: center;
   width: 100%;
   min-width: 0;
@@ -458,34 +460,28 @@ button {
   }
 }
 
+// A line without a final newline gets a small mark at the left edge of its gutter, in the free space before the line number. It is
+// out of the grid, so it never takes room from the code and never covers it, and it shows in both layouts.
+.unified-line,
+.side-line {
+  position: relative;
+}
+
 .no-newline {
-  margin-left: 12px;
+  position: absolute;
+  z-index: 1;
+  top: 5px;
+  left: 3px;
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--muted);
+  border-radius: 3px;
   color: var(--muted);
-  font: var(--text-xs) / 20px system-ui, sans-serif;
+  font: 9px/9px system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
   user-select: none;
 }
-
-// In the grid of a unified line the label is a fifth cell, which would start a second row under the next line. It goes into the code
-// column of the same row, at its end, so it never leaves the 20 px of its own line.
-.unified-line .code-clip,
-.unified-line .no-newline {
-  grid-column: 4;
-  grid-row: 1;
-}
-
-.unified-line .no-newline {
-  justify-self: end;
-  margin-left: 0;
-  padding: 0 8px;
-  background: inherit;
-  pointer-events: none;
-}
-
-.unchanged-view .unified-line .code-clip,
-.unchanged-view .unified-line .no-newline {
-  grid-column: 2;
-}
-
 .message,
 .special {
   margin: auto;

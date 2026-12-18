@@ -248,6 +248,31 @@ test.describe("the commit box keeps the keyboard and its size", () => {
     await expect(summary(page)).toBeFocused();
   });
 
+  test("returns the focus from the Commit button to the summary after a refusal, and Ctrl+Enter then commits", async ({ signedIn: page }) => {
+    const repo = sandbox.create("commit-button-focus");
+    repo.write("a.txt", "x\n");
+    commitAll(repo, "Start");
+    repo.write("a.txt", "y\n");
+    repo.git("add", "a.txt");
+    const hook = join(repo.path, ".git", "hooks", "pre-commit");
+    writeFileSync(hook, "#!/bin/sh\necho 'the hook says no' >&2\nexit 1\n", { mode: 0o755 });
+    await openWorkingTree(page, repo);
+    await summary(page).fill("Change a");
+    await expect(commitButton(page)).toBeEnabled();
+    await summary(page).focus();
+    for (let step = 0; step < 6 && !(await commitButton(page).evaluate((button) => button === document.activeElement)); step++) await page.keyboard.press("Tab");
+    await expect(commitButton(page)).toBeFocused();
+
+    await page.keyboard.press("Enter");
+
+    await expect(page.getByTestId("commit-error")).toContainText("the hook says no");
+    await expect(summary(page)).toBeFocused();
+    unlinkSync(hook);
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(page.getByTestId("commit-error")).toHaveCount(0);
+    expect(repo.git("log", "-1", "--format=%s").trim()).toBe("Change a");
+  });
+
   test("keeps the height of the box when the reason line goes away", async ({ signedIn: page }) => {
     const repo = sandbox.create("commit-height");
     repo.write("a.txt", "x\n");

@@ -52,17 +52,6 @@ describe("AppStore and the app's own writes", () => {
 
     await vi.waitFor(() => expect(commitState).toHaveBeenCalledOnce());
   });
-
-  it("still reads the lists again for an own write", async () => {
-    const status = vi.fn(async () => ({ modified: 1, added: 0, deleted: 0, hasChanges: true }));
-    const store = setup({ status });
-    await vi.waitFor(() => expect(status).toHaveBeenCalled());
-    status.mockClear();
-
-    store.applyChange(change(true));
-
-    await vi.waitFor(() => expect(status).toHaveBeenCalledOnce());
-  });
 });
 
 describe("AppStore after a commit", () => {

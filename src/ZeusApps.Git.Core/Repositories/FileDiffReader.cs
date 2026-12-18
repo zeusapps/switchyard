@@ -396,6 +396,18 @@ public static class FileDiffReader
         return relative != "." && !Path.IsPathRooted(relative) && relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).All(part => part != "..");
     }
 
+    /// <summary>The deletion-safety rule: <paramref name="full"/> is inside <paramref name="top"/>, and no folder between them is a link.</summary>
+    internal static bool IsInsideWithoutLinkAbove(string top, string full)
+    {
+        if (!IsContainedPath(top, full))
+        {
+            return false;
+        }
+
+        var parent = Path.GetDirectoryName(full)!;
+        return RepositoryPath.Comparer.Equals(RepositoryPath.Normalize(parent), RepositoryPath.Normalize(top)) || !ContainsLink(top, parent);
+    }
+
     internal static bool ContainsLink(string root, string fullPath)
     {
         var relative = Path.GetRelativePath(Path.GetFullPath(root), fullPath);

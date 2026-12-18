@@ -12,6 +12,7 @@ import { LineChoice, LineChoiceState, lineChoiceOf } from "./line-choice";
 import { Span, wordMarksByLine } from "./changed-words";
 import { Actions } from "../overlays/actions";
 import { FileRow, listRows } from "../file-list/file-rows";
+import { focusIsFree } from "../../shared/focus-free";
 import { isMac } from "../../shared/platform";
 import { CHANGE_STATUS, FileStatusBadge } from "../file-status-badge/file-status-badge";
 import { MarkdownBlockView } from "./markdown-block-view";
@@ -87,6 +88,15 @@ export class DiffView {
   });
   protected readonly oldLineCount = computed(() => this.lines().reduce((count, line) => count + (line.kind === "added" ? 0 : 1), 0));
   protected readonly newLineCount = computed(() => this.lines().reduce((count, line) => count + (line.kind === "removed" ? 0 : 1), 0));
+  /** Digits of the largest line number, so that the number columns keep room for the no-newline mark beside them. */
+  protected readonly numberDigits = computed(() => {
+    let largest = 0;
+    for (const line of this.lines()) {
+      largest = Math.max(largest, line.oldNumber ?? 0, line.newNumber ?? 0);
+    }
+
+    return Math.max(3, String(largest).length);
+  });
   protected readonly wordMarks = computed(() => wordMarksByLine(this.lines()));
   /** Whether lines and hunks of this working tree diff can be chosen, and the reason when they cannot. Null for any other diff. */
   protected readonly choice = computed<LineChoice | null>(() => {
@@ -158,7 +168,9 @@ export class DiffView {
       widest = Math.max(widest, pixels);
     }
     const viewportWidth = this.viewportWidth();
-    const width = this.sideBySide() ? widest + viewportWidth / 2 + 88 : widest + (this.unchanged() ? 70 : 136);
+    // The number columns are as wide as in the stylesheet: max(48px, digits * 1ch + 26px).
+    const numberWidth = Math.max(48, this.numberDigits() * charWidth + 26);
+    const width = this.sideBySide() ? widest + viewportWidth / 2 + numberWidth + 40 : widest + (this.unchanged() ? numberWidth + 22 : 2 * numberWidth + 40);
     const railWidth = this.horizontalRailWidth();
     const availableRailDifference = Math.max(0, railWidth - viewportWidth);
     return `${Math.max(viewportWidth, width) + availableRailDifference}px`;
@@ -281,6 +293,8 @@ export class DiffView {
 
   private choiceFile = "";
   private choiceHash = "";
+  /** The path and the old path of the read that `choiceHash` belongs to, so that a line write takes path and hash from the same read. */
+  private choiceRead: { path: string; oldPath: string | null } | null = null;
   private anchorKey: string | null = null;
   private previousDiff: FileDiff | null = null;
   private sourceAnchor: SourceAnchor | null = null;
@@ -307,15 +321,18 @@ export class DiffView {
       const open = this.open();
       const file = this.fileKey(open);
       const hash = open?.diff?.hash ?? "";
+      const read = open?.diff ? { path: open.diff.path, oldPath: open.file.oldPath } : null;
       untracked(() => {
         if (file !== this.choiceFile) {
           this.choiceFile = file;
           this.choiceHash = hash;
+          this.choiceRead = read;
           this.focusAt = null;
           this.clearChoice();
         } else if (hash !== this.choiceHash) {
           // The same file was read again with other lines: the chosen numbers are meaningless now, but the message of a refusal stays.
           this.choiceHash = hash;
+          this.choiceRead = read;
           this.clearChoice(false);
           this.returnFocusAfterWrite();
         }
@@ -817,11 +834,12 @@ export class DiffView {
     const open = this.open();
     const diff = this.diff();
     const id = this.store.activeId();
-    if (!id || !open || !diff?.hash || !this.choiceHash || lines.length === 0 || this.linesWorking()) return;
-    // The numbers, the file and the hash belong to the one read of the diff that the user chose from: the view's `choiceHash` changes
-    // in the same render as the rows and the choice, while the signal may already hold a newer read. A file that changed since is
-    // refused by the server, and not cut at the old numbers.
-    const request = { path: diff.path, oldPath: open.file.oldPath, hash: this.choiceHash, lines };
+    const read = this.choiceRead;
+    if (!id || !open || !diff?.hash || !this.choiceHash || !read || lines.length === 0 || this.linesWorking()) return;
+    // The numbers, the file and the hash belong to the one read of the diff that the user chose from: the view's `choiceHash` and its
+    // path change in the same render as the rows and the choice, while the signal may already hold a newer read. A file that changed
+    // since is refused by the server, and not cut at the old numbers.
+    const request = { path: read.path, oldPath: read.oldPath, hash: this.choiceHash, lines };
     const file = this.fileKey(open);
     const count = `${lines.length} ${lines.length === 1 ? "line" : "lines"}`;
     const run = () => void this.write(id, action, request, file);
@@ -854,23 +872,22 @@ export class DiffView {
     }
     // A refusal that reached the queue is followed by the same notice as any write, which reads the diff again.
     this.focusAt = null;
-    this.returnToDiff();
+    if (focusIsFree(this.host.nativeElement)) this.returnToDiff();
   }
 
   private fileKey(open: OpenDiff | null | undefined): string {
     return open ? `${targetKey([open.target])}|${open.file.path}` : "";
   }
 
-  /** Gives the keyboard back to the diff after an action removed the button that had it, with the cursor on the changed line nearest to the one acted on. */
+  /** Returns the keyboard to the diff after a successful write, once, on the first read that follows it. */
   private returnFocusAfterWrite(): void {
-    const at = this.focusAt;
-    if (at === null) return;
+    if (this.focusAt === null) return;
     // The first read after the write uses the pending return, whatever it found; later reads must not take the focus again.
-    const focused = document.activeElement;
-    if (!focused || focused === document.body || this.host.nativeElement.contains(focused)) this.returnToDiff();
+    if (focusIsFree(this.host.nativeElement)) this.returnToDiff();
     else this.focusAt = null;
   }
 
+  /** Gives the keyboard back to the diff after an action removed the button that had it, with the cursor on the changed line nearest to the one acted on. */
   private returnToDiff(): void {
     const at = this.focusAt;
     this.focusAt = null;

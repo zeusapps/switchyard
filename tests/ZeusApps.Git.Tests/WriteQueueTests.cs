@@ -83,6 +83,128 @@ public sealed class WriteQueueTests
         Assert.Equal((7, 2), (result, refreshes));
     }
 
+    private static string Slash(string path) => path.Replace('\\', '/');
+
+    private static async Task WaitForFileAsync(string file)
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        while (!File.Exists(file))
+        {
+            await Task.Delay(20, limit.Token);
+        }
+    }
+
+    /// <summary>A repository with a linked worktree, a pre-commit hook in the shared hooks folder that waits for a marker file, and a third unrelated repository.</summary>
+    private sealed class Worktrees : IDisposable
+    {
+        public Worktrees()
+        {
+            Main.Commit("one");
+            Linked = Main.Sibling("linked");
+            Main.Run("worktree", "add", "-q", Linked, "-b", "linked");
+            Started = Main.Sibling("hook-started");
+            Release = Main.Sibling("hook-release");
+            var hooks = Path.Combine(Main.Path, ".git", "hooks");
+            Directory.CreateDirectory(hooks);
+            File.WriteAllText(Path.Combine(hooks, "pre-commit"), $"#!/bin/sh\n: > '{Slash(Started)}'\nwhile [ ! -f '{Slash(Release)}' ]; do sleep 0.05; done\n");
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(Path.Combine(hooks, "pre-commit"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+
+            Other.Commit("other");
+        }
+
+        public GitTestRepo Main { get; } = new();
+
+        public GitTestRepo Other { get; } = new();
+
+        public string Linked { get; }
+
+        public string Started { get; }
+
+        public string Release { get; }
+
+        public async Task<OpenRepository> OpenLinkedAsync()
+        {
+            var (open, result) = await OpenRepository.OpenAsync(Main.Client, Linked);
+            Assert.True(result.Opened, result.Message);
+            return open!;
+        }
+
+        public void Dispose()
+        {
+            File.WriteAllText(Release, string.Empty);
+            Other.Dispose();
+            Main.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task Two_worktrees_of_one_repository_share_one_queue_and_an_unrelated_repository_is_not_held()
+    {
+        using var trees = new Worktrees();
+        var a = await ChangeTestSupport.OpenAsync(trees.Main);
+        var b = await trees.OpenLinkedAsync();
+        var other = await ChangeTestSupport.OpenAsync(trees.Other);
+        Assert.Equal(a.Location.Key, b.Location.Key);
+        var log = new List<string>();
+        a.AfterWrite = () => { log.Add("a refreshed"); return Task.CompletedTask; };
+        b.AfterWrite = () => { log.Add("b refreshed"); return Task.CompletedTask; };
+        trees.Main.WriteFile("a.txt", "a\n");
+        trees.Main.Run("add", "--", "a.txt");
+        File.WriteAllText(Path.Combine(trees.Linked, "b.txt"), "b\n");
+        trees.Other.WriteFile("o.txt", "o\n");
+
+        var slow = a.CommitAsync("Slow", amend: false);
+        await WaitForFileAsync(trees.Started);
+        var waiting = b.StageAsync(["b.txt"]);
+        await other.StageAsync(["o.txt"]);
+
+        // Only a pause that gives a held write the chance to run: nothing here depends on how long it is.
+        await Task.Delay(300);
+        Assert.False(waiting.IsCompleted);
+        Assert.Empty(log);
+
+        File.WriteAllText(trees.Release, string.Empty);
+        await slow;
+        await waiting;
+
+        Assert.Equal(["a refreshed", "b refreshed"], log);
+        Assert.Equal("b.txt", trees.Main.RunIn(trees.Linked, "diff", "--cached", "--name-only"));
+        Assert.Equal("Slow", trees.Main.Run("log", "-1", "--format=%s"));
+    }
+
+    [Fact]
+    public async Task A_second_tab_of_the_repository_waits_behind_a_running_write_and_goes_on_after_it()
+    {
+        using var trees = new Worktrees();
+        var a = await ChangeTestSupport.OpenAsync(trees.Main);
+        var b = await trees.OpenLinkedAsync();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var log = new List<string>();
+
+        var running = a.WriteAsync(async () =>
+        {
+            started.SetResult();
+            await gate.Task;
+            log.Add("a");
+            return 0;
+        });
+        await started.Task;
+        var next = b.WriteAsync(() => { log.Add("b"); return Task.FromResult(0); });
+        await Task.Delay(200);
+        Assert.False(next.IsCompleted);
+
+        gate.SetResult();
+        await running;
+        await next;
+        await b.WriteAsync(() => { log.Add("b again"); return Task.FromResult(0); });
+
+        Assert.Equal(["a", "b", "b again"], log);
+    }
+
     private sealed class Fixture : IAsyncDisposable
     {
         private Fixture(TestServer app, RepositoryApi api, LiveClient live, FakeChangeSources sources)
@@ -111,9 +233,11 @@ public sealed class WriteQueueTests
             return new Fixture(app, api, live, sources);
         }
 
-        public async Task<string> OpenAndLoadAsync(GitTestRepo repo)
+        public Task<string> OpenAndLoadAsync(GitTestRepo repo) => OpenAndLoadAsync(repo.Path);
+
+        public async Task<string> OpenAndLoadAsync(string path)
         {
-            var id = await Api.OpenAsync(repo.Path);
+            var id = await Api.OpenAsync(path);
             await Api.GetAsync($"/api/repositories/{id}/graph");
             await Tab(id).WhenIdleAsync();
             await Live.NextAsync("RepositoriesChanged");
@@ -239,5 +363,43 @@ public sealed class WriteQueueTests
         var (_, staged) = await fixture.Api.GetAsync($"/api/repositories/{id}/changes?kind=staged");
         Assert.Equal(["a.txt"], unstaged.GetProperty("files").EnumerateArray().Select(f => f.GetProperty("path").GetString()));
         Assert.Equal(["fresh.txt"], staged.GetProperty("files").EnumerateArray().Select(f => f.GetProperty("path").GetString()));
+    }
+
+    [Fact]
+    public async Task A_change_in_another_worktree_reaches_its_tab_while_a_hook_holds_the_commit_of_the_first()
+    {
+        using var trees = new Worktrees();
+        await using var fixture = await Fixture.StartAsync(trees.Main);
+        var idA = await fixture.OpenAndLoadAsync(trees.Main);
+        var idB = await fixture.OpenAndLoadAsync(trees.Linked);
+        var tabA = fixture.Tab(idA);
+        var tabB = fixture.Tab(idB);
+        var checksBefore = tabB.ChecksRun;
+        trees.Main.WriteFile("a.txt", "a\n");
+        trees.Main.Run("add", "--", "a.txt");
+
+        Task? slow = null;
+        try
+        {
+            slow = tabA.Repository!.CommitAsync("Slow", amend: false);
+            await WaitForFileAsync(trees.Started);
+            File.WriteAllText(Path.Combine(trees.Linked, "b.txt"), "b\n");
+            fixture.Sources.For(trees.Linked).Raise(Path.Combine(trees.Linked, "b.txt"));
+            // The limit only stops a hung test: the check of the other tab must not wait for the shared queue the hook holds.
+            await fixture.SettleAsync(idB).WaitAsync(TimeSpan.FromSeconds(30));
+
+            // The hook is still held, and the check of the other tab has run.
+            Assert.False(slow.IsCompleted);
+            Assert.True(tabB.ChecksRun > checksBefore);
+        }
+        finally
+        {
+            // A failed check must not leave the hook holding the commit.
+            File.WriteAllText(trees.Release, string.Empty);
+            if (slow is not null)
+            {
+                await slow;
+            }
+        }
     }
 }

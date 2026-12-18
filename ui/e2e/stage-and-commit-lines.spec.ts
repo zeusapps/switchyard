@@ -374,24 +374,103 @@ test.describe("choosing lines while the file changes, and the keyboard afterward
     await expect(page.getByTestId("diff-viewport")).toBeFocused();
   });
 
-  test("draws the label of a missing final newline inside its own line in the unified layout", async ({ signedIn: page }) => {
-    const repo = sandbox.create("lines-label");
-    repo.write("f.txt", "a\nlast");
-    commitAll(repo, "Start");
-    repo.write("f.txt", "a\nLAST");
-    await openWorkingTree(page, repo);
-    await openDiff(page, "unstaged", "f.txt");
+  for (const layout of ["unified", "side-by-side"] as const) {
+    test(`marks a missing final newline in the gutter of a long line in the ${layout} layout`, async ({ signedIn: page }) => {
+      const repo = sandbox.create(`lines-mark-${layout}`);
+      const longLine = (word: string) => `${word} ${"x".repeat(400)}`;
+      repo.write("f.txt", `a\n${longLine("last")}`);
+      commitAll(repo, "Start");
+      repo.write("f.txt", `a\n${longLine("LAST")}`);
+      await openWorkingTree(page, repo);
+      await openDiff(page, "unstaged", "f.txt");
+      await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
 
-    const labels = page.locator(".unified-line .no-newline");
-    await expect(labels).toHaveCount(2);
-    for (let index = 0; index < 2; index++) {
-      const label = (await labels.nth(index).boundingBox())!;
-      const lineLocator = page.locator(".unified-line").filter({ has: page.locator(".no-newline") }).nth(index);
-      const line = (await lineLocator.boundingBox())!;
-      // The text stays in the code column, after the two numbers and the marker.
-      expect((await lineLocator.locator("code").boundingBox())!.x).toBeGreaterThanOrEqual(line.x + 118);
-      expect(label.y).toBeGreaterThanOrEqual(line.y - 0.5);
-      expect(label.y + label.height).toBeLessThanOrEqual(line.y + line.height + 0.5);
-    }
-  });
+      const lines = page.locator(layout === "unified" ? ".unified-line" : ".side-line").filter({ has: page.locator(".no-newline") });
+      await expect(lines).toHaveCount(2);
+      for (let index = 0; index < 2; index++) {
+        const line = lines.nth(index);
+        const mark = line.getByRole("img", { name: "No newline at end of file" });
+        await expect(mark).toBeVisible();
+        await expect(line.locator(".number[title='No newline at end of file']").first()).toBeAttached();
+        const markBox = (await mark.boundingBox())!;
+        const lineBox = (await line.boundingBox())!;
+        const clipBox = (await line.locator(".code-clip").boundingBox())!;
+        // It sits inside its own line, in the gutter, and ends before the code starts.
+        expect(markBox.x).toBeGreaterThanOrEqual(lineBox.x);
+        expect(markBox.y).toBeGreaterThanOrEqual(lineBox.y - 0.5);
+        expect(markBox.y + markBox.height).toBeLessThanOrEqual(lineBox.y + lineBox.height + 0.5);
+        expect(markBox.x + markBox.width).toBeLessThanOrEqual(clipBox.x);
+      }
+    });
+
+    test(`takes gutter clicks where the mark is and keeps clear of 5-digit line numbers in the ${layout} layout`, async ({ signedIn: page }) => {
+      const repo = sandbox.create(`lines-mark-long-${layout}`);
+      const body = Array.from({ length: 9999 }, (_, index) => `line ${index + 1}`).join("\n");
+      repo.write("f.txt", `${body}\nlast`);
+      commitAll(repo, "Start");
+      repo.write("f.txt", `${body}\nLAST`);
+      await openWorkingTree(page, repo);
+      await openDiff(page, "unstaged", "f.txt");
+      await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
+
+      const lines = page.locator(layout === "unified" ? ".unified-line" : ".side-line").filter({ has: page.locator(".no-newline") });
+      await expect(lines).toHaveCount(2);
+      for (let index = 0; index < 2; index++) {
+        const line = lines.nth(index);
+        const markBox = (await line.locator(".no-newline").boundingBox())!;
+        const numbers = line.locator(".number").filter({ hasText: /\d/ });
+        for (let n = 0; n < (await numbers.count()); n++) {
+          const textBox = await numbers.nth(n).evaluate((element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const rect = range.getBoundingClientRect();
+            return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+          });
+          expect(textBox.width).toBeGreaterThan(30);
+          const apart = markBox.x + markBox.width <= textBox.x || textBox.x + textBox.width <= markBox.x || markBox.y + markBox.height <= textBox.y || textBox.y + textBox.height <= markBox.y;
+          expect(apart).toBe(true);
+        }
+      }
+
+      // A click where the mark is reaches the gutter under it: the removed line, then the added line, is chosen.
+      const target = lines.nth(1);
+      const mark = (await target.locator(".no-newline").boundingBox())!;
+      await page.mouse.click(mark.x + mark.width / 2, mark.y + mark.height / 2);
+      await expect(page.getByTestId("choice-count")).toHaveText("1 line chosen");
+    });
+
+    test(`scrolls the end of a long last line of a 10,000-line file into the code clip in the ${layout} layout`, async ({ signedIn: page }) => {
+      const repo = sandbox.create(`lines-end-${layout}`);
+      const body = Array.from({ length: 9999 }, (_, index) => `line ${index + 1}`).join("\n");
+      const tail = (word: string) => `${word} ${"x".repeat(400)} ENDMARK`;
+      repo.write("f.txt", `${body}\n${tail("last")}`);
+      commitAll(repo, "Start");
+      repo.write("f.txt", `${body}\n${tail("LAST")}`);
+      await openWorkingTree(page, repo);
+      await openDiff(page, "unstaged", "f.txt");
+      await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
+
+      await page.getByTestId("diff-viewport").evaluate((element) => { element.scrollTop = element.scrollHeight; });
+      const rail = page.getByTestId("diff-horizontal");
+      await expect(rail).toBeVisible();
+      await rail.evaluate((element) => { element.scrollLeft = element.scrollWidth; });
+      await expect.poll(() => rail.evaluate((element) => element.scrollLeft >= element.scrollWidth - element.clientWidth - 1)).toBe(true);
+
+      const lines = page.locator(layout === "unified" ? ".unified-line" : ".side-line").filter({ has: page.locator(".no-newline") });
+      await expect(lines).toHaveCount(2);
+      for (let index = 0; index < 2; index++) {
+        const line = lines.nth(index);
+        const ends = await line.evaluate((element) => {
+          const code = element.querySelector("code")!;
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          const clip = element.querySelector(".code-clip")!.getBoundingClientRect();
+          return { text: code.textContent ?? "", right: range.getBoundingClientRect().right, clipRight: clip.right, clipLeft: clip.left };
+        });
+        expect(ends.text.endsWith("ENDMARK")).toBe(true);
+        expect(ends.right).toBeLessThanOrEqual(ends.clipRight + 0.5);
+        expect(ends.right).toBeGreaterThan(ends.clipLeft);
+      }
+    });
+  }
 });

@@ -11,13 +11,18 @@ For a new session in Claude Code or Codex. Read `.agents/roles/pm.md` and `.agen
 
 | Group | Tasks | State |
 | --- | --- | --- |
-| 1. Writing in Core and Server | 1.1–1.4 | Done, reviewed and committed (milestone 1) |
-| 2. Interface | 2.1–2.4 | Built by Build 3, reviewed by QA 2 and Analysis 3; Builds 3 and 4 done and verified by Analysis 4; Build 5 fixing ANALYSIS-051 to 055 (uncommitted); QA 4 and Analysis 5 next |
-| 3. Acceptance | 3.1–3.3 | 3.2 (notes) in Build 6; then 3.1 by QA with a completion analysis; 3.3 waits for the user |
+| 1. Writing in Core and Server | 1.1–1.4 | Done, reviewed and committed |
+| 2. Interface | 2.1–2.4 | Done, reviewed and committed |
+| 3. Acceptance | 3.1–3.3 | 3.1 and 3.2 done and committed on 2026-12-18 (see the completion assessment in the ledger); 3.3 waits for the user |
 
 ## Next step
 
-When Build 6 hands off: confirm its identity against `a57cb19`, look at its `dev-006-*` pictures, then the completion review: QA (task 3.1: full suites, WebKit for the step's specs, scenario map, pictures of the working tree view, line choice and the commit box in both themes, and the rechecks of QA-023, 061, 062 and the new focus test) and the code analyzer (the whole change `11cc17d..`, ANALYSIS-071, 072 and the notes of task 3.2 against the code). Then triage, the completion commit, and the morning summary for the user.
+Step 6 is complete up to the user's trial. Nothing is open in the ledger. The order of trials and merges is step 5, then 5a, then 6, each after the user's approval (gate B); merging means a local merge into `main` without a push, then the roadmap result and the archive of the change.
+
+Decisions waiting for the user (bring each with the recommendation):
+- ANALYSIS-094: the rule for later steps says writes return at once and report over the live connection; step 6's writes answer in their own request and are recorded as an exception in `docs/architecture.md`. Recommendation: amend the rule to "quick local writes answer in their request; network commands and long work report over the live connection".
+- The copy rule below belongs in `.agents/roles/project-facts.md`. Recommendation: add it.
+- The choices in the ledger under "Choices for the user's review" (1–18) and ANALYSIS-036 item 3.
 
 **Copies of a worktree:** a worktree's `.git` is a file that points at the real repository. A copy that keeps it changes the real branch and the shared `.git/config` when git runs in it; QA 3 did that on 2026-12-18 and the PM repaired it (see the ledger). Every assignment must say: make copies with `git archive` or without the `.git` file, and run no git write command in a copy.
 
