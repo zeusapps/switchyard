@@ -31,6 +31,10 @@ export class Overlays {
     const overlay = this.store.overlay();
     return overlay?.kind === "question" ? this.store.tabs().find((tab) => tab.id === overlay.id) : null;
   });
+  protected readonly confirmation = computed(() => {
+    const overlay = this.store.overlay();
+    return overlay?.kind === "confirm" ? overlay.confirmation : null;
+  });
   protected readonly entries = computed(() => {
     const overlay = this.store.overlay();
     return overlay?.kind === "menu" ? this.actions.menu(overlay.target) : [];
@@ -84,6 +88,12 @@ export class Overlays {
     const tab = this.tab();
     this.store.dismissOverlay();
     if (tab) void this.store.closeConfirmed(tab.id);
+  }
+
+  protected confirmAction(): void {
+    const confirmation = this.confirmation();
+    this.store.dismissOverlay();
+    confirmation?.run();
   }
 
   protected outside(event: MouseEvent): void {

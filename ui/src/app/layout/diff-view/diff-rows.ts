@@ -191,3 +191,73 @@ export function sideBySideRows(lines: readonly DiffLine[], options: RowOptions):
 function cellOf(row: LineRow, left: boolean): Cell {
   return { kind: row.line.kind, index: row.index, text: row.line.text, number: (left ? row.line.oldNumber : row.line.newNumber) ?? 0 };
 }
+
+/** A hunk of the working tree diff: the changed lines that git's context of three lines would put in one hunk. */
+export interface Hunk {
+  /** The index of the first line the hunk shows: its first changed line and the context before it. */
+  start: number;
+  /** The indexes of its changed lines. */
+  changed: number[];
+  /** The line numbers of the hunk as git writes them. */
+  header: string;
+}
+
+/** The row that offers a hunk's actions, before its first line. */
+export interface HunkRow {
+  type: "hunk";
+  id: number;
+  hunk: Hunk;
+}
+
+/** Changed lines that are at most two contexts apart share a hunk, as in `git diff -U3` and in the patch that the server builds. */
+export function hunksOf(lines: readonly DiffLine[], context = CONTEXT_LINES): Hunk[] {
+  const changed: number[] = [];
+  lines.forEach((line, index) => {
+    if (line.kind !== "context") changed.push(index);
+  });
+  const hunks: Hunk[] = [];
+  let at = 0;
+  // The numbers of lines before a hunk are counted on from where the last hunk's count stopped, so the work stays linear.
+  let counted = 0;
+  let oldBefore = 0;
+  let newBefore = 0;
+  while (at < changed.length) {
+    let last = at;
+    while (last + 1 < changed.length && changed[last + 1] - changed[last] - 1 <= 2 * context) last++;
+    const first = changed[at];
+    const start = Math.max(0, first - context);
+    const end = Math.min(lines.length - 1, changed[last] + context);
+    for (; counted < start; counted++) {
+      if (lines[counted].kind !== "added") oldBefore++;
+      if (lines[counted].kind !== "removed") newBefore++;
+    }
+    let oldCount = 0;
+    let newCount = 0;
+    for (let index = start; index <= end; index++) {
+      if (lines[index].kind !== "added") oldCount++;
+      if (lines[index].kind !== "removed") newCount++;
+    }
+    const oldStart = oldCount === 0 ? oldBefore : oldBefore + 1;
+    const newStart = newCount === 0 ? newBefore : newBefore + 1;
+    hunks.push({ start, changed: changed.slice(at, last + 1), header: `@@ -${oldStart},${oldCount} +${newStart},${newCount} @@` });
+    at = last + 1;
+  }
+  return hunks;
+}
+
+/** Puts each hunk's row before the first row that shows its first line. `indexesOf` names the lines that a row shows. */
+export function withHunkRows<T extends { type: string }>(rows: readonly T[], hunks: readonly Hunk[], indexesOf: (row: T) => number[]): (T | HunkRow)[] {
+  const starts = new Map(hunks.map((hunk) => [hunk.start, hunk]));
+  const result: (T | HunkRow)[] = [];
+  for (const row of rows) {
+    for (const index of indexesOf(row)) {
+      const hunk = starts.get(index);
+      if (hunk) {
+        starts.delete(index);
+        result.push({ type: "hunk", id: hunk.changed[0], hunk });
+      }
+    }
+    result.push(row);
+  }
+  return result;
+}

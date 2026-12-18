@@ -170,7 +170,7 @@ internal static class PatchBuilder
                 var later = roles[items[b]];
                 if ((onOld && later is Role.Context or Role.Remove) || (onNew && later is Role.Context or Role.Add))
                 {
-                    throw new WriteRefusedException("The file has no newline at its end, so the change at the end of the file has to be chosen too.");
+                    throw new WriteRefusedException("A line at the end of this file has no newline after it, so the change at the end of the file has to be chosen too.");
                 }
             }
         }

@@ -1,11 +1,13 @@
 import { TestBed } from "@angular/core/testing";
-import { signalStore } from "@ngrx/signals";
+import { signalStore, signalStoreFeature } from "@ngrx/signals";
 import { RepositoryService } from "../core/repository-service";
 import { ChangeList, ChangeTarget, FolderEntry } from "../core/repository-types";
 import { FakeService, changeList, changedFile, fakeService } from "./fake-repository-service";
+import { WriteError } from "../core/repository-service";
 import { groupsOf, targetKey, withChanges } from "./with-changes";
+import { messageOf, pathsOf, splitMessage, withWrites } from "./with-writes";
 
-const Store = signalStore({ providedIn: "root" }, withChanges());
+const Store = signalStore({ providedIn: "root" }, signalStoreFeature(withChanges(), withWrites()));
 
 function setup(overrides: Partial<FakeService> = {}) {
   const service = fakeService(overrides);
@@ -343,6 +345,141 @@ describe("withChanges", () => {
       expect(groupsOf(empty.store.changes()["a"], true).map((group) => [group.id, group.files.length])).toEqual([["unstaged", 0]]);
       expect(groupsOf(empty.store.changes()["b"], true).map((group) => [group.id, group.files.length])).toEqual([["files", 0]]);
       expect(groupsOf(empty.store.changes()["a"])).toEqual([]);
+    });
+  });
+
+  describe("writes", () => {
+    const unstaged = (path: string, oldPath: string | null = null) => ({ path, oldPath, group: "unstaged" as const });
+
+    it("sends the paths of the entries, both paths of a renamed one once, and leaves the lists to the notice of the write", async () => {
+      const writeFiles = vi.fn(async () => undefined);
+      const changes = vi.fn(async () => changeList([]));
+      const { store } = setup({ writeFiles, changes });
+      await store.loadChanges("a", workingTree);
+      changes.mockClear();
+
+      const done = await store.writeFiles("a", "stage", [unstaged("new.txt", "old.txt"), unstaged("other.txt", "old.txt")], "unstaged");
+
+      expect(done).toBe(true);
+      expect(writeFiles).toHaveBeenCalledWith("a", "stage", ["new.txt", "old.txt", "other.txt"]);
+      expect(changes).not.toHaveBeenCalled();
+      expect(store.writes()["a"]).toEqual({ pending: [], message: null });
+    });
+
+    it("marks the entries as working while the write runs", async () => {
+      let finish!: () => void;
+      const writeFiles = vi.fn(() => new Promise<void>((done) => (finish = done)));
+      const { store } = setup({ writeFiles });
+
+      const running = store.writeFiles("a", "discard", [unstaged("a.txt"), unstaged("b.txt")], "unstaged");
+      expect(store.writes()["a"].pending).toEqual(["unstaged:a.txt", "unstaged:b.txt"]);
+      finish();
+      await running;
+
+      expect(store.writes()["a"].pending).toEqual([]);
+    });
+
+    it("keeps git's message under the group when a write fails, and a later success clears it", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      let fail = true;
+      const writeFiles = vi.fn(async () => {
+        if (fail) throw new WriteError("fatal: Unable to create '.git/index.lock': File exists.");
+      });
+      const { store } = setup({ writeFiles });
+
+      expect(await store.writeFiles("a", "stage", [unstaged("a.txt")], "unstaged")).toBe(false);
+      expect(store.writes()["a"].message).toEqual({ group: "unstaged", action: "stage", text: "fatal: Unable to create '.git/index.lock': File exists." });
+      store.dismissWriteMessage("a");
+      expect(store.writes()["a"].message).toBeNull();
+
+      await store.writeFiles("a", "stage", [unstaged("a.txt")], "unstaged");
+      fail = false;
+      expect(await store.writeFiles("a", "stage", [unstaged("a.txt")], "unstaged")).toBe(true);
+      expect(store.writes()["a"].message).toBeNull();
+    });
+
+    it("answers the message of a refused line choice and keeps it out of the group messages", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const writeLines = vi.fn(async () => {
+        throw new WriteError("The file changed; look again.");
+      });
+      const { store } = setup({ writeLines });
+
+      const message = await store.writeLines("a", "stage", { path: "f.txt", oldPath: null, hash: "h", lines: [3] });
+
+      expect(message).toBe("The file changed; look again.");
+      expect(writeLines).toHaveBeenCalledWith("a", "stage", { path: "f.txt", oldPath: null, hash: "h", lines: [3] });
+      expect(store.writes()["a"].pending).toEqual([]);
+      expect(store.writes()["a"].message).toBeNull();
+    });
+
+    it("commits, empties the draft and answers the hash; a failing hook keeps the draft and shows git's message", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      let hook = true;
+      const commit = vi.fn(async () => {
+        if (hook) throw new WriteError("the hook says no");
+        return "f".repeat(40);
+      });
+      const { store } = setup({ commit });
+      store.setDraft("a", { summary: "Fix", description: "Why" });
+
+      expect(await store.commitNow("a", messageOf(store.drafts()["a"]), false)).toBeNull();
+      expect(store.writes()["a"].message).toEqual({ group: "commit", text: "the hook says no" });
+      expect(store.drafts()["a"]).toMatchObject({ summary: "Fix", description: "Why" });
+
+      hook = false;
+      expect(await store.commitNow("a", "Fix\n\nWhy", true)).toBe("f".repeat(40));
+      expect(commit).toHaveBeenLastCalledWith("a", "Fix\n\nWhy", true);
+      expect(store.drafts()["a"]).toBeUndefined();
+      expect(store.writes()["a"].message).toBeNull();
+    });
+
+    it("starts an empty box with git's prepared message once, and never replaces a message that was typed", async () => {
+      const commitState = vi.fn(async () => ({ inProgress: "merge", hasCommit: true, detached: false, preparedMessage: "Merge branch 'topic'\n\nConflicts:\n\tf.txt", lastMessage: null }));
+      const { store } = setup({ commitState });
+
+      await store.loadCommitState("a");
+      expect(store.drafts()["a"]).toMatchObject({ summary: "Merge branch 'topic'", description: "Conflicts:\n\tf.txt" });
+      store.setDraft("a", { summary: "", description: "" });
+      await store.loadCommitState("a");
+      expect(store.drafts()["a"].summary).toBe("");
+
+      store.forgetWrites("a");
+      store.setDraft("a", { summary: "typed" });
+      await store.loadCommitState("a");
+      expect(store.drafts()["a"].summary).toBe("typed");
+      expect(store.commitStates()["a"].inProgress).toBe("merge");
+    });
+
+    it("throws away an older answer about the commit state", async () => {
+      const answers: ((state: unknown) => void)[] = [];
+      const commitState = vi.fn(() => new Promise((done) => answers.push(done)));
+      const { store } = setup({ commitState: commitState as never });
+      const state = (inProgress: string | null) => ({ inProgress, hasCommit: true, detached: false, preparedMessage: null, lastMessage: null });
+
+      const first = store.loadCommitState("a");
+      const second = store.loadCommitState("a");
+      answers[1](state("merge"));
+      answers[0](state(null));
+      await Promise.all([first, second]);
+
+      expect(store.commitStates()["a"].inProgress).toBe("merge");
+    });
+
+    it("keeps git's message when the pushed check fails", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const { store } = setup({ pushedBranches: async () => Promise.reject(new Error("fatal: not a repository")) });
+
+      expect(await store.readPushed("a")).toBeNull();
+      expect(store.writes()["a"].message).toEqual({ group: "commit", text: "fatal: not a repository" });
+    });
+
+    it("builds the message from the summary and the description, and splits one into them", () => {
+      expect(messageOf({ summary: " Fix ", description: "\n Why \n" })).toBe("Fix\n\nWhy");
+      expect(messageOf({ summary: "Fix", description: "  " })).toBe("Fix");
+      expect(splitMessage("Fix\n\nWhy\nmore\n")).toEqual({ summary: "Fix", description: "Why\nmore" });
+      expect(splitMessage("Only")).toEqual({ summary: "Only", description: "" });
+      expect(pathsOf([{ path: "b", oldPath: "a" }, { path: "c", oldPath: "a" }])).toEqual(["b", "a", "c"]);
     });
   });
 });

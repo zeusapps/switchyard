@@ -427,3 +427,30 @@ dd {
     font-size: var(--text-xs);
   }
 }
+
+// Git's message about a write that failed, under the file list.
+.write-message {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  color: var(--danger);
+
+  pre {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: var(--text-xs);
+    max-height: 160px;
+    overflow: auto;
+  }
+
+  button {
+    align-self: flex-start;
+  }
+}

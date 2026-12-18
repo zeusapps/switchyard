@@ -3,11 +3,12 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, Eleme
 import { DiffLayout } from "../../core/api-client";
 import { codeColor } from "../../core/themes/color";
 import { CodeThemes, HighlightToken } from "../../core/highlighting";
-import { ChangedFile, FileDiff, FileDiffKind, RasterPreview } from "../../core/repository-types";
+import { ChangedFile, FileDiff, FileDiffKind, FileWriteAction, RasterPreview } from "../../core/repository-types";
 import { AppStore } from "../../state/app.store";
 import type { OpenDiff } from "../../state/with-diff";
 import { ChosenFile, groupsOf, targetKey } from "../../state/with-changes";
-import { Cell, DiffLine, FoldRow, SideBySideRow, UnifiedRow, numberLines, sideBySideRows, sidesOf, unifiedRows } from "./diff-rows";
+import { Cell, DiffLine, FoldRow, Hunk, HunkRow, SideBySideRow, UnifiedRow, hunksOf, numberLines, sideBySideRows, sidesOf, unifiedRows, withHunkRows } from "./diff-rows";
+import { LineChoice, LineChoiceState, lineChoiceOf } from "./line-choice";
 import { Span, wordMarksByLine } from "./changed-words";
 import { Actions } from "../overlays/actions";
 import { FileRow, listRows } from "../file-list/file-rows";
@@ -17,6 +18,9 @@ import { MarkdownBlockView } from "./markdown-block-view";
 import type { MarkdownPreview } from "./markdown-preview";
 
 export const DIFF_ROW_HEIGHT = 20;
+
+/** What a row of the source view can be: a line, a pair of lines, a fold, or the header of a hunk in a working tree diff. */
+type ViewRow = UnifiedRow | SideBySideRow | HunkRow;
 
 /** A stand-in for the open unchanged file, which only takes its place among the changed files of a list. It is never drawn. */
 function placeholderFile(path: string): ChangedFile {
@@ -46,6 +50,7 @@ interface SourceAnchor {
 })
 export class DiffView {
   protected readonly store = inject(AppStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly markdownPath = computed(() => /\.(md|markdown)$/i.test(this.diff()?.path ?? this.open()?.file.path ?? "") && (this.diff()?.kind === "whitespaceOnly" || this.diff()?.kind === "text" && (this.diff()?.lines.length ?? 0) > 0) && !this.diff()?.conflicted);
   protected readonly activeMarkdownChange = computed(() => {
     const open = this.open();
@@ -83,13 +88,45 @@ export class DiffView {
   protected readonly oldLineCount = computed(() => this.lines().reduce((count, line) => count + (line.kind === "added" ? 0 : 1), 0));
   protected readonly newLineCount = computed(() => this.lines().reduce((count, line) => count + (line.kind === "removed" ? 0 : 1), 0));
   protected readonly wordMarks = computed(() => wordMarksByLine(this.lines()));
-  protected readonly rows = computed<readonly (UnifiedRow | SideBySideRow)[]>(() => {
+  /** Whether lines and hunks of this working tree diff can be chosen, and the reason when they cannot. Null for any other diff. */
+  protected readonly choice = computed<LineChoice | null>(() => {
+    const open = this.open();
+    if (!open) return null;
+    const rendered = this.markdownPath() && open.markdownView === "rendered";
+    return lineChoiceOf({ target: open.target, diff: this.diff(), unchanged: this.unchanged(), ignoreWhitespace: this.store.ignoreWhitespace(), renderedMarkdown: rendered });
+  });
+  protected readonly choosing = computed(() => (this.choice()?.actions.length ?? 0) > 0);
+  protected readonly hunks = computed<Hunk[]>(() => (this.choosing() ? hunksOf(this.lines()) : []));
+  /** The indexes of the changed lines, in order. */
+  private readonly changedLines = computed(() => {
+    const indexes: number[] = [];
+    this.lines().forEach((line, index) => {
+      if (line.kind !== "context") indexes.push(index);
+    });
+    return indexes;
+  });
+  protected readonly rows = computed<readonly ViewRow[]>(() => {
     const open = this.open();
     if (!open || this.diff()?.kind !== "text") return [];
     if (this.unchanged()) return unifiedRows(this.lines(), { wholeFile: true, folds: {} });
     const options = { wholeFile: open.wholeFile, folds: open.folds };
-    return this.sideBySide() ? sideBySideRows(this.lines(), options) : unifiedRows(this.lines(), options);
+    if (this.sideBySide()) {
+      const rows = sideBySideRows(this.lines(), options);
+      return this.choosing() ? withHunkRows(rows, this.hunks(), (row) => (row.type === "pair" ? [row.left?.index, row.right?.index].filter((index): index is number => index !== undefined) : [])) : rows;
+    }
+    const rows = unifiedRows(this.lines(), options);
+    return this.choosing() ? withHunkRows(rows, this.hunks(), (row) => (row.type === "line" ? [row.index] : [])) : rows;
   });
+  /** The lines that the user chose with the gutter or the keyboard, as indexes into the diff. They belong to one read of the diff. */
+  private readonly selection = new LineChoiceState(() => this.changedLines());
+  protected readonly chosenLines = this.selection.chosen;
+  /** The line that the keyboard is on. */
+  protected readonly cursor = this.selection.cursor;
+  /** After a line or hunk action: the line the cursor goes back to, nearest to it, once the diff has been read again. */
+  private focusAt: number | null = null;
+  /** The message of the last write that was refused, shown in the bar until the choice changes. */
+  protected readonly lineError = signal<string | null>(null);
+  protected readonly linesWorking = computed(() => !!this.store.writes()[this.store.activeId() ?? ""]?.pending.includes("lines"));
   protected readonly horizontalExtent = computed(() => {
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
@@ -145,8 +182,8 @@ export class DiffView {
   protected readonly overviewMarkers = computed(() => {
     const rows = this.rows();
     const markers: { top: number; height: number; kind: string }[] = [];
-    const kindsOf = (row: UnifiedRow | SideBySideRow): string[] => {
-      if (row.type === "fold") return [];
+    const kindsOf = (row: ViewRow): string[] => {
+      if (row.type === "fold" || row.type === "hunk") return [];
       if (row.type === "line") return row.line.kind === "context" ? [] : [row.line.kind];
       return [row.left?.kind, row.right?.kind].filter((kind): kind is "removed" | "added" => kind === "removed" || kind === "added");
     };
@@ -242,6 +279,8 @@ export class DiffView {
     return diff ? `${this.formatSize(diff.oldSize)} → ${this.formatSize(diff.newSize)}` : "";
   });
 
+  private choiceFile = "";
+  private choiceHash = "";
   private anchorKey: string | null = null;
   private previousDiff: FileDiff | null = null;
   private sourceAnchor: SourceAnchor | null = null;
@@ -263,6 +302,25 @@ export class DiffView {
       layout: (layout) => this.setLayout(layout),
       view: (view) => this.setMarkdownView(view),
     }));
+    // The numbers of the chosen lines belong to one read of the diff: another file or other lines in the file make them meaningless.
+    effect(() => {
+      const open = this.open();
+      const file = this.fileKey(open);
+      const hash = open?.diff?.hash ?? "";
+      untracked(() => {
+        if (file !== this.choiceFile) {
+          this.choiceFile = file;
+          this.choiceHash = hash;
+          this.focusAt = null;
+          this.clearChoice();
+        } else if (hash !== this.choiceHash) {
+          // The same file was read again with other lines: the chosen numbers are meaningless now, but the message of a refusal stays.
+          this.choiceHash = hash;
+          this.clearChoice(false);
+          this.returnFocusAfterWrite();
+        }
+      });
+    });
     effect(() => {
       const open = this.open();
       const currentDiff = open?.diff ?? null;
@@ -393,7 +451,8 @@ export class DiffView {
     });
   }
 
-  protected trackRow(index: number, row: UnifiedRow | SideBySideRow): string {
+  protected trackRow(index: number, row: ViewRow): string {
+    if (row.type === "hunk") return `hunk-${row.id}`;
     return row.type === "fold" ? `fold-${row.id}` : `line-${"index" in row ? row.index : `${row.left?.index ?? "x"}-${row.right?.index ?? "x"}`}`;
   }
 
@@ -597,6 +656,13 @@ export class DiffView {
   protected escape(event: Event): void {
     if (this.store.overlay()) return;
     if (!this.open()) return;
+    // Escape first lets go of the chosen lines, then closes the diff.
+    if (this.chosenLines().size > 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.clearChoice();
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     this.close();
@@ -630,11 +696,15 @@ export class DiffView {
     return line ? this.parts(line, cell.index, cell.kind === "removed" ? "old" : "new") : [{ text: cell.text, light: null, dark: null, marked: false }];
   }
 
-  protected isFold(row: UnifiedRow | SideBySideRow): row is FoldRow {
+  protected isFold(row: ViewRow): row is FoldRow {
     return row.type === "fold";
   }
 
-  protected isPair(row: UnifiedRow | SideBySideRow): row is SideBySideRow & { type: "pair" } {
+  protected isHunk(row: ViewRow): row is HunkRow {
+    return row.type === "hunk";
+  }
+
+  protected isPair(row: ViewRow): row is SideBySideRow & { type: "pair" } {
     return row.type === "pair";
   }
 
@@ -666,6 +736,153 @@ export class DiffView {
       case "tooLarge": return "This diff is too large to open automatically.";
       case "text": return "";
     }
+  }
+
+  protected isChosen(index: number | undefined): boolean {
+    return index !== undefined && this.chosenLines().has(index);
+  }
+
+  /** The gutter of a changed line can be clicked. */
+  protected choosable(kind: DiffLine["kind"]): boolean {
+    return this.choosing() && kind !== "context";
+  }
+
+  protected gutterDown(event: MouseEvent, kind: DiffLine["kind"]): void {
+    // Shift+click must not select text, and the click must not leave the diff without the keyboard.
+    if (this.choosable(kind)) event.preventDefault();
+  }
+
+  /** Click chooses the line, Shift extends from the last chosen line, Ctrl (Cmd on a Mac) toggles it. */
+  protected gutter(index: number, event: MouseEvent): void {
+    const line = this.lines()[index];
+    if (!line || !this.choosable(line.kind)) return;
+    this.viewport()?.elementRef.nativeElement.focus({ preventScroll: true });
+    this.lineError.set(null);
+    this.selection.click(index, { shift: event.shiftKey, toggle: event.ctrlKey || event.metaKey });
+  }
+
+  protected clearChoice(withMessage = true): void {
+    this.selection.clear();
+    if (withMessage) this.lineError.set(null);
+  }
+
+  /** The keyboard's way to choose: arrows move between the changed lines (Shift extends), Space chooses the line the cursor is on. */
+  protected choiceKey(event: KeyboardEvent): void {
+    // A key on a button inside the diff, such as Stage hunk or Show more, belongs to the button.
+    if (event.target !== event.currentTarget) return;
+    if (!this.choosing() || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (this.changedLines().length === 0) return;
+    if (event.key === " ") {
+      if (this.cursor() === null) return;
+      event.preventDefault();
+      this.lineError.set(null);
+      this.selection.space();
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const next = this.selection.arrow(event.key === "ArrowDown" ? "down" : "up", event.shiftKey);
+    if (next === null) return;
+    this.lineError.set(null);
+    this.revealLine(next);
+  }
+
+  private revealLine(index: number): void {
+    const viewport = this.viewport();
+    if (!viewport) return;
+    const at = this.rows().findIndex((row) => (row.type === "line" ? row.index === index : row.type === "pair" ? row.left?.index === index || row.right?.index === index : false));
+    if (at < 0) return;
+    const top = at * DIFF_ROW_HEIGHT;
+    const offset = viewport.measureScrollOffset();
+    const size = viewport.getViewportSize();
+    if (top < offset) viewport.scrollToOffset(top);
+    else if (top + DIFF_ROW_HEIGHT > offset + size) viewport.scrollToOffset(top + DIFF_ROW_HEIGHT - size);
+  }
+
+  /** Stage, unstage or discard the chosen lines. */
+  protected actOnChosen(action: FileWriteAction): void {
+    this.act(action, [...this.chosenLines()].sort((a, b) => a - b));
+  }
+
+  protected actOnHunk(action: FileWriteAction, hunk: Hunk): void {
+    this.act(action, hunk.changed);
+  }
+
+  protected actionLabel(action: FileWriteAction): string {
+    return action === "stage" ? "Stage" : action === "unstage" ? "Unstage" : "Discard";
+  }
+
+  /** Discarding asks first and says how many lines will be lost; the other actions lose nothing. */
+  private act(action: FileWriteAction, lines: number[]): void {
+    const open = this.open();
+    const diff = this.diff();
+    const id = this.store.activeId();
+    if (!id || !open || !diff?.hash || !this.choiceHash || lines.length === 0 || this.linesWorking()) return;
+    // The numbers, the file and the hash belong to the one read of the diff that the user chose from: the view's `choiceHash` changes
+    // in the same render as the rows and the choice, while the signal may already hold a newer read. A file that changed since is
+    // refused by the server, and not cut at the old numbers.
+    const request = { path: diff.path, oldPath: open.file.oldPath, hash: this.choiceHash, lines };
+    const file = this.fileKey(open);
+    const count = `${lines.length} ${lines.length === 1 ? "line" : "lines"}`;
+    const run = () => void this.write(id, action, request, file);
+    if (action !== "discard") {
+      run();
+      return;
+    }
+    this.store.askConfirmation({
+      title: `Discard ${count} of ${diff.path}?`,
+      lines: [`${count} will be lost from the working folder. This cannot be undone.`],
+      items: [],
+      confirm: "Discard",
+      run,
+    });
+  }
+
+  private async write(id: string, action: FileWriteAction, request: { path: string; oldPath: string | null; hash: string; lines: number[] }, file: string): Promise<void> {
+    this.focusAt = request.lines[0] ?? null;
+    const message = await this.store.writeLines(id, action, request);
+    // Another tab or another file may be open now: the answer is not about what the user sees then.
+    if (this.store.activeId() !== id || this.fileKey(this.open()) !== file) {
+      this.focusAt = null;
+      return;
+    }
+    this.lineError.set(message);
+    if (message === null) {
+      // The own-write notice reads the diff again; the cursor and the focus follow it (see the effect on the hash).
+      this.selection.clearChosen();
+      return;
+    }
+    // A refusal that reached the queue is followed by the same notice as any write, which reads the diff again.
+    this.focusAt = null;
+    this.returnToDiff();
+  }
+
+  private fileKey(open: OpenDiff | null | undefined): string {
+    return open ? `${targetKey([open.target])}|${open.file.path}` : "";
+  }
+
+  /** Gives the keyboard back to the diff after an action removed the button that had it, with the cursor on the changed line nearest to the one acted on. */
+  private returnFocusAfterWrite(): void {
+    const at = this.focusAt;
+    if (at === null) return;
+    // The first read after the write uses the pending return, whatever it found; later reads must not take the focus again.
+    const focused = document.activeElement;
+    if (!focused || focused === document.body || this.host.nativeElement.contains(focused)) this.returnToDiff();
+    else this.focusAt = null;
+  }
+
+  private returnToDiff(): void {
+    const at = this.focusAt;
+    this.focusAt = null;
+    if (at !== null) {
+      const next = this.selection.moveToNearest(at);
+      if (next !== null) this.revealLine(next);
+    }
+    this.viewport()?.elementRef.nativeElement.focus({ preventScroll: true });
+  }
+
+  protected dismissLineError(): void {
+    this.lineError.set(null);
   }
 
   protected formatSize(size: number | null): string {
@@ -739,6 +956,7 @@ export class DiffView {
     let before = 0;
     for (let index = 0; index < rows.length; index++) {
       const row = rows[index];
+      if (row.type === "hunk") continue;
       if (row.type === "fold") {
         const range = this.foldRange(row, side);
         if (range && number >= range[0] && number <= range[1]) return { index, fold: row };
@@ -753,8 +971,8 @@ export class DiffView {
     return { index: Math.max(0, Math.min(before, rows.length - 1)), fold: null };
   }
 
-  private lineForRow(row: UnifiedRow | SideBySideRow, side: SourceAnchor["side"]): number | null {
-    if (row.type === "fold") return null;
+  private lineForRow(row: ViewRow, side: SourceAnchor["side"]): number | null {
+    if (row.type === "fold" || row.type === "hunk") return null;
     if (row.type === "line") return side === "old" ? row.line.oldNumber : row.line.newNumber;
     const cell = side === "old" ? row.left : row.right;
     return cell?.number ?? null;

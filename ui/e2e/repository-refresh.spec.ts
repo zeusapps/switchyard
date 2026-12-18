@@ -330,7 +330,8 @@ test.describe("refreshing the open working tree diff", () => {
     await expect(page.getByTestId("diff-line").filter({ hasText: "line-50" })).toBeVisible();
 
     const viewport = page.getByTestId("diff-viewport");
-    await viewport.evaluate((element) => element.scrollTo({ top: 48 * 20 }));
+    // Line 48 is the 49th row: the hunk header of the working tree diff is a row above it.
+    await viewport.evaluate((element) => element.scrollTo({ top: 49 * 20 }));
     const anchor = async () => {
       const bounds = await viewport.boundingBox();
       return viewport.locator("[data-new-line]").evaluateAll((nodes, top) => {
@@ -470,7 +471,8 @@ test.describe("refreshing the open working tree diff", () => {
     await expect(page.getByTestId("diff-view")).toBeVisible();
     await page.getByTestId("whole-file").check();
     const viewport = page.getByTestId("diff-viewport");
-    await viewport.evaluate((element) => element.scrollTo({ top: 48 * 20 }));
+    // Line 48 is the 49th row: the hunk header of the working tree diff is a row above it.
+    await viewport.evaluate((element) => element.scrollTo({ top: 49 * 20 }));
     const visibleAnchor = async () => {
       const bounds = await viewport.boundingBox();
       return viewport.locator("[data-new-line]").evaluateAll((nodes, top) => {

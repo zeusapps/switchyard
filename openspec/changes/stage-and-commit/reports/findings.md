@@ -31,6 +31,13 @@ The PM made these choices in place of the user. Each can change after the trial.
 9. In All files, only changed entries offer staging actions.
 10. A typed commit message keeps lines that start with `#` (issue references such as `#123`); git only trims trailing spaces and blank lines.
 11. Single lines cannot be chosen in a renamed file or in part of an added or deleted file; whole-file actions remain.
+12. A line choice at the end of a file without a final newline must include the last change; otherwise it is refused with a reason.
+13. Choosing several files: Ctrl or Cmd+click, Shift+click, Ctrl+Space and Shift+arrows, within one group.
+14. In the diff, the arrow keys move between changed lines while lines can be chosen; Page keys and the wheel still scroll; Escape clears a choice before it closes the diff.
+15. The commit box has a summary and a description field; the question about a pushed commit comes when Commit is pressed, not when Amend is ticked.
+16. git's message for a failed file action shows under the file list, named by group; a refused line choice shows in the bar above the diff.
+17. The row buttons are reached by mouse; by keyboard, files are staged through the context menu (Shift+F10) or the command panel, not by a single key.
+18. The tab-close question keeps its focus on the close button for now (ANALYSIS-036 item 3 would change that).
 
 ## Assignments and reservations
 
@@ -41,7 +48,16 @@ The PM made these choices in place of the user. Each can change after the trial.
 | Analysis 1 | Code analyzer | Claude Code | none: role default | Milestone 1: tasks 1.1–1.4 | `analysis-001.md` | ANALYSIS-001–020 | Received |
 | Build 2 | Developer | Claude Code | none: role default | ANALYSIS-001–008, QA-001 | inline handoff | none | Received |
 | Analysis 2 | Code analyzer | Claude Code | none: role default | Fix recheck: ANALYSIS-001–008 | `analysis-002.md` | ANALYSIS-021–030 | Received |
-| Build 3 | Developer | Claude Code | none: role default | Tasks 2.1–2.4, ANALYSIS-021–023 | inline handoff | none | Assigned |
+| Build 3 | Developer | Claude Code | none: role default | Tasks 2.1–2.4, ANALYSIS-021–023 | inline handoff | none | Received |
+| QA 2 | QA | Claude Code | none: role default | Milestone 2: tasks 2.1–2.4 | `qa-002.md` | QA-021–040 | Received |
+| Build 4 | Developer | Claude Code | none: role default | ANALYSIS-031–036, QA-021–025, QA-027 | inline handoff | none | Received |
+| QA 3 | QA | Claude Code | none: role default | Fix recheck: QA-021–025, QA-027; full Edge and WebKit runs | no report (stopped) | QA-041–060 unused | Stopped |
+| Build 5 | Developer | Claude Code | none: role default | ANALYSIS-051–055 and two notes of Analysis 4 | inline handoff | none | Received |
+| QA 4 | QA | Claude Code | none: role default | Recheck: QA-021–025, QA-027; full Edge and WebKit runs; Build 5 | `qa-004.md` | QA-061–080 | Received |
+| Build 6 | Developer | Claude Code | none: role default | Task 3.2; ANALYSIS-071, 072; QA-061, 062; the commit-box focus test | inline handoff | none | Reserved |
+| Analysis 5 | Code analyzer | Claude Code | none: role default | Fix recheck: ANALYSIS-051–055 | `analysis-005.md` | ANALYSIS-071–090 | Received |
+| Analysis 4 | Code analyzer | Claude Code | none: role default | Fix recheck: ANALYSIS-031–036 | `analysis-004.md` | ANALYSIS-051–070 | Received |
+| Analysis 3 | Code analyzer | Claude Code | none: role default | Milestone 2: tasks 2.1–2.4; recheck ANALYSIS-021–023 | `analysis-003.md` | ANALYSIS-031–050 | Received |
 
 ## Summary
 
@@ -57,9 +73,34 @@ The PM made these choices in place of the user. Each can change after the trial.
 | ANALYSIS-006 | [Analysis 1](analysis-001.md) | 1.2, nested repository refused after other paths changed | suggestion | No, taken along: the refusal must come before any change | verified | Build 2 | [Analysis 2](analysis-002.md) |
 | ANALYSIS-007 | [Analysis 1](analysis-001.md) | Design against code, and two comments on 400 | suggestion | No; the PM corrected decisions 1, 2, 3 and 5 on 2026-12-18; the comments go to Build 2 | verified | Build 2 | [Analysis 2](analysis-002.md) |
 | ANALYSIS-008 | [Analysis 1](analysis-001.md) | Two diff parsers must number lines alike | suggestion | No, taken along: a small count check | verified | Build 2 | [Analysis 2](analysis-002.md) |
-| ANALYSIS-021 | [Analysis 2](analysis-002.md) | 1.3, the property test compares lines as a multiset | suggestion | No, taken along: it is the only regression guard for the final-newline rule | assigned | Build 3 | Pending |
-| ANALYSIS-022 | [Analysis 2](analysis-002.md) | 1.3, `diff.suppressBlankEmpty` cuts a diff at a blank context line | suggestion | No, taken along: one option in `DiffBase`, like ANALYSIS-003; recorded by the PM from the report's notes | assigned | Build 3 | Pending |
-| ANALYSIS-023 | [Analysis 2](analysis-002.md) | 1.3, the refusal message names the wrong side | suggestion | No, taken along: wording; recorded by the PM from the report's notes | assigned | Build 3 | Pending |
+| ANALYSIS-021 | [Analysis 2](analysis-002.md) | 1.3, the property test compares lines as a multiset | suggestion | No, taken along: it is the only regression guard for the final-newline rule | verified | Build 3 | [Analysis 3](analysis-003.md) |
+| ANALYSIS-022 | [Analysis 2](analysis-002.md) | 1.3, `diff.suppressBlankEmpty` cuts a diff at a blank context line | suggestion | No, taken along: one option in `DiffBase`, like ANALYSIS-003; recorded by the PM from the report's notes | verified | Build 3 | [Analysis 3](analysis-003.md) |
+| ANALYSIS-023 | [Analysis 2](analysis-002.md) | 1.3, the refusal message names the wrong side | suggestion | No, taken along: wording; recorded by the PM from the report's notes | verified | Build 3 | [Analysis 3](analysis-003.md) |
+| ANALYSIS-031 | [Analysis 3](analysis-003.md) | 2.2, a discard confirmation sends old line numbers with a newer hash | critical | Yes: it can discard lines the user did not choose, against design Goals and the staging spec | verified | Build 4 | [Analysis 4](analysis-004.md) |
+| ANALYSIS-032 | [Analysis 3](analysis-003.md) | 2.2, `hunksOf` recounts from the top for every hunk (247 ms at 100,000 lines and 2,000 hunks) | warning | Yes: large diffs must not get slower | verified | Build 4 | [Analysis 4](analysis-004.md) |
+| ANALYSIS-033 | [Analysis 3](analysis-003.md) | 2.1, every refresh clears the chosen entries, cursor and scroll of the file list | warning | Yes: several chosen entries must act together | verified | Build 4 | [Analysis 4](analysis-004.md) |
+| ANALYSIS-034 | [Analysis 3](analysis-003.md) | 2.4, lists and diff read twice after a write; commit state read up to three times, stale answers not discarded | suggestion | No | verified | Build 4 | [Analysis 4](analysis-004.md) |
+| ANALYSIS-035 | [Analysis 3](analysis-003.md) | 2.2, Space on a focused hunk button chooses a line | suggestion | No | verified | Build 4 | [Analysis 4](analysis-004.md) |
+| ANALYSIS-036 | [Analysis 3](analysis-003.md) | Structure: writes in the changes feature, line choice in the view, two question dialogs | suggestion | No | verified | Build 4 | [Analysis 4](analysis-004.md) |
+| ANALYSIS-037 | [Analysis 3](analysis-003.md) | Design decision 6 and the committing spec lag behind Build 3 | suggestion | No | verified | PM | Corrected by the PM on 2026-12-18: the spec example and decision 6 (choices 13, 14, 16); `openspec validate --strict` passed |
+| QA-021 | [QA 2](qa-002.md) | 2.1, Stage all, Unstage all and Discard fail with a bare 500 on many files (Windows command length) | warning | Yes: a repository with many changes cannot be staged at once | verified | Build 4 | [QA 4](qa-004.md) and QA 3 |
+| QA-022 | [QA 2](qa-002.md) | 2.1, hover buttons cover the untracked tag and hide the counts | warning | Yes: visible flaw on every hovered row (found by the PM in Build 3's picture, confirmed by QA) | verified | Build 4 | [QA 4](qa-004.md) |
+| QA-023 | [QA 2](qa-002.md) | 2.2, the no-newline label overlaps the next line in the unified layout | warning | Yes: it covers the very line the final-newline rule asks the user to choose | assigned | Build 6 | Partly fixed; [QA 4](qa-004.md) found QA-061 |
+| QA-024 | [QA 2](qa-002.md) | 2.2, 2.3, focus falls to the page after a commit, a refused commit and a line or hunk action | warning | Yes: after a refused commit Ctrl+Enter does nothing until a click | verified | Build 4 | [QA 4](qa-004.md) (the commit-box half has no guarding test; Build 6 adds one) |
+| QA-025 | [QA 2](qa-002.md) | 2.1, a failed message starts with the group name, which reads like a verb | suggestion | No, taken along: wording | verified | Build 4 | [QA 4](qa-004.md) and QA 3 |
+| QA-026 | [QA 2](qa-002.md) | 2.2, arrow keys move only between changed lines | suggestion | No | dismissed | PM | Build 3's choice 14, already on the user's review list; QA's note goes to the user's trial |
+| QA-027 | [QA 2](qa-002.md) | 2.3, the commit box shrinks when the hint hides, so the list jumps | suggestion | No, taken along: small layout fix | verified | Build 4 | [QA 4](qa-004.md) |
+| ANALYSIS-051 | [Analysis 4](analysis-004.md) | 2.2, a click between a diff re-read and the next render sends old line numbers with the new hash | warning | Yes: the last route to ANALYSIS-031's loss | verified | Build 5 | [Analysis 5](analysis-005.md) |
+| ANALYSIS-052 | [Analysis 4](analysis-004.md) | 2.2, a pending return of focus stays armed after a write that empties the diff and later takes the focus | warning | Yes: it takes the focus from the commit summary | verified | Build 5 | [Analysis 5](analysis-005.md) |
+| ANALYSIS-053 | [Analysis 4](analysis-004.md) | 2.1, the file list's reset key has no tab, so chosen entries carry over to another tab | warning | Yes: a write can act on entries chosen in another repository | verified | Build 5 | [Analysis 5](analysis-005.md) |
+| ANALYSIS-054 | [Analysis 4](analysis-004.md) | 2.4, the interface re-reads after a refused write although the notice does | suggestion | No, taken along: removes a second mechanism and two wrong comments | verified | Build 5 | [Analysis 5](analysis-005.md) |
+| ANALYSIS-055 | [Analysis 4](analysis-004.md) | 2.2, a wall-clock budget in a unit test | suggestion | No, taken along: the project forbids wall-clock budgets | verified | Build 5 | [Analysis 5](analysis-005.md) |
+| ANALYSIS-056 | [Analysis 4](analysis-004.md) | Design decisions 1 and 6 lag behind Build 4 | suggestion | No | verified | PM | Corrected by the PM on 2026-12-18 (decisions 1 and 6, and the keyboard sentence QA 2 found); `openspec validate --strict` passed |
+| ANALYSIS-071 | [Analysis 5](analysis-005.md) | 2.2, 2.3, two focus returns still take the focus after a slow write | suggestion | No, taken along with task 3.2: one guard for all three focus returns | assigned | Build 6 | Pending |
+| ANALYSIS-072 | [Analysis 5](analysis-005.md) | Leftovers: a misplaced doc comment, a stale comment, a test name, two copies of one rule; and from the notes, keep the path with the hash of the read on screen | suggestion | No, taken along with task 3.2 | assigned | Build 6 | Pending |
+| QA-061 | [QA 4](qa-004.md) | 2.2, the no-newline label prints over the end of a long line in the unified layout | warning | Yes: it covers code text | assigned | Build 6 | Replace the label with a mark in the gutter, with a tooltip and an accessible name, in both layouts |
+| QA-062 | [QA 4](qa-004.md) | 2.2, the no-newline label is never visible side by side | suggestion | No: same geometry at `59a2084`; taken along with QA-061 | assigned | Build 6 | Same mark as QA-061 |
+| QA-063 | [QA 4](qa-004.md) | List mode: a very long folder part pushes the file name out of view | suggestion | No: identical at `59a2084`, not caused by this step; recorded by the PM from QA 4's observation | deferred | Roadmap, a later look-and-feel step | Tree mode shows the name |
 
 ## Finding details and history
 
@@ -82,6 +123,46 @@ Build 2 fixed ANALYSIS-001 to 008: the joining choice is refused with "The file 
 ### Analysis 2
 
 [Analysis 2](analysis-002.md), saved by the PM from the analyzer's inline text, matched the target before and after and verified ANALYSIS-001 to 008. Its probe tried 28,204 line choices in both directions with real `git apply` and exact bytes: no wrong result, no git failure, and no choice refused that could have been written; whole hunks are never refused. ANALYSIS-021 to 023 go with Build 3. Milestone 1 is complete and committed with tasks 1.1 to 1.4 checked.
+
+### Build 3
+
+Build 3 built tasks 2.1 to 2.4 and addressed ANALYSIS-021 to 023. The write methods live in the changes feature (no sixteenth store feature); the commit orchestration that needs the graph is in the composed methods of `app.store.ts`. The browser tests' backend now gets an isolated git configuration. Hunk header rows shift row positions by one per hunk; one existing test's scroll arithmetic was changed for that. Developer checks on Windows: Release build with 0 warnings, format, .NET 439, interface 657, full Edge suite 312 passed and 57 skipped, the 39 new browser tests in WebKit for Windows (one flaky test fixed and passed 4 of 4 repeats). The developer left background work running at handoff; the PM stopped that agent, and the identity did not change: `head=59a2084 baseline=59a2084 files=39 diff=cc3f98580f61 untracked=12/e8fdb579ac0d`. The PM looked at `dev-003-working-tree-buttons-light`, `dev-003-line-choice-dark` and `dev-003-commit-box-light`: right, except that on the hovered untracked row the Stage button covers the "untracked" label and leaves a sliver of its outline (passed to QA 2).
+
+### Analysis 3
+
+[Analysis 3](analysis-003.md), saved by the PM from the analyzer's inline text, matched the target before and after, verified ANALYSIS-021 to 023 with deliberate defects that the tests caught, and found ANALYSIS-031 (critical) to 037. The line numbers sent always equal the lines drawn as chosen, in both layouts and with folds; interface hunks group as git's do. Triage waits for QA 2.
+
+### QA 2 and triage
+
+[QA 2](qa-002.md) matched the target before and after. Release build with 0 warnings, format, .NET 439, interface 657, full Edge suite 312 passed and 57 skipped, and WebKit for Windows on eight spec files 107 passed and 4 skipped; the quick-clicks test passed 16 of 16 repeats. Every scenario of the three deltas has a passing browser test; five only touch their scenario and QA probed them by hand; the missing identity and the draft per tab were probed by hand. Used by hand in Edge against a disposable repository: staging by every route, discard with its confirmation, lines and hunks in both layouts with CRLF and the final-newline refusal, commit, amend, the pushed question, hooks, merge and cherry-pick, the outside-change notice. The PM decided on 2026-12-18: Build 4 fixes ANALYSIS-031 to 036 (036 items 1 and 2) and QA-021 to 025 and 027; QA-026 is dismissed as Build 3's choice 14; ANALYSIS-036 item 3 is deferred as a choice for the user. QA left `D:/qa-tmp-6x` (caches only, about 2 MB); its removal and the PM's were blocked by a safety check, so the user deletes it.
+
+### Build 4
+
+Build 4 addressed ANALYSIS-031 to 036 (036 items 1 and 2) and QA-021 to 025 and 027. The discard confirmation now sends the hash of the diff the choice belongs to; its browser test failed with the old code. Paths go to git on standard input; `ls-files` runs in batches. The file list resets only when the list really changes. Focus returns to the summary after a commit and to the diff after a line action. On a hovered row the tag and counts hide and the buttons take their place. The writes and commit state moved to `with-writes.ts`, joined with the changes feature; line choice is a `LineChoiceState` class with unit tests. Beyond the assignment, the PM accepts: an own-write check always publishes the status part, so a second hunk of a file that stays "MM" still refreshes the diff. Developer checks on Windows: Release build with 0 warnings, format, .NET 440, interface 668, full Edge suite 321 passed and 59 skipped (before the last style change), WebKit for Windows 116 passed, 12 skipped, 1 failed (a Ctrl+Enter test pressed too early; fixed, then 26 of 26). Not run after the last style change: the full Edge suite and the label test in WebKit. The developer wrote two scratch files to an existing `D:/tmp` by mistake and removed them. Handed off at `head=59a2084 baseline=59a2084 files=44 diff=0e70753a256b untracked=13/c9a34c03749a`, confirmed by the PM, with no process left. The PM looked at `dev-004-hover-untracked-list-dark` and `dev-004-no-newline-light`: clean.
+
+### Analysis 4 and an unplanned commit
+
+[Analysis 4](analysis-004.md), saved by the PM from the analyzer's inline text, verified ANALYSIS-031 to 035 and 036 items 1 and 2 (032 measured: 2.84 ms against 247 ms) and found ANALYSIS-051 to 056. Build 5 takes 051 to 055, the tab id read in `act()`, and the `UnauthorizedAccessException` mapping from the analyzer's notes; the PM corrected the design for 056.
+
+During the analysis a commit `d344f30` "base" with the author name "qa" appeared on `change/stage-and-commit` at 07:29:32. The PM's reading: QA 3 made its disposable copy by copying the worktree folder, whose `.git` is a file that points at the real repository's worktree records, so a commit in the copy moved the real branch and wrote the shared index. The reviewed content is byte-identical (the analyzer checked the diff and all 13 new files). The PM told QA 3 at once to stop git write commands and to list every git command it ran. QA 3 confirmed it and stopped with a partial result and no report. Its copy (made with `robocopy /XD .git`, which skips only folders) kept the worktree's `.git` file, and five commands in the copy reached the real repository: `git init`, `git config user.email`, `git config user.name qa`, `git add -A` and `git commit -m base`. The `git config` calls wrote a new `[user]` section into the shared `D:/Code/ZeusApps.Git/.git/config`, which every checkout of the repository reads, so the user's next commit would have carried the author "qa". The PM repaired it on 2026-12-18: removed that section (it was the only local `[user]` section, appended at the end; the user's identity comes from the global configuration, which was not touched; `git var GIT_AUTHOR_IDENT` shows the user again), and reset `change/stage-and-commit` to `59a2084` with a mixed reset, which kept every file. The identity is again `head=59a2084 baseline=59a2084 files=44 diff=0e70753a256b untracked=13/c9a34c03749a`; no stash; the main checkout and the 5a worktree are unchanged. The reflog keeps `d344f30`.
+
+QA 3's results before it stopped, on Windows: Release build with 0 warnings, format, .NET 440, interface 668; QA-021 verified in the browser (1,500 files staged, unstaged and discarded; three other git failures shown as messages, not 500); QA-025 verified; QA-022 measured in 8 combinations with one picture viewed. Not done: the full Edge suite (stopped at about 133 of 380 with no failure), WebKit, the mutation checks, QA-023, 024 and 027, the neighbours, hygiene. QA 3 also noticed that in List mode a very long folder part pushes the file name out of view; QA 4 compares it with `59a2084`. Two temporary folders of the stopped run may remain in the system temp folder.
+
+From now on every review assignment says: a disposable copy of a worktree never keeps its `.git` file (make it with `git archive` or exclude the file), and no git write command runs in a copy that has not had `git init` in a folder with no `.git` file. The same rule belongs in the project facts; that change waits for the user.
+
+### Build 5
+
+Build 5 fixed ANALYSIS-051 (the line write sends the hash of the read the choice belongs to; a unit test failed with the old code), 052 (the focus return is consumed on the first re-read and moves the focus only from the page body or the diff), 053 (the tab is part of the list key), 054 (no re-reads after a refusal; `withWrites` no longer depends on `withChanges`), 055, and the analyzer's notes (`UnauthorizedAccessException` gives a 409; a test name). Developer checks on Windows: Release build with 0 warnings, format, .NET 440, interface 668, full Edge suite after the last edit 323 passed and 59 skipped. It ran no git write command. Handed off at `head=59a2084 baseline=59a2084 files=45 diff=fd74b54e10c2 untracked=14/a6671f02281e`, confirmed by the PM, with no local identity in the repository settings and no stash.
+
+### Analysis 5
+
+[Analysis 5](analysis-005.md), saved by the PM from the analyzer's inline text, matched the target before and after, found no local identity in the repository settings, and verified ANALYSIS-051 to 055 and the two notes Build 5 took. Angular runs a view's effects in the same pass as its template, so the hash of the read on screen, the cleared choice and the drawn hunks change together. Design decisions 1, 4 and 6 match the code. ANALYSIS-071 and 072 are suggestions; they go with task 3.2 in Build 6, together with keeping the path next to the hash of the read on screen.
+
+### QA 4 and milestone 2
+
+[QA 4](qa-004.md) matched the target before and after, with the git state unchanged before and after (no local identity, no stash, HEAD `59a2084`); its copies had no `.git` and it ran no git write command. Release build with 0 warnings, format, .NET 440, interface 668, full Edge suite 323 passed and 59 skipped, WebKit for Windows on eight spec files 119 passed and 12 skipped. Mutation checks: QA-021's test and QA-024's diff half catch their defects; the commit-box half of QA-024 has no guarding test (QA 4 proved the fix by hand). By hand: QA-021, 022, 024 and 027 verified; neighbours passed (the discard refusal after an outside edit, the multi-file choice across a refresh and a tab switch, Space on a hunk button, the summary keeping the focus). QA-023 is partly fixed: QA-061 and 062. The PM looked at `qa-004-nonewline-unified-light-0`: the label prints over the code.
+
+Milestone 2 is committed on 2026-12-18 as a working commit with tasks 2.1, 2.3 and 2.4 checked; task 2.2 stays open for QA-061 and 062. Build 6 then does task 3.2 with ANALYSIS-071, 072, QA-061, 062 and the commit-box focus test.
 
 ## Completion assessment
 

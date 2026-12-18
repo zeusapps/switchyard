@@ -1,11 +1,14 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import { bundledThemesInfo } from "shiki/themes";
 import type { DiffLayout, MarkdownView } from "../../core/api-client";
-import type { Worktree } from "../../core/repository-types";
+import type { FileWriteAction, Worktree } from "../../core/repository-types";
 import type { ThemeKind } from "../../core/themes/theme-mapping";
 import { isMac } from "../../shared/platform";
 import { AppStore } from "../../state/app.store";
 import { MenuTarget } from "../../state/with-overlay";
+import { ChosenFile, FileGroupId, groupsOf, writable } from "../../state/with-changes";
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 interface DiffControls {
   markdown: () => boolean;
@@ -85,6 +88,31 @@ export class Actions {
     };
   }
 
+  /** Stage, unstage or discard whole files; discarding asks first and names what is lost. */
+  writeFiles(action: FileWriteAction, files: readonly ChosenFile[]): void {
+    const id = this.store.activeId();
+    const entries = files.filter(writable);
+    if (!id || entries.length === 0) return;
+    const group = entries[0].group;
+    const run = () => void this.store.writeFiles(id, action, entries, group);
+    if (action !== "discard") {
+      run();
+      return;
+    }
+    const untracked = entries.filter((file) => file.untracked);
+    const names = entries.map((file) => file.path);
+    this.store.askConfirmation({
+      title: entries.length === 1 ? `Discard changes to ${names[0]}?` : `Discard changes to ${plural(entries.length, "file")}?`,
+      lines: [
+        ...(untracked.length > 0 ? [untracked.length === entries.length && entries.length === 1 ? "This file is untracked and will be deleted permanently." : `${plural(untracked.length, "untracked file")} will be deleted permanently.`] : []),
+        "The changes in the working folder will be lost. This cannot be undone.",
+      ],
+      items: names.length > 8 ? [...names.slice(0, 8), `and ${names.length - 8} more`] : names,
+      confirm: "Discard",
+      run,
+    });
+  }
+
   private showGraph(id: string): void {
     this.store.chooseFile(id, null);
     this.store.closeDiff(id);
@@ -148,6 +176,24 @@ export class Actions {
         store.selectWorkingTree(id);
       });
     }
+    const chosen = store.activeChosen();
+    if (id && chosen && writable(chosen)) {
+      if (chosen.group === "unstaged") {
+        add("Changes", "stage-file", "Stage file", () => this.writeFiles("stage", [chosen]));
+        add("Changes", "discard-file", "Discard file changes", () => this.writeFiles("discard", [chosen]));
+      } else {
+        add("Changes", "unstage-file", "Unstage file", () => this.writeFiles("unstage", [chosen]));
+      }
+    }
+    if (id && store.activeWorkingTreeSelected()) {
+      const groups = groupsOf(store.activeChanges());
+      const asEntries = (group: FileGroupId): ChosenFile[] => {
+        const found = groups.find((candidate) => candidate.id === group);
+        return (found?.files ?? []).map((file) => ({ ...file, group, target: found!.target }));
+      };
+      if (asEntries("unstaged").length > 0) add("Changes", "stage-all", "Stage all", () => this.writeFiles("stage", asEntries("unstaged")));
+      if (asEntries("staged").length > 0) add("Changes", "unstage-all", "Unstage all", () => this.writeFiles("unstage", asEntries("staged")));
+    }
     if (store.activeChanges()?.parts.some((part) => part.list?.files.length)) {
       add("Files", "list", "List files", () => store.setFileListMode("path"));
       add("Files", "tree", "Tree of files", () => store.setFileListMode("tree"));
@@ -203,8 +249,20 @@ export class Actions {
     if (!id) return [];
     if (target.kind === "file") {
       const file = target.file;
+      const chosen = target.files && target.files.length > 1 ? target.files : [file];
+      const many = chosen.length > 1;
+      const write: Action[] = [];
+      if (writable(file)) {
+        if (file.group === "unstaged") {
+          write.push(item("stage", many ? `Stage ${plural(chosen.length, "file")}` : "Stage", () => this.writeFiles("stage", chosen)));
+          write.push(item("discard", many ? `Discard ${plural(chosen.length, "file")}` : "Discard changes", () => this.writeFiles("discard", chosen)));
+        } else {
+          write.push(item("unstage", many ? `Unstage ${plural(chosen.length, "file")}` : "Unstage", () => this.writeFiles("unstage", chosen)));
+        }
+      }
       return [
         item("open", file.unchanged ? "Open file" : "Open changes", () => this.store.openChosenFile(id, file)),
+        ...write,
         this.copy("path", "Copy file path", file.path),
         this.copy("name", "Copy file name", file.path.split("/").pop()!),
       ];

@@ -15,6 +15,24 @@
         <button autofocus type="button" class="confirm" data-testid="confirm-close" (click)="confirm()">Close tab</button>
       </footer>
     </section>
+  } @else if (confirmation(); as question) {
+    <section class="question" data-testid="confirmation">
+      <h2 id="overlay-title">{{ question.title }}</h2>
+      @for (line of question.lines; track $index) {
+        <p>{{ line }}</p>
+      }
+      @if (question.items.length > 0) {
+        <ul class="items" data-testid="confirmation-items">
+          @for (item of question.items; track $index) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      }
+      <footer>
+        <button autofocus type="button" data-testid="confirmation-cancel" (click)="cancel()">Cancel</button>
+        <button type="button" class="confirm" data-testid="confirmation-confirm" (click)="confirmAction()">{{ question.confirm }}</button>
+      </footer>
+    </section>
   } @else if (overlay && overlay.kind === "commands") {
     <app-command-panel [initialPage]="overlay.page" />
   }

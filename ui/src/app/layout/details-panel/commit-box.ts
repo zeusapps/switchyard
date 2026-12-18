@@ -1,0 +1,123 @@
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, untracked, viewChild } from "@angular/core";
+import { AppStore } from "../../state/app.store";
+import { emptyDraft, messageOf, splitMessage } from "../../state/with-writes";
+
+/** The sentence that says why Commit is unavailable, or null when it is available. */
+export function commitReason(input: { summary: string; staged: number; amend: boolean; inProgress: string | null }): string | null {
+  if (input.inProgress === "merge") return "Finishing a merge comes in a later version.";
+  if (input.inProgress === "rebase") return "Continuing a rebase comes in a later version.";
+  if (input.inProgress) return `Finishing a ${input.inProgress} comes in a later version.`;
+  if (!input.summary.trim()) return "Write a summary to commit.";
+  if (input.staged === 0 && !input.amend) return "Stage changes to commit.";
+  return null;
+}
+
+/** The commit message box at the bottom of the details panel in the working tree view: summary, description, Amend and Commit. */
+@Component({
+  selector: "app-commit-box",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: "./commit-box.html",
+  styleUrl: "./commit-box.scss",
+})
+export class CommitBox {
+  protected readonly store = inject(AppStore);
+  private readonly summary = viewChild<ElementRef<HTMLInputElement>>("summary");
+  protected readonly draft = computed(() => this.store.drafts()[this.store.activeId() ?? ""] ?? emptyDraft);
+  protected readonly state = computed(() => this.store.commitStates()[this.store.activeId() ?? ""] ?? null);
+  protected readonly write = computed(() => this.store.writes()[this.store.activeId() ?? ""] ?? null);
+  protected readonly working = computed(() => !!this.write()?.pending.includes("commit"));
+  protected readonly failure = computed(() => (this.write()?.message?.group === "commit" ? this.write()!.message!.text : null));
+  /** The staged files that Commit would make a commit of. */
+  protected readonly staged = computed(() => {
+    const files = this.store.activeChanges()?.parts.find((part) => part.target.kind === "staged")?.list?.files ?? [];
+    return files.length;
+  });
+  protected readonly reason = computed(() =>
+    commitReason({ summary: this.draft().summary, staged: this.staged(), amend: this.draft().amend, inProgress: this.state()?.inProgress ?? null }),
+  );
+  protected readonly amendReason = computed(() => {
+    const state = this.state();
+    if (!state) return "Reading the repository.";
+    if (!state.hasCommit) return "There is no commit to amend yet.";
+    if (state.detached) return "A commit cannot be amended while HEAD is detached.";
+    return null;
+  });
+  protected readonly label = computed(() => {
+    const count = this.staged();
+    return count === 0 ? "Commit" : `Commit ${count} ${count === 1 ? "file" : "files"}`;
+  });
+
+  constructor() {
+    // The state of the repository is read when the box appears; every completed refresh of the working tree reads it again.
+    effect(() => {
+      const id = this.store.activeId();
+      untracked(() => {
+        if (id) void this.store.loadCommitState(id);
+      });
+    });
+  }
+
+  protected typeSummary(event: Event): void {
+    this.set({ summary: (event.target as HTMLInputElement).value });
+  }
+
+  protected typeDescription(event: Event): void {
+    this.set({ description: (event.target as HTMLTextAreaElement).value });
+  }
+
+  /** Choosing Amend fills an empty box with the last commit's message. */
+  protected toggleAmend(event: Event): void {
+    const amend = (event.target as HTMLInputElement).checked;
+    const draft = this.draft();
+    const last = this.state()?.lastMessage;
+    if (amend && last && !draft.summary.trim() && !draft.description.trim()) this.set({ amend, ...splitMessage(last) });
+    else this.set({ amend });
+  }
+
+  protected keydown(event: KeyboardEvent): void {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      void this.commit();
+    }
+  }
+
+  protected async commit(): Promise<void> {
+    const id = this.store.activeId();
+    if (!id || this.reason() || this.working()) return;
+    const draft = this.draft();
+    if (draft.amend) {
+      const branches = await this.store.readPushed(id);
+      if (branches === null) return;
+      if (branches.length > 0) {
+        this.store.askConfirmation({
+          title: "Amend a commit that was already pushed?",
+          lines: [
+            `The last commit was already pushed: ${branches.join(", ")} contains it.`,
+            "Amending it rewrites history, and the branch on the remote will no longer match.",
+          ],
+          items: [],
+          confirm: "Amend",
+          run: () => void this.finish(id, messageOf(draft), true),
+        });
+        return;
+      }
+    }
+    await this.finish(id, messageOf(draft), draft.amend);
+  }
+
+  /** Commits, and gives the keyboard back to the summary whatever the outcome, so that Ctrl+Enter works again after a refusal. */
+  private async finish(id: string, message: string, amend: boolean): Promise<void> {
+    await this.store.commitStaged(id, message, amend);
+    this.summary()?.nativeElement.focus({ preventScroll: true });
+  }
+
+  protected dismiss(): void {
+    const id = this.store.activeId();
+    if (id) this.store.dismissWriteMessage(id);
+  }
+
+  private set(change: Partial<typeof emptyDraft>): void {
+    const id = this.store.activeId();
+    if (id) this.store.setDraft(id, change);
+  }
+}

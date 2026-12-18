@@ -145,7 +145,7 @@ internal static class GitCommands
     /// </summary>
     private static readonly string[] DiffBase =
     [
-        "--literal-pathspecs", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false", "diff",
+        "--literal-pathspecs", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false", "-c", "diff.suppressBlankEmpty=false", "diff",
         "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", "--submodule=short", "-M", "-C",
     ];
 

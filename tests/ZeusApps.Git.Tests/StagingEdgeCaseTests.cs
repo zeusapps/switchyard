@@ -136,8 +136,10 @@ public sealed class StagingEdgeCaseTests
                 work.Add("new");
             }
 
-            var baseText = string.Join("\n", baseLines) + (random.Next(4) == 0 ? "\n" : string.Empty);
-            var workText = string.Join("\n", work) + (work.Count > 0 && random.Next(3) == 0 ? "\n" : string.Empty);
+            // One ending for the whole file, LF or CRLF; the property is the same for both.
+            var ending = random.Next(3) == 0 ? "\r\n" : "\n";
+            var baseText = string.Join(ending, baseLines) + (random.Next(4) == 0 ? ending : string.Empty);
+            var workText = string.Join(ending, work) + (work.Count > 0 && random.Next(3) == 0 ? ending : string.Empty);
             if (baseText == workText)
             {
                 continue;
@@ -172,11 +174,10 @@ public sealed class StagingEdgeCaseTests
                     var target = action == LineAction.Unstage ? ChangeTarget.Staged : ChangeTarget.Unstaged;
                     var diff = await open.ReadFileDiffAsync(target, "f.txt");
                     var before = action == LineAction.Discard ? Worktree(repo, "f.txt") : Index(repo, "f.txt");
-                    var expected = Enumerable.Range(0, diff.Kinds.Length)
-                        .Where(i => diff.Kinds[i] == ' ' || (diff.Kinds[i] == '-' ? chosenSet.Contains(i) == (action != LineAction.Stage) : chosenSet.Contains(i) == (action == LineAction.Stage)))
-                        .Select(i => diff.Lines[i])
-                        .Order(StringComparer.Ordinal)
-                        .ToList();
+                    var kept = KeptInPairOrder(diff, action, chosenSet);
+                    var flagged = FlaggedLines(diff);
+                    var mustRefuse = kept.Select((index, position) => (index, position)).Any(item => flagged.Contains(item.index) && item.position < kept.Count - 1);
+                    var expected = string.Concat(kept.Select((index, position) => diff.Lines[index] + (flagged.Contains(index) && position == kept.Count - 1 ? string.Empty : ending)));
 
                     try
                     {
@@ -184,16 +185,17 @@ public sealed class StagingEdgeCaseTests
                     }
                     catch (WriteRefusedException)
                     {
+                        Assert.True(mustRefuse, $"{action} {string.Join(",", chosen)} of base '{baseText.Replace("\r", "<").Replace("\n", "|")}' work '{workText.Replace("\r", "<").Replace("\n", "|")}' was refused although a result can be written");
                         refusedChoices++;
                         Assert.Equal(before, action == LineAction.Discard ? Worktree(repo, "f.txt") : Index(repo, "f.txt"));
                         continue;
                     }
 
+                    Assert.False(mustRefuse, $"{action} {string.Join(",", chosen)} of base '{baseText.Replace("\r", "<").Replace("\n", "|")}' work '{workText.Replace("\r", "<").Replace("\n", "|")}' joined a line without a final newline to the next");
                     var after = action == LineAction.Discard ? Worktree(repo, "f.txt") : Index(repo, "f.txt");
-                    var actual = after.Split('\n', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal).ToList();
                     Assert.True(
-                        expected.SequenceEqual(actual),
-                        $"{action} {string.Join(",", chosen)} of base '{baseText.Replace("\n", "|")}' work '{workText.Replace("\n", "|")}': expected [{string.Join(",", expected)}], got '{after.Replace("\n", "|")}'");
+                        expected == after,
+                        $"{action} {string.Join(",", chosen)} of base '{baseText.Replace("\r", "<").Replace("\n", "|")}' work '{workText.Replace("\r", "<").Replace("\n", "|")}': expected '{expected.Replace("\r", "<").Replace("\n", "|")}', got '{after.Replace("\r", "<").Replace("\n", "|")}'");
                     checkedChoices++;
                 }
             }
@@ -201,6 +203,65 @@ public sealed class StagingEdgeCaseTests
 
         Assert.True(checkedChoices > 20, $"only {checkedChoices} accepted choices were checked");
         Assert.True(refusedChoices > 0, "no refusal was exercised");
+    }
+
+    /// <summary>
+    /// The lines of the result in the order of the patch: context, then the removed and the added lines of a block taken in turns
+    /// (decision 4). Stage keeps the unchosen removed lines and the chosen added ones; unstage and discard keep the chosen removed
+    /// lines and the unchosen added ones.
+    /// </summary>
+    private static List<int> KeptInPairOrder(FileDiff diff, LineAction action, HashSet<int> chosen)
+    {
+        var kept = new List<int>();
+        var i = 0;
+        while (i < diff.Kinds.Length)
+        {
+            if (diff.Kinds[i] == ' ')
+            {
+                kept.Add(i++);
+                continue;
+            }
+
+            var removed = new List<int>();
+            var added = new List<int>();
+            while (i < diff.Kinds.Length && diff.Kinds[i] != ' ')
+            {
+                (diff.Kinds[i] == '-' ? removed : added).Add(i);
+                i++;
+            }
+
+            for (var k = 0; k < Math.Max(removed.Count, added.Count); k++)
+            {
+                if (k < removed.Count && chosen.Contains(removed[k]) == (action != LineAction.Stage))
+                {
+                    kept.Add(removed[k]);
+                }
+
+                if (k < added.Count && chosen.Contains(added[k]) == (action == LineAction.Stage))
+                {
+                    kept.Add(added[k]);
+                }
+            }
+        }
+
+        return kept;
+    }
+
+    /// <summary>The lines that git marks with "no newline at end of file": the last line of a side whose flag is set.</summary>
+    private static HashSet<int> FlaggedLines(FileDiff diff)
+    {
+        var flagged = new HashSet<int>();
+        if (diff.OldNoFinalNewline)
+        {
+            flagged.Add(diff.Kinds.LastIndexOfAny([' ', '-']));
+        }
+
+        if (diff.NewNoFinalNewline)
+        {
+            flagged.Add(diff.Kinds.LastIndexOfAny([' ', '+']));
+        }
+
+        return flagged;
     }
 
     [Fact]
@@ -251,6 +312,24 @@ public sealed class StagingEdgeCaseTests
         Assert.Equal("top\n", Index(repo, "x.txt"));
         Assert.Equal("top\n", Worktree(repo, "x.txt"));
         Assert.Equal("M\tdir/x.txt", repo.Run("diff", "--cached", "--name-status"));
+    }
+
+    // --- ANALYSIS-022 -------------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task A_configured_suppressBlankEmpty_does_not_cut_the_diff_at_a_blank_context_line()
+    {
+        using var repo = new GitTestRepo();
+        repo.Run("config", "diff.suppressBlankEmpty", "true");
+        repo.Commit("one", "f.txt", content: "a\n\nb\n\nc\n");
+        Write(repo, "f.txt", "a\n\nb\n\nC\n");
+        var open = await ChangeTestSupport.OpenAsync(repo);
+
+        var shown = await open.ReadFileDiffAsync(ChangeTarget.Unstaged, "f.txt");
+
+        Assert.Equal("    -+", shown.Kinds);
+        await ApplyAsync(open, LineAction.Stage, shown, Changed(shown));
+        Assert.Equal("a\n\nb\n\nC\n", Index(repo, "f.txt"));
     }
 
     // --- ANALYSIS-004 -------------------------------------------------------------------------------------------------------

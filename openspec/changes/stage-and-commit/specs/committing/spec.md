@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Commit message box
-When the uncommitted changes row is selected, the details panel SHALL show a message box with a summary line and a description below the working tree lists, and a Commit button that names the number of staged files. The draft SHALL be kept for each repository tab while the app runs, also when the selection changes, and SHALL be cleared after a successful commit. When git has prepared a message, such as after a failed commit or during a merge, the box SHALL start with it.
+When the uncommitted changes row is selected, the details panel SHALL show a message box with a summary line and a description below the working tree lists, and a Commit button that names the number of staged files. The draft SHALL be kept for each repository tab while the app runs, also when the selection changes, and SHALL be cleared after a successful commit. When git has prepared a message, such as during a merge or after `git merge --squash`, the box SHALL start with it.
 
 #### Scenario: Draft kept
 - **WHEN** the user types a message, selects a commit in the graph, and selects the uncommitted changes row again

@@ -32,6 +32,11 @@ export interface ChosenFile extends DiffFile {
   target: ChangeTarget;
 }
 
+/** Whether the staging actions apply to an entry: a changed file of the unstaged or the staged group that is not in conflict. */
+export function writable(file: { group: FileGroupId; unchanged?: boolean; conflicted?: boolean }): boolean {
+  return !file.unchanged && !file.conflicted && (file.group === "unstaged" || file.group === "staged");
+}
+
 /** One group of a file list, for the details panel. */
 export interface FileGroup {
   id: FileGroupId;

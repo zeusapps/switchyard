@@ -8,10 +8,25 @@ export type MenuTarget =
   | { kind: "tab"; tab: RepositoryTab }
   | { kind: "commit"; row: GraphRow }
   | { kind: "reference"; row: { hash: string | null; title: string; worktree?: Worktree } }
-  | { kind: "file"; file: ChosenFile };
+  | { kind: "file"; file: ChosenFile; /** The entries that were chosen together with it, for the write actions. */ files?: ChosenFile[] };
+
+/**
+ * A question before something that cannot be undone, in the question dialog of step 5. The destructive button is never the one that
+ * has the focus when the dialog opens.
+ */
+export interface Confirmation {
+  title: string;
+  /** Sentences under the title. */
+  lines: string[];
+  /** What is lost, one entry each. */
+  items: string[];
+  confirm: string;
+  run: () => void;
+}
 
 type Overlay =
   | { kind: "question"; id: string }
+  | { kind: "confirm"; confirmation: Confirmation }
   | { kind: "commands"; page: ThemeKind | null }
   | { kind: "menu"; target: MenuTarget; x: number; y: number };
 
@@ -29,6 +44,7 @@ export function withOverlay() {
 
       return {
         askClose: (id: string) => open({ kind: "question", id }),
+        askConfirmation: (confirmation: Confirmation) => open({ kind: "confirm", confirmation }),
         showCommands: (page: ThemeKind | null = null) => open({ kind: "commands", page }),
         showMenu: (target: MenuTarget, x: number, y: number) => open({ kind: "menu", target, x, y }),
         dismissOverlay: () => patchState(store, { overlay: null }),

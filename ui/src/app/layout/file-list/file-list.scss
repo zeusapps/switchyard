@@ -42,6 +42,18 @@ cdk-virtual-scroll-viewport {
     }
   }
 
+  &.file {
+    position: relative;
+  }
+
+  &.marked {
+    background: var(--accent-bg);
+  }
+
+  &.working {
+    opacity: 0.6;
+  }
+
   &.chosen {
     background: var(--accent-bg);
     box-shadow: inset 2px 0 0 var(--accent);
@@ -193,4 +205,77 @@ cdk-virtual-scroll-viewport {
 
 .minus {
   color: var(--danger);
+}
+
+// The buttons of an entry show on hover and while the list has the keyboard's place on it. They take the place of the tag and the
+// counts, which are hidden meanwhile, so nothing is covered and no part of either is left to show.
+.actions {
+  flex: none;
+  margin-left: auto;
+  display: none;
+  align-items: center;
+  gap: 2px;
+
+  button {
+    height: 22px;
+    padding: 0 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--text-xs);
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--surface-muted);
+    }
+
+    &.discard {
+      color: var(--danger);
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+  }
+}
+
+.row.file:hover,
+.row.file:focus-within,
+cdk-virtual-scroll-viewport:focus-visible .row.file.cursor {
+  &:has(.actions) {
+    .tag,
+    .counts {
+      display: none;
+    }
+
+    .actions {
+      display: inline-flex;
+    }
+  }
+}
+
+.bulk {
+  flex: none;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--hover);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
 }

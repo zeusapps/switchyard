@@ -20,7 +20,7 @@ See the [proposal](proposal.md). What the code looks like today:
 
 ### 1. A write queue per repository
 
-`OpenRepository` gets one write queue (a `SemaphoreSlim(1, 1)` taken in arrival order). Every write takes it, runs git with optional locks allowed (writes must take the index lock as git normally does), then refreshes the tab before it releases the queue. A refresh started by the watcher while a write runs waits for it. The refresh after an own write runs while the queue is held and marks its change message `ownWrite`; the interface does not announce such a message as an outside change, and the watcher's next check finds no new difference. A change outside the app that falls in the same burst is still shown in the lists, but without the notice; this is accepted.
+`OpenRepository` gets one write queue (a `SemaphoreSlim(1, 1)` taken in arrival order). Every write takes it, runs git with optional locks allowed (writes must take the index lock as git normally does), then refreshes the tab before it releases the queue. A refresh started by the watcher while a write runs waits for it. The refresh after an own write runs while the queue is held and marks its change message `ownWrite`; the interface does not announce such a message as an outside change, and the watcher's next check finds no new difference. Every write that reaches the queue, including one that fails or is refused, is followed by that check, and it always publishes the status part, so the interface reads the lists and the open diff again from the notice alone. A change outside the app that falls in the same burst is still shown in the lists, but without the notice; this is accepted.
 
 ### 2. Endpoints
 
@@ -49,11 +49,12 @@ Alternative: send the patch from the interface. Rejected: the server would trust
 
 ### 6. Interface
 
-- The app store is at the limit of 15 features of `signalStore` (step 5, ANALYSIS-089). The write methods join the existing changes feature; if a new feature is unavoidable, join it with a related one through `signalStoreFeature`, as step 5 joined search and overlay, with a comment that names the limit.
-- The changes store gets the write methods. Each puts the entry into a "working" state, calls the service, and on failure shows git's message in the details panel under the group, dismissable. Writes from the interface are not queued twice; the server's queue is the order.
+- The app store is at the limit of 15 features of `signalStore` (step 5, ANALYSIS-089). The writes, drafts and commit state are a feature of their own, `withWrites`, joined with the changes feature through `signalStoreFeature` as step 5 joined search and overlay, with a comment that names the limit. Line choice is a small state class (`LineChoiceState`) with unit tests.
+- Each write puts the entry into a "working" state, calls the service, and on failure shows git's message in the details panel below the lists, named by its group, dismissable; a refused line choice shows its message in the bar above the diff. Writes from the interface are not queued twice; the server's queue is the order.
 - In the All files mode of step 5a, only changed entries get staging actions; unchanged rows get none.
-- The working tree entries get small icon buttons that show on hover and focus (Stage, Discard, Unstage) and stay reachable by keyboard; the context menu and the command panel get the same actions through the actions registry.
-- The source view gets line choice: clicking a changed line's gutter chooses it, Shift extends, Ctrl toggles; Space chooses the focused line. A bar above the diff names the count and offers Stage lines, Discard lines or Unstage lines. Each hunk header gets its action buttons.
+- The working tree entries get small icon buttons that show on hover and focus (Stage, Discard, Unstage); on such a row the tag and counts give way to them. By keyboard the same actions are in the context menu and the command panel, through the actions registry.
+- Several entries of one group can be chosen together with Ctrl or Cmd+click, Shift+click, Ctrl+Space and Shift+arrows; the actions then apply to all of them.
+- The source view gets line choice: clicking a changed line's gutter chooses it, Shift extends, Ctrl toggles; Space chooses the focused line. While lines can be chosen, the arrow keys move between changed lines (Shift extends), Page keys and the wheel still scroll, and Escape clears a choice before it closes the diff. A bar above the diff names the count and offers Stage lines, Discard lines or Unstage lines. Each hunk header gets its action buttons.
 - Confirmations use the question dialog from step 5, with the destructive button not focused by default.
 - The commit box sits at the bottom of the details panel in the working tree view, with the Amend checkbox and the Commit button; Ctrl+Enter commits from the box.
 

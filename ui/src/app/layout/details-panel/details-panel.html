@@ -195,14 +195,26 @@
             class="list"
             [groups]="groups()"
             [mode]="store.fileListMode()"
+            [listId]="store.activeId()"
             [chosen]="store.activeChosen()"
             [collapsed]="store.activeCollapsedFolders()"
             [listing]="listing()"
+            [working]="pending()"
             (choose)="choose($event)"
+            (act)="writeFiles($event)"
             (folderToggle)="toggleFolder($event)"
           />
         }
       }
+      @if (writeMessage(); as message) {
+        <div class="write-message" role="alert" data-testid="write-message">
+          <pre><strong>Could not {{ message.action ?? "change" }} ({{ groupPlace(message.group) }}):</strong> {{ message.text }}</pre>
+          <button type="button" aria-label="Dismiss the message" data-testid="write-message-dismiss" (click)="dismissWriteMessage()">Dismiss</button>
+        </div>
+      }
     </section>
+    @if (workingTree()) {
+      <app-commit-box />
+    }
   }
 </aside>

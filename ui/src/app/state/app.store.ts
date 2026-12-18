@@ -7,6 +7,7 @@ import { withAppInfo } from "./with-app-info";
 import { withConnection } from "./with-connection";
 import { withGitStatus } from "./with-git-status";
 import { ChosenFile, targetKey, withChanges } from "./with-changes";
+import { withWrites } from "./with-writes";
 import { withDiff } from "./with-diff";
 import { GraphData, rowAt, withGraph } from "./with-graph";
 import { withOverlay } from "./with-overlay";
@@ -21,6 +22,8 @@ const SEARCH_DELAY_MS = 250;
 const CLOSING_GRACE_MS = 1500;
 // signalStore takes at most 15 features, so these two are joined in one.
 const searchAndOverlay = signalStoreFeature(withSearch(), withOverlay());
+// The same limit is why the writes (with-writes.ts) are joined with the changes they follow.
+const changesAndWrites = signalStoreFeature(withChanges(), withWrites());
 
 export const AppStore = signalStore(
   { providedIn: "root" },
@@ -32,7 +35,7 @@ export const AppStore = signalStore(
   withRepositories(),
   withReferences(),
   withGraph(),
-  withChanges(),
+  changesAndWrites,
   withDiff(),
   searchAndOverlay,
   withMascot(),
@@ -125,6 +128,7 @@ export const AppStore = signalStore(
           store.forgetReferences(tab.id);
           stopSearch(tab.id);
           store.clearChanges(tab.id);
+          store.forgetWrites(tab.id);
           store.closeDiff(tab.id);
         }
       }
@@ -163,7 +167,8 @@ export const AppStore = signalStore(
       if (!tab || tab.state !== "ready") return;
       const active = tab.id === store.activeId();
       const parts = new Set(change.parts);
-      if (active) store.noticeOutsideChange(change);
+      // The app's own write is shown in the lists, and it is not a change made outside Switchyard.
+      if (active && !change.summary?.ownWrite) store.noticeOutsideChange(change);
       if (parts.has("graph")) {
         // The active tab reads again at once, keeping its place. A tab in the background is read when it becomes active.
         if (active) void store.loadGraph(tab.id);
@@ -194,6 +199,8 @@ export const AppStore = signalStore(
       const reads: Promise<void>[] = [store.loadChanges(id, targets, true)];
       if (diff && targets.some((target) => targetKey([target]) === targetKey([diff.target]))) reads.push(store.rereadDiff(id, store.ignoreWhitespace()));
       await Promise.all(reads);
+      // The commit box reads what git says about committing once for each completed refresh: a merge can start or end outside.
+      void store.loadCommitState(id);
       // A file that was read as unchanged may have a change now. The view says so, and offers to close.
       if (diff?.file.unchanged && store.diffs()[id]?.file.path === diff.file.path) {
         const part = store.changes()[id]?.parts.find((candidate) => targetKey([candidate.target]) === targetKey([diff.target]));
@@ -223,6 +230,18 @@ export const AppStore = signalStore(
       async openChosenFile(id: string, file: ChosenFile): Promise<void> {
         store.chooseFile(id, file);
         await store.openDiff(id, file.target, file, store.ignoreWhitespace(), store.markdownView());
+      },
+
+      /**
+       * Commits the index, or amends, with the message of the commit box. After a commit the graph shows the new commit and selects its
+       * row only when the uncommitted changes row is empty; otherwise that row stays selected. Answers whether a commit was made.
+       */
+      async commitStaged(id: string, message: string, amend: boolean): Promise<boolean> {
+        const hash = await store.commitNow(id, message, amend);
+        if (!hash) return false;
+        await Promise.all([store.loadGraph(id), refreshWorkingTree(id)]);
+        if (!store.statuses()[id]?.hasChanges) await store.selectHash(id, hash);
+        return true;
       },
 
       /** The window came back to the foreground: the backend looks at the active repository again. Its changes arrive as notices. */

@@ -3,11 +3,14 @@ import { readJson, requestJson, send } from "./http";
 import {
   ChangeList,
   ChangeTarget,
+  CommitState,
   CommitSummary,
   DiffFile,
   FileDiff,
+  FileWriteAction,
   FolderEntry,
   GraphPage,
+  LineWrite,
   OpenResponse,
   References,
   SearchResult,
@@ -35,6 +38,9 @@ export class DialogUnavailableError extends Error {
 
 /** Git or the backend refused to read changes. The message is git's own text when the backend sent one. */
 export class ChangeReadError extends Error {}
+
+/** The app or git refused a write (409), or the request was not valid (400). The message is git's own text or the app's sentence. */
+export class WriteError extends Error {}
 
 /** The tab is missing or in error, so it has no data to read. */
 export class TabNotReadyError extends Error {
@@ -149,6 +155,31 @@ export class RepositoryService {
     return this.readChanges<FileDiff>(`/api/repositories/${enc(id)}/files/content?${query}`, signal);
   }
 
+  /** Stage, unstage or discard whole files. A renamed file names both paths. */
+  async writeFiles(id: string, action: FileWriteAction, paths: string[]): Promise<void> {
+    await this.write(`/api/repositories/${enc(id)}/${action}`, { paths });
+  }
+
+  /** Stage, unstage or discard chosen lines of one file, with the hash of the diff they were chosen in. */
+  async writeLines(id: string, action: FileWriteAction, lines: LineWrite): Promise<void> {
+    await this.write(`/api/repositories/${enc(id)}/${action}`, lines);
+  }
+
+  /** Commits the index, or amends the last commit. Answers with the new commit's hash. */
+  async commit(id: string, message: string, amend: boolean): Promise<string> {
+    const answer = await this.write(`/api/repositories/${enc(id)}/commit`, { message, amend });
+    return ((await answer?.json()) as { hash: string }).hash;
+  }
+
+  commitState(id: string): Promise<CommitState> {
+    return this.readChanges<CommitState>(`/api/repositories/${enc(id)}/commit/state`);
+  }
+
+  /** The remote-tracking branches that contain HEAD. */
+  async pushedBranches(id: string): Promise<string[]> {
+    return (await this.readChanges<{ branches: string[] }>(`/api/repositories/${enc(id)}/commit/pushed`)).branches;
+  }
+
   /** Asks the backend to look at the repository again. The answer says which parts differ, but changes arrive as notices. */
   async check(id: string): Promise<void> {
     await this.send<{ parts: string[] }>(`/api/repositories/${enc(id)}/check`, "POST");
@@ -164,6 +195,19 @@ export class RepositoryService {
       headers: body === undefined ? undefined : JSON_HEADERS,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+  }
+
+  /** A write: a refusal or a failure of git carries `{error}` with the message. Answers with the response of a success. */
+  private async write(path: string, body: unknown): Promise<Response | undefined> {
+    const response = await send(path, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
+    if (response.ok) return response;
+    let message: string | undefined;
+    try {
+      message = ((await response.json()) as { error?: string }).error;
+    } catch {
+      // An empty or other body: the status below says what happened.
+    }
+    throw new WriteError(message?.trim() || `POST ${path} returned ${response.status}`);
   }
 
   /** A read of changes: a refusal carries `{error}` with git's message, or an empty body from the framework. */

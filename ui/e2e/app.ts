@@ -1,6 +1,6 @@
 import { test as base, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -20,7 +20,15 @@ export interface Running {
 
 /** Starts the real backend without a window and a disposable data folder, and ends it by closing its standard input. */
 export async function start(dataDirectory: string): Promise<Running> {
-  const child = spawn(executable, ["--no-window", "--data-dir", dataDirectory], { stdio: ["pipe", "pipe", "inherit"], windowsHide: true });
+  // The backend runs git for the tests' repositories, and for the writes of step 6 it commits and restores files: it gets its own
+  // git configuration, so that nothing of the user's or the system's applies (identity, line-ending conversion, hooks path).
+  const gitConfig = join(dataDirectory, "gitconfig-for-tests");
+  writeFileSync(gitConfig, "[user]\n\tname = Ada Example\n\temail = ada@example.test\n[core]\n\tautocrlf = false\n");
+  const child = spawn(executable, ["--no-window", "--data-dir", dataDirectory], {
+    stdio: ["pipe", "pipe", "inherit"],
+    windowsHide: true,
+    env: { ...process.env, GIT_CONFIG_GLOBAL: gitConfig, GIT_CONFIG_NOSYSTEM: "1" },
+  });
   const lines = createInterface({ input: child.stdout! });
   const connectUrl = await new Promise<string>((done, fail) => {
     lines.once("line", done);

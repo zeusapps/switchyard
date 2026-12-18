@@ -1,0 +1,47 @@
+<section class="commit-box" data-testid="commit-box" aria-label="Commit message" (keydown)="keydown($event)">
+  <input
+    type="text"
+    class="summary"
+    #summary
+    data-testid="commit-summary"
+    aria-label="Summary"
+    placeholder="Summary"
+    autocomplete="off"
+    spellcheck="true"
+    [value]="draft().summary"
+    [readOnly]="working()"
+    (input)="typeSummary($event)"
+  />
+  <textarea
+    class="description"
+    data-testid="commit-description"
+    aria-label="Description"
+    placeholder="Description"
+    rows="3"
+    spellcheck="true"
+    [value]="draft().description"
+    [readOnly]="working()"
+    (input)="typeDescription($event)"
+  ></textarea>
+  <div class="commit-actions">
+    <label class="amend" [class.unavailable]="!!amendReason()" [attr.title]="amendReason()">
+      <input type="checkbox" data-testid="commit-amend" [checked]="draft().amend" [disabled]="!!amendReason() || working()" (change)="toggleAmend($event)" />
+      Amend
+    </label>
+    <button type="button" class="commit" data-testid="commit-button" aria-describedby="commit-reason" [disabled]="!!reason() || working()" [attr.aria-busy]="working() ? 'true' : null" (click)="commit()">
+      {{ working() ? "Committing" : label() }}
+    </button>
+  </div>
+  <div class="hint-line">
+    @if (working()) {
+      <p class="hint" role="status" data-testid="commit-working">Git is committing. A hook can take a while.</p>
+    }
+    <p class="hint" id="commit-reason" data-testid="commit-reason" [hidden]="!reason() || working()">{{ reason() }}</p>
+  </div>
+  @if (failure(); as text) {
+    <div class="failure" role="alert" data-testid="commit-error">
+      <pre>{{ text }}</pre>
+      <button type="button" aria-label="Dismiss the message" data-testid="commit-error-dismiss" (click)="dismiss()">Dismiss</button>
+    </div>
+  }
+</section>

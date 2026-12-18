@@ -246,7 +246,7 @@ internal sealed class RepositoryTab : IDisposable
                 parts.Add(ChangeParts.Sidebar);
             }
 
-            if (headMoved || statusChanged)
+            if (headMoved || statusChanged || ownWrite)
             {
                 parts.Add(ChangeParts.Status);
             }

@@ -30,6 +30,8 @@ dialog:has(app-command-panel) { margin: min(12vh, 104px) auto auto; }
   footer { margin-top: 20px; display: flex; justify-content: flex-end; gap: var(--space-2); }
   button { @include controls.button-plain; }
   .confirm { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+  .items { margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4); background: var(--surface-muted); border-radius: var(--radius-sm); font-size: var(--text-sm); max-height: 200px; overflow: auto; }
+  [data-testid="confirmation-confirm"] { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
 }
 
 .menu {

@@ -56,6 +56,31 @@
     </nav>
     }
 
+    @if (choice(); as info) {
+      <div class="choice-bar" data-testid="choice-bar" [class.unavailable]="!choosing()">
+        @if (!choosing()) {
+          <span class="reason" data-testid="choice-unavailable">{{ info.reason }}</span>
+        } @else if (chosenLines().size === 0) {
+          <span class="hint" data-testid="choice-hint" title="Shift extends the choice, Ctrl toggles a line. With the keyboard, use the arrow keys in the diff and Space.">Click a line number to choose lines.</span>
+        } @else {
+          <span class="count" data-testid="choice-count" role="status">{{ chosenLines().size }} {{ chosenLines().size === 1 ? "line" : "lines" }} chosen</span>
+          @for (action of info.actions; track action) {
+            <button type="button" [attr.data-testid]="'choice-' + action" [disabled]="linesWorking()" (click)="actOnChosen(action)">{{ actionLabel(action) }} {{ chosenLines().size === 1 ? "line" : "lines" }}</button>
+          }
+          <button type="button" class="quiet" data-testid="choice-clear" (click)="clearChoice()">Clear</button>
+        }
+        @if (linesWorking()) {
+          <span class="hint" role="status" data-testid="lines-working">Working</span>
+        }
+      </div>
+      @if (lineError(); as message) {
+        <div class="choice-error" role="alert" data-testid="lines-error">
+          <pre>{{ message }}</pre>
+          <button type="button" class="quiet" data-testid="lines-error-dismiss" aria-label="Dismiss the message" (click)="dismissLineError()">Dismiss</button>
+        </div>
+      }
+    }
+
     @if (item.status === "loading" && !item.diff) {
       <p class="message" role="status" data-testid="diff-loading">Reading diff</p>
     } @else if (item.status === "failed") {
@@ -124,10 +149,22 @@
               [class.side-by-side]="sideBySide()"
               [style.--horizontal-extent]="horizontalExtent()"
               [attr.aria-label]="unchanged() ? 'File content' : sideBySide() ? 'Side-by-side code diff' : 'Unified code diff'"
+              [attr.tabindex]="choosing() ? 0 : null"
+              [attr.aria-activedescendant]="choosing() && cursor() !== null ? 'diff-line-' + cursor() : null"
               (wheel)="horizontalWheel($event)"
+              (keydown)="choiceKey($event)"
             >
               <div *cdkVirtualFor="let row of rows(); trackBy: trackRow" class="diff-row" [class.fold-row]="isFold(row)" [class.paired-row]="isPair(row)" data-testid="diff-row">
-                @if (isFold(row)) {
+                @if (isHunk(row)) {
+                  <div class="hunk-row" data-testid="diff-hunk">
+                    <code class="hunk-header">{{ row.hunk.header }}</code>
+                    <span class="hunk-actions">
+                      @for (action of choice()!.actions; track action) {
+                        <button type="button" [attr.data-testid]="'hunk-' + action" [attr.aria-label]="actionLabel(action) + ' hunk ' + row.hunk.header" [disabled]="linesWorking()" (click)="actOnHunk(action, row.hunk)">{{ actionLabel(action) }} hunk</button>
+                      }
+                    </span>
+                  </div>
+                } @else if (isFold(row)) {
                   <div class="fold-actions" data-testid="diff-fold">
                     <span>{{ row.hidden }} unchanged lines hidden</span>
                     <button type="button" [attr.data-testid]="'fold-above-' + row.id" (click)="expandFold(row, 'above')">Show more above</button>
@@ -135,24 +172,24 @@
                     <button type="button" [attr.data-testid]="'fold-all-' + row.id" (click)="expandFold(row, 'all')">Show all</button>
                   </div>
                 } @else if (isPair(row)) {
-                  <div class="side-line" [class.empty]="!row.left" [class.removed]="row.left?.kind === 'removed'" [class.added]="row.left?.kind === 'added'" data-testid="diff-side-old">
+                  <div class="side-line" [class.empty]="!row.left" [class.removed]="row.left?.kind === 'removed'" [class.added]="row.left?.kind === 'added'" [class.chosen]="isChosen(row.left?.index)" [class.cursor-line]="row.left && cursor() === row.left.index" data-testid="diff-side-old">
                     @if (row.left; as cell) {
-                      <span class="number" aria-hidden="true">{{ cell.number }}</span><span class="marker" aria-hidden="true">{{ cell.kind === "removed" ? "−" : cell.kind === "added" ? "+" : " " }}</span>
+                      <span class="number" [class.choosable]="choosable(cell.kind)" [attr.data-testid]="choosable(cell.kind) ? 'line-gutter' : null" [id]="choosable(cell.kind) ? 'diff-line-' + cell.index : null" aria-hidden="true" (mousedown)="gutterDown($event, cell.kind)" (click)="gutter(cell.index, $event)">{{ cell.number }}</span><span class="marker" aria-hidden="true">{{ cell.kind === "removed" ? "−" : cell.kind === "added" ? "+" : " " }}</span>
                       <span class="code-clip"><code data-testid="diff-line" [style.transform]="'translateX(-' + horizontalOffset() + 'px)'" [attr.data-old-line]="cell.kind !== 'added' ? cell.number : null">@for (part of cellParts(cell); track $index) {<span class="token" [class.word-removed]="part.marked && cell.kind === 'removed'" [class.word-added]="part.marked && cell.kind === 'added'" [style.--token-light]="part.light" [style.--token-dark]="part.dark">{{ part.text }}</span>}</code></span>
                       @if (row.left.kind !== "added" && noFinalNewline(lines()[row.left.index], "old")) { <span class="no-newline" aria-label="No newline at end of file">\ No newline at end of file</span> }
                     }
                   </div>
-                  <div class="side-line" [class.empty]="!row.right" [class.removed]="row.right?.kind === 'removed'" [class.added]="row.right?.kind === 'added'" data-testid="diff-side-new">
+                  <div class="side-line" [class.empty]="!row.right" [class.removed]="row.right?.kind === 'removed'" [class.added]="row.right?.kind === 'added'" [class.chosen]="isChosen(row.right?.index)" [class.cursor-line]="row.right && cursor() === row.right.index" data-testid="diff-side-new">
                     @if (row.right; as cell) {
-                      <span class="number" aria-hidden="true">{{ cell.number }}</span><span class="marker" aria-hidden="true">{{ cell.kind === "removed" ? "−" : cell.kind === "added" ? "+" : " " }}</span>
+                      <span class="number" [class.choosable]="choosable(cell.kind)" [attr.data-testid]="choosable(cell.kind) ? 'line-gutter' : null" [id]="choosable(cell.kind) ? 'diff-line-' + cell.index : null" aria-hidden="true" (mousedown)="gutterDown($event, cell.kind)" (click)="gutter(cell.index, $event)">{{ cell.number }}</span><span class="marker" aria-hidden="true">{{ cell.kind === "removed" ? "−" : cell.kind === "added" ? "+" : " " }}</span>
                       <span class="code-clip"><code data-testid="diff-line" [style.transform]="'translateX(-' + horizontalOffset() + 'px)'" [attr.data-new-line]="cell.kind !== 'removed' ? cell.number : null">@for (part of cellParts(cell); track $index) {<span class="token" [class.word-removed]="part.marked && cell.kind === 'removed'" [class.word-added]="part.marked && cell.kind === 'added'" [style.--token-light]="part.light" [style.--token-dark]="part.dark">{{ part.text }}</span>}</code></span>
                       @if (row.right.kind !== "removed" && noFinalNewline(lines()[row.right.index], "new")) { <span class="no-newline" aria-label="No newline at end of file">\ No newline at end of file</span> }
                     }
                   </div>
                 } @else {
-                  <div class="unified-line" [class.context]="row.line.kind === 'context'" [class.removed]="row.line.kind === 'removed'" [class.added]="row.line.kind === 'added'" [attr.data-kind]="row.line.kind">
-                    <span class="old-number number" aria-hidden="true">{{ row.line.oldNumber ?? "" }}</span>
-                    <span class="new-number number" aria-hidden="true">{{ row.line.newNumber ?? "" }}</span>
+                  <div class="unified-line" [class.context]="row.line.kind === 'context'" [class.removed]="row.line.kind === 'removed'" [class.added]="row.line.kind === 'added'" [class.chosen]="isChosen(row.index)" [class.cursor-line]="cursor() === row.index" [attr.data-kind]="row.line.kind">
+                    <span class="old-number number" [class.choosable]="choosable(row.line.kind)" [attr.data-testid]="choosable(row.line.kind) ? 'line-gutter' : null" [id]="choosable(row.line.kind) ? 'diff-line-' + row.index : null" aria-hidden="true" (mousedown)="gutterDown($event, row.line.kind)" (click)="gutter(row.index, $event)">{{ row.line.oldNumber ?? "" }}</span>
+                    <span class="new-number number" [class.choosable]="choosable(row.line.kind)" [attr.data-testid]="choosable(row.line.kind) ? 'line-gutter' : null" aria-hidden="true" (mousedown)="gutterDown($event, row.line.kind)" (click)="gutter(row.index, $event)">{{ row.line.newNumber ?? "" }}</span>
                     <span class="marker" aria-hidden="true">{{ row.line.kind === "removed" ? "−" : row.line.kind === "added" ? "+" : " " }}</span>
                     <span class="code-clip"><code data-testid="diff-line" [style.transform]="'translateX(-' + horizontalOffset() + 'px)'" [attr.data-old-line]="row.line.oldNumber" [attr.data-new-line]="row.line.newNumber">@for (part of parts(row.line, row.index, row.line.kind === 'removed' ? 'old' : 'new'); track $index) {<span class="token" [class.word-removed]="part.marked && row.line.kind === 'removed'" [class.word-added]="part.marked && row.line.kind === 'added'" [style.--token-light]="part.light" [style.--token-dark]="part.dark">{{ part.text }}</span>}</code></span>
                     @if (noFinalNewline(row.line, row.line.kind === "removed" ? "old" : "new")) { <span class="no-newline" aria-label="No newline at end of file">\ No newline at end of file</span> }

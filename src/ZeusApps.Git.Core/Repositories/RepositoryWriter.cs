@@ -34,6 +34,43 @@ internal static class RepositoryWriter
         return [.. paths.Distinct(StringComparer.Ordinal)];
     }
 
+    // The paths go to git on standard input, so their number and length never meet the limit of a command line.
+    private static readonly string[] FromStandardInput = ["--pathspec-from-file=-", "--pathspec-file-nul"];
+
+    private static byte[] PathList(IEnumerable<string> paths) => Encoding.UTF8.GetBytes(string.Concat(paths.Select(path => path + "\0")));
+
+    /// <summary>
+    /// The given paths that git lists as tracked (<c>--cached</c>) or as untracked and not ignored (<c>--others</c>). <c>ls-files</c>
+    /// cannot read pathspecs from standard input, so the paths go in batches that stay far below the command-line limit.
+    /// </summary>
+    private static async Task<HashSet<string>> ListAsync(GitClient git, RepositoryLocation location, string kind, IReadOnlyList<string> paths)
+    {
+        const int BatchLength = 16_000;
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        var batch = new List<string>();
+        var length = 0;
+        foreach (var path in paths.Append(null))
+        {
+            if (batch.Count > 0 && (path is null || length + path.Length + 1 > BatchLength))
+            {
+                string[] arguments = kind == "--others"
+                    ? [.. Literal, "ls-files", "-z", "--others", "--exclude-standard", "--", .. batch]
+                    : [.. Literal, "ls-files", "-z", "--cached", "--", .. batch];
+                found.UnionWith(Names((await git.RunCheckedAsync(location.TopFolder, arguments)).StandardOutputText));
+                batch.Clear();
+                length = 0;
+            }
+
+            if (path is not null)
+            {
+                batch.Add(path);
+                length += path.Length + 1;
+            }
+        }
+
+        return found;
+    }
+
     private static void Checked(Processes.ProcessResult result)
     {
         if (result.ExitCode != 0)
@@ -53,14 +90,14 @@ internal static class RepositoryWriter
     public static async Task StageAsync(GitClient git, RepositoryLocation location, IReadOnlyList<string> paths)
     {
         var checkedPaths = CheckPaths(paths);
-        Checked(await git.RunWriteAsync(location.TopFolder, [.. Literal, "add", "-A", "--", .. checkedPaths]));
+        Checked(await git.RunWriteAsync(location.TopFolder, [.. Literal, "add", "-A", .. FromStandardInput], PathList(checkedPaths)));
     }
 
     public static async Task UnstageAsync(GitClient git, RepositoryLocation location, IReadOnlyList<string> paths)
     {
         var checkedPaths = CheckPaths(paths);
         // One command for both cases: it also works before the first commit, and with HEAD it takes both paths of a rename.
-        Checked(await git.RunWriteAsync(location.TopFolder, [.. Literal, "reset", "-q", "--", .. checkedPaths]));
+        Checked(await git.RunWriteAsync(location.TopFolder, [.. Literal, "reset", "-q", .. FromStandardInput], PathList(checkedPaths)));
     }
 
     /// <summary>
@@ -71,8 +108,8 @@ internal static class RepositoryWriter
     public static async Task DiscardAsync(GitClient git, RepositoryLocation location, IReadOnlyList<string> paths)
     {
         var checkedPaths = CheckPaths(paths);
-        var tracked = Names((await git.RunCheckedAsync(location.TopFolder, [.. Literal, "ls-files", "-z", "--cached", "--", .. checkedPaths])).StandardOutputText);
-        var untracked = Names((await git.RunCheckedAsync(location.TopFolder, [.. Literal, "ls-files", "-z", "--others", "--exclude-standard", "--", .. checkedPaths])).StandardOutputText);
+        var tracked = await ListAsync(git, location, "--cached", checkedPaths);
+        var untracked = await ListAsync(git, location, "--others", checkedPaths);
         var restore = new List<string>();
         var delete = new List<string>();
         foreach (var path in checkedPaths)
@@ -109,7 +146,7 @@ internal static class RepositoryWriter
 
         if (restore.Count > 0)
         {
-            Checked(await git.RunWriteAsync(location.TopFolder, [.. Literal, "restore", "--worktree", "--", .. restore]));
+            Checked(await git.RunWriteAsync(location.TopFolder, [.. Literal, "restore", "--worktree", .. FromStandardInput], PathList(restore)));
         }
 
         foreach (var path in delete)

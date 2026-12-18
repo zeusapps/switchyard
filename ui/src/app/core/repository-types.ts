@@ -274,3 +274,24 @@ export interface DiffFile {
   untracked?: boolean;
   conflicted?: boolean;
 }
+
+/** What the commit box needs to know about the repository (design decision 5). */
+export interface CommitState {
+  /** `merge`, `rebase`, `cherry-pick` or `revert` while one is unfinished. */
+  inProgress: string | null;
+  hasCommit: boolean;
+  detached: boolean;
+  /** The message git prepared (`MERGE_MSG` or `SQUASH_MSG`), as text. */
+  preparedMessage: string | null;
+  lastMessage: string | null;
+}
+
+export type FileWriteAction = "stage" | "unstage" | "discard";
+
+/** Chosen lines of one file: the indexes into the diff's `kinds`, with the hash the diff came with. */
+export interface LineWrite {
+  path: string;
+  oldPath: string | null;
+  hash: string;
+  lines: number[];
+}

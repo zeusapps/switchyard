@@ -12,7 +12,7 @@
   <div
     *cdkVirtualFor="let row of rows(); trackBy: trackRow; let at = index"
     class="row"
-    [menuTarget]="row.type === 'file' ? { kind: 'file', file: chosenOf(row) } : null"
+    [menuTarget]="menuTargetOf(row)"
     [class.group]="row.type === 'group'"
     [class.folder]="row.type === 'folder'"
     [class.file]="row.type === 'file'"
@@ -20,6 +20,9 @@
     [class.unchanged]="row.type === 'file' && row.unchanged"
     [class.listing]="mode() === 'all'"
     [class.chosen]="isChosen(row)"
+    [class.marked]="isMarked(row)"
+    [class.working]="isWorking(row)"
+    [attr.aria-busy]="isWorking(row) ? 'true' : null"
     [class.cursor]="at === cursor() && row.type !== 'group'"
     [id]="idOf(row)"
     [attr.data-testid]="row.type === 'group' ? 'file-group' : row.type === 'folder' ? 'file-folder' : row.type === 'note' ? 'folder-note' : row.type === 'file' && row.unchanged ? 'file-entry-unchanged' : 'file-entry'"
@@ -28,7 +31,7 @@
     [attr.aria-expanded]="row.type === 'folder' ? !row.collapsed : null"
     [attr.aria-selected]="row.type === 'file' ? isChosen(row) : null"
     [style.padding-left.px]="row.type === 'group' ? 10 : 10 + (treeShaped() ? row.depth * 14 + (row.type === 'note' ? 18 : 0) : 0)"
-    (click)="pick(row)"
+    (click)="pick(row, $event)"
   >
     @switch (row.type) {
       @case ("group") {
@@ -38,6 +41,9 @@
           <span class="plus">+{{ row.added }}</span>
           <span class="minus">&minus;{{ row.removed }}</span>
         </span>
+        @if (groupWrites(row)) {
+          <button type="button" class="bulk" tabindex="-1" [attr.data-testid]="row.group === 'unstaged' ? 'stage-all' : 'unstage-all'" [disabled]="isWorking(row)" (click)="runGroup($event, row)">{{ row.group === "unstaged" ? "Stage all" : "Unstage all" }}</button>
+        }
       }
       @case ("folder") {
         <svg class="chevron" [class.open]="!row.collapsed" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" /></svg>
@@ -82,6 +88,15 @@
             <span class="counts" data-testid="file-counts">
               <span class="plus">+{{ file.added }}</span>
               <span class="minus">&minus;{{ file.removed }}</span>
+            </span>
+          }
+        }
+        @if (actionsOf(row); as actions) {
+          @if (actions.length > 0) {
+            <span class="actions" role="group" [attr.aria-label]="'Actions for ' + row.path">
+              @for (action of actions; track action) {
+                <button type="button" tabindex="-1" [class.discard]="action === 'discard'" [attr.data-testid]="action + '-file'" [attr.aria-label]="(action === 'discard' ? 'Discard changes to ' : action === 'stage' ? 'Stage ' : 'Unstage ') + row.path" [title]="action === 'discard' ? 'Discard changes' : action === 'stage' ? 'Stage' : 'Unstage'" [disabled]="isWorking(row)" (click)="run($event, action, row)">{{ action === "discard" ? "Discard" : action === "stage" ? "Stage" : "Unstage" }}</button>
+              }
             </span>
           }
         }

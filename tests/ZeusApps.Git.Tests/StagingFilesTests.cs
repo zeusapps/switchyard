@@ -30,6 +30,30 @@ public sealed class StagingFilesTests
     }
 
     [Fact]
+    public async Task A_list_longer_than_a_command_line_can_be_staged_unstaged_and_discarded()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("one", "keep.txt", content: "keep\n");
+        var paths = Enumerable.Range(0, 600).Select(n => $"source/components/feature/with/a/rather/long/folder/name/File{n:D4}.txt").ToArray();
+        Assert.True(paths.Sum(path => path.Length + 1) > 32_767);
+        foreach (var path in paths)
+        {
+            repo.WriteFile(path, "x\n");
+        }
+
+        var open = await ChangeTestSupport.OpenAsync(repo);
+
+        await open.StageAsync(paths);
+        Assert.Equal(600, Staged(repo).Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
+
+        await open.UnstageAsync(paths);
+        Assert.Equal(string.Empty, Staged(repo));
+
+        await open.DiscardAsync(paths);
+        Assert.Equal(string.Empty, Untracked(repo));
+    }
+
+    [Fact]
     public async Task A_rename_is_staged_and_unstaged_by_giving_both_paths()
     {
         using var repo = new GitTestRepo();

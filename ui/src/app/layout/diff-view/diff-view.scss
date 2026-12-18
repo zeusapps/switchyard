@@ -465,6 +465,27 @@ button {
   user-select: none;
 }
 
+// In the grid of a unified line the label is a fifth cell, which would start a second row under the next line. It goes into the code
+// column of the same row, at its end, so it never leaves the 20 px of its own line.
+.unified-line .code-clip,
+.unified-line .no-newline {
+  grid-column: 4;
+  grid-row: 1;
+}
+
+.unified-line .no-newline {
+  justify-self: end;
+  margin-left: 0;
+  padding: 0 8px;
+  background: inherit;
+  pointer-events: none;
+}
+
+.unchanged-view .unified-line .code-clip,
+.unchanged-view .unified-line .no-newline {
+  grid-column: 2;
+}
+
 .message,
 .special {
   margin: auto;
@@ -600,5 +621,115 @@ button {
 @container (max-width: 640px) {
   .raster-previews {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Choosing lines in a working tree diff: the bar above the diff, the hunk rows and the marks of the chosen lines.
+.choice-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-subtle);
+  font-size: var(--text-sm);
+  color: var(--text);
+
+  .hint,
+  .reason {
+    color: var(--muted);
+  }
+
+  .count {
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
+
+.choice-error {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
+
+  pre {
+    flex: 1;
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: var(--text-sm) ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+}
+
+.hunk-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  height: 20px;
+  padding: 0 var(--space-2) 0 54px;
+  background: var(--surface-muted);
+  border-top: 1px solid var(--border);
+  box-sizing: border-box;
+  overflow: hidden;
+
+  .hunk-header {
+    color: var(--muted);
+    font: 12px/20px ui-monospace, "Cascadia Code", Consolas, monospace;
+    white-space: nowrap;
+  }
+
+  .hunk-actions {
+    display: inline-flex;
+    gap: 4px;
+  }
+
+  button {
+    height: 18px;
+    padding: 0 6px;
+    font-size: var(--text-xs);
+  }
+}
+
+.diff-viewport:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.number.choosable {
+  cursor: pointer;
+  color: var(--ink);
+
+  &:hover {
+    background: var(--accent-bg);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+}
+
+.unified-line.chosen,
+.side-line.chosen {
+  box-shadow: inset 3px 0 0 var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+
+  .number {
+    background: var(--accent-bg);
+    color: var(--accent);
+    font-weight: 700;
+  }
+}
+
+.unified-line.cursor-line,
+.side-line.cursor-line {
+  .number {
+    text-decoration: underline;
   }
 }

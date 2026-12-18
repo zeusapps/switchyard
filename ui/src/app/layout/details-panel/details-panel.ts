@@ -5,6 +5,9 @@ import { FileListMode } from "../../core/api-client";
 import { Listing } from "../file-list/file-rows";
 import { rowAt } from "../../state/with-graph";
 import { FileList } from "../file-list/file-list";
+import { Actions } from "../overlays/actions";
+import { CommitBox } from "./commit-box";
+import { FileWriteAction } from "../../core/repository-types";
 import { coAuthorsOf } from "./co-authors";
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
@@ -13,12 +16,13 @@ const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", ti
 @Component({
   selector: "app-details-panel",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FileList],
+  imports: [FileList, CommitBox],
   templateUrl: "./details-panel.html",
   styleUrl: "./details-panel.scss",
 })
 export class DetailsPanel {
   protected readonly store = inject(AppStore);
+  private readonly actions = inject(Actions);
   protected readonly copied = signal(false);
   protected readonly detailsExpanded = signal(false);
   private copyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -183,6 +187,27 @@ export class DetailsPanel {
   protected choose(file: ChosenFile): void {
     const id = this.store.activeId();
     if (id) void this.store.openChosenFile(id, file);
+  }
+
+  /** The entries that a write is running for, and git's message when the last write failed. */
+  protected readonly pending = computed(() => this.store.writes()[this.store.activeId() ?? ""]?.pending ?? []);
+  protected readonly writeMessage = computed(() => {
+    const message = this.store.writes()[this.store.activeId() ?? ""]?.message;
+    return message && message.group !== "commit" ? message : null;
+  });
+
+  protected writeFiles(request: { action: FileWriteAction; files: ChosenFile[] }): void {
+    this.actions.writeFiles(request.action, request.files);
+  }
+
+  protected dismissWriteMessage(): void {
+    const id = this.store.activeId();
+    if (id) this.store.dismissWriteMessage(id);
+  }
+
+  /** The group as a place, so that the message "Could not stage (unstaged changes)" does not read the name as a verb. */
+  protected groupPlace(group: string): string {
+    return group === "staged" ? "staged changes" : group === "unstaged" ? "unstaged changes" : group === "conflicted" ? "conflicted files" : "files";
   }
 
   protected toggleFolder(change: { key: string; collapsed: boolean }): void {
