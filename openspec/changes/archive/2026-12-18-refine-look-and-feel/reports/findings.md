@@ -64,6 +64,11 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | QA 12 | QA | Claude Code | none: role default | Fix recheck: QA-146 and regression of the two style edits | `qa-012.md` | QA-166–175 | Received |
 | Build 12 | Developer | Claude Code | none: role default | ANALYSIS-131, two sentences | inline handoff | none | Received |
 | QA 13 | QA | Claude Code | none: role default | Docs tier: ANALYSIS-131 and hygiene before the commit | `qa-013.md` | QA-176–180 | Received |
+| QA 14 | QA | Claude Code | none: role default | Recheck of Build 10 (TRIAL-002, 003) and the checks before the merge | `qa-014.md` | QA-181–200 | Received |
+| Build 11 | Developer | Claude Code | none: role default | ANALYSIS-156–158, QA-181 and two misplaced comments | inline handoff | none | Received |
+| QA 15 | QA | Claude Code | none: role default | Recheck of QA-181 and the theme and mascot specs | `qa-015.md` | QA-201–210 | Received |
+| Analysis 12 | Code analyzer | Claude Code | none: role default | Recheck of ANALYSIS-156–158 | `analysis-012.md` | ANALYSIS-176–185 | Received |
+| Analysis 11 | Code analyzer | Claude Code | none: role default | Recheck of Build 10 in the code | `analysis-011.md` | ANALYSIS-156–175 | Received |
 
 ## Summary
 
@@ -137,21 +142,52 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | ANALYSIS-134 | [Analysis 9](analysis-009.md) | 1.1, 3.5, 4.3, styles | suggestion | No, two lines taken along | verified | Build 11 | [Analysis 10](analysis-010.md) |
 | QA-146 | [QA 11](qa-011.md) | Color themes: Unknown language | suggestion | No, one assertion taken along | verified | Build 11 | [QA 12](qa-012.md) |
 | QA-147 | [QA 11](qa-011.md) | Consistent controls: Same kind of control | suggestion | No | dismissed | PM | Covered by the pictures of earlier rounds; a visual rule has no useful automated assertion |
-| TRIAL-001 | User trial, 2026-12-18 | Uncommitted changes: the graph's row says 4 changed files while the file list says the working tree has no changes | warning | No: older than this step (the list and the count come from step 3, `e41324b` and earlier) | assigned | Step 6, Build 10 | Pending |
+| TRIAL-001 | User trial, 2026-12-18 | Uncommitted changes: the graph's row says 4 changed files while the file list says the working tree has no changes | warning | No: older than this step (the list and the count come from step 3, `e41324b` and earlier) | deferred | Step 6 | Fixed and verified on step 6's branch (QA 8, Analysis 9 and 10 there) |
 
 ### User trial, 2026-12-18
 
 The user started the trial of step 5 with `artifacts/trial-step5` (build of `efd5a47`) and the script in [trial-script.md](trial-script.md). TRIAL-001, seen on the main checkout: the row "Uncommitted changes" counts 4 files, and the file list beside it says the working tree has no changes. The PM checked with read-only git commands: `git status` and `git diff-files` list the four files as modified, while `git diff` shows no difference in content, so the index holds stale file sizes for unchanged files. The count follows one git command and the list another. The bug is older than this step, does not block the trial, and is fixed on step 6's branch, where staging such a file also clears it. The PM leaves the main checkout's index as it is, so the case stays reproducible.
-| TRIAL-002 | User trial, 2026-12-18 | 2.5: in dark mode, the list of light themes does not preview, and choosing one does not switch to it | suggestion | Yes: the user decided the new behavior | assigned | Task 5.5, after the trial | Pending |
+| TRIAL-002 | User trial, 2026-12-18 | 2.5: in dark mode, the list of light themes does not preview, and choosing one does not switch to it | suggestion | Yes: the user decided the new behavior | verified | Build 10 | [QA 14](qa-014.md), [Analysis 11](analysis-011.md) |
 
 
 TRIAL-002 (item 2.5): the user found it counterintuitive that a light theme chosen in dark mode only applies later. Decided by the user: moving through the light list previews each theme, and choosing one switches the app to it. The PM updated the spec scenarios Choose for the other mode (with a new one for system mode, where choosing switches the mode to light or dark) and Preview and cancel, design decision 8 and task 5.5. The fix is built after the trial, with the other trial findings.
-| TRIAL-003 | User trial, 2026-12-18 | 5.2: show the raccoon in the question about closing a tab | suggestion | Yes: the user asked for it | assigned | Task 5.5, after the trial | Pending |
+| TRIAL-003 | User trial, 2026-12-18 | 5.2: show the raccoon in the question about closing a tab | suggestion | Yes: the user asked for it | verified | Build 10 | [QA 14](qa-014.md), [Analysis 11](analysis-011.md) |
 
 
 TRIAL-003 (item 5.2): the user suggested showing the raccoon in the question about closing a tab. The PM added the requirement Mascot in questions: the question is a third place, the raccoon moves there and back in steam, the question never waits for it, calm mode has no steam, and a dialog without room leaves him out. It applies to every question the app asks, so step 6's discard and amend questions get him too. The command panel and menus are not questions.
 
 The user passed the rest of the trial on 2026-12-18. The PM takes that as the approval for gate B once TRIAL-002 and TRIAL-003 are built and rechecked: the merge into the local `main` follows, and the user can see both fixes in step 5a's trial build.
+
+
+### Build 10: trial fixes
+
+Build 10 (task 5.5) made both theme lists preview, with a choice of the other kind switching the mode (also from system), Escape restoring theme and mode (TRIAL-002), and made the open question a third place of the raccoon: he steams from home into the question beside its text, rests there, is not focusable, and goes back in steam to the place that applies; the question never waits for him; calm mode and reduced motion have no steam; a window under 480 by 320 leaves him out, which the app's minimum size of 800 by 500 never reaches (TRIAL-003). Developer checks on Windows: Release build with 0 warnings, format, .NET 316, interface 600, full Edge suite 254 passed, 54 skipped, 1 failed (a new test of its own, fixed after the run started; `mascot` and `overlays` then 41 passed, 2 skipped), the new tests in WebKit for Windows passed. The PM looked at `dev-010-question-dark` (the raccoon beside the question, the lantern alone on the rail) and `dev-010-dark-mode-previewing-light` (dark mode, the window previewing Solarized Light; the mode switch shows the saved mode until Enter). Handed off at `head=789b031 baseline=789b031 files=19 diff=b02b301a9657 untracked=0/e3b0c44298fc`, confirmed by the PM; the four stale-stat files of TRIAL-001 are counted in it with no content change.
+| TRIAL-004 | User trial, 2026-12-18 | Diff view: no scrollbar marks after Show more or Show all | suggestion | No: older than this step | deferred | Step 6 | Built on step 6's branch (task 3.4) |
+| TRIAL-005 | User trial, 2026-12-18 | Diff view: the buttons of the row of hidden lines fit badly | suggestion | No: older than this step | deferred | Step 6 | Built on step 6's branch (task 3.4) |
+| ANALYSIS-156 | [Analysis 11](analysis-011.md) | 5.5, the rule for a dialog without room is written twice and never applies at the minimum window | suggestion | No, taken | verified | Build 11 | [Analysis 12](analysis-012.md) |
+| ANALYSIS-157 | [Analysis 11](analysis-011.md) | 5.5, two browser tests check that choosing the other kind ends system mode | suggestion | No, taken | verified | Build 11 | [Analysis 12](analysis-012.md) |
+| ANALYSIS-158 | [Analysis 11](analysis-011.md) | 5.5, each way of closing the panel ends the preview itself | suggestion | No, taken: a missed path would leave the window in the other mode | verified | Build 11 | [Analysis 12](analysis-012.md) |
+
+
+[Analysis 11](analysis-011.md) found no defect in Build 10: one raccoon at a time across every move it traced, the hold after a confirmed close always ends, the preview of the other kind restores theme and mode, focus and accessibility of the question are unchanged. ANALYSIS-156 to 158 and two misplaced doc comments go to Build 11 once QA 14 has reported.
+| QA-181 | [QA 14](qa-014.md) | 5.5, `overlays.spec.ts:255` reads the saved theme once before the 300 ms save; fails 5 of 14 runs | warning | Yes: the merge gate needs a green suite | verified | Build 11 | [QA 15](qa-015.md): 15 of 15 runs passed; the failure no longer reproduces even with a single read, so the cause is not proven, and the test now polls as it should |
+| QA-182 | [QA 14](qa-014.md) | 5.5, during a preview the mode switch and the Current mark show the saved state | suggestion | No | dismissed | PM | The switch and the mark show what Escape returns to, and both change on Enter; the window itself shows the preview. The user can raise it in step 5a's trial |
+
+
+[QA 14](qa-014.md) verified TRIAL-002 and TRIAL-003 by hand in Edge on Windows: both lists preview, Enter and Escape and system mode behave as specified, the choice survives a restart; the question appears at once with its focus, a frame-by-frame sampler never saw two raccoons, Cancel, Escape, last tab, one of two tabs, calm mode, Tab order and the 800 by 500 window are right in both themes. Release build, format, .NET 316, interface 600, WebKit for Windows 74 passed; full Edge suite 254 passed, 54 skipped, 1 failed (QA-181, a test of Build 10 that reads a debounced save too early). QA-181 goes into Build 11 with ANALYSIS-156 to 158.
+
+
+### Build 11
+
+Build 11 removed the rule for a question without room with its test (ANALYSIS-156), one of two duplicate browser tests (157), ended the preview once when the command panel is destroyed (158), made the flaky test wait for the save with `expect.poll` (QA-181), and moved two doc comments. Developer checks on Windows: Release build with 0 warnings, format, interface 600, full Edge suite 253 passed, 54 skipped, 0 failed; `overlays.spec.ts` ten times: 150 passed, 20 skipped. Handed off at `head=789b031 baseline=789b031 files=20 diff=e0f89b537174 untracked=0/e3b0c44298fc`, confirmed by the PM.
+
+
+[Analysis 12](analysis-012.md) verified ANALYSIS-156 to 158 and the moved comments with no new finding. It noted two assertions in `overlays.spec.ts` that look for the removed text "No preview" and can no longer fail; they are left for the next change to that file.
+
+
+### Closure, 2026-12-18
+
+[QA 15](qa-015.md) ran `overlays.spec.ts` 15 times in Edge with no failure, ran the theme and mascot specs in WebKit for Windows, and found every way of closing the panel during a preview restores theme and mode. Tasks 5.3 to 5.5 are complete: the user's trial in the native window replaced the PM's, and the user passed it with the fixes of TRIAL-002 and TRIAL-003, now built and verified. TRIAL-001, 004 and 005 are older than this step and are fixed on step 6's branch. Final checks on Windows at `e0f89b537174`: Release build with 0 warnings, format, .NET 316, interface 600, full Edge suite 253 passed and 54 skipped (Build 11), the changed specs in WebKit for Windows (QA 15). Not verified: macOS. Staging the step's files refreshed the main checkout's index, so the four stale entries of TRIAL-001 are gone there; the case stays covered by step 6's tests. Merged into the local `main` as a fast-forward, with no push.
 
 ## Finding details and history
 

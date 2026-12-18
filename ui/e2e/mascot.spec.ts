@@ -495,3 +495,108 @@ test("stands on the rail in calm mode and after arriving in steam", async ({ ope
   await expectMascot(page, "resting", home);
   expect(Math.abs((await railGaps(page)).feet!)).toBeLessThanOrEqual(0.5);
 });
+
+const question = (page: Page) => page.getByRole("dialog");
+const inQuestion = (page: Page) => question(page).getByTestId("mascot");
+
+/** True when two boxes share any area. */
+function overlap(a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+async function expectCompany(page: Page): Promise<void> {
+  const figure = (await inQuestion(page).boundingBox())!;
+  for (const part of [question(page).getByRole("heading"), question(page).locator(".path"), question(page).getByText("The repository itself will not change."),
+    question(page).getByRole("button", { name: "Cancel" }), page.getByTestId("confirm-close")]) {
+    expect(overlap(figure, (await part.boundingBox())!)).toBe(false);
+  }
+  const box = (await question(page).boundingBox())!;
+  expect(figure.x).toBeGreaterThanOrEqual(box.x);
+  expect(figure.x + figure.width).toBeLessThanOrEqual(box.x + box.width);
+  expect(figure.y + figure.height).toBeLessThanOrEqual(box.y + box.height);
+}
+
+test("keeps the raccoon company in the question about closing a tab, leaves only the lantern at home, and returns on Cancel", async ({ openApp }) => {
+  const page = await openApp();
+  await open(page, fixture("question-cancel"));
+  await expectMascot(page, "resting", home);
+  await expect(graph(page).locator("app-graph-row").first()).toBeVisible();
+  await graph(page).focus();
+  await expect(graph(page)).toBeFocused();
+
+  const most = await mostMascots(page, async () => {
+    await page.keyboard.press("ControlOrMeta+w");
+    // The question and its buttons are there at once, while he is still leaving the corner.
+    await expect(question(page)).toContainText("Close question-cancel?");
+    await expect(page.getByTestId("confirm-close")).toBeFocused();
+    await expect(page.getByTestId("steam")).toHaveCount(1);
+    await expect(inQuestion(page)).toHaveCount(1);
+    await expect(page.getByTestId("steam")).toHaveCount(0);
+    await expect(lantern(page)).toBeVisible();
+    await expect(page.locator(home).getByTestId("mascot")).toHaveCount(0);
+    await expect(inQuestion(page)).toHaveAttribute("data-pose", "resting");
+    await expectCompany(page);
+    // He is no control: the focus stays on the buttons, and Tab cycles only through them.
+    await page.keyboard.press("Tab");
+    await expect(question(page).getByRole("button", { name: "Cancel" })).toBeFocused();
+    await expect(question(page).getByRole("button")).toHaveCount(2);
+
+    await page.keyboard.press("Escape");
+    await expect(question(page)).toBeHidden();
+    await expect(page.getByTestId("steam")).toHaveCount(1);
+    await expectMascot(page, "resting", home);
+    await expect(page.getByTestId("steam")).toHaveCount(0);
+  });
+  expect(most).toBe(1);
+  await expect(lantern(page)).toHaveCount(0);
+  await expect(graph(page)).toBeFocused();
+  await expect(page.getByTestId("tab")).toHaveCount(1);
+});
+
+test("moves from the question to the main view when the last tab is closed", async ({ openApp }) => {
+  const page = await openApp();
+  await open(page, fixture("question-last"));
+  await expectMascot(page, "resting", home);
+  await page.keyboard.press("ControlOrMeta+w");
+  await expect(inQuestion(page)).toHaveCount(1);
+  const most = await mostMascots(page, async () => {
+    await page.getByTestId("confirm-close").click();
+    await expect(question(page)).toBeHidden();
+    await expect(page.getByTestId("open-repository")).toBeVisible();
+    await expectMascot(page, "napping", "main");
+    await expect(page.getByTestId("steam")).toHaveCount(0);
+  });
+  expect(most).toBe(1);
+  await expect(page.locator(home).getByTestId("mascot")).toHaveCount(0);
+  await expect(lantern(page)).toBeVisible();
+});
+
+test("returns to the corner when one of two tabs is closed", async ({ openApp }) => {
+  const page = await openApp();
+  await open(page, fixture("question-first"));
+  await open(page, fixture("question-second"));
+  await expect(page.getByTestId("tab")).toHaveCount(2);
+  await expectMascot(page, "resting", home);
+  await page.keyboard.press("ControlOrMeta+w");
+  await expect(inQuestion(page)).toHaveCount(1);
+  await page.getByTestId("confirm-close").click();
+  await expect(page.getByTestId("tab")).toHaveCount(1);
+  await expectMascot(page, "resting", home);
+  await expect(lantern(page)).toHaveCount(0);
+});
+
+test("shows the raccoon in the question at once without steam in calm mode, and with reduced motion", async ({ openApp }) => {
+  const page = await openApp(undefined, { reducedMotion: "reduce" });
+  await page.request.put("/api/preferences", { data: { ...(await (await page.request.get("/api/preferences")).json()), calmMode: true } });
+  await page.reload();
+  await open(page, fixture("question-calm"));
+  await expectMascot(page, "resting", home);
+  await page.keyboard.press("ControlOrMeta+w");
+  await expect(inQuestion(page)).toHaveCount(1);
+  await expect(page.getByTestId("steam")).toHaveCount(0);
+  await expect(inQuestion(page).locator("svg")).toHaveClass(/still/);
+  await expect(lantern(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expectMascot(page, "resting", home);
+  await expect(page.getByTestId("steam")).toHaveCount(0);
+});

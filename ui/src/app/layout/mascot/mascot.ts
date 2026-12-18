@@ -14,7 +14,7 @@ import type { MascotPlace } from "../../state/with-mascot";
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./mascot.html",
   styleUrl: "./mascot.scss",
-  host: { "[class.at-home]": "place() === 'home'", "[class.in-main]": "place() === 'main'" },
+  host: { "[class.at-home]": "place() === 'home'", "[class.in-main]": "place() === 'main'", "[class.in-question]": "place() === 'question'" },
 })
 export class Mascot {
   readonly place = input.required<MascotPlace>();

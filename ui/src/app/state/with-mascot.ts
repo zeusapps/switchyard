@@ -10,8 +10,8 @@ import type { SearchState } from "./with-search";
 
 type Reaction = "shrug" | "ear-perk" | "cap-tip";
 export type MascotPose = "resting" | "napping" | "reading" | "searching" | "problem" | Reaction;
-/** Home is the corner of the sidebar. The main view holds the mascot while no repository is open. */
-export type MascotPlace = "home" | "main";
+/** Home is the corner of the sidebar. The main view holds the mascot while no repository is open. The question is the open dialog. */
+export type MascotPlace = "home" | "main" | "question";
 /** Where the mascot is shown, and whether he is leaving it or arriving there in steam. */
 export type MascotMove = { place: MascotPlace | null; phase: "idle" | "leaving" | "arriving"; held?: MascotPose };
 type Notice = { id: string; history: boolean; references: boolean; files: number | null };
@@ -74,6 +74,9 @@ export function withMascot() {
         openMessage: OpenMessage | null;
         graphs: Record<string, GraphData>;
         diffs: Record<string, OpenDiff>;
+        overlay: { kind: string } | null;
+        /** The tab of a question that was confirmed and is not gone yet: the dialog has closed, but the mascot waits for what follows. */
+        closing: string | null;
       }>(),
       props: type<{
         activeTab: Signal<RepositoryTab | null>;
@@ -122,8 +125,13 @@ export function withMascot() {
           if (showRead()) return "reading";
           return showSearch() ? "searching" : "resting";
         }),
+        _mascotQuestion: computed(() => store.overlay()?.kind === "question" || store.closing() !== null),
         /** The place the mascot should be in: home with a repository open, the main view without one. Unknown at the start. */
-        _mascotWanted: computed<MascotPlace | null>(() => mainReady() ? (store.activeTab() ? "home" : "main") : null),
+        _mascotWanted: computed<MascotPlace | null>(() => {
+          if (!mainReady()) return null;
+          if (!store.activeTab()) return "main";
+          return "home";
+        }),
       };
     }),
     withMethods((store) => {
@@ -208,7 +216,7 @@ export function withMascot() {
         } else if (current.place === target && current.phase !== "leaving") {
           if (current.phase === "arriving") arrive(target);
         } else if (current.phase === "idle" && current.place === "home") {
-          // The strip stays, so he leaves it in steam. The empty main view disappears, so he only arrives from there.
+          // The strip stays, so he leaves it in steam. The empty main view and the closed question disappear, so he only arrives from there.
           move.set({ place: current.place, phase: "leaving", held: before });
           moveTimer = setTimeout(() => arrive(target), LEAVE_TIME);
         } else {
@@ -220,7 +228,7 @@ export function withMascot() {
       let lastTarget: MascotPlace | null = null;
       let lastInstant = true;
       effect(() => {
-        const target = store._mascotWanted();
+        const target = store._mascotQuestion() ? "question" : store._mascotWanted();
         const instant = still() || !active();
         const base = store._mascotBase();
         untracked(() => {
@@ -257,6 +265,7 @@ export function withMascot() {
         mascotPose: computed<MascotPose>(() => {
           const held = move().held;
           if (move().phase === "leaving" && held) return held;
+          if (move().place === "question") return "resting";
           const base = store._mascotBase();
           return base === "problem" ? base : reaction()?.pose ?? base;
         }),

@@ -20,6 +20,7 @@ const initial = {
   activeId: null as string | null, tabsKnown: true, gitResult: "found" as GitResult, connection: "connected" as ConnectionStatus,
   calmMode: false, searches: {} as Record<string, SearchState>, openMessage: null as OpenMessage | null,
   graphs: {} as Record<string, GraphData>, diffs: {} as Record<string, OpenDiff>,
+  overlay: null as { kind: string } | null, closing: null as string | null,
 };
 const withFixture = signalStoreFeature(
   withState(initial),
@@ -231,6 +232,49 @@ describe("withMascot", () => {
       expect(store.mascotMove()).toEqual({ place: "home", phase: "idle" });
       store.tipMascot();
       expect(store.mascotPose()).toBe("cap-tip");
+    });
+
+    describe("in a question", () => {
+      it("leaves home in steam, rests in the question, and arrives back at home in steam", () => {
+        const { store, set } = setup();
+        set({ activeId: "a", graphs: { a: graph } });
+        advance(700);
+        set({ overlay: { kind: "question" } });
+        expect(store.mascotMove()).toEqual({ place: "home", phase: "leaving", held: "resting" });
+        advance(550);
+        expect(store.mascotMove()).toEqual({ place: "question", phase: "arriving" });
+        advance(700);
+        expect(store.mascotMove()).toEqual({ place: "question", phase: "idle" });
+        expect(store.mascotPose()).toBe("resting");
+
+        set({ overlay: null });
+        expect(store.mascotMove()).toEqual({ place: "home", phase: "arriving" });
+        advance(700);
+        expect(store.mascotMove()).toEqual({ place: "home", phase: "idle" });
+      });
+
+      it("goes to the main view when the last tab is closed, and holds the place while the closed tab is still listed", () => {
+        const { store, set } = setup();
+        set({ activeId: "a", graphs: { a: graph } });
+        advance(700);
+        set({ overlay: { kind: "question" } });
+        advance(1250);
+        set({ overlay: null, closing: "a" });
+        expect(store.mascotMove()).toEqual({ place: "question", phase: "idle" });
+        set({ activeId: null, closing: null });
+        expect(store.mascotMove()).toEqual({ place: "main", phase: "arriving" });
+        advance(700);
+        expect(store.mascotMove()).toEqual({ place: "main", phase: "idle" });
+      });
+
+      it("is in the question at once in calm mode", () => {
+        const { store, set } = setup();
+        set({ activeId: "a", graphs: { a: graph }, calmMode: true });
+        set({ overlay: { kind: "question" } });
+        expect(store.mascotMove()).toEqual({ place: "question", phase: "idle" });
+        set({ overlay: null });
+        expect(store.mascotMove()).toEqual({ place: "home", phase: "idle" });
+      });
     });
 
     it("stays still before the repositories are known", () => {

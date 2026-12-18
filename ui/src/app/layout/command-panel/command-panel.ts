@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, effect, inject, input, linkedSignal, signal, untracked, viewChild } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, input, linkedSignal, signal, untracked, viewChild } from "@angular/core";
 import { ThemeKind } from "../../core/themes/theme-mapping";
 import { AppStore } from "../../state/app.store";
 import { Action, Actions, matches } from "../overlays/actions";
@@ -51,10 +51,12 @@ export class CommandPanel {
   });
 
   constructor() {
+    // Every way of closing the panel ends the preview.
+    inject(DestroyRef).onDestroy(() => this.store.clearColorThemePreview());
     effect(() => {
       const page = this.page();
       const choice = this.entries()[this.marked()];
-      if (page && choice && page === this.store.shownKind() && choice.id !== this.current()) this.store.previewColorTheme(page, choice.id);
+      if (page && choice && (page !== this.store.shownKind() || choice.id !== this.current())) this.store.previewColorTheme(page, choice.id);
       else this.store.clearColorThemePreview();
     });
     afterRenderEffect(() => {

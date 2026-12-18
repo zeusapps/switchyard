@@ -75,10 +75,7 @@ export class TabBar {
       event.preventDefault();
       if (!event.repeat) {
         if (!overlay) this.store.showCommands();
-        else if (overlay.kind === "commands") {
-          this.store.clearColorThemePreview();
-          this.store.dismissOverlay();
-        }
+        else if (overlay.kind === "commands") this.store.dismissOverlay();
       }
       return;
     }

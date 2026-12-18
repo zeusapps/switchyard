@@ -74,7 +74,7 @@ When the mascot moves to another place, it SHALL leave in a puff of steam and th
 - **THEN** the mascot holds the red signal where it is, in the main view
 
 ### Requirement: Mascot in questions
-While the app asks a question in a dialog, such as whether to close a tab, the mascot SHALL stand in the dialog beside the question, resting, and its home SHALL show only the lantern. It SHALL move there in steam, and the dialog, its text and its buttons SHALL appear at once without waiting for the move. When the question closes, the mascot SHALL move in steam to the place that applies then. In a dialog without room for it, the mascot SHALL be left out and stay where it was.
+While the app asks a question in a dialog, such as whether to close a tab, the mascot SHALL stand in the dialog beside the question, resting, and its home SHALL show only the lantern. It SHALL move there in steam, and the dialog, its text and its buttons SHALL appear at once without waiting for the move. When the question closes, the mascot SHALL move in steam to the place that applies then. The app's smallest window leaves room for it in every question.
 
 #### Scenario: Question about closing a tab
 - **WHEN** a repository is open and the user asks to close its tab

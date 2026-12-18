@@ -2,9 +2,14 @@
 <dialog #dialog aria-labelledby="overlay-title" (cancel)="cancel($event)" (keydown.escape)="cancel($event)" (keydown)="cycleFocus($event)" (click)="outside($event)">
   @if (tab(); as closing) {
     <section class="question">
-      <h2 id="overlay-title">Close {{ closing.name }}?</h2>
-      <p class="path">{{ closing.path }}</p>
-      <p>The repository itself will not change.</p>
+      <div class="body">
+        <div class="text">
+          <h2 id="overlay-title">Close {{ closing.name }}?</h2>
+          <p class="path">{{ closing.path }}</p>
+          <p>The repository itself will not change.</p>
+        </div>
+        <sy-mascot class="company" place="question" />
+      </div>
       <footer>
         <button type="button" (click)="cancel()">Cancel</button>
         <button autofocus type="button" class="confirm" data-testid="confirm-close" (click)="confirm()">Close tab</button>

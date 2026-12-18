@@ -2,13 +2,20 @@
 @if (move.place === place()) {
   <div class="figure" [attr.data-phase]="move.phase">
     <!-- A new gesture restarts the drawing while the button keeps its focus. -->
-    <button type="button" class="mascot" [attr.data-pose]="store.mascotPose()" [attr.data-place]="place()"
-      [menuTarget]="{ kind: 'mascot' }" aria-label="Raccoon switchman" title="Raccoon switchman"
-      data-testid="mascot" (mousedown)="retainFocus($event)" (click)="store.tipMascot()">
-      @for (gesture of [store.mascotGesture()]; track gesture) {
+    @if (place() === "question") {
+      <!-- In a question he only keeps company: no button, so the focus of the dialog stays where it was. -->
+      <div class="mascot" data-testid="mascot" data-place="question" [attr.data-pose]="store.mascotPose()" aria-hidden="true">
         <sy-mascot-art [state]="store.mascotPose()" [still]="store.mascotStill()" [active]="store.mascotActive()" />
-      }
-    </button>
+      </div>
+    } @else {
+      <button type="button" class="mascot" [attr.data-pose]="store.mascotPose()" [attr.data-place]="place()"
+        [menuTarget]="{ kind: 'mascot' }" aria-label="Raccoon switchman" title="Raccoon switchman"
+        data-testid="mascot" (mousedown)="retainFocus($event)" (click)="store.tipMascot()">
+        @for (gesture of [store.mascotGesture()]; track gesture) {
+          <sy-mascot-art [state]="store.mascotPose()" [still]="store.mascotStill()" [active]="store.mascotActive()" />
+        }
+      </button>
+    }
     @if (move.phase !== "idle") {
       <svg class="steam" viewBox="0 0 200 160" aria-hidden="true" focusable="false" data-testid="steam">
         <g fill="var(--text-secondary)" opacity=".5">
@@ -27,7 +34,7 @@
       </svg>
     }
   </div>
-} @else if (place() === "home" && move.place === "main") {
+} @else if (place() === "home" && move.place !== null) {
   <svg class="lantern" viewBox="-60 0 520 440" aria-hidden="true" focusable="false" data-testid="lantern">
     <defs>
       <radialGradient id="sy-lantern-glow">

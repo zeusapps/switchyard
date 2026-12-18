@@ -20,7 +20,7 @@ export function withColorThemes() {
   return signalStoreFeature(
     { state: type<{ theme: Theme; lightTheme: string; darkTheme: string }>() },
     withState({
-      /** A theme shown in the window without being saved, in the visible mode. Null is no preview. */
+      /** A theme shown in the window without being saved. It shows the window as if its mode were in use. Null is no preview. */
       themePreview: null as Preview | null,
       /** The themes that code is colored with: null is Switchyard's own colors. */
       codeThemes: { light: null, dark: null } as CodeThemes,
@@ -32,12 +32,17 @@ export function withColorThemes() {
       media?.addEventListener("change", update);
       inject(DestroyRef).onDestroy(() => media?.removeEventListener("change", update));
       return {
+        /** The kind of the saved mode, which follows the system while the mode is system. */
         shownKind: computed<ThemeKind>(() => {
           const mode = store.theme();
           return mode === "system" ? (light() ? "light" : "dark") : mode;
         }),
       };
     }),
+    withComputed((store) => ({
+      /** The kind the window shows now: the previewed theme's, or else the saved mode's. */
+      visibleKind: computed<ThemeKind>(() => store.themePreview()?.kind ?? store.shownKind()),
+    })),
     withMethods((store, themes = inject(ThemeService), highlighter = inject(Highlighter)) => {
       const mapped: Record<ThemeKind, MappedTheme | null> = { light: null, dark: null };
       let sequence = 0;
@@ -45,7 +50,7 @@ export function withColorThemes() {
 
       function wanted(kind: ThemeKind): string {
         const preview = store.themePreview();
-        if (preview?.kind === kind && kind === store.shownKind()) return preview.id;
+        if (preview?.kind === kind) return preview.id;
         return kind === "light" ? store.lightTheme() : store.darkTheme();
       }
 
@@ -68,7 +73,7 @@ export function withColorThemes() {
 
       function show(): void {
         themes.apply(mapped.light, mapped.dark);
-        const previewing = store.themePreview()?.kind === store.shownKind();
+        const previewing = store.themePreview() !== null;
         if (!previewing) setCode();
         else {
           clearTimeout(codeTimer);
@@ -92,11 +97,11 @@ export function withColorThemes() {
          */
         async syncColorThemes(): Promise<void> {
           const run = ++sequence;
-          const first = store.shownKind();
+          const first = store.visibleKind();
           if (await loadInto(first, run)) void loadInto(first === "light" ? "dark" : "light", run);
         },
 
-        /** Shows a theme for one mode in the window, without saving it. The code follows once it has been still for a moment. */
+        /** Shows a theme of either kind in the window, as if its mode were in use, without saving it. The code follows once it has been still for a moment. */
         previewColorTheme(kind: ThemeKind, id: string): void {
           patchState(store, { themePreview: { kind, id } });
         },

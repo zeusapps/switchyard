@@ -185,7 +185,7 @@ test("middle click names another tab, outside removal cancels the question, menu
   await expect(tabs).toHaveCount(0);
 });
 
-test("active themes preview without saving and the other mode has no preview", async ({ openApp }) => {
+test("themes of the mode in use preview without saving, and a theme of the other mode keeps that mode when it is chosen", async ({ openApp }) => {
   const page = await openApp(undefined, { colorScheme: "dark" });
   await page.getByTestId("color-themes").click();
   await expect(dialog(page).getByRole("option", { selected: true })).toContainText("Switchyard");
@@ -214,17 +214,66 @@ test("active themes preview without saving and the other mode has no preview", a
   await input(page).fill("Nord");
   await expect.poll(() => surface(page)).toBe("#2e3440");
   await page.emulateMedia({ colorScheme: "light" });
-  await expect(dialog(page)).toContainText("No preview");
-  await expect.poll(() => surface(page)).toBe("#ffffff");
-  await dialog(page).getByRole("option").filter({ hasText: "Nord" }).first().click();
-  await expect.poll(() => surface(page)).toBe("#ffffff");
-  await page.getByTestId("theme-dark").click();
+  // The list is of dark themes, so the window shows it as dark mode although the system is light now.
+  await expect(dialog(page)).not.toContainText("No preview");
+  await expect.poll(() => mode(page)).toBe("dark");
   await expect.poll(() => surface(page)).toBe("#2e3440");
+  await dialog(page).getByRole("option").filter({ hasText: "Nord" }).first().click();
+  await expect.poll(() => mode(page)).toBe("dark");
+  await expect.poll(() => surface(page)).toBe("#2e3440");
+  await expect.poll(async () => (await (await page.request.get("/api/preferences")).json()).theme).toBe("dark");
   await page.getByTestId("color-themes").click();
   const current = dialog(page).getByRole("option", { selected: true });
   await expect(current).toContainText("Nord");
   await expect(current).toContainText("Current");
   await expect(current).toBeInViewport();
+});
+
+const preferences = async (page: Page) => (await page.request.get("/api/preferences")).json();
+
+test("marking a light theme in dark mode shows it in the window, and Escape brings the dark theme and mode back", async ({ openApp }) => {
+  const page = await openApp(undefined, { colorScheme: "dark" });
+  await page.getByTestId("theme-dark").click();
+  const original = await surface(page);
+  await page.getByTestId("color-themes").click();
+  await dialog(page).getByRole("button", { name: "Light" }).click();
+  await expect.poll(() => mode(page)).toBe("light");
+  const seen: string[] = [];
+  for (const name of ["Solarized Light", "Catppuccin Latte"]) {
+    await input(page).fill(name);
+    await expect(dialog(page).getByRole("option").first()).toContainText(name);
+    const before = seen.at(-1) ?? original;
+    await expect.poll(() => surface(page)).not.toBe(before);
+    await expect.poll(() => mode(page)).toBe("light");
+    seen.push(await surface(page));
+  }
+  expect(new Set([original, ...seen]).size).toBe(3);
+  await expect(dialog(page)).not.toContainText("No preview");
+  await input(page).press("Escape");
+  await expect.poll(() => mode(page)).toBe("dark");
+  await expect.poll(() => surface(page)).toBe(original);
+  await expect.poll(async () => (await preferences(page)).theme).toBe("dark");
+  await page.reload();
+  await expect.poll(() => mode(page)).toBe("dark");
+  await expect.poll(() => surface(page)).toBe(original);
+  expect((await preferences(page)).lightTheme).toBe("switchyard");
+});
+
+test("choosing a light theme in dark mode switches to light mode and keeps both themes after a restart", async ({ openApp }) => {
+  const page = await openApp(undefined, { colorScheme: "dark" });
+  await page.getByTestId("theme-dark").click();
+  await page.getByTestId("color-themes").click();
+  await dialog(page).getByRole("button", { name: "Light" }).click();
+  await input(page).fill("Solarized Light");
+  await expect.poll(() => surface(page)).toBe("#fdf6e3");
+  await input(page).press("Enter");
+  await expect(dialog(page)).toBeHidden();
+  await expect.poll(() => mode(page)).toBe("light");
+  await expect.poll(() => surface(page)).toBe("#fdf6e3");
+  await expect.poll(async () => { const saved = await preferences(page); return `${saved.theme}/${saved.lightTheme}`; }).toBe("light/solarized-light");
+  await page.reload();
+  await expect.poll(() => mode(page)).toBe("light");
+  await expect.poll(() => surface(page)).toBe("#fdf6e3");
 });
 
 test("a live theme change keeps the same unfolded rows and scroll while recoloring the code", async ({ signedIn: page }) => {
@@ -471,4 +520,36 @@ test("review pictures of the overlays at normal and minimum sizes", async ({ sig
     await shot("question");
     await page.keyboard.press("Escape");
   }
+});
+
+test("review pictures of the question with the raccoon and of a light preview in dark mode", async ({ openApp }) => {
+  const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+  test.skip(!folder, "Review pictures only");
+  const page = await openApp(undefined, { colorScheme: "dark", viewport: { width: 1200, height: 700 } });
+  await history(page, "switchyard-demo");
+  await graph(page).locator("app-graph-row").first().click();
+  const shot = (name: string) => page.screenshot({ path: join(folder!, `dev-010-${name}.png`), mask: [page.locator("dialog .path")], maskColor: "#8995a2" });
+  const ask = async () => {
+    await page.keyboard.press("ControlOrMeta+w");
+    await expect(dialog(page).getByTestId("mascot")).toBeVisible();
+    await expect(page.getByTestId("steam")).toHaveCount(0);
+  };
+  await page.getByTestId("theme-dark").click();
+  await ask();
+  await shot("question-dark");
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toBeHidden();
+  await page.getByTestId("theme-light").click();
+  await ask();
+  await shot("question-light");
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toBeHidden();
+  await page.getByTestId("theme-dark").click();
+  await expect(page.getByTestId("steam")).toHaveCount(0);
+  await page.getByTestId("color-themes").click();
+  await dialog(page).getByRole("button", { name: "Light" }).click();
+  await input(page).fill("Solarized Light");
+  await expect.poll(() => surface(page)).toBe("#fdf6e3");
+  await shot("dark-mode-previewing-light");
+  await input(page).press("Escape");
 });

@@ -13,9 +13,6 @@
   [attr.aria-label]="page() ? 'Filter color themes' : 'Find an action or place'"
   [placeholder]="page() ? 'Filter color themes' : 'Find an action, branch, tab or commit'"
   autocomplete="off" spellcheck="false" [value]="query()" (input)="query.set(field.value)" (keydown)="key($event)" />
-@if (page() && page() !== store.shownKind()) {
-  <p>No preview. This theme will appear in {{ page() }} mode.</p>
-}
 <div #list id="choices" role="listbox" aria-labelledby="overlay-title">
   @for (entry of entries(); track entry.id; let i = $index) {
     <div [id]="'choice-' + i" role="option" [attr.aria-selected]="i === marked()" [title]="entry.title"

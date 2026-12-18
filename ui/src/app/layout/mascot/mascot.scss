@@ -7,6 +7,7 @@
 // Home: a fixed size at any sidebar width. The main view: larger, above the message.
 :host(.at-home) { inline-size: 124px; }
 :host(.in-main) { inline-size: 216px; margin-inline: auto; }
+:host(.in-question) { inline-size: 96px; }
 
 .figure {
   position: relative;

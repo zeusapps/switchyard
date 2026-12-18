@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, Directive, ElementRef, afterNextRen
 import { AppStore } from "../../state/app.store";
 import { Actions, Action } from "./actions";
 import { CommandPanel } from "../command-panel/command-panel";
+import { Mascot } from "../mascot/mascot";
 
 /** Focus through the menu so the first arrow moves from the first item, too. */
 @Directive({ selector: "[appFocusMenu]" })
@@ -16,7 +17,7 @@ class FocusMenu {
 @Component({
   selector: "app-overlays",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommandPanel, CdkContextMenuTrigger, CdkMenu, CdkMenuItem, FocusMenu],
+  imports: [CommandPanel, Mascot, CdkContextMenuTrigger, CdkMenu, CdkMenuItem, FocusMenu],
   templateUrl: "./overlays.html",
   styleUrl: "./overlays.scss",
 })
@@ -76,14 +77,13 @@ export class Overlays {
   protected cancel(event?: Event): void {
     event?.preventDefault();
     event?.stopPropagation();
-    this.store.clearColorThemePreview();
     this.store.dismissOverlay();
   }
 
   protected confirm(): void {
     const tab = this.tab();
     this.store.dismissOverlay();
-    if (tab) void this.store.close(tab.id);
+    if (tab) void this.store.closeConfirmed(tab.id);
   }
 
   protected outside(event: MouseEvent): void {

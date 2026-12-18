@@ -19,6 +19,9 @@ dialog:has(app-command-panel) { margin: min(12vh, 104px) auto auto; }
   width: min(388px, 90vw);
   padding: var(--space-4);
   overflow-wrap: anywhere;
+  .body { display: flex; align-items: flex-start; gap: var(--space-3); }
+  .text { flex: 1 1 0; min-inline-size: 0; }
+  .company { flex: none; align-self: center; }
   h2 { margin: 0; font-size: var(--text-lg); color: var(--ink); }
   p { margin: var(--space-2) 0; }
   .path { font-size: var(--text-sm); color: var(--muted); }

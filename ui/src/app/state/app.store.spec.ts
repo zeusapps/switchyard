@@ -64,6 +64,40 @@ describe("AppStore", () => {
     expect(store.connection()).toBe("connected");
   });
 
+  it("switches the mode when a theme of the other mode is chosen, and not when it is of the mode in use", () => {
+    const { store } = setup({});
+    store.setTheme("dark");
+
+    store.chooseColorTheme("dark", "nord");
+    expect(store.theme()).toBe("dark");
+    expect(store.darkTheme()).toBe("nord");
+
+    store.chooseColorTheme("light", "light-plus");
+    expect(store.theme()).toBe("light");
+    expect(store.lightTheme()).toBe("light-plus");
+    expect(store.darkTheme()).toBe("nord");
+  });
+
+  it("switches from the system mode only for a theme of the other kind, and shows a preview in its own mode until it ends", () => {
+    const { store } = setup({});
+    TestBed.tick();
+    expect(store.theme()).toBe("system");
+    const other = store.shownKind() === "light" ? "dark" : "light";
+
+    store.chooseColorTheme(store.shownKind(), "switchyard");
+    expect(store.theme()).toBe("system");
+
+    store.previewColorTheme(other, "switchyard");
+    TestBed.tick();
+    expect(document.documentElement.getAttribute("data-theme")).toBe(other);
+    store.clearColorThemePreview();
+    TestBed.tick();
+    expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
+
+    store.chooseColorTheme(other, "switchyard");
+    expect(store.theme()).toBe(other);
+  });
+
   it("applies the theme to the document as soon as it changes", () => {
     const { store } = setup({});
 

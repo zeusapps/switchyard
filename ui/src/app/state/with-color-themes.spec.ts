@@ -96,6 +96,30 @@ describe("withColorThemes", () => {
     expect(store.codeThemes().dark?.id).toBe("dracula");
   });
 
+  it("previews a theme of the other kind in the window as if its mode were in use, and the code follows", async () => {
+    const { store, highlighter } = setup();
+    patchState(store, { theme: "dark", darkTheme: "dracula", lightTheme: "switchyard" });
+    await store.syncColorThemes();
+    expect(store.visibleKind()).toBe("dark");
+
+    store.previewColorTheme("light", "light-plus");
+    expect(store.visibleKind()).toBe("light");
+    await store.syncColorThemes();
+    expect(sheet()).toContain('data-theme="light"');
+    expect(sheet()).toContain("--surface: #ffffff");
+    expect(store.theme()).toBe("dark");
+    expect(store.lightTheme()).toBe("switchyard");
+    highlighter.setThemes.mockClear();
+    await vi.advanceTimersByTimeAsync(PREVIEW_CODE_DELAY_MS);
+    expect(store.codeThemes().light?.id).toBe("light-plus");
+
+    store.clearColorThemePreview();
+    await store.syncColorThemes();
+    expect(store.visibleKind()).toBe("dark");
+    expect(store.codeThemes().light).toBeNull();
+    expect(sheet()).not.toContain('data-theme="light"');
+  });
+
   it("keeps a preview file with its own ID while the next file is slow", async () => {
     let finish!: () => void;
     const { store } = setup((id) => id === "nord"

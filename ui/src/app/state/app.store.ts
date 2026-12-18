@@ -18,6 +18,7 @@ import { withSearch } from "./with-search";
 import { withMascot } from "./with-mascot";
 
 const SEARCH_DELAY_MS = 250;
+const CLOSING_GRACE_MS = 1500;
 // signalStore takes at most 15 features, so these two are joined in one.
 const searchAndOverlay = signalStoreFeature(withSearch(), withOverlay());
 
@@ -264,9 +265,20 @@ export const AppStore = signalStore(
       /** Jumps to a branch, tag or stash of the sidebar. */
       jumpTo: (id: string, hash: string) => store.goToHash(id, hash),
 
-      /** Keeps a color theme for one mode: it ends a preview and saves the choice. */
+      /**
+       * Closes the tab of a confirmed question. The mascot stays with the question until the tab is gone from the list, which the live
+       * connection delivers, or for a moment after the request ends, so a failed close does not hold him.
+       */
+      async closeConfirmed(id: string): Promise<void> {
+        store.holdClosing(id);
+        await store.close(id);
+        setTimeout(() => store.releaseClosing(id), CLOSING_GRACE_MS);
+      },
+
+      /** Keeps a color theme for one mode: it ends a preview, saves the choice and, for the other mode than the one in use, switches to it. */
       chooseColorTheme(kind: "light" | "dark", id: string): void {
         store.clearColorThemePreview();
+        if (kind !== store.shownKind()) store.setTheme(kind);
         if (kind === "light") store.setLightTheme(id);
         else store.setDarkTheme(id);
       },
@@ -287,7 +299,13 @@ export const AppStore = signalStore(
   }),
   withHooks({
     onInit(store) {
-      effect(() => applyTheme(store.theme()));
+      // The question of a closed tab is over once the tab has left the list.
+      effect(() => {
+        const id = store.closing();
+        if (id && !store.tabs().some((tab) => tab.id === id)) untracked(() => store.releaseClosing(id));
+      });
+      // A previewed theme shows the window in its own mode, whatever the saved mode is.
+      effect(() => applyTheme(store.themePreview()?.kind ?? store.theme()));
       // The color themes of the saved choice or of a preview, and the code that follows them.
       effect(() => {
         store.shownKind();
