@@ -94,6 +94,10 @@ export interface FoldRow {
   start: number;
   end: number;
   hidden: number;
+  /** Whether a change follows the hidden lines, so that more of them can be shown above it. False for the run at the start of the file. */
+  canAbove: boolean;
+  /** Whether a change precedes the hidden lines, so that more of them can be shown below it. False for the run at the end of the file. */
+  canBelow: boolean;
 }
 
 export interface LineRow {
@@ -132,7 +136,7 @@ export function unifiedRows(lines: readonly DiffLine[], options: RowOptions): Un
       const below = Math.min(open?.below ?? 0, length);
       const above = Math.min(open?.above ?? 0, length - below);
       showLines(fold.start, fold.start + below);
-      rows.push({ type: "fold", id: fold.start, start: fold.start + below, end: fold.end - above, hidden: length - above - below });
+      rows.push({ type: "fold", id: fold.start, start: fold.start + below, end: fold.end - above, hidden: length - above - below, canAbove: fold.end < lines.length, canBelow: fold.start > 0 });
       showLines(fold.end - above, fold.end);
     }
     next = fold.end;

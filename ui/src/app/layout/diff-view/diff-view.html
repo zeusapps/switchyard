@@ -150,7 +150,7 @@
               [style.--horizontal-extent]="horizontalExtent()"
               [style.--number-digits]="numberDigits()"
               [attr.aria-label]="unchanged() ? 'File content' : sideBySide() ? 'Side-by-side code diff' : 'Unified code diff'"
-              [attr.tabindex]="choosing() ? 0 : null"
+              [attr.tabindex]="choosing() ? 0 : -1"
               [attr.aria-activedescendant]="choosing() && cursor() !== null ? 'diff-line-' + cursor() : null"
               (wheel)="horizontalWheel($event)"
               (keydown)="choiceKey($event)"
@@ -167,10 +167,14 @@
                   </div>
                 } @else if (isFold(row)) {
                   <div class="fold-actions" data-testid="diff-fold">
-                    <span>{{ row.hidden }} unchanged lines hidden</span>
-                    <button type="button" [attr.data-testid]="'fold-above-' + row.id" (click)="expandFold(row, 'above')">Show more above</button>
-                    <button type="button" [attr.data-testid]="'fold-below-' + row.id" (click)="expandFold(row, 'below')">Show more below</button>
-                    <button type="button" [attr.data-testid]="'fold-all-' + row.id" (click)="expandFold(row, 'all')">Show all</button>
+                    <span class="fold-count">{{ row.hidden }} unchanged {{ row.hidden === 1 ? "line" : "lines" }} hidden</span>
+                    @if (row.canAbove) {
+                      <button type="button" [attr.data-testid]="'fold-above-' + row.id" [attr.aria-label]="'Show more above, ' + row.hidden + ' lines hidden'" (click)="expandFold(row, 'above', $any($event.currentTarget))">Show more above</button>
+                    }
+                    @if (row.canBelow) {
+                      <button type="button" [attr.data-testid]="'fold-below-' + row.id" [attr.aria-label]="'Show more below, ' + row.hidden + ' lines hidden'" (click)="expandFold(row, 'below', $any($event.currentTarget))">Show more below</button>
+                    }
+                    <button type="button" [attr.data-testid]="'fold-all-' + row.id" [attr.aria-label]="'Show all, ' + row.hidden + ' lines hidden'" (click)="expandFold(row, 'all', $any($event.currentTarget))">Show all</button>
                   </div>
                 } @else if (isPair(row)) {
                   <div class="side-line" [class.empty]="!row.left" [class.removed]="row.left?.kind === 'removed'" [class.added]="row.left?.kind === 'added'" [class.chosen]="isChosen(row.left?.index)" [class.cursor-line]="row.left && cursor() === row.left.index" data-testid="diff-side-old">
@@ -198,7 +202,7 @@
                 }
               </div>
             </cdk-virtual-scroll-viewport>
-            @if (item.wholeFile && overviewMarkers().length) {
+            @if (showOverview()) {
               <div class="diff-overview" data-testid="diff-overview" aria-hidden="true">
                 @for (marker of overviewMarkers(); track $index) {
                   <span class="overview-marker" [attr.data-kind]="marker.kind" [style.top.%]="marker.top" [style.height.%]="marker.height"></span>

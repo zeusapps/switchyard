@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Compact rows and whole-file overview
-Both layouts SHALL use compact, equally spaced code rows without clipping text or controls. A narrow strip at the vertical scrollbar SHALL mark additions and removals at their proportional positions among the rows shown, including changes outside the visible area, whether the view shows the changes with context, more context or the whole file. The marks SHALL update when the file, layout, whitespace setting, shown lines or diff content change.
+Both layouts SHALL use compact, equally spaced code rows without clipping text or controls. A narrow strip at the vertical scrollbar SHALL mark additions and removals at their proportional positions among the rows shown, including changes outside the visible area, whether the view shows the changes with context, more context or the whole file. When every row fits in the view, there SHALL be no strip. The marks SHALL update when the file, layout, whitespace setting, shown lines or diff content change.
 
 #### Scenario: Find changes in a long file
 - **WHEN** a whole-file diff has additions near the beginning, removals in the middle and a replacement near the end

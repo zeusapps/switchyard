@@ -1,5 +1,5 @@
 import { CdkVirtualScrollViewport, ScrollingModule } from "@angular/cdk/scrolling";
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, untracked, viewChild } from "@angular/core";
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, signal, untracked, viewChild } from "@angular/core";
 import { DiffLayout } from "../../core/api-client";
 import { codeColor } from "../../core/themes/color";
 import { CodeThemes, HighlightToken } from "../../core/highlighting";
@@ -51,6 +51,7 @@ interface SourceAnchor {
 })
 export class DiffView {
   protected readonly store = inject(AppStore);
+  private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly markdownPath = computed(() => /\.(md|markdown)$/i.test(this.diff()?.path ?? this.open()?.file.path ?? "") && (this.diff()?.kind === "whitespaceOnly" || this.diff()?.kind === "text" && (this.diff()?.lines.length ?? 0) > 0) && !this.diff()?.conflicted);
   protected readonly activeMarkdownChange = computed(() => {
@@ -69,6 +70,7 @@ export class DiffView {
   protected readonly markdownFallbackReason = computed(() => this.open()?.markdownPreview?.reason ?? null);
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
   private readonly viewportWidth = signal(0);
+  private readonly viewportHeight = signal(0);
   private readonly horizontalRailWidth = signal(0);
   protected readonly rowHeight = DIFF_ROW_HEIGHT;
   protected readonly open = computed(() => this.store.activeDiff());
@@ -219,6 +221,8 @@ export class DiffView {
     flush(rows.length);
     return markers;
   });
+  /** The strip of marks shows in every mode, and only while the rows do not fit the viewport. */
+  protected readonly showOverview = computed(() => this.overviewMarkers().length > 0 && this.rows().length * this.rowHeight > this.viewportHeight());
   protected readonly previousAndNext = computed(() => {
     const open = this.open();
     const data = this.store.activeChanges();
@@ -395,6 +399,7 @@ export class DiffView {
       if (!viewport || !rail) return;
       const measure = () => {
         this.viewportWidth.set(viewport.clientWidth);
+        this.viewportHeight.set(viewport.clientHeight);
         this.horizontalRailWidth.set(rail.clientWidth);
       };
       const observer = new ResizeObserver(measure);
@@ -634,12 +639,52 @@ export class DiffView {
     if (id) this.store.setWholeFile(id, (event.target as HTMLInputElement).checked);
   }
 
-  protected expandFold(fold: FoldRow, direction: "above" | "below" | "all"): void {
+  protected expandFold(fold: FoldRow, direction: "above" | "below" | "all", button?: HTMLElement): void {
     const id = this.store.activeId();
     if (!id) return;
+    // When the focused button goes away with its row (Show all, or a Show more that empties the run), the focus goes to the first drawn
+    // button after the run, so that Tab continues from there. When no button after the run is drawn, it goes to a row at the run's place
+    // (the row that now shows the run's first opened line, else the last drawn row), so that Tab still moves forward and not from the top;
+    // the diff body takes it only when no row is drawn.
+    const hadFocus = !!button && document.activeElement === button;
+    // The rows after the run, found again by identity: the position of the buttons on the screen is not settled while the list is redrawn.
+    const following: Element[] = [];
+    for (let row = hadFocus ? button!.closest(".diff-row")?.nextElementSibling : null; row; row = row.nextElementSibling) following.push(row);
+    const place = Math.max(0, this.rows().findIndex((row) => row.type === "fold" && row.id === fold.id));
     const opened = this.open()?.folds[fold.id];
     const originalLength = fold.end - fold.start + (opened?.above ?? 0) + (opened?.below ?? 0);
     this.store.expandFold(id, fold.id, direction, originalLength);
+    if (hadFocus) {
+      afterNextRender(() => {
+        if (button!.isConnected) return;
+        const viewport = this.viewport();
+        const element = viewport?.elementRef.nativeElement;
+        if (!viewport || !element) return;
+        const anchor = following.find((row) => row.isConnected);
+        const next = anchor
+          ? Array.from(element.querySelectorAll<HTMLElement>(".diff-row button:not([disabled])")).find((candidate) => !!(anchor.compareDocumentPosition(candidate) & Node.DOCUMENT_POSITION_FOLLOWING))
+          : undefined;
+        if (next) {
+          next.focus({ preventScroll: true });
+          return;
+        }
+        const drawn = element.querySelectorAll<HTMLElement>(".diff-row");
+        const row = drawn[Math.min(Math.max(place - viewport.getRenderedRange().start, 0), drawn.length - 1)];
+        if (!row) {
+          element.focus({ preventScroll: true });
+          return;
+        }
+        row.tabIndex = -1;
+        // The row is only a place for Tab to start from: it lets go of the focus when the view scrolls, before the list recycles it.
+        const release = () => row.blur();
+        element.addEventListener("scroll", release, { once: true });
+        row.addEventListener("blur", () => {
+          row.removeAttribute("tabindex");
+          element.removeEventListener("scroll", release);
+        }, { once: true });
+        row.focus({ preventScroll: true });
+      }, { injector: this.injector });
+    }
   }
 
   protected showAnyway(): void {

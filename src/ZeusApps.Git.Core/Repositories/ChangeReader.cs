@@ -20,14 +20,11 @@ public static class ChangeReader
         {
             var status = await git.RunCheckedAsync(location.TopFolder, GitCommands.Status, cancellationToken);
             AddStatusOnlyFiles(files, status.StandardOutputText);
-            if (plan.IncludeUntrackedFiles)
+            foreach (var path in StatusReader.UntrackedPaths(status.StandardOutputText))
             {
-                foreach (var path in StatusReader.UntrackedPaths(status.StandardOutputText))
-                {
-                    var (mode, lines, binary) = UntrackedFiles.Describe(location.TopFolder, path);
-                    var zero = new string('0', 40);
-                    files.Add(new ChangedFile(ChangeKind.Added, path, null, DiffRecord.NoMode, mode, zero, zero, lines, lines is null ? null : 0, binary, Untracked: true, Conflicted: false));
-                }
+                var (mode, lines, binary) = UntrackedFiles.Describe(location.TopFolder, path);
+                var zero = new string('0', 40);
+                files.Add(new ChangedFile(ChangeKind.Added, path, null, DiffRecord.NoMode, mode, zero, zero, lines, lines is null ? null : 0, binary, Untracked: true, Conflicted: false));
             }
         }
 

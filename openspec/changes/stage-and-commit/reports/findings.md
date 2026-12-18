@@ -137,8 +137,8 @@ From step 5's trial: on the user's main checkout the row counted 4 uncommitted f
 
 
 [QA 8](qa-008.md) reproduced the user's exact case and the developer's in Edge on Windows: count and list agree in both themes, the file opens to the explanation, staging clears it, discarding it loses nothing, and reading leaves the index byte-identical. Full Edge suite 329 passed, 61 skipped. TRIAL-001 is verified. The PM looked at `qa-008-user-open-dark`: the title and the first sentence of the body say the same, so Build 11 shortens the body.
-| TRIAL-004 | Step 5's user trial, 2026-12-18 | Diff view: after Show more or Show all, the scrollbar has no change marks; only Whole file has them | suggestion | Yes: the user asked for it | assigned | Build 12 | Pending |
-| TRIAL-005 | Step 5's user trial, 2026-12-18 | Diff view: the buttons of the row of hidden lines fit badly | suggestion | Yes: the user asked for it | assigned | Build 12 | Pending |
+| TRIAL-004 | Step 5's user trial, 2026-12-18 | Diff view: after Show more or Show all, the scrollbar has no change marks; only Whole file has them | suggestion | Yes: the user asked for it | verified | Build 12 | [QA 9](qa-009.md), [Analysis 12](analysis-012.md) |
+| TRIAL-005 | Step 5's user trial, 2026-12-18 | Diff view: the buttons of the row of hidden lines fit badly | suggestion | Yes: the user asked for it | verified | Build 12 | [QA 9](qa-009.md), [Analysis 12](analysis-012.md) |
 
 
 ### Build 11
@@ -150,7 +150,59 @@ Build 11 read status with all untracked files and gave a submodule that status l
 ### TRIAL-004 and TRIAL-005
 
 From step 5's trial on 2026-12-18. Both date from step 3 (`e41324b`), and step 6 rewrote the same rows (the hunk buttons and the gutter), so they are fixed on this branch rather than on step 5's. The PM looked at `qa-005-line-choice-light`: the row of hidden lines is a thin bar with three small text links far from its count, unlike the bordered hunk buttons above it, and the run after the last change offers Show more above, which has no meaning there. Added a `code-diff-view` delta: marks in every mode among the rows shown; the row offers only the directions that exist, with buttons in the shared small style beside its text. Task 3.4, Build 12 after Build 11.
-| ANALYSIS-171 | [Analysis 10](analysis-010.md) | Build 11 leftovers: a repeated condition in `ChangeReader` and an architecture sentence that still names the staged list | suggestion | No, taken | assigned | Build 12 | Pending |
+| ANALYSIS-171 | [Analysis 10](analysis-010.md) | Build 11 leftovers: a repeated condition in `ChangeReader` and an architecture sentence that still names the staged list | suggestion | No, taken | verified | Build 12 | [Analysis 12](analysis-012.md) |
+
+
+### Build 12
+
+Build 12 drew the change marks beside the scrollbar from the rows shown in every mode, whenever the view scrolls (TRIAL-004), made the row of hidden lines show its count with bordered small buttons beside it and only the directions that exist (TRIAL-005; a file with no change offers only Show all), and cleared ANALYSIS-171. The row stays 20 px high because the virtual list uses a fixed row size; the 18 px buttons fit in it. Developer checks on Windows: Release build with 0 warnings, format, .NET 445, interface 671, full Edge suite 330 passed, 61 skipped, 1 failed (an older test that picked the wrong fold button; fixed in the test, `code-diff-view` then 20 passed, 1 skipped), WebKit for Windows on `code-diff-view` and the four step specs 76 passed, 7 skipped. The PM looked at `dev-012-run-at-end` (Show more above and Show all before the change, Show more below and Show all after it, buttons beside the count) and `dev-012-context-marks-side-by-side-dark` (marks beside the scrollbar near the top and the bottom of the rows shown). Handed off at `head=549d9d6 baseline=549d9d6 files=8 diff=4b8b7faac251 untracked=0/e3b0c44298fc`, confirmed by the PM.
+| ANALYSIS-191 | [Analysis 12](analysis-012.md) | 3.4, the condition for the strip has a dead clause and a second rule for Whole file | suggestion | No, taken | verified | Build 13 | [Analysis 13](analysis-013.md) |
+| ANALYSIS-192 | [Analysis 12](analysis-012.md) | 3.4, the row of hidden lines copies the hunk row's rules | suggestion | No, taken | verified | Build 13 | [Analysis 13](analysis-013.md) |
+| ANALYSIS-193 | [Analysis 12](analysis-012.md) | 3.4, the new browser tests repeat checks made elsewhere | suggestion | No, taken | verified | Build 13 | [Analysis 13](analysis-013.md) |
+
+
+[Analysis 12](analysis-012.md) verified ANALYSIS-171 and the code of TRIAL-004 and 005 (positions among the rows shown, an exact rule for the strip, 9 to 26 ms for the marks of a 200,000-line diff, the directions of every kind of run). ANALYSIS-191 to 193 go to Build 13 with whatever QA 9 finds.
+| QA-161 | [QA 9](qa-009.md) | 3.4, the focus ring of the row's buttons is clipped at the top and bottom, as in the hunk row | suggestion | No, taken: keyboard users lose the ring | verified | Build 13 | [QA 10](qa-010.md) |
+| QA-162 | [QA 9](qa-009.md) | 3.4, after Show all the focus falls to the page body | suggestion | No, taken | verified | Build 14 | [QA 11](qa-011.md) |
+| QA-163 | [QA 9](qa-009.md) | `stage-and-commit-commit.spec.ts:75` failed once in the full suite, outside this build; passed 8 of 8 and alone | suggestion | No | deferred | Watch | Recorded; a second failure makes it a finding |
+
+
+[QA 9](qa-009.md) verified TRIAL-004 and 005 in Edge in 16 combinations of layout, theme, zoom and diff kind: marks exactly on the changed rows, the strip only once the view scrolls, the thumb and dragging untouched, the directions right, the buttons equal to the hunk buttons, nothing clipped at 125 %. Full Edge suite 330 passed, 61 skipped, 1 failed (QA-163, unexplained, passed on repeat). QA-161 and 162 go to Build 13 with ANALYSIS-191 to 193.
+
+
+### Build 13
+
+Build 13 gave the strip one rule in every mode (ANALYSIS-191), one shared rule for the two rows and their buttons (192), removed the repeated test checks (193), drew the focus ring inside the buttons (QA-161), and moves the focus to the diff body when the clicked button disappears (QA-162; lines cannot take focus). Developer checks on Windows: Release build with 0 warnings, format, interface 670, full Edge suite 331 passed, 61 skipped, 0 failed (`stage-and-commit-commit.spec.ts:75` passed, QA-163). WebKit for Windows on `code-diff-view`: 19 passed, 1 skipped, 1 failed: the CJK horizontal range test at line 617, unchanged by this build, fails about half the time with or without its changes. Handed off at `head=549d9d6 baseline=549d9d6 files=8 diff=556f044a1718 untracked=0/e3b0c44298fc`, confirmed by the PM.
+| ANALYSIS-211 | [Analysis 13](analysis-013.md) | 3.4, the browser check for the strip in Whole file opens the file in context mode, so the one behavior ANALYSIS-191 changed has no test | suggestion | No, taken | verified | Build 14 | [Analysis 14](analysis-014.md) |
+
+
+[Analysis 13](analysis-013.md) verified ANALYSIS-191 to 193 and read the code of QA-161 and 162 as correct; QA 10 checks them in the browser. ANALYSIS-211 goes to a small Build 14 with whatever QA 10 finds. The analyzer ran one `git status` without `GIT_OPTIONAL_LOCKS=0`, which may have refreshed stat data in this worktree's index; no content changed.
+| QA-181 | [QA 10](qa-010.md) | 3.4, after Show all on a later run, Tab goes to the first rendered fold row and scrolls about 700 px up | warning | No, taken: a keyboard user loses their place | awaiting-verification | Build 15 | Pending |
+| QA-182 | [QA 10](qa-010.md) (recorded by the PM) | `code-diff-view.spec.ts:617`, the CJK horizontal range, fails in WebKit for Windows 6 of 10 at `549d9d6` and 1 of 10 with Builds 12 and 13 | warning | No: older than this work; taken because macOS runs WebKit | verified | Build 14 | [QA 11](qa-011.md) |
+
+
+[QA 10](qa-010.md) verified the focus ring in both themes, layouts and zooms and the strip rule in every mode, and found that the focus lands in the diff after Show all but Tab then jumps to the first rendered fold row (QA-181). The WebKit test at line 617 was already flaky before this work (QA-182). Edge `code-diff-view` three times: 60 passed, 3 skipped. Build 14 takes ANALYSIS-211, QA-181 and QA-182.
+
+
+### Build 14
+
+Build 14 moves the focus, when the clicked fold button disappears, to the first button after the run in page order, or to the first row after the run while that button is not drawn yet, and to the diff body only when nothing follows (QA-181). The Whole file check now turns Whole file on (ANALYSIS-211). The WebKit test failed because it set the scroll to the end once, before the view measured its new width; it now goes to the end on every poll, and passed 20 of 20 twice (QA-182; the product was right). Developer checks on Windows: Release build with 0 warnings, format, interface 670, full Edge suite 332 passed, 61 skipped, 0 failed, WebKit for Windows `code-diff-view` 21 passed, 1 skipped. Handed off at `head=549d9d6 baseline=549d9d6 files=8 diff=175bd4aaa348 untracked=0/e3b0c44298fc`, confirmed by the PM.
+| ANALYSIS-221 | [Analysis 14](analysis-014.md) | 3.4, after Show all on the last run, or with no drawn control after the run, the focus still goes to the diff body and Tab jumps up; the row fallback usually lands on a reused row inside the opened run, and `docs/architecture.md:49` describes it wrongly | warning | No, taken | awaiting-verification | Build 15 | Pending |
+| ANALYSIS-222 | [Analysis 14](analysis-014.md) | 3.4, `expect.poll(goToEnd).toBe(true)` at `code-diff-view.spec.ts:646` can never fail | suggestion | No, taken | awaiting-verification | Build 15 | Pending |
+
+
+[Analysis 14](analysis-014.md) verified ANALYSIS-211 and the test fix of QA-182 (a product that measured too early or never would still fail), and found the focus fix of QA-181 complete only when a drawn button follows the run (ANALYSIS-221). Build 15 waits for QA 11.
+| QA-191 | [QA 11](qa-011.md) | 3.4, after Show all on the last run of a file, the first Tab jumps about 660 px up | warning | No | duplicate | ANALYSIS-221 | Same case, seen in the browser |
+| QA-192 | [QA 11](qa-011.md) | The new focus test at `code-diff-view.spec.ts:878` failed once in WebKit for Windows, message lost; 13 of 13 alone | suggestion | No, taken: the merge needs a green suite | awaiting-verification | Build 15 | Pending |
+| QA-193 | [QA 11](qa-011.md) | `overlays.spec.ts:78` failed once in the full Edge suite and 1 of 5 alone; `code-diff-view.spec.ts:1013` (5 MB diff) failed once in WebKit for Windows under load | suggestion | No, taken: find whether they are older than this work and fix the cause | awaiting-verification | Build 15 | Pending |
+
+
+[QA 11](qa-011.md) verified QA-162 and QA-182 (the WebKit test passes 20 of 20, tolerates a product that measures late and fails one that never measures), and saw ANALYSIS-221's case in the browser (QA-191). Full Edge suite 331 passed, 61 skipped, 1 failed (QA-193). Build 15 takes ANALYSIS-221, 222, QA-192 and 193.
+
+
+### Build 15
+
+Build 15 takes the analyzer's simpler design for the focus after a fold button disappears: the next drawn button after the run, else a row at the run's place with a temporary `tabindex=-1` and no scroll, the diff body only when no row is drawn (ANALYSIS-221, QA-181, QA-191). Its first version left the focus on a row that the virtual list later recycled, which reset the scroll in `overlays.spec.ts:130` and `:230` (8 of 10 runs; `549d9d6` passed 10 of 10); the row now lets go of the focus on the first scroll and loses its `tabindex` on blur. The dead poll is gone (ANALYSIS-222). The focus test reads its landing only after two reads agree and passed 20 of 20 in WebKit for Windows; the earlier failure never reproduced (QA-192). Neither QA-193 failure reproduced in 40 runs on `549d9d6` and the target; for `overlays.spec.ts:78` the developer suspects the command panel keeps the mark on the search prompt when the branch commands arrive after typing, and the test now waits for them; unproven. `all-files.spec.ts:328` (20,000 files) failed once under load and passed after. Developer checks on Windows: Release build with 0 warnings, format, interface 670, full Edge suite 333 passed, 61 skipped, 0 failed, WebKit for Windows `code-diff-view` and `overlays` 35 passed, 2 skipped. Handed off at `head=549d9d6 baseline=549d9d6 files=9 diff=d4da2b934746 untracked=0/e3b0c44298fc`, confirmed by the PM. The recheck waits for the user's break to end.
 
 ## Finding details and history
 

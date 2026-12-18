@@ -353,7 +353,7 @@ test.describe("the code diff view", () => {
         await entry(page, "fold.txt").click();
       }
       await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
-      const gapBelow = page.locator("button[data-testid^='fold-below-']").nth(1);
+      const gapBelow = page.locator("button[data-testid^='fold-below-']").nth(0);
       await expect(gapBelow).toBeVisible();
       const foldId = (await gapBelow.getAttribute("data-testid"))!.replace("fold-below-", "");
       await gapBelow.click();
@@ -379,7 +379,7 @@ test.describe("the code diff view", () => {
       await expect(page.getByTestId("diff-path")).toHaveText("short.txt");
       await expect(page.getByTestId("diff-line").filter({ hasText: "short-upper" }).first()).toBeVisible();
       await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
-      const shortFold = page.locator("button[data-testid^='fold-below-']").nth(1);
+      const shortFold = page.locator("button[data-testid^='fold-below-']").nth(0);
       const shortFoldId = (await shortFold.getAttribute("data-testid"))!.replace("fold-below-", "");
       await shortFold.click();
       await expect(page.getByTestId(`fold-below-${shortFoldId}`)).toBeVisible();
@@ -639,10 +639,11 @@ test.describe("the code diff view", () => {
     });
     const wholeFile = page.getByTestId("whole-file");
     const viewport = page.getByTestId("diff-viewport");
+    // The range grows after a resize, once the view has measured its new width, and a position set before that is clamped to the old
+    // maximum. So each poll goes to the end again before it reads.
+    const goToEnd = () => rail.evaluate((element) => { element.scrollLeft = element.scrollWidth; return element.scrollLeft >= element.scrollWidth - element.clientWidth - 1; });
     const assertTailAtMaximum = async () => {
-      await rail.evaluate((element) => { element.scrollLeft = element.scrollWidth; });
-      await expect.poll(() => rail.evaluate((element) => element.scrollLeft >= element.scrollWidth - element.clientWidth - 1)).toBe(true);
-      await expect.poll(reachesTail).toBe(true);
+      await expect.poll(async () => { await goToEnd(); return reachesTail(); }).toBe(true);
     };
     for (const layout of ["unified", "sideBySide"] as const) {
       await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
@@ -732,6 +733,243 @@ test.describe("the code diff view", () => {
           if (screenshotDir) await page.screenshot({ path: join(screenshotDir, "d13-whole-file-strip.png") });
         }
       }
+    }
+  });
+
+  test("marks beside the scrollbar follow the rows shown when more context is shown, in both layouts and themes", async ({ signedIn: page }) => {
+    const repo = sandbox.create("diff-overview-context");
+    const before = Array.from({ length: 300 }, (_, index) => `line${index}`).join("\n") + "\n";
+    repo.write("context.txt", before);
+    repo.write("small.txt", "one\ntwo\n");
+    commitAll(repo, "Start");
+    const lines = before.trimEnd().split("\n");
+    lines[20] = "replaced";
+    lines.splice(280, 1);
+    repo.write("context.txt", lines.join("\n") + "\n");
+    repo.write("small.txt", "one\nTWO\n");
+    commitAll(repo, "Change two places");
+    await open(page, repo);
+    await selectCommit(page, "Change two places");
+    await entry(page, "context.txt").click();
+    const screenshotDir = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+    const overview = page.getByTestId("diff-overview");
+    const tops = () => page.locator("[data-testid='diff-overview'] .overview-marker").evaluateAll((els) => els.map((el) => Number.parseFloat((el as HTMLElement).style.top)));
+    for (const layout of ["unified", "sideBySide"] as const) {
+      await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
+      // Open the file again for the closed view: everything fits, so there is no strip.
+      await entry(page, "small.txt").click();
+      await expect(page.getByTestId("diff-path")).toHaveText("small.txt");
+      await entry(page, "context.txt").click();
+      await expect(page.getByTestId("diff-path")).toHaveText("context.txt");
+      const folds = page.getByTestId("diff-fold");
+      await expect(folds).toHaveCount(3);
+      await expect(overview).toHaveCount(0);
+      const middle = folds.nth(1);
+      // Show more until the rows no longer fit.
+      await middle.locator("button[data-testid^='fold-below-']").click();
+      for (let step = 0; step < 3; step++) await middle.locator("button[data-testid^='fold-above-']").click();
+      await expect(overview).toBeVisible();
+      const early = await tops();
+      expect(early).toHaveLength(2);
+      expect(early[0]).toBeLessThan(early[1]);
+      // Among the rows shown, not among the 300 lines: the first change is near the top, the second one near the bottom.
+      expect(early[0]).toBeLessThan(12);
+      expect(early[1]).toBeGreaterThan(55);
+      // The run partly shown, in both themes, for the pictures.
+      await middle.scrollIntoViewIfNeeded();
+      for (const theme of ["light", "dark"] as const) {
+        await page.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).click();
+        if (screenshotDir) await page.screenshot({ path: join(screenshotDir, `dev-012-context-marks-${layout === "unified" ? "unified" : "side-by-side"}-${theme}.png`) });
+      }
+      await middle.locator("button[data-testid^='fold-all-']").click();
+      await expect.poll(async () => (await tops())[1]).toBeGreaterThan(early[1]);
+    }
+
+    // Switch files: nothing of the first file remains.
+    await entry(page, "small.txt").click();
+    await expect(page.getByTestId("diff-path")).toHaveText("small.txt");
+    await expect(overview).toHaveCount(0);
+    await entry(page, "context.txt").click();
+    await expect(page.getByTestId("diff-path")).toHaveText("context.txt");
+    await page.getByTestId("whole-file").check();
+    await expect(overview).toBeVisible();
+    expect(await tops()).toHaveLength(2);
+    // Whole file follows the same rule: a file whose rows fit has no strip. Opening a file turns Whole file off, so it is turned on here.
+    await entry(page, "small.txt").click();
+    await expect(page.getByTestId("diff-path")).toHaveText("small.txt");
+    await expect(page.getByTestId("whole-file")).not.toBeChecked();
+    await page.getByTestId("whole-file").check();
+    await expect(page.getByTestId("whole-file")).toBeChecked();
+    // Two frames, so that the view has rendered with Whole file on before the absence is read.
+    await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    await expect(overview).toHaveCount(0);
+  });
+
+  test("a run of hidden lines offers only the directions that exist, in buttons that fit the row", async ({ signedIn: page }) => {
+    const repo = sandbox.create("diff-fold-ends");
+    const before = Array.from({ length: 30 }, (_, index) => `line${index + 1}`).join("\n") + "\n";
+    repo.write("ends.txt", before);
+    commitAll(repo, "Start");
+    repo.write("ends.txt", before.replace("line8\n", "changed8\n"));
+    commitAll(repo, "Change line 8");
+    await open(page, repo);
+    await selectCommit(page, "Change line 8");
+    await entry(page, "ends.txt").click();
+    const screenshotDir = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+    for (const layout of ["unified", "sideBySide"] as const) {
+      await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
+      const folds = page.getByTestId("diff-fold");
+      await expect(folds).toHaveCount(2);
+      const [first, last] = [folds.nth(0), folds.nth(1)];
+      await expect(first).toContainText("4 unchanged lines hidden");
+      await expect(first.getByRole("button", { name: /^Show more above/ })).toBeVisible();
+      await expect(first.getByRole("button", { name: /^Show all/ })).toBeVisible();
+      await expect(first.getByRole("button", { name: /^Show more below/ })).toHaveCount(0);
+      await expect(last).toContainText("19 unchanged lines hidden");
+      await expect(last.getByRole("button", { name: /^Show more below/ })).toBeVisible();
+      await expect(last.getByRole("button", { name: /^Show all/ })).toBeVisible();
+      await expect(last.getByRole("button", { name: /^Show more above/ })).toHaveCount(0);
+      for (const fold of [first, last]) {
+        const fit = await fold.evaluate((element) => {
+          const row = element.closest<HTMLElement>(".diff-row")!.getBoundingClientRect();
+          const text = element.querySelector<HTMLElement>(".fold-count")!.getBoundingClientRect();
+          return [...element.querySelectorAll("button")].map((button) => {
+            const box = button.getBoundingClientRect();
+            return { inside: box.top >= row.top && box.bottom <= row.bottom, bordered: getComputedStyle(button).borderTopWidth, beside: box.left >= text.right, height: box.height };
+          });
+        });
+        for (const button of fit) {
+          expect(button.inside).toBe(true);
+          expect(button.bordered).toBe("1px");
+          expect(button.beside).toBe(true);
+          expect(button.height).toBeLessThanOrEqual(18.5);
+        }
+      }
+      if (screenshotDir && layout === "unified") {
+        await page.getByTestId("diff-fold").nth(1).scrollIntoViewIfNeeded();
+        await page.screenshot({ path: join(screenshotDir, "dev-012-run-at-end.png") });
+      }
+    }
+    // The focus ring of a button sits inside the button, so the row never cuts it, and the focus goes to the diff body when its row goes.
+    const focusIsInBody = () => page.evaluate(() => document.activeElement?.closest("[data-testid='diff-viewport']") !== null);
+    const first = page.getByTestId("diff-fold").first().getByRole("button", { name: /^Show more above/ });
+    await first.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    const ring = await first.evaluate((element) => {
+      const row = element.closest<HTMLElement>(".diff-row")!.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return { offset: Number.parseFloat(style.outlineOffset), width: Number.parseFloat(style.outlineWidth), inside: box.top >= row.top && box.bottom <= row.bottom };
+    });
+    expect(ring.offset).toBeLessThanOrEqual(-ring.width);
+    expect(ring.inside).toBe(true);
+    // Show more that empties the run (4 hidden lines, 20 shown), then Show all.
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("diff-fold")).toHaveCount(1);
+    await expect.poll(focusIsInBody).toBe(true);
+    await page.getByTestId("diff-fold").getByRole("button", { name: /^Show all/ }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("diff-fold")).toHaveCount(0);
+    await expect.poll(focusIsInBody).toBe(true);
+  });
+
+  test("after Show all in a later run the focus goes to the next control and Tab continues from there", async ({ signedIn: page }) => {
+    const repo = sandbox.create("diff-fold-focus");
+    const before = Array.from({ length: 640 }, (_, index) => `line${index + 1}`).join("\n") + "\n";
+    repo.write("long.txt", before);
+    commitAll(repo, "Start");
+    const lines = before.trimEnd().split("\n");
+    for (let index = 20; index < 640; index += 40) lines[index] = `changed${index + 1}`;
+    repo.write("long.txt", lines.join("\n") + "\n");
+    commitAll(repo, "Change every 40th line");
+    await open(page, repo);
+    await selectCommit(page, "Change every 40th line");
+    await entry(page, "long.txt").click();
+    const viewport = page.getByTestId("diff-viewport");
+    await expect(page.getByTestId("diff-fold").first()).toBeVisible();
+    for (const layout of ["unified", "sideBySide"] as const) {
+      await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
+      await viewport.evaluate((element) => { element.scrollTop = 1200; });
+      await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBe(1200);
+      const fold = page.getByTestId("diff-fold").nth(2);
+      await expect(fold).toBeVisible();
+      const id = ((await fold.getByRole("button", { name: /^Show all/ }).getAttribute("data-testid")) ?? "").replace("fold-all-", "");
+      const all = page.getByTestId(`fold-all-${id}`);
+      await all.focus();
+      const top = await viewport.evaluate((element) => element.scrollTop);
+      await page.keyboard.press("Enter");
+      await expect(page.getByTestId(`fold-all-${id}`)).toHaveCount(0);
+      // The focus is on a button of a row after the vanished run, and Tab goes on from there without moving the view.
+      const place = () => page.evaluate(() => {
+        const active = document.activeElement as HTMLElement | null;
+        const row = active?.closest<HTMLElement>(".diff-row");
+        return { testid: active?.dataset["testid"] ?? null, inRow: row !== null && row !== undefined, top: row?.getBoundingClientRect().top ?? null, scroll: document.querySelector("[data-testid='diff-viewport']")!.scrollTop };
+      });
+      // The landing is settled when two reads 100 ms apart agree; the focus may still move once after the first row holds it.
+      let landed = await place();
+      await expect.poll(async () => {
+        const again = await place();
+        const settled = again.inRow && again.testid === landed.testid && again.top === landed.top;
+        landed = again;
+        if (!settled) await page.waitForTimeout(100);
+        return settled;
+      }).toBe(true);
+      // Next run's button when it is drawn (always in unified); otherwise a row at the run's place, never a control above it.
+      const branch = landed.testid?.startsWith("fold-") ? "button" : "row";
+      test.info().annotations.push({ type: `branch-${layout}`, description: branch });
+      if (layout === "unified") expect(branch).toBe("button");
+      if (branch === "button") expect(Number(landed.testid!.split("-").pop())).toBeGreaterThan(Number(id));
+      else expect(landed.testid).toBe("diff-row");
+      expect(landed.scroll).toBe(top);
+      await page.keyboard.press("Tab");
+      const next = await place();
+      // Tab may bring the next button into view, but never moves the view back up to the first run of the file.
+      expect(next.scroll).toBeGreaterThanOrEqual(top - 1);
+      expect(next.testid ?? "").not.toBe(landed.testid);
+      await page.getByTestId("layout-unified").click();
+    }
+  });
+
+  test("after Show all on the last run of a file the focus stays in the list and Tab does not move the view up", async ({ signedIn: page }) => {
+    const repo = sandbox.create("diff-fold-last");
+    const before = Array.from({ length: 640 }, (_, index) => `line${index + 1}`).join("\n") + "\n";
+    repo.write("long.txt", before);
+    commitAll(repo, "Start");
+    const lines = before.trimEnd().split("\n");
+    for (let index = 20; index < 640; index += 40) lines[index] = `changed${index + 1}`;
+    repo.write("long.txt", lines.join("\n") + "\n");
+    commitAll(repo, "Change every 40th line");
+    await open(page, repo);
+    await selectCommit(page, "Change every 40th line");
+    await entry(page, "long.txt").click();
+    const viewport = page.getByTestId("diff-viewport");
+    await expect(page.getByTestId("diff-fold").first()).toBeVisible();
+    for (const layout of ["unified", "sideBySide"] as const) {
+      await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
+      await viewport.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+      const all = page.getByTestId("diff-fold").last().getByRole("button", { name: /^Show all/ });
+      await expect(all).toBeVisible();
+      await expect.poll(() => viewport.evaluate((element) => element.scrollTop + element.clientHeight >= element.scrollHeight - 1)).toBe(true);
+      await all.focus();
+      const top = await viewport.evaluate((element) => element.scrollTop);
+      const gone = await all.getAttribute("data-testid");
+      await page.keyboard.press("Enter");
+      await expect(page.getByTestId(gone!)).toHaveCount(0);
+      const place = () => page.evaluate(() => {
+        const active = document.activeElement as HTMLElement | null;
+        return { inRow: active?.closest(".diff-row") != null, tag: active?.tagName ?? "", scroll: document.querySelector("[data-testid='diff-viewport']")!.scrollTop };
+      });
+      await expect.poll(async () => (await place()).inRow).toBe(true);
+      const landed = await place();
+      expect(landed.tag).toBe("DIV");
+      expect(landed.scroll).toBe(top);
+      await page.keyboard.press("Tab");
+      // Tab leaves the list forward; it never goes to a run row above and never scrolls up.
+      await expect.poll(async () => (await place()).scroll).toBeGreaterThanOrEqual(top - 1);
+      const next = await place();
+      expect(next.inRow).toBe(false);
+      await page.getByTestId("layout-unified").click();
     }
   });
 

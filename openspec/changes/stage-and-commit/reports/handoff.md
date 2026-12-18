@@ -4,8 +4,8 @@ For a new session in Claude Code or Codex. Read `.agents/roles/pm.md` and `.agen
 
 ## Where the work is
 
-- Worktree `D:/Code/ZeusApps.Git.6`, local branch `change/stage-and-commit`, starting at step 5a's last commit `11cc17d`. Nothing is pushed.
-- Step 5 (`change/refine-look-and-feel`, `e58ecef`, main checkout) and step 5a (`change/browse-unchanged-files`, `11cc17d`, worktree `D:/Code/ZeusApps.Git.5a`) are committed and wait for the user's trial and gate B.
+- Worktree `D:/Code/ZeusApps.Git.6`, local branch `change/stage-and-commit`, still on step 5a's old commit `11cc17d`. Nothing is pushed.
+- Steps 5 and 5a are closed and merged into the local `main` (`86e57e7`, 2026-12-18). This branch still has to be rebased onto `main`; expect conflicts in `docs/roadmaps/v1.md`, `docs/architecture.md`, the diff view and `overlays.spec.ts`, and give the resolution to a developer.
 - The user asked on 2026-12-17 for steps 5a and 6 to be built overnight, with the PM approving the plans. Choices the user would notice are listed in [findings.md](findings.md) under "Choices for the user's review".
 - This is the first step that writes to a repository: every test uses temporary repositories and an isolated git configuration.
 
@@ -17,13 +17,15 @@ For a new session in Claude Code or Codex. Read `.agents/roles/pm.md` and `.agen
 
 ## Next step
 
-Step 6 is complete up to the user's trial. Nothing is open in the ledger. The order of trials and merges is step 5, then 5a, then 6, each after the user's approval (gate B); merging means a local merge into `main` without a push, then the roadmap result and the archive of the change.
+The user's trial of step 5 found three older problems that are fixed here (task 3.4): the count of uncommitted changes against the lists (TRIAL-001, verified and committed), the scrollbar marks with more context (TRIAL-004) and the row of hidden lines (TRIAL-005), both verified by QA 9. Rounds 12 to 15 followed from the rechecks; Build 15 (the focus after Show all, flaky tests) is in the working commit after `549d9d6` and is **not yet rechecked**. The user asked for a break on 2026-12-18 because the machine lagged; start nothing until the user says so.
 
-Decided by the user on 2026-12-18: the trials run one at a time, each with a build and a trial script that also covers the choices in the ledger; quick writes answer in their request (the rule in `docs/architecture.md` is amended); the copy rule is in `.agents/roles/project-facts.md`. Still open for the user: the choices in the ledger under "Choices for the user's review" (1–18), tried in step 6's trial, and ANALYSIS-036 item 3.
+When work resumes:
+
+1. Recheck Build 15: QA for QA-181, 191, 192, 193 and the regression it fixed in `overlays.spec.ts:130` and `:230` (one full Edge suite, WebKit for Windows on `code-diff-view` and `overlays`); the analyzer for ANALYSIS-221 and 222. Identity: `./scripts/review-identity.ps1 -Baseline 549d9d6 -Paths docs,scripts,src,tests,ui` gives `diff=d4da2b934746`. Run QA and the developer one at a time: parallel browser suites make this machine lag and tests flaky.
+2. Tick task 3.4, rebase onto `main` (step 5a), build the trial package and launcher (`artifacts/trial-step6`), and write the trial script: the choices 1–18 in the ledger (staging in a sandbox clone), TRIAL-001, 004 and 005.
+3. After the user's trial and approval: merge into the local `main`, roadmap result, archive. Then step 6a, file icons from Material Icon Theme (decided by the user, see the roadmap).
 
 **Copies of a worktree:** a worktree's `.git` is a file that points at the real repository. A copy that keeps it changes the real branch and the shared `.git/config` when git runs in it; QA 3 did that on 2026-12-18 and the PM repaired it (see the ledger). Every assignment must say: make copies with `git archive` or without the `.git` file, and run no git write command in a copy.
-
-For the user: `D:/qa-tmp-6x` (caches left by QA 2, about 2 MB) can be deleted by hand; a safety check blocked both QA's and the PM's removal.
 
 ## Building on this machine
 

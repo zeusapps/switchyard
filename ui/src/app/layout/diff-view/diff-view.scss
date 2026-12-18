@@ -432,32 +432,17 @@ button {
   background: var(--diff-word-added);
 }
 
+// A run of hidden lines: the count and its buttons side by side, in the height and button style of the hunk row.
 .fold-row {
   width: 100%;
-  border-block: 1px solid var(--border);
+  border-top: 1px solid var(--border);
   background: var(--surface-subtle);
 }
 
 .fold-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 20px;
-  padding: 0 8px;
+  height: 100%;
   color: var(--muted);
-  font-size: var(--text-xs);
-
-  span {
-    margin-right: auto;
-  }
-
-  // The row is 20px high for the virtual list, so its buttons are 20px too.
-  button {
-    @include controls.button-quiet;
-    height: 20px;
-    padding: 0 6px;
-    font-size: var(--text-xs);
-  }
+  white-space: nowrap;
 }
 
 // A line without a final newline gets a small mark at the left edge of its gutter, in the free space before the line number. It is
@@ -664,18 +649,35 @@ button {
   }
 }
 
-.hunk-row {
+// The shell and the small buttons of the hunk row and the row of hidden lines. The ring of a focused button is drawn inside it, so the
+// row's overflow never cuts it.
+.hunk-row,
+.fold-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
+  padding: 0 var(--space-2) 0 54px;
+  box-sizing: border-box;
+  font-size: var(--text-xs);
+  overflow: hidden;
+
+  button {
+    height: 18px;
+    padding: 0 6px;
+    font-size: var(--text-xs);
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+}
+
+.hunk-row {
+  justify-content: space-between;
   width: 100%;
   height: 20px;
-  padding: 0 var(--space-2) 0 54px;
   background: var(--surface-muted);
   border-top: 1px solid var(--border);
-  box-sizing: border-box;
-  overflow: hidden;
 
   .hunk-header {
     color: var(--muted);
@@ -686,12 +688,6 @@ button {
   .hunk-actions {
     display: inline-flex;
     gap: 4px;
-  }
-
-  button {
-    height: 18px;
-    padding: 0 6px;
-    font-size: var(--text-xs);
   }
 }
 

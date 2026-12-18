@@ -115,6 +115,31 @@ describe("unifiedRows", () => {
   });
 });
 
+describe("which directions a fold offers", () => {
+  const folds = (rows: ReturnType<typeof unifiedRows>) => rows.filter((row) => row.type === "fold");
+
+  it("offers only above before the first change and only below after the last one", () => {
+    const [first, last] = folds(unifiedRows(lines(".".repeat(8) + "+" + ".".repeat(8)), closed));
+
+    expect(first).toMatchObject({ canAbove: true, canBelow: false });
+    expect(last).toMatchObject({ canAbove: false, canBelow: true });
+  });
+
+  it("offers both directions between two changes, also after some of the run was shown", () => {
+    const gap = lines("-" + ".".repeat(40) + "+");
+    const opened = unifiedRows(gap, { ...closed, folds: { 4: openFold(openFold(undefined, "above", 5), "below", 5) } });
+
+    expect(folds(unifiedRows(gap, closed))[0]).toMatchObject({ canAbove: true, canBelow: true });
+    expect(folds(opened)[0]).toMatchObject({ canAbove: true, canBelow: true });
+  });
+
+  it("keeps the direction after the run at the end of the file was partly shown", () => {
+    const rows = unifiedRows(lines("+" + ".".repeat(30)), { ...closed, folds: { 4: openFold(undefined, "below", 5) } });
+
+    expect(folds(rows)[0]).toMatchObject({ canAbove: false, canBelow: true, hidden: 22 });
+  });
+});
+
 describe("sideBySideRows", () => {
   it("faces the n-th removed line with the n-th added line, and the longer side with empty cells", () => {
     const rows = sideBySideRows(lines(".--+++."), { wholeFile: true, folds: {} });

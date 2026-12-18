@@ -84,6 +84,9 @@ test("the marked branch survives external edits and an insertion before it", asy
   await open(page, repo.path);
   await graph(page).getByText("First", { exact: true }).click();
   await press(page);
+  // The branch commands reach the palette a moment after the repository opens. A mark made before they exist stays on the search prompt
+  // when they appear (a refresh must not move the user's mark), so the query is typed once they are listed.
+  await expect(dialog(page).getByRole("option").filter({ hasText: "topic-one" })).toBeVisible();
   await input(page).fill("topic");
   const marked = dialog(page).getByRole("option", { selected: true });
   await expect(marked).toContainText("topic-one");
