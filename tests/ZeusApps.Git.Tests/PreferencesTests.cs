@@ -75,6 +75,23 @@ public sealed class PreferencesTests
     }
 
     [Fact]
+    public void The_file_list_mode_defaults_to_path_keeps_every_known_value_over_a_restart_and_replaces_an_unknown_one()
+    {
+        using var folder = new TempFolder();
+        var path = folder.File("preferences.json");
+
+        Assert.Equal(FileListModes.Path, new PreferencesStore(path).Current.FileListMode);
+        foreach (var mode in new[] { FileListModes.Path, FileListModes.Tree, FileListModes.All })
+        {
+            new PreferencesStore(path).Update(value => value with { FileListMode = mode });
+            Assert.Equal(mode, new PreferencesStore(path).Current.FileListMode);
+        }
+
+        File.WriteAllText(path, """{"fileListMode":"grid"}""");
+        Assert.Equal(FileListModes.Path, new PreferencesStore(path).Current.FileListMode);
+    }
+
+    [Fact]
     public void Missing_or_unknown_markdown_view_uses_rendered_and_survives_partial_saves()
     {
         using var folder = new TempFolder();

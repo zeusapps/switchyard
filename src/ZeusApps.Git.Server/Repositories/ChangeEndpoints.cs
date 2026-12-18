@@ -49,8 +49,10 @@ internal sealed record FileDiffDto(
     ImagePreview? OldImage,
     ImagePreview? NewImage);
 
+internal sealed record FolderEntryDto(string Name, string Path, string Type);
+
 /// <summary>
-/// The changes of a target and one file's diff (decisions 1 to 4 and 10 of the diff change). The target is given as query fields
+/// The changes of a target and one file's diff (decisions 1 to 4 and 10 of the diff change), and the files of the version it shows. The target is given as query fields
 /// <c>kind</c>, <c>hash</c>, <c>base</c>, <c>other</c> and <c>sinceSplit</c>. A refused hash or path is a 400, git's own failure a
 /// 500 with its message. Both reads take the request's cancellation token, so an ended request ends the git process.
 /// </summary>
@@ -85,6 +87,48 @@ internal static class ChangeEndpoints
                 ? Task.FromResult(Results.BadRequest(new { error = "A path is needed." }))
                 : WithTarget(manager, id, kind, hash, baseHash, other, sinceSplit, async (repository, target) =>
                     Results.Ok(ToDto(await repository.ReadFileDiffAsync(target, path, oldPath, ignoreWhitespace ?? false, force ?? false, cancellationToken)))));
+
+        app.MapGet("/api/repositories/{id}/files", (
+            string id,
+            string? kind,
+            string? hash,
+            [FromQuery(Name = "base")] string? baseHash,
+            string? other,
+            bool? sinceSplit,
+            string? folder,
+            CancellationToken cancellationToken) =>
+            WithTarget(manager, id, kind, hash, baseHash, other, sinceSplit, async (repository, target) =>
+                Results.Ok((await repository.ListFolderAsync(target, folder, cancellationToken)).Select(entry => new FolderEntryDto(entry.Name, entry.Path, entry.Type switch
+                {
+                    FolderEntryType.Folder => "folder",
+                    FolderEntryType.SymbolicLink => "symbolicLink",
+                    FolderEntryType.Submodule => "submodule",
+                    _ => "file",
+                })))));
+
+        app.MapGet("/api/repositories/{id}/files/content", (
+            string id,
+            string? kind,
+            string? hash,
+            [FromQuery(Name = "base")] string? baseHash,
+            string? other,
+            bool? sinceSplit,
+            string? path,
+            bool? force,
+            CancellationToken cancellationToken) =>
+            path is null
+                ? Task.FromResult(Results.BadRequest(new { error = "A path is needed." }))
+                : WithTarget(manager, id, kind, hash, baseHash, other, sinceSplit, async (repository, target) =>
+                {
+                    try
+                    {
+                        return Results.Ok(ToDto(await repository.ReadVersionFileAsync(target, path, force ?? false, cancellationToken)));
+                    }
+                    catch (VersionFileNotFoundException e)
+                    {
+                        return Results.Json(new { error = e.Message }, statusCode: StatusCodes.Status404NotFound);
+                    }
+                }));
     }
 
     private static Task<IResult> WithTarget(
@@ -183,6 +227,7 @@ internal static class ChangeEndpoints
         ChangeKind.Deleted => "deleted",
         ChangeKind.Renamed => "renamed",
         ChangeKind.Copied => "copied",
+        ChangeKind.Unchanged => "unchanged",
         _ => "typeChanged",
     };
 }

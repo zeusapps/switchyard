@@ -213,6 +213,44 @@ The user reported that the Windows trial went well overall and confirmed that ho
 - Reads are requests. They stop when the request stops.
 - Writes and network commands are started by a request that returns at once. They belong to the repository's queue, keyed by git's common folder so that all worktrees share it, and report progress and results over the live connection. Cancelling a write is an explicit action.
 
+## Browsing unchanged files (step 5a)
+
+The file list has a third mode, All files, that shows the unchanged files of the version under review beside its changes, and opens an unchanged file in the diff view. Both reads are requests of the local server and never write to the repository.
+
+- `GET /api/repositories/{id}/files` lists one folder, one level. The query carries the target (`kind`, `hash`, `base`, `other`, `sinceSplit`) and `folder`, which is empty for the root. The answer is the entries with name, path and type (`file`, `folder`, `symbolicLink`, `submodule`), folders first, then by name. A hash that is not a full hash, or a folder that is rooted or leaves the repository, is a 400. A git failure comes back with git's message.
+- `GET /api/repositories/{id}/files/content` reads one file with the same target and `path`, and `force` to read a file over the size limit. The answer is the diff record with the status `unchanged`, every line unchanged, and both sides equal. A path that the version does not hold is a 404 with the message "The file is not in this version."
+
+One function, `VersionSources`, maps a target to the version that both endpoints read, so the list and the content cannot disagree:
+
+| Target | Version | Read with |
+|---|---|---|
+| commit | the commit's tree | `ls-tree` (with sizes) and `cat-file` |
+| stash | the stash commit's tree, plus the tree of its untracked files when the stash has them | the same |
+| compare | the second side | the same |
+| staged | the index | `ls-files -s` |
+| unstaged | the working folder | `ls-files` (tracked and untracked, not ignored) and the disk |
+
+Paths are given after `--` with literal pathspecs. A tree or index folder is cut to its next level on the server. Size limit, binary check, line endings and image previews reuse the helpers of the diff reader, so a file reads as it would in a diff.
+
+Rules for reading the working folder:
+
+- Only a path that git lists is read: a tracked file, or an untracked one that is not ignored.
+- The path must be inside the top folder, and no folder above it may be a symbolic link, a junction or any reparse point.
+- A link is never followed. Its target is shown as text. A link to a folder is one entry that does not open into a listing, and nothing below it is listed. Git for Windows lists only the files below a junction, never the junction, so a path is opened as a link when git lists paths below it and it is a link to a folder.
+- A repository inside the working folder is a submodule-like entry that is not read.
+
+The interface keeps the folders that All files has read for the active target (`with-changes`). When All files opens it reads the root and every folder on the way to a change, all at once. Other folders are read when the user opens them, and a folder starts open only where a change is or where the user opened it. A read has its own abort signal, and an older answer never replaces a newer one. A refresh of the working folder reads again only the open folders: the root, the folders with a change, the folders the user opened and those above them. The reads of the other folders are dropped, so they are read when they are opened. A new target starts again. Expand all opens the folders that were read and those with changes. One rule orders the rows (`listRows`): a changed file keeps its own row, a conflicted file appears once, in its own group, and a deleted file stays in its folder.
+
+The unchanged view is the diff view with one column of unchanged lines: no signs, no folds and no overview of changes. The header says "Unchanged" with the version ("In commit ...", "In the index", "In the working folder"). Previous and next move between the changed files only. When the open file gets changes, or is gone, after a refresh, the view says so and offers Close.
+
+### Known limitations of browsing
+
+- Git for Windows reports the files inside an untracked junction as untracked changes, as a terminal shows them. They are listed in List, Tree and All files, and their diff reads through the junction as before this step. All files shows the junction once, as the folder of those changes.
+- A working folder file is read a moment after git listed it. The file or a folder above it can become a link between git's listing, the check for links and the open, and the read does not guard against that short time.
+- A folder line that joins a chain of single folders (`a/b`) can show only its first part after a refresh, with the second part closed under it, until the second part is opened again.
+- A full hash of a tree or an annotated tag, sent by a hand-made request, lists that tree. The interface only sends commit hashes.
+- During a conflict, a folder whose only file is conflicted shows in the unstaged group until it is opened, and then disappears, because it holds nothing there.
+
 ## Versions and builds
 
 The assembly version is `Version` from `Directory.Build.props` plus the commit, for example `0.1.0 (58dc2e5)`, or `0.1.0 (58dc2e5, modified)` when the working tree has uncommitted changes or untracked files that are not ignored (`Directory.Build.targets`). Without git or outside a checkout it is the plain version. `scripts/build.ps1` produces the self-contained `win-x64` folder and zip.

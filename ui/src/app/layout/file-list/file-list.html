@@ -3,8 +3,8 @@
   minBufferPx="200"
   maxBufferPx="400"
   tabindex="0"
-  [attr.role]="mode() === 'tree' ? 'tree' : 'listbox'"
-  aria-label="Changed files"
+  [attr.role]="treeShaped() ? 'tree' : 'listbox'"
+  [attr.aria-label]="mode() === 'all' ? 'All files' : 'Changed files'"
   data-testid="file-list"
   [attr.aria-activedescendant]="activeId()"
   (keydown)="keydown($event)"
@@ -16,16 +16,19 @@
     [class.group]="row.type === 'group'"
     [class.folder]="row.type === 'folder'"
     [class.file]="row.type === 'file'"
+    [class.note]="row.type === 'note'"
+    [class.unchanged]="row.type === 'file' && row.unchanged"
+    [class.listing]="mode() === 'all'"
     [class.chosen]="isChosen(row)"
     [class.cursor]="at === cursor() && row.type !== 'group'"
     [id]="idOf(row)"
-    [attr.data-testid]="row.type === 'group' ? 'file-group' : row.type === 'folder' ? 'file-folder' : 'file-entry'"
-    [attr.role]="row.type === 'group' ? 'presentation' : mode() === 'tree' ? 'treeitem' : 'option'"
-    [attr.aria-level]="row.type !== 'group' && mode() === 'tree' ? row.depth + 1 : null"
+    [attr.data-testid]="row.type === 'group' ? 'file-group' : row.type === 'folder' ? 'file-folder' : row.type === 'note' ? 'folder-note' : row.type === 'file' && row.unchanged ? 'file-entry-unchanged' : 'file-entry'"
+    [attr.role]="row.type === 'group' || row.type === 'note' ? 'presentation' : treeShaped() ? 'treeitem' : 'option'"
+    [attr.aria-level]="row.type !== 'group' && row.type !== 'note' && treeShaped() ? row.depth + 1 : null"
     [attr.aria-expanded]="row.type === 'folder' ? !row.collapsed : null"
     [attr.aria-selected]="row.type === 'file' ? isChosen(row) : null"
-    [style.padding-left.px]="row.type === 'group' ? 10 : 10 + (mode() === 'tree' ? row.depth * 14 : 0)"
-    (click)="row.type !== 'group' && pick(row)"
+    [style.padding-left.px]="row.type === 'group' ? 10 : 10 + (treeShaped() ? row.depth * 14 + (row.type === 'note' ? 18 : 0) : 0)"
+    (click)="pick(row)"
   >
     @switch (row.type) {
       @case ("group") {
@@ -39,32 +42,48 @@
       @case ("folder") {
         <svg class="chevron" [class.open]="!row.collapsed" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" /></svg>
         <span class="folder-name" [title]="row.name">{{ row.name }}</span>
-        <span class="folder-count">{{ row.count }}</span>
+        @if (row.count > 0) {
+          <span class="folder-count" data-testid="folder-count">{{ row.count }}</span>
+        }
+      }
+      @case ("note") {
+        <span class="note-text" [class.error]="row.state === 'failed'" [attr.role]="row.state === 'failed' ? 'alert' : 'status'" [title]="row.message">{{ row.message }}</span>
       }
       @case ("file") {
-        <app-file-status-badge [status]="row.file.status" />
+        @if (row.file) {
+          <app-file-status-badge [status]="row.file.status" />
+        } @else {
+          <span class="badge-gap" aria-hidden="true"></span>
+        }
         <span class="path" [title]="rowLabel(row)">
           @if (row.folder) {
             <span class="folder-part" data-testid="file-folder-part">{{ row.folder }}</span>
           }
           <span class="name" data-testid="file-name">{{ row.name }}</span>
-          @if (row.file.oldPath) {
-            <span class="old-path" data-testid="old-path">&larr; {{ row.file.oldPath }}</span>
+          @if (row.file?.oldPath; as oldPath) {
+            <span class="old-path" data-testid="old-path">&larr; {{ oldPath }}</span>
           }
         </span>
-        @if (row.file.untracked) {
-          <span class="tag untracked" data-testid="untracked-mark">untracked</span>
+        @if (row.entryType === "symbolicLink") {
+          <span class="tag" data-testid="entry-type">link</span>
+        } @else if (row.entryType === "submodule") {
+          <span class="tag" data-testid="entry-type">submodule</span>
         }
-        @if (row.file.conflicted) {
-          <span class="tag conflicted" data-testid="conflicted-mark">conflicted</span>
-        }
-        @if (row.file.isBinary) {
-          <span class="counts binary" data-testid="binary-mark">binary</span>
-        } @else if (row.file.added !== null && row.file.removed !== null) {
-          <span class="counts" data-testid="file-counts">
-            <span class="plus">+{{ row.file.added }}</span>
-            <span class="minus">&minus;{{ row.file.removed }}</span>
-          </span>
+        @if (row.file; as file) {
+          @if (file.untracked) {
+            <span class="tag untracked" data-testid="untracked-mark">untracked</span>
+          }
+          @if (file.conflicted) {
+            <span class="tag conflicted" data-testid="conflicted-mark">conflicted</span>
+          }
+          @if (file.isBinary) {
+            <span class="counts binary" data-testid="binary-mark">binary</span>
+          } @else if (file.added !== null && file.removed !== null) {
+            <span class="counts" data-testid="file-counts">
+              <span class="plus">+{{ file.added }}</span>
+              <span class="minus">&minus;{{ file.removed }}</span>
+            </span>
+          }
         }
       }
     }

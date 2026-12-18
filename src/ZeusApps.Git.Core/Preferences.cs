@@ -29,8 +29,9 @@ public static class FileListModes
 {
     public const string Path = "path";
     public const string Tree = "tree";
+    public const string All = "all";
 
-    public static bool IsValid(string? value) => value is Path or Tree;
+    public static bool IsValid(string? value) => value is Path or Tree or All;
 }
 
 public static class DiffLayouts

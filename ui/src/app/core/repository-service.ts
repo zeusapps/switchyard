@@ -6,6 +6,7 @@ import {
   CommitSummary,
   DiffFile,
   FileDiff,
+  FolderEntry,
   GraphPage,
   OpenResponse,
   References,
@@ -131,6 +132,21 @@ export class RepositoryService {
     if (options.ignoreWhitespace) query.set("ignoreWhitespace", "true");
     if (options.force) query.set("force", "true");
     return this.readChanges<FileDiff>(`/api/repositories/${enc(id)}/changes/diff?${query}`, signal);
+  }
+
+  /** The entries of one folder of the version that a target shows, one level. The root is the empty path. */
+  folder(id: string, target: ChangeTarget, folder: string, signal?: AbortSignal): Promise<FolderEntry[]> {
+    const query = targetQuery(target);
+    if (folder) query.set("folder", folder);
+    return this.readChanges<FolderEntry[]>(`/api/repositories/${enc(id)}/files?${query}`, signal);
+  }
+
+  /** A file of that version without a diff: every line unchanged. `force` reads a file above the size limit. */
+  fileContent(id: string, target: ChangeTarget, file: DiffFile, options: { force: boolean }, signal?: AbortSignal): Promise<FileDiff> {
+    const query = targetQuery(target);
+    query.set("path", file.path);
+    if (options.force) query.set("force", "true");
+    return this.readChanges<FileDiff>(`/api/repositories/${enc(id)}/files/content?${query}`, signal);
   }
 
   /** Asks the backend to look at the repository again. The answer says which parts differ, but changes arrive as notices. */

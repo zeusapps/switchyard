@@ -116,6 +116,6 @@ internal static class PatchParser
         return new ParsedPatch(kinds.ToString(), lines, binary, oldNoNewline, newNoNewline, Endings(oldTotal, oldCr), Endings(newTotal, newCr), endingsDiffer);
     }
 
-    private static string? Endings(int total, int carriageReturns) =>
+    internal static string? Endings(int total, int carriageReturns) =>
         total <= 0 ? null : carriageReturns <= 0 ? "LF" : carriageReturns >= total ? "CRLF" : "Mixed";
 }

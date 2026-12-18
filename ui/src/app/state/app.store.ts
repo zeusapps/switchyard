@@ -48,6 +48,8 @@ export const AppStore = signalStore(
     activeChanges: computed(() => store.changes()[store.activeId() ?? ""]),
     activeChosen: computed(() => store.chosen()[store.activeId() ?? ""] ?? null),
     activeCollapsedFolders: computed(() => store.collapsedFolders()[store.activeId() ?? ""] ?? []),
+    activeExpandedFolders: computed(() => store.expandedFolders()[store.activeId() ?? ""] ?? []),
+    activeFolders: computed(() => store.folders()[store.activeId() ?? ""]),
     activeDiff: computed(() => store.diffs()[store.activeId() ?? ""] ?? null),
     /**
      * What the selection of the active tab changes: the working tree is two targets, the unstaged and the staged changes; a pair of
@@ -192,6 +194,11 @@ export const AppStore = signalStore(
       const reads: Promise<void>[] = [store.loadChanges(id, targets, true)];
       if (diff && targets.some((target) => targetKey([target]) === targetKey([diff.target]))) reads.push(store.rereadDiff(id, store.ignoreWhitespace()));
       await Promise.all(reads);
+      // A file that was read as unchanged may have a change now. The view says so, and offers to close.
+      if (diff?.file.unchanged && store.diffs()[id]?.file.path === diff.file.path) {
+        const part = store.changes()[id]?.parts.find((candidate) => targetKey([candidate.target]) === targetKey([diff.target]));
+        if (part?.list?.files.some((file) => file.path === diff.file.path)) store.markNowChanged(id);
+      }
     }
 
     /** Reads again what the backend may have changed while the connection was down. */
@@ -317,6 +324,17 @@ export const AppStore = signalStore(
       effect(() => {
         store.codeThemes();
         untracked(() => store.recolorDiffs());
+      });
+      // All files reads the folders of the version under review: the root and the way to every change, then more when the user opens them.
+      effect(() => {
+        const id = store.activeId();
+        const all = store.fileListMode() === "all";
+        store.activeChanges();
+        untracked(() => {
+          if (!id) return;
+          if (all) void store.syncFolders(id);
+          else store.forgetFolders(id);
+        });
       });
       // The file list follows the selection of the active tab. The same targets are not read again.
       effect(() => {

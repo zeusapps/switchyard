@@ -1,5 +1,5 @@
 @if (open(); as item) {
-  <section class="viewer" data-testid="diff-view" [attr.data-layout]="store.diffLayout()" [attr.data-status]="item.status">
+  <section class="viewer" data-testid="diff-view" [attr.data-layout]="sideBySide() ? 'sideBySide' : 'unified'" [attr.data-status]="item.status" [attr.data-unchanged]="unchanged() ? 'true' : null" [class.unchanged-view]="unchanged()">
     <header class="toolbar">
       <div class="file-heading">
         <div class="path-row">
@@ -11,7 +11,12 @@
         }
         <p class="target" data-testid="diff-target">{{ targetDescription() }}</p>
       </div>
-      @if (fileStatus(); as status) {
+      @if (unchanged()) {
+        <div class="file-status" data-testid="diff-status">
+          <span class="kind" data-testid="diff-kind">Unchanged</span>
+          @if (fileUntracked()) { <span class="status-special">untracked</span> }
+        </div>
+      } @else if (fileStatus(); as status) {
         <div class="file-status" data-testid="diff-status">
           <app-file-status-badge [status]="status" [untracked]="fileUntracked()" [conflicted]="fileConflicted()" />
           <span class="kind" data-testid="diff-kind">{{ fileKind() }}</span>
@@ -32,6 +37,7 @@
       </button>
     </header>
 
+    @if (!unchanged() || markdownPath()) {
     <nav class="controls" aria-label="Diff options">
       @if (markdownPath()) {
         <span class="layout-toggle" role="group" aria-label="Markdown view">
@@ -39,7 +45,7 @@
           <button type="button" data-testid="markdown-source" [attr.aria-pressed]="item.markdownView === 'source'" (click)="setMarkdownView('source')">Source</button>
         </span>
       }
-      @if (!markdownPath() || item.markdownView === 'source') {
+      @if (!unchanged() && (!markdownPath() || item.markdownView === 'source')) {
       <span class="layout-toggle" role="group" aria-label="Diff layout">
         <button type="button" data-testid="layout-unified" [attr.aria-pressed]="store.diffLayout() === 'unified'" (click)="setLayout('unified')">Unified</button>
         <button type="button" data-testid="layout-side-by-side" [attr.aria-pressed]="store.diffLayout() === 'sideBySide'" (click)="setLayout('sideBySide')">Side by side</button>
@@ -48,11 +54,18 @@
       <label class="toggle"><input type="checkbox" data-testid="whole-file" [checked]="item.wholeFile" (change)="wholeFile($event)" /> Whole file</label>
       }
     </nav>
+    }
 
     @if (item.status === "loading" && !item.diff) {
       <p class="message" role="status" data-testid="diff-loading">Reading diff</p>
     } @else if (item.status === "failed") {
       <pre class="message error" role="alert" data-testid="diff-error">{{ item.error }}</pre>
+    } @else if (item.nowChanged) {
+      <div class="special" data-testid="now-changed">
+        <h2>This file has changes now.</h2>
+        <p>It was read as unchanged. Close it and open the file again from the changes to see the diff.</p>
+        <button type="button" data-testid="close-now-changed" (click)="close()">Close</button>
+      </div>
     } @else if (diff(); as file) {
       @if (item.tokens?.skippedForSize) {
         <p class="message highlight-note" data-testid="highlight-skipped">Highlighting is off because this file is too large.</p>
@@ -69,12 +82,14 @@
               @if (preview.reason; as reason) {
                 <div class="special" data-testid="markdown-fallback"><p>{{ reason }}</p><button type="button" data-testid="markdown-use-source" (click)="setMarkdownView('source')">Open Source</button></div>
               } @else {
+                @if (!unchanged()) {
                 <nav class="markdown-change-navigation" aria-label="Changed passages">
                   <button type="button" data-testid="markdown-previous-change" aria-label="Previous change" [disabled]="item.markdownChangeIndex <= 0" (click)="moveMarkdownChange(-1)">Previous change</button>
                   <span data-testid="markdown-change-count" aria-live="polite">{{ markdownChangePosition() }}</span>
                   <span class="markdown-change-status" data-testid="markdown-change-status" aria-live="polite">{{ markdownCurrentStatus() }}</span>
                   <button type="button" data-testid="markdown-next-change" aria-label="Next change" [disabled]="item.markdownChangeIndex >= preview.changes.length - 1" (click)="moveMarkdownChange(1)">Next change</button>
                 </nav>
+                }
                 <div class="markdown-reading-area">
                   <article #markdownViewport class="markdown-document" tabindex="0" data-testid="markdown-document" aria-label="Rendered Markdown changes" (scroll)="markdownScrolled($event)">
                     <div #markdownContent class="markdown-content">
@@ -106,9 +121,9 @@
               maxBufferPx="800"
               class="diff-viewport"
               data-testid="diff-viewport"
-              [class.side-by-side]="store.diffLayout() === 'sideBySide'"
+              [class.side-by-side]="sideBySide()"
               [style.--horizontal-extent]="horizontalExtent()"
-              [attr.aria-label]="store.diffLayout() === 'sideBySide' ? 'Side-by-side code diff' : 'Unified code diff'"
+              [attr.aria-label]="unchanged() ? 'File content' : sideBySide() ? 'Side-by-side code diff' : 'Unified code diff'"
               (wheel)="horizontalWheel($event)"
             >
               <div *cdkVirtualFor="let row of rows(); trackBy: trackRow" class="diff-row" [class.fold-row]="isFold(row)" [class.paired-row]="isPair(row)" data-testid="diff-row">
@@ -173,16 +188,16 @@
         }
         }
       } @else if (file.kind === "tooLarge") {
-        <div class="special" [attr.data-kind]="file.kind" data-testid="diff-special"><h2>{{ specialName(file.kind) }}</h2><p>Old: {{ formatSize(file.oldSize) }} · New: {{ formatSize(file.newSize) }}</p><button type="button" data-testid="show-anyway" (click)="showAnyway()">Show anyway</button></div>
+        <div class="special" [attr.data-kind]="file.kind" data-testid="diff-special"><h2>{{ specialName(file.kind) }}</h2>@if (unchanged()) { <p>Size: {{ formatSize(file.newSize) }}</p> } @else { <p>Old: {{ formatSize(file.oldSize) }} · New: {{ formatSize(file.newSize) }}</p> }<button type="button" data-testid="show-anyway" (click)="showAnyway()">Show anyway</button></div>
       } @else {
         <div class="special" [attr.data-kind]="file.kind" data-testid="diff-special">
           <h2>{{ specialName(file.kind) }}</h2>
           @switch (file.kind) {
             @case ("binary") {
-              <p class="binary-sizes" data-testid="binary-sizes">Old: {{ formatSize(file.oldSize) }} · New: {{ formatSize(file.newSize) }}</p>
+              <p class="binary-sizes" data-testid="binary-sizes">@if (unchanged()) { Size: {{ formatSize(file.newSize) }} } @else { Old: {{ formatSize(file.oldSize) }} · New: {{ formatSize(file.newSize) }} }</p>
               @if (hasRasterCandidate(file)) {
-                <div class="raster-previews" [class.single-preview]="file.oldSize === null || file.newSize === null" data-testid="raster-previews">
-                  @if (file.oldSize !== null) {
+                <div class="raster-previews" [class.single-preview]="unchanged() || file.oldSize === null || file.newSize === null" data-testid="raster-previews">
+                  @if (file.oldSize !== null && !unchanged()) {
                     <section class="raster-side" data-testid="preview-before" aria-label="Before image preview">
                       <header><h3>Before</h3><span>{{ formatSize(file.oldSize) }}</span></header>
                       <div class="raster-canvas">
@@ -200,7 +215,7 @@
                   }
                   @if (file.newSize !== null) {
                     <section class="raster-side" data-testid="preview-after" aria-label="After image preview">
-                      <header><h3>After</h3><span>{{ formatSize(file.newSize) }}</span></header>
+                      <header><h3>{{ unchanged() ? "Image" : "After" }}</h3><span>{{ formatSize(file.newSize) }}</span></header>
                       <div class="raster-canvas">
                         @if (file.newImage; as image) {
                           @if (imageFailed("after", imageSource(image))) {
@@ -218,8 +233,8 @@
               }
             }
             @case ("modeOnly") { <p><code>{{ file.oldMode }}</code> → <code>{{ file.newMode }}</code></p> }
-            @case ("symbolicLink") { <p>Old target: <code>{{ file.oldTarget ?? "not present" }}</code></p><p>New target: <code>{{ file.newTarget ?? "not present" }}</code></p> }
-            @case ("submodule") { <p>Old commit: <code>{{ file.oldTarget ?? "not present" }}</code></p><p>New commit: <code>{{ file.newTarget ?? "not present" }}</code></p> }
+            @case ("symbolicLink") { @if (unchanged()) { <p>Target: <code data-testid="link-target">{{ file.newTarget ?? "not present" }}</code></p> } @else { <p>Old target: <code>{{ file.oldTarget ?? "not present" }}</code></p><p>New target: <code>{{ file.newTarget ?? "not present" }}</code></p> } }
+            @case ("submodule") { @if (unchanged()) { <p>Commit: <code>{{ file.newTarget ?? "not present" }}</code></p> } @else { <p>Old commit: <code>{{ file.oldTarget ?? "not present" }}</code></p><p>New commit: <code>{{ file.newTarget ?? "not present" }}</code></p> } }
             @case ("lineEndingsOnly") { <p>{{ file.oldEndings }} → {{ file.newEndings }}</p> }
             @case ("whitespaceOnly") { <p>Whitespace-only changes are hidden by the current setting.</p> }
           }

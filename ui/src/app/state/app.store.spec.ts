@@ -1,9 +1,10 @@
 import { TestBed } from "@angular/core/testing";
 import { ApiClient } from "../core/api-client";
 import { LiveConnection, LiveHandlers } from "../core/live-connection";
+import { Highlighter } from "../core/highlighter";
 import { RepositoryService } from "../core/repository-service";
 import { AppStore } from "./app.store";
-import { changeList, fakeService, hashOf, page, tabs } from "./fake-repository-service";
+import { changeList, changedFile, fakeService, hashOf, page, tabs } from "./fake-repository-service";
 
 function setup(api: Partial<Record<"info" | "git", () => Promise<unknown>>>) {
   let handlers!: LiveHandlers;
@@ -323,5 +324,70 @@ describe("AppStore and the file list of the selection", () => {
     store.applyTabList(tabs());
 
     expect(store.changes()["a"]).toBeUndefined();
+  });
+});
+
+describe("AppStore and All files", () => {
+  const dirty = { modified: 1, added: 0, deleted: 0, hasChanges: true };
+
+  function allFiles(overrides: Parameters<typeof fakeService>[0] = {}) {
+    const references = { version: 1, head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [] };
+    const service = fakeService({ references: async () => references, ...overrides });
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ApiClient, useValue: { savePreferences: async () => ({}) } },
+        { provide: LiveConnection, useValue: { open: () => undefined, confirmOpenFailed: async () => undefined } },
+        { provide: RepositoryService, useValue: service },
+        { provide: Highlighter, useValue: { highlight: async () => null, cancel: () => undefined } },
+      ],
+    });
+    return TestBed.inject(AppStore);
+  }
+
+  it("reads the root and the way to the changes when All files opens, and forgets them when it is left", async () => {
+    const folder = vi.fn(async () => []);
+    const store = allFiles({ changes: async () => changeList([changedFile("src/app/a.ts")]), folder });
+    store.applyTabList(tabs("a"));
+    await vi.waitFor(() => expect(store.graphs()["a"]?.status).toBe("ready"));
+    await store.selectIndex("a", 3);
+    await vi.waitFor(() => expect(store.changes()["a"]?.parts[0].status).toBe("ready"));
+    expect(folder).not.toHaveBeenCalled();
+
+    store.setFileListMode("all");
+    await vi.waitFor(() => expect(Object.keys(store.activeFolders()?.reads ?? {}).sort()).toEqual(["", "src", "src/app"]));
+    expect(folder).toHaveBeenCalledWith("a", { kind: "commit", hash: hashOf(3) }, "src/app", expect.any(AbortSignal));
+
+    store.setFileListMode("tree");
+    await vi.waitFor(() => expect(store.activeFolders()).toBeUndefined());
+  });
+
+  it("opens an unchanged file from its content, and says so after a refresh when the file has a change", async () => {
+    const content = {
+      kind: "text", status: "unchanged", path: "src/a.ts", oldPath: null, oldMode: "100644", newMode: "100644", kinds: "  ", lines: ["one", "two"],
+      oldNoFinalNewline: false, newNoFinalNewline: false, oldSize: 8, newSize: 8, oldImage: null, newImage: null, oldTarget: null, newTarget: null,
+      oldEndings: "LF", newEndings: "LF", conflicted: false, untracked: false,
+    } as const;
+    const fileContent = vi.fn(async () => ({ ...content, lines: [...content.lines] }));
+    let changed = false;
+    const store = allFiles({
+      status: async () => dirty,
+      changes: async () => changeList(changed ? [changedFile("src/a.ts")] : [changedFile("other.ts")]),
+      folder: async () => [],
+      fileContent,
+      fileDiff: async () => ({ ...content, kind: "text", status: "modified", kinds: " -+", lines: ["one", "two", "three"] }),
+    });
+    store.applyTabList(tabs("a"));
+    await vi.waitFor(() => expect(store.statuses()["a"]).toBeDefined());
+    store.selectWorkingTree("a");
+    await vi.waitFor(() => expect(store.changes()["a"]?.parts.every((part) => part.status === "ready")).toBe(true));
+
+    await store.openChosenFile("a", { path: "src/a.ts", oldPath: null, status: "unchanged", unchanged: true, untracked: false, conflicted: false, group: "unstaged", target: { kind: "unstaged" } });
+    expect(fileContent).toHaveBeenCalledWith("a", { kind: "unstaged" }, expect.objectContaining({ path: "src/a.ts" }), { force: false }, expect.any(AbortSignal));
+    expect(store.diffs()["a"]).toMatchObject({ status: "ready", nowChanged: false });
+
+    changed = true;
+    store.applyChange({ id: "a", version: 2, parts: ["status"] });
+    await vi.waitFor(() => expect(store.diffs()["a"].nowChanged).toBe(true));
+    expect(fileContent).toHaveBeenCalledTimes(2);
   });
 });

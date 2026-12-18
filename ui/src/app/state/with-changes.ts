@@ -1,7 +1,7 @@
 import { inject } from "@angular/core";
 import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/signals";
 import { RepositoryService } from "../core/repository-service";
-import { ChangeList, ChangeStatus, ChangeTarget, ChangedFile, DiffFile } from "../core/repository-types";
+import { ChangeList, ChangeTarget, ChangedFile, DiffFile, FileStatus, FolderEntry } from "../core/repository-types";
 import { drop, put } from "./keyed";
 
 /** The parts of a file list. A commit, stash or comparison has one, `files`; the working tree has up to three. */
@@ -23,7 +23,7 @@ export interface ChangesData {
 
 /** The file that the user chose in the list. The diff view that opens it is a later task. */
 export interface ChosenFile extends DiffFile {
-  status: ChangeStatus;
+  status: FileStatus;
   untracked: boolean;
   conflicted: boolean;
   /** The list it was chosen in: the same path can be in the unstaged and the staged group. */
@@ -40,6 +40,24 @@ export interface FileGroup {
   files: ChangedFile[];
   added: number;
   removed: number;
+}
+
+/** One folder of the version under review, as far as it was read. */
+export interface FolderRead {
+  status: "loading" | "ready" | "failed";
+  entries: FolderEntry[];
+  /** Git's message when the read failed. */
+  error: string | null;
+}
+
+/** The folders that All files read for the active target of a tab: `reads` is by folder path, the root being the empty path. */
+export interface FolderData {
+  /** The key of the changes these belong to. */
+  key: string;
+  /** The target whose version is listed: the unstaged group's target in the working tree. */
+  target: ChangeTarget;
+  group: FileGroupId;
+  reads: Record<string, FolderRead>;
 }
 
 export function targetKey(targets: readonly ChangeTarget[]): string {
@@ -62,23 +80,47 @@ function totals(files: readonly ChangedFile[]): { added: number; removed: number
  * The groups of the files that were read. A single target is one untitled group. The working tree is a conflicted group, an unstaged
  * group and a staged group, and an empty group is left out. A part that is not read yet gives no group.
  */
-export function groupsOf(data: ChangesData | undefined): FileGroup[] {
+export function groupsOf(data: ChangesData | undefined, withListing = false): FileGroup[] {
   if (!data) return [];
   const [first, second] = data.parts;
   if (first?.target.kind !== "unstaged") {
     const list = first?.list;
-    return list && list.files.length > 0 ? [{ id: "files", title: null, target: first.target, files: list.files, added: list.added, removed: list.removed }] : [];
+    return list && (list.files.length > 0 || withListing)
+      ? [{ id: "files", title: null, target: first.target, files: list.files, added: list.added, removed: list.removed }]
+      : [];
   }
   const groups: FileGroup[] = [];
   const unstaged = first.list?.files ?? [];
   const staged = second?.list?.files ?? [];
-  const add = (id: FileGroupId, title: string, target: ChangeTarget, files: ChangedFile[]) => {
-    if (files.length > 0) groups.push({ id, title, target, files, ...totals(files) });
+  const add = (id: FileGroupId, title: string, target: ChangeTarget, files: ChangedFile[], always = false) => {
+    if (files.length > 0 || always) groups.push({ id, title, target, files, ...totals(files) });
   };
   add("conflicted", "Conflicted", first.target, unstaged.filter((file) => file.conflicted));
-  add("unstaged", "Unstaged", first.target, unstaged.filter((file) => !file.conflicted));
+  // All files shows the working folder's group even when it has no changes, because the unchanged files are listed in it.
+  add("unstaged", "Unstaged", first.target, unstaged.filter((file) => !file.conflicted), withListing && first.status === "ready");
   if (second) add("staged", "Staged", second.target, staged);
   return groups;
+}
+
+/** The group whose version All files lists, and its target: the working folder in the uncommitted changes, else the one target. */
+export function listingOf(data: ChangesData | undefined): { group: FileGroupId; target: ChangeTarget } | null {
+  const first = data?.parts[0];
+  if (!first) return null;
+  return { group: first.target.kind === "unstaged" ? "unstaged" : "files", target: first.target };
+}
+
+/** The folders on the way to the changed files of the listed group: every folder that has a change below it. */
+export function changedFolders(data: ChangesData | undefined): string[] {
+  const folders = new Set<string>();
+  for (const file of data?.parts[0]?.list?.files ?? []) {
+    const parts = file.path.split("/").slice(0, -1);
+    let path = "";
+    for (const part of parts) {
+      path = path ? `${path}/${part}` : part;
+      folders.add(path);
+    }
+  }
+  return [...folders];
 }
 
 /**
@@ -92,6 +134,10 @@ export function withChanges() {
       chosen: {} as Record<string, ChosenFile>,
       /** Keys of the folders collapsed in the tree, `<group>:<folder path>`. They are forgotten when the target changes. */
       collapsedFolders: {} as Record<string, string[]>,
+      /** Keys of the folders the user opened without changes in All files, which start collapsed. Same keys as the collapsed ones. */
+      expandedFolders: {} as Record<string, string[]>,
+      /** The folders of the version under review that All files read for each tab. */
+      folders: {} as Record<string, FolderData>,
     }),
     withMethods((store, service = inject(RepositoryService)) => {
       /** A newer request for a tab ends the older one: its answer is thrown away and its git process stopped. */
@@ -100,6 +146,87 @@ export function withChanges() {
       function stop(id: string): void {
         running.get(id)?.abort();
         running.delete(id);
+      }
+
+      /** The reads of folders of a tab end together when its target changes. */
+      const foldersRunning = new Map<string, AbortController>();
+
+      /** The refresh of the open folders is a batch of its own: a newer refresh ends the older one. */
+      const refreshing = new Map<string, AbortController>();
+      /** The newest request of each folder: an older answer never replaces a newer one, whatever the order they arrive in. */
+      const newest = new Map<string, number>();
+      let requests = 0;
+
+      function stopFolders(id: string): void {
+        foldersRunning.get(id)?.abort();
+        foldersRunning.delete(id);
+        refreshing.get(id)?.abort();
+        refreshing.delete(id);
+      }
+
+      function patchFolder(id: string, key: string, folder: string, read: FolderRead): void {
+        const data = store.folders()[id];
+        if (!data || data.key !== key) return;
+        patchState(store, { folders: put(store.folders(), id, { ...data, reads: { ...data.reads, [folder]: read } }) });
+      }
+
+      /**
+       * Reads one folder. A folder that is read or being read is left alone unless `replace`, which keeps what is shown until the
+       * answer comes. A refresh batch passes its own signal.
+       */
+      async function readFolder(id: string, folder: string, replace: boolean, batch?: AbortSignal): Promise<void> {
+        const data = store.folders()[id];
+        if (!data) return;
+        const existing = data.reads[folder];
+        if (!replace && (existing?.status === "loading" || existing?.status === "ready")) return;
+        let signal = batch;
+        if (!signal) {
+          let controller = foldersRunning.get(id);
+          if (!controller) foldersRunning.set(id, (controller = new AbortController()));
+          signal = controller.signal;
+        }
+        const request = `${id}\0${folder}`;
+        const mine = ++requests;
+        newest.set(request, mine);
+        const current = () => !signal.aborted && newest.get(request) === mine;
+        if (!existing || existing.status === "failed") patchFolder(id, data.key, folder, { status: "loading", entries: [], error: null });
+        try {
+          const entries = await service.folder(id, data.target, folder, signal);
+          if (current()) patchFolder(id, data.key, folder, { status: "ready", entries, error: null });
+        } catch (error) {
+          if (!current()) return;
+          console.error(error);
+          patchFolder(id, data.key, folder, { status: "failed", entries: [], error: error instanceof Error ? error.message : String(error) });
+        }
+      }
+
+      /**
+       * A refresh of the working folder: the folders that are open (the root, those with a change and those the user opened, and the
+       * folders above them) are read again, and every other read is forgotten, so it is read when the user opens it.
+       */
+      async function refreshFolders(id: string): Promise<void> {
+        const data = store.folders()[id];
+        const changes = store.changes()[id];
+        if (!data || !changes) return;
+        const closed = new Set(store.collapsedFolders()[id] ?? []);
+        const prefix = `${data.group}:`;
+        const open = new Set([""]);
+        const candidates = [...changedFolders(changes), ...(store.expandedFolders()[id] ?? []).filter((key) => key.startsWith(prefix)).map((key) => key.slice(prefix.length))];
+        for (const folder of candidates) {
+          if (closed.has(prefix + folder)) continue;
+          for (let at = folder.indexOf("/"); ; at = folder.indexOf("/", at + 1)) {
+            open.add(at < 0 ? folder : folder.slice(0, at));
+            if (at < 0) break;
+          }
+        }
+        const reads: Record<string, FolderRead> = {};
+        for (const [folder, read] of Object.entries(data.reads)) if (open.has(folder)) reads[folder] = read;
+        patchState(store, { folders: put(store.folders(), id, { ...data, reads }) });
+        refreshing.get(id)?.abort();
+        const controller = new AbortController();
+        refreshing.set(id, controller);
+        await Promise.all([...open].map((folder) => readFolder(id, folder, true, controller.signal)));
+        if (refreshing.get(id) === controller) refreshing.delete(id);
       }
 
       function patchPart(id: string, key: string, index: number, change: Partial<ChangePart>): void {
@@ -140,30 +267,84 @@ export function withChanges() {
               same ? { key, parts: current.parts.map((part) => (part.status === "failed" ? { ...part, status: "loading" as const, error: null } : part)) } : { key, parts: targets.map((target) => ({ target, status: "loading" as const, list: null, error: null })) },
             ),
           });
-          if (!same) patchState(store, { chosen: drop(store.chosen(), id), collapsedFolders: drop(store.collapsedFolders(), id) });
+          if (!same) {
+            stopFolders(id);
+            patchState(store, {
+              chosen: drop(store.chosen(), id),
+              collapsedFolders: drop(store.collapsedFolders(), id),
+              expandedFolders: drop(store.expandedFolders(), id),
+              folders: drop(store.folders(), id),
+            });
+          }
           await Promise.all(targets.map((target, index) => readPart(id, key, index, target, controller.signal)));
           if (running.get(id) === controller) running.delete(id);
+          // A refresh reads the open folders again too, keeping their rows until the answers come.
+          if (same && reread && !controller.signal.aborted) await refreshFolders(id);
+        },
+
+        /**
+         * For All files: reads the root and every folder on the way to a change, all at once, for the targets whose changes are read.
+         * What was read already is kept; a new target starts again.
+         */
+        async syncFolders(id: string): Promise<void> {
+          const data = store.changes()[id];
+          const listing = listingOf(data);
+          if (!data || !listing || data.parts[0].status !== "ready") return;
+          const current = store.folders()[id];
+          if (!current || current.key !== data.key) {
+            stopFolders(id);
+            patchState(store, { folders: put(store.folders(), id, { key: data.key, target: listing.target, group: listing.group, reads: {} }) });
+          }
+          await Promise.all(["", ...changedFolders(data)].map((folder) => readFolder(id, folder, false)));
+        },
+
+        /** Reads a folder of the listed version when the user opens it. A folder whose read failed is read again. */
+        loadFolder: (id: string, folder: string) => readFolder(id, folder, false),
+
+        /** Forgets the folders that were read, when All files is not shown any more. The opened and collapsed folders stay. */
+        forgetFolders(id: string): void {
+          if (!store.folders()[id]) return;
+          stopFolders(id);
+          patchState(store, { folders: drop(store.folders(), id) });
         },
 
         /** Forgets the file lists of a tab, when nothing is selected or the tab closed. */
         clearChanges(id: string): void {
           stop(id);
-          patchState(store, { changes: drop(store.changes(), id), chosen: drop(store.chosen(), id), collapsedFolders: drop(store.collapsedFolders(), id) });
+          stopFolders(id);
+          patchState(store, {
+            changes: drop(store.changes(), id),
+            chosen: drop(store.chosen(), id),
+            collapsedFolders: drop(store.collapsedFolders(), id),
+            expandedFolders: drop(store.expandedFolders(), id),
+            folders: drop(store.folders(), id),
+          });
         },
 
         chooseFile(id: string, file: ChosenFile | null): void {
           patchState(store, { chosen: file ? put(store.chosen(), id, file) : drop(store.chosen(), id) });
         },
 
+        /** A folder is closed or opened by the user. Both lists are kept: All files starts unchanged folders closed, the tree starts all open. */
         setFolderCollapsed(id: string, folderKey: string, collapsed: boolean): void {
-          const keys = store.collapsedFolders()[id] ?? [];
-          if (keys.includes(folderKey) === collapsed) return;
+          const closed = store.collapsedFolders()[id] ?? [];
+          const opened = store.expandedFolders()[id] ?? [];
+          const nextClosed = collapsed ? (closed.includes(folderKey) ? closed : [...closed, folderKey]) : closed.filter((key) => key !== folderKey);
+          const nextOpened = collapsed ? opened.filter((key) => key !== folderKey) : opened.includes(folderKey) ? opened : [...opened, folderKey];
+          const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((key, at) => key === b[at]);
+          const closedChanged = !same(nextClosed, closed);
+          const openedChanged = !same(nextOpened, opened);
+          if (!closedChanged && !openedChanged) return;
           patchState(store, {
-            collapsedFolders: put(store.collapsedFolders(), id, collapsed ? [...keys, folderKey] : keys.filter((key) => key !== folderKey)),
+            ...(closedChanged ? { collapsedFolders: put(store.collapsedFolders(), id, nextClosed) } : {}),
+            ...(openedChanged ? { expandedFolders: put(store.expandedFolders(), id, nextOpened) } : {}),
           });
         },
-        setFoldersCollapsed(id: string, folderKeys: string[]): void {
-          patchState(store, { collapsedFolders: put(store.collapsedFolders(), id, folderKeys) });
+        setFoldersCollapsed(id: string, folderKeys: string[], openedKeys: string[] = []): void {
+          patchState(store, {
+            collapsedFolders: put(store.collapsedFolders(), id, folderKeys),
+            expandedFolders: put(store.expandedFolders(), id, openedKeys),
+          });
         },
       };
     }),

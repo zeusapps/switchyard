@@ -257,7 +257,7 @@ public static class FileDiffReader
         return (await oldTask, await newTask);
     }
 
-    private static async Task<ImagePreview?> ReadImageBlobAsync(
+    internal static async Task<ImagePreview?> ReadImageBlobAsync(
         GitClient git, RepositoryLocation location, string id, string mode, long? size, CancellationToken cancellationToken)
     {
         if (mode is not ("100644" or "100755") || !HasBlob(mode, id) || size is null or < 0 or > SizeLimit)
@@ -300,7 +300,7 @@ public static class FileDiffReader
         return Preview(buffer.ToArray());
     }
 
-    private static async Task<ImagePreview?> ReadWorkingImageAsync(
+    internal static async Task<ImagePreview?> ReadWorkingImageAsync(
         string topFolder, string path, string mode, long? size, CancellationToken cancellationToken)
     {
         if (mode is not ("100644" or "100755") || size is null or < 0 or > SizeLimit)
@@ -374,15 +374,15 @@ public static class FileDiffReader
         return null;
     }
 
-    private static bool IsRasterPath(string path) => Path.GetExtension(path).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".gif" or ".webp";
+    internal static bool IsRasterPath(string path) => Path.GetExtension(path).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".gif" or ".webp";
 
-    private static bool IsContainedPath(string root, string path)
+    internal static bool IsContainedPath(string root, string path)
     {
         var relative = Path.GetRelativePath(Path.GetFullPath(root), path);
         return relative != "." && !Path.IsPathRooted(relative) && relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).All(part => part != "..");
     }
 
-    private static bool ContainsLink(string root, string fullPath)
+    internal static bool ContainsLink(string root, string fullPath)
     {
         var relative = Path.GetRelativePath(Path.GetFullPath(root), fullPath);
         var current = Path.GetFullPath(root);
@@ -429,7 +429,7 @@ public static class FileDiffReader
         return info.Exists ? info.Length : null;
     }
 
-    private static async Task<long?> BlobSizeAsync(GitClient git, RepositoryLocation location, string id, CancellationToken cancellationToken)
+    internal static async Task<long?> BlobSizeAsync(GitClient git, RepositoryLocation location, string id, CancellationToken cancellationToken)
     {
         var result = await git.RunCheckedAsync(location.TopFolder, GitCommands.ObjectSize(id), cancellationToken);
         return long.TryParse(result.StandardOutputText.Trim(), out var size) ? size : null;
@@ -459,7 +459,7 @@ public static class FileDiffReader
 
     private sealed class EnoughRead : Exception;
 
-    private static async Task<bool> BlobLooksBinaryAsync(GitClient git, RepositoryLocation location, string id, CancellationToken cancellationToken)
+    internal static async Task<bool> BlobLooksBinaryAsync(GitClient git, RepositoryLocation location, string id, CancellationToken cancellationToken)
     {
         var buffer = new byte[UntrackedFiles.BinaryProbeLength];
         var length = 0;
@@ -491,7 +491,7 @@ public static class FileDiffReader
         return buffer.AsSpan(0, length).Contains((byte)0);
     }
 
-    private static void ValidatePath(string path)
+    internal static void ValidatePath(string path)
     {
         var windowsDriveRooted = path.Length >= 3
             && (path[0] is >= 'A' and <= 'Z' or >= 'a' and <= 'z')

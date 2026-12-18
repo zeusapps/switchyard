@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
 import { AppStore } from "../../state/app.store";
-import { ChosenFile, groupsOf } from "../../state/with-changes";
+import { ChosenFile, changedFolders, groupsOf } from "../../state/with-changes";
+import { FileListMode } from "../../core/api-client";
+import { Listing } from "../file-list/file-rows";
 import { rowAt } from "../../state/with-graph";
 import { FileList } from "../file-list/file-list";
 import { coAuthorsOf } from "./co-authors";
@@ -73,7 +75,15 @@ export class DetailsPanel {
     return !!item && item.author.time !== item.committer.time;
   });
 
-  protected readonly groups = computed(() => groupsOf(this.store.activeChanges()));
+  protected readonly allFiles = computed(() => this.store.fileListMode() === "all");
+  protected readonly groups = computed(() => groupsOf(this.store.activeChanges(), this.allFiles()));
+  /** What All files read of the version under review, once it belongs to the changes that are shown. */
+  protected readonly listing = computed<Listing | undefined>(() => {
+    const read = this.store.activeFolders();
+    if (!this.allFiles() || !read || read.key !== this.store.activeChanges()?.key) return undefined;
+    const changed = new Set((this.store.activeChanges()?.parts[0]?.list?.files ?? []).map((file) => file.path));
+    return { group: read.group, folders: read.reads, opened: this.store.activeExpandedFolders(), changed };
+  });
   protected readonly parts = computed(() => this.store.activeChanges()?.parts ?? []);
   /** The state of the file list: reading, git's message, no files, or the groups. */
   protected readonly listState = computed<"none" | "loading" | "failed" | "empty" | "ready">(() => {
@@ -89,6 +99,7 @@ export class DetailsPanel {
     const groups = this.groups();
     return groups.length === 1 && groups[0].title === null ? { files: groups[0].files.length, added: groups[0].added, removed: groups[0].removed } : null;
   });
+  /** The key of every folder of the list: for changes, the folders on the way to them; in All files also the entries that were read. */
   protected readonly allFolderKeys = computed(() => {
     const keys = new Set<string>();
     for (const group of this.groups()) {
@@ -101,6 +112,21 @@ export class DetailsPanel {
         }
       }
     }
+    const listing = this.listing();
+    if (listing) {
+      for (const [folder, read] of Object.entries(listing.folders)) {
+        if (folder) keys.add(`${listing.group}:${folder}`);
+        for (const entry of read.entries) if (entry.type === "folder") keys.add(`${listing.group}:${entry.path}`);
+      }
+    }
+    return [...keys];
+  });
+  /** Expand all in All files opens the folders that were read or have changes, and no others: those are not read. */
+  private readonly readFolderKeys = computed(() => {
+    const listing = this.listing();
+    if (!listing) return [];
+    const keys = new Set(Object.keys(listing.folders).filter((folder) => folder).map((folder) => `${listing.group}:${folder}`));
+    for (const folder of changedFolders(this.store.activeChanges())) keys.add(`${listing.group}:${folder}`);
     return [...keys];
   });
   /** A merge commit lists its changes against the first parent. */
@@ -123,13 +149,20 @@ export class DetailsPanel {
     this.detailsExpanded.update((expanded) => !expanded);
   }
 
-  protected setMode(mode: "path" | "tree"): void {
+  protected setMode(mode: FileListMode): void {
     this.store.setFileListMode(mode);
   }
 
   protected setAllFolders(collapsed: boolean): void {
     const id = this.store.activeId();
-    if (id) this.store.setFoldersCollapsed(id, collapsed ? this.allFolderKeys() : []);
+    if (!id) return;
+    if (this.allFiles()) {
+      const opened = collapsed ? [] : this.readFolderKeys();
+      this.store.setFoldersCollapsed(id, collapsed ? this.allFolderKeys() : [], opened);
+      // A folder that a refresh forgot is read again when it opens.
+      for (const key of opened) void this.store.loadFolder(id, key.slice(key.indexOf(":") + 1));
+    }
+    else this.store.setFoldersCollapsed(id, collapsed ? this.allFolderKeys() : []);
   }
 
   protected swapComparison(): void {
@@ -154,7 +187,12 @@ export class DetailsPanel {
 
   protected toggleFolder(change: { key: string; collapsed: boolean }): void {
     const id = this.store.activeId();
-    if (id) this.store.setFolderCollapsed(id, change.key, change.collapsed);
+    if (!id) return;
+    this.store.setFolderCollapsed(id, change.key, change.collapsed);
+    // Opening a folder of All files reads it, unless it was read already.
+    const listing = this.listing();
+    const at = change.key.indexOf(":");
+    if (listing && !change.collapsed && change.key.slice(0, at) === listing.group) void this.store.loadFolder(id, change.key.slice(at + 1));
   }
 
   protected formatDate(value: string): string {

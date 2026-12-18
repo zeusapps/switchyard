@@ -53,7 +53,7 @@ internal sealed record ChangePlan(IReadOnlyList<DiffPass> Passes, bool IncludeUn
     }
 
     /// <summary>The commit that the hash names and its parents. A hash that is not a commit fails with git's message.</summary>
-    private static async Task<(string Commit, string[] Parents)> ReadCommitAsync(GitClient git, RepositoryLocation location, string hash, CancellationToken cancellationToken)
+    internal static async Task<(string Commit, string[] Parents)> ReadCommitAsync(GitClient git, RepositoryLocation location, string hash, CancellationToken cancellationToken)
     {
         var result = await git.RunCheckedAsync(location.TopFolder, GitCommands.RevListParents(hash), cancellationToken);
         var ids = result.StandardOutputText.Split([' ', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries);

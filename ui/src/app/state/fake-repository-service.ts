@@ -116,6 +116,8 @@ export function fakeService(overrides: Partial<FakeService> = {}): FakeService {
     check: async () => undefined,
     changes: async () => emptyChangeList,
     fileDiff: fail("fileDiff"),
+    folder: async () => [],
+    fileContent: fail("fileContent"),
     ...overrides,
   };
 }

@@ -54,6 +54,37 @@ function setup(overrides: Partial<FakeService> = {}, highlight: Partial<Highligh
 }
 
 describe("withDiff", () => {
+  it("reads an unchanged file from its content and highlights only its one version", async () => {
+    const fileContent = vi.fn(async () => textDiff({ status: "unchanged", kinds: "  ", lines: ["one", "two"] }));
+    const fileDiff = vi.fn(async () => textDiff());
+    const { store, highlighter } = setup({ fileContent, fileDiff });
+
+    await store.openDiff("a", target, { ...file, unchanged: true, status: "unchanged" }, true);
+    await vi.waitFor(() => expect(highlighter.highlight).toHaveBeenCalled());
+
+    expect(fileContent).toHaveBeenCalledWith("a", target, expect.objectContaining({ path: "src/a.ts" }), { force: false }, expect.any(AbortSignal));
+    expect(fileDiff).not.toHaveBeenCalled();
+    expect(highlighter.highlight).toHaveBeenCalledWith("a", { path: "src/a.ts", oldText: "", newText: "one\ntwo" });
+  });
+
+  it("reads an unchanged file above the size limit only after the user asks, and keeps git's message for a file that is gone", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const fileContent = vi.fn(async (_id: string, _target: ChangeTarget, _file: unknown, options: { force: boolean }) =>
+      options.force ? textDiff({ status: "unchanged" }) : textDiff({ kind: "tooLarge", status: "unchanged", kinds: "", lines: [] }),
+    );
+    const { store } = setup({ fileContent });
+
+    await store.openDiff("a", target, { ...file, unchanged: true }, false);
+    expect(store.diffs()["a"].diff?.kind).toBe("tooLarge");
+    await store.showAnyway("a", false);
+    expect(store.diffs()["a"].diff?.kind).toBe("text");
+    expect(fileContent).toHaveBeenLastCalledWith("a", target, expect.anything(), { force: true }, expect.any(AbortSignal));
+
+    fileContent.mockRejectedValueOnce(new Error("The file is not in this version."));
+    await store.rereadDiff("a", false);
+    expect(store.diffs()["a"]).toMatchObject({ status: "failed", error: "The file is not in this version." });
+  });
+
   it("opens a diff, reads it with the whitespace setting and asks the highlighter for both versions", async () => {
     const fileDiff = vi.fn(async () => textDiff());
     const tokens: HighlightResult = { oldLines: [], newLines: [[{ text: "new", light: "#111", dark: "#eee" }]] };

@@ -32,6 +32,8 @@ export interface OpenDiff {
   markdownView: MarkdownView;
   markdownPreview: MarkdownPreview | null;
   markdownChangeIndex: number;
+  /** A file read as unchanged that has a change after a refresh. */
+  nowChanged: boolean;
 }
 
 /**
@@ -64,12 +66,14 @@ export function withDiff() {
         const controller = new AbortController();
         running.set(id, controller);
         const { signal } = controller;
-        patchDiff(id, { status: "loading", error: null, tokens: null });
+        patchDiff(id, { status: "loading", error: null, tokens: null, nowChanged: false });
         try {
           const rendered = open.markdownView === "rendered" && isMarkdownPath(open.file.path) && !open.file.conflicted;
           const requestedFilter = rendered ? false : ignoreWhitespace;
           const cached = allowReuse && open.diff?.kind === "text" && open.diffIgnoreWhitespace === requestedFilter ? open.diff : null;
-          const diff = cached ?? await service.fileDiff(id, open.target, open.file, { ignoreWhitespace: requestedFilter, force: open.force }, signal);
+          const diff = cached ?? (open.file.unchanged
+            ? await service.fileContent(id, open.target, open.file, { force: open.force }, signal)
+            : await service.fileDiff(id, open.target, open.file, { ignoreWhitespace: requestedFilter, force: open.force }, signal));
           if (signal.aborted) return;
           patchDiff(id, { status: "ready", diff, error: null, diffIgnoreWhitespace: requestedFilter });
           if (!rendered && diff.kind === "text" && diff.lines.length > 0) void colorize(id, diff);
@@ -110,8 +114,10 @@ export function withDiff() {
       const isRendered = (open: OpenDiff): boolean => open.markdownView === "rendered" && isMarkdownPath(open.file.path) && !open.file.conflicted;
 
       async function colorize(id: string, diff: FileDiff): Promise<void> {
-        const { oldText, newText } = sidesOf(numberLines(diff.kinds, diff.lines));
-        const tokens = await highlighter.highlight(id, { path: diff.path, oldText, newText });
+        const sides = sidesOf(numberLines(diff.kinds, diff.lines));
+        // An unchanged file has one version, which the view reads from the new side.
+        const unchanged = diff.status === "unchanged";
+        const tokens = await highlighter.highlight(id, { path: diff.path, oldText: unchanged ? "" : sides.oldText, newText: sides.newText });
         // A newer read of the same tab replaced the diff in the meantime: its own colors are on their way.
         if (tokens && store.diffs()[id]?.diff === diff) patchDiff(id, { tokens });
       }
@@ -121,7 +127,7 @@ export function withDiff() {
         async openDiff(id: string, target: ChangeTarget, file: DiffFile, ignoreWhitespace: boolean, markdownView: MarkdownView = "rendered"): Promise<void> {
           stop(id);
           patchState(store, {
-            diffs: put(store.diffs(), id, { target, file, force: false, status: "loading", diff: null, diffIgnoreWhitespace: null, error: null, wholeFile: false, folds: {}, tokens: null, markdownView, markdownPreview: null, markdownChangeIndex: 0 }),
+            diffs: put(store.diffs(), id, { target, file, force: false, status: "loading", diff: null, diffIgnoreWhitespace: null, error: null, wholeFile: false, folds: {}, tokens: null, markdownView, markdownPreview: null, markdownChangeIndex: 0, nowChanged: false }),
           });
           await read(id, ignoreWhitespace);
         },
@@ -145,6 +151,11 @@ export function withDiff() {
             if (open.status !== "ready" || diff?.kind !== "text" || diff.lines.length === 0 || isRendered(open)) continue;
             void colorize(id, diff);
           }
+        },
+
+        /** A file that is open as unchanged has a change now. */
+        markNowChanged(id: string): void {
+          patchDiff(id, { nowChanged: true });
         },
 
         closeDiff(id: string): void {

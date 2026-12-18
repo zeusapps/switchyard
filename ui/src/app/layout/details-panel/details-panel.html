@@ -149,10 +149,11 @@
   @if (listState() !== "none" && (workingTree() || selected())) {
     <section class="changes" data-testid="changes">
       <div class="changes-head">
-        <h3 class="section-title">Changed files</h3>
+        <h3 class="section-title">{{ allFiles() ? "Files" : "Changed files" }}</h3>
         <span class="modes" role="group" aria-label="File list mode">
           <button type="button" data-testid="mode-path" [attr.aria-pressed]="store.fileListMode() === 'path'" (click)="setMode('path')">List</button>
           <button type="button" data-testid="mode-tree" [attr.aria-pressed]="store.fileListMode() === 'tree'" (click)="setMode('tree')">Tree</button>
+          <button type="button" data-testid="mode-all" [attr.aria-pressed]="store.fileListMode() === 'all'" (click)="setMode('all')">All files</button>
         </span>
       </div>
       @if (totals(); as total) {
@@ -162,7 +163,7 @@
           <span class="minus">&minus;{{ total.removed }}</span>
         </p>
       }
-      @if (store.fileListMode() === "tree") {
+      @if (store.fileListMode() !== "path") {
         <div class="tree-controls" role="group" aria-label="Tree folders">
           <button type="button" data-testid="expand-all-folders" (click)="setAllFolders(false)">Expand all</button>
           <button type="button" data-testid="collapse-all-folders" (click)="setAllFolders(true)">Collapse all</button>
@@ -196,6 +197,7 @@
             [mode]="store.fileListMode()"
             [chosen]="store.activeChosen()"
             [collapsed]="store.activeCollapsedFolders()"
+            [listing]="listing()"
             (choose)="choose($event)"
             (folderToggle)="toggleFolder($event)"
           />

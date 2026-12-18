@@ -310,6 +310,8 @@ public sealed class RepositoryTabsTests
 
         var (saved, _) = await api.PutAsync("/api/preferences", new { fileListMode = "tree", diffLayout = "sideBySide", ignoreWhitespace = true, markdownView = "source" });
         var (_, preferences) = await api.GetAsync("/api/preferences");
+        var (allSaved, _) = await api.PutAsync("/api/preferences", new { fileListMode = "all" });
+        var (_, withAll) = await api.GetAsync("/api/preferences");
         var (badMode, _) = await api.PutAsync("/api/preferences", new { fileListMode = "grid" });
         var (badLayout, _) = await api.PutAsync("/api/preferences", new { diffLayout = "split" });
         var (badMarkdownView, _) = await api.PutAsync("/api/preferences", new { markdownView = "html" });
@@ -319,6 +321,8 @@ public sealed class RepositoryTabsTests
         Assert.Equal("sideBySide", preferences.GetProperty("diffLayout").GetString());
         Assert.True(preferences.GetProperty("ignoreWhitespace").GetBoolean());
         Assert.Equal("source", preferences.GetProperty("markdownView").GetString());
+        Assert.Equal(HttpStatusCode.OK, allSaved);
+        Assert.Equal("all", withAll.GetProperty("fileListMode").GetString());
         Assert.Equal(HttpStatusCode.BadRequest, badMode);
         Assert.Equal(HttpStatusCode.BadRequest, badLayout);
         Assert.Equal(HttpStatusCode.BadRequest, badMarkdownView);

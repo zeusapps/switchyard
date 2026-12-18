@@ -14,7 +14,7 @@ export interface GitStatus {
 
 export type Theme = "system" | "light" | "dark";
 
-export type FileListMode = "path" | "tree";
+export type FileListMode = "path" | "tree" | "all";
 export type DiffLayout = "unified" | "sideBySide";
 export type MarkdownView = "rendered" | "source";
 

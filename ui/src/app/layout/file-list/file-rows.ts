@@ -1,6 +1,6 @@
-import { ChangeTarget, ChangedFile } from "../../core/repository-types";
+import { ChangeTarget, ChangedFile, FolderEntryType } from "../../core/repository-types";
 import { FileListMode } from "../../core/api-client";
-import { FileGroup, FileGroupId } from "../../state/with-changes";
+import { FileGroup, FileGroupId, FolderRead } from "../../state/with-changes";
 
 /** The height of every row of a file list, in pixels. The list is virtual, so the height is fixed. */
 export const FILE_ROW_HEIGHT = 26;
@@ -24,7 +24,7 @@ export interface FolderRow {
   name: string;
   depth: number;
   collapsed: boolean;
-  /** The files below it, in all its subfolders. */
+  /** The files below it, in all its subfolders. In All files only the changed ones are counted, so the count can be zero. */
   count: number;
 }
 
@@ -33,7 +33,13 @@ export interface FileRow {
   key: string;
   group: FileGroupId;
   target: ChangeTarget;
-  file: ChangedFile;
+  /** The changed file. Null for a file that All files lists without a change. */
+  file: ChangedFile | null;
+  path: string;
+  /** What an unchanged entry is; a changed file is a file. */
+  entryType: FolderEntryType;
+  /** A file of All files that has no change: no badge, dimmed. */
+  unchanged: boolean;
   /** The file name; in the tree the last part of the path. */
   name: string;
   /** In the path list the folder part of the path, with a trailing slash; empty in the tree. */
@@ -41,10 +47,35 @@ export interface FileRow {
   depth: number;
 }
 
-export type ListRow = GroupRow | FolderRow | FileRow;
+/** What a folder of All files shows in place of its entries while they are read, or when reading them failed. */
+export interface NoteRow {
+  type: "note";
+  key: string;
+  group: FileGroupId;
+  state: "loading" | "failed";
+  /** Git's message when the read failed. */
+  message: string;
+  depth: number;
+}
 
-/** The rows of a file list: a header for each titled group, then its files as a sorted path list or as a tree. */
-export function listRows(groups: readonly FileGroup[], mode: FileListMode, collapsed: readonly string[]): ListRow[] {
+export type ListRow = GroupRow | FolderRow | FileRow | NoteRow;
+
+/** The unchanged files that All files lists: the folders that were read for one group, and the folders the user opened. */
+export interface Listing {
+  group: FileGroupId;
+  /** By folder path; the root is the empty path. */
+  folders: Readonly<Record<string, FolderRead>>;
+  /** Keys of the folders without changes that the user opened. */
+  opened: readonly string[];
+  /** Every changed path of the listed target, also those of another group (a conflicted file): none of them is listed as unchanged. */
+  changed: ReadonlySet<string>;
+}
+
+/**
+ * The rows of a file list: a header for each titled group, then its files as a sorted path list or as a tree. In All files the tree
+ * also holds the entries of the folders that were read, and a folder starts open only when it has a change below it or was opened.
+ */
+export function listRows(groups: readonly FileGroup[], mode: FileListMode, collapsed: readonly string[], listing?: Listing): ListRow[] {
   const closed = new Set(collapsed);
   const rows: ListRow[] = [];
   for (const group of groups) {
@@ -53,9 +84,9 @@ export function listRows(groups: readonly FileGroup[], mode: FileListMode, colla
     }
     const files = [...group.files].sort((a, b) => comparePaths(a.path, b.path));
     if (mode === "path") {
-      for (const file of files) rows.push(fileRow(group, file, 0, true));
+      for (const file of files) rows.push(fileRow(group, { path: file.path, file, type: "file" }, 0, true));
     } else {
-      rows.push(...treeRows(group, files, closed));
+      rows.push(...treeRows(group, files, closed, mode === "all", listing?.group === group.id ? listing : null, new Set(listing?.opened ?? [])));
     }
   }
   return rows;
@@ -66,16 +97,25 @@ export function comparePaths(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-function fileRow(group: FileGroup, file: ChangedFile, depth: number, withFolder: boolean): FileRow {
-  const slash = file.path.lastIndexOf("/");
+interface Leaf {
+  path: string;
+  file: ChangedFile | null;
+  type: FolderEntryType;
+}
+
+function fileRow(group: FileGroup, leaf: Leaf, depth: number, withFolder: boolean): FileRow {
+  const slash = leaf.path.lastIndexOf("/");
   return {
     type: "file",
-    key: `${group.id}:file:${file.path}`,
+    key: `${group.id}:file:${leaf.path}`,
     group: group.id,
     target: group.target,
-    file,
-    name: file.path.slice(slash + 1),
-    folder: withFolder ? file.path.slice(0, slash + 1) : "",
+    file: leaf.file,
+    path: leaf.path,
+    entryType: leaf.type,
+    unchanged: leaf.file === null,
+    name: leaf.path.slice(slash + 1),
+    folder: withFolder ? leaf.path.slice(0, slash + 1) : "",
     depth,
   };
 }
@@ -84,51 +124,93 @@ interface Node {
   name: string;
   path: string;
   folders: Map<string, Node>;
-  files: ChangedFile[];
+  files: Leaf[];
+  /** The files below it, changed or not, and the changed ones. */
   count: number;
+  changed: number;
+  /** The read of this folder's entries, where All files has one. */
+  read: FolderRead | null;
 }
 
-function treeRows(group: FileGroup, files: readonly ChangedFile[], closed: ReadonlySet<string>): ListRow[] {
-  const root: Node = { name: "", path: "", folders: new Map(), files: [], count: 0 };
-  for (const file of files) {
+function treeRows(group: FileGroup, files: readonly ChangedFile[], closed: ReadonlySet<string>, allMode: boolean, listing: Listing | null, opened: ReadonlySet<string>): ListRow[] {
+  const root: Node = { name: "", path: "", folders: new Map(), files: [], count: 0, changed: 0, read: null };
+  const nodeAt = (path: string): Node => {
     let node = root;
-    const parts = file.path.split("/");
-    for (const part of parts.slice(0, -1)) {
-      const path = node.path ? `${node.path}/${part}` : part;
+    for (const part of path === "" ? [] : path.split("/")) {
+      const childPath = node.path ? `${node.path}/${part}` : part;
       let child = node.folders.get(part);
-      if (!child) node.folders.set(part, (child = { name: part, path, folders: new Map(), files: [], count: 0 }));
+      if (!child) node.folders.set(part, (child = { name: part, path: childPath, folders: new Map(), files: [], count: 0, changed: 0, read: null }));
       node = child;
     }
-    node.files.push(file);
+    return node;
+  };
+  const changedPaths = new Set<string>(listing?.changed);
+  for (const file of files) {
+    changedPaths.add(file.path);
+    const slash = file.path.lastIndexOf("/");
+    nodeAt(file.path.slice(0, Math.max(slash, 0))).files.push({ path: file.path, file, type: "file" });
+  }
+  if (listing) {
+    for (const [folder, read] of Object.entries(listing.folders)) {
+      const node = nodeAt(folder);
+      node.read = read;
+      if (read.status !== "ready") continue;
+      for (const entry of read.entries) {
+        if (entry.type === "folder") nodeAt(entry.path);
+        // Git for Windows reports the files inside an untracked junction as changes, so a folder of changes can share its path with the
+        // link entry. The folder stays, because the changes below it must stay reachable, and the link is not shown a second time.
+        else if (!changedPaths.has(entry.path) && !node.folders.has(entry.path.slice(entry.path.lastIndexOf("/") + 1))) {
+          node.files.push({ path: entry.path, file: null, type: entry.type });
+        }
+      }
+    }
   }
   countBelow(root);
 
   const rows: ListRow[] = [];
   const visit = (node: Node, depth: number) => {
+    if (node.read?.status === "loading") rows.push({ type: "note", key: `${group.id}:note:${node.path}`, group: group.id, state: "loading", message: "Reading the folder", depth });
+    else if (node.read?.status === "failed") rows.push({ type: "note", key: `${group.id}:note:${node.path}`, group: group.id, state: "failed", message: node.read.error ?? "The folder could not be read.", depth });
     const folders = [...node.folders.values()].sort((a, b) => comparePaths(a.name, b.name));
     for (const folder of folders) {
-      // A folder that holds nothing but one folder is joined with it on one line.
+      if (listing && holdsNothing(folder)) continue;
+      // A folder that holds nothing but one folder is joined with it on one line. In All files that is only known for a folder that was read.
       let last = folder;
       let name = folder.name;
-      while (last.files.length === 0 && last.folders.size === 1) {
-        last = [...last.folders.values()][0];
+      while (last.files.length === 0 && last.folders.size === 1 && (!listing || last.read?.status === "ready")) {
+        const next = [...last.folders.values()][0];
+        if (listing && next.read?.status !== "ready" && next.changed === 0) break;
+        last = next;
         name += `/${last.name}`;
       }
       const key = `${group.id}:${last.path}`;
-      const collapsed = closed.has(key);
-      rows.push({ type: "folder", key, group: group.id, name, depth, collapsed, count: last.count });
+      const collapsed = closed.has(key) || (allMode && last.changed === 0 && !opened.has(key));
+      rows.push({ type: "folder", key, group: group.id, name, depth, collapsed, count: allMode ? last.changed : last.count });
       if (!collapsed) visit(last, depth + 1);
     }
-    for (const file of node.files) rows.push(fileRow(group, file, depth, false));
+    for (const leaf of [...node.files].sort((a, b) => comparePaths(a.path, b.path))) rows.push(fileRow(group, leaf, depth, false));
   };
   visit(root, 0);
   return rows;
 }
 
-/** Sets each folder's count to the files below it, including its subfolders. */
-function countBelow(node: Node): number {
+/**
+ * A folder that was read and has nothing to show: every file in it is a change of another group (a conflicted file), so it would open
+ * empty. A folder that was not read yet is never hidden, because it is not known what it holds.
+ */
+function holdsNothing(node: Node): boolean {
+  return node.read?.status === "ready" && node.files.length === 0 && [...node.folders.values()].every(holdsNothing);
+}
+
+/** Sets each folder's count to the files below it, including its subfolders, and the number of those that are changed. */
+function countBelow(node: Node): void {
   let total = node.files.length;
-  for (const folder of node.folders.values()) total += countBelow(folder);
+  let changed = node.files.filter((leaf) => leaf.file !== null).length;
+  for (const folder of node.folders.values()) {
+    countBelow(folder);
+    total += folder.count;
+    changed += folder.changed;
+  }
   node.count = total;
-  return total;
+  node.changed = changed;
 }

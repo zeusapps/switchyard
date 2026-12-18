@@ -8,6 +8,9 @@ public enum ChangeKind
     Renamed,
     Copied,
     TypeChanged,
+
+    /// <summary>A file that is read in a version without being changed there.</summary>
+    Unchanged,
 }
 
 /// <summary>

@@ -3,20 +3,25 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, Eleme
 import { DiffLayout } from "../../core/api-client";
 import { codeColor } from "../../core/themes/color";
 import { CodeThemes, HighlightToken } from "../../core/highlighting";
-import { FileDiff, FileDiffKind, RasterPreview } from "../../core/repository-types";
+import { ChangedFile, FileDiff, FileDiffKind, RasterPreview } from "../../core/repository-types";
 import { AppStore } from "../../state/app.store";
 import type { OpenDiff } from "../../state/with-diff";
 import { ChosenFile, groupsOf, targetKey } from "../../state/with-changes";
 import { Cell, DiffLine, FoldRow, SideBySideRow, UnifiedRow, numberLines, sideBySideRows, sidesOf, unifiedRows } from "./diff-rows";
 import { Span, wordMarksByLine } from "./changed-words";
 import { Actions } from "../overlays/actions";
-import { listRows } from "../file-list/file-rows";
+import { FileRow, listRows } from "../file-list/file-rows";
 import { isMac } from "../../shared/platform";
 import { CHANGE_STATUS, FileStatusBadge } from "../file-status-badge/file-status-badge";
 import { MarkdownBlockView } from "./markdown-block-view";
 import type { MarkdownPreview } from "./markdown-preview";
 
 export const DIFF_ROW_HEIGHT = 20;
+
+/** A stand-in for the open unchanged file, which only takes its place among the changed files of a list. It is never drawn. */
+function placeholderFile(path: string): ChangedFile {
+  return { status: "modified", path, oldPath: null, oldMode: "100644", newMode: "100644", oldBlob: "", newBlob: "", added: null, removed: null, isBinary: false, untracked: false, conflicted: false };
+}
 
 interface ColoredPart {
   text: string;
@@ -61,8 +66,14 @@ export class DiffView {
   private readonly horizontalRailWidth = signal(0);
   protected readonly rowHeight = DIFF_ROW_HEIGHT;
   protected readonly open = computed(() => this.store.activeDiff());
+  /** A file that All files lists without a change: read-only, one column, no marks of a diff. */
+  protected readonly unchanged = computed(() => !!this.open()?.file.unchanged);
+  protected readonly sideBySide = computed(() => !this.unchanged() && this.store.diffLayout() === "sideBySide");
   protected readonly diff = computed(() => this.open()?.diff ?? null);
-  protected readonly fileStatus = computed(() => this.diff()?.status ?? this.open()?.file.status ?? null);
+  protected readonly fileStatus = computed(() => {
+    const status = this.diff()?.status ?? this.open()?.file.status ?? null;
+    return status === "unchanged" ? null : status;
+  });
   protected readonly fileUntracked = computed(() => this.diff()?.untracked ?? this.open()?.file.untracked ?? false);
   protected readonly fileConflicted = computed(() => this.diff()?.conflicted ?? this.open()?.file.conflicted ?? false);
   protected readonly lines = computed(() => {
@@ -75,8 +86,9 @@ export class DiffView {
   protected readonly rows = computed<readonly (UnifiedRow | SideBySideRow)[]>(() => {
     const open = this.open();
     if (!open || this.diff()?.kind !== "text") return [];
+    if (this.unchanged()) return unifiedRows(this.lines(), { wholeFile: true, folds: {} });
     const options = { wholeFile: open.wholeFile, folds: open.folds };
-    return this.store.diffLayout() === "sideBySide" ? sideBySideRows(this.lines(), options) : unifiedRows(this.lines(), options);
+    return this.sideBySide() ? sideBySideRows(this.lines(), options) : unifiedRows(this.lines(), options);
   });
   protected readonly horizontalExtent = computed(() => {
     const canvas = document.createElement("canvas");
@@ -109,7 +121,7 @@ export class DiffView {
       widest = Math.max(widest, pixels);
     }
     const viewportWidth = this.viewportWidth();
-    const width = this.layout() === "sideBySide" ? widest + viewportWidth / 2 + 88 : widest + 136;
+    const width = this.sideBySide() ? widest + viewportWidth / 2 + 88 : widest + (this.unchanged() ? 70 : 136);
     const railWidth = this.horizontalRailWidth();
     const availableRailDifference = Math.max(0, railWidth - viewportWidth);
     return `${Math.max(viewportWidth, width) + availableRailDifference}px`;
@@ -163,13 +175,30 @@ export class DiffView {
     const data = this.store.activeChanges();
     if (!open || !data) return { previous: null, next: null };
     const groups = groupsOf(data);
-    const fileRows = listRows(groups, this.store.fileListMode(), []).filter((row) => row.type === "file");
+    const mode = this.store.fileListMode();
+    const fileRows = listRows(groups, mode, []).filter((row): row is FileRow => row.type === "file" && row.file !== null);
     const chosen = this.store.activeChosen();
+    const chosenOf = (row: FileRow): ChosenFile => ({ ...row.file!, group: row.group, target: row.target });
+    if (open.file.unchanged) {
+      // An unchanged file has no place among the changed ones: the neighbours are the changed files before and after it in list order.
+      // The open file takes its place in the list as a placeholder, so the one rule of `listRows` decides the order.
+      const group = chosen?.group ?? (open.target.kind === "unstaged" ? "unstaged" : "files");
+      const placeholder = placeholderFile(open.file.path);
+      const withOpen = groupsOf(data, true).map((item) => (item.id === group ? { ...item, files: [...item.files, placeholder] } : item));
+      const rows = listRows(withOpen, mode, []).filter((row): row is FileRow => row.type === "file");
+      const at = rows.findIndex((row) => row.file === placeholder);
+      const near = (step: number): ChosenFile | null => {
+        for (let index = at + step; index >= 0 && index < rows.length; index += step) {
+          if (rows[index].file) return chosenOf(rows[index]);
+        }
+        return null;
+      };
+      return at < 0 ? { previous: null, next: null } : { previous: near(-1), next: near(1) };
+    }
     const targetKeyOfOpen = targetKey([open.target]);
-    const at = fileRows.findIndex((row) => row.type === "file" && row.group === (chosen?.group ?? null) && row.file.path === open.file.path);
-    const byPath = at < 0 ? fileRows.findIndex((row) => row.type === "file" && row.file.path === open.file.path && targetKey([row.target]) === targetKeyOfOpen) : at;
+    const at = fileRows.findIndex((row) => row.group === (chosen?.group ?? null) && row.path === open.file.path);
+    const byPath = at < 0 ? fileRows.findIndex((row) => row.path === open.file.path && targetKey([row.target]) === targetKeyOfOpen) : at;
     const index = at >= 0 ? at : byPath;
-    const chosenOf = (row: (typeof fileRows)[number]): ChosenFile | null => row.type === "file" ? { ...row.file, group: row.group, target: row.target } : null;
     return {
       previous: index > 0 ? chosenOf(fileRows[index - 1]) : null,
       next: index >= 0 && index < fileRows.length - 1 ? chosenOf(fileRows[index + 1]) : null,
@@ -178,6 +207,15 @@ export class DiffView {
   protected readonly targetDescription = computed(() => {
     const target = this.open()?.target;
     if (!target) return "";
+    if (this.unchanged()) {
+      switch (target.kind) {
+        case "commit": return `In commit ${target.hash.slice(0, 7)}`;
+        case "stash": return `In stash ${target.hash.slice(0, 7)}`;
+        case "unstaged": return "In the working folder";
+        case "staged": return "In the index";
+        case "compare": return `In ${target.other.slice(0, 7)}, the second side of the comparison`;
+      }
+    }
     switch (target.kind) {
       case "commit": {
         const summary = this.store.activeSummary();
@@ -536,7 +574,7 @@ export class DiffView {
   protected navigate(file: ChosenFile | null): void {
     const id = this.store.activeId();
     if (!id || !file) return;
-    if (this.store.fileListMode() === "tree") {
+    if (this.store.fileListMode() !== "path") {
       let folder = "";
       for (const part of file.path.split("/").slice(0, -1)) {
         folder = folder ? `${folder}/${part}` : part;
@@ -607,6 +645,14 @@ export class DiffView {
   }
 
   protected specialName(kind: FileDiffKind): string {
+    if (this.unchanged()) {
+      switch (kind) {
+        case "symbolicLink": return "Symbolic link";
+        case "submodule": return "Submodule";
+        case "tooLarge": return "This file is too large to open automatically.";
+        case "text": return "This file is empty.";
+      }
+    }
     switch (kind) {
       case "binary": return "Binary file";
       case "modeOnly": return "File mode changed";

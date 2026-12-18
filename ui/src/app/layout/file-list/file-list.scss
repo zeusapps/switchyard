@@ -55,11 +55,47 @@ cdk-virtual-scroll-viewport {
     }
   }
 
+  // In All files a changed file's name is the strongest text, so that the unchanged files beside it are clearly quieter.
+  &.listing.file:not(.unchanged) .name {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  // An unchanged file of All files: quieter than a changed one, and without a badge. The muted color keeps 4.5:1 in every theme.
+  &.unchanged {
+    color: var(--muted);
+
+    .name {
+      color: var(--muted);
+    }
+  }
+
+  &.note {
+    color: var(--muted);
+    font-style: italic;
+  }
+
   &.group {
     background: var(--surface-muted);
     border-top: 1px solid var(--border);
     font-weight: 600;
     color: var(--ink);
+  }
+}
+
+.badge-gap {
+  flex: none;
+  width: 18px;
+}
+
+.note-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  &.error {
+    color: var(--danger);
+    font-style: normal;
   }
 }
 

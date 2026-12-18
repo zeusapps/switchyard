@@ -152,6 +152,7 @@ export class Actions {
       add("Files", "list", "List files", () => store.setFileListMode("path"));
       add("Files", "tree", "Tree of files", () => store.setFileListMode("tree"));
     }
+    if (store.activeChanges()) add("Files", "all", "All files", () => store.setFileListMode("all"));
     const open = store.activeDiff();
     const diff = open?.diff;
     const controls = this.diffControls();
@@ -203,7 +204,7 @@ export class Actions {
     if (target.kind === "file") {
       const file = target.file;
       return [
-        item("open", "Open changes", () => this.store.openChosenFile(id, file)),
+        item("open", file.unchanged ? "Open file" : "Open changes", () => this.store.openChosenFile(id, file)),
         this.copy("path", "Copy file path", file.path),
         this.copy("name", "Copy file name", file.path.split("/").pop()!),
       ];

@@ -246,6 +246,16 @@ button {
   }
 }
 
+// An unchanged file has one number column and no sign.
+.unchanged-view .unified-line {
+  grid-template-columns: 48px minmax(0, 1fr);
+
+  .old-number,
+  .marker {
+    display: none;
+  }
+}
+
 .number,
 .marker {
   height: 20px;

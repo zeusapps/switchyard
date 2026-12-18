@@ -176,6 +176,18 @@ export interface SidebarState {
 
 export type ChangeStatus = "added" | "modified" | "deleted" | "renamed" | "copied" | "typeChanged";
 
+/** The status of a file that is open: a change status, or `unchanged` for a file that is read in All files without a change. */
+export type FileStatus = ChangeStatus | "unchanged";
+
+export type FolderEntryType = "file" | "folder" | "symbolicLink" | "submodule";
+
+/** One entry of a folder of the version under review. `path` is from the top folder. */
+export interface FolderEntry {
+  name: string;
+  path: string;
+  type: FolderEntryType;
+}
+
 /** One changed file of a list. The counts are null for a binary or conflicted file. */
 export interface ChangedFile {
   status: ChangeStatus;
@@ -228,7 +240,7 @@ export interface RasterPreview {
 /** One file's diff. `kinds` has one character per line (space, `-` or `+`), and `lines` the texts. */
 export interface FileDiff {
   kind: FileDiffKind;
-  status: ChangeStatus;
+  status: FileStatus;
   path: string;
   oldPath: string | null;
   oldMode: string;
@@ -254,7 +266,9 @@ export interface DiffFile {
   path: string;
   oldPath: string | null;
   /** Available from the changed-file entry before the diff request finishes. */
-  status?: ChangeStatus;
+  status?: FileStatus;
+  /** The file has no change in the version: it is read, not compared. */
+  unchanged?: boolean;
   untracked?: boolean;
   conflicted?: boolean;
 }

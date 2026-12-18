@@ -161,6 +161,18 @@ internal static class GitCommands
 
     public static string[] UntrackedPath(string path) => ["--literal-pathspecs", "ls-files", "--others", "--exclude-standard", "-z", "--", path];
 
+    /// <summary>The entries of a tree or of one folder of it, one level, with the path and its type (<c>mode type id TAB path</c>).</summary>
+    public static string[] TreeEntries(string tree, string? folder) =>
+        ["--literal-pathspecs", "ls-tree", "-z", "-l", tree, "--", .. (folder is null ? [] : new[] { folder })];
+
+    /// <summary>The index entries below a folder, or all of them (<c>mode id stage TAB path</c>).</summary>
+    public static string[] IndexEntries(string? folder) =>
+        ["--literal-pathspecs", "ls-files", "-z", "-s", "--", .. (folder is null ? [] : new[] { folder })];
+
+    /// <summary>The files git does not track and does not ignore, below a folder or everywhere.</summary>
+    public static string[] OtherEntries(string? folder) =>
+        ["--literal-pathspecs", "ls-files", "-z", "--others", "--exclude-standard", "--", .. (folder is null ? [] : new[] { folder })];
+
     public static readonly string[] Identify =
         ["rev-parse", "--is-bare-repository", "--is-inside-git-dir", "--absolute-git-dir", "--path-format=absolute", "--git-common-dir", "--show-toplevel"];
 }

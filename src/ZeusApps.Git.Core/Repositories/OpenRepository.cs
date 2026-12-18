@@ -128,6 +128,14 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     public Task<FileDiff> ReadFileDiffAsync(ChangeTarget target, string path, string? oldPath = null, bool ignoreWhitespace = false, bool force = false, CancellationToken cancellationToken = default) =>
         FileDiffReader.ReadAsync(git, Location, target, path, oldPath, ignoreWhitespace, force, cancellationToken);
 
+    /// <summary>The entries of one folder of the version that a target shows, one level (decision 2 of browsing unchanged files).</summary>
+    public Task<IReadOnlyList<FolderEntry>> ListFolderAsync(ChangeTarget target, string? folder, CancellationToken cancellationToken = default) =>
+        VersionFiles.ListFolderAsync(git, Location, target, folder, cancellationToken);
+
+    /// <summary>One file of the version that a target shows, read without a diff (decision 3 of browsing unchanged files).</summary>
+    public Task<FileDiff> ReadVersionFileAsync(ChangeTarget target, string path, bool force = false, CancellationToken cancellationToken = default) =>
+        VersionFiles.ReadAsync(git, Location, target, path, force, cancellationToken);
+
     /// <summary>
     /// Runs the cheap checks, all at once. Compare with the previous result to decide what to read again. A failing command fails
     /// the whole check with git's message.
