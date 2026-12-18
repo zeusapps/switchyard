@@ -35,7 +35,7 @@
 
 ## 5. Acceptance and closure
 
-- [ ] 5.1 Run the release build, format verification, and the .NET, interface and browser suites on Windows. Run the new browser tests in WebKit for Windows and record what that build cannot run. Map every scenario to evidence.
-- [ ] 5.2 Update `docs/architecture.md`: the color themes, the overlay, the actions registry, menus, shared styles, the mascot and the icon. Record the added size of the packaged app. Verify it against the code.
+- [x] 5.1 Run the release build, format verification, and the .NET, interface and browser suites on Windows. Run the new browser tests in WebKit for Windows and record what that build cannot run. Map every scenario to evidence.
+- [x] 5.2 Update `docs/architecture.md`: the color themes, the overlay, the actions registry, menus, shared styles, the mascot and the icon. Record the added size of the packaged app. Verify it against the code.
 - [ ] 5.3 Package the app and check it in the real Windows window with a disposable repository: Ctrl+P does not print, a chosen theme after a restart, right click, Shift+F10, closing a tab, the mascot's poses and moves, and the icon in the title bar, the taskbar and Explorer. Record the user's trial separately.
 - [ ] 5.4 After the user's approval, merge into the local `main` without a push. Update step 5 in `docs/roadmaps/v1.md` with the result, the measurements, the open macOS check and the remaining limitations, and verify its links.

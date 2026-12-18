@@ -23,8 +23,7 @@
   cursor: pointer;
   aspect-ratio: 520 / 440;
 
-  &:focus-visible,
-  &.menu-target {
+  &:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: -2px;
   }

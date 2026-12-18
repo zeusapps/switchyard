@@ -56,6 +56,14 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | Build 9 | Developer | Claude Code, new session | none: role default | Fix round 1 of Build 8: ANALYSIS-101, 103, 104, 105, 108, QA-116, 117 | Developer handoff, `screenshots/dev-012-*.png` | None | Handed off |
 | QA 10 | QA | Claude Code | none: role default | Fix recheck: ANALYSIS-101, 104, QA-116, 117 and regression | `qa-010.md`, `screenshots/qa-010-*.png` | QA-136–145 | Received |
 | Analysis 8 | Code analyzer | Claude Code | none: role default | Fix recheck: ANALYSIS-103, 105, 108 | `analysis-008.md` | ANALYSIS-121–130 | Received as text, saved by the PM |
+| Build 10 | Developer | Claude Code | none: role default | 5.2 notes, ANALYSIS-121, packaged size; QA-120 cause | inline handoff | none | Received |
+| QA 11 | QA | Claude Code | none: role default | Completion: 5.1 suites and scenario map, 5.3 packaged window; recheck QA-120, ANALYSIS-121 | `qa-011.md`, `screenshots/qa-011-*.png` | QA-146–165 | Received, partial: real input not possible |
+| Analysis 9 | Code analyzer | Claude Code | none: role default | Completion: whole change against `e3f8e2a`, focus on phase 5 and cross-phase consistency; recheck ANALYSIS-121 | `analysis-009.md` | ANALYSIS-131–145 | Received as text, saved by the PM |
+| Build 11 | Developer | Claude Code | none: role default | ANALYSIS-131, 132, 134; QA-146 | inline handoff | none | Received |
+| Analysis 10 | Code analyzer | Claude Code | none: role default | Fix recheck: ANALYSIS-131, 132, 133, 134 | `analysis-010.md` | ANALYSIS-146–155 | Received as text, saved by the PM |
+| QA 12 | QA | Claude Code | none: role default | Fix recheck: QA-146 and regression of the two style edits | `qa-012.md` | QA-166–175 | Received |
+| Build 12 | Developer | Claude Code | none: role default | ANALYSIS-131, two sentences | inline handoff | none | Received |
+| QA 13 | QA | Claude Code | none: role default | Docs tier: ANALYSIS-131 and hygiene before the commit | `qa-013.md` | QA-176–180 | Received |
 
 ## Summary
 
@@ -103,7 +111,7 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | ANALYSIS-086 | [Analysis 6](analysis-006.md) | 4.2, 4.3 | suggestion | No, the new design has no small head | dismissed | None | Pending |
 | ANALYSIS-087 | [Analysis 6](analysis-006.md) | 4.5 | suggestion | No, taken along in files that Build 8 rewrites | verified | Build 8 | [Analysis 7](analysis-007.md) |
 | ANALYSIS-088 | [Analysis 6](analysis-006.md) | 4.3 | suggestion | No, the new placement rewrites these call sites | verified | Build 8 | [Analysis 7](analysis-007.md) |
-| ANALYSIS-089 | [Analysis 6](analysis-006.md) | 4.3 | suggestion | No | deferred | Follow-up, with 088 | Pending |
+| ANALYSIS-089 | [Analysis 6](analysis-006.md) | 4.3 | suggestion | No | deferred | Step 6, design decision 6 (store limit) | Pending |
 | ANALYSIS-090 | [Analysis 6](analysis-006.md) | 4.4 | suggestion | No | verified | Build 8 | [Analysis 7](analysis-007.md) |
 | ANALYSIS-091 | [Analysis 6](analysis-006.md) | 4.1 | suggestion | No | dismissed | None | Not needed |
 | ANALYSIS-092 | [Analysis 6](analysis-006.md) | 4.4 | suggestion | No, unless the suite fails from it | deferred | Follow-up | Pending |
@@ -121,8 +129,14 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | QA-117 | [QA 9](qa-009.md) | 4.5, Moving in steam | suggestion | No, taken along: he should not fall asleep while he leaves | verified | Build 9 | [QA 10](qa-010.md) |
 | QA-118 | [QA 9](qa-009.md) | 4.2, pictures in motion | suggestion | No | duplicate | See ANALYSIS-107 | Pending |
 | QA-119 | [QA 9](qa-009.md) | 4.6, architecture notes | suggestion | Yes | duplicate | See ANALYSIS-103 | Pending |
-| QA-120 | [QA 9](qa-009.md) | Tests of the theme preview in WebKit | suggestion | No: it failed before this phase too | deferred | Phase 5, task 5.1 | Pending |
-| ANALYSIS-121 | [Analysis 8](analysis-008.md) | 4.6, architecture notes | suggestion | No, one word taken along with task 5.2 | assigned | Phase 5, task 5.2 | Pending |
+| QA-120 | [QA 9](qa-009.md) | Tests of the theme preview in WebKit | suggestion | No: it failed before this phase too | verified | Build 10 | [QA 11](qa-011.md) |
+| ANALYSIS-121 | [Analysis 8](analysis-008.md) | 4.6, architecture notes | suggestion | No, one word taken along with task 5.2 | verified | Build 10 | [Analysis 9](analysis-009.md) |
+| ANALYSIS-131 | [Analysis 9](analysis-009.md) | 5.2, packaged size | warning | Yes: task 5.2 asks for the step's size, and 5.4 copies it | verified | Build 12 | [QA 13](qa-013.md) |
+| ANALYSIS-132 | [Analysis 9](analysis-009.md) | 5.2, development notes | suggestion | No, one clause taken along | verified | Build 11 | [Analysis 10](analysis-010.md) |
+| ANALYSIS-133 | [Analysis 9](analysis-009.md) | design decisions 4 and 6 | suggestion | No, taken along before the archive | verified | PM (design.md is a planning file) | [Analysis 10](analysis-010.md) |
+| ANALYSIS-134 | [Analysis 9](analysis-009.md) | 1.1, 3.5, 4.3, styles | suggestion | No, two lines taken along | verified | Build 11 | [Analysis 10](analysis-010.md) |
+| QA-146 | [QA 11](qa-011.md) | Color themes: Unknown language | suggestion | No, one assertion taken along | verified | Build 11 | [QA 12](qa-012.md) |
+| QA-147 | [QA 11](qa-011.md) | Consistent controls: Same kind of control | suggestion | No | dismissed | PM | Covered by the pictures of earlier rounds; a visual rule has no useful automated assertion |
 
 ## Finding details and history
 
@@ -366,6 +380,34 @@ The PM confirmed `head=aacae86 baseline=aacae86 files=50 diff=dd851c80dba7 untra
 
 [QA 10](qa-010.md) matched the Build 9 target before and after and verified ANALYSIS-101, 104, QA-116 and QA-117 in Edge with no new finding. The notice keeps both parts after a return, the steam is gone when each phase ends, he keeps his pose while leaving and naps only after arriving, and the problem pictures cover the folder path. Release build with 0 warnings, 594 interface tests, the full Edge suite (247 passed, 53 skipped) and the WebKit mascot, layout and sidebar tests (40 passed, 4 skipped) passed. The .NET suite and format were not run, because no .NET file changed since QA 9. The PM looked at the four pictures and checked the address that QA flagged at `qa-002.md:34`: it is the test address `sam@example.test`. Phase 4 has no open blocking finding; ANALYSIS-121 goes with task 5.2.
 
+### Build 10
+
+Build 10 updated the architecture notes (task 5.2, ANALYSIS-121, the pose order, the overlay, command panel, actions and menus) and recorded the packaged size: +135,126 bytes (0.12%) against `aacae86` with `scripts/build.ps1`, mostly the icon and the interface bundle. QA-120: after the reload the test waited for a color that the startup style gives before the app runs, then pressed Ctrl+P before the tab bar listened. The test now waits for the Commands button; no product change. The failure was not reproduced before the fix (20 of 20 passed twice), and a probe showed the lost key in 6 of 6 presses made right after a reload. Handed off at `head=aaaeca6 baseline=aaaeca6 files=3 diff=e102ee07d1a6 untracked=0/e3b0c44298fc`, which includes the PM's roadmap edit; confirmed by the PM.
+
+### Analysis 9
+
+[Analysis 9](analysis-009.md) matched the target before and after and returned its report as text, which the PM saved unchanged. It verified ANALYSIS-121 and found no drift or dead code across the four phases beyond two style lines. It measured the interface at five commits: startup 535.37 → 716.49 kB over the step, most of it phase 3's menu and overlay, which design decision 5 chose; it recommends recording that, not changing it. Triage: ANALYSIS-131 blocks, because task 5.2 asks for the size of the step and not only of phase 4; 132 and 134 are taken along in Build 11, which waits until QA 11 has finished on the current target. The PM corrected the four sentences of ANALYSIS-133 in `design.md` itself, because it is a planning file; the Build 11 recheck verifies them. ANALYSIS-089 is now due: the store is at the limit of 15 features, so step 6's design decision 6 tells its developer how to stay within it.
+
+### QA 11
+
+[QA 11](qa-011.md) matched the target before and after. Task 5.1 passed: Release build with 0 warnings, format, .NET 316, interface 594, Edge 247 passed and 53 skipped, WebKit for Windows 161 passed and 12 skipped in the 13 spec files of this change, and a scenario-to-evidence map that leaves no scenario without evidence. QA-120 passed 20 of 20 in WebKit. The package folder matched the notes exactly. Task 5.3 was only partly possible: the Windows session was locked, so no real keyboard or mouse input reached the window. Through UI Automation and window capture QA verified the theme after a restart, the close question, the steam moves, the nap, the lantern and the icon in the title bar, the taskbar and Explorer; the PM looked at the pictures. Not possible and moved into the user's trial: Ctrl+P without printing, right click on a commit, branch and file, Shift+F10, Ctrl+W and middle click, Tab inside dialogs, and the icon in Alt+Tab. QA-146 is taken along in Build 11; QA-147 is dismissed.
+
+### Build 11
+
+Build 11 measured the package at `e3f8e2a` with `scripts/build.ps1`: the step adds 1,627,606 bytes to the folder (1.43%) and 358,904 to the zip (0.70%), mostly the interface embedded in the server DLL (+1,527,808), plus the icon. Startup on the current tree is 716,477 bytes. ANALYSIS-132 removed the old workaround. ANALYSIS-134: the tab bar's margin was still used by the close button, so the rule was split instead of deleted; a probe found the same button boxes and the same menu outline before and after. QA-146: the assertion now runs after highlighting has proven itself, and it failed when pointed at a highlighted file. Handed off at `head=aaaeca6 baseline=aaaeca6 files=7 diff=f6944ce383d6 untracked=0/e3b0c44298fc`, confirmed by the PM.
+
+### Analysis 10
+
+[Analysis 10](analysis-010.md) matched the target before and after and returned its report as text, which the PM saved unchanged. It verified ANALYSIS-132, 133 (the PM's design corrections) and 134; the tab bar split was right, because the close button still uses the margin. ANALYSIS-131: the baseline, the table and the startup bytes are right, but the transfer estimate should read 165.17 kB, and the sentence that explains the growth counts the startup bundle twice and states the icon's cost as "64 kB twice over" (it is about 96 kB in three copies). Build 12 corrects the two sentences after QA 12 has finished on the current target.
+
+### QA 12
+
+[QA 12](qa-012.md) matched the target before and after and verified QA-146: forcing a theme color on an unknown language made only the new assertion fail. The tab bar's buttons measured the same as at `aaaeca6` in both schemes, and the mascot keeps its outline. Release build, format, 594 interface tests, the full Edge suite (247 passed, 53 skipped) and four spec files in WebKit for Windows (66 passed, 1 skipped) passed. No new finding.
+
+### QA 13
+
+[QA 13](qa-013.md), a docs-tier review, matched the target before and after and verified ANALYSIS-131: a fresh build prints 165.17 kB, and the rewritten sentence agrees with the table. The hygiene search over the 25 files to commit found only known harmless patterns. No new finding.
+
 ## Completion assessment
 
-Not started.
+Phase 5, the PM's part, is done on 2026-12-18 at `head=aaaeca6 baseline=aaaeca6 files=7 diff=3c541d80ebb1 untracked=0/e3b0c44298fc`. No finding is open except the deferred ones. Tasks 5.1 and 5.2 are complete. Task 5.3 is done as far as automation could reach a locked session; the real-input checks listed in the handoff go to the user's trial. Task 5.4, the merge into the local `main` and the roadmap result, waits for the user's trial and approval (gate B). Not verified: macOS (WebKit for Windows is not a Mac check) and real keyboard and mouse input in the native window.

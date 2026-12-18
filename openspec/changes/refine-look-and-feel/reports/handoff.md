@@ -13,17 +13,19 @@ For a new session in Claude Code or Codex. The PM keeps this page current at the
 | 2. Color themes | 2.1–2.5 | Done. Reviewed and committed in `5062d1a` |
 | 3. Question, command panel and context menus | 3.1–3.5 | Done. Build 6 accepted in the local commit containing this handoff |
 | 4. Mascot | 4.1–4.7 | Done. Build 9 rechecked by QA 10 and Analysis 8 and committed in the local commit containing this handoff |
-| 5. Acceptance and closure | 5.1–5.4 | Not started |
+| 5. Acceptance and closure | 5.1–5.4 | 5.1 and 5.2 done; 5.3 done except real input (see User trial); 5.4 waits for the user. Committed in the local commit containing this handoff |
 
 ## User trial
 
 The user tried the command panel on 2026-12-16 and reported the next day that it looked very good.
 
+For the user's trial of step 5, beyond the look: QA 11 could not give real keyboard and mouse input to the window, because the session was locked. These checks of task 5.3 are left for the user: Ctrl+P opens the panel and does not print, right click on a commit, a branch and a file, Shift+F10, Ctrl+W and middle click on a tab, Tab and Shift+Tab inside the dialogs, and the icon in Alt+Tab.
+
 ## Next step
 
 On 2026-12-17 the user approved a new mascot design: home in the bottom left corner, moves in steam, and the raccoon as the app icon. [design.md](../design.md) decisions 6 and 9, the mascot spec and tasks 4.2 to 4.7 describe it. The earlier hold on animation fixes is lifted.
 
-Phase 4 is committed. [QA 10](qa-010.md) and [Analysis 8](analysis-008.md) verified the Build 9 fixes; ANALYSIS-121 (one word in the architecture notes) goes with task 5.2. Next: phase 5, the PM's part only, per the night plan in [the roadmap](../../../../docs/roadmaps/v1.md). The user's trial and the merge into the local `main` wait for the user. Step 5a `browse-unchanged-files` is planned and approved by the PM; its branch starts from this branch after phase 5's own commit.
+Phases 4 and 5 (the PM's part) are committed. Next for step 5: the user's trial, including the real-input checks under User trial, then task 5.4 after the user's approval. Step 5a `browse-unchanged-files` is built in the worktree `D:/Code/ZeusApps.Git.5a` on the local branch `change/browse-unchanged-files`, which starts at `aaaeca6`; the PM rebases it onto this branch before its notes task 3.2. Step 6 `stage-and-commit` is planned and approved by the PM; its planning folder sits untracked in this checkout (keep it out of step 5's commits) and moves to its own worktree on a branch from step 5a's commit once 5a is reviewed.
 
 [QA 8](qa-008.md) and [Analysis 6](analysis-006.md) reviewed Build 7. The preference, the notice and the timing passed there. The art and the places are replaced.
 

@@ -118,6 +118,9 @@ svg {
 .close,
 .open {
   @include controls.button-icon;
+}
+
+.close {
   margin-right: var(--space-1);
 }
 

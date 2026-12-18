@@ -208,6 +208,8 @@ test("active themes preview without saving and the other mode has no preview", a
   await expect.poll(() => surface(page)).toBe(original);
   await page.reload();
   await expect.poll(() => surface(page)).toBe(original);
+  // The startup style already gives the saved color before the app runs. The tab bar adds the shortcut listener when it is created, so its button shows that keys are handled.
+  await expect(page.getByTestId("commands")).toBeVisible();
   await command(page, "choose dark color");
   await input(page).fill("Nord");
   await expect.poll(() => surface(page)).toBe("#2e3440");

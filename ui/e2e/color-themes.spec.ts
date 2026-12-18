@@ -204,6 +204,14 @@ test("code in a diff uses the theme's colors, with comments made readable and st
   const changed = page.getByTestId("diff-line").filter({ hasText: "Count the current answers" });
   await expect(changed.locator(".token").first()).toHaveAttribute("style", /--token-dark: #97a2c3/);
   await expect(changed.locator(".word-added")).toHaveAttribute("style", /--token-dark: #b6bdd5/);
+
+  // Highlighting is proven to work above and the worker is warm. A file of unknown language still gets no theme color on any token.
+  await page.getByTestId("close-diff").click();
+  await page.getByTestId("file-name").getByText("notes.txt", { exact: true }).click();
+  const plain = page.getByTestId("diff-line").filter({ hasText: "Plain text first" });
+  await expect(plain).toBeVisible();
+  await expect(plain.locator(".token")).not.toHaveCount(0);
+  await expect(page.locator("[data-testid='diff-line'] [style*='--token-']")).toHaveCount(0);
 });
 
 test("marked words in a Markdown quote use the main ink even inside secondary text", async ({ openApp }) => {
