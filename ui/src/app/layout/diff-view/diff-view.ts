@@ -676,7 +676,13 @@ export class DiffView {
         }
         row.tabIndex = -1;
         // The row is only a place for Tab to start from: it lets go of the focus when the view scrolls, before the list recycles it.
-        const release = () => row.blur();
+        // The focus then goes to the diff body, as in the no-row case, so the arrow and page keys keep scrolling; a row that lost the
+        // focus another way (Tab, a click) has already removed this listener.
+        const release = () => {
+          const held = document.activeElement === row;
+          row.blur();
+          if (held) element.focus({ preventScroll: true });
+        };
         element.addEventListener("scroll", release, { once: true });
         row.addEventListener("blur", () => {
           row.removeAttribute("tabindex");

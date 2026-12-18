@@ -896,6 +896,9 @@ test.describe("the code diff view", () => {
       await expect(fold).toBeVisible();
       const id = ((await fold.getByRole("button", { name: /^Show all/ }).getAttribute("data-testid")) ?? "").replace("fold-all-", "");
       const all = page.getByTestId(`fold-all-${id}`);
+      // The button is drawn and the scroll has settled after the layout switch before the focus is set.
+      await expect(all).toBeVisible();
+      await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBe(1200);
       await all.focus();
       const top = await viewport.evaluate((element) => element.scrollTop);
       await page.keyboard.press("Enter");
@@ -972,6 +975,47 @@ test.describe("the code diff view", () => {
       await page.getByTestId("layout-unified").click();
     }
   });
+
+  // A run whose next button is not drawn (the long middle run) and the last run of the file, in both layouts.
+  for (const scenario of ["long run", "last run"] as const) {
+    for (const layout of ["unified", "sideBySide"] as const) {
+      test(`the arrow and page keys keep scrolling after Show all lands the focus on a row (${scenario}, ${layout})`, async ({ signedIn: page }) => {
+        const repo = sandbox.create(`diff-fold-keys-${scenario.replace(" ", "-")}-${layout}`);
+        const before = Array.from({ length: 700 }, (_, index) => `line${index + 1}`).join("\n") + "\n";
+        repo.write("long.txt", before);
+        commitAll(repo, "Start");
+        const lines = before.trimEnd().split("\n");
+        lines[24] = "changed25";
+        lines[424] = "changed425";
+        repo.write("long.txt", lines.join("\n") + "\n");
+        commitAll(repo, "Change two lines");
+        await open(page, repo);
+        await selectCommit(page, "Change two lines");
+        await entry(page, "long.txt").click();
+        const viewport = page.getByTestId("diff-viewport");
+        await expect(page.getByTestId("diff-fold").first()).toBeVisible();
+        await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
+        const last = scenario === "last run";
+        await viewport.evaluate((element, toEnd) => { element.scrollTop = toEnd ? element.scrollHeight : 0; }, last);
+        const all = (last ? page.getByTestId("diff-fold").last() : page.getByTestId("diff-fold").nth(1)).getByRole("button", { name: /^Show all/ });
+        await expect(all).toBeVisible();
+        const testid = await all.getAttribute("data-testid");
+        await all.focus();
+        const start = await viewport.evaluate((element) => element.scrollTop);
+        await page.keyboard.press("Enter");
+        await expect(page.getByTestId(testid!)).toHaveCount(0);
+        await expect.poll(() => page.evaluate(() => document.activeElement?.closest(".diff-row") != null)).toBe(true);
+        // The keys scroll the diff on every press, as they do with the focus in the diff body.
+        let previous = start;
+        for (const key of ["ArrowDown", "ArrowDown", "PageDown", "PageDown"]) {
+          await page.keyboard.press(key);
+          await expect.poll(() => viewport.evaluate((element) => element.scrollTop), { message: `${key}` }).toBeGreaterThan(previous);
+          await page.waitForTimeout(200);
+          previous = await viewport.evaluate((element) => element.scrollTop);
+        }
+      });
+    }
+  }
 
   test("the shared horizontal thumb and wheel use the wider side while vertical scroll stays independent", async ({ signedIn: page }) => {
     const repo = sandbox.create("diff-side-scroll");
