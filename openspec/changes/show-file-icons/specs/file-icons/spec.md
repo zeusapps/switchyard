@@ -33,7 +33,7 @@ The file list SHALL show an icon for each file row in List, Tree and All files, 
 
 ### Requirement: The icon for a name follows the icon set's rules
 
-The app SHALL bundle the whole icon set and choose an icon from its rules, comparing names without regard to case: first an exact file name, then the longest matching extension, including compound extensions such as `component.ts` or `spec.ts`, then the language that the extension usually stands for, and otherwise the generic file icon. Folders SHALL use the set's folder name rules, otherwise the plain folder icon. The choice SHALL depend only on the name, never on the file's content.
+The app SHALL bundle the whole icon set and choose an icon from its rules, comparing names without regard to case: first an exact file name, then the longest matching extension, including compound extensions such as `component.ts` or `spec.ts`, then the language that the extension usually stands for, and otherwise the generic file icon. Folders SHALL use the set's folder name rules, otherwise the plain folder icon. A rule that names the parent folder as well, such as `.github/workflows` for a folder or `.devcontainer/devcontainer.json` for a file, SHALL win over a rule for the name alone. The choice SHALL depend only on the path, never on the file's content.
 
 #### Scenario: Languages of other stacks
 - **WHEN** the file list shows `Main.java`, `app.py`, `main.go`, `lib.rs`, `index.php`, `Gemfile` and `build.gradle`
@@ -50,6 +50,10 @@ The app SHALL bundle the whole icon set and choose an icon from its rules, compa
 #### Scenario: Case does not matter
 - **WHEN** the file list shows `NOTES.MD`, `ReadMe.md`, `Dockerfile` and `DOCKERFILE`
 - **THEN** `NOTES.MD` shows the Markdown icon, `ReadMe.md` the icon set's readme icon, and both Docker files the Docker icon
+
+#### Scenario: A rule with a parent folder
+- **WHEN** Tree mode shows the folder `.github/workflows` and the file `.devcontainer/devcontainer.json`
+- **THEN** the folder shows the icon set's workflows folder icon and the file the icon set's container icon, not the plain folder and JSON icons
 
 #### Scenario: An unknown type
 - **WHEN** the file list shows `notes.qqq` and a file named `LICENSE-OTHER` without an extension

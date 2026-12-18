@@ -8,7 +8,7 @@
     <InternalsVisibleTo Include="ZeusApps.Git.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <UiInput Include="$(UiRoot)/src/**/*;$(UiRoot)/scripts/stamp.mjs;$(UiRoot)/package.json;$(UiRoot)/package-lock.json;$(UiRoot)/angular.json;$(UiRoot)/tsconfig*.json" />
+    <UiInput Include="$(UiRoot)/src/**/*;$(UiRoot)/scripts/*.mjs;$(UiRoot)/package.json;$(UiRoot)/package-lock.json;$(UiRoot)/angular.json;$(UiRoot)/tsconfig*.json" />
   </ItemGroup>
   <!-- One dotnet build also builds the interface; npm ci runs only when node_modules is missing. -->
   <Target Name="BuildUi" BeforeTargets="PrepareForBuild" Inputs="@(UiInput)" Outputs="$(UiRoot)/dist/ui/build.stamp">

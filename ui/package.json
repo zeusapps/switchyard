@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "ng build && tsc src/app/core/themes/theme-mapping.ts --target es2022 --module commonjs --skipLibCheck --outDir dist/ui/mapping && node scripts/stamp.mjs",
+    "build": "ng build && tsc src/app/core/themes/theme-mapping.ts --target es2022 --module commonjs --skipLibCheck --outDir dist/ui/mapping && node scripts/file-icons.mjs && node scripts/stamp.mjs",
     "test": "node scripts/check-boundaries.mjs && ng test --watch=false",
     "test:e2e": "playwright test"
   },
@@ -27,6 +27,7 @@
     "@playwright/test": "1.64.1",
     "@types/markdown-it": "14.2.0",
     "jsdom": "27.4.0",
+    "material-icon-theme": "5.41.0",
     "typescript": "5.9.3",
     "vitest": "4.1.12"
   }

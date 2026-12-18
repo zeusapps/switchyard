@@ -21,7 +21,11 @@
             "webWorkerTsConfig": "tsconfig.worker.json",
             "styles": ["src/styles.scss"],
             "inlineStyleLanguage": "scss",
-            "assets": [{ "glob": "favicon.svg", "input": "src", "output": "/" }],
+            "assets": [
+              { "glob": "favicon.svg", "input": "src", "output": "/" },
+              { "glob": "*.svg", "input": "node_modules/material-icon-theme/icons", "output": "file-icons" },
+              { "glob": "LICENSE", "input": "node_modules/material-icon-theme", "output": "file-icons" }
+            ],
             "outputHashing": "all",
             "extractLicenses": true
           },
