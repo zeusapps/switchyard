@@ -404,4 +404,60 @@ public sealed class ChangeReaderTests
 
         Assert.Equal(ChangeKind.Added, Assert.Single(list.Files).Status);
     }
+
+    [Fact]
+    public async Task A_file_that_status_lists_as_changed_only_by_its_line_endings_is_listed_explained_and_cleared_by_staging()
+    {
+        using var repo = new GitTestRepo();
+        repo.Run("config", "core.autocrlf", "true");
+        repo.WriteFile(".gitattributes", "* text=auto eol=lf\n");
+        repo.WriteFile("same.txt", "a\nb\n");
+        repo.WriteFile("real.txt", "a\nb\n");
+        repo.Run("add", "-A");
+        repo.CommitStaged("base");
+        File.WriteAllBytes(Path.Combine(repo.Path, "same.txt"), "a\r\nb\r\n"u8.ToArray());
+        repo.WriteFile("real.txt", "a\nc\n");
+        var open = await OpenAsync(repo);
+        var indexBefore = File.ReadAllBytes(Path.Combine(repo.Path, ".git", "index"));
+
+        var counts = await open.ReadStatusAsync();
+        var list = await open.ReadChangesAsync(ChangeTarget.Unstaged);
+        var diff = await open.ReadFileDiffAsync(ChangeTarget.Unstaged, "same.txt", null);
+
+        Assert.Equal(2, counts.Modified);
+        Assert.Equal(["real.txt", "same.txt"], list.Files.Select(f => f.Path));
+        var listed = Single(list, "same.txt");
+        Assert.Equal((ChangeKind.Modified, 0, 0, false), (listed.Status, listed.Added, listed.Removed, listed.IsBinary));
+        Assert.Equal((FileDiffKind.StatusOnly, string.Empty), (diff.Kind, diff.Kinds));
+        Assert.Empty((await open.ReadChangesAsync(ChangeTarget.Staged)).Files);
+        Assert.Equal(indexBefore, File.ReadAllBytes(Path.Combine(repo.Path, ".git", "index")));
+
+        await open.StageAsync(["same.txt"]);
+
+        var after = await open.ReadChangesAsync(ChangeTarget.Unstaged);
+        Assert.Equal(["real.txt"], after.Files.Select(f => f.Path));
+        Assert.Equal(1, (await open.ReadStatusAsync()).Modified);
+        Assert.Equal(FileDiffKind.Unchanged, (await open.ReadFileDiffAsync(ChangeTarget.Unstaged, "same.txt", null)).Kind);
+    }
+
+    [Fact]
+    public async Task A_submodule_with_an_untracked_file_inside_is_listed_and_read_as_a_status_only_entry()
+    {
+        using var repo = new GitTestRepo();
+        using var inner = new GitTestRepo();
+        inner.Commit("inner", "x.txt");
+        repo.Commit("base");
+        repo.Run("-c", "protocol.file.allow=always", "submodule", "add", inner.Path.Replace('\\', '/'), "sub");
+        repo.CommitStaged("add submodule");
+        File.WriteAllText(Path.Combine(repo.Path, "sub", "loose.txt"), "new");
+        var open = await OpenAsync(repo);
+
+        var counts = await open.ReadStatusAsync();
+        var list = await open.ReadChangesAsync(ChangeTarget.Unstaged);
+        var diff = await open.ReadFileDiffAsync(ChangeTarget.Unstaged, "sub", null);
+
+        Assert.Equal(1, counts.Modified);
+        Assert.Equal("sub", Assert.Single(list.Files).Path);
+        Assert.Equal((FileDiffKind.StatusOnly, "160000"), (diff.Kind, diff.NewMode));
+    }
 }

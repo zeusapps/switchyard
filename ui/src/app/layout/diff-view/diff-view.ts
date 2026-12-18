@@ -749,6 +749,7 @@ export class DiffView {
       case "emptyAdded": return "An empty file was added";
       case "emptyDeleted": return "An empty file was deleted";
       case "whitespaceOnly": return "Only whitespace changed";
+      case "statusOnly": return this.diff()?.newMode === "160000" ? "Git lists this submodule as changed" : "Git lists this file as changed, but its content is the same";
       case "unchanged": return "This file has no changes any more.";
       case "tooLarge": return "This diff is too large to open automatically.";
       case "text": return "";

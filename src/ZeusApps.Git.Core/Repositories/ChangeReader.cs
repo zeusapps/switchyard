@@ -19,11 +19,15 @@ public static class ChangeReader
         if (plan.IncludeUntrackedFiles)
         {
             var status = await git.RunCheckedAsync(location.TopFolder, GitCommands.Status, cancellationToken);
-            foreach (var path in StatusReader.UntrackedPaths(status.StandardOutputText))
+            AddStatusOnlyFiles(files, status.StandardOutputText);
+            if (plan.IncludeUntrackedFiles)
             {
-                var (mode, lines, binary) = UntrackedFiles.Describe(location.TopFolder, path);
-                var zero = new string('0', 40);
-                files.Add(new ChangedFile(ChangeKind.Added, path, null, DiffRecord.NoMode, mode, zero, zero, lines, lines is null ? null : 0, binary, Untracked: true, Conflicted: false));
+                foreach (var path in StatusReader.UntrackedPaths(status.StandardOutputText))
+                {
+                    var (mode, lines, binary) = UntrackedFiles.Describe(location.TopFolder, path);
+                    var zero = new string('0', 40);
+                    files.Add(new ChangedFile(ChangeKind.Added, path, null, DiffRecord.NoMode, mode, zero, zero, lines, lines is null ? null : 0, binary, Untracked: true, Conflicted: false));
+                }
             }
         }
 
@@ -45,6 +49,23 @@ public static class ChangeReader
         'T' => ChangeKind.TypeChanged,
         _ => ChangeKind.Modified,
     };
+
+    /// <summary>
+    /// A file that git's status lists as changed but the diff leaves out (its recorded size or time is stale and its content is the
+    /// same after line-ending conversion) is listed with no lines, so the list agrees with the count. The index is not refreshed.
+    /// </summary>
+    private static void AddStatusOnlyFiles(List<ChangedFile> files, string statusText)
+    {
+        var listed = new HashSet<string>(files.SelectMany(file => file.OldPath is null ? [file.Path] : new[] { file.Path, file.OldPath }), StringComparer.Ordinal);
+        foreach (var change in StatusReader.TrackedChanges(statusText))
+        {
+            if (listed.Add(change.Path))
+            {
+                var kind = KindOf(change.Unstaged);
+                files.Add(new ChangedFile(kind, change.Path, null, change.IndexMode, change.WorkingMode, change.IndexId, change.IndexId, 0, 0, false, false, false));
+            }
+        }
+    }
 
     private static void AddFiles(List<ChangedFile> files, List<DiffRecord> records, bool untracked, ChangeTargetKind kind)
     {

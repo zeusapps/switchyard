@@ -66,6 +66,12 @@ public static class FileDiffReader
 
         if (found is null)
         {
+            var listed = await FindStatusOnlyAsync(git, location, target, path, cancellationToken);
+            if (listed is not null)
+            {
+                return FileDiff.Empty(FileDiffKind.StatusOnly, ChangeKind.Modified, path, null, listed.IndexMode, listed.WorkingMode);
+            }
+
             return FileDiff.Empty(FileDiffKind.Unchanged, ChangeKind.Modified, path, oldPath, DiffRecord.NoMode, DiffRecord.NoMode);
         }
 
@@ -138,6 +144,18 @@ public static class FileDiffReader
             },
             _ => header,
         };
+    }
+
+    /// <summary>The status entry of a file that git lists as changed although no diff has anything to show (see <see cref="FileDiffKind.StatusOnly"/>).</summary>
+    private static async Task<StatusReader.TrackedChange?> FindStatusOnlyAsync(GitClient git, RepositoryLocation location, ChangeTarget target, string path, CancellationToken cancellationToken)
+    {
+        if (target.Kind is not ChangeTargetKind.Unstaged)
+        {
+            return null;
+        }
+
+        var result = await git.RunCheckedAsync(location.TopFolder, GitCommands.StatusOf(path), cancellationToken);
+        return StatusReader.TrackedChanges(result.StandardOutputText).FirstOrDefault(change => change.Path == path);
     }
 
     private static FileDiffKind Classify(DiffRecord record, ParsedPatch patch, bool ignoreWhitespace, bool workingTree)

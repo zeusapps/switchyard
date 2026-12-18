@@ -274,6 +274,7 @@
             @case ("symbolicLink") { @if (unchanged()) { <p>Target: <code data-testid="link-target">{{ file.newTarget ?? "not present" }}</code></p> } @else { <p>Old target: <code>{{ file.oldTarget ?? "not present" }}</code></p><p>New target: <code>{{ file.newTarget ?? "not present" }}</code></p> } }
             @case ("submodule") { @if (unchanged()) { <p>Commit: <code>{{ file.newTarget ?? "not present" }}</code></p> } @else { <p>Old commit: <code>{{ file.oldTarget ?? "not present" }}</code></p><p>New commit: <code>{{ file.newTarget ?? "not present" }}</code></p> } }
             @case ("lineEndingsOnly") { <p>{{ file.oldEndings }} → {{ file.newEndings }}</p> }
+            @case ("statusOnly") { <p data-testid="status-only-note">@if (file.newMode === "160000") {This submodule has changes inside it. Open it as its own repository to work with them.} @else {This often comes from line endings or file times. Staging it clears the entry.}</p> }
             @case ("whitespaceOnly") { <p>Whitespace-only changes are hidden by the current setting.</p> }
           }
         </div>

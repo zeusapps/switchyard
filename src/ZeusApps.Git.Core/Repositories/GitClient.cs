@@ -136,6 +136,10 @@ internal static class GitCommands
 
     public static readonly string[] Status = ["-c", "core.fsmonitor=false", "status", "--porcelain=v2", "-z", "--untracked-files=all"];
 
+    /// <summary>The status of one path, as <see cref="Status"/> lists it.</summary>
+    public static string[] StatusOf(string path) =>
+        ["--literal-pathspecs", "-c", "core.fsmonitor=false", "status", "--porcelain=v2", "-z", "--untracked-files=all", "--", path];
+
     /// <summary>The largest context that git accepts for <c>-U</c> is far beyond any file; this one (int.MaxValue) is the same on every platform.</summary>
     public const string WholeFileContext = "-U2147483647";
 

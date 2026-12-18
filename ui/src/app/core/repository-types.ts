@@ -229,6 +229,7 @@ export type FileDiffKind =
   | "emptyDeleted"
   | "whitespaceOnly"
   | "tooLarge"
+  | "statusOnly"
   | "unchanged";
 
 /** A bounded, signature-verified raster image side. `data` is base64 as serialized by the backend. */

@@ -49,6 +49,31 @@ public static class StatusReader
         return builder.ToString();
     }
 
+    /// <summary>One tracked file that status lists as changed in the working tree, with its index and working-tree modes and the index hash.</summary>
+    internal sealed record TrackedChange(char Unstaged, string IndexMode, string WorkingMode, string IndexId, string Path);
+
+    /// <summary>
+    /// The tracked files that status lists as changed in the working tree: the unstaged letter is not a dot. Status is git's own
+    /// answer for a file whose recorded size or time differs while its content, after line-ending conversion, is the same, and the
+    /// diff reads leave such a file out. Unmerged entries are left out; their own group lists them.
+    /// </summary>
+    internal static IEnumerable<TrackedChange> TrackedChanges(string text)
+    {
+        foreach (var (path, record) in ChangedEntries(text))
+        {
+            if (record[0] is not ('1' or '2'))
+            {
+                continue;
+            }
+
+            var parts = record.Split(' ', record[0] == '1' ? 9 : 10);
+            if (parts.Length >= 9 && parts[1].Length == 2 && parts[1][1] != '.')
+            {
+                yield return new TrackedChange(parts[1][1], parts[4], parts[5], parts[7], path);
+            }
+        }
+    }
+
     /// <summary>The paths of untracked files (not folders that hold another repository).</summary>
     internal static IEnumerable<string> UntrackedPaths(string text)
     {

@@ -18,6 +18,12 @@ public enum FileDiffKind
     /// <summary>A side is over the size limit and the read was not forced.</summary>
     TooLarge,
 
+    /// <summary>
+    /// Git's status lists the file as changed but no diff has a line or mode to show: its recorded size or time is stale and its
+    /// content is the same after line-ending conversion.
+    /// </summary>
+    StatusOnly,
+
     /// <summary>The file has no changes for this target (any more).</summary>
     Unchanged,
 }

@@ -200,6 +200,7 @@ internal static class ChangeEndpoints
             FileDiffKind.EmptyDeleted => "emptyDeleted",
             FileDiffKind.WhitespaceOnly => "whitespaceOnly",
             FileDiffKind.TooLarge => "tooLarge",
+            FileDiffKind.StatusOnly => "statusOnly",
             _ => "unchanged",
         },
         ChangeName(diff.Status),

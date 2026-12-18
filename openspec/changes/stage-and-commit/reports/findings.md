@@ -62,6 +62,9 @@ The PM made these choices in place of the user. Each can change after the trial.
 | Build 9 | Developer | Claude Code | none: role default | ANALYSIS-111, 112; the stale hash comment | inline handoff | none | Received |
 | QA 7 | QA | Claude Code | none: role default | Fix recheck of ANALYSIS-112 in the browser; the full Edge suite on the final target; the `overlays` failure | `qa-007.md` | QA-121–140 | Received |
 | Analysis 8 | Code analyzer | Claude Code | none: role default | Fix recheck of ANALYSIS-111 and the code of 112 | `analysis-008.md` | ANALYSIS-131–150 | Received |
+| Build 10 | Developer | Claude Code | none: role default | TRIAL-001 of step 5's trial (the count of uncommitted changes and the file list disagree) | inline handoff | none | Received |
+| QA 8 | QA | Claude Code | none: role default | Fix recheck of TRIAL-001 in the browser | `qa-008.md` | QA-141–160 | Received |
+| Analysis 9 | Code analyzer | Claude Code | none: role default | Fix recheck of TRIAL-001 in the code | `analysis-009.md` | ANALYSIS-151–170 | Received |
 | Analysis 7 | Code analyzer | Claude Code | none: role default | Fix recheck: ANALYSIS-091–093, 095, 096 and the hash note | `analysis-007.md` | ANALYSIS-111–130 | Received |
 | Analysis 6 | Code analyzer | Claude Code | none: role default | Completion: the whole change; rechecks of ANALYSIS-071, 072; task 3.2 notes | `analysis-006.md` | ANALYSIS-091–110 | Received |
 | Analysis 5 | Code analyzer | Claude Code | none: role default | Fix recheck: ANALYSIS-051–055 | `analysis-005.md` | ANALYSIS-071–090 | Received |
@@ -119,6 +122,35 @@ The PM made these choices in place of the user. Each can change after the trial.
 | QA-081 | [QA 5](qa-005.md) | 2.3, Amend ticked within about 0.5 s of a commit fills the previous message | suggestion | No: faster than a person ticks | verified | Build 8 | [Analysis 7](analysis-007.md) |
 | ANALYSIS-111 | [Analysis 7](analysis-007.md) | 1.1, the two tests for 091 check one behaviour, and a regression hangs the run | suggestion | No, taken: a hung run is worse than a failed one | verified | Build 9 | [Analysis 8](analysis-008.md) |
 | ANALYSIS-112 | [Analysis 7](analysis-007.md) | 2.2, the scroll width ignores the wider number columns; the tooltip is lost in the unchanged view | suggestion | No, taken: cuts off the end of long lines in files of 10,000 lines and more | verified | Build 9 | [QA 7](qa-007.md), [Analysis 8](analysis-008.md) |
+| TRIAL-001 | Step 5's user trial, 2026-12-18 | The row's count of uncommitted changes and the file list disagree when git status lists a file whose content is unchanged | warning | Yes: the user saw it | verified | Build 10 | [QA 8](qa-008.md), [Analysis 9](analysis-009.md) |
+
+
+### Build 10: TRIAL-001
+
+From step 5's trial: on the user's main checkout the row counted 4 uncommitted files while the list said there were none. The PM read the index there without writing: for `graph-view.scss` it records a size of 2,472 bytes (the file with CRLF endings) while the file has 2,331 (LF, the same as `HEAD`), so `git status` lists it and `git diff` finds no difference. The count came from status and the lists from diff. Build 10 adds to the lists every tracked file that status lists on that side and the diff left out, with a new diff kind `statusOnly` and the sentence "Git lists this file as changed, but its content is the same as in the index. This often comes from line endings or file times. Staging it clears the entry." Reading still never writes the index (a test checks its bytes). The developer reproduced it with a CRLF file; the user's case is an LF file with a stale CRLF size, which QA 8 reproduces. Developer checks on Windows: Release build with 0 warnings, format, .NET 444, interface 667, full Edge suite 329 passed and 61 skipped. No interface test covers the sentence. Handed off at `head=9ddfe2e baseline=9ddfe2e files=11 diff=2be1fac4d37c untracked=0/e3b0c44298fc`, confirmed by the PM.
+| ANALYSIS-151 | [Analysis 9](analysis-009.md) | TRIAL-001 fix: a submodule with only untracked files inside is listed, but its view says it has no changes, and the new sentence would be wrong for it | suggestion | No, taken: a wrong sentence | verified | Build 11 | [Analysis 10](analysis-010.md) |
+| ANALYSIS-152 | [Analysis 9](analysis-009.md) | TRIAL-001 fix: the staged list runs a status that can never add an entry | suggestion | No, taken: it costs every refresh | verified | Build 11 | [Analysis 10](analysis-010.md) |
+| ANALYSIS-153 | [Analysis 9](analysis-009.md) | TRIAL-001 fix: `TrackedChanges` reads the HEAD fields instead of the index and worktree fields, and walks the status records a fourth time | suggestion | No, taken: wrong fields | verified | Build 11 | [Analysis 10](analysis-010.md) |
+
+
+[Analysis 9](analysis-009.md) reproduced the user's case in a disposable repository and verified that Build 10 lists it once, that staging clears it, that reading leaves the index byte-identical, and that count and lists agree for every status kind it probed. It found ANALYSIS-151 to 153; the PM takes all three into Build 11 once QA 8 has reported.
+
+
+[QA 8](qa-008.md) reproduced the user's exact case and the developer's in Edge on Windows: count and list agree in both themes, the file opens to the explanation, staging clears it, discarding it loses nothing, and reading leaves the index byte-identical. Full Edge suite 329 passed, 61 skipped. TRIAL-001 is verified. The PM looked at `qa-008-user-open-dark`: the title and the first sentence of the body say the same, so Build 11 shortens the body.
+| TRIAL-004 | Step 5's user trial, 2026-12-18 | Diff view: after Show more or Show all, the scrollbar has no change marks; only Whole file has them | suggestion | Yes: the user asked for it | assigned | Build 12 | Pending |
+| TRIAL-005 | Step 5's user trial, 2026-12-18 | Diff view: the buttons of the row of hidden lines fit badly | suggestion | Yes: the user asked for it | assigned | Build 12 | Pending |
+
+
+### Build 11
+
+Build 11 read status with all untracked files and gave a submodule that status lists with no diff its own title and sentence (ANALYSIS-151; a real-git test with a submodule), ran the status merge only for the unstaged list (152), built `TrackedChanges` on the existing parsing with the index and working-tree fields (153), and shortened the status-only body to the cause and the way out. Developer checks on Windows: Release build with 0 warnings, format, .NET 445, interface 667, full Edge suite 329 passed and 61 skipped. Handed off at `head=9ddfe2e baseline=9ddfe2e files=11 diff=145be961e2b5 untracked=0/e3b0c44298fc`, confirmed by the PM.
+
+[Analysis 10](analysis-010.md) verified ANALYSIS-151 to 153 and the shorter text with probes of four submodule states, the user's case again and a path with pathspec characters; the index stayed byte-identical. ANALYSIS-171 goes into Build 12. Builds 10 and 11 are committed.
+
+### TRIAL-004 and TRIAL-005
+
+From step 5's trial on 2026-12-18. Both date from step 3 (`e41324b`), and step 6 rewrote the same rows (the hunk buttons and the gutter), so they are fixed on this branch rather than on step 5's. The PM looked at `qa-005-line-choice-light`: the row of hidden lines is a thin bar with three small text links far from its count, unlike the bordered hunk buttons above it, and the run after the last change offers Show more above, which has no meaning there. Added a `code-diff-view` delta: marks in every mode among the rows shown; the row offers only the directions that exist, with buttons in the shared small style beside its text. Task 3.4, Build 12 after Build 11.
+| ANALYSIS-171 | [Analysis 10](analysis-010.md) | Build 11 leftovers: a repeated condition in `ChangeReader` and an architecture sentence that still names the staged list | suggestion | No, taken | assigned | Build 12 | Pending |
 
 ## Finding details and history
 
