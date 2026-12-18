@@ -38,10 +38,14 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     public const int MinimumHashPrefix = 4;
 
     private readonly SemaphoreSlim refreshing = new(1, 1);
+    private readonly SemaphoreSlim writing = new(1, 1);
     private RepositorySnapshot? snapshot;
     private long version;
 
     public RepositoryLocation Location { get; } = location;
+
+    /// <summary>Brings the lists up to date after a write, while the write queue is still held. Set by the tab that watches this repository.</summary>
+    public Func<Task>? AfterWrite { get; set; }
 
     /// <summary>The last good snapshot, or null before the first <see cref="RefreshAsync(CancellationToken)"/> succeeded.</summary>
     public RepositorySnapshot? Snapshot => Volatile.Read(ref snapshot);
@@ -110,6 +114,94 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
             refreshing.Release();
         }
     }
+
+    /// <summary>
+    /// Decision 1: runs one write after the writes that arrived before it, one at a time, then runs <see cref="AfterWrite"/> before
+    /// the next write starts, so the lists are up to date when a write returns. A write is not cancelled once it has started; the
+    /// token only ends the wait in the queue. The refresh runs even when the write failed, because git may have changed something
+    /// before it failed.
+    /// </summary>
+    public async Task<T> WriteAsync<T>(Func<Task<T>> write, CancellationToken cancellationToken = default)
+    {
+        await writing.WaitAsync(cancellationToken);
+        try
+        {
+            try
+            {
+                return await write();
+            }
+            finally
+            {
+                if (AfterWrite is { } refresh)
+                {
+                    await refresh();
+                }
+            }
+        }
+        finally
+        {
+            writing.Release();
+        }
+    }
+
+    /// <summary>Waits until no write runs and holds the queue until the result is disposed. Reads that compare with a past state, such as the watcher's check, take it so that they never see a write half done.</summary>
+    public async Task<IDisposable> WaitForWritesAsync(CancellationToken cancellationToken = default)
+    {
+        await writing.WaitAsync(cancellationToken);
+        return new Release(writing);
+    }
+
+    private sealed class Release(SemaphoreSlim semaphore) : IDisposable
+    {
+        private int released;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref released, 1) == 0)
+            {
+                semaphore.Release();
+            }
+        }
+    }
+
+    /// <summary>Stages whole files: additions, changes and deletions (decision 3). For a rename give both paths.</summary>
+    public Task StageAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken = default) =>
+        WriteAsync(async () => { await RepositoryWriter.StageAsync(git, Location, paths); return 0; }, cancellationToken);
+
+    /// <summary>Takes files out of the index, back to <c>HEAD</c>, or out of the index altogether before the first commit.</summary>
+    public Task UnstageAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken = default) =>
+        WriteAsync(async () => { await RepositoryWriter.UnstageAsync(git, Location, paths); return 0; }, cancellationToken);
+
+    /// <summary>Restores tracked files from the index and deletes untracked files, never a folder. Nothing can bring the changes back.</summary>
+    public Task DiscardAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken = default) =>
+        WriteAsync(async () => { await RepositoryWriter.DiscardAsync(git, Location, paths); return 0; }, cancellationToken);
+
+    /// <summary>
+    /// Stages, unstages or discards chosen lines of a text diff (decision 4). <paramref name="hash"/> is <see cref="PatchGuard.Hash"/>
+    /// of the diff that the lines were chosen in, and <paramref name="lines"/> are indexes into its kinds.
+    /// </summary>
+    public Task ApplyLinesAsync(LineAction action, string path, string? oldPath, string hash, IReadOnlyList<int> lines, CancellationToken cancellationToken = default)
+    {
+        FileDiffReader.ValidatePath(path);
+        if (oldPath is not null)
+        {
+            FileDiffReader.ValidatePath(oldPath);
+        }
+
+        return WriteAsync(async () => { await RepositoryWriter.ApplyLinesAsync(git, Location, action, path, oldPath, hash, lines); return 0; }, cancellationToken);
+    }
+
+    /// <summary>Commits the index, or amends the last commit (decision 5). Returns the new <c>HEAD</c>.</summary>
+    public Task<string> CommitAsync(string message, bool amend, CancellationToken cancellationToken = default) =>
+        WriteAsync(() => RepositoryWriter.CommitAsync(git, Location, message, amend), cancellationToken);
+
+    /// <summary>What a commit would meet now: an unfinished merge, rebase, cherry-pick or revert, the last message and the message git prepared.</summary>
+    public Task<CommitState> ReadCommitStateAsync(CancellationToken cancellationToken = default) =>
+        RepositoryWriter.ReadCommitStateAsync(git, Location, cancellationToken);
+
+    /// <summary>The remote-tracking branches that already contain <c>HEAD</c>.</summary>
+    public Task<IReadOnlyList<string>> ReadPushedAsync(CancellationToken cancellationToken = default) =>
+        RepositoryWriter.ReadPushedAsync(git, Location, cancellationToken);
 
     public Task<IReadOnlyList<WorktreeEntry>> ReadWorktreesAsync(CancellationToken cancellationToken = default) =>
         WorktreeReader.ReadAsync(git, Location, cancellationToken);

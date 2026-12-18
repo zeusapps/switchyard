@@ -25,7 +25,7 @@ internal sealed record ChangeListDto(IReadOnlyList<ChangedFileDto> Files, int Ad
 
 /// <summary>
 /// One file's diff. <c>kinds</c> has one character per line (space, <c>-</c> or <c>+</c>) and <c>lines</c> the texts, so the
-/// interface gets no object for each line.
+/// interface gets no object for each line. <c>hash</c> is the guard that goes back with chosen lines (<see cref="PatchGuard.Hash"/>), null unless the kind is text.
 /// </summary>
 internal sealed record FileDiffDto(
     string Kind,
@@ -47,7 +47,8 @@ internal sealed record FileDiffDto(
     bool Conflicted,
     bool Untracked,
     ImagePreview? OldImage,
-    ImagePreview? NewImage);
+    ImagePreview? NewImage,
+    string? Hash);
 
 internal sealed record FolderEntryDto(string Name, string Path, string Type);
 
@@ -218,7 +219,8 @@ internal static class ChangeEndpoints
         diff.Conflicted,
         diff.Untracked,
         diff.OldImage,
-        diff.NewImage);
+        diff.NewImage,
+        PatchGuard.Hash(diff));
 
     private static string ChangeName(ChangeKind kind) => kind switch
     {

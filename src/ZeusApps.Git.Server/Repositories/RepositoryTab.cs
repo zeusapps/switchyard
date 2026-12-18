@@ -28,7 +28,8 @@ public static class ChangeParts
     public const string Status = "status";
 }
 
-internal sealed record RepositoryChangeSummary(bool HistoryChanged, int? ChangedFiles);
+/// <summary>What a change notice says besides its parts. <c>OwnWrite</c> is true when the app's own write caused it, so the interface does not announce it as a change from outside.</summary>
+internal sealed record RepositoryChangeSummary(bool HistoryChanged, int? ChangedFiles, bool OwnWrite = false);
 
 /// <summary>One open repository: its state, its snapshot and its watcher (decisions 1, 3 and 6).</summary>
 internal sealed class RepositoryTab : IDisposable
@@ -81,6 +82,7 @@ internal sealed class RepositoryTab : IDisposable
     public void MarkReady(OpenRepository repository)
     {
         StopWatching();
+        repository.AfterWrite = () => CheckCoreAsync(ownWrite: true);
         Repository = repository;
         Path = repository.Location.TopFolder;
         State = TabState.Ready;
@@ -182,7 +184,27 @@ internal sealed class RepositoryTab : IDisposable
         }
     }
 
+    /// <summary>A check that the watcher or a first read asked for. It waits for a running write (decision 1), so it never sees one half done.</summary>
     private async Task<IReadOnlyList<string>> CheckAsync()
+    {
+        if (Repository is not { } repository || stopped.IsCancellationRequested)
+        {
+            return [];
+        }
+
+        try
+        {
+            using var queue = await repository.WaitForWritesAsync(stopped.Token);
+            return await CheckCoreAsync(ownWrite: false);
+        }
+        catch (OperationCanceledException) when (stopped.IsCancellationRequested)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>The check itself. After a write it runs inside the write queue with <paramref name="ownWrite"/> set, and what it publishes says so.</summary>
+    private async Task<IReadOnlyList<string>> CheckCoreAsync(bool ownWrite)
     {
         if (Repository is not { } repository || stopped.IsCancellationRequested)
         {
@@ -235,7 +257,7 @@ internal sealed class RepositoryTab : IDisposable
             if (parts.Count > 0)
             {
                 var counts = check.Status;
-                await publish(this, parts, new(historyChanged, statusChanged ? counts.Modified + counts.Added + counts.Deleted : null));
+                await publish(this, parts, new(historyChanged, statusChanged ? counts.Modified + counts.Added + counts.Deleted : null, ownWrite));
             }
 
             if (recovered)

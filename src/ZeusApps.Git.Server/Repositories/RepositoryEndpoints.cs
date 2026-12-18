@@ -202,6 +202,7 @@ internal static class RepositoryEndpoints
         });
 
         ChangeEndpoints.Map(app, manager);
+        WriteEndpoints.Map(app, manager);
     }
 
     private static OpenResponse ToResponse(OpenOutcome outcome) => new(

@@ -17,7 +17,7 @@ public static class FileDiffReader
 
     /// <exception cref="ArgumentException">A hash of the target is not a full hash, or a path is empty, rooted or leaves the repository.</exception>
     /// <exception cref="GitException">Git failed; its message is the exception's message.</exception>
-    public static async Task<FileDiff> ReadAsync(
+    public static Task<FileDiff> ReadAsync(
         GitClient git,
         RepositoryLocation location,
         ChangeTarget target,
@@ -25,6 +25,19 @@ public static class FileDiffReader
         string? oldPath,
         bool ignoreWhitespace,
         bool force,
+        CancellationToken cancellationToken = default) =>
+        ReadAsync(git, location, target, path, oldPath, ignoreWhitespace, force, null, cancellationToken);
+
+    /// <summary>Like the public overload; <paramref name="patchBytes"/> receives the bytes of the git diff that the answer was made from, so a patch can be built from the very text that was shown.</summary>
+    internal static async Task<FileDiff> ReadAsync(
+        GitClient git,
+        RepositoryLocation location,
+        ChangeTarget target,
+        string path,
+        string? oldPath,
+        bool ignoreWhitespace,
+        bool force,
+        Action<byte[]>? patchBytes,
         CancellationToken cancellationToken = default)
     {
         ValidatePath(path);
@@ -90,6 +103,7 @@ public static class FileDiffReader
             throw new GitException(result.StandardErrorText.Trim(), result.ExitCode);
         }
 
+        patchBytes?.Invoke(result.StandardOutput);
         var patch = PatchParser.Parse(result.StandardOutputText);
         var kind = Classify(record, patch, ignoreWhitespace, found.WorkingTree);
         if (oldImage is not null || newImage is not null)

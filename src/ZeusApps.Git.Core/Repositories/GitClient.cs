@@ -70,6 +70,14 @@ public sealed class GitClient(string gitPath, ProcessRunner? runner = null, IRea
         return result;
     }
 
+    /// <summary>
+    /// Runs a command that writes: git's optional locks stay allowed, so it takes the index lock as git normally does, and the
+    /// input goes to standard input. The caller holds the repository's write queue. Nothing cancels it half way, because ending
+    /// git in the middle of a write could leave a lock file behind.
+    /// </summary>
+    public Task<ProcessResult> RunWriteAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[]? input = null) =>
+        runner.RunAsync(new ProcessRequest(GitPath, arguments) { WorkingDirectory = workingDirectory, Input = input, Environment = environment });
+
     /// <summary>Runs git and throws <see cref="GitException"/> with git's own message when the exit code is not 0.</summary>
     public async Task<ProcessResult> RunCheckedAsync(string workingDirectory, IReadOnlyList<string> arguments, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? extraEnvironment = null)
     {
@@ -99,6 +107,9 @@ internal static class GitCommands
 
     public static string[] MessageSearch(bool includeHead, string text) =>
         Log(includeHead, "-i", "-F", "--grep=" + text, "--format=%H");
+
+    /// <summary>The message of the last commit, read as <see cref="Show"/> reads it (no signature check in the output).</summary>
+    public static readonly string[] LastMessage = [.. Plain, "log", "-1", "--format=%B", "HEAD", "--"];
 
     public static string[] Show(string hash) =>
         [.. Plain, "show", "-s", "--no-notes", "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%aI%x1f%cn%x1f%ce%x1f%cI%x1f%B", hash, "--"];
@@ -135,7 +146,7 @@ internal static class GitCommands
     private static readonly string[] DiffBase =
     [
         "--literal-pathspecs", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false", "diff",
-        "--no-color", "--no-ext-diff", "--no-textconv", "--submodule=short", "-M", "-C",
+        "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", "--submodule=short", "-M", "-C",
     ];
 
     public static string[] RevListParents(string hash) => ["rev-list", "--parents", "-n", "1", hash, "--"];

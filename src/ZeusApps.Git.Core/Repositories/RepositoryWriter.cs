@@ -1,0 +1,356 @@
+using System.Text;
+
+namespace ZeusApps.Git.Repositories;
+
+/// <summary>What the app can say about committing now (decision 5). Reading it never changes the repository.</summary>
+/// <param name="InProgress"><c>merge</c>, <c>rebase</c>, <c>cherry-pick</c> or <c>revert</c> while one is unfinished, else null.</param>
+/// <param name="HasCommit">False before the first commit.</param>
+/// <param name="Detached">True while <c>HEAD</c> names a commit and no branch.</param>
+/// <param name="PreparedMessage">The text git prepared in <c>MERGE_MSG</c> or <c>SQUASH_MSG</c> without its comment lines, or null.</param>
+/// <param name="LastMessage">The message of the last commit, or null before the first one.</param>
+public sealed record CommitState(string? InProgress, bool HasCommit, bool Detached, string? PreparedMessage, string? LastMessage);
+
+/// <summary>
+/// The writes of the staging change (decisions 3 to 5). Every method runs with the repository's write queue already held by the
+/// caller, and none of them reads or changes git's configuration. Paths are relative to the top folder and are given to git after
+/// <c>--</c> with <c>--literal-pathspecs</c>, so no name is read as an option or a pattern.
+/// </summary>
+internal static class RepositoryWriter
+{
+    private static readonly string[] Literal = ["--literal-pathspecs"];
+
+    private static string[] CheckPaths(IReadOnlyList<string> paths)
+    {
+        if (paths.Count == 0)
+        {
+            throw new ArgumentException("At least one path is needed.", nameof(paths));
+        }
+
+        foreach (var path in paths)
+        {
+            FileDiffReader.ValidatePath(path);
+        }
+
+        return [.. paths.Distinct(StringComparer.Ordinal)];
+    }
+
+    private static void Checked(Processes.ProcessResult result)
+    {
+        if (result.ExitCode != 0)
+        {
+            throw new GitException(Message(result), result.ExitCode);
+        }
+    }
+
+    /// <summary>Git's message: its standard error, and its standard output when it said nothing else (a hook may use either).</summary>
+    private static string Message(Processes.ProcessResult result)
+    {
+        var error = result.StandardErrorText.Trim();
+        var output = result.StandardOutputText.Trim();
+        return error.Length > 0 && output.Length > 0 ? output + "\n" + error : error + output;
+    }
+
+    public static async Task StageAsync(GitClient git, RepositoryLocation location, IReadOnlyList<string> paths)
+    {
+        var checkedPaths = CheckPaths(paths);
+        Checked(await git.RunWriteAsync(location.TopFolder, [.. Literal, "add", "-A", "--", .. checkedPaths]));
+    }
+
+    public static async Task UnstageAsync(GitClient git, RepositoryLocation location, IReadOnlyList<string> paths)
+    {
+        var checkedPaths = CheckPaths(paths);
+        // One command for both cases: it also works before the first commit, and with HEAD it takes both paths of a rename.
+        Checked(await git.RunWriteAsync(location.TopFolder, [.. Literal, "reset", "-q", "--", .. checkedPaths]));
+    }
+
+    /// <summary>
+    /// Restores tracked files from the index and deletes untracked ones. Each path has to be exactly a tracked file, or a file
+    /// that git neither tracks nor ignores: a folder or an ignored file is refused before anything changes. A symbolic link is
+    /// removed itself, and its target is never touched.
+    /// </summary>
+    public static async Task DiscardAsync(GitClient git, RepositoryLocation location, IReadOnlyList<string> paths)
+    {
+        var checkedPaths = CheckPaths(paths);
+        var tracked = Names((await git.RunCheckedAsync(location.TopFolder, [.. Literal, "ls-files", "-z", "--cached", "--", .. checkedPaths])).StandardOutputText);
+        var untracked = Names((await git.RunCheckedAsync(location.TopFolder, [.. Literal, "ls-files", "-z", "--others", "--exclude-standard", "--", .. checkedPaths])).StandardOutputText);
+        var restore = new List<string>();
+        var delete = new List<string>();
+        foreach (var path in checkedPaths)
+        {
+            if (tracked.Contains(path))
+            {
+                restore.Add(path);
+            }
+            else if (untracked.Contains(path))
+            {
+                delete.Add(path);
+            }
+            else
+            {
+                throw new ArgumentException($"'{path}' is not a tracked or untracked file that can be discarded.", nameof(paths));
+            }
+        }
+
+        foreach (var path in delete)
+        {
+            var full = Path.GetFullPath(Path.Combine(location.TopFolder, path));
+            var parent = Path.GetDirectoryName(full)!;
+            if (!FileDiffReader.IsContainedPath(location.TopFolder, full)
+                || (RepositoryPath.Normalize(parent) != RepositoryPath.Normalize(location.TopFolder) && FileDiffReader.ContainsLink(location.TopFolder, parent)))
+            {
+                throw new ArgumentException($"'{path}' is not inside the repository.", nameof(paths));
+            }
+
+            if (IsRealFolder(full))
+            {
+                throw new ArgumentException($"'{path}' is a folder, and a folder is never deleted.", nameof(paths));
+            }
+        }
+
+        if (restore.Count > 0)
+        {
+            Checked(await git.RunWriteAsync(location.TopFolder, [.. Literal, "restore", "--worktree", "--", .. restore]));
+        }
+
+        foreach (var path in delete)
+        {
+            DeleteUntracked(Path.GetFullPath(Path.Combine(location.TopFolder, path)), path);
+        }
+    }
+
+    /// <summary>A folder that is not a link (git lists an untracked nested repository as a path).</summary>
+    private static bool IsRealFolder(string full)
+    {
+        try
+        {
+            var attributes = File.GetAttributes(full);
+            return (attributes & FileAttributes.Directory) != 0 && (attributes & FileAttributes.ReparsePoint) == 0;
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    private static HashSet<string> Names(string text) => [.. text.Split('\0', StringSplitOptions.RemoveEmptyEntries)];
+
+    private static void DeleteUntracked(string full, string path)
+    {
+        FileAttributes attributes;
+        try
+        {
+            attributes = File.GetAttributes(full);
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return;
+        }
+
+        var isLink = (attributes & FileAttributes.ReparsePoint) != 0;
+        var isFolder = (attributes & FileAttributes.Directory) != 0;
+        if (isFolder && !isLink)
+        {
+            throw new ArgumentException($"'{path}' is a folder, and a folder is never deleted.", nameof(path));
+        }
+
+        if (isLink && isFolder)
+        {
+            // Removes the link only; a recursive delete would follow it.
+            Directory.Delete(full, recursive: false);
+            return;
+        }
+
+        if (!isLink && (attributes & FileAttributes.ReadOnly) != 0)
+        {
+            File.SetAttributes(full, attributes & ~FileAttributes.ReadOnly);
+        }
+
+        File.Delete(full);
+    }
+
+    /// <summary>
+    /// Stages, unstages or discards chosen lines of one file. The diff is read again here, under the write queue; a hash that
+    /// differs from the one the user saw is refused (decision 4).
+    /// </summary>
+    public static async Task ApplyLinesAsync(
+        GitClient git,
+        RepositoryLocation location,
+        LineAction action,
+        string path,
+        string? oldPath,
+        string hash,
+        IReadOnlyList<int> lines)
+    {
+        byte[] patchBytes = [];
+        var target = action == LineAction.Unstage ? ChangeTarget.Staged : ChangeTarget.Unstaged;
+        var diff = await FileDiffReader.ReadAsync(git, location, target, path, oldPath, false, false, bytes => patchBytes = bytes);
+        if (diff.Kind == FileDiffKind.Unchanged)
+        {
+            throw new WriteRefusedException(StaleMessage);
+        }
+
+        if (diff.Kind != FileDiffKind.Text)
+        {
+            throw new WriteRefusedException("Lines of this file cannot be chosen; use the whole file.");
+        }
+
+        if (PatchGuard.Hash(diff) != hash)
+        {
+            throw new WriteRefusedException(StaleMessage);
+        }
+
+        if (diff.Untracked || diff.Conflicted || diff.Status is ChangeKind.Renamed or ChangeKind.Copied or ChangeKind.TypeChanged)
+        {
+            throw new WriteRefusedException("Lines of an untracked, conflicted, renamed or copied file cannot be chosen; use the whole file.");
+        }
+
+        var patch = PatchBuilder.Build(patchBytes, diff.Status, lines, action == LineAction.Stage ? PatchDirection.Forward : PatchDirection.Reverse, diff.Lines.Count);
+        string[] command = action switch
+        {
+            LineAction.Stage => ["apply", "--cached", "--whitespace=nowarn", "-"],
+            LineAction.Unstage => ["apply", "--cached", "--reverse", "--whitespace=nowarn", "-"],
+            _ => ["apply", "--reverse", "--whitespace=nowarn", "-"],
+        };
+        Checked(await git.RunWriteAsync(location.TopFolder, command, patch));
+    }
+
+    public const string StaleMessage = "The file changed; look again.";
+
+    private static string? InProgress(RepositoryLocation location)
+    {
+        var folder = location.GitFolder;
+        if (File.Exists(Path.Combine(folder, "MERGE_HEAD")))
+        {
+            return "merge";
+        }
+
+        if (Directory.Exists(Path.Combine(folder, "rebase-merge")) || Directory.Exists(Path.Combine(folder, "rebase-apply")))
+        {
+            return "rebase";
+        }
+
+        if (File.Exists(Path.Combine(folder, "CHERRY_PICK_HEAD")))
+        {
+            return "cherry-pick";
+        }
+
+        return File.Exists(Path.Combine(folder, "REVERT_HEAD")) ? "revert" : null;
+    }
+
+    public static async Task<CommitState> ReadCommitStateAsync(GitClient git, RepositoryLocation location, CancellationToken cancellationToken)
+    {
+        var head = await git.RunAsync(location.TopFolder, GitCommands.HeadCommit, cancellationToken);
+        var hasCommit = head.ExitCode == 0;
+        var detached = hasCommit && (await git.RunAsync(location.TopFolder, GitCommands.HeadBranch, cancellationToken)).ExitCode != 0;
+        string? last = null;
+        if (hasCommit)
+        {
+            last = (await git.RunCheckedAsync(location.TopFolder, GitCommands.LastMessage, cancellationToken)).StandardOutputText.TrimEnd();
+        }
+
+        return new CommitState(InProgress(location), hasCommit, detached, ReadPrepared(location), last);
+    }
+
+    /// <summary>The message of a merge or a squash that git prepared, as text and never run. Lines that start with <c>#</c> are git's comments and are left out.</summary>
+    private static string? ReadPrepared(RepositoryLocation location)
+    {
+        foreach (var name in new[] { "MERGE_MSG", "SQUASH_MSG" })
+        {
+            var file = Path.Combine(location.GitFolder, name);
+            if (!File.Exists(file))
+            {
+                continue;
+            }
+
+            string text;
+            try
+            {
+                text = File.ReadAllText(file, new UTF8Encoding(false));
+            }
+            catch (IOException)
+            {
+                continue;
+            }
+
+            var kept = text.Replace("\r\n", "\n").Split('\n').Where(line => !line.StartsWith('#'));
+            var message = string.Join("\n", kept).Trim();
+            if (message.Length > 0)
+            {
+                return message;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The remote-tracking branches that contain <c>HEAD</c>, from <c>git branch -r --contains HEAD</c>; empty before the first commit.</summary>
+    public static async Task<IReadOnlyList<string>> ReadPushedAsync(GitClient git, RepositoryLocation location, CancellationToken cancellationToken)
+    {
+        if ((await git.RunAsync(location.TopFolder, GitCommands.HeadCommit, cancellationToken)).ExitCode != 0)
+        {
+            return [];
+        }
+
+        var result = await git.RunCheckedAsync(location.TopFolder, ["branch", "--no-color", "-r", "--contains", "HEAD"], cancellationToken);
+        return [.. result.StandardOutputText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(line => !line.Contains(" -> ", StringComparison.Ordinal))];
+    }
+
+    /// <summary>
+    /// Commits the index, or amends the last commit. The message goes to git on standard input, so no shell and no argument
+    /// limit is involved. Hooks run and git's own configuration decides about signing and the author. Returns the new <c>HEAD</c>.
+    /// </summary>
+    public static async Task<string> CommitAsync(GitClient git, RepositoryLocation location, string message, bool amend)
+    {
+        var state = await ReadCommitStateAsync(git, location, CancellationToken.None);
+        if (state.InProgress is { } kind)
+        {
+            throw new WriteRefusedException($"A {kind} is in progress. Finishing it comes in a later version.");
+        }
+
+        if (amend && !state.HasCommit)
+        {
+            throw new WriteRefusedException("There is no commit to amend yet.");
+        }
+
+        if (amend && state.Detached)
+        {
+            throw new WriteRefusedException("A commit cannot be amended while HEAD is detached.");
+        }
+
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            throw new WriteRefusedException("A commit message is needed.");
+        }
+
+        if (!amend)
+        {
+            var staged = await git.RunAsync(location.TopFolder, ["diff", "--cached", "--quiet", "--exit-code"]);
+            if (staged.ExitCode == 0)
+            {
+                throw new WriteRefusedException("Nothing is staged.");
+            }
+
+            if (staged.ExitCode != 1)
+            {
+                throw new GitException(Message(staged), staged.ExitCode);
+            }
+        }
+
+        string[] command = amend ? ["commit", "--amend", "-F", "-"] : ["commit", "-F", "-"];
+        Checked(await git.RunWriteAsync(location.TopFolder, command, new UTF8Encoding(false).GetBytes(message)));
+        return (await git.RunCheckedAsync(location.TopFolder, GitCommands.HeadCommit)).StandardOutputText.Trim();
+    }
+}
+
+/// <summary>What chosen lines are used for.</summary>
+public enum LineAction
+{
+    /// <summary>Add the lines to the index.</summary>
+    Stage,
+
+    /// <summary>Take the lines out of the index; the working tree keeps them.</summary>
+    Unstage,
+
+    /// <summary>Take the lines out of the working tree.</summary>
+    Discard,
+}

@@ -36,7 +36,7 @@ export interface RepositoryChange {
   id: string;
   version: number;
   parts: string[];
-  summary?: { historyChanged: boolean; changedFiles: number | null };
+  summary?: { historyChanged: boolean; changedFiles: number | null; ownWrite?: boolean };
 }
 
 export interface Label {
@@ -253,6 +253,8 @@ export interface FileDiff {
   newSize: number | null;
   oldImage: RasterPreview | null;
   newImage: RasterPreview | null;
+  /** Guard for chosen lines: send it back with them. Null unless the kind is text. */
+  hash?: string | null;
   oldTarget: string | null;
   newTarget: string | null;
   oldEndings: string | null;
