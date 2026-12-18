@@ -13,11 +13,11 @@ For a new session in Claude Code or Codex. Read `.agents/roles/pm.md` and `.agen
 | --- | --- | --- |
 | 1. Writing in Core and Server | 1.1–1.4 | Done, reviewed and committed (milestone 1) |
 | 2. Interface | 2.1–2.4 | Built by Build 3, reviewed by QA 2 and Analysis 3; Builds 3 and 4 done and verified by Analysis 4; Build 5 fixing ANALYSIS-051 to 055 (uncommitted); QA 4 and Analysis 5 next |
-| 3. Acceptance | 3.1–3.3 | Not started; 3.3 waits for the user |
+| 3. Acceptance | 3.1–3.3 | 3.2 (notes) in Build 6; then 3.1 by QA with a completion analysis; 3.3 waits for the user |
 
 ## Next step
 
-When Build 5 hands off: confirm its identity, then QA 4 (recheck of QA-021 to 025 and 027 with the mutation checks QA 3 could not do, the full Edge suite, WebKit for Windows) and Analysis 5 (ANALYSIS-051 to 055). Then commit milestone 2 with tasks 2.1 to 2.4 checked, and group 3.
+When Build 6 hands off: confirm its identity against `a57cb19`, look at its `dev-006-*` pictures, then the completion review: QA (task 3.1: full suites, WebKit for the step's specs, scenario map, pictures of the working tree view, line choice and the commit box in both themes, and the rechecks of QA-023, 061, 062 and the new focus test) and the code analyzer (the whole change `11cc17d..`, ANALYSIS-071, 072 and the notes of task 3.2 against the code). Then triage, the completion commit, and the morning summary for the user.
 
 **Copies of a worktree:** a worktree's `.git` is a file that points at the real repository. A copy that keeps it changes the real branch and the shared `.git/config` when git runs in it; QA 3 did that on 2026-12-18 and the PM repaired it (see the ledger). Every assignment must say: make copies with `git archive` or without the `.git` file, and run no git write command in a copy.
 

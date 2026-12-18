@@ -54,7 +54,7 @@ The PM made these choices in place of the user. Each can change after the trial.
 | QA 3 | QA | Claude Code | none: role default | Fix recheck: QA-021–025, QA-027; full Edge and WebKit runs | no report (stopped) | QA-041–060 unused | Stopped |
 | Build 5 | Developer | Claude Code | none: role default | ANALYSIS-051–055 and two notes of Analysis 4 | inline handoff | none | Received |
 | QA 4 | QA | Claude Code | none: role default | Recheck: QA-021–025, QA-027; full Edge and WebKit runs; Build 5 | `qa-004.md` | QA-061–080 | Received |
-| Build 6 | Developer | Claude Code | none: role default | Task 3.2; ANALYSIS-071, 072; QA-061, 062; the commit-box focus test | inline handoff | none | Reserved |
+| Build 6 | Developer | Claude Code | none: role default | Task 3.2; ANALYSIS-071, 072; QA-061, 062; the commit-box focus test | inline handoff | none | Assigned |
 | Analysis 5 | Code analyzer | Claude Code | none: role default | Fix recheck: ANALYSIS-051–055 | `analysis-005.md` | ANALYSIS-071–090 | Received |
 | Analysis 4 | Code analyzer | Claude Code | none: role default | Fix recheck: ANALYSIS-031–036 | `analysis-004.md` | ANALYSIS-051–070 | Received |
 | Analysis 3 | Code analyzer | Claude Code | none: role default | Milestone 2: tasks 2.1–2.4; recheck ANALYSIS-021–023 | `analysis-003.md` | ANALYSIS-031–050 | Received |
