@@ -1,0 +1,25 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Local macOS app
+One command SHALL build the app on a Mac with Apple silicon as a self-contained `Switchyard.app`, signed for that Mac only, and, with an option, copy it to the Applications folder. Until the app is packaged in step 13 it SHALL NOT be notarized or update itself. The command SHALL stop with a clear message, before building, on a Mac without Apple silicon and when asked to install while the installed app runs. A failed copy SHALL leave the installed app as it was. The bundle SHALL name the oldest macOS that .NET 10 supports.
+
+#### Scenario: Install
+- **WHEN** the tester runs the command with the install option on a Mac with Apple silicon and the app is not running
+- **THEN** `Switchyard.app` in the Applications folder is replaced by the new build and starts from the Finder, the Dock and Spotlight
+
+#### Scenario: App still running
+- **WHEN** the tester runs the command with the install option while the installed app runs
+- **THEN** the command stops before building and says to quit the app first
+
+#### Scenario: Failed copy
+- **WHEN** the copy into the Applications folder fails
+- **THEN** the app that was installed before is still there and starts
+
+### Requirement: Restore on a Mac
+The committed lock files SHALL restore on Windows and on a Mac with Apple silicon without changes, so that the documented restore command works on both.
+
+#### Scenario: Fresh checkout on a Mac
+- **WHEN** the tester restores a fresh checkout on a Mac with the documented commands
+- **THEN** the restore succeeds without a manual step and leaves `ui/package-lock.json` unchanged

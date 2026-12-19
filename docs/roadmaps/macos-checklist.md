@@ -77,6 +77,18 @@ Still open after this round (not tried, or not confirmed):
 - The icon is 256 px only, so it may look soft on Retina screens (not checked on screen).
 - `ui/package-lock.json` lacks the macOS packages, so `npm ci` fails and the README workaround is needed.
 
-QA review of the macOS changes (code and build script, not a run of the app): [QA 1 report](../../openspec/changes/2026-12-19-run-on-macos/reports/qa-001.md), with the findings in [its ledger](../../openspec/changes/2026-12-19-run-on-macos/reports/findings.md).
+QA review of the macOS changes (code and build script, not a run of the app): [QA 1 report](../../openspec/changes/archive/2026-12-19-run-on-macos/reports/qa-001.md), with the findings in [its ledger](../../openspec/changes/archive/2026-12-19-run-on-macos/reports/findings.md).
 
 Also seen: `DraftRunnerTests.The_input_arrives_on_standard_input_in_an_empty_folder_that_is_removed_afterwards` fails on macOS, also on `main`, because `/var` is a link to `/private/var`.
+
+## Step 7b: follow-up of the first trial
+
+Added by the PM on 2026-12-19 for [`follow-up-macos-trial`](../../openspec/changes/follow-up-macos-trial/proposal.md). Build from the change's branch once the PM says it is ready.
+
+- [ ] A fresh checkout restores with `npm ci` in `ui/` without the earlier workaround, and `ui/package-lock.json` stays unchanged.
+- [ ] `./scripts/build-macos-app.sh --install` while Switchyard runs: it stops before building and says to quit first. With the app quit: it installs, and the app starts from the Finder.
+- [ ] The app menu reads Switchyard and its last item reads Quit Switchyard. An Edit menu is there.
+- [ ] In the commit message box: Cmd+A, Cmd+C, Cmd+V and Cmd+Z select, copy, paste and undo.
+- [ ] Sign out of Claude Code, start Switchyard, sign in again in a terminal, come back to the window: Draft turns on without a restart.
+- [ ] The Dock still shows the raccoon.
+- [ ] `DraftRunnerTests` passes on macOS: all .NET tests pass.
