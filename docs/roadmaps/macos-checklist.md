@@ -35,7 +35,7 @@ Prepared by the PM on 2026-12-19, after step 7. New steps add their items here.
 - [ ] Cancel during a draft: nothing fills in, and no `claude` or `codex` process is left (Activity Monitor).
 - [ ] After drafts, no new session appears in each client's own history.
 
-## Trial on 2026-12-19
+## Testing on macOS, 2026-12-19
 
 macOS 26.7.3, Apple M3, zsh. Build `695c387` (`main` at `9393bb8` with PR #1), made with `scripts/build-macos-app.sh` and started from `/Applications`. Git is `/usr/bin/git` 2.54.0. Claude Code is installed twice, with npm (`/usr/local/bin/claude`) and with Homebrew (`/opt/homebrew/bin/claude`); started from Finder, Switchyard ran the Homebrew one. Codex not installed; no nvm. Pointer checks used a synthesized pointer, not a physical mouse or trackpad.
 
