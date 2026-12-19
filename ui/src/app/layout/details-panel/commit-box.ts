@@ -121,7 +121,8 @@ export class CommitBox {
     const field = this.descriptionField()?.nativeElement;
     if (!field) return;
     field.style.height = "auto";
-    field.style.height = `${field.scrollHeight}px`;
+    // scrollHeight leaves out the border (the split line), which border-box counts, so without it a scrollbar shows.
+    field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
   }
 
   /**
@@ -131,9 +132,10 @@ export class CommitBox {
   protected keydown(event: KeyboardEvent): void {
     if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
     event.preventDefault();
-    if (event.shiftKey) this.makeDraft();
-    else if (this.emptyBox()) {
-      if (this.enterDrafts()) this.makeDraft();
+    // A held key does nothing more than the first press did.
+    if (event.repeat) return;
+    if (event.shiftKey || this.emptyBox()) {
+      if (this.canDraft()) this.makeDraft();
     } else void this.commit();
   }
 

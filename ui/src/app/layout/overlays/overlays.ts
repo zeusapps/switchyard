@@ -71,6 +71,11 @@ export class Overlays {
 
   /** Native modal dialogs can still tab out into the browser's own controls. */
   protected cycleFocus(event: KeyboardEvent): void {
+    // A key held down since before the question opened (Ctrl+Shift+Enter) must not answer it: only a fresh press does.
+    if (event.key === "Enter" && event.repeat) {
+      event.preventDefault();
+      return;
+    }
     if (event.key !== "Tab" || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
     event.preventDefault();
     const controls = Array.from(this.dialog().nativeElement.querySelectorAll<HTMLElement>("button:enabled, input:enabled, textarea:enabled"));

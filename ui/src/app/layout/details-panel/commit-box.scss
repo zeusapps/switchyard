@@ -1,14 +1,19 @@
 @use "../../../styles/controls";
 
 :host {
-  display: block;
-  flex: none;
+  display: flex;
+  flex-direction: column;
+  // The box gives way when the panel is short: only the description shrinks (it then scrolls), so the buttons stay in view.
+  flex: 0 1 auto;
+  min-height: 0;
 }
 
 .commit-box {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-2);
+  min-height: 0;
 }
 
 // One bordered box: the title, a line, the description, and the actions at the bottom edge. The border is a background layer, so that
@@ -32,7 +37,9 @@
 
 .message {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
+  min-height: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--page);
@@ -71,9 +78,9 @@ textarea {
 // The split line between the title and the description.
 .description {
   resize: none;
+  // Its text sets the preferred height; it takes the room the panel has left, and past that it scrolls.
+  flex: 1 1 auto;
   min-height: 56px;
-  // About what is left of the panel after the card and the file list that keeps half of it; past it the field scrolls.
-  max-height: max(120px, calc(50vh - 120px));
   overflow-y: auto;
   border-top: 1px solid var(--border);
 }

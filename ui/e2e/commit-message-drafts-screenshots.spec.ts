@@ -82,13 +82,14 @@ for (const scheme of ["light", "dark"] as const) {
     });
 
     test("a long draft grows the description", async ({ signedIn: page, fake }) => {
+      await page.setViewportSize({ width: 1200, height: 700 });
       const repo = staged(`long-${scheme}`);
-      const body = Array.from({ length: 14 }, (_, i) => `- Change ${i + 1}: a line that says what changed and why it changed`).join("\n");
+      const body = Array.from({ length: 60 }, (_, i) => `- Change ${i + 1}: a line that says what changed and why it changed`).join("\n");
       fake.set({ claude: { answer: `Add a greeting for the user\n\nDEP-42: the greeting file now says hello to the user.\n\n${body}` } });
       await openWorkingTree(page, repo);
       await page.getByTestId("draft-button").click();
       await expect(page.getByTestId("commit-summary")).toHaveValue("Add a greeting for the user");
-      await page.getByTestId("commit-box").scrollIntoViewIfNeeded();
+      await expect(page.getByTestId("commit-button")).toBeInViewport();
       await snap(page, scheme, "long");
     });
   });

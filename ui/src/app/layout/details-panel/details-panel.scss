@@ -355,13 +355,14 @@ dd {
   }
 }
 
-// Keep half the panel available to files while long metadata has its own scroll area.
+// Keep half the panel available to files while long metadata has its own scroll area. A tall commit message takes room from the files,
+// (the large shrink factor makes it give way first) but never below a few rows, so that the buttons of the message box stay inside the panel.
 .changes {
   display: flex;
-  flex: 1 0 calc(50% + var(--space-3));
+  flex: 1 1000 calc(50% + var(--space-3));
   flex-direction: column;
   gap: var(--space-2);
-  min-height: 0;
+  min-height: 120px;
 
   .list {
     flex: 1 1 0;

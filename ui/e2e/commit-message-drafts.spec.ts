@@ -416,22 +416,49 @@ test.describe("the message box after the user's trial", () => {
     await expect(page.getByTestId("commit-key")).toHaveText(/^(Ctrl|Cmd)\+Enter$/);
   });
 
-  test("the description grows with a long draft, then scrolls", async ({ signedIn: page, fake }) => {
-    const repo = staged("long-draft");
-    const body = Array.from({ length: 60 }, (_, i) => `- Line ${i} of a long description of the change`).join("\n");
-    fake.set({ claude: { answer: `Add a long greeting\n\n${body}` } });
+  for (const [lines, width, height] of [
+    [12, 1440, 900],
+    [60, 1440, 900],
+    [12, 1200, 700],
+    [60, 1200, 700],
+  ] as const) {
+    test(`a ${lines}-line draft at ${width}x${height} keeps the buttons in the panel, and the panel does not scroll`, async ({ signedIn: page, fake }) => {
+      const repo = staged(`long-draft-${lines}-${height}`);
+      const body = Array.from({ length: lines }, (_, i) => `- Line ${i} of a long description of the change`).join("\n");
+      fake.set({ claude: { answer: `Add a long greeting\n\n${body}` } });
+      await page.setViewportSize({ width, height });
+      await open(page, repo);
+      const before = (await description(page).boundingBox())!.height;
+
+      await draftButton(page).click();
+      await expect(summary(page)).toHaveValue("Add a long greeting");
+
+      await expect.poll(async () => (await description(page).boundingBox())!.height).toBeGreaterThan(before * 1.5);
+      const panel = (await page.locator("app-details-panel aside").boundingBox())!;
+      for (const id of ["draft-button", "commit-button"]) {
+        const box = (await page.getByTestId(id).boundingBox())!;
+        expect(box.y).toBeGreaterThanOrEqual(panel.y);
+        expect(box.y + box.height).toBeLessThanOrEqual(panel.y + panel.height);
+      }
+      const panelScrolls = await page.locator("app-details-panel aside").evaluate((aside) => aside.scrollHeight > aside.clientHeight);
+      expect(panelScrolls).toBe(false);
+      const field = await description(page).evaluate((element) => ({ scroll: element.scrollHeight, client: element.clientHeight }));
+      // Twelve lines fit at the tall window and then show no scrollbar; otherwise the field scrolls inside itself.
+      if (lines === 12 && height === 900) expect(field.scroll).toBeLessThanOrEqual(field.client);
+      if (lines === 60) expect(field.scroll).toBeGreaterThan(field.client);
+    });
+  }
+
+  test("the description fits its text exactly, with no scrollbar, for 3, 4 and 12 lines", async ({ signedIn: page }) => {
+    const repo = staged("fit-exact");
+    await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, repo);
-    const before = (await description(page).boundingBox())!.height;
-
-    await draftButton(page).click();
-    await expect(summary(page)).toHaveValue("Add a long greeting");
-
-    const after = (await description(page).boundingBox())!.height;
-    expect(after).toBeGreaterThan(before * 2);
-    const scrolls = await description(page).evaluate((field) => field.scrollHeight > field.clientHeight);
-    expect(scrolls).toBe(true);
-    const viewport = page.viewportSize()!.height;
-    expect(after).toBeLessThanOrEqual(viewport * 0.5);
+    for (const lines of [3, 4, 12]) {
+      await description(page).fill(Array.from({ length: lines }, (_, i) => `Line ${i}`).join("\n"));
+      await expect
+        .poll(() => description(page).evaluate((element) => element.scrollHeight - element.clientHeight), { message: `${lines} lines` })
+        .toBeLessThanOrEqual(0);
+    }
   });
 
   test("the box and the Cancel action show a moving border while a draft runs, and the border ends with it", async ({ signedIn: page, fake }) => {
@@ -494,6 +521,39 @@ test.describe("the message box after the user's trial", () => {
     await expect(page.getByTestId("confirmation-confirm")).toBeFocused();
     await page.keyboard.press("Enter");
 
+    await expect(summary(page)).toHaveValue("Add a greeting");
+  });
+
+  test("a held Ctrl+Shift+Enter opens the replace question and does not answer it", async ({ signedIn: page }) => {
+    const repo = staged("held-key");
+    await open(page, repo);
+    await expect(draftButton(page)).toBeEnabled();
+    await summary(page).fill("My own summary");
+    await summary(page).focus();
+
+    await page.keyboard.down("Control");
+    await page.keyboard.down("Shift");
+    await page.keyboard.down("Enter");
+    await expect(page.getByTestId("confirmation")).toBeVisible();
+    for (let i = 0; i < 3; i++) await page.keyboard.down("Enter");
+    await page.waitForTimeout(300);
+
+    await expect(page.getByTestId("confirmation")).toBeVisible();
+    await expect(summary(page)).toHaveValue("My own summary");
+    // The dialog refuses the repeat of Enter itself, so that no browser can turn it into a click on the focused answer.
+    const refused = await page.getByTestId("confirmation-confirm").evaluate((button) => {
+      const press = (repeat: boolean) => {
+        const event = new KeyboardEvent("keydown", { key: "Enter", repeat, bubbles: true, cancelable: true });
+        button.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      return { repeat: press(true), fresh: press(false) };
+    });
+    expect(refused).toEqual({ repeat: true, fresh: false });
+    await page.keyboard.up("Enter");
+    await page.keyboard.up("Shift");
+    await page.keyboard.up("Control");
+    await page.keyboard.press("Enter");
     await expect(summary(page)).toHaveValue("Add a greeting");
   });
 

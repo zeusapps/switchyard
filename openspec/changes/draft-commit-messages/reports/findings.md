@@ -47,7 +47,8 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | Build 6 | Developer | Claude Code | none: role default | PM polish after looking at `dev-005`: placeholders, the default button's style, a clearer border; then the user's two requests of 2026-12-19 (TRIAL-008, TRIAL-009) | inline handoff | none | Received |
 | QA 5 | QA | Claude Code | none: role default | Tasks 2a.1–2a.3 and Builds 5–6 (TRIAL-001–009); full browser suite once; target after the PM's commit | `qa-005.md` | QA-061–080 (unused) | Received |
 | Analysis 5 | Code analyzer | Claude Code | none: role default | Builds 5–6 against `502eeac` | `analysis-005.md` | ANALYSIS-061–080 (069–080 unused) | Received |
-| Build 7 | Developer | Claude Code | none: role default | ANALYSIS-061–063 and the held-key guard; new package | inline handoff | none | Assigned |
+| Build 7 | Developer | Claude Code | none: role default | ANALYSIS-061–063 and the held-key guard; new package | inline handoff | none | Received |
+| QA 6 | QA | Claude Code | none: role default | Fix recheck: ANALYSIS-061–063 and the held-key guard; the layout at short and tall windows; target after the PM's commit | `qa-006.md` | QA-081–090 | Assigned |
 
 ## Summary
 
@@ -85,9 +86,9 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | TRIAL-008 | User, on the `dev-005` pictures | 2a.3 | warning | Yes: the message box is narrower than the changed files card above it | reported | Build 6 | Pending |
 | TRIAL-009 | User, on the `dev-005` pictures | 2a.3 | suggestion | Yes: placeholders "Commit message" and "Description" | reported | Build 6 | Pending |
 | TRIAL-006 | User trial 1, PM | 2a.2 | suggestion | Yes: the trial draft ended with an unasked `Co-authored-by` trailer | reported | Build 5 | Pending |
-| ANALYSIS-061 | [Analysis 5](analysis-005.md) | 2a.3 | warning | Yes: the grown description is 1 px short, so a scrollbar shows for short drafts (measured) | reported | Build 7 | Pending |
-| ANALYSIS-062 | [Analysis 5](analysis-005.md) | 2a.3 | warning | Yes: a long draft pushes Amend, Draft and Commit below the panel's visible edge; the description should take the room left in the panel | reported | Build 7 | Pending |
-| ANALYSIS-063 | [Analysis 5](analysis-005.md) | 2a.3 | suggestion | Yes, taken: Ctrl+Shift+Enter skips the Draft availability check; one rule for both keys; and a held key must not repeat into the replace question's default (ignore repeated key presses) | reported | Build 7 | Pending |
+| ANALYSIS-061 | [Analysis 5](analysis-005.md) | 2a.3 | warning | Yes: the grown description is 1 px short, so a scrollbar shows for short drafts (measured) | awaiting-verification | Build 7 | Pending |
+| ANALYSIS-062 | [Analysis 5](analysis-005.md) | 2a.3 | warning | Yes: a long draft pushes Amend, Draft and Commit below the panel's visible edge; the description should take the room left in the panel | awaiting-verification | Build 7 | Pending |
+| ANALYSIS-063 | [Analysis 5](analysis-005.md) | 2a.3 | suggestion | Yes, taken: Ctrl+Shift+Enter skips the Draft availability check; one rule for both keys; and a held key must not repeat into the replace question's default (ignore repeated key presses) | awaiting-verification | Build 7 | Pending |
 | ANALYSIS-064 | [Analysis 5](analysis-005.md) | 2a.2 | suggestion | No: the branch read copies an existing reader | deferred | Follow-up | Recorded |
 | ANALYSIS-065 | [Analysis 5](analysis-005.md) | 2a.1, 2a.3 | suggestion | No: about 12 lines of style leftovers | deferred | Follow-up | Recorded |
 | ANALYSIS-066 | [Analysis 5](analysis-005.md) | Tests | suggestion | No: tests repeated across layers | deferred | Follow-up | Recorded |
@@ -155,6 +156,10 @@ Placeholders "Commit message" and "Description"; the leftover padding removed, s
 ### Analysis 5 and triage
 
 [Analysis 5](analysis-005.md) matched the target before and after. The prompt changes (branch name, detached HEAD, ticket and no-trailers rules; injection through a branch name is not possible, as git forbids newlines and control characters in names and the section is framed as data), the keys and `defaultConfirm` are correct, and the border does not shift the layout (measured). Two warnings on the description's growth (061 measured, 062 from the source and the Build 5 picture) and six suggestions. Triage by the PM on 2026-12-19: 061 to 063 go to Build 7 after QA 5, with a guard against a held key repeating into the replace question; 064 to 067 deferred as cleanups; 068 goes to step 10a.
+
+### Build 7
+
+ANALYSIS-061: the description's height adds the border and split line; a browser test for 3, 4 and 12 lines failed before (67 against 66) and passes. ANALYSIS-062: no `vh` cap; the box's parts are flex columns and the description takes the room left; the changed files card now gives way first (`flex: 1 1000`, at least 120 px), then the description scrolls; four browser tests (12 and 60 lines at 1440×900 and 1200×700) failed before and pass. ANALYSIS-063: one key rule with the availability check, and repeated key presses ignored; the dialog ignores a repeated Enter, checked by `defaultPrevented` (the harness never turns a held key into a click). Developer checks on Windows: interface 751, format, Release build 0 warnings, `commit-message-drafts`, `overlays`, `stage-and-commit-commit` 63 passed, 4 skipped in Edge and in WebKit for Windows. Package `switchyard-0.1.0-4ec8c69-modified-win-x64` in the main `artifacts` folder, launcher back to a sibling path, smoke test passed. The PM looked at `dev-007-long-dark` (1200×700, 60 lines): Amend, Draft and Commit are visible, the description scrolls inside itself, and the changed files card has shrunk to about two rows; the user judges that trade at the trial. Handed off at `head=4ec8c69 baseline=4ec8c69 files=7 diff=074da50af383 untracked=0/e3b0c44298fc`, confirmed by the PM.
 
 ## Completion assessment
 

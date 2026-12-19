@@ -25,14 +25,14 @@ describe("commitReason", () => {
 });
 
 describe("CommitBox drafting", () => {
-  function setup(options: { staged?: number; reason?: string | null; run?: object | null; message?: string | null; amend?: boolean; clients?: object | null; summary?: string } = {}) {
+  function setup(options: { staged?: number; reason?: string | null; run?: object | null; message?: string | null; amend?: boolean; clients?: object | null; summary?: string; working?: boolean } = {}) {
     const staged = options.staged ?? 1;
     const files = Array.from({ length: staged }, (_, index) => ({ path: `f${index}` }));
     const store = {
       activeId: signal("a"),
       drafts: signal({ a: { ...emptyDraft, amend: options.amend ?? false, summary: options.summary ?? "" } }),
       commitStates: signal({}),
-      writes: signal({}),
+      writes: signal(options.working ? { a: { pending: ["commit"], message: null } } : {}),
       activeChanges: signal({ parts: [{ target: { kind: "staged" }, list: { files } }] }),
       activeDraftReason: signal(options.reason ?? null),
       draftRuns: signal(options.run ? { a: options.run } : {}),
@@ -156,5 +156,28 @@ describe("CommitBox drafting", () => {
 
     press(host, { ctrlKey: true, shiftKey: true });
     expect(store.requestDraft).toHaveBeenCalledWith("a");
+  });
+
+  it("does not draft on Ctrl+Shift+Enter while a commit is being made or Draft is unavailable", () => {
+    const busy = setup({ summary: "Fix", working: true });
+    press(busy.host, { ctrlKey: true, shiftKey: true });
+    expect(busy.store.requestDraft).not.toHaveBeenCalled();
+    TestBed.resetTestingModule();
+
+    const off = setup({ summary: "Fix", reason: "Looking for the AI clients." });
+    press(off.host, { ctrlKey: true, shiftKey: true });
+    expect(off.store.requestDraft).not.toHaveBeenCalled();
+  });
+
+  it("ignores a held key: the repeats of Ctrl+Enter and Ctrl+Shift+Enter do nothing", () => {
+    const empty = setup();
+    press(empty.host, { ctrlKey: true, repeat: true });
+    press(empty.host, { ctrlKey: true, shiftKey: true, repeat: true });
+    expect(empty.store.requestDraft).not.toHaveBeenCalled();
+    TestBed.resetTestingModule();
+
+    const written = setup({ summary: "Fix" });
+    press(written.host, { ctrlKey: true, repeat: true });
+    expect(written.store.commitStaged).not.toHaveBeenCalled();
   });
 });
