@@ -42,7 +42,7 @@ macOS 26.7.3, Apple M3, zsh. Build `695c387` (`main` at `9393bb8` with PR #1), m
 | Item | Result |
 | --- | --- |
 | Second start brings the window forward | ✅ Passed with PR #1. On `main` the running app crashed on every handover (`WindowHandle` read on macOS, fixed in PR #1) |
-| Size and place after a restart | ✅ The size (1164×659) came back after Cmd+Q and a start from Finder; a moved place was not tried |
+| Size and place after a restart | ✅ The size (1164×659) and the place (moved to x 92, y 117) came back after Cmd+Q and a start from Finder |
 | Icon in the Dock | ✅ Passed with PR #1 (on `main` the Dock shows the default icon); macOS windows have no title-bar icon |
 | Menu bar, Cmd+Q | ✅ Cmd+Q quits. The app menu exists, but it reads "Quit switchyard" (lower case) and holds the edit items, with no Edit menu |
 | Cmd+P, commit and draft keys | ✅ Cmd+P opens the panel; the buttons read Cmd+Enter and Cmd+Shift+Enter; Cmd+Enter committed. Cmd+Shift+Enter with a signed-in client not tried |
