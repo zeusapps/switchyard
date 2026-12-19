@@ -77,6 +77,10 @@ cdk-virtual-scroll-viewport {
   &.unchanged {
     color: var(--muted);
 
+    app-file-icon {
+      opacity: 0.6;
+    }
+
     .name {
       color: var(--muted);
     }

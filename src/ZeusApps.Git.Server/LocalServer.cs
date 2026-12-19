@@ -132,6 +132,11 @@ public sealed class LocalServer : IAsyncDisposable
         response.Headers["X-Content-Type-Options"] = "nosniff";
         response.Headers["Referrer-Policy"] = "no-referrer";
         response.Headers["Cache-Control"] = "no-store";
+        // The icon files change only with the app, and the interface asks for an icon whenever a row that shows it is drawn, so they may be kept.
+        if (context.Request.Path.StartsWithSegments("/file-icons", StringComparison.OrdinalIgnoreCase) && context.Request.Path.Value!.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+        {
+            response.Headers["Cache-Control"] = "private, max-age=86400";
+        }
         response.Headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
             + $"connect-src 'self' ws://127.0.0.1:{port}; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
 

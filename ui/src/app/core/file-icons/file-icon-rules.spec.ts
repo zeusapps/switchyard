@@ -5,7 +5,7 @@ const rules: IconRules = {
   file: "file",
   folder: "folder",
   folderOpen: "folder-open",
-  fileNames: { "package.json": "nodejs", "pom.xml": "maven", gemfile: "gemfile", dockerfile: "docker", "readme.md": "readme", ".gitignore": "git", license: "license" },
+  fileNames: { "package.json": "nodejs", "pom.xml": "maven", gemfile: "gemfile", dockerfile: "docker", "readme.md": "readme", ".gitignore": "git", license: "license", ".devcontainer/devcontainer.json": "container", "devcontainer.json": "devcontainer-plain" },
   fileExtensions: {
     cs: "csharp",
     ts: "typescript",
@@ -24,8 +24,8 @@ const rules: IconRules = {
     "b.c": "compound",
   },
   languageIds: { cpp: "cpp", jsonc: "json", yaml: "yaml" },
-  folderNames: { src: "folder-src", docs: "folder-docs", jinja: "folder-jinja" },
-  folderNamesOpen: { src: "folder-src-open", docs: "folder-docs-open", jinja: "folder-jinja-open" },
+  folderNames: { src: "folder-src", docs: "folder-docs", ".github/workflows": "folder-gh-workflows", workflows: "folder-workflows", jinja: "folder-jinja" },
+  folderNamesOpen: { src: "folder-src-open", docs: "folder-docs-open", ".github/workflows": "folder-gh-workflows-open", jinja: "folder-jinja-open" },
   languages: { mpp: "cpp", jslintrc: "jsonc", nope: "missing-language" },
   light: {
     fileNames: {},
@@ -90,6 +90,17 @@ describe("iconFor", () => {
     expect(iconFor("SRC", "folder-open", "dark", rules)).toBe("folder-src-open");
     expect(iconFor("misc-stuff", "folder", "dark", rules)).toBe("folder");
     expect(iconFor("misc-stuff", "folder-open", "dark", rules)).toBe("folder-open");
+  });
+
+  it("lets a rule with the parent folder win over a rule for the name alone", () => {
+    expect(iconFor(".github/workflows", "folder", "dark", rules)).toBe("folder-gh-workflows");
+    expect(iconFor(".github/workflows", "folder-open", "dark", rules)).toBe("folder-gh-workflows-open");
+    expect(iconFor("repo/.github/workflows/", "folder", "dark", rules)).toBe("folder-gh-workflows");
+    expect(iconFor("other/workflows", "folder", "dark", rules)).toBe("folder-workflows");
+    expect(file(".devcontainer/devcontainer.json")).toBe("container");
+    expect(file("a/.DevContainer/devcontainer.json")).toBe("container");
+    expect(file("x/devcontainer.json")).toBe("devcontainer-plain");
+    expect(file("devcontainer.json")).toBe("devcontainer-plain");
   });
 
   it("uses a path's last segment", () => {

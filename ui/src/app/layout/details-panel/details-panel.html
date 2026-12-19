@@ -200,6 +200,7 @@
             [collapsed]="store.activeCollapsedFolders()"
             [listing]="listing()"
             [working]="pending()"
+            [iconFor]="store.fileIconFor()"
             (choose)="choose($event)"
             (act)="writeFiles($event)"
             (folderToggle)="toggleFolder($event)"

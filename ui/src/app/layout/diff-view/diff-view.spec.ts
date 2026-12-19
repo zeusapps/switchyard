@@ -22,6 +22,8 @@ describe("DiffView writes", () => {
       diffLayout: () => "unified",
       ignoreWhitespace: () => false,
       writeLines,
+      loadFileIcons: vi.fn(),
+      fileIconFor: () => () => null,
     };
     TestBed.configureTestingModule({
       providers: [

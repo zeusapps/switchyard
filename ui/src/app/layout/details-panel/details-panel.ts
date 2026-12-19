@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { AppStore } from "../../state/app.store";
 import { ChosenFile, changedFolders, groupsOf } from "../../state/with-changes";
 import { FileListMode } from "../../core/api-client";
@@ -140,6 +140,10 @@ export class DetailsPanel {
   });
 
   constructor() {
+    // The icon rules load when the first file row is about to be drawn, and not before.
+    effect(() => {
+      if (this.groups().some((group) => group.files.length > 0)) untracked(() => this.store.loadFileIcons());
+    });
     effect(() => {
       const hash = this.selected()?.hash ?? null;
       if (hash !== this.previousDetailsHash) {

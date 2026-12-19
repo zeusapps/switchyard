@@ -5,8 +5,10 @@ import { ChangeTarget, FileWriteAction } from "../../core/repository-types";
 import { ChosenFile, FileGroup, targetKey, writable } from "../../state/with-changes";
 import { entryKey } from "../../state/with-writes";
 import { MenuItem, isMenuKey } from "../../shared/menu-target";
-import { FILE_ROW_HEIGHT, FileRow, Listing, ListRow, listRows } from "./file-rows";
+import { FILE_ROW_HEIGHT, FileRow, FolderRow, Listing, ListRow, listRows } from "./file-rows";
 import { CHANGE_STATUS, FileStatusBadge } from "../file-status-badge/file-status-badge";
+import { FileIcon } from "../file-icon/file-icon";
+import type { FileIconFor } from "../../state/with-file-icons";
 
 /**
  * The files of one or more groups, as a path list, a folder tree or All files. A virtual list with fixed rows, so thousands of files cost no
@@ -15,7 +17,7 @@ import { CHANGE_STATUS, FileStatusBadge } from "../file-status-badge/file-status
 @Component({
   selector: "app-file-list",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuItem, ScrollingModule, FileStatusBadge],
+  imports: [MenuItem, ScrollingModule, FileStatusBadge, FileIcon],
   templateUrl: "./file-list.html",
   styleUrl: "./file-list.scss",
 })
@@ -29,6 +31,9 @@ export class FileList {
   readonly collapsed = input<string[]>([]);
   /** The unchanged files of All files, where that mode lists them. */
   readonly listing = input<Listing | undefined>(undefined);
+
+  /** Chooses the icon of a path. It is asked only for the rows that are drawn. */
+  readonly iconFor = input<FileIconFor>(() => null);
 
   /** The keys of the entries that a write is running for (`<group>:<path>`). */
   readonly working = input<readonly string[]>([]);
@@ -88,6 +93,15 @@ export class FileList {
 
   protected trackRow(_: number, row: ListRow): string {
     return row.key;
+  }
+
+  protected fileIcon(row: FileRow): string | null {
+    return this.iconFor()(row.path, "file");
+  }
+
+  protected folderIcon(row: FolderRow): string | null {
+    // The key is `<group>:<path of the deepest folder>`; a row that joins a chain of folders shows the icon of the last one.
+    return this.iconFor()(row.key.slice(row.group.length + 1), row.collapsed ? "folder" : "folder-open");
   }
 
   protected isChosen(row: ListRow): boolean {

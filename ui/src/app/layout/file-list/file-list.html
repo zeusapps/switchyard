@@ -47,6 +47,7 @@
       }
       @case ("folder") {
         <svg class="chevron" [class.open]="!row.collapsed" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" /></svg>
+        <app-file-icon [name]="folderIcon(row)" />
         <span class="folder-name" [title]="row.name">{{ row.name }}</span>
         @if (row.count > 0) {
           <span class="folder-count" data-testid="folder-count">{{ row.count }}</span>
@@ -61,6 +62,7 @@
         } @else {
           <span class="badge-gap" aria-hidden="true"></span>
         }
+        <app-file-icon [name]="fileIcon(row)" />
         <span class="path" [title]="rowLabel(row)">
           @if (row.folder) {
             <span class="folder-part" data-testid="file-folder-part">{{ row.folder }}</span>

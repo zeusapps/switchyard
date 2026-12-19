@@ -5,7 +5,7 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(fileURLToPath(new URL("..", import.meta.url)), "src", "app");
-const forbidden = [/\bfetch\s*\(/, /\bXMLHttpRequest\b/, /\bHttpClient\b/, /\bApiClient\b/, /\bRepositoryService\b/, /\bLiveConnection\b/, /@microsoft\/signalr/, /\bHighlighter\b/, /\bnew\s+(?:Shared)?Worker\b/];
+const forbidden = [/\bfetch\s*\(/, /\bXMLHttpRequest\b/, /\bHttpClient\b/, /\bApiClient\b/, /\bRepositoryService\b/, /\bFileIconService\b/, /\bLiveConnection\b/, /@microsoft\/signalr/, /\bHighlighter\b/, /\bnew\s+(?:Shared)?Worker\b/];
 
 function* sources(folder) {
   for (const entry of readdirSync(folder, { withFileTypes: true })) {

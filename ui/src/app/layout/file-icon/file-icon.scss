@@ -1,0 +1,15 @@
+:host {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  line-height: 0;
+  pointer-events: none;
+}
+
+img {
+  display: block;
+  width: 16px;
+  height: 16px;
+  user-select: none;
+}

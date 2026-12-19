@@ -32,6 +32,26 @@ public sealed class LocalServerAccessTests
     }
 
     [Fact]
+    public async Task Icon_files_may_be_cached_and_every_other_response_is_not()
+    {
+        await using var app = await TestServer.StartAsync();
+        var signedIn = await app.GetAsync(app.Server.CreateConnectUrl(), configure: request => request.Headers.Add("Sec-Fetch-Site", "none"));
+        var cookie = app.CookieOf(signedIn);
+        void SameOrigin(HttpRequestMessage request) => request.Headers.Add("Sec-Fetch-Site", "same-origin");
+
+        var icon = await app.GetAsync("/file-icons/file.svg", cookie, SameOrigin);
+        var rules = await app.GetAsync("/file-icons/rules.json", cookie, SameOrigin);
+        var page = await app.GetAsync("/", cookie, SameOrigin);
+
+        Assert.Equal(HttpStatusCode.OK, icon.StatusCode);
+        Assert.Equal(TimeSpan.FromDays(1), icon.Headers.CacheControl?.MaxAge);
+        Assert.True(icon.Headers.CacheControl?.Private);
+        Assert.False(icon.Headers.CacheControl?.NoStore);
+        Assert.Equal("no-store", rules.Headers.CacheControl?.ToString());
+        Assert.Equal("no-store", page.Headers.CacheControl?.ToString());
+    }
+
+    [Fact]
     public async Task A_token_that_was_already_exchanged_is_refused_and_gives_no_cookie()
     {
         await using var app = await TestServer.StartAsync();

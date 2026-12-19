@@ -14,6 +14,7 @@ import { Actions } from "../overlays/actions";
 import { FileRow, listRows } from "../file-list/file-rows";
 import { focusIsFree } from "../../shared/focus-free";
 import { isMac } from "../../shared/platform";
+import { FileIcon } from "../file-icon/file-icon";
 import { CHANGE_STATUS, FileStatusBadge } from "../file-status-badge/file-status-badge";
 import { MarkdownBlockView } from "./markdown-block-view";
 import type { MarkdownPreview } from "./markdown-preview";
@@ -44,7 +45,7 @@ interface SourceAnchor {
 @Component({
   selector: "app-diff-view",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ScrollingModule, FileStatusBadge, MarkdownBlockView],
+  imports: [ScrollingModule, FileStatusBadge, FileIcon, MarkdownBlockView],
   templateUrl: "./diff-view.html",
   styleUrl: "./diff-view.scss",
   host: { "(document:keydown.escape)": "escape($event)" },
@@ -315,6 +316,10 @@ export class DiffView {
   private previousPreviewKey: string | null = null;
 
   constructor() {
+    // The icon rules load when the first diff header is shown, and not before.
+    effect(() => {
+      if (this.open()) untracked(() => this.store.loadFileIcons());
+    });
     inject(DestroyRef).onDestroy(inject(Actions).registerDiff({
       markdown: this.markdownPath,
       layout: (layout) => this.setLayout(layout),

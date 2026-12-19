@@ -1,5 +1,6 @@
 import { computed, effect, inject, untracked } from "@angular/core";
-import { signalStore, signalStoreFeature, withComputed, withHooks, withMethods } from "@ngrx/signals";
+import { signalStore, signalStoreFeature, type, withComputed, withHooks, withMethods } from "@ngrx/signals";
+import { Theme } from "../core/api-client";
 import { applyTheme } from "../core/document-theme";
 import { RepositoryService } from "../core/repository-service";
 import { ChangeTarget, RepositoryChange, TabList, WorkingTreeStatus } from "../core/repository-types";
@@ -12,6 +13,7 @@ import { withDiff } from "./with-diff";
 import { GraphData, rowAt, withGraph } from "./with-graph";
 import { withOverlay } from "./with-overlay";
 import { withColorThemes } from "./with-color-themes";
+import { withFileIcons } from "./with-file-icons";
 import { withPreferences } from "./with-preferences";
 import { withReferences } from "./with-references";
 import { withRepositories } from "./with-repositories";
@@ -24,13 +26,15 @@ const CLOSING_GRACE_MS = 1500;
 const searchAndOverlay = signalStoreFeature(withSearch(), withOverlay());
 // The same limit is why the writes (with-writes.ts) are joined with the changes they follow.
 const changesAndWrites = signalStoreFeature(withChanges(), withWrites());
+// The file icons follow the color mode, so they are joined with the color themes.
+const colorThemesAndFileIcons = signalStoreFeature({ state: type<{ theme: Theme; lightTheme: string; darkTheme: string }>() }, withColorThemes(), withFileIcons());
 
 export const AppStore = signalStore(
   { providedIn: "root" },
   withAppInfo(),
   withGitStatus(),
   withPreferences(),
-  withColorThemes(),
+  colorThemesAndFileIcons,
   withConnection(),
   withRepositories(),
   withReferences(),

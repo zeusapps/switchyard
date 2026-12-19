@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "ng build && tsc src/app/core/themes/theme-mapping.ts --target es2022 --module commonjs --skipLibCheck --outDir dist/ui/mapping && node scripts/file-icons.mjs && node scripts/stamp.mjs",
-    "test": "node scripts/check-boundaries.mjs && ng test --watch=false",
+    "test": "node scripts/check-boundaries.mjs && node --test scripts/*.test.mjs && ng test --watch=false",
     "test:e2e": "playwright test"
   },
   "dependencies": {

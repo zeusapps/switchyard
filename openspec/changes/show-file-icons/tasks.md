@@ -7,9 +7,9 @@
 
 ## 2. Icons in the interface
 
-- [ ] 2.0 Apply the triage of milestone 1: the resolver takes the path and tries parent-folder rules (QA-001, ANALYSIS-001); the rules move into the `withFileIcons` store feature of decision 3 (ANALYSIS-002); the script checks of decision 2 and a unit test of the spec's examples against the built `rules.json` (ANALYSIS-004). Unit test each.
-- [ ] 2.1 Add the icon component of decision 4 and place it in the file list (List, Tree, All files, folder rows) and the diff header. Browser test the scenarios of "Icons beside file and folder names" with a disposable repository in both layouts, in light and dark mode and in one VS Code theme of each mode, including keyboard use, multiple selection, a context menu, the accessible name of a row and the row height.
-- [ ] 2.2 Follow the color mode per decision 5. Browser test the light variant scenario, including a preview of a theme of the other mode.
+- [x] 2.0 Apply the triage of milestone 1: the resolver takes the path and tries parent-folder rules (QA-001, ANALYSIS-001); the rules move into the `withFileIcons` store feature of decision 3 (ANALYSIS-002); the script checks of decision 2 and a unit test of the spec's examples against the built `rules.json` (ANALYSIS-004). Unit test each.
+- [x] 2.1 Add the icon component of decision 4 and place it in the file list (List, Tree, All files, folder rows) and the diff header. Browser test the scenarios of "Icons beside file and folder names" with a disposable repository in both layouts, in light and dark mode and in one VS Code theme of each mode, including keyboard use, multiple selection, a context menu, the accessible name of a row and the row height.
+- [x] 2.2 Follow the color mode per decision 5. Browser test the light variant scenario, including a preview of a theme of the other mode.
 - [ ] 2.3 Browser test the scenarios of "Icons load when needed": no request at startup, one request for the rules, at most one request for each icon while scrolling a 20,000-file folder of 30 types in All files, in Edge and in WebKit for Windows (ANALYSIS-003), and rules that fail to load.
 
 ## 3. Acceptance

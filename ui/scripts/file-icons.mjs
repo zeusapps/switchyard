@@ -1,7 +1,7 @@
 // Writes the icon rules and the notice into the build output, next to the icons that angular.json copies to file-icons/.
 // rules.json keeps only icon names (the file name without .svg) with lower-case keys, so the interface can choose an icon
 // without the 455 kB original or its paths. The icon set is Material Icon Theme (MIT), pinned in package.json.
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,12 +17,24 @@ export const languageExtensions = {
   "yaml-tmlanguage": "yaml",
 };
 
-/** Builds the compact rules from the icon set's material-icons.json. Throws when the language table names a language ID that the rules lack. */
-export function buildRules(source, languages = languageExtensions) {
+const sections = ["fileNames", "fileExtensions", "languageIds", "folderNames", "folderNamesExpanded"];
+
+/**
+ * Builds the compact rules from the icon set's material-icons.json. Throws when a section that the rules need is missing, when the language
+ * table names a language ID that the rules lack, and, with `hasIcon`, when a rule names an icon that has no SVG file.
+ */
+export function buildRules(source, languages = languageExtensions, hasIcon = () => true) {
+  for (const [where, table] of [["", source], ["light.", source.light ?? {}]]) {
+    for (const name of sections) {
+      if (typeof table[name] !== "object" || table[name] === null || Object.keys(table[name]).length === 0) throw new Error(`The icon set's rules have no section "${where}${name}".`);
+    }
+  }
   const iconName = (id) => {
     const definition = source.iconDefinitions[id];
     if (!definition) throw new Error(`The icon set has no definition for "${id}".`);
-    return basename(definition.iconPath, ".svg");
+    const name = basename(definition.iconPath, ".svg");
+    if (!hasIcon(name)) throw new Error(`The icon set has no SVG file for the icon "${name}" (rule "${id}").`);
+    return name;
   };
   const convert = (table) => {
     const result = {};
@@ -61,9 +73,10 @@ async function main() {
   const packageRoot = new URL("../node_modules/material-icon-theme/", import.meta.url);
   const source = JSON.parse(await readFile(new URL("dist/material-icons.json", packageRoot), "utf8"));
   const { version } = JSON.parse(await readFile(new URL("package.json", packageRoot), "utf8"));
+  const icons = new Set((await readdir(new URL("icons/", packageRoot))).filter((file) => file.endsWith(".svg")).map((file) => file.slice(0, -4)));
   const output = new URL("../dist/ui/browser/file-icons/", import.meta.url);
   await mkdir(output, { recursive: true });
-  await writeFile(new URL("rules.json", output), JSON.stringify(buildRules(source)));
+  await writeFile(new URL("rules.json", output), JSON.stringify(buildRules(source, languageExtensions, (name) => icons.has(name))));
   await writeFile(
     new URL("NOTICE.txt", output),
     `The file and folder icons in this folder are from Material Icon Theme ${version}\n` +

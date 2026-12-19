@@ -3,6 +3,7 @@
     <header class="toolbar">
       <div class="file-heading">
         <div class="path-row">
+          <app-file-icon [name]="store.fileIconFor()(item.file.path, 'file')" />
           <h1 data-testid="diff-path" [title]="item.file.path">{{ item.file.path }}</h1>
           <button type="button" class="quiet" data-testid="copy-path" aria-label="Copy file path" title="Copy file path" (click)="copyPath()">{{ copied() ? "Copied" : "Copy path" }}</button>
         </div>
