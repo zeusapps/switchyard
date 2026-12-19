@@ -45,7 +45,7 @@ macOS 26.7.3, Apple M3, zsh. Build `695c387` (`main` at `9393bb8` with PR #1), m
 | Size and place after a restart | ✅ The size (1164×659) and the place (moved to x 92, y 117) came back after Cmd+Q and a start from Finder |
 | Icon in the Dock | ✅ Passed with PR #1 (on `main` the Dock shows the default icon); macOS windows have no title-bar icon |
 | Menu bar, Cmd+Q | ✅ Cmd+Q quits. The app menu exists, but it reads "Quit switchyard" (lower case) and holds the edit items, with no Edit menu |
-| Cmd+P, commit and draft keys | ✅ Cmd+P opens the panel; the buttons read Cmd+Enter and Cmd+Shift+Enter; Cmd+Enter committed. Cmd+Shift+Enter with a signed-in client not tried |
+| Cmd+P, commit and draft keys | ✅ Cmd+P opens the panel; the buttons read Cmd+Enter and Cmd+Shift+Enter; Cmd+Enter committed. Cmd+Shift+Enter: see its own row below |
 | Themes follow the system | ✅ Light, dark and system; system followed a change of the macOS appearance while the app was open |
 | Repository with a space in its path | ✅ Through a second start with the folder and through the folder dialog |
 | File watching | ✅ An edit and a commit made outside the app showed up without a refresh |
@@ -64,5 +64,16 @@ macOS 26.7.3, Apple M3, zsh. Build `695c387` (`main` at `9393bb8` with PR #1), m
 | Codex: found, draft, sign-in, cancel, history | Not tried: Codex is not installed |
 | Shell banner in `~/.zprofile` | ✅ A test `~/.zprofile` that printed a banner (created for the test, removed after): Switchyard, started from Finder, still found Claude Code and enabled Draft. Simulated first with a temporary `ZDOTDIR`, then with the real file |
 | nvm, fish | Not tried: nvm and fish are not installed on this Mac |
+
+Still open after this round (not tried, or not confirmed):
+
+- Raccoon's ticket during a draft: the ticket comes 1.8 s after the box fills, and drafts here finish in about 2.2 s; a screen recording is needed to confirm it.
+- Physical mouse and trackpad for the command panel hover.
+- Codex: found, draft, sign-in, cancel, history (not installed).
+- nvm (`~/.zprofile` and `~/.zshrc`) and fish: not installed here.
+- Signing in to Claude Code needs an app restart before Draft turns on (the app does not re-check on its own).
+- The app menu reads "Quit switchyard" in lower case and has no Edit menu.
+- The icon is 256 px only, so it may look soft on Retina screens (not checked on screen).
+- `ui/package-lock.json` lacks the macOS packages, so `npm ci` fails and the README workaround is needed.
 
 Also seen: `DraftRunnerTests.The_input_arrives_on_standard_input_in_an_empty_folder_that_is_removed_afterwards` fails on macOS, also on `main`, because `/var` is a link to `/private/var`.
