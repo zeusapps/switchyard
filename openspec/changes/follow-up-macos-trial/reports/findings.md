@@ -76,3 +76,5 @@ Fix round 1. ANALYSIS-001: the two packages are exact devDependencies; a second 
 - Open: PR1 QA-004, PM-001 (Mac part), PM-002, PM-003 wait for the tester; ANALYSIS-005 and 006 are checklist items; ANALYSIS-007 deferred.
 - Hygiene: the PM's search over every file to be committed (names, home paths, e-mail, keys) found nothing; QA 1's check passed on its target.
 - Not pushed. GitHub builds stay off.
+
+- Trial package `switchyard-0.1.0-b150e81-win-x64` built by the PM from the change commit with `scripts/build.ps1` at below-normal priority; smoke test passed on Windows.

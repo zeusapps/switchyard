@@ -29,5 +29,5 @@
 - [x] 5.1 Release build with 0 warnings, format, .NET and interface suites, the affected browser specs (developer); the full browser suite once, in QA. Map every scenario to evidence, and mark the Mac-only scenarios unverified.
 - [x] 5.2 Real window on Windows (QA): smoke test, second start with and without a folder, the raccoon in the title bar and taskbar, Draft after signing in.
 - [x] 5.3 Code analysis of the Desktop changes of PR #1 and this change, and of the script.
-- [ ] 5.4 Trial package and a short trial script for the user; the Mac items go to the tester.
+- [x] 5.4 Trial package and a short trial script for the user; the Mac items go to the tester.
 - [ ] 5.5 After the user's approval, merge into the local `main`. Update step 7b's status in `docs/roadmaps/v1.md` and verify its links.
