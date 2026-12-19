@@ -39,6 +39,9 @@ public sealed class RepositoryManager : IDisposable
     public const string ChangedMessage = "RepositoryChanged";
     public const string OpenFailedMessage = "RepositoryOpenFailed";
 
+    /// <summary>Raised with the ID of a tab that was closed, so that work running for it can stop.</summary>
+    internal event Action<string>? TabClosed;
+
     private readonly LocalServerOptions options;
     private readonly IHubContext<AppHub> hub;
     private readonly ILogger log;
@@ -292,6 +295,7 @@ public sealed class RepositoryManager : IDisposable
         }
 
         closed.Dispose();
+        TabClosed?.Invoke(closed.Id);
         await ChangedAsync();
         return true;
     }

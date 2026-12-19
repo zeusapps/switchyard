@@ -78,6 +78,16 @@ public sealed class GitClient(string gitPath, ProcessRunner? runner = null, IRea
     public Task<ProcessResult> RunWriteAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[]? input = null) =>
         runner.RunAsync(new ProcessRequest(GitPath, arguments) { WorkingDirectory = workingDirectory, Input = input, Environment = environment });
 
+    /// <summary>Runs a read-only git command that takes its input on standard input (for example <c>check-attr --stdin</c>).</summary>
+    public async Task<ProcessResult> RunReadWithInputAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[] input, CancellationToken cancellationToken = default)
+    {
+        var result = await runner.RunAsync(
+            new ProcessRequest(GitPath, arguments) { WorkingDirectory = workingDirectory, DisableOptionalLocks = true, Input = input, Environment = environment },
+            cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return result;
+    }
+
     /// <summary>Runs git and throws <see cref="GitException"/> with git's own message when the exit code is not 0.</summary>
     public async Task<ProcessResult> RunCheckedAsync(string workingDirectory, IReadOnlyList<string> arguments, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? extraEnvironment = null)
     {
@@ -152,6 +162,15 @@ internal static class GitCommands
         "--literal-pathspecs", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false", "-c", "diff.suppressBlankEmpty=false", "diff",
         "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", "--submodule=short", "-M", "-C",
     ];
+
+    /// <summary>The subjects of the last commits of the current branch, newest first. Fails before the first commit.</summary>
+    public static string[] RecentSubjects(int count) => [.. Plain, "log", "-" + count, "--format=%s", "HEAD", "--"];
+
+    /// <summary>The patch of some files for a commit message: default context, as the other diffs are read.</summary>
+    public static string[] DiffDraft(IReadOnlyList<string> revisions, IReadOnlyList<string> paths) =>
+        [.. DiffBase, .. revisions, "--", .. paths];
+
+    public static readonly string[] CheckGenerated = ["check-attr", "-z", "--stdin", "linguist-generated"];
 
     public static string[] RevListParents(string hash) => ["rev-list", "--parents", "-n", "1", hash, "--"];
 

@@ -29,6 +29,9 @@ public sealed record LocalServerOptions(PreferencesStore Preferences, GitVersion
 
     /// <summary>Makes the source of file change events for one repository. Tests replace it; the default watches the file system.</summary>
     public Func<RepositoryLocation, IChangeSource>? ChangeSources { get; init; }
+
+    /// <summary>How the AI clients for commit message drafts are found and run. Tests replace it with fake programs.</summary>
+    public DraftOptions? Drafts { get; init; }
 }
 
 /// <summary>The app's local server: loopback only, one credential set per run, and the embedded interface.</summary>
@@ -93,6 +96,7 @@ public sealed class LocalServer : IAsyncDisposable
         builder.Services.AddSingleton(readiness);
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton<RepositoryManager>();
+        builder.Services.AddSingleton<DraftManager>();
         builder.Services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(3));
         builder.WebHost.ConfigureKestrel(kestrel =>
         {
@@ -109,6 +113,7 @@ public sealed class LocalServer : IAsyncDisposable
         await repositories.RestoreAsync(cancellationToken);
         MapEndpoints(app, access, options);
         RepositoryEndpoints.Map(app, repositories, options);
+        DraftEndpoints.Map(app, repositories, app.Services.GetRequiredService<DraftManager>(), options);
         await app.StartAsync(cancellationToken);
         var server = new LocalServer(app, access, readiness);
         server.log.LogInformation("Local server started on {Address}", server.Address);

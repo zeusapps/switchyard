@@ -1,3 +1,5 @@
+using ZeusApps.Git.Drafts;
+
 namespace ZeusApps.Git.Repositories;
 
 /// <summary>Row indices of the matching commits, sorted, and how many there are. Version names the snapshot they refer to.</summary>
@@ -212,6 +214,10 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     /// <summary>The remote-tracking branches that already contain <c>HEAD</c>.</summary>
     public Task<IReadOnlyList<string>> ReadPushedAsync(CancellationToken cancellationToken = default) =>
         RepositoryWriter.ReadPushedAsync(git, Location, cancellationToken);
+
+    /// <summary>The input of a commit message draft: the prompt, the staged diff within its budget, and the recent subjects. A read; it does not wait in the write queue.</summary>
+    public Task<DraftInput> ReadDraftInputAsync(DraftInputRequest request, CancellationToken cancellationToken = default) =>
+        DraftInputBuilder.BuildAsync(git, Location, request, cancellationToken: cancellationToken);
 
     public Task<IReadOnlyList<WorktreeEntry>> ReadWorktreesAsync(CancellationToken cancellationToken = default) =>
         WorktreeReader.ReadAsync(git, Location, cancellationToken);

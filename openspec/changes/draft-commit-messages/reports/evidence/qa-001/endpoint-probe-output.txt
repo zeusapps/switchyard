@@ -1,0 +1,36 @@
+[13:20:15.759] server pid 38552 started
+[13:20:16.041] no cookie GET clients -> 401
+[13:20:16.093] no cookie POST draft -> 401
+[13:20:16.115] connect -> 302
+[13:20:16.393] GET clients -> 200 {"chosen":null,"selected":"claude","clients":[{"id":"claude","name":"Claude Code","installed":true,"signedIn":true,"version":"2.1.353","message":null},{"id":"codex","name":"Codex","installed":true,"signedIn":true,"version":"0.179.0","message":null}]}
+[13:20:16.613] open repo -> 200
+[13:20:16.628] POST draft unknown tab -> 404
+[13:20:16.634] DELETE unknown draft -> 404
+[13:20:16.646] PUT client bogus -> 400
+[13:20:16.657] PUT instructions 4001 chars -> 400
+[13:20:16.671] PUT repo instructions -> 200
+[13:20:16.674] === codex ===
+[13:20:16.687] PUT client codex -> 200
+[13:20:16.704] POST draft -> 202 {"draftId":"a1209a6707424f97892a97bcce2c8193"}
+[13:20:16.711] POST second draft same tab -> 409 {"error":"A draft is already running in this tab."}
+[13:20:23.021] event DraftReady after 6,3s; child processes seen: cmd.exe,codex.exe,conhost.exe,git.exe,node.exe; prompt text on any command line: False
+[13:20:23.028] summary length 60; description length 0; summary starts TICKET-1: True
+[13:20:23.033] === claude ===
+[13:20:23.048] PUT client claude -> 200
+[13:20:23.057] POST draft (to cancel) -> 202
+[13:20:24.530] children before cancel: claude.exe,conhost.exe
+[13:20:24.569] DELETE draft -> 204 in 36ms
+[13:20:24.575] DraftCancelled event: True
+[13:20:26.325] descendants of server named claude/codex/node/cmd after cancel: 0 
+[13:20:26.336] switchyard-draft-* temp folders: 0
+[13:20:26.339] DELETE again -> 404
+[13:20:26.346] === codex ===
+[13:20:26.359] PUT client codex -> 200
+[13:20:26.366] POST draft (to cancel) -> 202
+[13:20:27.823] children before cancel: cmd.exe,codex.exe,conhost.exe,node.exe
+[13:20:27.908] DELETE draft -> 204 in 83ms
+[13:20:27.911] DraftCancelled event: True
+[13:20:29.664] descendants of server named claude/codex/node/cmd after cancel: 0 
+[13:20:29.670] switchyard-draft-* temp folders: 0
+[13:20:29.683] DELETE again -> 404
+[13:20:29.785] server exit 0

@@ -107,6 +107,15 @@ public sealed record Preferences
 
     public SavedWindow? Window { get; init; }
 
+    /// <summary>The client for commit message drafts (<c>claude</c> or <c>codex</c>), or null until the user chooses.</summary>
+    public string? DraftClient { get; init; }
+
+    /// <summary>The user's instructions for drafts in every repository.</summary>
+    public string DraftInstructions { get; init; } = string.Empty;
+
+    /// <summary>The user's instructions for drafts by repository, keyed by git's common folder so that all worktrees share them.</summary>
+    public Dictionary<string, string>? DraftInstructionsByRepository { get; init; }
+
     /// <summary>Settings written by a newer build. They are kept so that an older build does not drop them.</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }

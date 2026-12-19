@@ -5,4 +5,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="ZeusApps.Git.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Drafts/DraftPrompt.md" LogicalName="DraftPrompt.md" />
+  </ItemGroup>
 </Project>

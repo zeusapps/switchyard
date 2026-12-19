@@ -9,6 +9,12 @@ public sealed record ProcessRequest(string FileName, IReadOnlyList<string> Argum
 {
     public string? WorkingDirectory { get; init; }
 
+    /// <summary>
+    /// A command line used as it is, instead of <see cref="Arguments"/>, for a program that parses its own command line
+    /// (<c>cmd.exe /s /c</c>). The caller does the quoting.
+    /// </summary>
+    public string? RawArguments { get; init; }
+
     /// <summary>Bytes written to standard input. Standard input is closed afterwards, or at once when null.</summary>
     public byte[]? Input { get; init; }
 
@@ -54,9 +60,16 @@ public class ProcessRunner
             RedirectStandardError = true,
             WorkingDirectory = request.WorkingDirectory ?? string.Empty,
         };
-        foreach (var argument in request.Arguments)
+        if (request.RawArguments is not null)
         {
-            startInfo.ArgumentList.Add(argument);
+            startInfo.Arguments = request.RawArguments;
+        }
+        else
+        {
+            foreach (var argument in request.Arguments)
+            {
+                startInfo.ArgumentList.Add(argument);
+            }
         }
 
         startInfo.Environment["GIT_TERMINAL_PROMPT"] = "0";

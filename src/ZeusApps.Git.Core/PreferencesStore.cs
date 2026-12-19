@@ -90,6 +90,7 @@ public sealed class PreferencesStore
         DiffLayout = DiffLayouts.IsValid(value.DiffLayout) ? value.DiffLayout : DiffLayouts.Unified,
         MarkdownView = MarkdownViews.IsValid(value.MarkdownView) ? value.MarkdownView : MarkdownViews.Rendered,
         OpenRepositories = value.OpenRepositories ?? [],
+        DraftInstructions = value.DraftInstructions ?? string.Empty,
         Window = value.Window is { Width: > 0, Height: > 0 } ? value.Window : null,
     };
 
