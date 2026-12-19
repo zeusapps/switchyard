@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Runtime.Versioning;
 using Microsoft.Extensions.Logging;
 using Photino.NET;
 
@@ -33,13 +34,7 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
             .RegisterSizeChangedHandler((_, _) => Observe())
             .RegisterLocationChangedHandler((_, _) => Observe())
             .RegisterWindowClosingHandler((_, _) => Save());
-        // The icon of the program file does not reach the title bar and the taskbar on its own. The library takes a file, and its macOS
-        // build has no window icon, so this is left to Windows (macOS gets the Dock icon from switchyard.png once the window exists). A missing file only leaves the default icon.
-        if (OperatingSystem.IsWindows() && Path.Combine(AppContext.BaseDirectory, "switchyard.ico") is { } icon && File.Exists(icon))
-        {
-            created.SetIconFile(icon);
-        }
-
+        ApplyIcon(created);
         created.Load(startUrl);
 
         // The screens can be asked only once the native window exists, which is when the library calls this handler. Until then, and
@@ -47,12 +42,46 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
         created.RegisterWindowCreatedHandler((_, _) =>
         {
             window = created;
-            WindowActivation.SetApplicationIcon(Path.Combine(AppContext.BaseDirectory, "switchyard.png"));
             Place(created, saved, physicalPixels);
         });
         created.WaitForClose();
         window = null;
         log.LogInformation("Window closed");
+    }
+
+    // The icon of the program file does not reach the title bar, the taskbar or the Dock on its own. A missing file only leaves the default icon.
+    private static void ApplyIcon(PhotinoWindow window)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            ApplyWindowsIcon(window);
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            ApplyMacIcon();
+        }
+    }
+
+    // The library takes the icon as a file and sets it when it creates the window.
+    [SupportedOSPlatform("windows")]
+    private static void ApplyWindowsIcon(PhotinoWindow window)
+    {
+        var icon = Path.Combine(AppContext.BaseDirectory, "switchyard.ico");
+        if (File.Exists(icon))
+        {
+            window.SetIconFile(icon);
+        }
+    }
+
+    // The library's macOS build has no window icon, so the app sets the Dock icon itself.
+    [SupportedOSPlatform("macos")]
+    private static void ApplyMacIcon()
+    {
+        var icon = Path.Combine(AppContext.BaseDirectory, "switchyard.png");
+        if (File.Exists(icon))
+        {
+            WindowActivation.SetApplicationIcon(icon);
+        }
     }
 
     public void Close()

@@ -31,14 +31,9 @@ internal static class WindowActivation
         }
     }
 
-    /// <summary>Sets the Dock icon from a PNG file. macOS only, on the window's thread; the window library has no icon on macOS. A missing or unreadable file leaves the default icon.</summary>
-    public static void SetApplicationIcon(string pngPath)
-    {
-        if (OperatingSystem.IsMacOS() && File.Exists(pngPath))
-        {
-            MacActivation.SetIcon(pngPath);
-        }
-    }
+    /// <summary>Sets the Dock icon from a PNG file. Call it on the main thread. An unreadable file leaves the default icon.</summary>
+    [SupportedOSPlatform("macos")]
+    public static void SetApplicationIcon(string pngPath) => MacActivation.SetIcon(pngPath);
 
     [SupportedOSPlatform("windows")]
     private static class WindowsForeground
