@@ -48,9 +48,9 @@ export class FileList {
   protected readonly rowHeight = FILE_ROW_HEIGHT;
   protected readonly rows = computed(() => listRows(this.groups(), this.mode(), this.collapsed(), this.listing()));
 
-  /** How far the list is scrolled, and the width of its scrollbar, for the group header that stays at the top. */
+  /** How far the list is scrolled, and the width of its rows, for the group header that stays at the top. */
   private readonly scrollOffset = signal(0);
-  protected readonly scrollbar = signal(0);
+  protected readonly stickyWidth = signal<number | null>(null);
   /**
    * The header of the group that the top of the list is in, once its own row has scrolled away. The rows are virtual, so the header is
    * drawn over the list and not made sticky in it. The next group's header pushes it out as it arrives.
@@ -115,7 +115,9 @@ export class FileList {
       const element = viewport.elementRef.nativeElement;
       const measure = () => {
         this.scrollOffset.set(viewport.measureScrollOffset());
-        this.scrollbar.set(Math.max(0, element.offsetWidth - element.clientWidth - 2));
+        // The width of the rows, exact at any scaling: the viewport without its scrollbar.
+        const wrapper = element.querySelector(".cdk-virtual-scroll-content-wrapper");
+        this.stickyWidth.set(wrapper ? wrapper.getBoundingClientRect().width : null);
       };
       measure();
       const subscription = viewport.elementScrolled().subscribe(measure);

@@ -3,14 +3,17 @@
   display: block;
   height: 100%;
   min-height: 0;
+  // The border belongs to the host, so the pinned header is placed against its padding box and meets it exactly at any scaling.
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--page);
 }
 
 cdk-virtual-scroll-viewport {
   height: 100%;
   outline: none;
   background: var(--page);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
 
   &:focus-visible {
     outline: 2px solid var(--accent);
@@ -289,11 +292,10 @@ cdk-virtual-scroll-viewport:focus-visible .row.file.cursor {
 // with the opaque background of a group row; the next group's header pushes it up out of the clip.
 .sticky-clip {
   position: absolute;
-  top: 1px;
-  left: 1px;
+  top: 0;
+  left: 0;
   height: 26px;
   overflow: hidden;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   z-index: 1;
 }
 
