@@ -34,7 +34,14 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
             .RegisterSizeChangedHandler((_, _) => Observe())
             .RegisterLocationChangedHandler((_, _) => Observe())
             .RegisterWindowClosingHandler((_, _) => Save());
-        ApplyIcon(created);
+        // The icon of the program file does not reach the title bar, the taskbar or the Dock on its own. The two systems take it at
+        // different moments: the library sets the Windows icon when it creates the window, and it resets the Dock icon while creating
+        // the window, so macOS sets it only once the window exists.
+        if (OperatingSystem.IsWindows())
+        {
+            ApplyWindowsIcon(created);
+        }
+
         created.Load(startUrl);
 
         // The screens can be asked only once the native window exists, which is when the library calls this handler. Until then, and
@@ -42,6 +49,11 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
         created.RegisterWindowCreatedHandler((_, _) =>
         {
             window = created;
+            if (OperatingSystem.IsMacOS())
+            {
+                ApplyMacIcon();
+            }
+
             Place(created, saved, physicalPixels);
         });
         created.WaitForClose();
@@ -49,20 +61,7 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
         log.LogInformation("Window closed");
     }
 
-    // The icon of the program file does not reach the title bar, the taskbar or the Dock on its own. A missing file only leaves the default icon.
-    private static void ApplyIcon(PhotinoWindow window)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            ApplyWindowsIcon(window);
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            ApplyMacIcon();
-        }
-    }
-
-    // The library takes the icon as a file and sets it when it creates the window.
+    // The library takes the icon as a file and sets it when it creates the window. A missing file leaves the default icon.
     [SupportedOSPlatform("windows")]
     private static void ApplyWindowsIcon(PhotinoWindow window)
     {
@@ -73,7 +72,7 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
         }
     }
 
-    // The library's macOS build has no window icon, so the app sets the Dock icon itself.
+    // The library's macOS build has no window icon, so the app sets the Dock icon itself, on the window's thread. A missing file leaves the default icon.
     [SupportedOSPlatform("macos")]
     private static void ApplyMacIcon()
     {
