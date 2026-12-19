@@ -60,7 +60,7 @@ macOS 26.7.3, Apple M3, zsh. Build `695c387` (`main` at `9393bb8` with PR #1), m
 | No session in the client's history | ✅ Three drafts added no session file and no project folder under `~/.claude/projects` |
 | Command panel hover with a physical mouse and trackpad | ✅ Passed in a simulation only (a synthesized pointer with 1–2 px jitter, not a mouse or trackpad): the mark stayed still over the list, moved to the row under the pointer, and highlighted the hovered theme. Physical mouse and trackpad: not tried. A visible colour preview on hover was not seen in a zoom, and the saved theme did not change |
 | Cmd+Shift+Enter starts a draft | ✅ With the message box focused and no message typed, the shortcut started a draft (log: started with claude, finished in 2.1 s) and filled the box |
-| Raccoon's ticket during a draft | Not tried: needs a draft that runs longer than about 3 s |
+| Raccoon's ticket during a draft | Partly: while a draft runs the raccoon shows a thought bubble, and it holds a striped item in its hand both during and after the draft. Whether that item is the "ticket" held out was not confirmed. The draft finished in 2.3 s even with a 6.6 MB staged file, so a longer run was not reached |
 | Codex: found, draft, sign-in, cancel, history | Not tried: Codex is not installed |
 | nvm, fish, shell banner | Do not apply to this Mac |
 
