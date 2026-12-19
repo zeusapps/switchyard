@@ -31,6 +31,7 @@ Before launching a specialist, supply:
   - **Milestone** (a completed task group or groups, or the final completion target): both QA and code analysis.
   - **Fix** (a gated finding's correction): one reviewer, which is QA for functional findings and the analyzer for structural ones. The reviewer reads the finding, the diff and the evidence, not the whole change history.
   - **Harness or docs** (test fixtures, scripts, configuration, documentation, with no product source changed): one light QA review limited to correctness and safety. The next milestone review covers it again.
+- The full browser suite runs once per review target, in QA, whenever the tier calls for it. A developer assignment asks for the affected browser specs and the developer names the specs it ran; it never asks for the full suite as well. The other suites, which take minutes, may run in both roles. Added by the user's decision on 2026-12-19 to stop running an 18-minute suite twice per round.
 - Subagents cannot take over orchestration. Route their additional delegation needs through yourself, and never let a specialist's inspection select another main session's change.
 
 ## Review target identity

@@ -16,4 +16,4 @@
 
 - [x] 3.1 Run the release build, format verification, and the .NET, interface and browser suites on Windows, and the new browser tests in WebKit for Windows. Map every scenario to evidence. Take screenshots of List, Tree and All files and of the diff header, in light and dark mode.
 - [x] 3.2 Update `docs/architecture.md` with the icon files, the rules script, the resolver order, the measured sizes and the known differences from VS Code (ANALYSIS-005), and verify that the Windows package contains the license and the notice. Verify the text against the code.
-- [ ] 3.3 After the user's approval, merge into the local `main` without a push. Update step 6a in `docs/roadmaps/v1.md` with the result and the remaining limitations, and verify its links.
+- [x] 3.3 After the user's approval, merge into the local `main` without a push. Update step 6a in `docs/roadmaps/v1.md` with the result and the remaining limitations, and verify its links.
