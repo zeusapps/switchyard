@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./app";
 import { Repo, Sandbox } from "./repository";
@@ -11,6 +12,14 @@ const summary = (page: Page) => page.getByTestId("commit-summary");
 const description = (page: Page) => page.getByTestId("commit-description");
 const draftButton = (page: Page) => page.getByTestId("draft-button");
 const cancelButton = (page: Page) => page.getByTestId("draft-cancel");
+/** The bordered message box lines up with the card above it: the same left and right edges. */
+async function expectAligned(page: Page): Promise<void> {
+  const card = (await page.getByTestId("working-tree-summary").boundingBox())!;
+  const box = (await page.getByTestId("commit-message").boundingBox())!;
+  expect(box.x).toBeCloseTo(card.x, 0);
+  expect(box.x + box.width).toBeCloseTo(card.x + card.width, 0);
+}
+
 const mascot = (page: Page) => page.getByRole("button", { name: "Raccoon switchman" });
 
 /** A repository with one commit and a staged change. */
@@ -397,6 +406,9 @@ test.describe("the message box after the user's trial", () => {
     await expect(summary(page)).toHaveCSS("border-top-width", "0px");
     await expect(description(page)).toHaveCSS("border-top-width", "1px");
     await expect(page.getByTestId("commit-box")).toHaveCSS("border-top-width", "0px");
+    await expectAligned(page);
+    await page.setViewportSize({ width: 900, height: 700 });
+    await expectAligned(page);
     // The box is empty and Draft is available, so Ctrl+Enter drafts: the shown key says so.
     await expect(page.getByTestId("draft-key")).toHaveText(/^(Ctrl|Cmd)\+Enter$/);
     await summary(page).fill("Fix it");
@@ -498,4 +510,46 @@ test.describe("the message box after the user's trial", () => {
     await expect(page.getByTestId("confirmation")).toHaveCount(0);
     await expect(summary(page)).toHaveValue("Add a greeting");
   });
+});
+
+test.describe("the message box pictures for review", () => {
+  const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+  test.skip(!folder, "Review pictures only");
+
+  for (const scheme of ["light", "dark"] as const) {
+    test.describe(`${scheme} theme`, () => {
+      test.use({ colorScheme: scheme });
+
+      test(`ready, running and the replace question`, async ({ signedIn: page, fake }) => {
+        const repo = staged(`pictures-${scheme}`);
+        fake.set({ claude: { delayMs: 60_000 } });
+        await open(page, repo);
+        const panel = page.locator("app-details-panel");
+        await panel.screenshot({ path: join(folder!, `dev-006-ready-${scheme}.png`) });
+        await page.setViewportSize({ width: 900, height: 700 });
+        await expectAligned(page);
+        await panel.screenshot({ path: join(folder!, `dev-006-ready-narrow-${scheme}.png`) });
+        await page.setViewportSize({ width: 1800, height: 900 });
+        await expectAligned(page);
+        await panel.screenshot({ path: join(folder!, `dev-006-ready-wide-${scheme}.png`) });
+        await page.setViewportSize({ width: 1440, height: 900 });
+
+        await draftButton(page).click();
+        await expect(page.getByTestId("commit-message")).toHaveClass(/drafting/);
+        await page.waitForTimeout(800);
+        await panel.screenshot({ path: join(folder!, `dev-006-running-${scheme}.png`) });
+        await cancelButton(page).click();
+
+        await summary(page).fill("My own summary");
+        await description(page).fill("My own description");
+        await draftButton(page).click();
+        await expect(page.getByTestId("confirmation")).toBeVisible();
+        await expect(page.locator("dialog [data-testid=mascot]")).toHaveAttribute("data-place", "question");
+        await expect(page.locator("dialog .figure")).toHaveAttribute("data-phase", "idle");
+        await page.waitForTimeout(1500);
+        await page.screenshot({ path: join(folder!, `dev-006-replace-${scheme}.png`) });
+        await page.getByTestId("confirmation-cancel").click();
+      });
+    });
+  }
 });

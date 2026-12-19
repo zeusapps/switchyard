@@ -44,7 +44,9 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | Build 4 | Developer | Claude Code | none: role default | ANALYSIS-041 (b); the rebase onto `main` at `326bdaf` with step 6b; new trial package | inline handoff | none | Received |
 | QA 4 | QA | Claude Code | none: role default | Recheck of ANALYSIS-041 and the combined app; full browser suite once (received, no findings; QA-051–060 unused); target `head=1ee4bf2 baseline=326bdaf files=57 diff=1566132bb22b untracked=0/e3b0c44298fc` | `qa-004.md` | QA-051–060 | Received |
 | Build 5 | Developer | Claude Code | none: role default | Tasks 2a.1–2a.3 (TRIAL-001–007); QA 4's clear-then-Draft observation | inline handoff, `screenshots/dev-005-*.png` | none | Received |
-| Build 6 | Developer | Claude Code | none: role default | PM polish after looking at `dev-005`: placeholders, the default button's style, a clearer border | inline handoff | none | Assigned |
+| Build 6 | Developer | Claude Code | none: role default | PM polish after looking at `dev-005`: placeholders, the default button's style, a clearer border; then the user's two requests of 2026-12-19 (TRIAL-008, TRIAL-009) | inline handoff | none | Received |
+| QA 5 | QA | Claude Code | none: role default | Tasks 2a.1–2a.3 and Builds 5–6 (TRIAL-001–009); full browser suite once; target after the PM's commit | `qa-005.md` | QA-061–080 | Assigned |
+| Analysis 5 | Code analyzer | Claude Code | none: role default | Builds 5–6 against `502eeac` | `analysis-005.md` | ANALYSIS-061–080 | Assigned |
 
 ## Summary
 
@@ -79,6 +81,8 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | TRIAL-004 | User trial 1 | 2a.3 | suggestion | Yes: the description should grow to show a draft | reported | Build 5 | Pending |
 | TRIAL-005 | User trial 1 | 2a.3 | suggestion | Yes: keys shown for Commit and Draft; Replace the default of the replace question | reported | Build 5 | Pending |
 | TRIAL-007 | User trial 1 | 2a.3 | suggestion | Yes, taken: Ctrl+Enter on an empty box drafts instead of doing nothing | reported | Build 5 | Pending |
+| TRIAL-008 | User, on the `dev-005` pictures | 2a.3 | warning | Yes: the message box is narrower than the changed files card above it | reported | Build 6 | Pending |
+| TRIAL-009 | User, on the `dev-005` pictures | 2a.3 | suggestion | Yes: placeholders "Commit message" and "Description" | reported | Build 6 | Pending |
 | TRIAL-006 | User trial 1, PM | 2a.2 | suggestion | Yes: the trial draft ended with an unasked `Co-authored-by` trailer | reported | Build 5 | Pending |
 
 ## Finding details and history
@@ -130,6 +134,10 @@ ANALYSIS-041 (b): the threshold is removed from the draft's patch read; a test c
 ### Build 5
 
 Tasks 2a.1 to 2a.3: a multicolored gradient border from the lane colors moves on the message box and the Cancel action while a draft runs and is still under reduced motion; the prompt gains the current branch (or a detached note), the ticket rule (only when the instructions ask, never invented) and the no-trailers rule; one bordered box with a split line, Amend and the client button in a row, Draft and Commit at the bottom right with their keys; the description grows up to about half the window, then scrolls; Ctrl+Shift+Enter drafts, Ctrl+Enter on an empty box drafts when Draft is available; Replace is focused by default in the replace question only. QA 4's observation: no lag found (the fields write the store synchronously and `requestDraft` reads the store), two regression tests added, no code change. Developer checks on Windows: Desktop Release build 0 warnings, .NET 521 (built to another output folder because two test helper processes from this session's earlier runs held a file; the PM stopped them afterwards), format, interface 749, `commit-message-drafts`, `mascot`, `overlays`, `stage-and-commit-commit` 90 passed, 2 skipped in Edge and in WebKit for Windows. Package `switchyard-0.1.0-502eeac-modified-win-x64`, launcher updated, smoke run passed with no window. The PM looked at `dev-005-running-dark`, `dev-005-long-light` and `dev-005-replace-dark`: the layout matches the user's sketch, but the border is a thin line that is hard to notice, the placeholders read "Title" and "Desc", and the default "Draft and replace" button keeps the red danger style; Build 6 polishes these. In the replace pictures the raccoon is mid-steam on the rail, as in `dev-002`; QA checks he reaches the question.
+
+### Build 6
+
+Placeholders "Commit message" and "Description"; the leftover padding removed, so the message box and the hint lines share the changed files card's edges (checked at 900, 1440 and 1800 px by a browser test); the replace question's default button in the primary style with a visible focus outline; the running border 2 px, a 2.5 s sweep and a soft glow, with no size change. Developer checks on Windows: interface 749, format, Release build 0 warnings, `commit-message-drafts` and `overlays` 44 passed, 8 skipped in Edge; WebKit for Windows got through 47 of 52 with no failure before the developer stopped the slow run. The opt-in review-picture test at `overlays.spec.ts:603` failed in its own setup. The developer ran `git stash` and `git stash pop` to measure the identity before its edits, a git write its assignment forbade; the tree was restored and the stash list is empty (PM checked). The package went to the worktree's ignored `artifacts` folder, and the launcher points there. The PM stopped the agent's leftover background work, removed byproduct pictures (`commit-drafts-*`, `dev-007-*`) and looked at `dev-006-ready-light`, `dev-006-running-dark` and `dev-006-replace-light`: the edges line up, the border is clear, the default button is green, and the raccoon stands in the question while the lantern stays on the rail. Handed off at `head=c098044 baseline=c098044 files=5 diff=4dd7acb68626 untracked=0/e3b0c44298fc`.
 
 ## Completion assessment
 
