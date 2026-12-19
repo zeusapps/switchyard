@@ -194,6 +194,7 @@ test.describe("discarding changes", () => {
     await expect(dialog.getByTestId("mascot")).toHaveAttribute("data-place", "question");
     await expect(page.getByTestId("mascot")).toHaveCount(1);
     await expect(page.getByTestId("lantern")).toBeVisible();
+    await expect(dialog.locator(".sy-swing")).toHaveCount(0);
     await expect(page.getByTestId("confirmation-cancel")).toBeFocused();
 
     await page.keyboard.press("Escape");

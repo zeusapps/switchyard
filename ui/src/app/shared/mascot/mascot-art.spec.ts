@@ -1,11 +1,12 @@
 import { TestBed } from "@angular/core/testing";
 import { MascotArt } from "./mascot-art";
 
-function setup(state: string, still = false, active = true) {
+function setup(state: string, still = false, active = true, lantern = true) {
   const fixture = TestBed.createComponent(MascotArt);
   fixture.componentRef.setInput("state", state);
   fixture.componentRef.setInput("still", still);
   fixture.componentRef.setInput("active", active);
+  fixture.componentRef.setInput("lantern", lantern);
   fixture.detectChanges();
   const svg = () => (fixture.nativeElement as HTMLElement).querySelector("svg")!;
   const advance = (ms: number) => {
@@ -43,6 +44,24 @@ describe("MascotArt", () => {
       quiet.advance(1200);
       expect(quiet.svg().getAttribute("data-gesture")).toBeNull();
     }
+  });
+
+  it("draws no lantern, no glow and no swinging while he is without it, and never starts the lantern gesture", () => {
+    for (const state of ["resting", "reading"]) {
+      const bare = setup(state, false, true, false);
+      expect(bare.svg().querySelector(".sy-swing")).toBeNull();
+      expect(bare.svg().querySelector("circle[r=\"52\"]")).toBeNull();
+      expect(setup(state).svg().querySelector(".sy-swing")).not.toBeNull();
+    }
+    const { svg, advance } = setup("resting", false, true, false);
+    const seen = new Set<string>();
+    for (let step = 0; step < 40; step++) {
+      advance(1000);
+      const gesture = svg().getAttribute("data-gesture");
+      if (gesture) seen.add(gesture);
+    }
+    expect(seen.has("tail")).toBe(true);
+    expect(seen.has("lantern")).toBe(false);
   });
 
   it("gives every drawing its own gradient ids", () => {

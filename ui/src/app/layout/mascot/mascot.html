@@ -5,7 +5,7 @@
     @if (place() === "question") {
       <!-- In a question he only keeps company: no button, so the focus of the dialog stays where it was. -->
       <div class="mascot" data-testid="mascot" data-place="question" [attr.data-pose]="store.mascotPose()" aria-hidden="true">
-        <sy-mascot-art [state]="store.mascotPose()" [still]="store.mascotStill()" [active]="store.mascotActive()" />
+        <sy-mascot-art [state]="store.mascotPose()" [still]="store.mascotStill()" [active]="store.mascotActive()" [lantern]="false" />
       </div>
     } @else {
       <button type="button" class="mascot" [attr.data-pose]="store.mascotPose()" [attr.data-place]="place()"

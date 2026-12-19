@@ -38,6 +38,8 @@ export class MascotArt {
   readonly still = input.required<boolean>();
   /** False while the window is hidden or not the active one. */
   readonly active = input.required<boolean>();
+  /** False in a question: the lantern stays on the home rail, so he is drawn without it and without its swing. */
+  readonly lantern = input(true);
   protected readonly id = `sy-mascot-${++drawingCount}`;
   protected readonly gesture = signal<string | null>(null);
 
@@ -46,7 +48,8 @@ export class MascotArt {
       const plan = gestures[this.state()];
       this.gesture.set(null);
       if (!plan || this.still() || !this.active()) return;
-      const { list, pause } = plan;
+      const { pause } = plan;
+      const list = this.lantern() ? plan.list : plan.list.filter((gesture) => gesture.name !== "lantern");
       let index = 0;
       let timer: ReturnType<typeof setTimeout>;
       const next = () => {

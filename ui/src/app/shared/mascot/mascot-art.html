@@ -241,19 +241,27 @@
           </g>
         }
         @default {
-          <g class="sy-swing" [class.swinging]="state() === 'reading'">
-            <circle cx="296" cy="356" r="52" [attr.fill]="paint('glow')" />
-            <line x1="296" y1="316" x2="296" y2="330" stroke="#cfd5de" stroke-width="3" />
-            <rect x="279" y="328" width="34" height="9" rx="3" fill="#3a404c" />
-            <rect x="283" y="336" width="26" height="36" rx="7" fill="#f5d76e" />
-            <ellipse cx="296" cy="356" rx="5" ry="10" fill="#fff" opacity=".85" />
-            <rect x="281" y="370" width="30" height="7" rx="3" fill="#3a404c" />
-          </g>
-          <line x1="250" y1="300" x2="296" y2="320" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
-          <circle cx="296" cy="320" r="14" fill="#6f7889" />
-          <circle cx="288" cy="310" r="4.5" fill="#5c6577" />
-          <circle cx="296" cy="307" r="4.5" fill="#5c6577" />
-          <circle cx="304" cy="310" r="4.5" fill="#5c6577" />
+          @if (lantern()) {
+            <g class="sy-swing" [class.swinging]="state() === 'reading'">
+              <circle cx="296" cy="356" r="52" [attr.fill]="paint('glow')" />
+              <line x1="296" y1="316" x2="296" y2="330" stroke="#cfd5de" stroke-width="3" />
+              <rect x="279" y="328" width="34" height="9" rx="3" fill="#3a404c" />
+              <rect x="283" y="336" width="26" height="36" rx="7" fill="#f5d76e" />
+              <ellipse cx="296" cy="356" rx="5" ry="10" fill="#fff" opacity=".85" />
+              <rect x="281" y="370" width="30" height="7" rx="3" fill="#3a404c" />
+            </g>
+            <line x1="250" y1="300" x2="296" y2="320" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+            <circle cx="296" cy="320" r="14" fill="#6f7889" />
+            <circle cx="288" cy="310" r="4.5" fill="#5c6577" />
+            <circle cx="296" cy="307" r="4.5" fill="#5c6577" />
+            <circle cx="304" cy="310" r="4.5" fill="#5c6577" />
+          } @else {
+            <line x1="250" y1="300" x2="276" y2="364" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+            <circle cx="276" cy="364" r="14" fill="#6f7889" />
+            <circle cx="268" cy="354" r="4.5" fill="#5c6577" />
+            <circle cx="276" cy="351" r="4.5" fill="#5c6577" />
+            <circle cx="284" cy="354" r="4.5" fill="#5c6577" />
+          }
         }
       }
     }

@@ -533,6 +533,8 @@ test("keeps the raccoon company in the question about closing a tab, leaves only
     await expect(inQuestion(page)).toHaveCount(1);
     await expect(page.getByTestId("steam")).toHaveCount(0);
     await expect(lantern(page)).toBeVisible();
+    // One light only: the lantern stays on the rail, and the raccoon in the question is drawn without his.
+    await expect(inQuestion(page).locator(".sy-swing")).toHaveCount(0);
     await expect(page.locator(home).getByTestId("mascot")).toHaveCount(0);
     await expect(inQuestion(page)).toHaveAttribute("data-pose", "resting");
     await expectCompany(page);
