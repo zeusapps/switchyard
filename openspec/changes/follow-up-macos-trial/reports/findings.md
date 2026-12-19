@@ -7,6 +7,7 @@
 ## Gates
 
 - Gate A: on 2026-12-19 the user asked the PM to review pull request #1 against the project's standards, then decided: "let's merge as is, and you correct everything as follow up". The PM merged PR #1 on GitHub with a merge commit (no Validate run: GitHub builds stay off by the user's decision of 2026-12-16) and wrote this plan. The PM takes the user's instruction to correct everything as the approval of this plan, whose scope is the review the user read, plus the Mac problems the trial found.
+- Gate B: on 2026-12-20 the user tried the package `switchyard-0.1.0-b150e81-win-x64` on Windows, said it looks good, and saw that running the command again brings the window to the front (the part QA could not prove). The PM takes this as approval of the merge into the local `main`, as at step 7a. Nothing is pushed.
 
 ## Assignments and reservations
 
