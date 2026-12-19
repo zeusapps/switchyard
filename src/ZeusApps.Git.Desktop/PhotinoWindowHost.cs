@@ -34,7 +34,7 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
             .RegisterLocationChangedHandler((_, _) => Observe())
             .RegisterWindowClosingHandler((_, _) => Save());
         // The icon of the program file does not reach the title bar and the taskbar on its own. The library takes a file, and its macOS
-        // build has no window icon, so this is left to Windows. A missing file only leaves the default icon.
+        // build has no window icon, so this is left to Windows (macOS gets the Dock icon from switchyard.png once the window exists). A missing file only leaves the default icon.
         if (OperatingSystem.IsWindows() && Path.Combine(AppContext.BaseDirectory, "switchyard.ico") is { } icon && File.Exists(icon))
         {
             created.SetIconFile(icon);
@@ -47,6 +47,7 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
         created.RegisterWindowCreatedHandler((_, _) =>
         {
             window = created;
+            WindowActivation.SetApplicationIcon(Path.Combine(AppContext.BaseDirectory, "switchyard.png"));
             Place(created, saved, physicalPixels);
         });
         created.WaitForClose();

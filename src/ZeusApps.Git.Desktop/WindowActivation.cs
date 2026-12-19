@@ -31,6 +31,15 @@ internal static class WindowActivation
         }
     }
 
+    /// <summary>Sets the Dock icon from a PNG file. macOS only, on the window's thread; the window library has no icon on macOS. A missing or unreadable file leaves the default icon.</summary>
+    public static void SetApplicationIcon(string pngPath)
+    {
+        if (OperatingSystem.IsMacOS() && File.Exists(pngPath))
+        {
+            MacActivation.SetIcon(pngPath);
+        }
+    }
+
     [SupportedOSPlatform("windows")]
     private static class WindowsForeground
     {
@@ -68,6 +77,18 @@ internal static class WindowActivation
             }
         }
 
+        /// <summary>[NSApp setApplicationIconImage:[[NSImage alloc] initWithContentsOfFile:path]].</summary>
+        public static void SetIcon(string pngPath)
+        {
+            var app = SendMessage(GetClass("NSApplication"), RegisterSelector("sharedApplication"));
+            var path = SendMessage(GetClass("NSString"), RegisterSelector("stringWithUTF8String:"), Marshal.StringToCoTaskMemUTF8(pngPath));
+            var image = SendMessage(SendMessage(GetClass("NSImage"), RegisterSelector("alloc")), RegisterSelector("initWithContentsOfFile:"), path);
+            if (app != IntPtr.Zero && image != IntPtr.Zero)
+            {
+                SendMessage(app, RegisterSelector("setApplicationIconImage:"), image);
+            }
+        }
+
         [DllImport(ObjectiveC, EntryPoint = "objc_getClass")]
         private static extern IntPtr GetClass([MarshalAs(UnmanagedType.LPUTF8Str)] string name);
 
@@ -79,5 +100,8 @@ internal static class WindowActivation
 
         [DllImport(ObjectiveC, EntryPoint = "objc_msgSend")]
         private static extern IntPtr SendMessage(IntPtr receiver, IntPtr selector, [MarshalAs(UnmanagedType.I1)] bool argument);
+
+        [DllImport(ObjectiveC, EntryPoint = "objc_msgSend")]
+        private static extern IntPtr SendMessage(IntPtr receiver, IntPtr selector, IntPtr argument);
     }
 }

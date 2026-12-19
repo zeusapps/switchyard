@@ -11,6 +11,7 @@
   <ItemGroup>
     <!-- Next to the program, because the window library reads its icon from a file. Publishing copies it as well. -->
     <Content Include="Assets/switchyard.ico" Link="switchyard.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets/switchyard.png" Link="switchyard.png" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Photino.NET" Version="[4.0.16]" />
     <ProjectReference Include="../ZeusApps.Git.Server/ZeusApps.Git.Server.csproj" />
     <InternalsVisibleTo Include="ZeusApps.Git.Tests" />
