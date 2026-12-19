@@ -17,17 +17,22 @@
     </section>
   } @else if (confirmation(); as question) {
     <section class="question" data-testid="confirmation">
-      <h2 id="overlay-title">{{ question.title }}</h2>
-      @for (line of question.lines; track $index) {
-        <p>{{ line }}</p>
-      }
-      @if (question.items.length > 0) {
-        <ul class="items" data-testid="confirmation-items">
-          @for (item of question.items; track $index) {
-            <li>{{ item }}</li>
+      <div class="body">
+        <div class="text">
+          <h2 id="overlay-title">{{ question.title }}</h2>
+          @for (line of question.lines; track $index) {
+            <p>{{ line }}</p>
           }
-        </ul>
-      }
+          @if (question.items.length > 0) {
+            <ul class="items" data-testid="confirmation-items">
+              @for (item of question.items; track $index) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          }
+        </div>
+        <sy-mascot class="company" place="question" />
+      </div>
       <footer>
         <button autofocus type="button" data-testid="confirmation-cancel" (click)="cancel()">Cancel</button>
         <button type="button" class="confirm" data-testid="confirmation-confirm" (click)="confirmAction()">{{ question.confirm }}</button>

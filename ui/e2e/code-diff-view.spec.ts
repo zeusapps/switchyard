@@ -892,6 +892,8 @@ test.describe("the code diff view", () => {
       await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
       await viewport.evaluate((element) => { element.scrollTop = 1200; });
       await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBe(1200);
+      // Two frames, so that the virtual list has redrawn at the new scroll position before a fold is chosen.
+      await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
       const fold = page.getByTestId("diff-fold").nth(2);
       await expect(fold).toBeVisible();
       const id = ((await fold.getByRole("button", { name: /^Show all/ }).getAttribute("data-testid")) ?? "").replace("fold-all-", "");
@@ -903,6 +905,8 @@ test.describe("the code diff view", () => {
       const top = await viewport.evaluate((element) => element.scrollTop);
       await page.keyboard.press("Enter");
       await expect(page.getByTestId(`fold-all-${id}`)).toHaveCount(0);
+      // Two frames, so that the virtual list has redrawn after Show all before the test acts on a fold.
+      await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
       // The focus is on a button of a row after the vanished run, and Tab goes on from there without moving the view.
       const place = () => page.evaluate(() => {
         const active = document.activeElement as HTMLElement | null;
@@ -959,6 +963,8 @@ test.describe("the code diff view", () => {
       const gone = await all.getAttribute("data-testid");
       await page.keyboard.press("Enter");
       await expect(page.getByTestId(gone!)).toHaveCount(0);
+      // Two frames, so that the virtual list has redrawn after Show all before the test acts on a fold.
+      await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
       const place = () => page.evaluate(() => {
         const active = document.activeElement as HTMLElement | null;
         return { inRow: active?.closest(".diff-row") != null, tag: active?.tagName ?? "", scroll: document.querySelector("[data-testid='diff-viewport']")!.scrollTop };

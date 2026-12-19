@@ -253,6 +253,18 @@ describe("withMascot", () => {
         expect(store.mascotMove()).toEqual({ place: "home", phase: "idle" });
       });
 
+      it("also stands in a confirmation, such as the question before a discard", () => {
+        const { store, set } = setup();
+        set({ activeId: "a", graphs: { a: graph } });
+        advance(700);
+        set({ overlay: { kind: "confirm" } });
+        advance(1250);
+        expect(store.mascotMove()).toEqual({ place: "question", phase: "idle" });
+        set({ overlay: null });
+        advance(700);
+        expect(store.mascotMove()).toEqual({ place: "home", phase: "idle" });
+      });
+
       it("goes to the main view when the last tab is closed, and holds the place while the closed tab is still listed", () => {
         const { store, set } = setup();
         set({ activeId: "a", graphs: { a: graph } });

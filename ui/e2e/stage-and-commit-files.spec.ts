@@ -179,6 +179,29 @@ test.describe("discarding changes", () => {
     expect(readFileSync(join(repo.path, "a.txt"), "utf8")).toBe("one\nedited\n");
   });
 
+  test("the raccoon stands beside the discard question, he is the only one, and the rail keeps only the lantern", async ({ signedIn: page }) => {
+    const repo = sandbox.create("discard-raccoon");
+    repo.write("a.txt", "one\n");
+    commitAll(repo, "Start");
+    repo.write("a.txt", "one\nedited\n");
+    await openWorkingTree(page, repo);
+    await expect(page.getByTestId("mascot")).toHaveAttribute("data-place", "home");
+
+    await press(entry(page, "unstaged", "a.txt"), "discard-file");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Discard changes to a.txt?");
+    await expect(dialog.getByTestId("mascot")).toBeVisible();
+    await expect(dialog.getByTestId("mascot")).toHaveAttribute("data-place", "question");
+    await expect(page.getByTestId("mascot")).toHaveCount(1);
+    await expect(page.getByTestId("lantern")).toBeVisible();
+    await expect(page.getByTestId("confirmation-cancel")).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(page.getByTestId("mascot")).toHaveAttribute("data-place", "home");
+    await expect(page.getByTestId("mascot")).toHaveCount(1);
+  });
+
   test("restores a modified file after the user confirms", async ({ signedIn: page }) => {
     const repo = sandbox.create("discard-file");
     repo.write("a.txt", "one\n");

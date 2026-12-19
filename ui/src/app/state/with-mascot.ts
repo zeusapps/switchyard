@@ -125,7 +125,7 @@ export function withMascot() {
           if (showRead()) return "reading";
           return showSearch() ? "searching" : "resting";
         }),
-        _mascotQuestion: computed(() => store.overlay()?.kind === "question" || store.closing() !== null),
+        _mascotQuestion: computed(() => store.overlay()?.kind === "question" || store.overlay()?.kind === "confirm" || store.closing() !== null),
         /** The place the mascot should be in: home with a repository open, the main view without one. Unknown at the start. */
         _mascotWanted: computed<MascotPlace | null>(() => {
           if (!mainReady()) return null;
