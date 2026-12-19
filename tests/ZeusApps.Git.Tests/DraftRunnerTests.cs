@@ -57,6 +57,22 @@ public sealed class DraftRunnerTests
     // Only stops a hung test.
     private static CancellationToken Guard => new CancellationTokenSource(TimeSpan.FromSeconds(60)).Token;
 
+    /// <summary>The path with every link on the way resolved. Unchanged where there are no links, as on Windows.</summary>
+    private static string Resolved(string path)
+    {
+        var current = System.IO.Path.GetPathRoot(path) ?? "";
+        foreach (var part in path[current.Length..].Split(System.IO.Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+        {
+            current = System.IO.Path.Combine(current, part);
+            if (Directory.Exists(current))
+            {
+                current = new DirectoryInfo(current).ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? current;
+            }
+        }
+
+        return current;
+    }
+
     [Fact]
     public async Task The_input_arrives_on_standard_input_in_an_empty_folder_that_is_removed_afterwards()
     {
@@ -68,7 +84,8 @@ public sealed class DraftRunnerTests
         var folderAnswer = await runner.RunAsync(client, Helper, "ignored", TimeSpan.FromSeconds(30), Guard);
         var echoed = await runner.RunAsync(echo, Helper, "Summary line\n\nthe prompt and the diff \u00e9", TimeSpan.FromSeconds(30), Guard);
 
-        Assert.StartsWith(root.Path, folderAnswer.Text, StringComparison.OrdinalIgnoreCase);
+        // The client reports its working folder with links resolved (/private/var for /var on macOS), so both sides are resolved.
+        Assert.StartsWith(Resolved(root.Path), Resolved(folderAnswer.Text), StringComparison.OrdinalIgnoreCase);
         Assert.Equal("Summary line\n\nthe prompt and the diff \u00e9", echoed.Text);
         Assert.Empty(Directory.EnumerateFileSystemEntries(root.Path));
     }

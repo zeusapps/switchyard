@@ -15,11 +15,8 @@ export interface DraftRun {
   cancelling: boolean;
 }
 
-/** The sentence that says why Draft is unavailable, or null when it is available. It holds no account details. */
-export function draftReason(input: { staged: number; amend: boolean; clients: DraftClients | null }): string | null {
-  if (input.staged === 0 && !input.amend) return "Stage changes to draft a message.";
-  const { clients } = input;
-  if (!clients) return "Looking for the AI clients.";
+/** Why the clients cannot draft (none found, or the selected one missing or signed out), in the app's words; null when the selected client is usable. */
+function clientReason(clients: DraftClients): string | null {
   const status = clients.clients.find((client) => client.id === clients.selected);
   if (!status) {
     const hints = clients.clients.map((client) => client.message).filter((message): message is string => !!message);
@@ -29,6 +26,20 @@ export function draftReason(input: { staged: number; amend: boolean; clients: Dr
   if (!status.signedIn) return status.message ?? `Sign in to ${status.name} by running it once in a terminal.`;
   return null;
 }
+
+/** The sentence that says why Draft is unavailable, or null when it is available. It holds no account details. */
+export function draftReason(input: { staged: number; amend: boolean; clients: DraftClients | null }): string | null {
+  if (input.staged === 0 && !input.amend) return "Stage changes to draft a message.";
+  return input.clients ? clientReason(input.clients) : "Looking for the AI clients.";
+}
+
+/** True while Draft is unavailable for a reason that the user can remove outside the app: the same client rule as `draftReason`. */
+export function clientsNeedUser(clients: DraftClients | null): boolean {
+  return clients !== null && clientReason(clients) !== null;
+}
+
+/** The shortest time between two looks that the window's return starts. */
+export const RECHECK_INTERVAL_MS = 10_000;
 
 const messageKey = (draft: Pick<CommitDraft, "summary" | "description">) => `${draft.summary}\u0000${draft.description}`;
 
@@ -63,12 +74,54 @@ export function withDrafts() {
         patchState(store, { draftMessages: text === null ? drop(store.draftMessages(), id) : put(store.draftMessages(), id, text) });
       }
 
+      // Not state: no view reads them.
+      let looking = false;
+      let lastLookAt = Number.NEGATIVE_INFINITY;
+      // A return that came during a look, or inside the interval, is looked at once when the look ends or the interval is over.
+      let returnedDuringLook = false;
+      let trailingLook: ReturnType<typeof setTimeout> | null = null;
+
       async function loadDraftClients(refresh = false): Promise<void> {
+        looking = true;
+        lastLookAt = Date.now();
         try {
           patchState(store, { draftClients: await service.clients(refresh) });
         } catch (error) {
           console.error(error);
+        } finally {
+          looking = false;
+          if (returnedDuringLook) {
+            returnedDuringLook = false;
+            void recheckDraftClients();
+          }
         }
+      }
+
+      /**
+       * The window came back to the front: look at the clients again, so that Draft turns on after the user installed or signed in to a
+       * client in a terminal. It looks only while Draft waits for the user, one look at a time and at most once every 10 seconds; a
+       * return that cannot look at once is looked at when the running look ends or the 10 seconds are over. Shared by both clients: the
+       * server runs each client's own check.
+       */
+      async function recheckDraftClients(): Promise<void> {
+        if (!clientsNeedUser(store.draftClients())) {
+          if (trailingLook) clearTimeout(trailingLook);
+          trailingLook = null;
+          return;
+        }
+        if (looking) {
+          returnedDuringLook = true;
+          return;
+        }
+        const wait = lastLookAt + RECHECK_INTERVAL_MS - Date.now();
+        if (wait > 0) {
+          trailingLook ??= setTimeout(() => {
+            trailingLook = null;
+            void recheckDraftClients();
+          }, wait);
+          return;
+        }
+        await loadDraftClients(true);
       }
 
       /** The run that an event belongs to: the tab's, unless the event is of an older draft. */
@@ -94,6 +147,8 @@ export function withDrafts() {
       return {
         loadDraftClients,
         cancelDraft,
+
+        recheckDraftClients,
 
         /** Chooses the client of drafts (null: the first one installed) and reads what that means for Draft. */
         async chooseDraftClient(client: string | null): Promise<void> {

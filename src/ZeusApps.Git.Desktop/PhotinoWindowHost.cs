@@ -52,6 +52,7 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
             if (OperatingSystem.IsMacOS())
             {
                 ApplyMacIcon();
+                ApplyMacMenu();
             }
 
             Place(created, saved, physicalPixels);
@@ -72,14 +73,38 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
         }
     }
 
-    // The library's macOS build has no window icon, so the app sets the Dock icon itself, on the window's thread. A missing file leaves the default icon.
+    // The library's macOS build has no window icon, so the app sets the Dock icon itself, on the window's thread. A missing file or a
+    // failed call leaves the default icon and is logged: the window is still placed.
     [SupportedOSPlatform("macos")]
-    private static void ApplyMacIcon()
+    private void ApplyMacIcon()
     {
         var icon = Path.Combine(AppContext.BaseDirectory, "switchyard.png");
-        if (File.Exists(icon))
+        if (!File.Exists(icon))
+        {
+            return;
+        }
+
+        try
         {
             WindowActivation.SetApplicationIcon(icon);
+        }
+        catch (Exception e)
+        {
+            log.LogWarning(e, "The Dock icon could not be set");
+        }
+    }
+
+    // The window library builds its menu bar from the process name; this one names the app and has an Edit menu. A failure leaves the library's menu.
+    [SupportedOSPlatform("macos")]
+    private void ApplyMacMenu()
+    {
+        try
+        {
+            WindowActivation.InstallMacMenu();
+        }
+        catch (Exception e)
+        {
+            log.LogWarning(e, "The menu bar could not be set");
         }
     }
 

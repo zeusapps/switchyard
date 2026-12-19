@@ -4,7 +4,7 @@ How to set up, build and test Switchyard. For how it is put together, see [archi
 
 ## Setup
 
-Needed: the .NET SDK named in `global.json` (exact version), Node.js 24, git, and PowerShell 7 for the scripts. On Windows the app also needs the WebView2 runtime, which comes with Windows 11. Browser tests use the installed Microsoft Edge on Windows. On macOS run `npx playwright install webkit` in `ui/` once.
+Needed: the .NET 10 SDK, 10.0.115 or a later 10.0.1xx patch (`global.json`), Node.js 24, git, and PowerShell 7 for the scripts. On Windows the app also needs the WebView2 runtime, which comes with Windows 11. Browser tests use the installed Microsoft Edge on Windows. On macOS run `npx playwright install webkit` in `ui/` once.
 
 ## Commands
 
@@ -12,7 +12,7 @@ Run from the repository root unless it says `ui/`.
 
 | What | Command |
 |---|---|
-| Restore | `dotnet restore --locked-mode`, and `npm ci` in `ui/` |
+| Restore | `dotnet restore --locked-mode`, and `npm ci` in `ui/` (`ui/package.json` lists `@emnapi/core` and `@emnapi/runtime` only so that npm on Windows keeps them in the lock file; without them a Mac's `npm ci` fails with "Missing: @emnapi/... from lock file") |
 | Build (also builds the interface) | `dotnet build -c Release --no-restore` |
 | .NET tests | `dotnet test -c Release --no-build --no-restore` |
 | Interface unit tests | `npm test` in `ui/` |

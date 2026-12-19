@@ -92,3 +92,5 @@ Added by the PM on 2026-12-19 for [`follow-up-macos-trial`](../../openspec/chang
 - [ ] Sign out of Claude Code, start Switchyard, sign in again in a terminal, come back to the window: Draft turns on without a restart.
 - [ ] The Dock still shows the raccoon.
 - [ ] `DraftRunnerTests` passes on macOS: all .NET tests pass.
+- [ ] Started from a terminal (`dotnet run` or the program inside the bundle) and as the installed app: does the bold menu title next to the Apple menu read Switchyard in both?
+- [ ] Move the window, quit with Cmd+Q, start again: does it open where it was? (Closing with the red button saves the place; Cmd+Q may not.)

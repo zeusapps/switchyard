@@ -6,11 +6,19 @@
 # Needs the .NET SDK from global.json and Node.js 24 (checked as in the README). The result needs neither.
 # Like build.ps1: a locked restore, then a publish without a restore of its own (--locked-mode with a runtime identifier fails with NU1004).
 #
+# Only Apple silicon is built, because the project restores only win-x64 and osx-arm64 until step 13 packages the app.
+#
 # Usage: ./scripts/build-macos-app.sh [--install]
 set -euo pipefail
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
     echo "This script runs on macOS only." >&2
+    exit 1
+fi
+
+# hw.optional.arm64 is 1 on Apple silicon, also in a terminal that runs under Rosetta (where uname -m says x86_64).
+if [[ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" != "1" ]]; then
+    echo "Only Apple silicon is built until step 13 of the roadmap; this Mac is not one." >&2
     exit 1
 fi
 
@@ -24,7 +32,8 @@ esac
 repository="$(cd "$(dirname "$0")/.." && pwd)"
 artifacts="$repository/artifacts"
 bundle="$artifacts/Switchyard.app"
-runtime="osx-$(uname -m | sed 's/x86_64/x64/')"
+runtime="osx-arm64"
+installed="/Applications/Switchyard.app"
 icon="$repository/src/ZeusApps.Git.Desktop/Assets/switchyard.png"
 
 # The SDK installed by dotnet-install.sh and the keg-only Homebrew node@24 are not on PATH by default.
@@ -34,6 +43,17 @@ if [[ -x "$HOME/.dotnet/dotnet" ]]; then
 fi
 if [[ "$(node --version 2>/dev/null)" != v24.* && -x /opt/homebrew/opt/node@24/bin/node ]]; then
     export PATH="/opt/homebrew/opt/node@24/bin:$PATH"
+fi
+
+# Checked before any build step, so that the build is not wasted, and again right before the swap, because the build takes minutes.
+refuse_while_running() {
+    if pgrep -f "$installed/Contents/MacOS/switchyard" >/dev/null; then
+        echo "Switchyard is running. Quit it, then run this script with --install again." >&2
+        exit 1
+    fi
+}
+if $install; then
+    refuse_while_running
 fi
 
 cd "$repository"
@@ -69,7 +89,7 @@ cat > "$bundle/Contents/Info.plist" <<EOF
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>
-  <key>LSMinimumSystemVersion</key><string>12.0</string>
+  <key>LSMinimumSystemVersion</key><string>15.0</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>
@@ -80,11 +100,25 @@ codesign --force --deep --sign - "$bundle"
 echo "Built $bundle ($version, $runtime)"
 
 if $install; then
-    if pgrep -f "/Applications/Switchyard.app/Contents/MacOS/switchyard" >/dev/null; then
-        echo "Switchyard is running. Quit it, then run this script with --install again." >&2
+    refuse_while_running
+    # Copy next to the installed app first, then swap: a failed copy leaves the installed app as it was.
+    incoming="$installed.new"
+    previous="$installed.old"
+    rm -rf "$incoming" "$previous"
+    if ! ditto "$bundle" "$incoming"; then
+        rm -rf "$incoming"
+        echo "Copying to /Applications failed; the installed app is unchanged." >&2
         exit 1
     fi
-    rm -rf /Applications/Switchyard.app
-    ditto "$bundle" /Applications/Switchyard.app
-    echo "Installed /Applications/Switchyard.app"
+    if [[ -e "$installed" ]]; then
+        mv "$installed" "$previous"
+    fi
+    if ! mv "$incoming" "$installed"; then
+        [[ -e "$previous" ]] && mv "$previous" "$installed"
+        rm -rf "$incoming"
+        echo "Replacing the installed app failed; it is unchanged." >&2
+        exit 1
+    fi
+    rm -rf "$previous"
+    echo "Installed $installed"
 fi

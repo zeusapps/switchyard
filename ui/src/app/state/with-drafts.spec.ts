@@ -52,7 +52,9 @@ describe("withDrafts", () => {
     cancelAnswer = true;
     chosen: (string | null)[] = [];
     list = clients(ready());
-    async clients() { return this.list; }
+    looks: boolean[] = [];
+    nextLook: () => Promise<DraftClients> = async () => this.list;
+    async clients(refresh = false) { this.looks.push(refresh); return this.nextLook(); }
     async chooseClient(client: string | null) { this.chosen.push(client); }
     async start(id: string, amend: boolean) { this.starts.push({ id, amend }); return this.nextStart(); }
     async cancel(_id: string, draftId: string) { this.cancels.push(draftId); return this.cancelAnswer; }
@@ -73,6 +75,91 @@ describe("withDrafts", () => {
     TestBed.configureTestingModule({ providers: [{ provide: DraftService, useValue: service }] });
     return { service, store: TestBed.inject(Store) };
   }
+
+  describe("looking at the clients again when the window returns", () => {
+    const signedOut = () => clients(ready({ signedIn: false, message: "Sign in to Claude Code." }));
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it("looks while a client is signed out, and Draft turns on after the user signed in", async () => {
+      const { store, service } = setup();
+      service.list = signedOut();
+      await store.loadDraftClients();
+      service.list = clients(ready());
+
+      await vi.advanceTimersByTimeAsync(11_000);
+      await store.recheckDraftClients();
+
+      expect(service.looks).toEqual([false, true]);
+      expect(draftReason({ staged: 1, amend: false, clients: store.draftClients() })).toBeNull();
+    });
+
+    it("looks while no client is installed, and for a chosen client that is missing", async () => {
+      const { store, service } = setup();
+      service.list = clients();
+      await store.loadDraftClients();
+      await vi.advanceTimersByTimeAsync(11_000);
+      await store.recheckDraftClients();
+      service.list = { chosen: "codex", selected: "codex", clients: [ready(), ready({ id: "codex", name: "Codex", installed: false, signedIn: false })] };
+      await vi.advanceTimersByTimeAsync(11_000);
+      await store.recheckDraftClients();
+
+      expect(service.looks).toEqual([false, true, true]);
+    });
+
+    it("does not look while Draft is available or before the first answer, and drops a waiting look once Draft is available", async () => {
+      const { store, service } = setup();
+      await store.recheckDraftClients();
+      await store.loadDraftClients();
+      await vi.advanceTimersByTimeAsync(11_000);
+      await store.recheckDraftClients();
+      expect(service.looks).toEqual([false]);
+
+      service.list = signedOut();
+      await store.loadDraftClients(true);
+      await store.recheckDraftClients();
+      service.list = clients(ready());
+      await store.loadDraftClients(true);
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(service.looks).toEqual([false, true, true]);
+    });
+
+    it("looks at most once in 10 seconds, and a return inside the interval looks once when it is over", async () => {
+      const { store, service } = setup();
+      service.list = signedOut();
+      await store.loadDraftClients();
+
+      await vi.advanceTimersByTimeAsync(9_000);
+      await store.recheckDraftClients();
+      await store.recheckDraftClients();
+      expect(service.looks).toEqual([false]);
+      service.list = clients(ready());
+      await vi.advanceTimersByTimeAsync(1_100);
+
+      expect(service.looks).toEqual([false, true]);
+      expect(draftReason({ staged: 1, amend: false, clients: store.draftClients() })).toBeNull();
+    });
+
+    it("looks again once when a return came during a look and Draft is still unavailable", async () => {
+      const { store, service } = setup();
+      service.list = signedOut();
+      await store.loadDraftClients();
+      await vi.advanceTimersByTimeAsync(11_000);
+      let answer!: (value: DraftClients) => void;
+      service.nextLook = () => new Promise((done) => (answer = done));
+      const first = store.recheckDraftClients();
+      await store.recheckDraftClients();
+      expect(service.looks).toEqual([false, true]);
+
+      service.nextLook = async () => clients(ready());
+      answer(signedOut());
+      await first;
+      await vi.advanceTimersByTimeAsync(10_000);
+
+      expect(service.looks).toEqual([false, true, true]);
+      expect(draftReason({ staged: 1, amend: false, clients: store.draftClients() })).toBeNull();
+    });
+  });
 
   const event = (overrides = {}) => ({ id: "a", draftId: "d1", summary: "Add greeting", description: "Say hello.", message: "Failed.", ...overrides });
 

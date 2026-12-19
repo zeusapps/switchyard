@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using static ZeusApps.Git.Desktop.ObjectiveCRuntime;
 
 namespace ZeusApps.Git.Desktop;
 
@@ -33,6 +34,10 @@ internal static class WindowActivation
     [SupportedOSPlatform("macos")]
     public static void SetApplicationIcon(string pngPath) => MacActivation.SetIcon(pngPath);
 
+    /// <summary>Replaces the menu bar that the window library builds, so that it names Switchyard and has an Edit menu. Call it on the main thread once the window exists.</summary>
+    [SupportedOSPlatform("macos")]
+    public static void InstallMacMenu() => MacMenu.Install(AppInfo.DisplayName);
+
     [SupportedOSPlatform("windows")]
     private static class WindowsForeground
     {
@@ -59,8 +64,6 @@ internal static class WindowActivation
     [SupportedOSPlatform("macos")]
     private static class MacActivation
     {
-        private const string ObjectiveC = "/usr/lib/libobjc.A.dylib";
-
         public static void Activate()
         {
             var app = SendMessage(GetClass("NSApplication"), RegisterSelector("sharedApplication"));
@@ -74,27 +77,12 @@ internal static class WindowActivation
         public static void SetIcon(string pngPath)
         {
             var app = SendMessage(GetClass("NSApplication"), RegisterSelector("sharedApplication"));
-            var path = SendMessage(GetClass("NSString"), RegisterSelector("stringWithUTF8String:"), Marshal.StringToCoTaskMemUTF8(pngPath));
+            var path = NewString(pngPath);
             var image = SendMessage(SendMessage(GetClass("NSImage"), RegisterSelector("alloc")), RegisterSelector("initWithContentsOfFile:"), path);
             if (app != IntPtr.Zero && image != IntPtr.Zero)
             {
                 SendMessage(app, RegisterSelector("setApplicationIconImage:"), image);
             }
         }
-
-        [DllImport(ObjectiveC, EntryPoint = "objc_getClass")]
-        private static extern IntPtr GetClass([MarshalAs(UnmanagedType.LPUTF8Str)] string name);
-
-        [DllImport(ObjectiveC, EntryPoint = "sel_registerName")]
-        private static extern IntPtr RegisterSelector([MarshalAs(UnmanagedType.LPUTF8Str)] string name);
-
-        [DllImport(ObjectiveC, EntryPoint = "objc_msgSend")]
-        private static extern IntPtr SendMessage(IntPtr receiver, IntPtr selector);
-
-        [DllImport(ObjectiveC, EntryPoint = "objc_msgSend")]
-        private static extern IntPtr SendMessage(IntPtr receiver, IntPtr selector, [MarshalAs(UnmanagedType.I1)] bool argument);
-
-        [DllImport(ObjectiveC, EntryPoint = "objc_msgSend")]
-        private static extern IntPtr SendMessage(IntPtr receiver, IntPtr selector, IntPtr argument);
     }
 }

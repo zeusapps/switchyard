@@ -4,11 +4,11 @@ A small desktop git client for personal use: a commit graph, drag-and-drop merge
 
 ## Status
 
-Step 1 of the [version 1 roadmap](docs/roadmaps/v1.md): the window, the private local server, an empty layout (tabs, sidebar, main view, details panel), light, dark and system themes, remembered sizes and the git check. It cannot open a repository yet. Windows is the daily platform; macOS is built and tested in CI, where the first runs passed, and has not been tried by hand on a real Mac.
+Steps 1 to 7 of the [version 1 roadmap](docs/roadmaps/v1.md) are done, with small steps between them: the window, the private local server and the git check; opening repositories in tabs with a commit graph and a sidebar of branches, remotes, worktrees, stashes and tags; reviewing code and rendered Markdown changes; look, themes and file icons; staging by file, hunk and line, committing and amending; and drafting commit messages with Claude Code or Codex. Windows is the daily platform. macOS was tried by hand on a real Mac (Apple silicon) with Claude Code on 2026-12-19, and its follow-up is step 7b; Codex has not been tried on a Mac. Merging, drag and drop, comments and packaging come later.
 
 ## Build and run
 
-Needs the .NET SDK from `global.json`, Node.js 24 and PowerShell 7.
+Needs the .NET 10 SDK, 10.0.115 or a later 10.0.1xx patch, Node.js 24 and PowerShell 7.
 
 ```powershell
 dotnet restore --locked-mode
@@ -38,9 +38,7 @@ To get an app you can start from Launchpad, Spotlight or the Dock:
 ./scripts/build-macos-app.sh --install
 ```
 
-It builds a self-contained `Switchyard.app` under `artifacts/` and, with `--install`, copies it to `/Applications` (quit Switchyard first). Without `--install` it only builds. Run it again after pulling changes: the app does not update itself. The bundle is ad-hoc signed for the Mac that built it and is not notarized; packaging for other Macs is step 13 of the roadmap.
-
-Known issue: `ui/package-lock.json` is made on Windows and lacks some macOS packages, so the first build can fail in `npm ci` with "Missing: @emnapi/... from lock file". Run `npm install` in `ui/` once, then `git checkout ui/package-lock.json`, and build again.
+It builds a self-contained `Switchyard.app` under `artifacts/` and, with `--install`, copies it to `/Applications` (quit Switchyard first; the script stops before building if it is running). Only Apple silicon is built until step 13. Without `--install` it only builds. Run it again after pulling changes: the app does not update itself. The bundle is ad-hoc signed for the Mac that built it and is not notarized; packaging for other Macs is step 13 of the roadmap.
 
 ## More
 

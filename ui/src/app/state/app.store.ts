@@ -461,7 +461,11 @@ export const AppStore = signalStore(
         });
       });
       // Back in the foreground the app checks again, because a change may have happened that the watcher missed.
-      const foreground = () => void store.checkActive();
+      const foreground = () => {
+        void store.checkActive();
+        // The user may have signed in to an AI client meanwhile.
+        void store.recheckDraftClients();
+      };
       addEventListener("focus", foreground);
       document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && foreground());
       // A change that is still waiting for its save goes out when the window is hidden or closed.
