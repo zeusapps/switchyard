@@ -227,7 +227,7 @@ const THIRTY = ["ts", "js", "cs", "java", "py", "go", "rs", "php", "rb", "kt", "
 
 test.describe("icons load when needed", () => {
   test("nothing loads at startup, the rules load once, and a folder of 20,000 files loads each icon at most once while scrolling", async ({ openApp }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(180_000); // 20,000 files; kept above the default also under parallel load
     const requests: string[] = [];
     const page = await openApp(async (page) => {
       page.on("request", (request) => {

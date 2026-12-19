@@ -326,6 +326,7 @@ test.describe("All files", () => {
   });
 
   test("keeps the list usable with a folder of 20,000 files", async ({ signedIn: page }) => {
+    test.slow(); // 20,000 files: the generated repository and the list take much longer when several workers share the processor
     const repo = sandbox.create("all-20000");
     const stamp = "1790000000 +0000";
     let stream = "";
