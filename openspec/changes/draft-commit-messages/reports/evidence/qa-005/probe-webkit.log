@@ -1,0 +1,30 @@
+PASS [webkit] placeholders 
+PASS [webkit] empty box: Draft shows Ctrl+Enter, Commit shows no key draft=Ctrl+Enter
+FAIL [webkit] typed box: Draft Ctrl+Shift+Enter, Commit Ctrl+Enter 
+PASS [webkit] Ctrl+Enter on empty box drafts, no commit commits 1->1
+PASS [webkit] after draft: keys swap 
+PASS [webkit] second Ctrl+Enter commits the drafted message Add a greeting
+PASS [webkit] claude stdin: branch name 
+PASS [webkit] claude stdin: no-trailers rule 
+PASS [webkit] codex stdin: branch name 
+PASS [webkit] codex stdin: no-trailers rule 
+PASS [webkit] codex stdin detached: none note 
+PASS [webkit] claude stdin detached: none note 
+PASS [webkit] running border moves (light/no-preference) {"box":"_ngcontent-ng-c3426923826_ai-border","boxPlay":"running","btn":"_ngcontent-ng-c3426923826_ai-border","btnPlay":"running","anims":1,"banims":1,"bg":"linear-gradient(rgb(246, 248, 250), rgb(246, 248, 250)), linear-gradient(90deg, rgb(90, 169, 230), rgb(192, 139, 224)
+PASS [webkit] cancel ends the border (light/no-preference) 
+PASS [webkit] running border moves (dark/no-preference) {"box":"_ngcontent-ng-c3426923826_ai-border","boxPlay":"running","btn":"_ngcontent-ng-c3426923826_ai-border","btnPlay":"running","anims":1,"banims":1,"bg":"linear-gradient(rgb(16, 25, 32), rgb(16, 25, 32)), linear-gradient(90deg, rgb(90, 169, 230), rgb(192, 139, 224), rgb(2
+PASS [webkit] cancel ends the border (dark/no-preference) 
+FAIL [webkit] running border still under reduced motion (light/reduce) {"box":"none","boxPlay":"running","btn":"none","btnPlay":"running","anims":16,"banims":0,"bg":"linear-gradient(rgb(246, 248, 250), rgb(246, 248, 250)), linear-gradient(90deg, rgb(90, 169, 230), rgb(192, 139, 224), r"} pixelsChanged=false
+PASS [webkit] cancel ends the border (light/reduce) 
+PASS [webkit] one box lined up with changed files card (panel 260px, viewport 1000) card=753.0..988.0 box=753.0..988.0 width=235 actionsInside=true
+PASS [webkit] one box lined up with changed files card (panel 360px, viewport 1440) card=1093.0..1428.0 box=1093.0..1428.0 width=335 actionsInside=true
+PASS [webkit] one box lined up with changed files card (panel 700px, viewport 1800) card=1173.0..1788.0 box=1173.0..1788.0 width=615 actionsInside=true
+PASS [webkit] long draft: description grows, no scrolling h 67->220 scrollH=220 clientH=219
+box borders {"sb":"0px none","sOuter":"0px","dOuter":"1px/0px","m":"1px solid"}
+PASS [webkit] replace question: Replace focused and primary {"active":"confirmation-confirm","primary":true}
+PASS [webkit] replace question: Enter replaces 
+PASS [webkit] replace question: Cancel keeps typed text 
+PASS [webkit] Ctrl+Shift+Enter drafts (asks to replace on typed text), no commit 
+PASS [webkit] discard question keeps Cancel as default {"active":"confirmation-cancel","primary":false}
+PASS [webkit] Draft unavailable: Ctrl+Enter on empty box does nothing {"dis":true,"key":"Ctrl+Shift+Enter","ck":"Ctrl+Enter"}
+SUMMARY 26 pass 2 fail

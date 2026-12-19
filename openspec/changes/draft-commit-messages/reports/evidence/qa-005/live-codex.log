@@ -1,0 +1,11 @@
+clients: {"chosen":"codex","selected":"codex","clients":[{"id":"claude","name":"Claude Code","installed":true,"signedIn":true,"version":"2.1.353","message":null},{"id":"codex","name":"Codex","installed":true,"signedIn":true,"version":"0.179.0","message":null}]}
+{
+ "client": "codex",
+ "scheme": "dark",
+ "secs": "8.9",
+ "summary": "DEP-123 Add the farewell file and append world to the greeting",
+ "desc": "",
+ "err": null,
+ "startsWithDEP123": true,
+ "coAuthored": false
+}

@@ -1,0 +1,15 @@
+  ZeusApps.Git.Tests.Helper -> D:\Code\ZeusApps.Git.7\tests\ZeusApps.Git.Tests.Helper\bin\Release\net10.0\ZeusApps.Git.Tests.Helper.dll
+  ZeusApps.Git.Core -> D:\Code\ZeusApps.Git.7\src\ZeusApps.Git.Core\bin\Release\net10.0\ZeusApps.Git.Core.dll
+  ZeusApps.Git.Server -> D:\Code\ZeusApps.Git.7\src\ZeusApps.Git.Server\bin\Release\net10.0\ZeusApps.Git.Server.dll
+  ZeusApps.Git.Desktop -> D:\Code\ZeusApps.Git.7\src\ZeusApps.Git.Desktop\bin\Release\net10.0\switchyard.dll
+  ZeusApps.Git.Tests -> D:\Code\ZeusApps.Git.7\tests\ZeusApps.Git.Tests\bin\Release\net10.0\ZeusApps.Git.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:04.66
+
+real	0m4.965s
+user	0m0.016s
+sys	0m0.000s

@@ -45,8 +45,9 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | QA 4 | QA | Claude Code | none: role default | Recheck of ANALYSIS-041 and the combined app; full browser suite once (received, no findings; QA-051–060 unused); target `head=1ee4bf2 baseline=326bdaf files=57 diff=1566132bb22b untracked=0/e3b0c44298fc` | `qa-004.md` | QA-051–060 | Received |
 | Build 5 | Developer | Claude Code | none: role default | Tasks 2a.1–2a.3 (TRIAL-001–007); QA 4's clear-then-Draft observation | inline handoff, `screenshots/dev-005-*.png` | none | Received |
 | Build 6 | Developer | Claude Code | none: role default | PM polish after looking at `dev-005`: placeholders, the default button's style, a clearer border; then the user's two requests of 2026-12-19 (TRIAL-008, TRIAL-009) | inline handoff | none | Received |
-| QA 5 | QA | Claude Code | none: role default | Tasks 2a.1–2a.3 and Builds 5–6 (TRIAL-001–009); full browser suite once; target after the PM's commit | `qa-005.md` | QA-061–080 | Assigned |
-| Analysis 5 | Code analyzer | Claude Code | none: role default | Builds 5–6 against `502eeac` | `analysis-005.md` | ANALYSIS-061–080 | Assigned |
+| QA 5 | QA | Claude Code | none: role default | Tasks 2a.1–2a.3 and Builds 5–6 (TRIAL-001–009); full browser suite once; target after the PM's commit | `qa-005.md` | QA-061–080 (unused) | Received |
+| Analysis 5 | Code analyzer | Claude Code | none: role default | Builds 5–6 against `502eeac` | `analysis-005.md` | ANALYSIS-061–080 (069–080 unused) | Received |
+| Build 7 | Developer | Claude Code | none: role default | ANALYSIS-061–063 and the held-key guard; new package | inline handoff | none | Assigned |
 
 ## Summary
 
@@ -84,6 +85,14 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | TRIAL-008 | User, on the `dev-005` pictures | 2a.3 | warning | Yes: the message box is narrower than the changed files card above it | reported | Build 6 | Pending |
 | TRIAL-009 | User, on the `dev-005` pictures | 2a.3 | suggestion | Yes: placeholders "Commit message" and "Description" | reported | Build 6 | Pending |
 | TRIAL-006 | User trial 1, PM | 2a.2 | suggestion | Yes: the trial draft ended with an unasked `Co-authored-by` trailer | reported | Build 5 | Pending |
+| ANALYSIS-061 | [Analysis 5](analysis-005.md) | 2a.3 | warning | Yes: the grown description is 1 px short, so a scrollbar shows for short drafts (measured) | reported | Build 7 | Pending |
+| ANALYSIS-062 | [Analysis 5](analysis-005.md) | 2a.3 | warning | Yes: a long draft pushes Amend, Draft and Commit below the panel's visible edge; the description should take the room left in the panel | reported | Build 7 | Pending |
+| ANALYSIS-063 | [Analysis 5](analysis-005.md) | 2a.3 | suggestion | Yes, taken: Ctrl+Shift+Enter skips the Draft availability check; one rule for both keys; and a held key must not repeat into the replace question's default (ignore repeated key presses) | reported | Build 7 | Pending |
+| ANALYSIS-064 | [Analysis 5](analysis-005.md) | 2a.2 | suggestion | No: the branch read copies an existing reader | deferred | Follow-up | Recorded |
+| ANALYSIS-065 | [Analysis 5](analysis-005.md) | 2a.1, 2a.3 | suggestion | No: about 12 lines of style leftovers | deferred | Follow-up | Recorded |
+| ANALYSIS-066 | [Analysis 5](analysis-005.md) | Tests | suggestion | No: tests repeated across layers | deferred | Follow-up | Recorded |
+| ANALYSIS-067 | [Analysis 5](analysis-005.md) | Tests | suggestion | No: a second way to take review pictures | deferred | Follow-up | Recorded |
+| ANALYSIS-068 | [Analysis 5](analysis-005.md) | 2a.3 | suggestion | No: the Cmd/Ctrl labels in four places and mixed modifier handling | deferred | Step 10a | Recorded |
 
 ## Finding details and history
 
@@ -138,6 +147,14 @@ Tasks 2a.1 to 2a.3: a multicolored gradient border from the lane colors moves on
 ### Build 6
 
 Placeholders "Commit message" and "Description"; the leftover padding removed, so the message box and the hint lines share the changed files card's edges (checked at 900, 1440 and 1800 px by a browser test); the replace question's default button in the primary style with a visible focus outline; the running border 2 px, a 2.5 s sweep and a soft glow, with no size change. Developer checks on Windows: interface 749, format, Release build 0 warnings, `commit-message-drafts` and `overlays` 44 passed, 8 skipped in Edge; WebKit for Windows got through 47 of 52 with no failure before the developer stopped the slow run. The opt-in review-picture test at `overlays.spec.ts:603` failed in its own setup. The developer ran `git stash` and `git stash pop` to measure the identity before its edits, a git write its assignment forbade; the tree was restored and the stash list is empty (PM checked). The package went to the worktree's ignored `artifacts` folder, and the launcher points there. The PM stopped the agent's leftover background work, removed byproduct pictures (`commit-drafts-*`, `dev-007-*`) and looked at `dev-006-ready-light`, `dev-006-running-dark` and `dev-006-replace-light`: the edges line up, the border is clear, the default button is green, and the raccoon stands in the question while the lantern stays on the rail. Handed off at `head=c098044 baseline=c098044 files=5 diff=4dd7acb68626 untracked=0/e3b0c44298fc`.
+
+### QA 5
+
+[QA 5](qa-005.md) matched `head=3f3c6dd baseline=502eeac files=15 diff=0a8d2bd4ba68 untracked=0/e3b0c44298fc` before and after and found nothing. Release build 0 warnings, .NET 521, interface 749, format, the full browser suite once in Edge 401 passed, 76 skipped, 0 failed (18.7 min). A probe of the package with fake clients, 28 checks in Edge and 28 in WebKit for Windows, all passed: placeholders, keys shown, Ctrl+Enter on an empty box (drafts, then commits, never both), nothing when Draft is unavailable, Ctrl+Shift+Enter asks first, the moving border and its end, still under reduced motion, the box's edges matching the card at 260, 360 and 700 px panels, a 12-line draft growing the description without scrolling (headless browsers hide scrollbars, so ANALYSIS-061 is not seen there), Replace the default only in the replace question, the branch and no-trailers rule on both clients' input, and the detached case. Live, one draft per client on `feature/DEP-123-greeting` with the ticket instruction: Claude Code in 3.7 s and Codex in 8.9 s both started the summary with `DEP-123` and added no trailer; client data not read. Not verified: macOS, the WebView2 window, the narrowest panel width.
+
+### Analysis 5 and triage
+
+[Analysis 5](analysis-005.md) matched the target before and after. The prompt changes (branch name, detached HEAD, ticket and no-trailers rules; injection through a branch name is not possible, as git forbids newlines and control characters in names and the section is framed as data), the keys and `defaultConfirm` are correct, and the border does not shift the layout (measured). Two warnings on the description's growth (061 measured, 062 from the source and the Build 5 picture) and six suggestions. Triage by the PM on 2026-12-19: 061 to 063 go to Build 7 after QA 5, with a guard against a held key repeating into the replace question; 064 to 067 deferred as cleanups; 068 goes to step 10a.
 
 ## Completion assessment
 

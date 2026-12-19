@@ -1,0 +1,11 @@
+Test run for D:\Code\ZeusApps.Git.7\tests\ZeusApps.Git.Tests\bin\Release\net10.0\ZeusApps.Git.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.2 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   521, Skipped:     0, Total:   521, Duration: 1 m 41 s - ZeusApps.Git.Tests.dll (net10.0)
+
+real	1m43.702s
+user	0m0.015s
+sys	0m0.016s
