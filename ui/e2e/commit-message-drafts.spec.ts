@@ -1,0 +1,384 @@
+import type { Page } from "@playwright/test";
+import { test, expect } from "./app";
+import { Repo, Sandbox } from "./repository";
+import { commitAll, openWorkingTree } from "./writing";
+
+// The backend of these tests finds fake Claude Code and Codex programs first on its PATH (fake-clients.ts), so no real client runs.
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+
+const summary = (page: Page) => page.getByTestId("commit-summary");
+const description = (page: Page) => page.getByTestId("commit-description");
+const draftButton = (page: Page) => page.getByTestId("draft-button");
+const cancelButton = (page: Page) => page.getByTestId("draft-cancel");
+const mascot = (page: Page) => page.getByRole("button", { name: "Raccoon switchman" });
+
+/** A repository with one commit and a staged change. */
+function staged(name: string): Repo {
+  const repo = sandbox.create(name);
+  repo.write("greet.txt", "hello\n");
+  commitAll(repo, "Add the greeting file");
+  repo.write("greet.txt", "hello\nworld\n");
+  repo.git("add", "--all");
+  return repo;
+}
+
+/** Every test starts with the choice and the instructions that a new user has, and with the clients looked at again. */
+test.beforeEach(async ({ backend, openApp, fake }) => {
+  fake.set({});
+  const page = await openApp();
+  await page.request.put("/api/draft/client", { data: { client: null } });
+  await page.request.put("/api/draft/instructions", { data: { text: "" } });
+  await page.request.get("/api/draft/clients?refresh=true");
+  void backend;
+});
+
+async function open(page: Page, repo: Repo): Promise<void> {
+  await openWorkingTree(page, repo);
+  await expect(draftButton(page)).toBeVisible();
+}
+
+test.describe("drafting a commit message", () => {
+  test("fills the summary and the description from the staged changes and commits nothing", async ({ signedIn: page, fake }) => {
+    const repo = staged("fills");
+    const head = repo.git("rev-parse", "HEAD");
+    const status = repo.git("status", "--porcelain=v2");
+    await open(page, repo);
+    await expect(draftButton(page)).toBeEnabled();
+
+    await draftButton(page).click();
+
+    await expect(summary(page)).toHaveValue("Add a greeting");
+    await expect(description(page)).toHaveValue("Say hello to the user.");
+    expect(repo.git("rev-parse", "HEAD")).toBe(head);
+    expect(repo.git("status", "--porcelain=v2")).toBe(status);
+    // The prompt and the diff went to the client on standard input, never on its command line.
+    expect(fake.input("claude")).toContain("+world");
+    expect(fake.arguments("claude")).not.toContain("world");
+    await expect(draftButton(page)).toBeVisible();
+  });
+
+  test("asks before replacing typed text: Cancel keeps it, Replace drafts", async ({ signedIn: page, fake }) => {
+    const repo = staged("replace");
+    await open(page, repo);
+    await summary(page).fill("My own summary");
+    await description(page).fill("My own description");
+
+    await draftButton(page).click();
+    await expect(page.getByTestId("confirmation")).toBeVisible();
+    await expect(page.getByTestId("confirmation").getByRole("heading")).toHaveText("Replace the message with a draft?");
+    await expect(page.locator("dialog [data-testid=mascot]")).toHaveAttribute("data-place", "question");
+    await page.getByTestId("confirmation-cancel").click();
+
+    await expect(summary(page)).toHaveValue("My own summary");
+    await expect(description(page)).toHaveValue("My own description");
+    expect(fake.input("claude")).toBeNull();
+
+    await draftButton(page).click();
+    await page.getByTestId("confirmation-confirm").click();
+    await expect(summary(page)).toHaveValue("Add a greeting");
+    await expect(description(page)).toHaveValue("Say hello to the user.");
+  });
+
+  test("shows Cancel in place of Draft while it runs; Cancel leaves the box as it was and offers Draft again", async ({ signedIn: page, fake }) => {
+    const repo = staged("cancel");
+    fake.set({ claude: { delayMs: 60_000 } });
+    await open(page, repo);
+    await summary(page).fill("Keep this");
+
+    await draftButton(page).click();
+    await page.getByTestId("confirmation-confirm").click();
+    await expect(cancelButton(page)).toBeVisible();
+    await expect(draftButton(page)).toHaveCount(0);
+    await expect(page.getByTestId("draft-working")).toContainText("Claude Code is drafting a message");
+    await cancelButton(page).click();
+
+    await expect(draftButton(page)).toBeVisible();
+    await expect(cancelButton(page)).toHaveCount(0);
+    await expect(summary(page)).toHaveValue("Keep this");
+    await expect(page.getByTestId("draft-error")).toHaveCount(0);
+  });
+
+  test("keeps the rest of the app usable while a draft runs, and does not replace what was typed meanwhile", async ({ signedIn: page, fake }) => {
+    const repo = staged("usable");
+    fake.set({ claude: { delayMs: 1500 } });
+    await open(page, repo);
+
+    await draftButton(page).click();
+    await expect(cancelButton(page)).toBeVisible();
+    await summary(page).fill("Typed while drafting");
+    await page.getByTestId("mode-tree").click();
+    await expect(page.getByTestId("mode-tree")).toHaveAttribute("aria-pressed", "true");
+
+    await expect(draftButton(page)).toBeVisible();
+    await expect(summary(page)).toHaveValue("Typed while drafting");
+    await expect(page.getByTestId("draft-error")).toContainText("changed while the draft was made");
+    await page.getByTestId("draft-error-dismiss").click();
+    await expect(page.getByTestId("draft-error")).toHaveCount(0);
+  });
+
+  test("a failed draft gives a short message that names the client, leaves the box and offers Draft again", async ({ signedIn: page, fake }) => {
+    const repo = staged("failure");
+    fake.set({ claude: { fail: true } });
+    await open(page, repo);
+    await summary(page).fill("Mine");
+
+    await draftButton(page).click();
+    await page.getByTestId("confirmation-confirm").click();
+
+    const message = page.getByTestId("draft-error");
+    await expect(message).toContainText("Claude Code");
+    await expect(message).not.toContainText("secret");
+    await expect(summary(page)).toHaveValue("Mine");
+    await expect(draftButton(page)).toBeEnabled();
+  });
+
+  test("discards a draft in which the client used a tool, and says so", async ({ signedIn: page, fake }) => {
+    const repo = staged("tool-use");
+    fake.set({ claude: { toolUse: true } });
+    await open(page, repo);
+
+    await draftButton(page).click();
+
+    await expect(page.getByTestId("draft-error")).toContainText("tool, so the draft was discarded");
+    await expect(summary(page)).toHaveValue("");
+  });
+
+  test("with Amend ticked a draft starts when nothing is staged and covers the last commit", async ({ signedIn: page, fake }) => {
+    const repo = sandbox.create("amend");
+    repo.write("greet.txt", "hello\n");
+    commitAll(repo, "Add the greeting file");
+    repo.write("other.txt", "loose\n");
+    await open(page, repo);
+
+    await expect(draftButton(page)).toBeDisabled();
+    await page.getByTestId("commit-amend").check();
+    await expect(draftButton(page)).toBeEnabled();
+    await summary(page).fill("");
+    await description(page).fill("");
+    await draftButton(page).click();
+
+    await expect(summary(page)).toHaveValue("Add a greeting");
+    expect(fake.input("claude")).toContain("replaces the last commit's message");
+  });
+});
+
+test.describe("when Draft is unavailable", () => {
+  test("says that nothing is staged", async ({ signedIn: page }) => {
+    const repo = sandbox.create("nothing-staged");
+    repo.write("a.txt", "x\n");
+    commitAll(repo, "Start");
+    repo.write("a.txt", "y\n");
+    await open(page, repo);
+
+    await expect(draftButton(page)).toBeDisabled();
+    await expect(draftButton(page)).toHaveAttribute("title", "Stage changes to draft a message.");
+    await summary(page).fill("A summary");
+    await expect(page.getByTestId("commit-reason")).toContainText("Stage changes");
+  });
+
+  test("tells a signed-out user how to sign in, without account details", async ({ signedIn: page, fake }) => {
+    const repo = staged("signed-out");
+    fake.set({ claude: { signedIn: false } });
+    await page.request.get("/api/draft/clients?refresh=true");
+    await page.reload();
+    await open(page, repo);
+
+    await expect(draftButton(page)).toBeDisabled();
+    await expect(page.getByTestId("draft-reason")).toHaveText("Sign in to Claude Code by running claude in a terminal.");
+    expect(await page.getByTestId("commit-box").innerText()).not.toMatch(/@|token|account/i);
+  });
+
+  test("names both clients and how to install them when none is found", async ({ openApp }) => {
+    const repo = staged("none-installed");
+    const none = {
+      chosen: null, selected: null,
+      clients: [
+        { id: "claude", name: "Claude Code", installed: false, signedIn: false, version: null, message: "Install Claude Code, then run claude once in a terminal to sign in." },
+        { id: "codex", name: "Codex", installed: false, signedIn: false, version: null, message: "Install Codex CLI (npm install -g @openai/codex), then run codex once in a terminal to sign in." },
+      ],
+    };
+    const page = await openApp((target) => target.route("**/api/draft/clients*", (route) => route.fulfill({ json: none })));
+    await open(page, repo);
+
+    await expect(draftButton(page)).toBeDisabled();
+    await expect(page.getByTestId("draft-reason")).toContainText("No AI client was found");
+    await expect(page.getByTestId("draft-reason")).toContainText("Claude Code");
+    await expect(page.getByTestId("draft-reason")).toContainText("Codex");
+  });
+
+  test("says that the chosen client is missing, and Draft works again after another is chosen", async ({ openApp, fake }) => {
+    const repo = staged("chosen-missing");
+    let clients = {
+      chosen: "codex", selected: "codex",
+      clients: [
+        { id: "claude", name: "Claude Code", installed: true, signedIn: true, version: "9.9.9", message: null },
+        { id: "codex", name: "Codex", installed: false, signedIn: false, version: null, message: "Install Codex CLI, then run codex once in a terminal to sign in." },
+      ],
+    };
+    const page = await openApp((target) => target.route("**/api/draft/clients*", (route) => route.fulfill({ json: clients })));
+    await open(page, repo);
+    await expect(page.getByTestId("draft-reason")).toHaveText("Install Codex CLI, then run codex once in a terminal to sign in.");
+
+    clients = { ...clients, chosen: "claude", selected: "claude" };
+    await page.getByTestId("draft-settings-open").click();
+    await page.getByTestId("draft-client-claude").check();
+    await page.getByTestId("draft-settings-save").click();
+
+    await expect(draftButton(page)).toBeEnabled();
+    void fake;
+  });
+});
+
+test.describe("the client and instructions dialog", () => {
+  test("chooses Codex, keeps the choice, and sends both instruction texts with the next draft", async ({ signedIn: page, fake }) => {
+    const repo = staged("dialog");
+    await open(page, repo);
+
+    await page.getByTestId("draft-settings-open").click();
+    const dialog = page.getByTestId("draft-settings");
+    await expect(dialog).toBeVisible();
+    await expect(page.getByTestId("draft-client-note-claude")).toContainText("signed in");
+    await expect(page.getByTestId("draft-client-automatic")).toBeFocused();
+    await page.getByTestId("draft-client-codex").check();
+    await page.getByTestId("draft-instructions-all").fill("Write in the imperative.");
+    await page.getByTestId("draft-instructions-repository").fill("Start the summary with the ticket number.");
+    await page.getByTestId("draft-settings-save").click();
+    await expect(dialog).toBeHidden();
+
+    expect(((await (await page.request.get("/api/draft/clients")).json()) as { chosen: string }).chosen).toBe("codex");
+    await draftButton(page).click();
+    await expect(summary(page)).toHaveValue("Add a greeting");
+    const input = fake.input("codex")!;
+    expect(input).toContain("Write in the imperative.");
+    expect(input).toContain("Start the summary with the ticket number.");
+    expect(fake.input("claude")).toBeNull();
+
+    // The instructions are not written into the repository.
+    expect(repo.git("status", "--porcelain")).not.toContain("instruction");
+  });
+
+  test("opens from the command panel on the client or on the instructions, and Escape closes it without saving", async ({ signedIn: page }) => {
+    const repo = staged("dialog-keys");
+    await open(page, repo);
+
+    await page.keyboard.press("ControlOrMeta+p");
+    await page.getByRole("combobox").fill("AI client");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("draft-settings")).toBeVisible();
+    await expect(page.getByTestId("draft-client-automatic")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("draft-settings")).toBeHidden();
+
+    await page.keyboard.press("ControlOrMeta+p");
+    await page.getByRole("combobox").fill("instructions for commit");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("draft-instructions-all")).toBeFocused();
+    await page.getByTestId("draft-instructions-all").fill("Not saved");
+    await page.keyboard.press("Escape");
+    expect(((await (await page.request.get("/api/draft/instructions")).json()) as { text: string }).text).toBe("");
+  });
+});
+
+test.describe("the command panel", () => {
+  test("drafts, and cancels a running draft, from the keyboard", async ({ signedIn: page, fake }) => {
+    const repo = staged("panel");
+    fake.set({ claude: { delayMs: 60_000 } });
+    await open(page, repo);
+
+    await page.keyboard.press("ControlOrMeta+p");
+    await page.getByRole("combobox").fill("draft a commit");
+    await expect(page.getByRole("option", { name: /Draft a commit message/ })).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(cancelButton(page)).toBeVisible();
+
+    await page.keyboard.press("ControlOrMeta+p");
+    await page.getByRole("combobox").fill("cancel the commit");
+    await expect(page.getByRole("option", { name: /Draft a commit message/ })).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await expect(draftButton(page)).toBeVisible();
+    await expect(summary(page)).toHaveValue("");
+  });
+
+  test("does not offer Draft while it is unavailable", async ({ signedIn: page }) => {
+    const repo = sandbox.create("panel-unavailable");
+    repo.write("a.txt", "x\n");
+    commitAll(repo, "Start");
+    repo.write("a.txt", "y\n");
+    await open(page, repo);
+
+    await page.keyboard.press("ControlOrMeta+p");
+    await page.getByRole("combobox").fill("commit message");
+    await expect(page.getByRole("option", { name: /Draft a commit message/ })).toHaveCount(0);
+    await expect(page.getByRole("option", { name: /Choose the AI client/ })).toBeVisible();
+  });
+});
+
+test.describe("the mascot during a draft", () => {
+  test("thinks while the draft runs, holds the ticket out once when it fills the box, and rests", async ({ signedIn: page, fake }) => {
+    const repo = staged("mascot-ready");
+    fake.set({ claude: { delayMs: 1200 } });
+    await open(page, repo);
+    await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+
+    await draftButton(page).click();
+    await expect(mascot(page)).toHaveAttribute("data-pose", "think");
+    await expect(mascot(page)).toHaveCount(1);
+
+    await expect(summary(page)).toHaveValue("Add a greeting");
+    await expect(mascot(page)).toHaveAttribute("data-pose", "ticket");
+    await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+    await page.waitForTimeout(500);
+    await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+  });
+
+  test("returns to rest without a reaction after a cancel and after a failure", async ({ signedIn: page, fake }) => {
+    const repo = staged("mascot-no-reaction");
+    fake.set({ claude: { delayMs: 60_000 } });
+    await open(page, repo);
+
+    await draftButton(page).click();
+    await expect(mascot(page)).toHaveAttribute("data-pose", "think");
+    await cancelButton(page).click();
+    await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+    await page.waitForTimeout(400);
+    await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+
+    fake.set({ claude: { fail: true } });
+    await draftButton(page).click();
+    await expect(page.getByTestId("draft-error")).toBeVisible();
+    await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+    await page.waitForTimeout(400);
+    await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+  });
+
+  test("thinks still in calm mode and shows no ticket", async ({ signedIn: page, fake }) => {
+    const repo = staged("mascot-calm");
+    fake.set({ claude: { delayMs: 1200 } });
+    await page.request.put("/api/preferences", { data: { ...(await (await page.request.get("/api/preferences")).json()), calmMode: true } });
+    await page.reload();
+    await open(page, repo);
+
+    await draftButton(page).click();
+    await expect(mascot(page)).toHaveAttribute("data-pose", "think");
+    await expect(mascot(page).locator("svg")).toHaveClass(/still/);
+    await expect(summary(page)).toHaveValue("Add a greeting");
+    await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+    await page.waitForTimeout(300);
+    await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+  });
+
+  test("thinks with reduced motion and shows no ticket", async ({ openApp, fake }) => {
+    const repo = staged("mascot-reduced");
+    fake.set({ claude: { delayMs: 1200 } });
+    const page = await openApp(undefined, { reducedMotion: "reduce" });
+    await open(page, repo);
+
+    await draftButton(page).click();
+    await expect(mascot(page)).toHaveAttribute("data-pose", "think");
+    await expect(summary(page)).toHaveValue("Add a greeting");
+    await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+    await page.waitForTimeout(300);
+    await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+  });
+});

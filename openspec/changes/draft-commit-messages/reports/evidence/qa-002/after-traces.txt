@@ -1,0 +1,5 @@
+claude-projects-files=1622
+claude-projects-draft-folders=0
+codex-sessions-files=561
+claude-history len=1306418 mtime=2026-12-19T11:53:21.7871918Z
+codex-history len=168601 mtime=2026-12-18T20:59:25.0154386Z

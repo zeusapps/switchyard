@@ -8,8 +8,9 @@ import type { GraphData } from "./with-graph";
 import type { OpenMessage } from "./with-repositories";
 import type { SearchState } from "./with-search";
 
-type Reaction = "shrug" | "ear-perk" | "cap-tip";
-export type MascotPose = "resting" | "napping" | "reading" | "searching" | "problem" | Reaction;
+type Reaction = "shrug" | "ear-perk" | "cap-tip" | "ticket";
+/** `think` lasts while a commit message draft runs; the ticket reaction plays once when a draft has filled the box. */
+export type MascotPose = "resting" | "napping" | "reading" | "searching" | "think" | "problem" | Reaction;
 /** Home is the corner of the sidebar. The main view holds the mascot while no repository is open. The question is the open dialog. */
 export type MascotPlace = "home" | "main" | "question";
 /** Where the mascot is shown, and whether he is leaving it or arriving there in steam. */
@@ -22,7 +23,7 @@ const CAP_INTERVAL = 2000;
 const NOTICE_TIME = 10000;
 const LEAVE_TIME = 550;
 const ARRIVE_TIME = 700;
-const reactionTimes: Record<Reaction, number> = { shrug: 900, "ear-perk": 850, "cap-tip": 1100 };
+const reactionTimes: Record<Reaction, number> = { shrug: 900, "ear-perk": 850, "cap-tip": 1100, ticket: 1800 };
 
 /** Tracks the same request until it ends, even when other parts of the view update. */
 function afterDelay(source: () => string | null, ms: number) {
@@ -75,6 +76,8 @@ export function withMascot() {
         graphs: Record<string, GraphData>;
         diffs: Record<string, OpenDiff>;
         overlay: { kind: string } | null;
+        /** The drafts that run, by tab: while the active tab has one, he thinks. */
+        draftRuns: Record<string, unknown>;
         /** The tab of a question that was confirmed and is not gone yet: the dialog has closed, but the mascot waits for what follows. */
         closing: string | null;
       }>(),
@@ -86,6 +89,7 @@ export function withMascot() {
       const activeGraph = computed<GraphData | undefined>(() => store.graphs()[store.activeId() ?? ""]);
       const activeDiff = computed<OpenDiff | undefined>(() => store.diffs()[store.activeId() ?? ""]);
       const gitProblem = computed(() => store.gitResult() === "missing" || store.gitResult() === "failed");
+      const drafting = computed(() => !!store.draftRuns()[store.activeId() ?? ""]);
       const mainReady = computed(() => store.gitResult() !== "unknown" && store.tabsKnown());
       const search = computed(() => activeDiff() ? undefined : store.searches()[store.activeId() ?? ""]);
       const query = computed(() => {
@@ -121,10 +125,12 @@ export function withMascot() {
         }),
         _mascotBase: computed<MascotPose>(() => {
           if (problem()) return "problem";
+          if (drafting()) return "think";
           if (mainReady() && !store.activeTab()) return "napping";
           if (showRead()) return "reading";
           return showSearch() ? "searching" : "resting";
         }),
+        _mascotDrafting: drafting,
         _mascotQuestion: computed(() => store.overlay()?.kind === "question" || store.overlay()?.kind === "confirm" || store.closing() !== null),
         /** The place the mascot should be in: home with a repository open, the main view without one. Unknown at the start. */
         _mascotWanted: computed<MascotPlace | null>(() => {
@@ -265,7 +271,7 @@ export function withMascot() {
         mascotPose: computed<MascotPose>(() => {
           const held = move().held;
           if (move().phase === "leaving" && held) return held;
-          if (move().place === "question") return "resting";
+          if (move().place === "question") return store._mascotDrafting() && !store._mascotProblem() ? "think" : "resting";
           const base = store._mascotBase();
           return base === "problem" ? base : reaction()?.pose ?? base;
         }),
@@ -277,6 +283,10 @@ export function withMascot() {
           const notice = shownNotice();
           return notice && notice.id === store.activeId() ? noticeText(notice) : "";
         }),
+        /** A draft has filled the message box. No reaction in calm mode or with reduced motion, and none after a cancel or a failure. */
+        showTicket(): void {
+          if (!still()) play("ticket");
+        },
         tipMascot(): void {
           const now = Date.now();
           if (now - lastCap >= CAP_INTERVAL && play("cap-tip")) lastCap = now;

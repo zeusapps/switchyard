@@ -296,3 +296,39 @@ export interface LineWrite {
   hash: string;
   lines: number[];
 }
+
+/** One AI client as the backend found it. `message` is the words to show when it cannot be used; it never holds account details. */
+export interface DraftClientStatus {
+  id: string;
+  name: string;
+  installed: boolean;
+  signedIn: boolean;
+  version: string | null;
+  message: string | null;
+}
+
+/** The clients of drafts: the user's choice (null while unchosen), the one a draft would use, and what was found. */
+export interface DraftClients {
+  chosen: string | null;
+  selected: string | null;
+  clients: DraftClientStatus[];
+}
+
+/** The live events of a draft. `id` is the tab, as in the other notices. */
+export interface DraftReady {
+  id: string;
+  draftId: string;
+  summary: string;
+  description: string;
+}
+
+export interface DraftFailed {
+  id: string;
+  draftId: string;
+  message: string;
+}
+
+export interface DraftCancelled {
+  id: string;
+  draftId: string;
+}

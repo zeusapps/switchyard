@@ -86,7 +86,7 @@ public sealed partial class DraftClientService
         timeout.CancelAfter(CheckTimeout);
         try
         {
-            return await runner.RunAsync(ProgramCommand.Create(program, arguments), timeout.Token);
+            return await runner.RunAsync(ProgramCommand.Create(program, arguments, search: locator.Search), timeout.Token);
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or ArgumentException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {

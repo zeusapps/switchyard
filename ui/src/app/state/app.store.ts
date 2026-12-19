@@ -8,7 +8,8 @@ import { withAppInfo } from "./with-app-info";
 import { withConnection } from "./with-connection";
 import { withGitStatus } from "./with-git-status";
 import { ChosenFile, targetKey, withChanges } from "./with-changes";
-import { withWrites } from "./with-writes";
+import { messageOf, withWrites } from "./with-writes";
+import { draftReason, withDrafts } from "./with-drafts";
 import { withDiff } from "./with-diff";
 import { GraphData, rowAt, withGraph } from "./with-graph";
 import { withOverlay } from "./with-overlay";
@@ -24,8 +25,8 @@ const SEARCH_DELAY_MS = 250;
 const CLOSING_GRACE_MS = 1500;
 // signalStore takes at most 15 features, so these two are joined in one.
 const searchAndOverlay = signalStoreFeature(withSearch(), withOverlay());
-// The same limit is why the writes (with-writes.ts) are joined with the changes they follow.
-const changesAndWrites = signalStoreFeature(withChanges(), withWrites());
+// The same limit is why the writes (with-writes.ts) and the commit message drafts (with-drafts.ts) are joined with the changes they follow.
+const changesAndWrites = signalStoreFeature(withChanges(), withWrites(), withDrafts());
 // The file icons follow the color mode, so they are joined with the color themes.
 const colorThemesAndFileIcons = signalStoreFeature({ state: type<{ theme: Theme; lightTheme: string; darkTheme: string }>() }, withColorThemes(), withFileIcons());
 
@@ -43,55 +44,71 @@ export const AppStore = signalStore(
   withDiff(),
   searchAndOverlay,
   withMascot(),
-  withComputed((store) => ({
-    /** The graph of the active tab as far as it was read, or undefined before the first page. */
-    activeGraph: computed<GraphData | undefined>(() => store.graphs()[store.activeId() ?? ""]),
-    activeStatus: computed<WorkingTreeStatus | undefined>(() => store.statuses()[store.activeId() ?? ""]),
-    activeSelection: computed(() => store.selections()[store.activeId() ?? ""] ?? null),
-    activeSummary: computed(() => store.summaries()[store.activeId() ?? ""] ?? null),
-    activePlace: computed(() => store.places()[store.activeId() ?? ""] ?? null),
-    activeWorkingTreeSelected: computed(() => store.workingTreeSelected()[store.activeId() ?? ""] ?? false),
-    activeComparison: computed(() => store.comparisons()[store.activeId() ?? ""] ?? null),
-    activeChanges: computed(() => store.changes()[store.activeId() ?? ""]),
-    activeChosen: computed(() => store.chosen()[store.activeId() ?? ""] ?? null),
-    activeCollapsedFolders: computed(() => store.collapsedFolders()[store.activeId() ?? ""] ?? []),
-    activeExpandedFolders: computed(() => store.expandedFolders()[store.activeId() ?? ""] ?? []),
-    activeFolders: computed(() => store.folders()[store.activeId() ?? ""]),
-    activeDiff: computed(() => store.diffs()[store.activeId() ?? ""] ?? null),
-    /**
-     * What the selection of the active tab changes: the working tree is two targets, the unstaged and the staged changes; a pair of
-     * commits is one comparison, from the older (the larger row index) to the newer unless swapped; one commit or stash is one target.
-     */
-    activeTargets: computed<ChangeTarget[]>(() => {
-      const id = store.activeId() ?? "";
-      if (store.workingTreeSelected()[id]) return [{ kind: "unstaged" }, { kind: "staged" }];
-      const selection = store.selections()[id];
-      if (!selection) return [];
-      const comparison = store.comparisons()[id];
-      if (comparison) {
-        const [older, newer] = selection.index >= comparison.index ? [selection, comparison] : [comparison, selection];
-        const [base, other] = comparison.swapped ? [newer, older] : [older, newer];
-        return [{ kind: "compare", base: base.hash, other: other.hash, sinceSplit: comparison.sinceSplit }];
-      }
-      const kind = rowAt(store.graphs()[id], selection.index)?.row.kind ?? "commit";
-      return [{ kind, hash: selection.hash }];
-    }, { equal: (a, b) => targetKey(a) === targetKey(b) }),
-    /**
-     * The searches whose rows belong to an older snapshot than their graph. The key changes only with a new snapshot of a graph,
-     * so reading pages does not start a search again.
-     */
-    staleSearches: computed(
-      () => {
-        const stale: { id: string; text: string }[] = [];
-        for (const [id, search] of Object.entries(store.searches())) {
-          const graph = store.graphs()[id];
-          if (search.searched !== null && graph?.status === "ready" && search.version < graph.version) stale.push({ id, text: search.searched });
+  withComputed((store) => {
+    const stagedCount = (id: string) => store.changes()[id]?.parts.find((part) => part.target.kind === "staged")?.list?.files.length ?? 0;
+    return {
+      /** The graph of the active tab as far as it was read, or undefined before the first page. */
+      activeGraph: computed<GraphData | undefined>(() => store.graphs()[store.activeId() ?? ""]),
+      activeStatus: computed<WorkingTreeStatus | undefined>(() => store.statuses()[store.activeId() ?? ""]),
+      activeSelection: computed(() => store.selections()[store.activeId() ?? ""] ?? null),
+      activeSummary: computed(() => store.summaries()[store.activeId() ?? ""] ?? null),
+      activePlace: computed(() => store.places()[store.activeId() ?? ""] ?? null),
+      activeWorkingTreeSelected: computed(() => store.workingTreeSelected()[store.activeId() ?? ""] ?? false),
+      activeComparison: computed(() => store.comparisons()[store.activeId() ?? ""] ?? null),
+      activeChanges: computed(() => store.changes()[store.activeId() ?? ""]),
+      /** The staged files that a commit (or a draft) of the active tab would hold. */
+      activeStagedCount: computed(() => stagedCount(store.activeId() ?? "")),
+      /** Why Draft is unavailable in the active tab, or null when it can start. */
+      activeDraftReason: computed(() => {
+        const id = store.activeId() ?? "";
+        return draftReason({ staged: stagedCount(id), amend: store.drafts()[id]?.amend ?? false, clients: store.draftClients() });
+      }),
+      activeDraftRunning: computed(() => !!store.draftRuns()[store.activeId() ?? ""]),
+      /** The name of the client that a draft would use. */
+      draftClientName: computed(() => {
+        const clients = store.draftClients();
+        return clients?.clients.find((client) => client.id === clients.selected)?.name ?? "The AI client";
+      }),
+      activeChosen: computed(() => store.chosen()[store.activeId() ?? ""] ?? null),
+      activeCollapsedFolders: computed(() => store.collapsedFolders()[store.activeId() ?? ""] ?? []),
+      activeExpandedFolders: computed(() => store.expandedFolders()[store.activeId() ?? ""] ?? []),
+      activeFolders: computed(() => store.folders()[store.activeId() ?? ""]),
+      activeDiff: computed(() => store.diffs()[store.activeId() ?? ""] ?? null),
+      /**
+       * What the selection of the active tab changes: the working tree is two targets, the unstaged and the staged changes; a pair of
+       * commits is one comparison, from the older (the larger row index) to the newer unless swapped; one commit or stash is one target.
+       */
+      activeTargets: computed<ChangeTarget[]>(() => {
+        const id = store.activeId() ?? "";
+        if (store.workingTreeSelected()[id]) return [{ kind: "unstaged" }, { kind: "staged" }];
+        const selection = store.selections()[id];
+        if (!selection) return [];
+        const comparison = store.comparisons()[id];
+        if (comparison) {
+          const [older, newer] = selection.index >= comparison.index ? [selection, comparison] : [comparison, selection];
+          const [base, other] = comparison.swapped ? [newer, older] : [older, newer];
+          return [{ kind: "compare", base: base.hash, other: other.hash, sinceSplit: comparison.sinceSplit }];
         }
-        return stale;
-      },
-      { equal: (a, b) => a.length === b.length && a.every((entry, index) => entry.id === b[index].id && entry.text === b[index].text) },
-    ),
-  })),
+        const kind = rowAt(store.graphs()[id], selection.index)?.row.kind ?? "commit";
+        return [{ kind, hash: selection.hash }];
+      }, { equal: (a, b) => targetKey(a) === targetKey(b) }),
+      /**
+       * The searches whose rows belong to an older snapshot than their graph. The key changes only with a new snapshot of a graph,
+       * so reading pages does not start a search again.
+       */
+      staleSearches: computed(
+        () => {
+          const stale: { id: string; text: string }[] = [];
+          for (const [id, search] of Object.entries(store.searches())) {
+            const graph = store.graphs()[id];
+            if (search.searched !== null && graph?.status === "ready" && search.version < graph.version) stale.push({ id, text: search.searched });
+          }
+          return stale;
+        },
+        { equal: (a, b) => a.length === b.length && a.every((entry, index) => entry.id === b[index].id && entry.text === b[index].text) },
+      ),
+    };
+  }),
   withMethods((store, service = inject(RepositoryService)) => {
     const searchTimers = new Map<string, ReturnType<typeof setTimeout>>();
     /** The searches whose first match waits for the graph to read the snapshot that the match belongs to. */
@@ -133,6 +150,7 @@ export const AppStore = signalStore(
           stopSearch(tab.id);
           store.clearChanges(tab.id);
           store.forgetWrites(tab.id);
+          store.forgetDrafts(tab.id);
           store.closeDiff(tab.id);
         }
       }
@@ -221,6 +239,8 @@ export const AppStore = signalStore(
         else void store.loadStatus(tab.id);
         void store.loadReferences(tab.id);
       }
+      // Events that arrived while the connection was down are lost, so a running draft cannot be waited for any more.
+      store.endDraftsAfterLostConnection();
       await Promise.all([store.loadInfo(), store.checkGit(), store.savePending()]);
     }
 
@@ -246,6 +266,27 @@ export const AppStore = signalStore(
         await Promise.all([store.loadGraph(id), refreshWorkingTree(id)]);
         if (!store.statuses()[id]?.hasChanges) await store.selectHash(id, hash);
         return true;
+      },
+
+      /**
+       * Drafts a commit message for the tab's staged changes (and the last commit with Amend), unless Draft is unavailable. When the
+       * box already holds text it asks first, and Cancel keeps the text.
+       */
+      requestDraft(id: string): void {
+        if (store.draftRuns()[id] || (id === store.activeId() && store.activeDraftReason() !== null)) return;
+        const draft = store.drafts()[id];
+        const start = () => void store.startDraft(id, draft?.amend ?? false);
+        if (!draft || !messageOf(draft)) {
+          start();
+          return;
+        }
+        store.askConfirmation({
+          title: "Replace the message with a draft?",
+          lines: ["The summary and the description you wrote will be replaced when the draft arrives. The staged changes go to the AI client."],
+          items: [],
+          confirm: "Draft and replace",
+          run: start,
+        });
       },
 
       /** The window came back to the foreground: the backend looks at the active repository again. Its changes arrive as notices. */
@@ -322,6 +363,11 @@ export const AppStore = signalStore(
           repositoriesChanged: applyTabList,
           repositoryChanged: applyChange,
           openFailed: (failure) => store.showOpenFailure(failure),
+          draftReady: (draft) => {
+            if (store.applyDraftReady(draft) && draft.id === store.activeId()) store.showTicket();
+          },
+          draftFailed: (draft) => store.applyDraftFailed(draft),
+          draftCancelled: (draft) => store.applyDraftCancelled(draft),
         });
         await Promise.all([store.loadInfo(), store.checkGit()]);
       },

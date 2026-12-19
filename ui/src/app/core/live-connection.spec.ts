@@ -163,4 +163,22 @@ describe("LiveConnection", () => {
 
     expect(hub.invokedWith.filter((_, index) => hub.invoked[index] === "ConfirmOpenFailed")).toEqual([["C:/folder"], ["C:/other"]]);
   });
+
+  it("passes the three draft events to their handlers", async () => {
+    const hub = new FakeHub();
+    const { live, handlers } = setup(hub);
+    const seen: string[] = [];
+    live.open({
+      ...handlers,
+      draftReady: (draft) => seen.push("ready " + draft.summary),
+      draftFailed: (draft) => seen.push("failed " + draft.message),
+      draftCancelled: (draft) => seen.push("cancelled " + draft.draftId),
+    });
+
+    hub.handlers.get("DraftReady")!({ id: "a", draftId: "d", summary: "Fix", description: "" });
+    hub.handlers.get("DraftFailed")!({ id: "a", draftId: "d", message: "No." });
+    hub.handlers.get("DraftCancelled")!({ id: "a", draftId: "d" });
+
+    expect(seen).toEqual(["ready Fix", "failed No.", "cancelled d"]);
+  });
 });

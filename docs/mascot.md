@@ -20,7 +20,7 @@ The user's research was adopted on 2026-12-16 and revised with the new pages on 
 |---|---|
 | `idle` (shown as resting), `empty` (napping, with the cap over the eyes), `fetch` (first used while a history is being read), `problem` (the red signal and the worried look of the conflict sketch, without its question mark and head scratching; for a repository, git or connection that fails) | Step 5 |
 | The reactions searching, nothing found (shrug), ear perk and cap tip | Step 5 |
-| `think`, `commit` | Step 7 |
+| `think` (the lantern held up, a thought cloud with three pulsing dots; shown during a commit message draft, wherever he is) and the one-shot reaction `ticket` (holds a text-free ticket out for 1.8 s when a draft fills the commit box; not in calm mode or with reduced motion, and not after a cancel or a failure) | Step 7 |
 | `push`, `pull`, `forcePush` | Step 8 |
 | `merge`, `conflict` | Step 10 |
 | `send` | Step 12, if comments can go straight to an agent |
@@ -34,7 +34,7 @@ The user's research was adopted on 2026-12-16 and revised with the new pages on 
 - **Rest is made of finite gestures**: a blink, the tail, an ear, a breath or a swing of the lantern, started by a timer with still pauses between them; the nap breathes and lets its z drift the same way. No endless animation at rest. Reading and searching may move until the work ends. Everything stops while the window is hidden or inactive, in calm mode and with reduced motion.
 - **Pivots are written in drawing coordinates.** With `transform-box: view-box` the browser measures from the origin of the coordinates of the drawing, not from the corner of the `viewBox`, so a pivot such as the shoulder at `250,300` needs no offset.
 - Each drawing has unique gradient ids. In the travel page the fur turned black during the puff; the likely cause is gradients defined in a hidden copy of the drawing and used from another, so a drawing is never defined in a hidden element.
-- The `commit` sketch contains the text `feat:`, which rule 7 forbids. Redraw it as lines in step 7.
+- The `commit` sketch (not drawn) contains the text `feat:`, which rule 7 forbids. Step 7 drew the ticket of the draft reaction as lines only, and the `commit` pose itself is not used: a draft shows `think`, then the ticket.
 - The raccoon is also the app's icon (the program file, the window and taskbar, the page, and the top bar), using the simplified drawing up to 32 pixels. The icon is not a mascot and does not count under "one at a time".
 - The feedback list at the end is from an early review. The sidebar, the labels column and the resizable details panel were already in place. Step 5 takes the rest.
 

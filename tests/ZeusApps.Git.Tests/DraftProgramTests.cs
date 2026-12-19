@@ -116,4 +116,65 @@ public sealed class DraftProgramTests
         Assert.Equal(["-p", "--tools", ""], request.Arguments);
         Assert.Null(request.RawArguments);
     }
+
+    private static ProgramSearchEnvironment MacEnvironment(string path, string[] existing, string? shellAnswer, string? shellPath) => new()
+    {
+        Platform = HostPlatform.MacOS,
+        PathVariable = () => path,
+        FileExists = existing.Contains,
+        HomeFolder = () => "/Users/someone",
+        LoginShellLookup = (_, _) => Task.FromResult(shellAnswer),
+        LoginShellPath = _ => Task.FromResult(shellPath),
+    };
+
+    [Fact]
+    public async Task On_a_Mac_a_client_found_through_the_login_shell_runs_with_its_own_folder_first_and_the_shells_path()
+    {
+        const string Nvm = "/Users/someone/.nvm/versions/node/v22.1.0/bin";
+        var environment = MacEnvironment("/usr/bin:/bin", [Nvm + "/codex"], Nvm + "/codex", "/opt/homebrew/bin:/usr/bin:/bin");
+        var program = (await new ProgramLocator(environment).FindAsync("codex"))!;
+
+        var request = ProgramCommand.Create(program, ["login", "status"], search: environment);
+
+        Assert.Equal("/opt/homebrew/bin:/usr/bin:/bin", program.LoginPath);
+        Assert.Equal(Nvm + ":/opt/homebrew/bin:/usr/bin:/bin", request.Environment!["PATH"]);
+    }
+
+    [Fact]
+    public async Task On_a_Mac_a_client_found_in_a_usual_folder_gets_that_folder_first_and_the_apps_path_after_it()
+    {
+        var environment = MacEnvironment("/usr/bin:/bin", ["/opt/homebrew/bin/codex"], null, "/never");
+        var program = (await new ProgramLocator(environment).FindAsync("codex"))!;
+
+        var request = ProgramCommand.Create(program, ["--version"], search: environment);
+
+        Assert.Null(program.LoginPath);
+        Assert.Equal("/opt/homebrew/bin:/usr/bin:/bin", request.Environment!["PATH"]);
+    }
+
+    [Fact]
+    public void An_npm_prefix_folder_comes_first_so_that_node_next_to_the_launcher_is_found()
+    {
+        var environment = MacEnvironment("/usr/bin", [], null, null);
+
+        var request = ProgramCommand.Create(new ResolvedProgram("/Users/someone/.npm-global/bin/claude", false), ["-p"], search: environment);
+
+        Assert.Equal("/Users/someone/.npm-global/bin:/usr/bin", request.Environment!["PATH"]);
+    }
+
+    [Fact]
+    public void On_Windows_the_environment_is_left_alone()
+    {
+        var environment = new ProgramSearchEnvironment { Platform = HostPlatform.Windows, PathVariable = () => @"C:\tools" };
+
+        Assert.Null(ProgramCommand.Create(new ResolvedProgram(@"C:\npm\claude.exe", false), ["-p"], search: environment).Environment);
+    }
+
+    [Fact]
+    public void Only_Core_can_set_a_raw_command_line()
+    {
+        var setter = typeof(ZeusApps.Git.Processes.ProcessRequest).GetProperty(nameof(ZeusApps.Git.Processes.ProcessRequest.RawArguments))!.SetMethod!;
+
+        Assert.False(setter.IsPublic);
+    }
 }

@@ -4,6 +4,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
+import { FakeClients } from "./fake-clients";
 import { removeFolder } from "./repository";
 
 export const executable = process.env["SWITCHYARD_EXECUTABLE"]
@@ -16,6 +17,8 @@ export interface Running {
   child: ChildProcess;
   connectUrl: string;
   dataDirectory: string;
+  /** The fake Claude Code and Codex that this backend finds first on its PATH, so a test never starts a real client. */
+  fakeClients: FakeClients;
 }
 
 /** Starts the real backend without a window and a disposable data folder, and ends it by closing its standard input. */
@@ -24,17 +27,18 @@ export async function start(dataDirectory: string): Promise<Running> {
   // git configuration, so that nothing of the user's or the system's applies (identity, line-ending conversion, hooks path).
   const gitConfig = join(dataDirectory, "gitconfig-for-tests");
   writeFileSync(gitConfig, "[user]\n\tname = Ada Example\n\temail = ada@example.test\n[core]\n\tautocrlf = false\n");
+  const fakeClients = new FakeClients(dataDirectory);
   const child = spawn(executable, ["--no-window", "--data-dir", dataDirectory], {
     stdio: ["pipe", "pipe", "inherit"],
     windowsHide: true,
-    env: { ...process.env, GIT_CONFIG_GLOBAL: gitConfig, GIT_CONFIG_NOSYSTEM: "1" },
+    env: fakeClients.environment({ ...process.env, GIT_CONFIG_GLOBAL: gitConfig, GIT_CONFIG_NOSYSTEM: "1" }),
   });
   const lines = createInterface({ input: child.stdout! });
   const connectUrl = await new Promise<string>((done, fail) => {
     lines.once("line", done);
     child.once("exit", (code) => fail(new Error(`switchyard ended with code ${code} before printing its address`)));
   });
-  return { child, connectUrl, dataDirectory };
+  return { child, connectUrl, dataDirectory, fakeClients };
 }
 
 export async function stop(running: Running): Promise<void> {
@@ -77,7 +81,7 @@ function throttleBrowser(browser: Browser): Browser {
   return browser;
 }
 
-export const test = base.extend<{ signedIn: Page; openApp: OpenApp }, { backend: Running; session: Session }>({
+export const test = base.extend<{ signedIn: Page; openApp: OpenApp; fake: FakeClients }, { backend: Running; session: Session }>({
   browser: [
     async ({ browser }, use) => {
       await use(throttleBrowser(browser));
@@ -126,6 +130,12 @@ export const test = base.extend<{ signedIn: Page; openApp: OpenApp }, { backend:
       for (const tab of open.tabs) await contexts[0].request.delete(`/api/repositories/${tab.id}`);
     }
     for (const context of contexts) await context.close();
+  },
+  /** The fake AI clients of the backend, reset to clients that work before each test. */
+  fake: async ({ backend }, use) => {
+    backend.fakeClients.set({});
+    await use(backend.fakeClients);
+    backend.fakeClients.set({});
   },
   signedIn: async ({ openApp }, use) => {
     await use(await openApp());

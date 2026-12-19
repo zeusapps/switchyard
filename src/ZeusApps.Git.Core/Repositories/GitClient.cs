@@ -166,9 +166,14 @@ internal static class GitCommands
     /// <summary>The subjects of the last commits of the current branch, newest first. Fails before the first commit.</summary>
     public static string[] RecentSubjects(int count) => [.. Plain, "log", "-" + count, "--format=%s", "HEAD", "--"];
 
-    /// <summary>The patch of some files for a commit message: default context, as the other diffs are read.</summary>
-    public static string[] DiffDraft(IReadOnlyList<string> revisions, IReadOnlyList<string> paths) =>
-        [.. DiffBase, .. revisions, "--", .. paths];
+    /// <summary>
+    /// The patch of every change for a commit message: default context, no paths (so the command line has a fixed length however many
+    /// files are staged), and the options of <see cref="DiffList"/>, so its sections follow that list's records. A file above 1 MB is
+    /// written as "Binary files differ" without being diffed, so a large lock or generated file (which the draft only lists) costs no
+    /// diff time. The list's counts are not affected, because only this read carries the threshold.
+    /// </summary>
+    public static string[] DiffDraft(IReadOnlyList<string> revisions) =>
+        [DiffBase[0], "-c", "core.bigFileThreshold=1m", .. DiffBase[1..], .. revisions, "--"];
 
     public static readonly string[] CheckGenerated = ["check-attr", "-z", "--stdin", "linguist-generated"];
 

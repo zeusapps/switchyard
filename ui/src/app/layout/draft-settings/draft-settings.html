@@ -1,0 +1,38 @@
+<section class="draft-settings" data-testid="draft-settings">
+  <h2 id="overlay-title">Commit message drafts</h2>
+  <fieldset data-testid="draft-client-choice">
+    <legend>AI client</legend>
+    <label class="client">
+      <input type="radio" name="draft-client" data-testid="draft-client-automatic" [checked]="choice() === null" [attr.autofocus]="focus() === 'client' && choice() === null ? '' : null" (change)="choose(null)" />
+      <span class="name">Automatic</span>
+      <span class="note">The first one installed: Claude Code, then Codex.</span>
+    </label>
+    @for (client of clients(); track client.id) {
+      <label class="client">
+        <input type="radio" name="draft-client" [attr.data-testid]="'draft-client-' + client.id" [checked]="choice() === client.id" [attr.autofocus]="focus() === 'client' && choice() === client.id ? '' : null" (change)="choose(client.id)" />
+        <span class="name">{{ client.name }}</span>
+        <span class="note" [attr.data-testid]="'draft-client-note-' + client.id">{{ describe(client.id) }}</span>
+      </label>
+    }
+  </fieldset>
+  <label class="field">
+    <span class="label">Instructions for all repositories</span>
+    <textarea data-testid="draft-instructions-all" rows="4" [maxLength]="maximum" [readOnly]="!loaded()" [attr.autofocus]="focus() === 'instructions' ? '' : null"
+      placeholder="For example: write in the imperative, and start with the ticket number." [value]="general()" (input)="type('general', $event)"></textarea>
+  </label>
+  @if (tab(); as current) {
+    <label class="field">
+      <span class="label">Instructions for this repository ({{ current.name }})</span>
+      <textarea data-testid="draft-instructions-repository" rows="4" [maxLength]="maximum" [readOnly]="!loaded()"
+        [value]="repository()" (input)="type('repository', $event)"></textarea>
+    </label>
+  }
+  <p class="note">The instructions stay in Switchyard and are never written into the repository. A draft sends the staged changes to the client's provider, only when you choose Draft.</p>
+  @if (failure(); as text) {
+    <p class="failure" role="alert" data-testid="draft-settings-error">{{ text }}</p>
+  }
+  <footer>
+    <button type="button" data-testid="draft-settings-cancel" (click)="cancel()">Cancel</button>
+    <button type="button" class="confirm" data-testid="draft-settings-save" [disabled]="!loaded() || saving()" (click)="save()">Save</button>
+  </footer>
+</section>

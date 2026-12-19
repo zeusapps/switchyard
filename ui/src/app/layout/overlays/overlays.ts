@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, Directive, ElementRef, afterNextRen
 import { AppStore } from "../../state/app.store";
 import { Actions, Action } from "./actions";
 import { CommandPanel } from "../command-panel/command-panel";
+import { DraftSettings } from "../draft-settings/draft-settings";
 import { Mascot } from "../mascot/mascot";
 
 /** Focus through the menu so the first arrow moves from the first item, too. */
@@ -17,7 +18,7 @@ class FocusMenu {
 @Component({
   selector: "app-overlays",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommandPanel, Mascot, CdkContextMenuTrigger, CdkMenu, CdkMenuItem, FocusMenu],
+  imports: [CommandPanel, DraftSettings, Mascot, CdkContextMenuTrigger, CdkMenu, CdkMenuItem, FocusMenu],
   templateUrl: "./overlays.html",
   styleUrl: "./overlays.scss",
 })
@@ -72,7 +73,7 @@ export class Overlays {
   protected cycleFocus(event: KeyboardEvent): void {
     if (event.key !== "Tab" || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
     event.preventDefault();
-    const controls = Array.from(this.dialog().nativeElement.querySelectorAll<HTMLElement>("button:enabled, input:enabled"));
+    const controls = Array.from(this.dialog().nativeElement.querySelectorAll<HTMLElement>("button:enabled, input:enabled, textarea:enabled"));
     const index = controls.indexOf(document.activeElement as HTMLElement);
     const step = event.shiftKey ? -1 : 1;
     controls[(index + step + controls.length) % controls.length]?.focus();

@@ -262,4 +262,71 @@ public sealed class DraftEndpointTests
         Assert.Equal(HttpStatusCode.Unauthorized, clientsResponse.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await api.PostAsync("/api/repositories/nope/drafts", new { amend = false })).Status);
     }
+
+    [Fact]
+    public async Task Any_exception_gives_one_DraftFailed_with_a_short_message_that_holds_no_exception_text_and_frees_the_tab()
+    {
+        using var repo = RepoWithStagedChange();
+        var client = new HelperDraftClient("claude", "echo") { OnAnswer = () => throw new InvalidOperationException("secret location of the project") };
+        var (app, api, id, live) = await OpenAsync(repo, [client]);
+        await using var _ = app;
+        await using var __ = live;
+
+        await api.PostAsync($"/api/repositories/{id}/drafts", new { amend = false });
+        var failed = await live.NextAsync(DraftManager.FailedMessage);
+        var (next, _) = await api.PostAsync($"/api/repositories/{id}/drafts", new { amend = false });
+
+        Assert.Equal("The draft could not be made. Try again.", failed.GetProperty("message").GetString());
+        Assert.DoesNotContain("secret", failed.ToString());
+        Assert.Equal(HttpStatusCode.Accepted, next);
+    }
+
+    [Fact]
+    public async Task A_cancel_that_arrives_after_the_answer_was_read_gives_DraftCancelled_and_no_DraftReady()
+    {
+        using var repo = RepoWithStagedChange();
+        var draftId = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        RepositoryApi? api = null;
+        string? tabId = null;
+        var cancelling = Task.CompletedTask;
+        var client = new HelperDraftClient("claude", "echo")
+        {
+            OnAnswer = () =>
+            {
+                // The answer is in hand; the cancel arrives now, and the manager must still honor it.
+                var draft = draftId.Task.GetAwaiter().GetResult();
+                cancelling = Task.Run(() => api!.DeleteAsync($"/api/repositories/{tabId}/drafts/{draft}"));
+                Thread.Sleep(1500);
+                return new DraftAnswer("Summary\n\nBody");
+            },
+        };
+        var (app, openApi, id, live) = await OpenAsync(repo, [client]);
+        await using var _ = app;
+        await using var __ = live;
+        api = openApi;
+        tabId = id;
+
+        var (_, started) = await api.PostAsync($"/api/repositories/{id}/drafts", new { amend = false });
+        draftId.SetResult(started.GetProperty("draftId").GetString()!);
+        var seen = await live.ReadThroughAsync(DraftManager.CancelledMessage);
+        await cancelling;
+
+        Assert.DoesNotContain(seen, message => message.Target == DraftManager.ReadyMessage);
+    }
+
+    [Fact]
+    public async Task Closing_the_tab_cancels_its_running_draft()
+    {
+        using var repo = RepoWithStagedChange();
+        var (app, api, id, live) = await OpenAsync(repo, [new HelperDraftClient("claude", "sleep")]);
+        await using var _ = app;
+        await using var __ = live;
+
+        var (_, started) = await api.PostAsync($"/api/repositories/{id}/drafts", new { amend = false });
+        var closed = await api.DeleteAsync($"/api/repositories/{id}");
+        var cancelled = await live.NextAsync(DraftManager.CancelledMessage);
+
+        Assert.Equal(HttpStatusCode.OK, closed.Status);
+        Assert.Equal(started.GetProperty("draftId").GetString(), cancelled.GetProperty("draftId").GetString());
+    }
 }

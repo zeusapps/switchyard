@@ -1,0 +1,27 @@
+[13:15:24.276] A 1,100 files: summary="Add a greeting"; error=none; input 151238 bytes; file list 49955 bytes; diff part 99852 bytes; says partial: true; "more files (+" present: true
+[13:15:25.852] B type change: input diff part follows
+[13:15:25.852]    diff --git a/a.txt b/a.txt
+[13:15:25.853]    --- a/a.txt
+[13:15:25.853]    +++ /dev/null
+[13:15:25.853]    -a
+[13:15:25.853]    diff --git a/a.txt b/a.txt
+[13:15:25.853]    --- /dev/null
+[13:15:25.853]    +++ b/a.txt
+[13:15:25.853]    +a-target
+[13:15:25.853]    diff --git a/b.txt b/b.txt
+[13:15:25.853]    --- a/b.txt
+[13:15:25.853]    +++ b/b.txt
+[13:15:25.853]    +second b
+[13:15:25.854]    diff --git a/c.txt b/c.txt
+[13:15:25.854]    --- a/c.txt
+[13:15:25.854]    +++ b/c.txt
+[13:15:25.854]    +second c
+[13:15:25.854]    file list: - a.txt (type changed +1 -1) | - b.txt (modified +1 -0) | - c.txt (modified +1 -0) | 
+[13:15:27.773] E amend: input holds two.txt (last commit): true, three.txt (staged): true, one.txt (older, must be absent): false; summary filled; commits still 2
+[13:15:27.894] F replace question text: Replace the message with a draft? The summary and the description you wrote will be replaced when the draft arrives. The staged changes go to the AI client. Can
+[13:15:27.964] F after Cancel: summary="my own summary"; input to client captured: false
+[13:15:32.599] C cancel: Draft offered again after 120 ms; fake-client processes before cancel 2
+[13:15:42.474] C after 8 s (past the fake's 4 s delay): summary="" description=""; error shown: false; pose=resting; fake-client processes 0
+[13:15:43.335] C failure message: "Claude Code gave an answer that could not be read. Dismiss"; contains a path (:\ or /): false; contains client stderr "secret": false; summary unchanged: ""
+[13:15:48.551] D tab close: fake-client processes before 2, none left after 1791 ms (-1 = still running after 10 s)
+[13:15:50.576] server stopped; fake-client processes left: 0

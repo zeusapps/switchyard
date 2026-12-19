@@ -7,7 +7,7 @@ namespace ZeusApps.Git.Drafts;
 /// Runs one draft (decision 1 and 3): the client in an empty folder of its own, the input on standard input, a time limit, and the
 /// folder removed afterwards. Cancelling ends the process and everything it started.
 /// </summary>
-public sealed class DraftRunner(ProcessRunner? runner = null, Func<string>? temporaryRoot = null)
+public sealed class DraftRunner(ProcessRunner? runner = null, Func<string>? temporaryRoot = null, ProgramSearchEnvironment? search = null)
 {
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(2);
 
@@ -27,7 +27,7 @@ public sealed class DraftRunner(ProcessRunner? runner = null, Func<string>? temp
             ProcessResult result;
             try
             {
-                result = await runner.RunAsync(ProgramCommand.Create(program, client.DraftArguments, folder, Encoding.UTF8.GetBytes(input)), limit.Token);
+                result = await runner.RunAsync(ProgramCommand.Create(program, client.DraftArguments, folder, Encoding.UTF8.GetBytes(input), search), limit.Token);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {

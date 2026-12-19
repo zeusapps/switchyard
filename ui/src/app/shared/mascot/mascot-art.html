@@ -104,6 +104,18 @@
                 <circle cx="157" cy="186" r="2.5" fill="#fff" />
                 <circle cx="237" cy="186" r="2.5" fill="#fff" />
               }
+              @case ("think") {
+                <circle cx="155" cy="185" r="7" fill="#111" />
+                <circle cx="235" cy="185" r="7" fill="#111" />
+                <circle cx="158" cy="182" r="2.5" fill="#fff" />
+                <circle cx="238" cy="182" r="2.5" fill="#fff" />
+              }
+              @case ("ticket") {
+                <circle cx="167" cy="189" r="7" fill="#111" />
+                <circle cx="247" cy="189" r="7" fill="#111" />
+                <circle cx="170" cy="186" r="2.5" fill="#fff" />
+                <circle cx="250" cy="186" r="2.5" fill="#fff" />
+              }
               @case ("ear-perk") {
                 <circle cx="167" cy="188" r="7" fill="#111" />
                 <circle cx="247" cy="188" r="7" fill="#111" />
@@ -139,6 +151,9 @@
         <path d="M188 232 Q200 228 212 232" stroke="#1b1f26" stroke-width="4" fill="none" stroke-linecap="round" />
       }
       @case ("ear-perk") {
+        <ellipse cx="200" cy="234" rx="7" ry="8" fill="#1b1f26" />
+      }
+      @case ("think") {
         <ellipse cx="200" cy="234" rx="7" ry="8" fill="#1b1f26" />
       }
       @case ("problem") {
@@ -183,6 +198,59 @@
         <path d="M300 78 H324 L300 106 H324" stroke-width="6" />
         <path d="M334 52 H352 L334 74 H352" stroke-width="5" />
         <path d="M360 30 H374 L360 46 H374" stroke-width="4" />
+      </g>
+    }
+    @case ("think") {
+      <line x1="150" y1="300" x2="168" y2="340" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+      <circle cx="168" cy="340" r="14" fill="#6f7889" />
+      <circle cx="160" cy="330" r="4.5" fill="#5c6577" />
+      <circle cx="168" cy="327" r="4.5" fill="#5c6577" />
+      <circle cx="176" cy="330" r="4.5" fill="#5c6577" />
+      <line x1="250" y1="300" x2="300" y2="214" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+      @if (lantern()) {
+        <g class="sy-swing sy-think-swing">
+          <circle cx="300" cy="246" r="52" [attr.fill]="paint('glow')" />
+          <line x1="300" y1="206" x2="300" y2="220" stroke="#cfd5de" stroke-width="3" />
+          <rect x="283" y="218" width="34" height="9" rx="3" fill="#3a404c" />
+          <rect x="287" y="226" width="26" height="36" rx="7" fill="#f5d76e" />
+          <ellipse cx="300" cy="246" rx="5" ry="10" fill="#fff" opacity=".85" />
+          <rect x="285" y="260" width="30" height="7" rx="3" fill="#3a404c" />
+        </g>
+      }
+      <circle cx="300" cy="214" r="14" fill="#6f7889" />
+      <g class="sy-thought">
+        <g fill="#cfe1fb">
+          <circle cx="90" cy="118" r="7" />
+          <circle cx="70" cy="102" r="11" />
+          <ellipse cx="10" cy="62" rx="60" ry="30" />
+          <circle cx="-26" cy="50" r="24" />
+          <circle cx="8" cy="36" r="28" />
+          <circle cx="44" cy="48" r="22" />
+          <circle cx="-18" cy="78" r="18" />
+          <circle cx="36" cy="78" r="18" />
+        </g>
+        <circle class="sy-dot" cx="-14" cy="62" r="7" fill="#2459b8" />
+        <circle class="sy-dot sy-dot-2" cx="10" cy="62" r="7" fill="#2459b8" />
+        <circle class="sy-dot sy-dot-3" cx="34" cy="62" r="7" fill="#2459b8" />
+      </g>
+    }
+    @case ("ticket") {
+      <line x1="150" y1="300" x2="124" y2="364" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+      <circle cx="124" cy="364" r="14" fill="#6f7889" />
+      <circle cx="116" cy="354" r="4.5" fill="#5c6577" />
+      <circle cx="124" cy="351" r="4.5" fill="#5c6577" />
+      <circle cx="132" cy="354" r="4.5" fill="#5c6577" />
+      <g class="sy-ticket">
+        <line x1="250" y1="300" x2="322" y2="268" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+        <g transform="rotate(-8 342 236)">
+          <rect x="316" y="198" width="52" height="68" rx="5" fill="#fbf4df" stroke="#cfd5de" stroke-width="2" />
+          <rect x="316" y="198" width="52" height="13" rx="5" fill="#f2a541" />
+          <path d="M326 226 H358 M326 238 H352 M326 250 H344" stroke="#9aa3b2" stroke-width="3.5" stroke-linecap="round" fill="none" />
+        </g>
+        <circle cx="322" cy="268" r="14" fill="#6f7889" />
+        <circle cx="314" cy="258" r="4.5" fill="#5c6577" />
+        <circle cx="322" cy="255" r="4.5" fill="#5c6577" />
+        <circle cx="330" cy="258" r="4.5" fill="#5c6577" />
       </g>
     }
     @case ("shrug") {

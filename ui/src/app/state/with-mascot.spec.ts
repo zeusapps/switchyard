@@ -20,7 +20,7 @@ const initial = {
   activeId: null as string | null, tabsKnown: true, gitResult: "found" as GitResult, connection: "connected" as ConnectionStatus,
   calmMode: false, searches: {} as Record<string, SearchState>, openMessage: null as OpenMessage | null,
   graphs: {} as Record<string, GraphData>, diffs: {} as Record<string, OpenDiff>,
-  overlay: null as { kind: string } | null, closing: null as string | null,
+  overlay: null as { kind: string } | null, closing: null as string | null, draftRuns: {} as Record<string, unknown>,
 };
 const withFixture = signalStoreFeature(
   withState(initial),
@@ -293,6 +293,80 @@ describe("withMascot", () => {
       const { store, set } = setup();
       set({ tabsKnown: false });
       expect(store.mascotMove().place).toBe("main");
+    });
+  });
+
+  describe("a commit message draft", () => {
+    const run = { a: { draftId: "d", baseline: "", cancelling: false } };
+
+    it("thinks for as long as the draft of the active tab runs, over reading, and goes back to rest without a reaction", () => {
+      const { store, set } = setup();
+      set({ activeId: "a" });
+      advance(500);
+      expect(store.mascotPose()).toBe("reading");
+      set({ draftRuns: run });
+      expect(store.mascotPose()).toBe("think");
+      set({ graphs: { a: graph } });
+      advance(2000);
+      expect(store.mascotPose()).toBe("think");
+      set({ draftRuns: {} });
+      expect(store.mascotPose()).toBe("resting");
+      advance(3000);
+      expect(store.mascotPose()).toBe("resting");
+    });
+
+    it("does not think for the draft of another tab, and a problem comes before thinking", () => {
+      const { store, set } = setup();
+      set({ activeId: "a", graphs: { a: graph }, draftRuns: { b: { draftId: "d", baseline: "", cancelling: false } } });
+      expect(store.mascotPose()).toBe("resting");
+      set({ draftRuns: run, connection: "lost" });
+      expect(store.mascotPose()).toBe("problem");
+    });
+
+    it("thinks in the question too, wherever he is", () => {
+      const { store, set } = setup();
+      set({ activeId: "a", graphs: { a: graph }, draftRuns: run });
+      set({ overlay: { kind: "confirm" } });
+      advance(1000);
+      expect(store.mascotMove().place).toBe("question");
+      expect(store.mascotPose()).toBe("think");
+      set({ overlay: null });
+      advance(1000);
+      expect(store.mascotPose()).toBe("think");
+    });
+
+    it("holds the ticket out once when the draft fills the box and then returns to rest", () => {
+      const { store, set } = setup();
+      set({ activeId: "a", graphs: { a: graph }, draftRuns: run });
+      advance(1000);
+      set({ draftRuns: {} });
+      store.showTicket();
+      expect(store.mascotPose()).toBe("ticket");
+      advance(1799);
+      expect(store.mascotPose()).toBe("ticket");
+      advance(1);
+      expect(store.mascotPose()).toBe("resting");
+      advance(5000);
+      expect(store.mascotPose()).not.toBe("ticket");
+    });
+
+    it("shows no ticket in calm mode, in the background or during a problem", () => {
+      const { store, set, foreground } = setup();
+      set({ activeId: "a", graphs: { a: graph }, calmMode: true });
+      store.showTicket();
+      expect(store.mascotPose()).toBe("resting");
+      set({ calmMode: false });
+      advance(1000);
+      foreground(false);
+      store.showTicket();
+      expect(store.mascotPose()).toBe("resting");
+      foreground(true);
+      set({ connection: "lost" });
+      store.showTicket();
+      expect(store.mascotPose()).toBe("problem");
+      set({ connection: "connected" });
+      store.showTicket();
+      expect(store.mascotPose()).toBe("ticket");
     });
   });
 });

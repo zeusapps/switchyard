@@ -16,6 +16,7 @@ svg {
 .sy-shrug,
 .sy-tip,
 .sy-alert,
+.sy-ticket,
 .sy-blink,
 .sleep-z {
   transform-box: view-box;
@@ -28,6 +29,9 @@ svg {
 .sy-swing { transform-origin: 296px 316px; }
 .sy-perk { transform-origin: 272px 152px; }
 .sy-tip { transform-origin: 250px 300px; }
+.sy-ticket { transform-origin: 250px 300px; }
+.sy-think-swing { transform-origin: 300px 206px; }
+.sy-dot { transform-origin: center; transform-box: fill-box; }
 .head { transform-origin: 200px 250px; }
 
 // Gestures for a mascot at rest. The component sets one of them for a moment and then clears it, so nothing moves in between.
@@ -43,11 +47,18 @@ svg {
 .swinging { animation: lantern 2400ms ease-in-out infinite; }
 .looking { animation: look 3000ms ease-in-out infinite; }
 
+// Thinking lasts as long as the draft runs: the lantern swings and the three dots pulse in turn, and nothing else moves.
+[data-pose="think"] .sy-think-swing { animation: lantern 2400ms ease-in-out infinite; }
+[data-pose="think"] .sy-dot { animation: dot 1400ms ease-in-out infinite; }
+[data-pose="think"] .sy-dot-2 { animation-delay: 200ms; }
+[data-pose="think"] .sy-dot-3 { animation-delay: 400ms; }
+
 // Reactions play once.
 .sy-shrug { animation: shrug 900ms ease-in-out; }
 .sy-perk { animation: perk 850ms ease-out; }
 .sy-alert { animation: rays 850ms linear; }
 .sy-tip { animation: cap-tip 1100ms ease-in-out; }
+.sy-ticket { animation: ticket 1800ms ease-in-out; }
 
 svg.paused * { animation-play-state: paused !important; }
 svg.still * { animation: none !important; }
@@ -115,6 +126,18 @@ svg.still * { animation: none !important; }
 @keyframes rays {
   0%, 5%, 75%, 100% { opacity: 0; }
   10%, 55% { opacity: 1; }
+}
+
+// He lifts the ticket to be read, holds it, and lowers it. He does not celebrate.
+@keyframes ticket {
+  0% { transform: rotate(38deg); }
+  22%, 78% { transform: rotate(0); }
+  100% { transform: rotate(38deg); }
+}
+
+@keyframes dot {
+  0%, 100% { opacity: .3; transform: scale(.8); }
+  40% { opacity: 1; transform: scale(1.15); }
 }
 
 @keyframes cap-tip {

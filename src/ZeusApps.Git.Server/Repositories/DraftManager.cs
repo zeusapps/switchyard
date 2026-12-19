@@ -56,7 +56,7 @@ public sealed class DraftManager : IDisposable
         Clients = new DraftClientService(drafts.Clients, new ProgramLocator(drafts.Search));
         timeout = drafts.Timeout;
         var root = drafts.TemporaryRoot;
-        runner = new DraftRunner(temporaryRoot: root is null ? null : () => root);
+        runner = new DraftRunner(temporaryRoot: root is null ? null : () => root, search: drafts.Search);
         repositories.TabClosed += CancelFor;
     }
 
@@ -143,9 +143,16 @@ public sealed class DraftManager : IDisposable
         }
     }
 
+    /// <summary>
+    /// Runs the draft and sends exactly one final event: ready, cancelled or failed. The tab is freed before the event goes out, so a
+    /// start that follows the event is not refused. A failure's message is ours and holds no exception text, path or account detail.
+    /// </summary>
     private async Task RunAsync(RepositoryTab tab, ActiveDraft draft, IDraftClient client, ResolvedProgram program, bool amend)
     {
         var started = TimeProvider.System.GetTimestamp();
+        string name;
+        object final;
+        var refresh = false;
         try
         {
             var repository = tab.Repository ?? throw new DraftException(DraftFailureKind.Failed, "The repository is not open.");
@@ -155,30 +162,47 @@ public sealed class DraftManager : IDisposable
                 draft.Token);
             var answer = await runner.RunAsync(client, program, input.Text, timeout, draft.Token);
             var (summary, description) = DraftText.Split(answer.Text);
+
+            // A cancel that came after the answer was read still wins: the box stays as it was.
+            draft.Token.ThrowIfCancellationRequested();
             log.LogInformation("Draft {DraftId} finished in {Seconds:0.0} s", draft.Id, TimeProvider.System.GetElapsedTime(started).TotalSeconds);
-            await hub.Clients.All.SendAsync(ReadyMessage, new DraftReadyDto(tab.Id, draft.Id, summary, description));
+            (name, final) = (ReadyMessage, new DraftReadyDto(tab.Id, draft.Id, summary, description));
         }
         catch (OperationCanceledException) when (draft.Token.IsCancellationRequested)
         {
             log.LogInformation("Draft {DraftId} was cancelled", draft.Id);
-            await hub.Clients.All.SendAsync(CancelledMessage, new DraftCancelledDto(tab.Id, draft.Id));
+            (name, final) = (CancelledMessage, new DraftCancelledDto(tab.Id, draft.Id));
         }
-        catch (Exception e) when (e is DraftException or GitException or System.ComponentModel.Win32Exception or IOException)
+        catch (Exception e)
         {
             var kind = (e as DraftException)?.Kind;
             log.LogWarning("Draft {DraftId} failed: {Kind}", draft.Id, kind?.ToString() ?? e.GetType().Name);
-            var message = e is DraftException ? e.Message : "The staged changes could not be read: " + e.Message;
-            await hub.Clients.All.SendAsync(FailedMessage, new DraftFailedDto(tab.Id, draft.Id, message));
-            if (kind is DraftFailureKind.Failed or null)
+            var message = e switch
             {
-                // The client may have been removed or signed out: look again the next time the interface asks.
-                _ = Clients.RefreshAsync().ContinueWith(_ => { }, TaskScheduler.Default);
-            }
+                DraftException => e.Message,
+                GitException or System.ComponentModel.Win32Exception or IOException => "The staged changes could not be read. Try again.",
+                _ => "The draft could not be made. Try again.",
+            };
+            (name, final) = (FailedMessage, new DraftFailedDto(tab.Id, draft.Id, message));
+
+            // The client may have been removed or signed out: look again the next time the interface asks.
+            refresh = kind is DraftFailureKind.Failed or null;
         }
-        finally
+
+        active.TryRemove(new KeyValuePair<string, ActiveDraft>(tab.Id, draft));
+        draft.Dispose();
+        try
         {
-            active.TryRemove(tab.Id, out _);
-            draft.Dispose();
+            await hub.Clients.All.SendAsync(name, final);
+        }
+        catch (Exception e)
+        {
+            log.LogWarning("Draft {DraftId}: the {Event} event could not be sent: {Kind}", draft.Id, name, e.GetType().Name);
+        }
+
+        if (refresh)
+        {
+            _ = Clients.RefreshAsync().ContinueWith(_ => { }, TaskScheduler.Default);
         }
     }
 

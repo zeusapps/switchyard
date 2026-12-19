@@ -12,7 +12,7 @@ export function commitReason(input: { summary: string; staged: number; amend: bo
   return null;
 }
 
-/** The commit message box at the bottom of the details panel in the working tree view: summary, description, Amend and Commit. */
+/** The commit message box at the bottom of the details panel in the working tree view: summary, description, Amend, Draft and Commit. */
 @Component({
   selector: "app-commit-box",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +43,12 @@ export class CommitBox {
     if (state.detached) return "A commit cannot be amended while HEAD is detached.";
     return null;
   });
+  protected readonly drafting = computed(() => !!this.store.draftRuns()[this.store.activeId() ?? ""]);
+  protected readonly cancelling = computed(() => !!this.store.draftRuns()[this.store.activeId() ?? ""]?.cancelling);
+  protected readonly draftReason = this.store.activeDraftReason;
+  /** The reason is shown as a line of its own, except when nothing is staged: the commit's own line says so already. */
+  protected readonly draftReasonShown = computed(() => !!this.draftReason() && (this.staged() > 0 || this.draft().amend));
+  protected readonly draftFailure = computed(() => this.store.draftMessages()[this.store.activeId() ?? ""] ?? null);
   protected readonly label = computed(() => {
     const count = this.staged();
     return count === 0 ? "Commit" : `Commit ${count} ${count === 1 ? "file" : "files"}`;
@@ -54,6 +60,8 @@ export class CommitBox {
       const id = this.store.activeId();
       untracked(() => {
         if (id) void this.store.loadCommitState(id);
+        // Which AI clients are there is read when the box first appears; a failed draft reads it again.
+        if (!this.store.draftClients()) void this.store.loadDraftClients();
       });
     });
   }
@@ -110,6 +118,26 @@ export class CommitBox {
   private async finish(id: string, message: string, amend: boolean): Promise<void> {
     await this.store.commitStaged(id, message, amend);
     if (focusIsFree(this.host.nativeElement)) this.summary()?.nativeElement.focus({ preventScroll: true });
+  }
+
+  /** Drafts a message for the staged changes. It asks first when the box holds text. */
+  protected makeDraft(): void {
+    const id = this.store.activeId();
+    if (id) this.store.requestDraft(id);
+  }
+
+  protected cancelDraft(): void {
+    const id = this.store.activeId();
+    if (id) void this.store.cancelDraft(id);
+  }
+
+  protected dismissDraftMessage(): void {
+    const id = this.store.activeId();
+    if (id) this.store.dismissDraftMessage(id);
+  }
+
+  protected openSettings(): void {
+    this.store.showDraftSettings("client");
   }
 
   protected dismiss(): void {

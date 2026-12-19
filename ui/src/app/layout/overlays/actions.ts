@@ -194,6 +194,13 @@ export class Actions {
       if (asEntries("unstaged").length > 0) add("Changes", "stage-all", "Stage all", () => this.writeFiles("stage", asEntries("unstaged")));
       if (asEntries("staged").length > 0) add("Changes", "unstage-all", "Unstage all", () => this.writeFiles("unstage", asEntries("staged")));
     }
+    // Cancel is offered while a draft runs, whatever is selected; Draft follows the commit box's rule (working tree selected).
+    if (id && store.activeDraftRunning()) add("Commit", "draft-cancel", "Cancel the commit message draft", () => void store.cancelDraft(id));
+    else if (id && store.activeWorkingTreeSelected() && store.activeDraftReason() === null) {
+      add("Commit", "draft", "Draft a commit message", () => store.requestDraft(id));
+    }
+    add("Commit", "draft-client", "Choose the AI client for commit message drafts", () => store.showDraftSettings("client"));
+    if (id) add("Commit", "draft-instructions", "Edit the instructions for commit message drafts", () => store.showDraftSettings("instructions"));
     if (store.activeChanges()?.parts.some((part) => part.list?.files.length)) {
       add("Files", "list", "List files", () => store.setFileListMode("path"));
       add("Files", "tree", "Tree of files", () => store.setFileListMode("tree"));

@@ -119,6 +119,12 @@ public sealed class ClaudeDraftClient : IDraftClient
         }
     }
 
+    // A client that failed and printed nothing readable gets the failure message with advice, not a message about its output.
+    private DraftException Unreadable(ProcessResult result) =>
+        result.ExitCode != 0
+            ? new DraftException(DraftFailureKind.Failed, $"{Name} could not draft a message. Check that it is signed in, or try again.")
+            : new DraftException(DraftFailureKind.Failed, $"{Name} gave an answer that could not be read.");
+
     public DraftAnswer ReadAnswer(ProcessResult result, string folder)
     {
         JsonDocument? document = null;
@@ -130,13 +136,13 @@ public sealed class ClaudeDraftClient : IDraftClient
             }
             catch (JsonException)
             {
-                throw new DraftException(DraftFailureKind.Failed, $"{Name} gave an answer that could not be read.");
+                throw Unreadable(result);
             }
 
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                throw new DraftException(DraftFailureKind.Failed, $"{Name} gave an answer that could not be read.");
+                throw Unreadable(result);
             }
 
             if (root.TryGetProperty("permission_denials", out var denials) && denials is { ValueKind: JsonValueKind.Array } && denials.GetArrayLength() > 0

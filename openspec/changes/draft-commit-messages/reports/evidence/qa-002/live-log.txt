@@ -1,0 +1,9 @@
+[13:11:00.002] server started
+[13:11:04.764] codex: Draft clicked; Cancel shown; pose=think; note="Codex is drafting a message. You can keep working."
+[13:11:15.516] codex: filled in 6.9s; pose right after=ticket, 3.5 s later=resting; summary length 65, description length 0; summary starts TICKET-7: true; child processes seen: cmd.exe,codex.exe,conhost.exe,node.exe; prompt text on any command line: false
+[13:11:15.517] codex: summary="TICKET-7 Add farewell function and default greeting for strangers"
+[13:11:15.552] codex: Draft button offered again: true; commit button state unchanged; git log count: 1
+[13:11:16.248] server 1 stopped
+[13:11:18.069] after restart: client choice persisted -> codex
+[13:11:18.363] server 2 stopped; results [{"client":"codex","ok":true}]
+[13:11:19.740] after: claude/codex processes by name (all, includes the user's own): 4; switchyard-draft temp folders: 0

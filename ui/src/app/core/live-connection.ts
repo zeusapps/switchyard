@@ -1,7 +1,7 @@
 import { DOCUMENT } from "@angular/common";
 import { Injectable, InjectionToken, inject } from "@angular/core";
 import { HttpTransportType, HubConnection, HubConnectionBuilder } from "@microsoft/signalr";
-import { OpenFailure, RepositoryChange, TabList } from "./repository-types";
+import { DraftCancelled, DraftFailed, DraftReady, OpenFailure, RepositoryChange, TabList } from "./repository-types";
 
 export interface LiveHandlers {
   /** The connection was made, for the first time or again after a loss. */
@@ -14,6 +14,10 @@ export interface LiveHandlers {
   repositoryChanged?(change: RepositoryChange): void;
   /** A folder from the command line or a second launch could not be opened. It is sent again until the interface confirms it. */
   openFailed?(failure: OpenFailure): void;
+  /** A commit message draft finished. Exactly one of these three arrives for each started draft. */
+  draftReady?(draft: DraftReady): void;
+  draftFailed?(draft: DraftFailed): void;
+  draftCancelled?(draft: DraftCancelled): void;
 }
 
 const FIRST_DELAY_MS = 500;
@@ -49,6 +53,9 @@ export class LiveConnection {
     hub.on("RepositoriesChanged", (list: TabList) => handlers.repositoriesChanged?.(list));
     hub.on("RepositoryChanged", (change: RepositoryChange) => handlers.repositoryChanged?.(change));
     hub.on("RepositoryOpenFailed", (failure: OpenFailure) => handlers.openFailed?.(failure));
+    hub.on("DraftReady", (draft: DraftReady) => handlers.draftReady?.(draft));
+    hub.on("DraftFailed", (draft: DraftFailed) => handlers.draftFailed?.(draft));
+    hub.on("DraftCancelled", (draft: DraftCancelled) => handlers.draftCancelled?.(draft));
     hub.onreconnecting(() => handlers.lost());
     hub.onreconnected(() => void this.announce(hub, handlers));
     // Automatic reconnection ends only if the policy gives up, which this one does not. If it ever happens, start over.

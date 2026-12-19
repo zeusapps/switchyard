@@ -55,7 +55,7 @@ public static class DraftInputBuilder
         var entries = records.Select(record => new Entry(record, ListOnlyReason(record, generated))).ToList();
         var shown = await ReadWholeFilesAsync(git, location, revisions, entries, budgetBytes, cancellationToken);
         var subjects = await SubjectsAsync(git, location, cancellationToken);
-        return Assemble(request, subjects, entries, shown);
+        return Assemble(request, subjects, entries, shown, budgetBytes / 2);
     }
 
     private static async Task<string[]> RevisionsAsync(GitClient git, RepositoryLocation location, bool amend, CancellationToken cancellationToken)
@@ -120,7 +120,12 @@ public static class DraftInputBuilder
         return result;
     }
 
-    /// <summary>The diff of the files that are not list-only, split per file. A file is kept whole while it fits in what is left of the budget.</summary>
+    /// <summary>
+    /// The diff of the files that are not list-only, split per file. Git is asked for the whole patch with no paths, and the sections of
+    /// list-only files are read past without being kept or counted. A file is kept whole while it fits in what is left of the budget.
+    /// A section belongs to the record whose header it carries, so a type change (two sections for one record) or an unmerged path
+    /// cannot move a later file's diff onto another entry.
+    /// </summary>
     private static async Task<Dictionary<Entry, string>> ReadWholeFilesAsync(
         GitClient git,
         RepositoryLocation location,
@@ -129,52 +134,76 @@ public static class DraftInputBuilder
         int budgetBytes,
         CancellationToken cancellationToken)
     {
-        var candidates = entries.Where(entry => entry.Reason is null).ToList();
         var shown = new Dictionary<Entry, string>();
+        var candidates = new Dictionary<string, Entry>(StringComparer.Ordinal);
+        foreach (var entry in entries.Where(entry => entry.Reason is null))
+        {
+            candidates[HeaderOf(entry.Record)] = entry;
+        }
+
         if (candidates.Count == 0)
         {
             return shown;
         }
 
-        var paths = candidates.SelectMany(entry => entry.Record.OldPath is null ? [entry.Record.Path] : new[] { entry.Record.Path, entry.Record.OldPath }).ToList();
         var used = 0;
         var scanned = 0L;
-        var index = -1;
+        string? lastHeader = null;
+        Entry? current = null;
         var text = new StringBuilder();
         var bytes = 0;
         var tooBig = false;
 
         void Finish()
         {
-            if (index >= 0 && index < candidates.Count && !tooBig && used + bytes <= budgetBytes)
+            if (current is not null && !tooBig && used + bytes <= budgetBytes)
             {
-                shown[candidates[index]] = text.ToString().TrimEnd('\n');
+                shown[current] = text.ToString().TrimEnd('\n');
                 used += bytes;
             }
 
             text.Clear();
             bytes = 0;
             tooBig = false;
+            current = null;
         }
 
         try
         {
-            await git.RunStreamingAsync(location.TopFolder, GitCommands.DiffDraft(revisions, paths), async stream =>
+            await git.RunStreamingAsync(location.TopFolder, GitCommands.DiffDraft(revisions), async stream =>
             {
                 using var reader = new StreamReader(stream, new UTF8Encoding(false), false, 65536);
                 while (await reader.ReadLineAsync(cancellationToken) is { } line)
                 {
+                    if (line.StartsWith("* Unmerged path ", StringComparison.Ordinal))
+                    {
+                        // Git writes this line with no header of its own: it ends the previous file's section.
+                        Finish();
+                        lastHeader = null;
+                        continue;
+                    }
+
+                    if (line.StartsWith("diff --git ", StringComparison.Ordinal))
+                    {
+                        // A type change is written as two sections under one header: the second continues the first.
+                        if (line != lastHeader)
+                        {
+                            Finish();
+                            lastHeader = line;
+                            current = candidates.GetValueOrDefault(line);
+                        }
+                    }
+
+                    if (current is null)
+                    {
+                        continue;
+                    }
+
                     var size = Encoding.UTF8.GetByteCount(line) + 1;
                     scanned += size;
                     if (scanned > ScanLimitBytes)
                     {
                         throw new StopReading();
-                    }
-
-                    if (line.StartsWith("diff --git ", StringComparison.Ordinal))
-                    {
-                        Finish();
-                        index++;
                     }
 
                     if (tooBig)
@@ -206,6 +235,9 @@ public static class DraftInputBuilder
         return shown;
     }
 
+    /// <summary>The header git writes for a record's section. With <c>core.quotepath=false</c> only names with quotes, backslashes or control characters are written differently, and such a file is listed as not shown.</summary>
+    private static string HeaderOf(DiffRecord record) => $"diff --git a/{record.OldPath ?? record.Path} b/{record.Path}";
+
     private static async Task<IReadOnlyList<string>> SubjectsAsync(GitClient git, RepositoryLocation location, CancellationToken cancellationToken)
     {
         var result = await git.RunAsync(location.TopFolder, GitCommands.RecentSubjects(SubjectCount), cancellationToken);
@@ -216,7 +248,7 @@ public static class DraftInputBuilder
 
     private static string Printable(string text) => new([.. text.Where(c => !char.IsControl(c))]);
 
-    private static DraftInput Assemble(DraftInputRequest request, IReadOnlyList<string> subjects, List<Entry> entries, Dictionary<Entry, string> shown)
+    private static DraftInput Assemble(DraftInputRequest request, IReadOnlyList<string> subjects, List<Entry> entries, Dictionary<Entry, string> shown, int listBudgetBytes)
     {
         var partial = entries.Any(entry => entry.Reason is null && !shown.ContainsKey(entry));
         var text = new StringBuilder();
@@ -239,10 +271,7 @@ public static class DraftInputBuilder
         }
 
         text.Append("Files:\n");
-        foreach (var entry in entries)
-        {
-            text.Append("- ").Append(Describe(entry, shown)).Append('\n');
-        }
+        AppendFileList(text, entries, shown, listBudgetBytes);
 
         text.Append("\n<staged-diff>\n");
         foreach (var entry in entries.Where(shown.ContainsKey))
@@ -252,6 +281,37 @@ public static class DraftInputBuilder
 
         text.Append("</staged-diff>\n");
         return new DraftInput(text.ToString(), partial, shown.Count, entries.Count - shown.Count);
+    }
+
+    /// <summary>
+    /// The file list stays within a share of the budget, like the diff. The files whose diff is sent are always named; the other names
+    /// are listed while they fit, and the rest are summarized as a count with their line counts.
+    /// </summary>
+    private static void AppendFileList(StringBuilder text, List<Entry> entries, Dictionary<Entry, string> shown, int listBudgetBytes)
+    {
+        var used = 0;
+        var more = 0;
+        long added = 0;
+        long removed = 0;
+        foreach (var entry in entries)
+        {
+            var line = "- " + Describe(entry, shown) + "\n";
+            used += Encoding.UTF8.GetByteCount(line);
+            if (used > listBudgetBytes && !shown.ContainsKey(entry))
+            {
+                more++;
+                added += entry.Record.Added ?? 0;
+                removed += entry.Record.Removed ?? 0;
+                continue;
+            }
+
+            text.Append(line);
+        }
+
+        if (more > 0)
+        {
+            text.Append($"- and {more} more files (+{added} -{removed} lines), not named here\n");
+        }
     }
 
     private static void AppendInstructions(StringBuilder text, string heading, string? instructions)

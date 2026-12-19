@@ -1,4 +1,8 @@
-import { commitReason } from "./commit-box";
+import { signal } from "@angular/core";
+import { TestBed } from "@angular/core/testing";
+import { AppStore } from "../../state/app.store";
+import { emptyDraft } from "../../state/with-writes";
+import { commitReason, CommitBox } from "./commit-box";
 
 describe("commitReason", () => {
   const ready = { summary: "Fix", staged: 1, amend: false, inProgress: null };
@@ -17,5 +21,92 @@ describe("commitReason", () => {
     expect(commitReason({ ...ready, summary: "", inProgress: "merge" })).toBe("Finishing a merge comes in a later version.");
     expect(commitReason({ ...ready, inProgress: "rebase" })).toBe("Continuing a rebase comes in a later version.");
     expect(commitReason({ ...ready, inProgress: "cherry-pick" })).toBe("Finishing a cherry-pick comes in a later version.");
+  });
+});
+
+describe("CommitBox drafting", () => {
+  function setup(options: { staged?: number; reason?: string | null; run?: object | null; message?: string | null; amend?: boolean; clients?: object | null } = {}) {
+    const staged = options.staged ?? 1;
+    const files = Array.from({ length: staged }, (_, index) => ({ path: `f${index}` }));
+    const store = {
+      activeId: signal("a"),
+      drafts: signal({ a: { ...emptyDraft, amend: options.amend ?? false } }),
+      commitStates: signal({}),
+      writes: signal({}),
+      activeChanges: signal({ parts: [{ target: { kind: "staged" }, list: { files } }] }),
+      activeDraftReason: signal(options.reason ?? null),
+      draftRuns: signal(options.run ? { a: options.run } : {}),
+      draftMessages: signal(options.message ? { a: options.message } : {}),
+      draftClients: signal(options.clients === undefined ? {} : options.clients),
+      draftClientName: signal("Claude Code"),
+      loadCommitState: vi.fn(async () => undefined),
+      loadDraftClients: vi.fn(async () => undefined),
+      requestDraft: vi.fn(),
+      cancelDraft: vi.fn(async () => undefined),
+      dismissDraftMessage: vi.fn(),
+      showDraftSettings: vi.fn(),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+    const fixture = TestBed.createComponent(CommitBox);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const query = <T extends HTMLElement>(id: string) => host.querySelector<T>(`[data-testid="${id}"]`);
+    return { store, host, query, fixture };
+  }
+
+  it("offers Draft when it can start, and asks the store to draft", () => {
+    const { store, query } = setup();
+    const button = query<HTMLButtonElement>("draft-button")!;
+
+    expect(button.disabled).toBe(false);
+    expect(query("draft-cancel")).toBeNull();
+    button.click();
+    expect(store.requestDraft).toHaveBeenCalledWith("a");
+  });
+
+  it("disables Draft and says why, with the reason as its title", () => {
+    const { query } = setup({ reason: "Sign in to Claude Code by running claude in a terminal." });
+
+    expect(query<HTMLButtonElement>("draft-button")!.disabled).toBe(true);
+    expect(query<HTMLButtonElement>("draft-button")!.title).toBe("Sign in to Claude Code by running claude in a terminal.");
+    expect(query("draft-reason")!.hidden).toBe(false);
+    expect(query("draft-reason")!.textContent).toBe("Sign in to Claude Code by running claude in a terminal.");
+  });
+
+  it("does not repeat the nothing-staged reason as a line of its own, but keeps it on the button", () => {
+    const { query } = setup({ staged: 0, reason: "Stage changes to draft a message." });
+
+    expect(query<HTMLButtonElement>("draft-button")!.title).toBe("Stage changes to draft a message.");
+    expect(query("draft-reason")!.hidden).toBe(true);
+  });
+
+  it("shows the reason with Amend ticked and nothing staged only when a client problem remains", () => {
+    expect(setup({ staged: 0, amend: true, reason: "Looking for the AI clients." }).query("draft-reason")!.hidden).toBe(false);
+  });
+
+  it("shows Cancel in place of Draft while a draft runs, keeps the fields editable and cancels on a click", () => {
+    const { store, query, host } = setup({ run: { draftId: "d", cancelling: false } });
+
+    expect(query("draft-button")).toBeNull();
+    expect(query("draft-working")!.textContent).toContain("Claude Code is drafting a message");
+    expect(host.querySelector<HTMLInputElement>('[data-testid="commit-summary"]')!.readOnly).toBe(false);
+    query<HTMLButtonElement>("draft-cancel")!.click();
+    expect(store.cancelDraft).toHaveBeenCalledWith("a");
+  });
+
+  it("shows a failure as a short alert that can be dismissed, and opens the settings", () => {
+    const { store, query } = setup({ message: "Claude Code took longer than 2 minutes. Try again." });
+
+    expect(query("draft-error")!.textContent).toContain("took longer than 2 minutes");
+    query<HTMLButtonElement>("draft-error-dismiss")!.click();
+    expect(store.dismissDraftMessage).toHaveBeenCalledWith("a");
+    query<HTMLButtonElement>("draft-settings-open")!.click();
+    expect(store.showDraftSettings).toHaveBeenCalledWith("client");
+  });
+
+  it("reads which clients there are when the box first appears, and not again once they are known", () => {
+    expect(setup({ clients: null }).store.loadDraftClients).toHaveBeenCalledOnce();
+    TestBed.resetTestingModule();
+    expect(setup().store.loadDraftClients).not.toHaveBeenCalled();
   });
 });

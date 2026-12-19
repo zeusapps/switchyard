@@ -71,4 +71,25 @@ describe("MascotArt", () => {
     expect(first.length).toBe(4);
     expect(first.filter((id) => second.includes(id))).toEqual([]);
   });
+
+  it("thinks with the lantern raised and three pulsing dots, and without the lantern in a question", () => {
+    const thinking = setup("think");
+    expect(thinking.svg().getAttribute("data-pose")).toBe("think");
+    expect(thinking.svg().querySelectorAll(".sy-dot")).toHaveLength(3);
+    expect(thinking.svg().querySelector(".sy-think-swing")).not.toBeNull();
+    const bare = setup("think", false, true, false);
+    expect(bare.svg().querySelector(".sy-think-swing")).toBeNull();
+    expect(bare.svg().querySelectorAll(".sy-dot")).toHaveLength(3);
+    // Thinking is a loop of its own, so none of the rest gestures starts.
+    thinking.advance(20_000);
+    expect(thinking.svg().getAttribute("data-gesture")).toBeNull();
+  });
+
+  it("holds a ticket out, drawn without text, and shows it still in calm mode", () => {
+    const { svg } = setup("ticket", true);
+    expect(svg().querySelector(".sy-ticket")).not.toBeNull();
+    expect(svg().querySelector("text")).toBeNull();
+    expect(svg().classList.contains("still")).toBe(true);
+    expect(setup("resting").svg().querySelector(".sy-ticket")).toBeNull();
+  });
 });

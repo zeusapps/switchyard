@@ -1,0 +1,10 @@
+[13:10:16.271] server started
+[13:10:23.093] claude: Draft clicked; Cancel shown; pose=think; note="Claude Code is drafting a message. You can keep working."
+[13:10:30.786] claude: filled in 3.8s; pose right after=ticket, 3.5 s later=resting; summary length 50, description length 171; summary starts TICKET-7: true; child processes seen: claude.exe,conhost.exe; prompt text on any command line: false
+[13:10:30.786] claude: summary="TICKET-7 Add farewell function and refine greeting"
+[13:10:30.835] claude: Draft button offered again: true; commit button state unchanged; git log count: 1
+[13:10:32.140] FAILED page.goto: Navigation to "http://<loopback>:<port>/" is interrupted by another navigation to "chrome-error://chromewebdata/"
+Call log:
+[2m  - navigating to "http://<loopback>:<port>/", waiting until "load"[22m
+
+    at D:\Code\ZeusApps.Git.7\openspec\changes\draft-commit-messages\reports\evidence\qa-002\live-interface-drafts.cjs:43:18

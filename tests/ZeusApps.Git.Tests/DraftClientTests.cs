@@ -86,6 +86,14 @@ public sealed class DraftClientTests
         Assert.Equal(DraftFailureKind.Failed, failure.Kind);
     }
 
+    [Fact]
+    public void Claude_failing_with_an_exit_code_and_no_output_gets_the_failure_message_with_advice()
+    {
+        var failure = Assert.Throws<DraftException>(() => new ClaudeDraftClient().ReadAnswer(Result(1, string.Empty), string.Empty));
+
+        Assert.Contains("could not draft a message. Check that it is signed in", failure.Message);
+    }
+
     private const string CodexEvents = """
         {"type":"thread.started","thread_id":"t"}
         {"type":"turn.started"}

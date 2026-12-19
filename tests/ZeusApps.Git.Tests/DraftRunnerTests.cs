@@ -29,9 +29,17 @@ internal sealed class HelperDraftClient(string id, params string[] draftArgument
     /// <summary>The working folder of the last run, as the process saw it.</summary>
     public string? LastFolder { get; private set; }
 
+    /// <summary>Runs instead of reading the answer, for tests of what the server does when that fails or takes a while.</summary>
+    public Func<DraftAnswer>? OnAnswer { get; init; }
+
     public DraftAnswer ReadAnswer(ProcessResult result, string folder)
     {
         LastFolder = folder;
+        if (OnAnswer is { } hook)
+        {
+            return hook();
+        }
+
         return result.ExitCode != 0
             ? throw new DraftException(DraftFailureKind.Failed, Name + " failed.")
             : DraftText.Answer(Name, result.StandardOutputText);

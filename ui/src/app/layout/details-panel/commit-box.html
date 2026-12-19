@@ -28,6 +28,16 @@
       <input type="checkbox" data-testid="commit-amend" [checked]="draft().amend" [disabled]="!!amendReason() || working()" (change)="toggleAmend($event)" />
       Amend
     </label>
+    <span class="draft-buttons">
+      <button type="button" class="draft-settings" data-testid="draft-settings-open" aria-label="Draft settings: the AI client and instructions" title="Draft settings: the AI client and instructions" (click)="openSettings()">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1" /><circle cx="8" cy="8" r="1" /><circle cx="12.5" cy="8" r="1" /></svg>
+      </button>
+      @if (drafting()) {
+        <button type="button" class="draft cancel" data-testid="draft-cancel" [disabled]="cancelling()" (click)="cancelDraft()">Cancel</button>
+      } @else {
+        <button type="button" class="draft" data-testid="draft-button" aria-describedby="draft-reason" [attr.title]="draftReason()" [disabled]="!!draftReason() || working()" (click)="makeDraft()">Draft</button>
+      }
+    </span>
     <button type="button" class="commit" data-testid="commit-button" aria-describedby="commit-reason" [disabled]="!!reason() || working()" [attr.aria-busy]="working() ? 'true' : null" (click)="commit()">
       {{ working() ? "Committing" : label() }}
     </button>
@@ -37,7 +47,18 @@
       <p class="hint" role="status" data-testid="commit-working">Git is committing. A hook can take a while.</p>
     }
     <p class="hint" id="commit-reason" data-testid="commit-reason" [hidden]="!reason() || working()">{{ reason() }}</p>
+    @if (drafting()) {
+      <p class="hint" role="status" data-testid="draft-working">{{ store.draftClientName() }} is drafting a message. You can keep working.</p>
+    } @else {
+      <p class="hint" id="draft-reason" data-testid="draft-reason" [hidden]="!draftReasonShown() || working()">{{ draftReason() }}</p>
+    }
   </div>
+  @if (draftFailure(); as text) {
+    <div class="failure" role="alert" data-testid="draft-error">
+      <pre>{{ text }}</pre>
+      <button type="button" aria-label="Dismiss the message" data-testid="draft-error-dismiss" (click)="dismissDraftMessage()">Dismiss</button>
+    </div>
+  }
   @if (failure(); as text) {
     <div class="failure" role="alert" data-testid="commit-error">
       <pre>{{ text }}</pre>

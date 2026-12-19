@@ -61,6 +61,25 @@ button {
   @include controls.button-plain;
 }
 
+.draft-buttons {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+.draft-settings {
+  padding: 0 var(--space-1);
+}
+
+.draft:not(:disabled) {
+  color: var(--ink);
+}
+
+.draft.cancel:not(:disabled) {
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
 .commit:not(:disabled) {
   background: var(--accent-bg);
   border-color: var(--accent);

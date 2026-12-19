@@ -28,6 +28,8 @@ type Overlay =
   | { kind: "question"; id: string }
   | { kind: "confirm"; confirmation: Confirmation }
   | { kind: "commands"; page: ThemeKind | null }
+  /** The client and the instructions of commit message drafts. `focus` is the part that the command asked for. */
+  | { kind: "draft"; focus: "client" | "instructions" }
   | { kind: "menu"; target: MenuTarget; x: number; y: number };
 
 export function withOverlay() {
@@ -46,6 +48,7 @@ export function withOverlay() {
         askClose: (id: string) => open({ kind: "question", id }),
         askConfirmation: (confirmation: Confirmation) => open({ kind: "confirm", confirmation }),
         showCommands: (page: ThemeKind | null = null) => open({ kind: "commands", page }),
+        showDraftSettings: (focus: "client" | "instructions" = "client") => open({ kind: "draft", focus }),
         showMenu: (target: MenuTarget, x: number, y: number) => open({ kind: "menu", target, x, y }),
         dismissOverlay: () => patchState(store, { overlay: null }),
         holdClosing: (id: string) => patchState(store, { closing: id }),

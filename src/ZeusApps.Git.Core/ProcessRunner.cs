@@ -4,16 +4,16 @@ using System.Text;
 
 namespace ZeusApps.Git.Processes;
 
-/// <summary>One program to run. Arguments are passed as a list, never through a shell.</summary>
+/// <summary>One program to run. Arguments are passed as a list, never through a shell; the one exception is <see cref="RawArguments"/>, which only Core's <c>ProgramCommand</c> sets for <c>cmd.exe</c>.</summary>
 public sealed record ProcessRequest(string FileName, IReadOnlyList<string> Arguments)
 {
     public string? WorkingDirectory { get; init; }
 
     /// <summary>
     /// A command line used as it is, instead of <see cref="Arguments"/>, for a program that parses its own command line
-    /// (<c>cmd.exe /s /c</c>). The caller does the quoting.
+    /// (<c>cmd.exe /s /c</c>). Only code in Core can set it, and it does the quoting; <see cref="Arguments"/> is then ignored.
     /// </summary>
-    public string? RawArguments { get; init; }
+    public string? RawArguments { get; internal init; }
 
     /// <summary>Bytes written to standard input. Standard input is closed afterwards, or at once when null.</summary>
     public byte[]? Input { get; init; }
