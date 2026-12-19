@@ -37,11 +37,18 @@ export class CommandPanel {
   });
   protected readonly entries = computed(() => this.results().entries);
   protected readonly more = computed(() => this.results().more);
+  /** Whether the user moved the mark; a new query or page clears it, so the default mark applies again. */
+  private readonly moved = linkedSignal(() => {
+    this.query();
+    this.page();
+    return false;
+  });
   protected readonly marked = linkedSignal<{ query: string; page: ThemeKind | null; entries: Action[] }, number>({
     source: () => ({ query: this.query(), page: this.page(), entries: this.entries() }),
-    computation: ({ query, page, entries }, previous) => {
-      // A repository refresh can insert or remove commands while the user is choosing one.
-      if (previous && previous.source.query === query && previous.source.page === page) {
+    computation: ({ entries }, previous) => {
+      // A repository refresh can insert or remove commands while the user is choosing one. A mark the user has not moved stays on the
+      // default entry, so entries that arrive later are ranked in.
+      if (previous && this.moved()) {
         const id = previous.source.entries[previous.value]?.id;
         const index = entries.findIndex((entry) => entry.id === id);
         if (index >= 0) return index;
@@ -73,6 +80,24 @@ export class CommandPanel {
     this.field().nativeElement.focus();
   }
 
+  protected mark(index: number): void {
+    this.marked.set(index);
+    this.moved.set(true);
+  }
+
+  /** The window position of the last pointer event over the list; a pointer that rests repeats it. */
+  private pointer: { x: number; y: number } | null = null;
+
+  /**
+   * A pointer that rests while the list changes under it does not move the mark. A move is a non-zero movement on either axis, or a
+   * new position in the window (WebKit for Windows reports zero movement and a zero screen position for real moves).
+   */
+  protected hover(index: number, event: MouseEvent): void {
+    const last = this.pointer;
+    this.pointer = { x: event.clientX, y: event.clientY };
+    if (event.movementX || event.movementY || (last && (last.x !== event.clientX || last.y !== event.clientY))) this.mark(index);
+  }
+
   protected run(action: Action): void {
     this.query.set("");
     this.store.dismissOverlay();
@@ -85,7 +110,7 @@ export class CommandPanel {
     if (event.key === "Enter") this.run(items[this.marked()]);
     else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       const direction = event.key === "ArrowDown" ? 1 : -1;
-      this.marked.set((this.marked() + direction + items.length) % items.length);
+      this.mark((this.marked() + direction + items.length) % items.length);
     } else return;
     event.preventDefault();
   }

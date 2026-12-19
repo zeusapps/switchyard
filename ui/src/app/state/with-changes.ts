@@ -205,16 +205,11 @@ export function withChanges() {
         }
       }
 
-      /**
-       * A refresh of the working folder: the folders that are open (the root, those with a change and those the user opened, and the
-       * folders above them) are read again, and every other read is forgotten, so it is read when the user opens it.
-       */
-      async function refreshFolders(id: string): Promise<void> {
-        const data = store.folders()[id];
+      /** The folders to show open: the root, those with a change and those the user opened, and the folders above them. A collapsed folder is read only when a folder under it is open, so that folder shows its contents when the user opens the collapsed one again. */
+      function openFolders(id: string, group: string): Set<string> {
         const changes = store.changes()[id];
-        if (!data || !changes) return;
         const closed = new Set(store.collapsedFolders()[id] ?? []);
-        const prefix = `${data.group}:`;
+        const prefix = `${group}:`;
         const open = new Set([""]);
         const candidates = [...changedFolders(changes), ...(store.expandedFolders()[id] ?? []).filter((key) => key.startsWith(prefix)).map((key) => key.slice(prefix.length))];
         for (const folder of candidates) {
@@ -224,6 +219,18 @@ export function withChanges() {
             if (at < 0) break;
           }
         }
+        return open;
+      }
+
+      /**
+       * A refresh of the working folder: the folders that are open are read again, and every other read is forgotten, so it is read
+       * when the user opens it.
+       */
+      async function refreshFolders(id: string): Promise<void> {
+        const data = store.folders()[id];
+        const changes = store.changes()[id];
+        if (!data || !changes) return;
+        const open = openFolders(id, data.group);
         const reads: Record<string, FolderRead> = {};
         for (const [folder, read] of Object.entries(data.reads)) if (open.has(folder)) reads[folder] = read;
         patchState(store, { folders: put(store.folders(), id, { ...data, reads }) });
@@ -288,7 +295,7 @@ export function withChanges() {
         },
 
         /**
-         * For All files: reads the root and every folder on the way to a change, all at once, for the targets whose changes are read.
+         * For All files: reads the root, every folder on the way to a change and the folders the user opened, all at once, for the targets whose changes are read.
          * What was read already is kept; a new target starts again.
          */
         async syncFolders(id: string): Promise<void> {
@@ -300,7 +307,7 @@ export function withChanges() {
             stopFolders(id);
             patchState(store, { folders: put(store.folders(), id, { key: data.key, target: listing.target, group: listing.group, reads: {} }) });
           }
-          await Promise.all(["", ...changedFolders(data)].map((folder) => readFolder(id, folder, false)));
+          await Promise.all([...openFolders(id, listing.group)].map((folder) => readFolder(id, folder, false)));
         },
 
         /** Reads a folder of the listed version when the user opens it. A folder whose read failed is read again. */

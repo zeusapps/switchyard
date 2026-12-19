@@ -312,6 +312,22 @@ describe("withChanges", () => {
       expect(store.expandedFolders()["a"]).toEqual(["files:a"]);
     });
 
+    it("reads the folders the user opened again on return, with the root and the changed folders, and leaves the closed ones unread", async () => {
+      const folder = folderService();
+      const { store } = setup({ changes: async () => changeList([changedFile("src/a.ts"), changedFile("kept/b.ts")]), folder });
+      await store.loadChanges("a", [commit]);
+      await store.syncFolders("a");
+      store.setFolderCollapsed("a", "files:docs/guides", false);
+      store.setFolderCollapsed("a", "files:kept", true);
+      store.forgetFolders("a");
+      folder.mockClear();
+
+      await store.syncFolders("a");
+
+      expect(folder.mock.calls.map((call) => call[2]).sort()).toEqual(["", "docs", "docs/guides", "src"]);
+      expect(Object.keys(store.folders()["a"].reads).sort()).toEqual(["", "docs", "docs/guides", "src"]);
+    });
+
     it("keeps the opened and the closed folders apart and sets both for Expand all and Collapse all", async () => {
       const { store } = setup();
 

@@ -597,6 +597,26 @@ test.describe("reading an unchanged file", () => {
 });
 
 test.describe("the file list modes", () => {
+  test("shows the contents of a folder the user opened after a return from List, and one click collapses it", async ({ signedIn: page }) => {
+    await open(page, browseRepo("all-back"));
+    await selectCommit(page, "Change main");
+    await showAllFiles(page);
+    await folder(page, "docs").click();
+    await expect(unchanged(page, "guide.md")).toBeVisible();
+
+    await page.getByTestId("mode-path").click();
+    await expect(unchanged(page, "guide.md")).toHaveCount(0);
+    await page.getByTestId("mode-all").click();
+
+    await expect(folder(page, "docs")).toHaveAttribute("aria-expanded", "true");
+    await expect(unchanged(page, "guide.md")).toBeVisible();
+    await folder(page, "vendor").click();
+    await expect(folder(page, "vendor")).toHaveAttribute("aria-expanded", "true");
+    await folder(page, "docs").click();
+    await expect(folder(page, "docs")).toHaveAttribute("aria-expanded", "false");
+    await expect(unchanged(page, "guide.md")).toHaveCount(0);
+  });
+
   test("keeps List and Tree as they are, with changes only, and returns to them from All files", async ({ signedIn: page }) => {
     await open(page, browseRepo("all-modes"));
     await selectCommit(page, "Change main");

@@ -75,20 +75,53 @@ test("commands with no repository, shortcut toggle, outside click and a mode act
   await expect.poll(() => mode(page)).toBe("dark");
 });
 
+/** Holds the answer of the references request, which carries the branches, until the returned function is called. */
+async function delayBranches(page: Page): Promise<() => void> {
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((done) => (release = done));
+  await page.route(/\/references(\?|$)/, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  return release;
+}
+
+test("Enter takes the branch that arrives after the user typed its name, and starts no commit search", async ({ signedIn: page }) => {
+  const repo = sandbox.create("command-late-branch");
+  repo.commit("First");
+  repo.git("branch", "topic-one");
+  repo.commit("Second");
+  const release = await delayBranches(page);
+  await open(page, repo.path);
+  await expect(graph(page).locator("app-graph-row")).toHaveCount(2);
+  await graph(page).getByText("Second", { exact: true }).click();
+  await expect(selected(page)).toContainText("Second");
+  await press(page);
+  await input(page).fill("topic");
+  const marked = dialog(page).getByRole("option", { selected: true });
+  await expect(marked).toContainText("Find commits");
+  release();
+  await expect(dialog(page).getByRole("option").first()).toContainText("topic-one");
+  await expect(marked).toContainText("topic-one");
+  await page.keyboard.press("Enter");
+  await expect(dialog(page)).toBeHidden();
+  await expect(selected(page)).toContainText("First");
+  await expect(page.getByPlaceholder("Search message, author, email or hash")).toHaveCount(0);
+});
+
 test("the marked branch survives external edits and an insertion before it", async ({ signedIn: page }) => {
   const repo = sandbox.create("command-refresh");
   repo.commit("First");
   repo.git("branch", "topic-one");
   repo.commit("Second");
   repo.git("branch", "topic-two");
+  const release = await delayBranches(page);
   await open(page, repo.path);
   await graph(page).getByText("First", { exact: true }).click();
   await press(page);
-  // The branch commands reach the palette a moment after the repository opens. A mark made before they exist stays on the search prompt
-  // when they appear (a refresh must not move the user's mark), so the query is typed once they are listed.
-  await expect(dialog(page).getByRole("option").filter({ hasText: "topic-one" })).toBeVisible();
   await input(page).fill("topic");
   const marked = dialog(page).getByRole("option", { selected: true });
+  release();
   await expect(marked).toContainText("topic-one");
   await page.keyboard.press("ArrowDown");
   await expect(marked).toContainText("topic-two");
@@ -100,6 +133,48 @@ test("the marked branch survives external edits and an insertion before it", asy
   await expect(marked).toContainText("topic-two");
   await page.keyboard.press("Enter");
   await expect(selected(page)).toContainText("Second");
+});
+
+test("a still pointer does not move the mark while branches arrive, and a vertical move over another entry does", async ({ signedIn: page }) => {
+  const repo = sandbox.create("command-hover");
+  repo.commit("First");
+  repo.git("branch", "topic-one");
+  repo.git("branch", "topic-two");
+  repo.git("branch", "topic-three");
+  const release = await delayBranches(page);
+  await open(page, repo.path);
+  await graph(page).getByText("First", { exact: true }).click();
+  await press(page);
+  await input(page).fill("topic");
+  const options = dialog(page).getByRole("option");
+  const marked = dialog(page).getByRole("option", { selected: true });
+  await expect(marked).toContainText("Find commits");
+  // The pointer rests where the second entry will be once the branches arrive.
+  const box = (await options.first().boundingBox())!;
+  const x = box.x + box.width / 2;
+  await page.mouse.move(x, box.y + box.height * 1.5);
+  release();
+  await expect(options).toHaveCount(4);
+  await expect(marked).toContainText("topic-");
+  const first = await options.first().textContent();
+  await expect(marked).toHaveText(first!);
+  await page.waitForTimeout(300);
+  await expect(marked).toHaveText(first!);
+  // A real move straight down, along one axis, moves the mark to the entry under the pointer.
+  await page.mouse.move(x, box.y + box.height * 2.5, { steps: 4 });
+  await expect(marked).toHaveText((await options.nth(2).textContent())!);
+});
+
+test("a vertical pointer move over a theme previews it", async ({ openApp }) => {
+  const page = await openApp(undefined, { colorScheme: "dark" });
+  await page.getByTestId("color-themes").click();
+  const options = dialog(page).getByRole("option");
+  await expect(dialog(page).getByRole("option", { selected: true })).toContainText("Switchyard");
+  const box = (await options.nth(1).boundingBox())!;
+  const x = box.x + box.width / 2;
+  await page.mouse.move(x, box.y + box.height / 2 - 6);
+  await page.mouse.move(x, box.y + box.height / 2 + 6, { steps: 3 });
+  await expect(dialog(page).getByRole("option", { selected: true })).toHaveText((await options.nth(1).textContent())!);
 });
 
 test("graph focus and place survive dismissal, branch names and 1,001 tags can be searched", async ({ signedIn: page }) => {

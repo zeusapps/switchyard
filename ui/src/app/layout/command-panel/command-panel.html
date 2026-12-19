@@ -16,7 +16,7 @@
 <div #list id="choices" role="listbox" aria-labelledby="overlay-title">
   @for (entry of entries(); track entry.id; let i = $index) {
     <div [id]="'choice-' + i" role="option" [attr.aria-selected]="i === marked()" [title]="entry.title"
-      (mousemove)="marked.set(i)" (mousedown)="$event.preventDefault()" (click)="run(entry)">
+      (mousemove)="hover(i, $event)" (mousedown)="$event.preventDefault()" (click)="run(entry)">
       @if (!page()) { <span class="group">{{ entry.group }}</span> }
       <span class="title">{{ entry.title }}</span>
       @if (entry.shortcut) { <kbd>{{ entry.shortcut }}</kbd> }

@@ -1,0 +1,53 @@
+
+Running 3 tests using 1 worker
+
+[edge] light still pointer: mark stays on "Branchtopic-four" [passed]
+[edge] light single 3px move over row 2: mark on "Branchtopic-one" (row 2 is "Branchtopic-one")
+[edge] light second 3px move: mark on "Branchtopic-one"
+[edge] light vertical move to row 4: mark on "Branchtopic-two" [passed]
+[edge] light mousemove events (movX,movY,cX,cY): [[0,3,720,213],[0,3,720,216],[0,8,720,224],[0,8,720,232],[0,9,720,241],[0,8,720,249],[0,9,720,258]]
+[edge] light after move then typing: mark on first entry "Branchtopic-four" (after one char: "Branchtopic-four") [passed]
+  ✓  1 %TEMP%\claude\s\467467316219\scratchpad\probe\hover.probe.ts:25:7 › probe hover light (4.7s)
+[edge] dark still pointer: mark stays on "Branchtopic-four" [passed]
+[edge] dark single 3px move over row 2: mark on "Branchtopic-one" (row 2 is "Branchtopic-one")
+[edge] dark second 3px move: mark on "Branchtopic-one"
+[edge] dark vertical move to row 4: mark on "Branchtopic-two" [passed]
+[edge] dark mousemove events (movX,movY,cX,cY): [[0,3,720,213],[0,3,720,216],[0,8,720,224],[0,8,720,232],[0,9,720,241],[0,8,720,249],[0,9,720,258]]
+[edge] dark after move then typing: mark on first entry "Branchtopic-four" (after one char: "Branchtopic-four") [passed]
+  ✓  2 %TEMP%\claude\s\467467316219\scratchpad\probe\hover.probe.ts:25:7 › probe hover dark (3.1s)
+[edge] theme page, two single moves: mark on "Andromeeda" (row 2 "Andromeeda")
+  ✘  3 %TEMP%\claude\s\467467316219\scratchpad\probe\hover.probe.ts:70:5 › probe theme page move (15.9s)
+
+
+  1) %TEMP%\claude\s\467467316219\scratchpad\probe\hover.probe.ts:70:5 › probe theme page move 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByRole('dialog').getByRole('option', { selected: true })
+    Expected: "Aurora X"
+    Received: "Ayu Dark"
+    Timeout:  15000ms
+
+    Call log:
+      - Expect "toHaveText" getByRole('dialog').getByRole('option', { selected: true }) with timeout 15000ms
+      - waiting for getByRole('dialog').getByRole('option', { selected: true })
+        33 × locator resolved to <div role="option" id="choice-3" title="Ayu Dark" aria-selected="true" _ngcontent-ng-c3919528779="">…</div>
+           - unexpected value "Ayu Dark"
+
+
+      80 |   log(`theme page, two single moves: mark on "${await dialog(page).getByRole("option", { selected: true }).textContent()}" (row 2 "${await options.nth(1).textContent()}")`);
+      81 |   await page.mouse.move(x, box.y + box.height * 2.5, { steps: 4 });
+    > 82 |   await expect(dialog(page).getByRole("option", { selected: true })).toHaveText((await options.nth(2).textContent())!);
+         |                                                                      ^
+      83 |   log("theme page vertical move to row 3: previewed [passed]");
+      84 | });
+      85 |
+        at %TEMP%\claude\s\467467316219\scratchpad\probe\hover.probe.ts:82:70
+
+    Error Context: %TEMP%\qa002-pe\hover.probe.ts-probe-theme-page-move\error-context.md
+
+    Error Context: %TEMP%\qa002-pe\hover.probe.ts-probe-theme-page-move\error-context.md
+
+  1 failed
+    %TEMP%\claude\s\467467316219\scratchpad\probe\hover.probe.ts:70:5 › probe theme page move 
+  2 passed (26.2s)

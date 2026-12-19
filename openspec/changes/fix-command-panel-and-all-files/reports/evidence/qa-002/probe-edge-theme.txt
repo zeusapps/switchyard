@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+[edge] theme page, two single moves: mark on "Andromeeda" (row 2 "Andromeeda")
+[edge] theme page real move to "Aurora X": mark follows the pointer, theme previewed [passed]
+  ✓  1 %TEMP%\claude\s\467467316219\scratchpad\probe\hover.probe.ts:70:5 › probe theme page move (2.9s)
+
+  1 passed (5.6s)
