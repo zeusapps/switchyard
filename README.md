@@ -26,7 +26,7 @@ The folder and zip appear under `artifacts/`. The window needs the WebView2 runt
 
 ## macOS
 
-The commands above work on macOS too, without PowerShell. If the SDK came from `dotnet-install.sh` (in `~/.dotnet`) or Node.js 24 from Homebrew's keg-only `node@24`, put them on `PATH` first:
+The restore, build and run commands above work on macOS too, without PowerShell. `./scripts/build.ps1` is Windows-only and needs PowerShell 7; on macOS use `./scripts/build-macos-app.sh [--install]` below, a bash script that needs no PowerShell. If the SDK came from `dotnet-install.sh` (in `~/.dotnet`) or Node.js 24 from Homebrew's keg-only `node@24`, put them on `PATH` first:
 
 ```bash
 export DOTNET_ROOT="$HOME/.dotnet" PATH="$HOME/.dotnet:/opt/homebrew/opt/node@24/bin:$PATH"

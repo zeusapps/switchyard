@@ -55,7 +55,7 @@ internal static class WindowActivation
         private static extern bool SetForegroundWindow(IntPtr handle);
     }
 
-    /// <summary>[NSApp activateIgnoringOtherApps:YES] through the Objective-C runtime. Not tried on a real Mac yet.</summary>
+    /// <summary>[NSApp activateIgnoringOtherApps:YES] through the Objective-C runtime.</summary>
     [SupportedOSPlatform("macos")]
     private static class MacActivation
     {
