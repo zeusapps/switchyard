@@ -9,3 +9,4 @@ ui/dist/
 ui/.angular/
 ui/playwright-report/
 ui/test-results/
+CLAUDE.local.md
