@@ -62,6 +62,7 @@ macOS 26.7.3, Apple M3, zsh. Build `695c387` (`main` at `9393bb8` with PR #1), m
 | Cmd+Shift+Enter starts a draft | ✅ With the message box focused and no message typed, the shortcut started a draft (log: started with claude, finished in 2.1 s) and filled the box |
 | Raccoon's ticket during a draft | Partly: while a draft runs the raccoon shows a thought bubble, and it holds a striped item in its hand. Not confirmed: the raccoon holding out a ticket. Drafts finish in about 2.2 s even with a 6.6 MB staged file, because the app sends the client at most about 100 kB of diff (`docs/architecture.md`), so a larger file does not lengthen a draft. Frame-by-frame zooms during the run showed only the bubble |
 | Codex: found, draft, sign-in, cancel, history | Not tried: Codex is not installed |
-| nvm, fish, shell banner | Do not apply to this Mac |
+| Shell banner in `~/.zprofile` | ✅ A test `~/.zprofile` that printed a banner (created for the test, removed after): Switchyard, started from Finder, still found Claude Code and enabled Draft. Simulated first with a temporary `ZDOTDIR`, then with the real file |
+| nvm, fish | Not tried: nvm and fish are not installed on this Mac |
 
 Also seen: `DraftRunnerTests.The_input_arrives_on_standard_input_in_an_empty_folder_that_is_removed_afterwards` fails on macOS, also on `main`, because `/var` is a link to `/private/var`.
