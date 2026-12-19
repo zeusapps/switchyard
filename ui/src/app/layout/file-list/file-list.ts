@@ -71,6 +71,9 @@ export class FileList {
     const row = current >= 0 ? rows[current] : null;
     if (row?.type !== "group") return null;
     return { row, push: next >= 0 ? Math.max(0, offset + FILE_ROW_HEIGHT - next * FILE_ROW_HEIGHT) : 0 };
+  }, {
+    // Scrolling inside a group changes neither the row nor the push, so a scroll frame then refreshes none of the rows.
+    equal: (a, b) => a?.row === b?.row && a?.push === b?.push,
   });
   private readonly hasGroups = computed(() => this.rows().some((row) => row.type === "group"));
 
@@ -133,6 +136,15 @@ export class FileList {
         if (this.markAnchor !== null && !keys.has(this.markAnchor)) this.markAnchor = null;
       });
     });
+  }
+
+  /** The pinned header is outside the scroller, so the wheel over it is passed on to the list. */
+  protected scrollList(event: WheelEvent): void {
+    const element = this.viewport()?.elementRef.nativeElement;
+    if (!element) return;
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? FILE_ROW_HEIGHT : event.deltaMode === 2 ? element.clientHeight : 1;
+    element.scrollBy({ top: event.deltaY * unit, left: event.deltaX * unit });
   }
 
   protected trackRow(_: number, row: ListRow): string {

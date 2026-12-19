@@ -99,7 +99,7 @@
   </div>
 </cdk-virtual-scroll-viewport>
 @if (sticky(); as header) {
-  <div class="sticky-clip" [style.right.px]="scrollbar() + 1">
+  <div class="sticky-clip" aria-hidden="true" [style.right.px]="scrollbar() + 1" (wheel)="scrollList($event)" (mousedown)="$event.preventDefault()">
     <div
       class="row group sticky-row"
       data-testid="file-group-sticky"
