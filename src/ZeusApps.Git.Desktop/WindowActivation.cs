@@ -18,18 +18,16 @@ internal static class WindowActivation
         }
     }
 
-    /// <summary>Brings the window or the app in front. Call it on the window's thread.</summary>
-    public static void Bring(IntPtr windowHandle)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            WindowsForeground.Bring(windowHandle);
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            MacActivation.Activate();
-        }
-    }
+    /// <summary>Brings the window in front on Windows. Call it on the window's thread.</summary>
+    [SupportedOSPlatform("windows")]
+    public static void BringWindow(IntPtr windowHandle) => WindowsForeground.Bring(windowHandle);
+
+    /// <summary>
+    /// Brings the app in front on macOS. Call it on the main thread. Takes no window handle: the window library has none on macOS,
+    /// and reading it there throws.
+    /// </summary>
+    [SupportedOSPlatform("macos")]
+    public static void ActivateApp() => MacActivation.Activate();
 
     /// <summary>Sets the Dock icon from a PNG file. Call it on the main thread. An unreadable file leaves the default icon.</summary>
     [SupportedOSPlatform("macos")]

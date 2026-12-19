@@ -99,7 +99,15 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
                 current.SetMinimized(false);
             }
 
-            WindowActivation.Bring(current.WindowHandle);
+            // The window handle exists only on Windows: the library throws when it is read on macOS.
+            if (OperatingSystem.IsWindows())
+            {
+                WindowActivation.BringWindow(current.WindowHandle);
+            }
+            else if (OperatingSystem.IsMacOS())
+            {
+                WindowActivation.ActivateApp();
+            }
         });
     }
 
