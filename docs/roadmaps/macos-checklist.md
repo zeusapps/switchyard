@@ -59,7 +59,7 @@ macOS 26.7.3, Apple M3, zsh. Build `695c387` (`main` at `9393bb8` with PR #1), m
 | Cancel during a draft | ✅ Cancelled after 0.9 s ("was cancelled" in the log), the box kept its earlier text, and no `claude` process of the app was left |
 | No session in the client's history | ✅ Three drafts added no session file and no project folder under `~/.claude/projects` |
 | Command panel hover with a physical mouse and trackpad | Not tried: only a synthesized pointer was used |
-| Cmd+Shift+Enter starts a draft | Not tried: the Draft button was used, not the shortcut |
+| Cmd+Shift+Enter starts a draft | ✅ With the message box focused and no message typed, the shortcut started a draft (log: started with claude, finished in 2.1 s) and filled the box |
 | Raccoon's ticket during a draft | Not tried: needs a draft that runs longer than about 3 s |
 | Codex: found, draft, sign-in, cancel, history | Not tried: Codex is not installed |
 | nvm, fish, shell banner | Do not apply to this Mac |
