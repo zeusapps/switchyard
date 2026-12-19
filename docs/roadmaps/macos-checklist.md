@@ -35,3 +35,48 @@ Prepared by the PM on 2026-12-19, after step 7. New steps add their items here.
 - [ ] One real draft with each client: the moving colored border shows while it runs, the box fills, the raccoon holds out a ticket.
 - [ ] Cancel during a draft: nothing fills in, and no `claude` or `codex` process is left (Activity Monitor).
 - [ ] After drafts, no new session appears in each client's own history.
+
+## Testing on macOS, 2026-12-19
+
+macOS 26.7.3, Apple M3, zsh. Build `695c387` (`main` at `9393bb8` with PR #1), made with `scripts/build-macos-app.sh` and started from `/Applications`. Git is `/usr/bin/git` 2.54.0. Claude Code is installed twice, with npm (`/usr/local/bin/claude`) and with Homebrew (`/opt/homebrew/bin/claude`); started from Finder, Switchyard ran the Homebrew one. Codex not installed; no nvm. Pointer checks used a synthesized pointer, not a physical mouse or trackpad.
+
+| Item | Result |
+| --- | --- |
+| Second start brings the window forward | ✅ Passed with PR #1. On `main` the running app crashed on every handover (`WindowHandle` read on macOS, fixed in PR #1) |
+| Size and place after a restart | ✅ The size (1164×659) and the place (moved to x 92, y 117) came back after Cmd+Q and a start from Finder |
+| Icon in the Dock | ✅ Passed with PR #1 (on `main` the Dock shows the default icon); macOS windows have no title-bar icon |
+| Menu bar, Cmd+Q | ✅ Cmd+Q quits. The app menu exists, but it reads "Quit switchyard" (lower case) and holds the edit items, with no Edit menu |
+| Cmd+P, commit and draft keys | ✅ Cmd+P opens the panel; the buttons read Cmd+Enter and Cmd+Shift+Enter; Cmd+Enter committed. Cmd+Shift+Enter: see its own row below |
+| Themes follow the system | ✅ Light, dark and system; system followed a change of the macOS appearance while the app was open |
+| Repository with a space in its path | ✅ Through a second start with the folder and through the folder dialog |
+| File watching | ✅ An edit and a commit made outside the app showed up without a refresh |
+| Git version in the status bar | ✅ "Git 2.54.0 (Apple Git-157)" |
+| File icons | ✅ |
+| All files, List and back | ✅ The folder still shows its files |
+| Command panel hover | ✅ Hover marks an entry; typing with the pointer still keeps the mark on the first result; the theme page previews the hovered theme. "While branches load" not reproduced (they loaded at once) |
+| Clients found when started from Finder | ✅ Claude Code found (the Homebrew install); Codex listed as not installed, with the install hint |
+| Signed out of a client | ✅ Draft is off and says "Sign in to Claude Code by running claude in a terminal", with no account details. After signing in, a restart of the app was needed before Draft turned on |
+| Real draft with Claude Code | ✅ The colored border and "Claude Code is drafting a message" showed, the box filled in 2.2 s. The raccoon's ticket was not caught (the draft was too short to see it) |
+| Cancel during a draft | ✅ Cancelled after 0.9 s ("was cancelled" in the log), the box kept its earlier text, and no `claude` process of the app was left |
+| No session in the client's history | ✅ Three drafts added no session file and no project folder under `~/.claude/projects` |
+| Command panel hover with a physical mouse and trackpad | ✅ Passed in a simulation only (a synthesized pointer with 1–2 px jitter, not a mouse or trackpad): the mark stayed still over the list, moved to the row under the pointer, and highlighted the hovered theme. Physical mouse and trackpad: not tried. A visible colour preview on hover was not seen in a zoom, and the saved theme did not change |
+| Cmd+Shift+Enter starts a draft | ✅ With the message box focused and no message typed, the shortcut started a draft (log: started with claude, finished in 2.1 s) and filled the box |
+| Raccoon's ticket during a draft | Not confirmed. Per the code (`ui/src/app/state/with-mascot.ts`, `docs/mascot.md`): the raccoon shows the `think` pose (a raised lantern and a thought bubble) while a draft runs, then the one-shot `ticket` reaction holds a text-free ticket out for 1.8 s once the box is filled; it is skipped in calm mode, with reduced motion, and after a cancel or failure. Calm mode and reduced motion were off here. The item seen in the hand during the run is the lantern. The draft finishes in about 2.2 s, so the ticket was not caught in screenshots |
+| Codex: found, draft, sign-in, cancel, history | Not tried: Codex is not installed |
+| Shell banner in `~/.zprofile` | ✅ A test `~/.zprofile` that printed a banner (created for the test, removed after): Switchyard, started from Finder, still found Claude Code and enabled Draft. Simulated first with a temporary `ZDOTDIR`, then with the real file |
+| nvm, fish | Not tried: nvm and fish are not installed on this Mac |
+
+Still open after this round (not tried, or not confirmed):
+
+- Raccoon's ticket during a draft: the ticket comes 1.8 s after the box fills, and drafts here finish in about 2.2 s; a screen recording is needed to confirm it.
+- Physical mouse and trackpad for the command panel hover.
+- Codex: found, draft, sign-in, cancel, history (not installed).
+- nvm (`~/.zprofile` and `~/.zshrc`) and fish: not installed here.
+- Signing in to Claude Code needs an app restart before Draft turns on (the app does not re-check on its own).
+- The app menu reads "Quit switchyard" in lower case and has no Edit menu.
+- The icon is 256 px only, so it may look soft on Retina screens (not checked on screen).
+- `ui/package-lock.json` lacks the macOS packages, so `npm ci` fails and the README workaround is needed.
+
+QA review of the macOS changes (code and build script, not a run of the app): [QA 1 report](../../openspec/changes/2026-12-19-run-on-macos/reports/qa-001.md), with the findings in [its ledger](../../openspec/changes/2026-12-19-run-on-macos/reports/findings.md).
+
+Also seen: `DraftRunnerTests.The_input_arrives_on_standard_input_in_an_empty_folder_that_is_removed_afterwards` fails on macOS, also on `main`, because `/var` is a link to `/private/var`.

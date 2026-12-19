@@ -18,18 +18,20 @@ internal static class WindowActivation
         }
     }
 
-    /// <summary>Brings the window or the app in front. Call it on the window's thread.</summary>
-    public static void Bring(IntPtr windowHandle)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            WindowsForeground.Bring(windowHandle);
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            MacActivation.Activate();
-        }
-    }
+    /// <summary>Brings the window in front on Windows. Call it on the window's thread.</summary>
+    [SupportedOSPlatform("windows")]
+    public static void BringWindow(IntPtr windowHandle) => WindowsForeground.Bring(windowHandle);
+
+    /// <summary>
+    /// Brings the app in front on macOS. Call it on the main thread. Takes no window handle: the window library has none on macOS,
+    /// and reading it there throws.
+    /// </summary>
+    [SupportedOSPlatform("macos")]
+    public static void ActivateApp() => MacActivation.Activate();
+
+    /// <summary>Sets the Dock icon from a PNG file. Call it on the main thread. An unreadable file leaves the default icon.</summary>
+    [SupportedOSPlatform("macos")]
+    public static void SetApplicationIcon(string pngPath) => MacActivation.SetIcon(pngPath);
 
     [SupportedOSPlatform("windows")]
     private static class WindowsForeground
@@ -53,7 +55,7 @@ internal static class WindowActivation
         private static extern bool SetForegroundWindow(IntPtr handle);
     }
 
-    /// <summary>[NSApp activateIgnoringOtherApps:YES] through the Objective-C runtime. Not tried on a real Mac yet.</summary>
+    /// <summary>[NSApp activateIgnoringOtherApps:YES] through the Objective-C runtime.</summary>
     [SupportedOSPlatform("macos")]
     private static class MacActivation
     {
@@ -68,6 +70,18 @@ internal static class WindowActivation
             }
         }
 
+        /// <summary>[NSApp setApplicationIconImage:[[NSImage alloc] initWithContentsOfFile:path]].</summary>
+        public static void SetIcon(string pngPath)
+        {
+            var app = SendMessage(GetClass("NSApplication"), RegisterSelector("sharedApplication"));
+            var path = SendMessage(GetClass("NSString"), RegisterSelector("stringWithUTF8String:"), Marshal.StringToCoTaskMemUTF8(pngPath));
+            var image = SendMessage(SendMessage(GetClass("NSImage"), RegisterSelector("alloc")), RegisterSelector("initWithContentsOfFile:"), path);
+            if (app != IntPtr.Zero && image != IntPtr.Zero)
+            {
+                SendMessage(app, RegisterSelector("setApplicationIconImage:"), image);
+            }
+        }
+
         [DllImport(ObjectiveC, EntryPoint = "objc_getClass")]
         private static extern IntPtr GetClass([MarshalAs(UnmanagedType.LPUTF8Str)] string name);
 
@@ -79,5 +93,8 @@ internal static class WindowActivation
 
         [DllImport(ObjectiveC, EntryPoint = "objc_msgSend")]
         private static extern IntPtr SendMessage(IntPtr receiver, IntPtr selector, [MarshalAs(UnmanagedType.I1)] bool argument);
+
+        [DllImport(ObjectiveC, EntryPoint = "objc_msgSend")]
+        private static extern IntPtr SendMessage(IntPtr receiver, IntPtr selector, IntPtr argument);
     }
 }

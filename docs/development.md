@@ -19,6 +19,7 @@ Run from the repository root unless it says `ui/`.
 | Browser tests | `npm run test:e2e` in `ui/` (needs the build above; they start the real backend without a window) |
 | Format | `./scripts/format.ps1`, and `./scripts/format.ps1 -Verify` to only check |
 | Self-contained Windows build | `./scripts/build.ps1`: a folder and a zip under `artifacts/` |
+| macOS app | `./scripts/build-macos-app.sh [--install]`: `Switchyard.app` under `artifacts/`, copied to `/Applications` with `--install` (a shell script, so no PowerShell is needed on the Mac) |
 | Smoke test | `./scripts/smoke-test.ps1 -Executable <path to switchyard>`: opens the real window and returns 0 when the interface connects |
 | Measure the graph | `./scripts/measure-graph.ps1 -Repository <disposable clone>`, and the interface probe `ui/e2e/measure-graph.spec.ts`, see [Measuring the graph](#measuring-the-graph) |
 | Run for development | `dotnet run -c Release --project src/ZeusApps.Git.Desktop -- --data-dir <a disposable folder>` |
