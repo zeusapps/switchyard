@@ -1,0 +1,15 @@
+draft button enabled when first panel opened: true
+PASS idle panel lists Draft and no Cancel [["CommitDraft a commit message","true"],["CommitChoose the AI client for commit message drafts","false"],["CommitEdit the instructions for commit message drafts","false"],["SearchFind commits for “commit message”","false"]]
+PASS idle panel mark is on the first entry only 
+PASS Cancel replaces Draft in the box while it runs 
+PASS running panel lists Cancel and not Draft [["CommitCancel the commit message draft","true"],["CommitChoose the AI client for commit message drafts","false"],["CommitEdit the instructions for commit message drafts","false"],["SearchFind commits for “commit message”","false"]]
+PASS running panel mark on the first entry only 
+PASS ArrowDown moves the mark to the second entry [["CommitCancel the commit message draft","false"],["CommitChoose the AI client for commit message drafts","true"],["CommitEdit the instructions for commit message drafts","false"],["SearchFind commits for “commit message”","false"]]
+PASS moved mark stays on its entry when the draft ends and the list changes target=CommitChoose the AI client for commit message drafts after=[["CommitDraft a commit message","false"],["CommitChoose the AI client for commit message drafts","true"],["CommitEdit the instructions for commit message drafts","false"],["SearchFind commits for “commit message”","false"]]
+PASS the draft filled the summary and description 
+PASS the 1 MB text file's hunk was sent by the packaged build (ANALYSIS-041 in the package) 
+PASS unmoved mark stays on the first entry after the list changes [["CommitDraft a commit message","true"],["CommitChoose the AI client for commit message drafts","false"],["CommitEdit the instructions for commit message drafts","false"],["SearchFind commits for “commit message”","false"]]
+FAIL script error TimeoutError: locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByTestId('draft-cancel') to be visible[22m
+

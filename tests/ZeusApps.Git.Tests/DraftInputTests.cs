@@ -308,19 +308,21 @@ public sealed class DraftInputTests
     }
 
     [Fact]
-    public async Task A_file_over_one_megabyte_is_not_diffed_by_the_patch_read_and_the_small_files_still_are()
+    public async Task A_changed_text_file_just_over_one_megabyte_has_its_hunk_sent()
     {
         using var repo = new GitTestRepo();
-        repo.Commit("first", "small.txt", content: "one\n");
-        repo.WriteFile("small.txt", "one\ntwo\n");
-        repo.WriteFile("package-lock.json", Lines("lock", 20_000, 60));
+        var big = Lines("row", 17_000, 60);
+        Assert.True(big.Length > 1024 * 1024);
+        repo.Commit("first", "data.txt", content: big);
+        repo.WriteFile("data.txt", big + "added-at-the-end\n");
+        repo.WriteFile("small.txt", "one\n");
         repo.Run("add", "-A");
 
-        var opened = await RepositoryOpener.OpenAsync(repo.Client, repo.Path);
-        var result = await repo.Client.RunAsync(opened.Location!.TopFolder, GitCommands.DiffDraft(["--cached"]));
+        var input = await BuildAsync(repo);
 
-        Assert.Contains("Binary files", result.StandardOutputText);
-        Assert.DoesNotContain("+lock0 ", result.StandardOutputText);
-        Assert.Contains("+two", result.StandardOutputText);
+        var diff = input.Text.Split("<staged-diff>")[1];
+        Assert.Contains("+added-at-the-end", diff);
+        Assert.Contains("+one", diff);
+        Assert.DoesNotContain("Binary files", diff);
     }
 }

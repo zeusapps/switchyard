@@ -1,0 +1,141 @@
+
+> switchyard-ui@0.1.0 test
+> node scripts/check-boundaries.mjs && node --test scripts/*.test.mjs && ng test --watch=false
+
+Components and shared code do not reach the backend directly.
+Γ£ö builds the rules with lower-case keys and icon names (2.4581ms)
+Γ£ö fails when the section fileNames is missing (0.6741ms)
+Γ£ö fails when the light section fileNames is missing (0.3946ms)
+Γ£ö fails when the section fileExtensions is missing (0.1499ms)
+Γ£ö fails when the light section fileExtensions is missing (0.1682ms)
+Γ£ö fails when the section languageIds is missing (0.1773ms)
+Γ£ö fails when the light section languageIds is missing (0.1507ms)
+Γ£ö fails when the section folderNames is missing (0.1142ms)
+Γ£ö fails when the light section folderNames is missing (0.1668ms)
+Γ£ö fails when the section folderNamesExpanded is missing (0.2444ms)
+Γ£ö fails when the light section folderNamesExpanded is missing (0.1865ms)
+Γ£ö fails when a rule names an icon that has no SVG file (0.4492ms)
+Γ£ö fails on a language ID that the rules do not have (0.2335ms)
+Γä╣ tests 13
+Γä╣ suites 0
+Γä╣ pass 13
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 139.7236
+Γ¥» Building...
+Γ£ö Building...
+Initial chunk files                              | Names                                         |  Raw size
+chunk-2DRRA2PZ.js                                | -                                             | 312.77 kB | 
+spec-app-layout-diff-view-markdown-preview.js    | spec-app-layout-diff-view-markdown-preview    | 164.26 kB | 
+spec-app-layout-main-view-main-view.js           | spec-app-layout-main-view-main-view           | 157.50 kB | 
+chunk-QYQO6C4T.js                                | -                                             |  64.36 kB | 
+spec-app-layout-details-panel-commit-box.js      | spec-app-layout-details-panel-commit-box      |  35.23 kB | 
+spec-app-layout-command-panel-command-panel.js   | spec-app-layout-command-panel-command-panel   |  29.24 kB | 
+spec-app-layout-draft-settings-draft-settings.js | spec-app-layout-draft-settings-draft-settings |  25.97 kB | 
+spec-app-state-with-changes.js                   | spec-app-state-with-changes                   |  24.04 kB | 
+spec-app-state-with-diff.js                      | spec-app-state-with-diff                      |  20.46 kB | 
+spec-styles-theme-contrast.js                    | spec-styles-theme-contrast                    |  19.15 kB | 
+chunk-OZ3WANNG.js                                | -                                             |  19.11 kB | 
+spec-app-state-app.store.js                      | spec-app-state-app.store                      |  18.45 kB | 
+chunk-ZOOKZDBC.js                                | -                                             |  15.41 kB | 
+spec-app-state-with-mascot.js                    | spec-app-state-with-mascot                    |  15.14 kB | 
+chunk-RVU2KM2O.js                                | -                                             |  14.16 kB | 
+spec-app-state-with-graph.js                     | spec-app-state-with-graph                     |  13.42 kB | 
+chunk-PSA3CAY2.js                                | -                                             |  12.52 kB | 
+chunk-CJDTJBP3.js                                | -                                             |  12.43 kB | 
+chunk-3DUNDMYU.js                                | -                                             |  10.94 kB | 
+chunk-6SZQCUCK.js                                | -                                             |  10.72 kB | 
+spec-app-layout-file-list-file-rows.js           | spec-app-layout-file-list-file-rows           |  10.34 kB | 
+spec-app-core-themes-theme-mapping.js            | spec-app-core-themes-theme-mapping            |   9.64 kB | 
+spec-app-state-with-drafts.js                    | spec-app-state-with-drafts                    |   9.16 kB | 
+chunk-CUJD6EIH.js                                | -                                             |   8.97 kB | 
+chunk-W6PJIRV4.js                                | -                                             |   8.28 kB | 
+spec-app-layout-diff-view-line-choice.js         | spec-app-layout-diff-view-line-choice         |   8.21 kB | 
+spec-app-layout-diff-view-diff-rows.js           | spec-app-layout-diff-view-diff-rows           |   7.79 kB | 
+spec-app-layout-sidebar-sidebar-tree.js          | spec-app-layout-sidebar-sidebar-tree          |   7.69 kB | 
+spec-app-state-with-color-themes.js              | spec-app-state-with-color-themes              |   7.67 kB | 
+styles.css                                       | styles                                        |   6.50 kB | 
+spec-app-core-live-connection.js                 | spec-app-core-live-connection                 |   6.45 kB | 
+chunk-WYLQJQUB.js                                | -                                             |   6.39 kB | 
+chunk-XGNPFIWM.js                                | -                                             |   6.05 kB | 
+chunk-5OLVCPSN.js                                | -                                             |   5.90 kB | 
+spec-app-state-app-store-drafts.js               | spec-app-state-app-store-drafts               |   5.82 kB | 
+spec-app-state-with-preferences.js               | spec-app-state-with-preferences               |   5.74 kB | 
+spec-app-layout-overlays-actions.js              | spec-app-layout-overlays-actions              |   5.68 kB | 
+chunk-PPI2ZZLW.js                                | -                                             |   5.56 kB | 
+spec-app-core-highlighter.js                     | spec-app-core-highlighter                     |   5.50 kB | 
+spec-app-state-with-repositories.js              | spec-app-state-with-repositories              |   5.47 kB | 
+chunk-HZXEPMDQ.js                                | -                                             |   5.27 kB | 
+spec-app-state-app-store-writes.js               | spec-app-state-app-store-writes               |   5.08 kB | 
+chunk-J4M3YZFA.js                                | -                                             |   4.96 kB | 
+spec-app-core-repository-service.js              | spec-app-core-repository-service              |   4.77 kB | 
+chunk-4TM3WYHX.js                                | -                                             |   4.69 kB | 
+spec-app-layout-graph-graph-geometry.js          | spec-app-layout-graph-graph-geometry          |   4.37 kB | 
+chunk-DDNKPOJM.js                                | -                                             |   4.37 kB | 
+chunk-G67NLZYH.js                                | -                                             |   4.28 kB | 
+spec-app-shared-mascot-mascot-art.js             | spec-app-shared-mascot-mascot-art             |   4.12 kB | 
+chunk-66IIDGFF.js                                | -                                             |   4.10 kB | 
+chunk-RRES23A4.js                                | -                                             |   4.03 kB | 
+chunk-WMMXQR27.js                                | -                                             |   3.95 kB | 
+spec-app-core-themes-theme-service.js            | spec-app-core-themes-theme-service            |   3.91 kB | 
+spec-app-state-with-references-and-search.js     | spec-app-state-with-references-and-search     |   3.88 kB | 
+chunk-PVQDSRZZ.js                                | -                                             |   3.80 kB | 
+spec-app-core-markdown-preview-service.js        | spec-app-core-markdown-preview-service        |   3.63 kB | 
+chunk-JVGFQILH.js                                | -                                             |   3.62 kB | 
+spec-app-core-file-icons-file-icon-rules.js      | spec-app-core-file-icons-file-icon-rules      |   3.56 kB | 
+chunk-N3BQ2R6F.js                                | -                                             |   3.36 kB | 
+spec-app-core-themes-color.js                    | spec-app-core-themes-color                    |   3.31 kB | 
+chunk-ZDOBJU7I.js                                | -                                             |   3.31 kB | 
+chunk-QXUT42EI.js                                | -                                             |   3.24 kB | 
+spec-app-layout-diff-view-changed-words.js       | spec-app-layout-diff-view-changed-words       |   3.08 kB | 
+spec-app-layout-diff-view-diff-view.js           | spec-app-layout-diff-view-diff-view           |   2.98 kB | 
+spec-app-layout-file-icon-file-icon.js           | spec-app-layout-file-icon-file-icon           |   2.89 kB | 
+spec-app-state-with-file-icons.js                | spec-app-state-with-file-icons                |   2.84 kB | 
+spec-app-layout-details-panel-co-authors.js      | spec-app-layout-details-panel-co-authors      |   2.67 kB | 
+chunk-YH2VLB7G.js                                | -                                             |   2.25 kB | 
+spec-app-state-with-git-status.js                | spec-app-state-with-git-status                |   2.04 kB | 
+chunk-PIQIJ4GV.js                                | -                                             |   1.78 kB | 
+spec-app-state-with-connection.js                | spec-app-state-with-connection                |   1.40 kB | 
+chunk-CM5E2XUT.js                                | -                                             |   1.31 kB | 
+chunk-POOSFMST.js                                | -                                             |   1.30 kB | 
+chunk-PLBJHRZ5.js                                | -                                             |   1.25 kB | 
+init-testbed.js                                  | init-testbed                                  |   1.21 kB | 
+chunk-DIBUUJF5.js                                | -                                             |   1.21 kB | 
+spec-app-state-with-app-info.js                  | spec-app-state-with-app-info                  |   1.21 kB | 
+chunk-YQIXA3CQ.js                                | -                                             |   1.15 kB | 
+spec-app-core-file-icons-file-icon-service.js    | spec-app-core-file-icons-file-icon-service    |   1.13 kB | 
+chunk-HM57LO33.js                                | -                                             |   1.05 kB | 
+spec-app-core-api-client.js                      | spec-app-core-api-client                      |   1.04 kB | 
+vitest-mock-patch.js                             | vitest-mock-patch                             | 974 bytes | 
+spec-app-shared-platform.js                      | spec-app-shared-platform                      | 937 bytes | 
+chunk-MU63KK3R.js                                | -                                             | 890 bytes | 
+chunk-4IHK3O6V.js                                | -                                             | 879 bytes | 
+spec-app-state-with-overlay.js                   | spec-app-state-with-overlay                   | 767 bytes | 
+spec-app-core-document-theme.js                  | spec-app-core-document-theme                  | 616 bytes | 
+chunk-UNNFNOKY.js                                | -                                             | 544 bytes | 
+chunk-YPOXVJZI.js                                | -                                             | 506 bytes | 
+chunk-M6GYISPZ.js                                | -                                             | 473 bytes | 
+chunk-KC24KQQ7.js                                | -                                             | 294 bytes | 
+chunk-VFJDZBEC.js                                | -                                             | 274 bytes | 
+chunk-4FXVHHCR.js                                | -                                             | 249 bytes | 
+
+                                                 | Initial total                                 |   1.27 MB
+
+Lazy chunk files                                 | Names                                         |  Raw size
+worker-VPGL55XU.js                               | markdown-preview-worker                       |  58.12 kB | 
+worker-GRHPRY5S.js                               | highlight-worker                              |   9.17 kB | 
+
+Application bundle generation complete. [17.818 seconds] - 2026-12-19T14:23:15.897Z
+
+
+ RUN  v4.1.12 D:/Code/ZeusApps.Git.7/ui
+
+
+ Test Files  46 passed (46)
+      Tests  742 passed (742)
+   Start at  15:23:17
+   Duration  15.01s (transform 7.81s, setup 48.30s, import 17.29s, tests 13.83s, environment 377.60s)
+
+00:00:37.1495838

@@ -12,6 +12,7 @@ Orchestrator-owned ledger. Reviewers write their assigned reports; developers wr
 ## Gates
 
 - Gate A: the user approved the plan for steps 6b and 7 and its decisions on 2026-12-19, then, after the change passed `openspec validate --strict`, asked to build step 7 now in a separate worktree.
+- Trial 1 on 2026-12-19: the user tried the package on Windows (`1ee4bf2`), said it works, and asked for six changes, now design decision 8 and tasks 2a.1 to 2a.3 (TRIAL-001 to TRIAL-006 below). Gate B waits for them.
 - Gate B, merge into the local `main`: waits for the user's trial. Nothing is pushed.
 - Built in the worktree `D:/Code/ZeusApps.Git.7`, branch `change/draft-commit-messages`, which starts at step 6b's planning commit `d654876`; it moves onto `main` after step 6b merges. Step 6b is built at the same time in `D:/Code/ZeusApps.Git.6b`.
 - Workflow: the full browser suite runs once per review target, in QA (user decision of 2026-12-19). Live drafts send a diff to the client's provider: only synthetic repositories are used for them.
@@ -40,6 +41,8 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | Build 3 | Developer | Claude Code | none: role default | ANALYSIS-021–025, 028, QA-021; new trial package | inline handoff | none | Received |
 | QA 3 | QA | Claude Code | none: role default | Fix recheck: ANALYSIS-022–025, QA-021; target `head=92a4102 baseline=92a4102 files=47 diff=bcd576407975 untracked=12/ab964c85df89` | `qa-003.md` | QA-041–050 (unused) | Received |
 | Analysis 3 | Code analyzer | Claude Code | none: role default | Fix recheck: ANALYSIS-021, 028; target `head=92a4102 baseline=92a4102 files=47 diff=bcd576407975 untracked=12/ab964c85df89` | `analysis-003.md` | ANALYSIS-041–050 (042–050 unused) | Received |
+| Build 4 | Developer | Claude Code | none: role default | ANALYSIS-041 (b); the rebase onto `main` at `326bdaf` with step 6b; new trial package | inline handoff | none | Received |
+| QA 4 | QA | Claude Code | none: role default | Recheck of ANALYSIS-041 and the combined app; full browser suite once (received, no findings; QA-051–060 unused); target `head=1ee4bf2 baseline=326bdaf files=57 diff=1566132bb22b untracked=0/e3b0c44298fc` | `qa-004.md` | QA-051–060 | Received |
 
 ## Summary
 
@@ -67,7 +70,14 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | ANALYSIS-027 | [Analysis 2](analysis-002.md) | 2.1 | suggestion | No: small copies in the interface | deferred | Follow-up | Recorded |
 | ANALYSIS-028 | [Analysis 2](analysis-002.md) | 1.4 | suggestion | Yes, taken: a test that cannot fail (survived mutation 3 of 3); delete it | verified | Build 3 | [Analysis 3](analysis-003.md) |
 | QA-021 | [QA 2](qa-002.md) | 1.4 | suggestion | Yes, taken: a Claude Code exit with empty output says the answer could not be read, with no advice; check the exit code first | verified | Build 3 | [QA 3](qa-003.md), [Analysis 3](analysis-003.md) |
-| ANALYSIS-041 | [Analysis 3](analysis-003.md) | 1.1 | suggestion | Yes, taken as option (b): the 1 MB threshold sends a changed text file over 1 MB as git's binary line, against the spec's "files that fit are sent whole", to save about 0.7 s on a 30 MB file; remove the option and its test, keep the corrected docs sentence accurate | reported | Build 4 | Pending |
+| ANALYSIS-041 | [Analysis 3](analysis-003.md) | 1.1 | suggestion | Yes, taken as option (b): the 1 MB threshold sends a changed text file over 1 MB as git's binary line, against the spec's "files that fit are sent whole", to save about 0.7 s on a 30 MB file; remove the option and its test, keep the corrected docs sentence accurate | verified | Build 4 | [QA 4](qa-004.md) |
+| TRIAL-001 | User trial 1 | 2a.1 | warning | Yes: it is not clear that something happens while a draft runs | reported | Build 5 | Pending |
+| TRIAL-002 | User trial 1 | 2a.2 | warning | Yes: the branch name is not sent, so a ticket id cannot be taken from it | reported | Build 5 | Pending |
+| TRIAL-003 | User trial 1 | 2a.3 | suggestion | Yes: one bordered box with a split line and the buttons inside | reported | Build 5 | Pending |
+| TRIAL-004 | User trial 1 | 2a.3 | suggestion | Yes: the description should grow to show a draft | reported | Build 5 | Pending |
+| TRIAL-005 | User trial 1 | 2a.3 | suggestion | Yes: keys shown for Commit and Draft; Replace the default of the replace question | reported | Build 5 | Pending |
+| TRIAL-007 | User trial 1 | 2a.3 | suggestion | Yes, taken: Ctrl+Enter on an empty box drafts instead of doing nothing | reported | Build 5 | Pending |
+| TRIAL-006 | User trial 1, PM | 2a.2 | suggestion | Yes: the trial draft ended with an unasked `Co-authored-by` trailer | reported | Build 5 | Pending |
 
 ## Finding details and history
 
@@ -102,6 +112,18 @@ ANALYSIS-021: the draft's patch read only carries `-c core.bigFileThreshold=1m`;
 ### QA 3
 
 [QA 3](qa-003.md) matched the target before and after and found nothing. In a copy on Windows: Release build 0 warnings, .NET 519, interface 734, `commit-message-drafts` and `mascot` in Edge 51 passed, 10 skipped. Each new test of ANALYSIS-022, 023, 024, 025 and QA-021 fails when its one change is reverted. ANALYSIS-024 is verified at store and server level; a real lost and restored connection was not driven. Hygiene passed.
+
+### QA 3 close and the rebase
+
+QA 3 kept background work after its handoff, so the PM stopped it. The PM committed the work (`1ee4bf2` after the rebase) and rebased the branch onto `main` at `326bdaf`, which holds step 6b; the one conflict, the roadmap's rows 6b and 7, was resolved by keeping `main`'s row 6b and the branch's row 7. The reviewed identity changes with the new base, so Build 4 rechecks the combination and QA 4 runs the full browser suite once on it.
+
+### Build 4
+
+ANALYSIS-041 (b): the threshold is removed from the draft's patch read; a test commits a 1.1 MB text file, stages one appended line, and expects its hunk and no binary line; the docs sentence matches. The combination with step 6b needed no change (`actions.ts` and `docs/architecture.md` merged cleanly). Developer checks on Windows: Release build with 0 warnings, format, .NET 519, interface 742, `commit-message-drafts`, `mascot`, `overlays`, `all-files` 96 passed, 12 skipped in Edge and in WebKit for Windows. Package `switchyard-0.1.0-1ee4bf2-modified-win-x64`, launcher updated, smoke run passed. The agent kept background work after its handoff, so the PM stopped it. Handed off at `head=1ee4bf2 baseline=326bdaf files=57 diff=1566132bb22b untracked=0/e3b0c44298fc`, confirmed by the PM.
+
+### QA 4
+
+[QA 4](qa-004.md) matched `head=1ee4bf2 baseline=326bdaf files=57 diff=1566132bb22b untracked=0/e3b0c44298fc` before and after and found nothing. Release build 0 warnings, .NET 519, interface 742, the full browser suite once in Edge on the combined app with step 6b: 394 passed, 72 skipped, 0 failed (27.6 min). ANALYSIS-041 verified, and its test fails with the threshold put back. Through the package with fake clients: the command panel's draft entries and step 6b's mark behavior together, Cancel from the panel, a draft filling the box. Observation for Build 5: in 2 of 9 scripted runs a draft started right after clearing the box asked the replace question while the summary still held the old text; not reproduced in 12 targeted tries. The files QA saw staged in the worktree were staged by the user's trial in this worktree (no commit made); the PM committed them with Build 4.
 
 ## Completion assessment
 

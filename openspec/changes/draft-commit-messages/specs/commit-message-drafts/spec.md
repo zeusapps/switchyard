@@ -7,7 +7,7 @@ Drafting a commit message from the staged changes with Claude Code or Codex, so 
 ## ADDED Requirements
 
 ### Requirement: Draft a commit message
-The commit box SHALL offer a Draft action while changes are staged. Drafting SHALL run only when the user asks for it, because it sends the staged diff to the client's provider. The draft SHALL fill the summary with its first line and the description with the rest. When the summary or the description already holds text, the app SHALL ask before replacing it. A draft SHALL never be committed automatically. With Amend ticked, the draft SHALL describe the last commit's changes together with the staged changes. The action SHALL also be in the command panel.
+The commit box SHALL offer a Draft action while changes are staged. Drafting SHALL run only when the user asks for it, because it sends the staged diff to the client's provider. The draft SHALL fill the summary with its first line and the description with the rest. When the summary or the description already holds text, the app SHALL ask before replacing it. A draft SHALL never be committed automatically. With Amend ticked, the draft SHALL describe the last commit's changes together with the staged changes. The action SHALL also be in the command panel. While a draft runs, the message box and the Draft action SHALL show a moving multicolored border, so that it is clear the AI is working; with reduced motion the border SHALL stay still. In the question before replacing, Replace SHALL be the default answer, chosen by Enter.
 
 #### Scenario: Draft from staged changes
 - **WHEN** files are staged, the message box is empty, and the user chooses Draft
@@ -15,7 +15,11 @@ The commit box SHALL offer a Draft action while changes are staged. Drafting SHA
 
 #### Scenario: Message already typed
 - **WHEN** the user has typed a summary and chooses Draft
-- **THEN** the app asks whether to replace the message, and Cancel keeps what the user typed
+- **THEN** the app asks whether to replace the message, Enter replaces it, and Cancel keeps what the user typed
+
+#### Scenario: Something is happening
+- **WHEN** a draft runs
+- **THEN** the message box and the Draft action show a moving multicolored border until the draft ends, and with reduced motion the border is still
 
 #### Scenario: Nothing staged
 - **WHEN** no change is staged and Amend is not ticked
@@ -44,7 +48,11 @@ A setting SHALL choose the client for drafts: Claude Code or Codex. Until the us
 - **THEN** drafts still use Codex
 
 ### Requirement: What a draft sends
-A draft SHALL send one shared prompt, the same for both clients, with the staged diff, the subjects of the last 10 commits of the current branch, and the user's instructions for all repositories and for this repository. The diff SHALL be limited to about 100 kB. Lock files and generated files SHALL be listed only by name and their added and removed line counts. When the diff is larger than the limit, the files that fit SHALL be sent whole, the rest by name and line counts, and the prompt SHALL say that the diff is partial. The prompt and the diff SHALL reach the client through standard input, never on its command line.
+A draft SHALL send one shared prompt, the same for both clients, with the staged diff, the name of the current branch, the subjects of the last 10 commits of the current branch, and the user's instructions for all repositories and for this repository. The diff SHALL be limited to about 100 kB. Lock files and generated files SHALL be listed only by name and their added and removed line counts. When the diff is larger than the limit, the files that fit SHALL be sent whole, the rest by name and line counts, and the prompt SHALL say that the diff is partial. The prompt SHALL tell the client that the branch name may hold a ticket id that the instructions can ask for, and SHALL ask for no trailers such as `Co-authored-by` unless the instructions ask for them. The prompt and the diff SHALL reach the client through standard input, never on its command line.
+
+#### Scenario: Ticket from the branch
+- **WHEN** the current branch is `feature/DEP-123-parser` and the instructions say "Start the summary with the ticket id from the branch name"
+- **THEN** the prompt holds the branch name, and the drafted summary can start with `DEP-123`
 
 #### Scenario: Lock file staged
 - **WHEN** the staged changes include `package-lock.json` and a source file

@@ -168,12 +168,11 @@ internal static class GitCommands
 
     /// <summary>
     /// The patch of every change for a commit message: default context, no paths (so the command line has a fixed length however many
-    /// files are staged), and the options of <see cref="DiffList"/>, so its sections follow that list's records. A file above 1 MB is
-    /// written as "Binary files differ" without being diffed, so a large lock or generated file (which the draft only lists) costs no
-    /// diff time. The list's counts are not affected, because only this read carries the threshold.
+    /// files are staged), and the options of <see cref="DiffList"/>, so its sections follow that list's records. A changed text file
+    /// above 1 MB is diffed like any other, so its change can be sent when it fits the budget.
     /// </summary>
     public static string[] DiffDraft(IReadOnlyList<string> revisions) =>
-        [DiffBase[0], "-c", "core.bigFileThreshold=1m", .. DiffBase[1..], .. revisions, "--"];
+        [.. DiffBase, .. revisions, "--"];
 
     public static readonly string[] CheckGenerated = ["check-attr", "-z", "--stdin", "linguist-generated"];
 
