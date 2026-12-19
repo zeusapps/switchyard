@@ -76,4 +76,6 @@ Still open after this round (not tried, or not confirmed):
 - The icon is 256 px only, so it may look soft on Retina screens (not checked on screen).
 - `ui/package-lock.json` lacks the macOS packages, so `npm ci` fails and the README workaround is needed.
 
+QA review of the macOS changes (code and build script, not a run of the app): [QA 1 report](../../openspec/changes/2026-12-19-run-on-macos/reports/qa-001.md), with the findings in [its ledger](../../openspec/changes/2026-12-19-run-on-macos/reports/findings.md).
+
 Also seen: `DraftRunnerTests.The_input_arrives_on_standard_input_in_an_empty_folder_that_is_removed_afterwards` fails on macOS, also on `main`, because `/var` is a link to `/private/var`.
