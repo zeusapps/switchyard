@@ -147,7 +147,7 @@
   }
 
   @if (listState() !== "none" && (workingTree() || selected())) {
-    <section class="changes" data-testid="changes">
+    <section class="changes" [class.with-box]="workingTree()" data-testid="changes">
       <div class="changes-head">
         <h3 class="section-title">{{ allFiles() ? "Files" : "Changed files" }}</h3>
         <span class="modes" role="group" aria-label="File list mode">

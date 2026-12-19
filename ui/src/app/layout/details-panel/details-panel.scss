@@ -355,14 +355,20 @@ dd {
   }
 }
 
-// Keep half the panel available to files while long metadata has its own scroll area. A tall commit message takes room from the files,
-// (the large shrink factor makes it give way first) but never below a few rows, so that the buttons of the message box stay inside the panel.
+// Keep half the panel available to files while long metadata has its own scroll area.
 .changes {
   display: flex;
-  flex: 1 1000 calc(50% + var(--space-3));
+  flex: 1 0 calc(50% + var(--space-3));
   flex-direction: column;
   gap: var(--space-2);
-  min-height: 120px;
+  min-height: 0;
+
+  // Above the commit message box of the working tree, the files give way first (down to a few rows), so that a long draft
+  // never pushes the Draft and Commit buttons out of the panel.
+  &.with-box {
+    flex: 1 1000 calc(50% + var(--space-3));
+    min-height: 120px;
+  }
 
   .list {
     flex: 1 1 0;
