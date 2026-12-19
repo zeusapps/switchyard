@@ -37,7 +37,7 @@ Prepared by the PM on 2026-12-19, after step 7. New steps add their items here.
 
 ## Trial on 2026-12-19
 
-macOS 26.7.3, Apple M3, zsh. Build `695c387` (`main` at `9393bb8` with PR #1), made with `scripts/build-macos-app.sh` and started from `/Applications`. Git is `/usr/bin/git` 2.54.0. Claude Code CLI 2.1.195 installed with npm (`/usr/local/bin/claude`) and signed out; Codex not installed; no nvm. Pointer checks used a synthesized pointer, not a physical mouse or trackpad.
+macOS 26.7.3, Apple M3, zsh. Build `695c387` (`main` at `9393bb8` with PR #1), made with `scripts/build-macos-app.sh` and started from `/Applications`. Git is `/usr/bin/git` 2.54.0. Claude Code is installed twice, with npm (`/usr/local/bin/claude`) and with Homebrew (`/opt/homebrew/bin/claude`); started from Finder, Switchyard ran the Homebrew one. Codex not installed; no nvm. Pointer checks used a synthesized pointer, not a physical mouse or trackpad.
 
 | Item | Result |
 | --- | --- |
@@ -53,9 +53,11 @@ macOS 26.7.3, Apple M3, zsh. Build `695c387` (`main` at `9393bb8` with PR #1), m
 | File icons | ✅ |
 | All files, List and back | ✅ The folder still shows its files |
 | Command panel hover | ✅ Hover marks an entry; typing with the pointer still keeps the mark on the first result; the theme page previews the hovered theme. "While branches load" not reproduced (they loaded at once) |
-| Clients found when started from Finder | ✅ Claude Code found; Codex listed as not installed, with the install hint |
-| Signed out of a client | ✅ Draft is off and says "Sign in to Claude Code by running claude in a terminal", with no account details |
-| Real draft, cancel, no session in the client's history | Not tried: needs a signed-in Claude Code CLI |
+| Clients found when started from Finder | ✅ Claude Code found (the Homebrew install); Codex listed as not installed, with the install hint |
+| Signed out of a client | ✅ Draft is off and says "Sign in to Claude Code by running claude in a terminal", with no account details. After signing in, a restart of the app was needed before Draft turned on |
+| Real draft with Claude Code | ✅ The colored border and "Claude Code is drafting a message" showed, the box filled in 2.2 s. The raccoon's ticket was not caught (the draft was too short to see it) |
+| Cancel during a draft | ✅ Cancelled after 0.9 s ("was cancelled" in the log), the box kept its earlier text, and no `claude` process of the app was left |
+| No session in the client's history | ✅ Three drafts added no session file and no project folder under `~/.claude/projects` |
 | nvm, fish, shell banner | Do not apply to this Mac |
 
 Also seen: `DraftRunnerTests.The_input_arrives_on_standard_input_in_an_empty_folder_that_is_removed_afterwards` fails on macOS, also on `main`, because `/var` is a link to `/private/var`.
