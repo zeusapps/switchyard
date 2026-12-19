@@ -12,7 +12,7 @@ Orchestrator-owned ledger. Reviewers write their assigned reports; developers wr
 ## Gates
 
 - Gate A: the user approved the plan for steps 6b and 7 on 2026-12-19 and asked to start building step 6b after the change passed `openspec validate --strict`.
-- Gate B, merge into the local `main`: waits for the user's trial. Nothing is pushed.
+- Gate B, merge into the local `main`: the user tried the package on Windows on 2026-12-19 with the four-check script (command panel late branches, the mark staying, the theme page, All files folders) and said it looked good, which the PM took as the merge approval offered with the script. Nothing is pushed.
 - The change is built in the worktree `D:/Code/ZeusApps.Git.6b`, branch `change/fix-command-panel-and-all-files`, from `main` at `85f58b3` plus the planning commit `d654876`. The main checkout is busy with the browser suite speed investigation.
 - Workflow: the full browser suite runs once per review target, in QA (user decision of 2026-12-19).
 

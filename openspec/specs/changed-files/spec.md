@@ -120,7 +120,7 @@ When git cannot list a commit's changes, the details panel SHALL show git's mess
 - **THEN** the panel shows git's message where the list would be, and the summary stays visible
 
 ### Requirement: All files
-In All files mode the file list SHALL show the folder tree of the version under review, with changed and unchanged files together. Changed files SHALL keep their status badges and their order rules; unchanged files SHALL have no badge and SHALL look quieter than changed ones. Folders that contain changes SHALL start expanded, and other folders collapsed. The contents of a collapsed folder SHALL be read when the user first expands it, and that read SHALL NOT delay the rest of the list. Files that git ignores and git's own folder SHALL NOT be listed.
+In All files mode the file list SHALL show the folder tree of the version under review, with changed and unchanged files together. Changed files SHALL keep their status badges and their order rules; unchanged files SHALL have no badge and SHALL look quieter than changed ones. Folders that contain changes SHALL start expanded, and other folders collapsed. The contents of a collapsed folder SHALL be read when the user first expands it, and that read SHALL NOT delay the rest of the list. Every folder shown expanded SHALL show its contents: when the user returns to All files from List or Tree, the folders the user had expanded SHALL be read again and shown, and a click on such a folder SHALL collapse it, not only make its contents appear. Files that git ignores and git's own folder SHALL NOT be listed.
 
 The version under review SHALL be:
 
@@ -140,6 +140,10 @@ A deleted file SHALL stay in its folder, marked as deleted. A renamed file SHALL
 #### Scenario: Open a collapsed folder
 - **WHEN** the user expands a folder without changes
 - **THEN** its files and subfolders appear, all unchanged, and the rest of the list stays usable while they are read
+
+#### Scenario: Back to All files
+- **WHEN** the user expands a folder without changes in All files, switches to List or Tree, and returns to All files
+- **THEN** that folder is still expanded and lists its files, and the first click on it collapses it
 
 #### Scenario: Old commit
 - **WHEN** the user selects a commit from before a file was deleted from the working folder

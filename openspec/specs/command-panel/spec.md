@@ -17,11 +17,19 @@ Ctrl+P (Cmd+P on macOS) and a button in the top bar SHALL open the command panel
 - **THEN** it offers the actions that need no repository, such as opening one, changing the mode and choosing a color theme
 
 ### Requirement: Finding an entry
-The panel SHALL list actions, open tabs, and the active repository's branches, tags, stashes and worktrees, grouped and labeled by kind. Typing SHALL keep the entries that contain every typed word, ignoring case, with entries whose name starts with the text first. Actions that cannot run now SHALL NOT be listed. An action SHALL show its keyboard shortcut when it has one.
+The panel SHALL list actions, open tabs, and the active repository's branches, tags, stashes and worktrees, grouped and labeled by kind. Typing SHALL keep the entries that contain every typed word, ignoring case, with entries whose name starts with the text first. The first entry SHALL be marked until the user moves the mark; while it is not moved, entries that arrive later, such as the branches of a repository that is still loading, SHALL be ranked in and the mark SHALL stay on the first entry. A mark the user moved SHALL stay on its entry when the list changes, as long as that entry is still listed. Actions that cannot run now SHALL NOT be listed. An action SHALL show its keyboard shortcut when it has one.
 
 #### Scenario: Find a branch
 - **WHEN** the user types part of a branch name and presses Enter on its entry
 - **THEN** the panel closes and the branch's commit is selected and scrolled into view, as if chosen in the sidebar
+
+#### Scenario: Branches arrive after typing
+- **WHEN** the user opens the panel right after opening a repository, types part of a branch name before the branches have loaded, and presses Enter once the branch is listed first
+- **THEN** the panel closes and the branch's commit is selected, and no commit search starts
+
+#### Scenario: Moved mark during a refresh
+- **WHEN** the user has moved the mark to an entry and a repository refresh adds or removes other entries
+- **THEN** the mark stays on the entry the user chose
 
 #### Scenario: Run an action
 - **WHEN** the user types "dark" and presses Enter on the entry for the dark mode

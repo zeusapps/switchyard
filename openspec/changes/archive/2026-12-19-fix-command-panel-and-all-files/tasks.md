@@ -10,4 +10,4 @@
 
 - [x] 2.1 Release build with 0 warnings, format, .NET and interface suites, the affected browser specs (developer); the full browser suite once, in QA. Map every scenario to evidence.
 - [x] 2.2 Trial package and a two-item trial script for the user.
-- [ ] 2.3 After the user's approval, merge into the local `main` without a push. Update step 6b's status in `docs/roadmaps/v1.md` and verify its links.
+- [x] 2.3 After the user's approval, merge into the local `main` without a push. Update step 6b's status in `docs/roadmaps/v1.md` and verify its links.
