@@ -1,0 +1,12 @@
+PASS scrollbars shown: 3-line description has no scrollbar {"sh":67,"ch":67,"oh":68,"bar":0,"overflowY":"auto"}
+PASS scrollbars shown: 4-line description has no scrollbar {"sh":84,"ch":84,"oh":85,"bar":0,"overflowY":"auto"}
+PASS scrollbars shown: 12-line description has no scrollbar {"sh":220,"ch":220,"oh":221,"bar":0,"overflowY":"auto"}
+PASS control: browser shows scrollbars width=15
+PASS 12 lines at 1440x900, 15 files: buttons visible, panel does not scroll {"filesCard":333,"card":"84->84","desc":221,"descScrolls":false,"descBar":0,"draftBottom":829,"commitBottom":829,"asideBottom":876,"vh":900}
+PASS 60 lines at 1440x900, 15 files: buttons visible, panel does not scroll {"filesCard":120,"card":"84->84","desc":433,"descScrolls":true,"descBar":15,"draftBottom":829,"commitBottom":829,"asideBottom":876,"vh":900}
+PASS 12 lines at 1200x700, 15 files: buttons visible, panel does not scroll {"filesCard":133,"card":"84->84","desc":221,"descScrolls":false,"descBar":0,"draftBottom":629,"commitBottom":629,"asideBottom":676,"vh":700}
+PASS 60 lines at 1200x700, 15 files: buttons visible, panel does not scroll {"filesCard":120,"card":"84->84","desc":233,"descScrolls":true,"descBar":15,"draftBottom":629,"commitBottom":629,"asideBottom":676,"vh":700}
+PASS 12 lines at 1000x560, 15 files: buttons visible, panel does not scroll {"filesCard":120,"card":"84->84","desc":93,"descScrolls":true,"descBar":15,"draftBottom":489,"commitBottom":489,"asideBottom":536,"vh":560}
+PASS 60 lines at 1000x560, 15 files: buttons visible, panel does not scroll {"filesCard":120,"card":"84->84","desc":93,"descScrolls":true,"descBar":15,"draftBottom":489,"commitBottom":489,"asideBottom":536,"vh":560}
+PASS 60 lines at 1000x560, one file: buttons visible, panel does not scroll {"card":84,"desc":93,"commitBottom":489,"asideBottom":536}
+SUMMARY 11 pass 0 fail

@@ -13,6 +13,7 @@ Orchestrator-owned ledger. Reviewers write their assigned reports; developers wr
 
 - Gate A: the user approved the plan for steps 6b and 7 and its decisions on 2026-12-19, then, after the change passed `openspec validate --strict`, asked to build step 7 now in a separate worktree.
 - Trial 1 on 2026-12-19: the user tried the package on Windows (`1ee4bf2`), said it works, and asked for six changes, now design decision 8 and tasks 2a.1 to 2a.3 (TRIAL-001 to TRIAL-006 below). Gate B waits for them.
+- Trial 2 on 2026-12-19: the user tried the Build 7 package on Windows (the long draft and the shrinking file list, the short draft, the border, the ticket from the branch, keys and the replace question) and said it looks good, in answer to the PM's question whether to merge once QA 6 passes; the PM takes it as the merge approval on that condition. The user also reported a wrong taskbar icon, with the same problem for Windows Terminal; recorded in the roadmap as a separate item, not part of this step.
 - Gate B, merge into the local `main`: waits for the user's trial. Nothing is pushed.
 - Built in the worktree `D:/Code/ZeusApps.Git.7`, branch `change/draft-commit-messages`, which starts at step 6b's planning commit `d654876`; it moves onto `main` after step 6b merges. Step 6b is built at the same time in `D:/Code/ZeusApps.Git.6b`.
 - Workflow: the full browser suite runs once per review target, in QA (user decision of 2026-12-19). Live drafts send a diff to the client's provider: only synthetic repositories are used for them.
@@ -48,7 +49,7 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | QA 5 | QA | Claude Code | none: role default | Tasks 2a.1–2a.3 and Builds 5–6 (TRIAL-001–009); full browser suite once; target after the PM's commit | `qa-005.md` | QA-061–080 (unused) | Received |
 | Analysis 5 | Code analyzer | Claude Code | none: role default | Builds 5–6 against `502eeac` | `analysis-005.md` | ANALYSIS-061–080 (069–080 unused) | Received |
 | Build 7 | Developer | Claude Code | none: role default | ANALYSIS-061–063 and the held-key guard; new package | inline handoff | none | Received |
-| QA 6 | QA | Claude Code | none: role default | Fix recheck: ANALYSIS-061–063 and the held-key guard; the layout at short and tall windows; target after the PM's commit | `qa-006.md` | QA-081–090 | Assigned |
+| QA 6 | QA | Claude Code | none: role default | Fix recheck: ANALYSIS-061–063 and the held-key guard; the layout at short and tall windows; target `head=948868d baseline=4ec8c69 files=7 diff=074da50af383 untracked=0/e3b0c44298fc` | `qa-006.md` | QA-081–090 (unused) | Received |
 
 ## Summary
 
@@ -77,18 +78,18 @@ Implementation identities use the paths `docs scripts src tests ui` against the 
 | ANALYSIS-028 | [Analysis 2](analysis-002.md) | 1.4 | suggestion | Yes, taken: a test that cannot fail (survived mutation 3 of 3); delete it | verified | Build 3 | [Analysis 3](analysis-003.md) |
 | QA-021 | [QA 2](qa-002.md) | 1.4 | suggestion | Yes, taken: a Claude Code exit with empty output says the answer could not be read, with no advice; check the exit code first | verified | Build 3 | [QA 3](qa-003.md), [Analysis 3](analysis-003.md) |
 | ANALYSIS-041 | [Analysis 3](analysis-003.md) | 1.1 | suggestion | Yes, taken as option (b): the 1 MB threshold sends a changed text file over 1 MB as git's binary line, against the spec's "files that fit are sent whole", to save about 0.7 s on a 30 MB file; remove the option and its test, keep the corrected docs sentence accurate | verified | Build 4 | [QA 4](qa-004.md) |
-| TRIAL-001 | User trial 1 | 2a.1 | warning | Yes: it is not clear that something happens while a draft runs | reported | Build 5 | Pending |
-| TRIAL-002 | User trial 1 | 2a.2 | warning | Yes: the branch name is not sent, so a ticket id cannot be taken from it | reported | Build 5 | Pending |
-| TRIAL-003 | User trial 1 | 2a.3 | suggestion | Yes: one bordered box with a split line and the buttons inside | reported | Build 5 | Pending |
-| TRIAL-004 | User trial 1 | 2a.3 | suggestion | Yes: the description should grow to show a draft | reported | Build 5 | Pending |
-| TRIAL-005 | User trial 1 | 2a.3 | suggestion | Yes: keys shown for Commit and Draft; Replace the default of the replace question | reported | Build 5 | Pending |
-| TRIAL-007 | User trial 1 | 2a.3 | suggestion | Yes, taken: Ctrl+Enter on an empty box drafts instead of doing nothing | reported | Build 5 | Pending |
-| TRIAL-008 | User, on the `dev-005` pictures | 2a.3 | warning | Yes: the message box is narrower than the changed files card above it | reported | Build 6 | Pending |
-| TRIAL-009 | User, on the `dev-005` pictures | 2a.3 | suggestion | Yes: placeholders "Commit message" and "Description" | reported | Build 6 | Pending |
-| TRIAL-006 | User trial 1, PM | 2a.2 | suggestion | Yes: the trial draft ended with an unasked `Co-authored-by` trailer | reported | Build 5 | Pending |
-| ANALYSIS-061 | [Analysis 5](analysis-005.md) | 2a.3 | warning | Yes: the grown description is 1 px short, so a scrollbar shows for short drafts (measured) | awaiting-verification | Build 7 | Pending |
-| ANALYSIS-062 | [Analysis 5](analysis-005.md) | 2a.3 | warning | Yes: a long draft pushes Amend, Draft and Commit below the panel's visible edge; the description should take the room left in the panel | awaiting-verification | Build 7 | Pending |
-| ANALYSIS-063 | [Analysis 5](analysis-005.md) | 2a.3 | suggestion | Yes, taken: Ctrl+Shift+Enter skips the Draft availability check; one rule for both keys; and a held key must not repeat into the replace question's default (ignore repeated key presses) | awaiting-verification | Build 7 | Pending |
+| TRIAL-001 | User trial 1 | 2a.1 | warning | Yes: it is not clear that something happens while a draft runs | verified | Build 5 | [QA 5](qa-005.md), [QA 6](qa-006.md), user trial 2 |
+| TRIAL-002 | User trial 1 | 2a.2 | warning | Yes: the branch name is not sent, so a ticket id cannot be taken from it | verified | Build 5 | [QA 5](qa-005.md), [QA 6](qa-006.md), user trial 2 |
+| TRIAL-003 | User trial 1 | 2a.3 | suggestion | Yes: one bordered box with a split line and the buttons inside | verified | Build 5 | [QA 5](qa-005.md), [QA 6](qa-006.md), user trial 2 |
+| TRIAL-004 | User trial 1 | 2a.3 | suggestion | Yes: the description should grow to show a draft | verified | Build 5 | [QA 5](qa-005.md), [QA 6](qa-006.md), user trial 2 |
+| TRIAL-005 | User trial 1 | 2a.3 | suggestion | Yes: keys shown for Commit and Draft; Replace the default of the replace question | verified | Build 5 | [QA 5](qa-005.md), [QA 6](qa-006.md), user trial 2 |
+| TRIAL-007 | User trial 1 | 2a.3 | suggestion | Yes, taken: Ctrl+Enter on an empty box drafts instead of doing nothing | verified | Build 5 | [QA 5](qa-005.md), [QA 6](qa-006.md), user trial 2 |
+| TRIAL-008 | User, on the `dev-005` pictures | 2a.3 | warning | Yes: the message box is narrower than the changed files card above it | verified | Build 6 | [QA 5](qa-005.md), [QA 6](qa-006.md), user trial 2 |
+| TRIAL-009 | User, on the `dev-005` pictures | 2a.3 | suggestion | Yes: placeholders "Commit message" and "Description" | verified | Build 6 | [QA 5](qa-005.md), [QA 6](qa-006.md), user trial 2 |
+| TRIAL-006 | User trial 1, PM | 2a.2 | suggestion | Yes: the trial draft ended with an unasked `Co-authored-by` trailer | verified | Build 5 | [QA 5](qa-005.md), [QA 6](qa-006.md), user trial 2 |
+| ANALYSIS-061 | [Analysis 5](analysis-005.md) | 2a.3 | warning | Yes: the grown description is 1 px short, so a scrollbar shows for short drafts (measured) | verified | Build 7 | [QA 6](qa-006.md) |
+| ANALYSIS-062 | [Analysis 5](analysis-005.md) | 2a.3 | warning | Yes: a long draft pushes Amend, Draft and Commit below the panel's visible edge; the description should take the room left in the panel | verified | Build 7 | [QA 6](qa-006.md) |
+| ANALYSIS-063 | [Analysis 5](analysis-005.md) | 2a.3 | suggestion | Yes, taken: Ctrl+Shift+Enter skips the Draft availability check; one rule for both keys; and a held key must not repeat into the replace question's default (ignore repeated key presses) | verified | Build 7 | [QA 6](qa-006.md) |
 | ANALYSIS-064 | [Analysis 5](analysis-005.md) | 2a.2 | suggestion | No: the branch read copies an existing reader | deferred | Follow-up | Recorded |
 | ANALYSIS-065 | [Analysis 5](analysis-005.md) | 2a.1, 2a.3 | suggestion | No: about 12 lines of style leftovers | deferred | Follow-up | Recorded |
 | ANALYSIS-066 | [Analysis 5](analysis-005.md) | Tests | suggestion | No: tests repeated across layers | deferred | Follow-up | Recorded |
@@ -161,6 +162,12 @@ Placeholders "Commit message" and "Description"; the leftover padding removed, s
 
 ANALYSIS-061: the description's height adds the border and split line; a browser test for 3, 4 and 12 lines failed before (67 against 66) and passes. ANALYSIS-062: no `vh` cap; the box's parts are flex columns and the description takes the room left; the changed files card now gives way first (`flex: 1 1000`, at least 120 px), then the description scrolls; four browser tests (12 and 60 lines at 1440×900 and 1200×700) failed before and pass. ANALYSIS-063: one key rule with the availability check, and repeated key presses ignored; the dialog ignores a repeated Enter, checked by `defaultPrevented` (the harness never turns a held key into a click). Developer checks on Windows: interface 751, format, Release build 0 warnings, `commit-message-drafts`, `overlays`, `stage-and-commit-commit` 63 passed, 4 skipped in Edge and in WebKit for Windows. Package `switchyard-0.1.0-4ec8c69-modified-win-x64` in the main `artifacts` folder, launcher back to a sibling path, smoke test passed. The PM looked at `dev-007-long-dark` (1200×700, 60 lines): Amend, Draft and Commit are visible, the description scrolls inside itself, and the changed files card has shrunk to about two rows; the user judges that trade at the trial. Handed off at `head=4ec8c69 baseline=4ec8c69 files=7 diff=074da50af383 untracked=0/e3b0c44298fc`, confirmed by the PM.
 
+### QA 6
+
+[QA 6](qa-006.md) matched the target before and after and found nothing. Against the package in Edge with scrollbars shown: no scrollbar for 3, 4 and 12 line descriptions; with 12 and 60 line drafts at 1440×900, 1200×700 and 1000×560 Draft and Commit stay visible and the panel does not scroll; the changed files card shrinks to its 120 px floor and at 1000×560 the description is about 5 lines and scrolls (the trade the user accepted at trial 2); Ctrl+Shift+Enter does nothing during a commit or when Draft is unavailable; held keys act once; a held Ctrl+Shift+Enter leaves the replace question open and a fresh Enter answers it. `commit-message-drafts`, `overlays`, `stage-and-commit-commit` 63 passed, 4 skipped in Edge; interface 751.
+
 ## Completion assessment
+
+All tasks are complete on 2026-12-19 at `head=948868d`. Every finding is verified, superseded, duplicate or deferred (ANALYSIS-005 to 007, 010, 026, 027, 064 to 067 as follow-ups; 068 to step 10a). Checks on Windows: Release build with 0 warnings, format, .NET 521, interface 751, the full browser suite once in Edge on `3f3c6dd` (QA 5, 401 passed, 76 skipped, 0 failed) and the affected specs in Edge and WebKit for Windows after Build 7; live drafts with both clients through the package (QA 2 and QA 5), no traces. Not verified: macOS (the friend's checklist), the real window host beyond smoke runs and the user's trials. The user accepted the step at trial 2 and approved the merge once QA 6 passed.
 
 Not yet assessed.

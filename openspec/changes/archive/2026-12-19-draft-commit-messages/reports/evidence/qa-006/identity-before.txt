@@ -1,0 +1,14 @@
+HEAD: 948868ddb5de415a21b78807e1ff68f26f7996fe
+Baseline: 4ec8c6917a417d6c4d988974f4648c38f3fb55be
+Paths: docs scripts src tests ui
+Manifest (A added, M modified, D deleted, ? untracked):
+  M ui/e2e/commit-message-drafts-screenshots.spec.ts
+  M ui/e2e/commit-message-drafts.spec.ts
+  M ui/src/app/layout/details-panel/commit-box.scss
+  M ui/src/app/layout/details-panel/commit-box.spec.ts
+  M ui/src/app/layout/details-panel/commit-box.ts
+  M ui/src/app/layout/details-panel/details-panel.scss
+  M ui/src/app/layout/overlays/overlays.ts
+Tracked diff SHA-256: 074da50af383452032c594062d1afb5179043f068d627b0008b1f3d7735500c6
+Untracked file SHA-256:
+Summary: head=948868d baseline=4ec8c69 files=7 diff=074da50af383 untracked=0/e3b0c44298fc

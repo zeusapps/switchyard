@@ -1,0 +1,9 @@
+PASS Ctrl+Shift+Enter while a commit runs: no question, no draft, commit still pending commitDisabled=true dialog=false drafted=false
+PASS the commit finished once with its own message commits 1->2 drafted=false
+PASS Ctrl+Shift+Enter with Draft unavailable does nothing draftDisabled=true
+PASS Ctrl+Enter on an empty box with Draft unavailable does nothing 
+PASS held Ctrl+Enter on an empty box drafts and does not commit summary=Add a greeting commits 1->1
+PASS held Ctrl+Enter on a typed box commits once and drafts nothing commits 1->2 drafted=false
+PASS held Ctrl+Shift+Enter leaves the replace question open, text kept, nothing drafted open=true value=My own summary focus=confirmation-confirm
+PASS after release the question is still open; a fresh Enter answers Replace and the draft fills the box stillOpen=true
+SUMMARY 8 pass 0 fail

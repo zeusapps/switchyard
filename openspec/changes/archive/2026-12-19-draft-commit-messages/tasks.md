@@ -15,13 +15,13 @@
 
 ## 2a. After the user's trial (design decision 8)
 
-- [ ] 2a.1 A moving multicolored border on the message box and the Draft action while a draft runs; still under reduced motion.
-- [ ] 2a.2 The branch name in the shared prompt, with the ticket hint, and no trailers unless the instructions ask; tests for both clients.
-- [ ] 2a.3 One bordered message box with a split line, Draft and Commit inside at the bottom, a description that grows with its text, the keys shown (Ctrl+Shift+Enter drafts; Ctrl+Enter drafts when the box is empty), and Replace as the default of the replace question.
+- [x] 2a.1 A moving multicolored border on the message box and the Draft action while a draft runs; still under reduced motion.
+- [x] 2a.2 The branch name in the shared prompt, with the ticket hint, and no trailers unless the instructions ask; tests for both clients.
+- [x] 2a.3 One bordered message box with a split line, Draft and Commit inside at the bottom, a description that grows with its text, the keys shown (Ctrl+Shift+Enter drafts; Ctrl+Enter drafts when the box is empty), and Replace as the default of the replace question.
 
 ## 3. Acceptance
 
-- [ ] 3.1 Release build with 0 warnings, format, .NET and interface suites, the affected browser specs in Edge and WebKit for Windows (developer); the full browser suite once, in QA. Live drafts with both clients on Windows and the no-traces check. Map every scenario to evidence; screenshots of the commit box states in both themes.
-- [ ] 3.2 Update `docs/architecture.md` (drafts, adapters, budget) and add the macOS client-finding check to the friend's checklist.
-- [ ] 3.3 Trial package and trial script for the user, with the choices above.
-- [ ] 3.4 After the user's approval, merge into the local `main` without a push. Update step 7's status in `docs/roadmaps/v1.md` and verify its links.
+- [x] 3.1 Release build with 0 warnings, format, .NET and interface suites, the affected browser specs in Edge and WebKit for Windows (developer); the full browser suite once, in QA. Live drafts with both clients on Windows and the no-traces check. Map every scenario to evidence; screenshots of the commit box states in both themes.
+- [x] 3.2 Update `docs/architecture.md` (drafts, adapters, budget) and add the macOS client-finding check to the friend's checklist.
+- [x] 3.3 Trial package and trial script for the user, with the choices above.
+- [x] 3.4 After the user's approval, merge into the local `main` without a push. Update step 7's status in `docs/roadmaps/v1.md` and verify its links.

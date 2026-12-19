@@ -1,0 +1,141 @@
+
+> switchyard-ui@0.1.0 test
+> node scripts/check-boundaries.mjs && node --test scripts/*.test.mjs && ng test --watch=false
+
+Components and shared code do not reach the backend directly.
+✔ builds the rules with lower-case keys and icon names (1.7293ms)
+✔ fails when the section fileNames is missing (0.3901ms)
+✔ fails when the light section fileNames is missing (0.2632ms)
+✔ fails when the section fileExtensions is missing (0.1057ms)
+✔ fails when the light section fileExtensions is missing (0.1187ms)
+✔ fails when the section languageIds is missing (0.1704ms)
+✔ fails when the light section languageIds is missing (0.1811ms)
+✔ fails when the section folderNames is missing (0.0751ms)
+✔ fails when the light section folderNames is missing (0.1865ms)
+✔ fails when the section folderNamesExpanded is missing (0.2214ms)
+✔ fails when the light section folderNamesExpanded is missing (0.1493ms)
+✔ fails when a rule names an icon that has no SVG file (0.3186ms)
+✔ fails on a language ID that the rules do not have (0.1651ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 96.3659
+[33m❯[39m Building...
+[32m✔[39m Building...
+[1mInitial chunk files[22m                             [2m | [22m[1mNames[22m                                        [2m | [22m [1mRaw size[22m
+[32mchunk-CGY2YN2L.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m[36m312.77 kB[39m[2m | [22m
+[32mspec-app-layout-diff-view-markdown-preview.js[39m   [2m | [22m[2mspec-app-layout-diff-view-markdown-preview[22m   [2m | [22m[36m164.26 kB[39m[2m | [22m
+[32mspec-app-layout-main-view-main-view.js[39m          [2m | [22m[2mspec-app-layout-main-view-main-view[22m          [2m | [22m[36m157.50 kB[39m[2m | [22m
+[32mchunk-QYQO6C4T.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m [36m64.36 kB[39m[2m | [22m
+[32mspec-app-layout-details-panel-commit-box.js[39m     [2m | [22m[2mspec-app-layout-details-panel-commit-box[22m     [2m | [22m [36m46.62 kB[39m[2m | [22m
+[32mspec-app-layout-command-panel-command-panel.js[39m  [2m | [22m[2mspec-app-layout-command-panel-command-panel[22m  [2m | [22m [36m29.24 kB[39m[2m | [22m
+[32mspec-app-layout-draft-settings-draft-settings.js[39m[2m | [22m[2mspec-app-layout-draft-settings-draft-settings[22m[2m | [22m [36m25.97 kB[39m[2m | [22m
+[32mspec-app-state-with-changes.js[39m                  [2m | [22m[2mspec-app-state-with-changes[22m                  [2m | [22m [36m24.04 kB[39m[2m | [22m
+[32mspec-app-state-with-diff.js[39m                     [2m | [22m[2mspec-app-state-with-diff[22m                     [2m | [22m [36m20.46 kB[39m[2m | [22m
+[32mspec-styles-theme-contrast.js[39m                   [2m | [22m[2mspec-styles-theme-contrast[22m                   [2m | [22m [36m19.15 kB[39m[2m | [22m
+[32mchunk-HTWHJJOE.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m [36m19.14 kB[39m[2m | [22m
+[32mspec-app-state-app.store.js[39m                     [2m | [22m[2mspec-app-state-app.store[22m                     [2m | [22m [36m18.45 kB[39m[2m | [22m
+[32mchunk-ZOOKZDBC.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m [36m15.41 kB[39m[2m | [22m
+[32mspec-app-state-with-mascot.js[39m                   [2m | [22m[2mspec-app-state-with-mascot[22m                   [2m | [22m [36m15.14 kB[39m[2m | [22m
+[32mchunk-4KLHPZQ4.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m [36m14.16 kB[39m[2m | [22m
+[32mspec-app-state-with-graph.js[39m                    [2m | [22m[2mspec-app-state-with-graph[22m                    [2m | [22m [36m13.42 kB[39m[2m | [22m
+[32mchunk-PSA3CAY2.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m [36m12.52 kB[39m[2m | [22m
+[32mchunk-CJDTJBP3.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m [36m12.43 kB[39m[2m | [22m
+[32mchunk-3DUNDMYU.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m [36m10.94 kB[39m[2m | [22m
+[32mchunk-KGVIT6VS.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m [36m10.72 kB[39m[2m | [22m
+[32mspec-app-layout-file-list-file-rows.js[39m          [2m | [22m[2mspec-app-layout-file-list-file-rows[22m          [2m | [22m [36m10.34 kB[39m[2m | [22m
+[32mspec-app-core-themes-theme-mapping.js[39m           [2m | [22m[2mspec-app-core-themes-theme-mapping[22m           [2m | [22m  [36m9.64 kB[39m[2m | [22m
+[32mspec-app-state-with-drafts.js[39m                   [2m | [22m[2mspec-app-state-with-drafts[22m                   [2m | [22m  [36m9.16 kB[39m[2m | [22m
+[32mchunk-CUJD6EIH.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m8.97 kB[39m[2m | [22m
+[32mchunk-W6PJIRV4.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m8.28 kB[39m[2m | [22m
+[32mspec-app-layout-diff-view-line-choice.js[39m        [2m | [22m[2mspec-app-layout-diff-view-line-choice[22m        [2m | [22m  [36m8.21 kB[39m[2m | [22m
+[32mspec-app-layout-diff-view-diff-rows.js[39m          [2m | [22m[2mspec-app-layout-diff-view-diff-rows[22m          [2m | [22m  [36m7.79 kB[39m[2m | [22m
+[32mspec-app-layout-sidebar-sidebar-tree.js[39m         [2m | [22m[2mspec-app-layout-sidebar-sidebar-tree[22m         [2m | [22m  [36m7.69 kB[39m[2m | [22m
+[32mspec-app-state-with-color-themes.js[39m             [2m | [22m[2mspec-app-state-with-color-themes[22m             [2m | [22m  [36m7.67 kB[39m[2m | [22m
+[32mspec-app-state-app-store-drafts.js[39m              [2m | [22m[2mspec-app-state-app-store-drafts[22m              [2m | [22m  [36m6.88 kB[39m[2m | [22m
+[32mstyles.css[39m                                      [2m | [22m[2mstyles[22m                                       [2m | [22m  [36m6.50 kB[39m[2m | [22m
+[32mspec-app-core-live-connection.js[39m                [2m | [22m[2mspec-app-core-live-connection[22m                [2m | [22m  [36m6.45 kB[39m[2m | [22m
+[32mchunk-WYLQJQUB.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m6.39 kB[39m[2m | [22m
+[32mchunk-XGNPFIWM.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m6.05 kB[39m[2m | [22m
+[32mchunk-5OLVCPSN.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m5.90 kB[39m[2m | [22m
+[32mspec-app-state-with-preferences.js[39m              [2m | [22m[2mspec-app-state-with-preferences[22m              [2m | [22m  [36m5.74 kB[39m[2m | [22m
+[32mspec-app-layout-overlays-actions.js[39m             [2m | [22m[2mspec-app-layout-overlays-actions[22m             [2m | [22m  [36m5.68 kB[39m[2m | [22m
+[32mchunk-PPI2ZZLW.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m5.56 kB[39m[2m | [22m
+[32mspec-app-core-highlighter.js[39m                    [2m | [22m[2mspec-app-core-highlighter[22m                    [2m | [22m  [36m5.50 kB[39m[2m | [22m
+[32mspec-app-state-with-repositories.js[39m             [2m | [22m[2mspec-app-state-with-repositories[22m             [2m | [22m  [36m5.47 kB[39m[2m | [22m
+[32mchunk-HZXEPMDQ.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m5.27 kB[39m[2m | [22m
+[32mspec-app-state-app-store-writes.js[39m              [2m | [22m[2mspec-app-state-app-store-writes[22m              [2m | [22m  [36m5.08 kB[39m[2m | [22m
+[32mchunk-J4M3YZFA.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m4.96 kB[39m[2m | [22m
+[32mspec-app-core-repository-service.js[39m             [2m | [22m[2mspec-app-core-repository-service[22m             [2m | [22m  [36m4.77 kB[39m[2m | [22m
+[32mchunk-4TM3WYHX.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m4.69 kB[39m[2m | [22m
+[32mspec-app-layout-graph-graph-geometry.js[39m         [2m | [22m[2mspec-app-layout-graph-graph-geometry[22m         [2m | [22m  [36m4.37 kB[39m[2m | [22m
+[32mchunk-DDNKPOJM.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m4.37 kB[39m[2m | [22m
+[32mchunk-G67NLZYH.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m4.28 kB[39m[2m | [22m
+[32mspec-app-shared-mascot-mascot-art.js[39m            [2m | [22m[2mspec-app-shared-mascot-mascot-art[22m            [2m | [22m  [36m4.12 kB[39m[2m | [22m
+[32mchunk-66IIDGFF.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m4.10 kB[39m[2m | [22m
+[32mchunk-RRES23A4.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m4.03 kB[39m[2m | [22m
+[32mchunk-WMMXQR27.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m3.95 kB[39m[2m | [22m
+[32mspec-app-core-themes-theme-service.js[39m           [2m | [22m[2mspec-app-core-themes-theme-service[22m           [2m | [22m  [36m3.91 kB[39m[2m | [22m
+[32mspec-app-state-with-references-and-search.js[39m    [2m | [22m[2mspec-app-state-with-references-and-search[22m    [2m | [22m  [36m3.88 kB[39m[2m | [22m
+[32mchunk-PVQDSRZZ.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m3.80 kB[39m[2m | [22m
+[32mspec-app-core-markdown-preview-service.js[39m       [2m | [22m[2mspec-app-core-markdown-preview-service[22m       [2m | [22m  [36m3.63 kB[39m[2m | [22m
+[32mchunk-JVGFQILH.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m3.62 kB[39m[2m | [22m
+[32mspec-app-core-file-icons-file-icon-rules.js[39m     [2m | [22m[2mspec-app-core-file-icons-file-icon-rules[22m     [2m | [22m  [36m3.56 kB[39m[2m | [22m
+[32mchunk-N3BQ2R6F.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m3.36 kB[39m[2m | [22m
+[32mspec-app-core-themes-color.js[39m                   [2m | [22m[2mspec-app-core-themes-color[22m                   [2m | [22m  [36m3.31 kB[39m[2m | [22m
+[32mchunk-ZDOBJU7I.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m3.31 kB[39m[2m | [22m
+[32mchunk-QXUT42EI.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m3.24 kB[39m[2m | [22m
+[32mspec-app-layout-diff-view-changed-words.js[39m      [2m | [22m[2mspec-app-layout-diff-view-changed-words[22m      [2m | [22m  [36m3.08 kB[39m[2m | [22m
+[32mspec-app-layout-diff-view-diff-view.js[39m          [2m | [22m[2mspec-app-layout-diff-view-diff-view[22m          [2m | [22m  [36m2.98 kB[39m[2m | [22m
+[32mspec-app-layout-file-icon-file-icon.js[39m          [2m | [22m[2mspec-app-layout-file-icon-file-icon[22m          [2m | [22m  [36m2.89 kB[39m[2m | [22m
+[32mspec-app-state-with-file-icons.js[39m               [2m | [22m[2mspec-app-state-with-file-icons[22m               [2m | [22m  [36m2.84 kB[39m[2m | [22m
+[32mspec-app-layout-details-panel-co-authors.js[39m     [2m | [22m[2mspec-app-layout-details-panel-co-authors[22m     [2m | [22m  [36m2.67 kB[39m[2m | [22m
+[32mchunk-YH2VLB7G.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m2.25 kB[39m[2m | [22m
+[32mspec-app-state-with-git-status.js[39m               [2m | [22m[2mspec-app-state-with-git-status[22m               [2m | [22m  [36m2.04 kB[39m[2m | [22m
+[32mchunk-PIQIJ4GV.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m1.78 kB[39m[2m | [22m
+[32mspec-app-state-with-connection.js[39m               [2m | [22m[2mspec-app-state-with-connection[22m               [2m | [22m  [36m1.40 kB[39m[2m | [22m
+[32mchunk-7Y5YEJKG.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m1.31 kB[39m[2m | [22m
+[32mchunk-POOSFMST.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m1.30 kB[39m[2m | [22m
+[32mchunk-PLBJHRZ5.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m1.25 kB[39m[2m | [22m
+[32minit-testbed.js[39m                                 [2m | [22m[2minit-testbed[22m                                 [2m | [22m  [36m1.21 kB[39m[2m | [22m
+[32mchunk-DIBUUJF5.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m1.21 kB[39m[2m | [22m
+[32mspec-app-state-with-app-info.js[39m                 [2m | [22m[2mspec-app-state-with-app-info[22m                 [2m | [22m  [36m1.21 kB[39m[2m | [22m
+[32mchunk-YQIXA3CQ.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m1.15 kB[39m[2m | [22m
+[32mspec-app-core-file-icons-file-icon-service.js[39m   [2m | [22m[2mspec-app-core-file-icons-file-icon-service[22m   [2m | [22m  [36m1.13 kB[39m[2m | [22m
+[32mchunk-HM57LO33.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m  [36m1.05 kB[39m[2m | [22m
+[32mspec-app-core-api-client.js[39m                     [2m | [22m[2mspec-app-core-api-client[22m                     [2m | [22m  [36m1.04 kB[39m[2m | [22m
+[32mvitest-mock-patch.js[39m                            [2m | [22m[2mvitest-mock-patch[22m                            [2m | [22m[36m974 bytes[39m[2m | [22m
+[32mspec-app-shared-platform.js[39m                     [2m | [22m[2mspec-app-shared-platform[22m                     [2m | [22m[36m937 bytes[39m[2m | [22m
+[32mchunk-MU63KK3R.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m[36m890 bytes[39m[2m | [22m
+[32mchunk-4IHK3O6V.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m[36m879 bytes[39m[2m | [22m
+[32mspec-app-state-with-overlay.js[39m                  [2m | [22m[2mspec-app-state-with-overlay[22m                  [2m | [22m[36m767 bytes[39m[2m | [22m
+[32mspec-app-core-document-theme.js[39m                 [2m | [22m[2mspec-app-core-document-theme[22m                 [2m | [22m[36m616 bytes[39m[2m | [22m
+[32mchunk-UNNFNOKY.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m[36m544 bytes[39m[2m | [22m
+[32mchunk-YPOXVJZI.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m[36m506 bytes[39m[2m | [22m
+[32mchunk-M6GYISPZ.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m[36m473 bytes[39m[2m | [22m
+[32mchunk-KC24KQQ7.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m[36m294 bytes[39m[2m | [22m
+[32mchunk-VFJDZBEC.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m[36m274 bytes[39m[2m | [22m
+[32mchunk-4FXVHHCR.js[39m                               [2m | [22m[2m-[22m                                            [2m | [22m[36m249 bytes[39m[2m | [22m
+
+[1m [22m                                               [2m | [22m[1mInitial total[22m                                [2m | [22m  [1m1.28 MB[22m
+
+[1mLazy chunk files[22m                                [2m | [22m[1mNames[22m                                        [2m | [22m [1mRaw size[22m
+[32mworker-VPGL55XU.js[39m                              [2m | [22m[2mmarkdown-preview-worker[22m                      [2m | [22m [36m58.12 kB[39m[2m | [22m
+[32mworker-GRHPRY5S.js[39m                              [2m | [22m[2mhighlight-worker[22m                             [2m | [22m  [36m9.17 kB[39m[2m | [22m
+
+Application bundle generation complete. [5.779 seconds] - 2026-12-19T17:06:11.390Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90mD:/Code/ZeusApps.Git.7/ui[39m
+
+
+[2m Test Files [22m [1m[32m46 passed[39m[22m[90m (46)[39m
+[2m      Tests [22m [1m[32m751 passed[39m[22m[90m (751)[39m
+[2m   Start at [22m 18:06:11
+[2m   Duration [22m 9.43s[2m (transform 9.88s, setup 36.89s, import 19.66s, tests 8.57s, environment 191.83s)[22m
+
+EXIT 0
