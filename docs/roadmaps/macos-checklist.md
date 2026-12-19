@@ -18,6 +18,7 @@ Prepared by the PM on 2026-12-19, after step 7. New steps add their items here.
 - [ ] A change made in an editor appears without a manual refresh (file watching).
 - [ ] The app finds git (`/usr/bin/git` or Homebrew's) and shows its version in the status bar.
 - [ ] File icons show in the changed files lists (step 6a).
+- [ ] In a long list of working tree changes, the Unstaged or Staged header stays pinned at the top while scrolling, with no sliver of rows above it, also with macOS's thin overlay scrollbars and the mouse wheel over the header (step 7a).
 - [ ] All files: open a folder, switch to List and back; the folder still shows its files (step 6b).
 
 ## Command panel hover (step 6b)

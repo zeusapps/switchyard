@@ -4,7 +4,7 @@
 
 - Gate A: the user asked for sticky Staged and Unstaged headers on 2026-12-19 and agreed to build them as a small step before the first beta ("yes to both"); the PM wrote this plan the same day without design file (a style change).
 - Trial 1 on 2026-12-19: the user said the package looks good and saw a small gap between the pinned header and the list's border (TRIAL-001), which Build 3 fixes; the PM takes "looks good" as the merge approval once the gap is closed. Nothing is pushed.
-- Gate B: waits for the gap fix.
+- Gate B: after Build 4 the user re-checked the package on Windows, said it looks good now, and approved the merge into the local `main` on 2026-12-19. Nothing is pushed.
 
 ## Assignments and reservations
 
@@ -55,4 +55,4 @@ The gap is one device pixel at the user's 150% scaling, enlarged by the zoom: th
 
 ## Completion assessment
 
-Not yet assessed.
+All tasks are complete on 2026-12-19 at `16948e5`. Every finding is verified or deferred (ANALYSIS-002, 004, 005, 006 as follow-ups). Review: Analysis 1 ran; QA 1's full run was stopped at the user's word, and the user chose the views' own specs at low priority instead, with one full run on `main` before the first beta. Checks on Windows: interface 752, format, Release build 0 warnings, the specs of the views the list appears in, in Edge, and `sticky-group-headers` in WebKit for Windows. Not verified: macOS, where the pinned header with overlay scrollbars goes to the friend's checklist.

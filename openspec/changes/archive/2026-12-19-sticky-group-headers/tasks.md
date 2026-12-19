@@ -5,6 +5,6 @@
 
 ## 2. Acceptance
 
-- [ ] 2.1 Review: QA with the full browser suite once; the analyzer only if the list's scrolling code changes.
+- [x] 2.1 Review: the analyzer (the list's scrolling code changed); QA's full run replaced, at the user's word, by the views' own specs at low priority and one full run on `main` before the first beta.
 - [x] 2.2 Trial package and a two-check script for the user.
-- [ ] 2.3 After the user's approval, merge into the local `main` without a push; update step 7a in `docs/roadmaps/v1.md`.
+- [x] 2.3 After the user's approval, merge into the local `main` without a push; update step 7a in `docs/roadmaps/v1.md`.
