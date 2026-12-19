@@ -55,7 +55,8 @@ public static class DraftInputBuilder
         var entries = records.Select(record => new Entry(record, ListOnlyReason(record, generated))).ToList();
         var shown = await ReadWholeFilesAsync(git, location, revisions, entries, budgetBytes, cancellationToken);
         var subjects = await SubjectsAsync(git, location, cancellationToken);
-        return Assemble(request, subjects, entries, shown, budgetBytes / 2);
+        var branch = await BranchAsync(git, location, cancellationToken);
+        return Assemble(request, branch, subjects, entries, shown, budgetBytes / 2);
     }
 
     private static async Task<string[]> RevisionsAsync(GitClient git, RepositoryLocation location, bool amend, CancellationToken cancellationToken)
@@ -246,15 +247,26 @@ public static class DraftInputBuilder
             : [.. result.StandardOutputText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(Printable)];
     }
 
+    /// <summary>The short name of the current branch, or null when HEAD is detached. The name may hold a ticket id that the instructions can ask for.</summary>
+    private static async Task<string?> BranchAsync(GitClient git, RepositoryLocation location, CancellationToken cancellationToken)
+    {
+        var result = await git.RunAsync(location.TopFolder, GitCommands.HeadBranch, cancellationToken);
+        const string prefix = "refs/heads/";
+        var name = result.ExitCode == 0 ? Printable(result.StandardOutputText.Trim()) : string.Empty;
+        return name.StartsWith(prefix, StringComparison.Ordinal) && name.Length > prefix.Length ? name[prefix.Length..] : null;
+    }
+
     private static string Printable(string text) => new([.. text.Where(c => !char.IsControl(c))]);
 
-    private static DraftInput Assemble(DraftInputRequest request, IReadOnlyList<string> subjects, List<Entry> entries, Dictionary<Entry, string> shown, int listBudgetBytes)
+    private static DraftInput Assemble(DraftInputRequest request, string? branch, IReadOnlyList<string> subjects, List<Entry> entries, Dictionary<Entry, string> shown, int listBudgetBytes)
     {
         var partial = entries.Any(entry => entry.Reason is null && !shown.ContainsKey(entry));
         var text = new StringBuilder();
         text.Append(Prompt).Append('\n');
         AppendInstructions(text, "Instructions from the user for all repositories", request.GeneralInstructions);
         AppendInstructions(text, "Instructions from the user for this repository", request.RepositoryInstructions);
+
+        text.Append("\n## Current branch\n\n").Append(branch ?? "(none: HEAD is detached)").Append('\n');
 
         text.Append("\n## Recent commit subjects (newest first)\n\n");
         text.Append(subjects.Count == 0 ? "(none yet)\n" : string.Concat(subjects.Select(subject => "- " + subject + "\n")));

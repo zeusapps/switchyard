@@ -10,41 +10,97 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3);
+}
+
+// One bordered box: the title, a line, the description, and the actions at the bottom edge. The border is a background layer, so that
+// while a draft runs the same box can show a moving gradient in its place.
+@mixin ai-border($fill) {
+  border-color: transparent;
+  background:
+    linear-gradient($fill, $fill) padding-box,
+    linear-gradient(90deg, var(--lane-0), var(--lane-3), var(--lane-5), var(--lane-1), var(--lane-4), var(--lane-2), var(--lane-6), var(--lane-0)) 0 0 / 300% 100% border-box;
+  animation: ai-border 5s ease-in-out infinite alternate;
+}
+
+@keyframes ai-border {
+  to {
+    background-position: 100% 0, 100% 0;
+  }
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--page);
+
+  &:focus-within {
+    border-color: var(--accent);
+  }
+
+  &.drafting {
+    @include ai-border(var(--page));
+  }
 }
 
 input[type="text"],
 textarea {
   box-sizing: border-box;
   width: 100%;
-  padding: 5px var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--page);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--ink);
   font: inherit;
   font-size: var(--text-md);
 
   &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -1px;
+    outline: none;
   }
 }
 
-textarea {
-  resize: vertical;
+.summary {
+  font-weight: 600;
+}
+
+// The split line between the title and the description.
+.description {
+  resize: none;
   min-height: 56px;
+  // About what is left of the panel after the card and the file list that keeps half of it; past it the field scrolls.
+  max-height: max(120px, calc(50vh - 120px));
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
 }
 
 .commit-actions {
   display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+}
+
+.options,
+.buttons {
+  display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
 }
 
+.options {
+  justify-content: space-between;
+}
+
+.buttons {
+  justify-content: flex-end;
+}
+kbd {
+  font: inherit;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
 .amend {
   display: inline-flex;
   align-items: center;
@@ -61,12 +117,6 @@ button {
   @include controls.button-plain;
 }
 
-.draft-buttons {
-  display: inline-flex;
-  gap: var(--space-1);
-  margin-inline-start: auto;
-}
-
 .draft-settings {
   padding: 0 var(--space-1);
 }
@@ -78,6 +128,27 @@ button {
 .draft.cancel:not(:disabled) {
   border-color: var(--danger-border);
   color: var(--danger);
+}
+
+// The Draft action while a draft runs is the Cancel button, with the same moving border as the box.
+.draft.cancel.running,
+.draft.cancel.running:hover:not(:disabled),
+.draft.cancel.running:active:not(:disabled) {
+  @include ai-border(var(--surface));
+}
+
+.commit:not(:disabled) kbd {
+  color: inherit;
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message.drafting,
+  .draft.cancel.running,
+  .draft.cancel.running:hover:not(:disabled),
+  .draft.cancel.running:active:not(:disabled) {
+    animation: none;
+  }
 }
 
 .commit:not(:disabled) {

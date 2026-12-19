@@ -21,6 +21,8 @@ export interface Confirmation {
   /** What is lost, one entry each. */
   items: string[];
   confirm: string;
+  /** The confirming button has the focus, so Enter chooses it. For questions whose answer is safe to give by default. */
+  defaultConfirm?: boolean;
   run: () => void;
 }
 

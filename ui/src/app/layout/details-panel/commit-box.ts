@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, untracked, viewChild } from "@angular/core";
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, untracked, viewChild } from "@angular/core";
+import { isMac } from "../../shared/platform";
 import { focusIsFree } from "../../shared/focus-free";
 import { AppStore } from "../../state/app.store";
 import { emptyDraft, messageOf, splitMessage } from "../../state/with-writes";
@@ -23,6 +24,7 @@ export class CommitBox {
   protected readonly store = inject(AppStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly summary = viewChild<ElementRef<HTMLInputElement>>("summary");
+  private readonly descriptionField = viewChild<ElementRef<HTMLTextAreaElement>>("description");
   protected readonly draft = computed(() => this.store.drafts()[this.store.activeId() ?? ""] ?? emptyDraft);
   protected readonly state = computed(() => this.store.commitStates()[this.store.activeId() ?? ""] ?? null);
   protected readonly write = computed(() => this.store.writes()[this.store.activeId() ?? ""] ?? null);
@@ -49,12 +51,43 @@ export class CommitBox {
   /** The reason is shown as a line of its own, except when nothing is staged: the commit's own line says so already. */
   protected readonly draftReasonShown = computed(() => !!this.draftReason() && (this.staged() > 0 || this.draft().amend));
   protected readonly draftFailure = computed(() => this.store.draftMessages()[this.store.activeId() ?? ""] ?? null);
+  private readonly modifier = isMac() ? "Cmd" : "Ctrl";
+  /** Nothing is written, so Ctrl+Enter has nothing to commit and drafts instead. */
+  private readonly emptyBox = computed(() => !messageOf(this.draft()));
+  /** Whether Draft can start now: it is available, no draft runs and no commit is being made. */
+  private readonly canDraft = computed(() => !this.draftReason() && !this.drafting() && !this.working());
+  private readonly enterDrafts = computed(() => this.emptyBox() && this.canDraft());
+  /** The key that Draft shows: the plain Enter key when the box is empty, because then it is the one that drafts. */
+  protected readonly draftKey = computed(() => (this.enterDrafts() ? `${this.modifier}+Enter` : `${this.modifier}+Shift+Enter`));
+  /** The key that Commit shows, hidden while that key drafts. */
+  protected readonly commitKey = computed(() => (this.enterDrafts() ? null : `${this.modifier}+Enter`));
   protected readonly label = computed(() => {
     const count = this.staged();
     return count === 0 ? "Commit" : `Commit ${count} ${count === 1 ? "file" : "files"}`;
   });
 
   constructor() {
+    // The description grows with its text, also when a draft fills it, and again when the panel is resized and the lines wrap differently.
+    afterRenderEffect(() => {
+      this.draft().description;
+      this.fitDescription();
+    });
+    if (typeof ResizeObserver !== "undefined") {
+      let width = 0;
+      const observer = new ResizeObserver(() => {
+        const next = this.descriptionField()?.nativeElement.clientWidth ?? 0;
+        if (next !== width) {
+          width = next;
+          this.fitDescription();
+        }
+      });
+      effect(() => {
+        const field = this.descriptionField()?.nativeElement;
+        if (field) observer.observe(field);
+      });
+      inject(DestroyRef).onDestroy(() => observer.disconnect());
+    }
+
     // The state of the repository is read when the box appears; every completed refresh of the working tree reads it again.
     effect(() => {
       const id = this.store.activeId();
@@ -83,11 +116,25 @@ export class CommitBox {
     else this.set({ amend });
   }
 
+  /** Sizes the description to its text. The CSS gives the largest height; past it the field scrolls. */
+  private fitDescription(): void {
+    const field = this.descriptionField()?.nativeElement;
+    if (!field) return;
+    field.style.height = "auto";
+    field.style.height = `${field.scrollHeight}px`;
+  }
+
+  /**
+   * Ctrl+Enter (Cmd on macOS) commits, but on an empty box it drafts; Ctrl+Shift+Enter always drafts. One press does one of them,
+   * so a draft is never committed by the press that made it.
+   */
   protected keydown(event: KeyboardEvent): void {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      void this.commit();
-    }
+    if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+    event.preventDefault();
+    if (event.shiftKey) this.makeDraft();
+    else if (this.emptyBox()) {
+      if (this.enterDrafts()) this.makeDraft();
+    } else void this.commit();
   }
 
   protected async commit(): Promise<void> {

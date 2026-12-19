@@ -29,7 +29,7 @@ async function snap(page: Page, theme: string, name: string): Promise<void> {
 
 for (const scheme of ["light", "dark"] as const) {
   test.describe(`${scheme} theme`, () => {
-    test.use({ colorScheme: scheme, viewport: { width: 1200, height: 760 } });
+    test.use({ colorScheme: scheme, viewport: { width: 1200, height: 900 } });
 
     test.beforeEach(async ({ openApp, fake }) => {
       fake.set({});
@@ -79,6 +79,17 @@ for (const scheme of ["light", "dark"] as const) {
       await draft.click();
       await expect(page.getByTestId("draft-reason")).toBeVisible();
       await snap(page, scheme, "unavailable");
+    });
+
+    test("a long draft grows the description", async ({ signedIn: page, fake }) => {
+      const repo = staged(`long-${scheme}`);
+      const body = Array.from({ length: 14 }, (_, i) => `- Change ${i + 1}: a line that says what changed and why it changed`).join("\n");
+      fake.set({ claude: { answer: `Add a greeting for the user\n\nDEP-42: the greeting file now says hello to the user.\n\n${body}` } });
+      await openWorkingTree(page, repo);
+      await page.getByTestId("draft-button").click();
+      await expect(page.getByTestId("commit-summary")).toHaveValue("Add a greeting for the user");
+      await page.getByTestId("commit-box").scrollIntoViewIfNeeded();
+      await snap(page, scheme, "long");
     });
   });
 }

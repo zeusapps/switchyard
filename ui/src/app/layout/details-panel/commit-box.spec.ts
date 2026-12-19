@@ -25,12 +25,12 @@ describe("commitReason", () => {
 });
 
 describe("CommitBox drafting", () => {
-  function setup(options: { staged?: number; reason?: string | null; run?: object | null; message?: string | null; amend?: boolean; clients?: object | null } = {}) {
+  function setup(options: { staged?: number; reason?: string | null; run?: object | null; message?: string | null; amend?: boolean; clients?: object | null; summary?: string } = {}) {
     const staged = options.staged ?? 1;
     const files = Array.from({ length: staged }, (_, index) => ({ path: `f${index}` }));
     const store = {
       activeId: signal("a"),
-      drafts: signal({ a: { ...emptyDraft, amend: options.amend ?? false } }),
+      drafts: signal({ a: { ...emptyDraft, amend: options.amend ?? false, summary: options.summary ?? "" } }),
       commitStates: signal({}),
       writes: signal({}),
       activeChanges: signal({ parts: [{ target: { kind: "staged" }, list: { files } }] }),
@@ -42,6 +42,8 @@ describe("CommitBox drafting", () => {
       loadCommitState: vi.fn(async () => undefined),
       loadDraftClients: vi.fn(async () => undefined),
       requestDraft: vi.fn(),
+      commitStaged: vi.fn(async () => true),
+      setDraft: vi.fn(),
       cancelDraft: vi.fn(async () => undefined),
       dismissDraftMessage: vi.fn(),
       showDraftSettings: vi.fn(),
@@ -108,5 +110,51 @@ describe("CommitBox drafting", () => {
     expect(setup({ clients: null }).store.loadDraftClients).toHaveBeenCalledOnce();
     TestBed.resetTestingModule();
     expect(setup().store.loadDraftClients).not.toHaveBeenCalled();
+  });
+
+  const press = (host: HTMLElement, init: KeyboardEventInit) =>
+    host.querySelector('[data-testid="commit-summary"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, ...init }));
+
+  it("shows the keys: Ctrl+Enter commits and Ctrl+Shift+Enter drafts once something is written", () => {
+    const { query } = setup({ summary: "Fix" });
+
+    expect(query("commit-key")!.textContent).toBe("Ctrl+Enter");
+    expect(query("draft-key")!.textContent).toBe("Ctrl+Shift+Enter");
+  });
+
+  it("says that Ctrl+Enter drafts while the box is empty and Draft is available", () => {
+    const { query } = setup();
+
+    expect(query("draft-key")!.textContent).toBe("Ctrl+Enter");
+    expect(query("commit-key")).toBeNull();
+  });
+
+  it("drafts on Ctrl+Enter in an empty box and never commits in the same press", () => {
+    const { store, host } = setup();
+
+    press(host, { ctrlKey: true });
+
+    expect(store.requestDraft).toHaveBeenCalledWith("a");
+    expect(store.commitStaged).not.toHaveBeenCalled();
+  });
+
+  it("does nothing on Ctrl+Enter in an empty box when Draft is unavailable", () => {
+    const { store, host } = setup({ reason: "Looking for the AI clients." });
+
+    press(host, { ctrlKey: true });
+
+    expect(store.requestDraft).not.toHaveBeenCalled();
+    expect(store.commitStaged).not.toHaveBeenCalled();
+  });
+
+  it("commits on Ctrl+Enter when there is text, and drafts on Ctrl+Shift+Enter", async () => {
+    const { store, host } = setup({ summary: "Fix" });
+
+    press(host, { ctrlKey: true });
+    await vi.waitFor(() => expect(store.commitStaged).toHaveBeenCalledOnce());
+    expect(store.requestDraft).not.toHaveBeenCalled();
+
+    press(host, { ctrlKey: true, shiftKey: true });
+    expect(store.requestDraft).toHaveBeenCalledWith("a");
   });
 });

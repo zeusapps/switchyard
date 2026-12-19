@@ -382,3 +382,120 @@ test.describe("the mascot during a draft", () => {
     await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
   });
 });
+
+test.describe("the message box after the user's trial", () => {
+  test("is one bordered box with the summary, a split, the description and the two actions with their keys inside", async ({ signedIn: page }) => {
+    const repo = staged("one-box");
+    await open(page, repo);
+
+    const box = page.getByTestId("commit-message");
+    await expect(box.getByTestId("commit-summary")).toBeVisible();
+    await expect(box.getByTestId("commit-description")).toBeVisible();
+    await expect(box.getByTestId("draft-button")).toBeVisible();
+    await expect(box.getByTestId("commit-button")).toBeVisible();
+    // The fields have no border of their own besides the split line above the description.
+    await expect(summary(page)).toHaveCSS("border-top-width", "0px");
+    await expect(description(page)).toHaveCSS("border-top-width", "1px");
+    await expect(page.getByTestId("commit-box")).toHaveCSS("border-top-width", "0px");
+    // The box is empty and Draft is available, so Ctrl+Enter drafts: the shown key says so.
+    await expect(page.getByTestId("draft-key")).toHaveText(/^(Ctrl|Cmd)\+Enter$/);
+    await summary(page).fill("Fix it");
+    await expect(page.getByTestId("draft-key")).toHaveText(/^(Ctrl|Cmd)\+Shift\+Enter$/);
+    await expect(page.getByTestId("commit-key")).toHaveText(/^(Ctrl|Cmd)\+Enter$/);
+  });
+
+  test("the description grows with a long draft, then scrolls", async ({ signedIn: page, fake }) => {
+    const repo = staged("long-draft");
+    const body = Array.from({ length: 60 }, (_, i) => `- Line ${i} of a long description of the change`).join("\n");
+    fake.set({ claude: { answer: `Add a long greeting\n\n${body}` } });
+    await open(page, repo);
+    const before = (await description(page).boundingBox())!.height;
+
+    await draftButton(page).click();
+    await expect(summary(page)).toHaveValue("Add a long greeting");
+
+    const after = (await description(page).boundingBox())!.height;
+    expect(after).toBeGreaterThan(before * 2);
+    const scrolls = await description(page).evaluate((field) => field.scrollHeight > field.clientHeight);
+    expect(scrolls).toBe(true);
+    const viewport = page.viewportSize()!.height;
+    expect(after).toBeLessThanOrEqual(viewport * 0.5);
+  });
+
+  test("the box and the Cancel action show a moving border while a draft runs, and the border ends with it", async ({ signedIn: page, fake }) => {
+    const repo = staged("border");
+    fake.set({ claude: { delayMs: 60_000 } });
+    await open(page, repo);
+    const box = page.getByTestId("commit-message");
+    await expect(box).not.toHaveClass(/drafting/);
+    await expect(box).toHaveCSS("animation-name", "none");
+
+    await draftButton(page).click();
+
+    await expect(cancelButton(page)).toBeVisible();
+    await expect(box).toHaveClass(/drafting/);
+    await expect(box).not.toHaveCSS("animation-name", "none");
+    await expect(cancelButton(page)).not.toHaveCSS("animation-name", "none");
+    await cancelButton(page).click();
+    await expect(box).not.toHaveClass(/drafting/);
+    await expect(box).toHaveCSS("animation-name", "none");
+  });
+
+  test("the border stays still under reduced motion", async ({ openApp, fake }) => {
+    const repo = staged("border-reduced");
+    fake.set({ claude: { delayMs: 60_000 } });
+    const page = await openApp(undefined, { reducedMotion: "reduce" });
+    await open(page, repo);
+
+    await draftButton(page).click();
+
+    await expect(page.getByTestId("commit-message")).toHaveClass(/drafting/);
+    await expect(page.getByTestId("commit-message")).toHaveCSS("animation-name", "none");
+    await expect(cancelButton(page)).toHaveCSS("animation-name", "none");
+    await cancelButton(page).click();
+  });
+
+  test("Ctrl+Enter on an empty box drafts and commits nothing; a second one commits the draft", async ({ signedIn: page }) => {
+    const repo = staged("empty-enter");
+    const head = repo.git("rev-parse", "HEAD");
+    await open(page, repo);
+    await expect(draftButton(page)).toBeEnabled();
+    await summary(page).focus();
+
+    await page.keyboard.press("ControlOrMeta+Enter");
+
+    await expect(summary(page)).toHaveValue("Add a greeting");
+    expect(repo.git("rev-parse", "HEAD")).toBe(head);
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect.poll(() => repo.git("log", "-1", "--format=%s").trim()).toBe("Add a greeting");
+  });
+
+  test("Ctrl+Shift+Enter drafts, and with typed text asks first with Replace as the default answer", async ({ signedIn: page }) => {
+    const repo = staged("shift-enter");
+    await open(page, repo);
+    await expect(draftButton(page)).toBeEnabled();
+    await summary(page).fill("My own summary");
+    await summary(page).focus();
+
+    await page.keyboard.press("ControlOrMeta+Shift+Enter");
+    await expect(page.getByTestId("confirmation")).toBeVisible();
+    await expect(page.getByTestId("confirmation-confirm")).toBeFocused();
+    await page.keyboard.press("Enter");
+
+    await expect(summary(page)).toHaveValue("Add a greeting");
+  });
+
+  test("a draft started right after clearing the box does not ask to replace the old text", async ({ signedIn: page }) => {
+    const repo = staged("clear-then-draft");
+    await open(page, repo);
+    await draftButton(page).click();
+    await expect(summary(page)).toHaveValue("Add a greeting");
+
+    await summary(page).fill("");
+    await description(page).fill("");
+    await draftButton(page).click();
+
+    await expect(page.getByTestId("confirmation")).toHaveCount(0);
+    await expect(summary(page)).toHaveValue("Add a greeting");
+  });
+});

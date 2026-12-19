@@ -35,6 +35,35 @@ public sealed class DraftInputTests
     }
 
     [Fact]
+    public async Task The_prompt_names_the_branch_for_a_ticket_id_and_asks_for_no_trailers()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("first", "a.txt", content: "one\n");
+        repo.Run("checkout", "-b", "feature/DEP-42-greeting");
+        repo.WriteFile("a.txt", "one\ntwo\n");
+        repo.Run("add", "-A");
+
+        var input = await BuildAsync(repo);
+
+        Assert.Contains("## Current branch\n\nfeature/DEP-42-greeting\n", input.Text);
+        Assert.Contains("may hold a ticket id", input.Text);
+        Assert.Contains("Add no trailers such as Co-authored-by", input.Text);
+    }
+
+    [Fact]
+    public async Task A_detached_head_has_no_branch_in_the_prompt()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("first", "a.txt", content: "one\n");
+        repo.Run("checkout", "--detach");
+        repo.WriteFile("a.txt", "one\ntwo\n");
+        repo.Run("add", "-A");
+
+        var input = await BuildAsync(repo);
+
+        Assert.Contains("## Current branch\n\n(none: HEAD is detached)\n", input.Text);
+    }
+    [Fact]
     public async Task Generated_minified_and_binary_files_are_listed_only()
     {
         using var repo = new GitTestRepo();

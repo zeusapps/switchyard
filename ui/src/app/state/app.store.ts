@@ -285,6 +285,7 @@ export const AppStore = signalStore(
           lines: ["The summary and the description you wrote will be replaced when the draft arrives. The staged changes go to the AI client."],
           items: [],
           confirm: "Draft and replace",
+          defaultConfirm: true,
           run: start,
         });
       },

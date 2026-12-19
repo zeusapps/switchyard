@@ -66,6 +66,33 @@ describe("AppStore and commit message drafts", () => {
     expect(drafts.start).toHaveBeenCalledWith("a", true);
   });
 
+  it("makes Replace the default answer of the replace question", async () => {
+    const { store } = setup();
+    await store.loadDraftClients();
+    store.setDraft("a", { summary: "Typed summary", amend: true });
+
+    store.requestDraft("a");
+
+    expect((store.overlay() as { confirmation: { defaultConfirm?: boolean } }).confirmation.defaultConfirm).toBe(true);
+  });
+
+  it("starts a draft without asking when the box was cleared right after an earlier draft filled it", async () => {
+    const { store, drafts, handlers } = setup();
+    await store.loadDraftClients();
+    store.setDraft("a", { amend: true });
+    store.requestDraft("a");
+    await vi.waitFor(() => expect(store.draftRuns()["a"]?.draftId).toBe("d1"));
+    handlers().draftReady!({ id: "a", draftId: "d1", summary: "Add greeting", description: "Say hello." });
+    expect(store.drafts()["a"].summary).toBe("Add greeting");
+
+    // The fields write to the store in their input event, so a draft asked for in the same turn sees the clear.
+    store.setDraft("a", { summary: "" });
+    store.setDraft("a", { description: "" });
+    store.requestDraft("a");
+
+    expect(store.overlay()).toBeNull();
+    expect(drafts.start).toHaveBeenCalledTimes(2);
+  });
   it("does nothing while Draft is unavailable or a draft already runs", async () => {
     const { store, drafts } = setup();
     // Nothing is staged and Amend is off, so the reason is that nothing is staged.

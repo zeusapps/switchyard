@@ -1,46 +1,56 @@
 <section class="commit-box" data-testid="commit-box" aria-label="Commit message" (keydown)="keydown($event)">
-  <input
-    type="text"
-    class="summary"
-    #summary
-    data-testid="commit-summary"
-    aria-label="Summary"
-    placeholder="Summary"
-    autocomplete="off"
-    spellcheck="true"
-    [value]="draft().summary"
-    [readOnly]="working()"
-    (input)="typeSummary($event)"
-  />
-  <textarea
-    class="description"
-    data-testid="commit-description"
-    aria-label="Description"
-    placeholder="Description"
-    rows="3"
-    spellcheck="true"
-    [value]="draft().description"
-    [readOnly]="working()"
-    (input)="typeDescription($event)"
-  ></textarea>
-  <div class="commit-actions">
-    <label class="amend" [class.unavailable]="!!amendReason()" [attr.title]="amendReason()">
-      <input type="checkbox" data-testid="commit-amend" [checked]="draft().amend" [disabled]="!!amendReason() || working()" (change)="toggleAmend($event)" />
-      Amend
-    </label>
-    <span class="draft-buttons">
-      <button type="button" class="draft-settings" data-testid="draft-settings-open" aria-label="Draft settings: the AI client and instructions" title="Draft settings: the AI client and instructions" (click)="openSettings()">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1" /><circle cx="8" cy="8" r="1" /><circle cx="12.5" cy="8" r="1" /></svg>
-      </button>
-      @if (drafting()) {
-        <button type="button" class="draft cancel" data-testid="draft-cancel" [disabled]="cancelling()" (click)="cancelDraft()">Cancel</button>
-      } @else {
-        <button type="button" class="draft" data-testid="draft-button" aria-describedby="draft-reason" [attr.title]="draftReason()" [disabled]="!!draftReason() || working()" (click)="makeDraft()">Draft</button>
-      }
-    </span>
-    <button type="button" class="commit" data-testid="commit-button" aria-describedby="commit-reason" [disabled]="!!reason() || working()" [attr.aria-busy]="working() ? 'true' : null" (click)="commit()">
-      {{ working() ? "Committing" : label() }}
-    </button>
+  <div class="message" [class.drafting]="drafting()" data-testid="commit-message">
+    <input
+      type="text"
+      class="summary"
+      #summary
+      data-testid="commit-summary"
+      aria-label="Summary"
+      placeholder="Title"
+      autocomplete="off"
+      spellcheck="true"
+      [value]="draft().summary"
+      [readOnly]="working()"
+      (input)="typeSummary($event)"
+    />
+    <textarea
+      class="description"
+      #description
+      data-testid="commit-description"
+      aria-label="Description"
+      placeholder="Desc"
+      rows="3"
+      spellcheck="true"
+      [value]="draft().description"
+      [readOnly]="working()"
+      (input)="typeDescription($event)"
+    ></textarea>
+    <div class="commit-actions">
+      <div class="options">
+        <label class="amend" [class.unavailable]="!!amendReason()" [attr.title]="amendReason()">
+          <input type="checkbox" data-testid="commit-amend" [checked]="draft().amend" [disabled]="!!amendReason() || working()" (change)="toggleAmend($event)" />
+          Amend
+        </label>
+        <button type="button" class="draft-settings" data-testid="draft-settings-open" aria-label="Draft settings: the AI client and instructions" title="Draft settings: the AI client and instructions" (click)="openSettings()">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1" /><circle cx="8" cy="8" r="1" /><circle cx="12.5" cy="8" r="1" /></svg>
+        </button>
+      </div>
+      <div class="buttons">
+        @if (drafting()) {
+          <button type="button" class="draft cancel running" data-testid="draft-cancel" [disabled]="cancelling()" (click)="cancelDraft()">Cancel</button>
+        } @else {
+          <button type="button" class="draft" data-testid="draft-button" aria-describedby="draft-reason" [attr.title]="draftReason()" [disabled]="!!draftReason() || working()" (click)="makeDraft()">
+            Draft <kbd data-testid="draft-key">{{ draftKey() }}</kbd>
+          </button>
+        }
+        <button type="button" class="commit" data-testid="commit-button" aria-describedby="commit-reason" [disabled]="!!reason() || working()" [attr.aria-busy]="working() ? 'true' : null" (click)="commit()">
+          {{ working() ? "Committing" : label() }}
+          @if (!working() && commitKey()) {
+            <kbd data-testid="commit-key">{{ commitKey() }}</kbd>
+          }
+        </button>
+      </div>
+    </div>
   </div>
   <div class="hint-line">
     @if (working()) {

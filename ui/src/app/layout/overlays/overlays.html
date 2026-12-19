@@ -34,8 +34,8 @@
         <sy-mascot class="company" place="question" />
       </div>
       <footer>
-        <button autofocus type="button" data-testid="confirmation-cancel" (click)="cancel()">Cancel</button>
-        <button type="button" class="confirm" data-testid="confirmation-confirm" (click)="confirmAction()">{{ question.confirm }}</button>
+        <button [attr.autofocus]="question.defaultConfirm ? null : ''" type="button" data-testid="confirmation-cancel" (click)="cancel()">Cancel</button>
+        <button [attr.autofocus]="question.defaultConfirm ? '' : null" type="button" class="confirm" data-testid="confirmation-confirm" (click)="confirmAction()">{{ question.confirm }}</button>
       </footer>
     </section>
   } @else if (overlay && overlay.kind === "commands") {
