@@ -2,7 +2,7 @@
 
 ## Context
 
-Pull request #1 was built and tried on a Mac (macOS 26, Apple silicon) and reviewed only by QA, on the Mac. Its open findings, numbered in its own ledger, are PR1 QA-001 to QA-006 here. The trial's open items are in the [macOS checklist](../../../docs/roadmaps/macos-checklist.md). No Mac is available to the PM or the specialists: everything that only a Mac shows goes to the tester's checklist and stays unverified until the tester reports it.
+Pull request #1 was built and tried on a Mac (macOS 26, Apple silicon) and reviewed only by QA, on the Mac. Its open findings, numbered in its own ledger, are PR1 QA-001 to QA-006 here. The trial's open items are in the [macOS checklist](../../../../docs/roadmaps/macos-checklist.md). No Mac is available to the PM or the specialists: everything that only a Mac shows goes to the tester's checklist and stays unverified until the tester reports it.
 
 ## Decisions
 

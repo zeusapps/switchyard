@@ -83,7 +83,7 @@ Also seen: `DraftRunnerTests.The_input_arrives_on_standard_input_in_an_empty_fol
 
 ## Step 7b: follow-up of the first trial
 
-Added by the PM on 2026-12-19 for [`follow-up-macos-trial`](../../openspec/changes/follow-up-macos-trial/proposal.md). Build from the change's branch once the PM says it is ready.
+Added by the PM on 2026-12-19 for [`follow-up-macos-trial`](../../openspec/changes/archive/2026-12-20-follow-up-macos-trial/proposal.md). Build from `main` (step 7b is merged).
 
 - [ ] A fresh checkout restores with `npm ci` in `ui/` without the earlier workaround, and `ui/package-lock.json` stays unchanged.
 - [ ] `./scripts/build-macos-app.sh --install` while Switchyard runs: it stops before building and says to quit first. With the app quit: it installs, and the app starts from the Finder.

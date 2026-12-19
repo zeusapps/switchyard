@@ -1,6 +1,6 @@
 # Proposal (recorded afterwards)
 
-Recorded by the PM on 2026-12-19. This change was not planned through OpenSpec: it arrived as pull request #1 from the macOS tester, with only a QA report and a findings ledger in `openspec/changes/2026-12-19-run-on-macos/`. The user merged it as is on 2026-12-19, and the PM moved the folder here so that it no longer shows as an open change. The reports are kept unchanged. The open items and the corrections are step 7b, [`follow-up-macos-trial`](../../follow-up-macos-trial/proposal.md).
+Recorded by the PM on 2026-12-19. This change was not planned through OpenSpec: it arrived as pull request #1 from the macOS tester, with only a QA report and a findings ledger in `openspec/changes/2026-12-19-run-on-macos/`. The user merged it as is on 2026-12-19, and the PM moved the folder here so that it no longer shows as an open change. The reports are kept unchanged. The open items and the corrections are step 7b, [`follow-up-macos-trial`](../2026-12-20-follow-up-macos-trial/proposal.md).
 
 ## What it changed
 

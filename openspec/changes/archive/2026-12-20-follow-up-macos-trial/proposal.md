@@ -2,7 +2,7 @@
 
 ## Why
 
-The macOS tester ran the first trial on a real Mac on 2026-12-19 and sent pull request #1, which fixed a crash on a second start, set the Dock icon and added a script that builds the app on a Mac. The user merged it as is and asked the PM on 2026-12-19 to correct everything it left open as a follow-up: what did not meet the project's standards, the findings of its own QA review, and the problems the trial found. This is step 7b of the [roadmap](../../../docs/roadmaps/v1.md). The merged work is recorded in [`2026-12-19-run-on-macos`](../archive/2026-12-19-run-on-macos/proposal.md).
+The macOS tester ran the first trial on a real Mac on 2026-12-19 and sent pull request #1, which fixed a crash on a second start, set the Dock icon and added a script that builds the app on a Mac. The user merged it as is and asked the PM on 2026-12-19 to correct everything it left open as a follow-up: what did not meet the project's standards, the findings of its own QA review, and the problems the trial found. This is step 7b of the [roadmap](../../../../docs/roadmaps/v1.md). The merged work is recorded in [`2026-12-19-run-on-macos`](../2026-12-19-run-on-macos/proposal.md).
 
 ## What Changes
 

@@ -24,7 +24,7 @@
 
 | ID | Source | Task, requirement | Severity | Valid | Status | Fix | Verification |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| PR1 QA-001 | [PR #1 QA 1](../../archive/2026-12-19-run-on-macos/reports/qa-001.md) | 2.3 | suggestion | Yes: the script computes `osx-x64` on an Intel Mac, which the project does not restore | verified | Task 2.3 | QA 1 and Analysis 1 read the script; the Mac run is the tester's |
+| PR1 QA-001 | [PR #1 QA 1](../../2026-12-19-run-on-macos/reports/qa-001.md) | 2.3 | suggestion | Yes: the script computes `osx-x64` on an Intel Mac, which the project does not restore | verified | Task 2.3 | QA 1 and Analysis 1 read the script; the Mac run is the tester's |
 | PR1 QA-002 | PR #1 QA 1 | 2.3 | suggestion | To confirm: the minimum macOS in the bundle may be below what .NET 10 supports | verified | Task 2.3 | QA 1 and Analysis 1 against the .NET 10 supported-OS list: macOS 15 |
 | PR1 QA-003 | PR #1 QA 1 | 2.3 | suggestion | Yes: `--install` deletes the installed app before copying, and checks for a running app only after the build | verified | Task 2.3 | Analysis 1 and QA 1; the regression it caused is ANALYSIS-002 |
 | PR1 QA-004 | PR #1 QA 1 | 2.5 | warning | Yes: a .NET test fails on macOS (`/var` and `/private/var`); macOS must keep working | awaiting-verification | Task 2.5 | 521/521 on Windows (QA 1); the Mac run is the tester's |
@@ -73,9 +73,13 @@ Fix round 1. ANALYSIS-001: the two packages are exact devDependencies; a second 
 
 - Target: `head=05cef39 baseline=05cef39 files=17 diff=b8e1c5694f47 untracked=3/17072b034456`, reviewed by QA 1 (on the Build 2 target, full browser suite once), Analysis 1 and Analysis 2 (fix recheck); Build 3 changed only drafts state, the lock file, the script and docs, and their checks ran in both engines.
 - Windows (verified): build 0 warnings, .NET 521/521, interface 757/757, format, full browser suite, the change's specs in Edge and WebKit for Windows, smoke test, second start with and without a folder, raccoon icons, Draft after signing in, in the real window.
-- macOS (unverified, on the [checklist](../../../../docs/roadmaps/macos-checklist.md) for the tester): restore from the lock file, the script's install, the app menu and Edit keys, the Dock icon, Draft after signing in, the test that failed on macOS, the menu title from a terminal, the window place after Cmd+Q.
+- macOS (unverified, on the [checklist](../../../../../docs/roadmaps/macos-checklist.md) for the tester): restore from the lock file, the script's install, the app menu and Edit keys, the Dock icon, Draft after signing in, the test that failed on macOS, the menu title from a terminal, the window place after Cmd+Q.
 - Open: PR1 QA-004, PM-001 (Mac part), PM-002, PM-003 wait for the tester; ANALYSIS-005 and 006 are checklist items; ANALYSIS-007 deferred.
 - Hygiene: the PM's search over every file to be committed (names, home paths, e-mail, keys) found nothing; QA 1's check passed on its target.
 - Not pushed. GitHub builds stay off.
 
 - Trial package `switchyard-0.1.0-b150e81-win-x64` built by the PM from the change commit with `scripts/build.ps1` at below-normal priority; smoke test passed on Windows.
+
+## Close (2026-12-20)
+
+Merged into the local `main` by fast-forward at the user's approval, archived as `2026-12-20-follow-up-macos-trial` with the specs synced (`commit-message-drafts`, `app-shell`, `development-builds`), and step 7b set to done in the roadmap. Not pushed; no Validate run (GitHub builds off by the user's decision of 2026-12-16). The PM updated the links in the plan files and this ledger for the archive; the links from QA 1 and Analysis 1 to PR #1's report point at its earlier place and are left as written, because reports are immutable.
