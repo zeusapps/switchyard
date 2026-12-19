@@ -58,7 +58,7 @@ macOS 26.7.3, Apple M3, zsh. Build `695c387` (`main` at `9393bb8` with PR #1), m
 | Real draft with Claude Code | ✅ The colored border and "Claude Code is drafting a message" showed, the box filled in 2.2 s. The raccoon's ticket was not caught (the draft was too short to see it) |
 | Cancel during a draft | ✅ Cancelled after 0.9 s ("was cancelled" in the log), the box kept its earlier text, and no `claude` process of the app was left |
 | No session in the client's history | ✅ Three drafts added no session file and no project folder under `~/.claude/projects` |
-| Command panel hover with a physical mouse and trackpad | Not tried: only a synthesized pointer was used |
+| Command panel hover with a physical mouse and trackpad | Not tried: a physical device is needed. A synthesized pointer with 1–2 px jitter (not a trackpad) kept the mark still over the list, moved it to the row under the pointer, and highlighted the hovered theme; a visible colour preview on hover was not seen in a zoom, and the saved theme did not change |
 | Cmd+Shift+Enter starts a draft | ✅ With the message box focused and no message typed, the shortcut started a draft (log: started with claude, finished in 2.1 s) and filled the box |
 | Raccoon's ticket during a draft | Not tried: needs a draft that runs longer than about 3 s |
 | Codex: found, draft, sign-in, cancel, history | Not tried: Codex is not installed |
