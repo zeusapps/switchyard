@@ -1,15 +1,22 @@
 import { defineConfig } from "@playwright/test";
+import { availableParallelism } from "node:os";
 
 // Windows tests run in Chromium (the installed Edge, which shares its engine with WebView2); macOS in WebKit, the engine of its webview.
 const mac = process.platform === "darwin";
 // SWITCHYARD_BROWSER=webkit runs the tests in WebKit on any system (on Windows it is a check of the engine only, not of macOS).
 const webkit = mac || process.env["SWITCHYARD_BROWSER"] === "webkit";
 
+// A quarter of the logical processors (about half of the cores of a machine with hyper-threading; 6 workers on 12 cores / 24 threads), since each worker
+// runs its own backend and browser. Measured on that machine: 12 workers were slower than 6 and made load-sensitive tests fail.
+// SWITCHYARD_E2E_WORKERS=1 runs the tests one at a time, for debugging.
+const requested = Number(process.env["SWITCHYARD_E2E_WORKERS"]);
+const workers = Number.isInteger(requested) && requested >= 1 ? requested : Math.max(1, Math.floor(availableParallelism() / 4));
+
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.spec.ts",
   fullyParallel: false,
-  workers: 1,
+  workers,
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 15_000 },

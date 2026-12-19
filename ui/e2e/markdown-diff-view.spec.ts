@@ -694,6 +694,7 @@ test.describe("rendered Markdown diffs", () => {
   });
 
   test("measures a generated review document and a near-byte-limit preview while the interface stays responsive", async ({ signedIn: page }) => {
+    test.slow(); // a large generated document: slower when several workers share the processor
     const repo = sandbox.create("markdown-preview-measurement");
     const representative = ["# Generated OpenSpec review", ...Array.from({ length: 60 }, (_, i) => `Requirement ${i + 1}: the reader can inspect a changed paragraph with clear context.`)].join("\n\n") + "\n";
     const largeParagraph = `# Near preview byte limit\n\n${"word ".repeat(185_000)}old-end\n`;
@@ -757,6 +758,7 @@ test.describe("rendered Markdown diffs", () => {
   });
 
   test("falls back from a 100,000-line preview and keeps the full source virtualized and scrollable", async ({ signedIn: page }) => {
+    test.slow(); // a 100,000-line diff: slower when several workers share the processor
     const repo = sandbox.create("markdown-100k-source");
     const oldLines = Array.from({ length: 100_000 }, (_, i) => `l${String(i + 1).padStart(6, "0")}`).join("\n") + "\n";
     repo.write("README.md", oldLines);
