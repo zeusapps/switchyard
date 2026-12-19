@@ -106,6 +106,8 @@ The script creates all commits inside its own repository under the system tempor
 
 Set `SWITCHYARD_E2E_CPU_THROTTLE` to a number above 1 to run the browser tests under load: it slows every Chromium page down by that factor (`Emulation.setCPUThrottlingRate`), so a test that only passes on a fast machine fails. A value of 6 is about the speed of the slower GitHub Windows runner. It is off by default and has no effect in WebKit. For example, in PowerShell: `$env:SWITCHYARD_E2E_CPU_THROTTLE = 6; npm run test:e2e`.
 
+Set `SWITCHYARD_BROWSER=webkit` to run the browser tests in WebKit instead of Edge on any system (on macOS it is the default). On Windows that is WebKit for Windows, a check of the engine only and not of macOS; install it once with `npx playwright install webkit` in `ui/`. For example, in PowerShell: `$env:SWITCHYARD_BROWSER = "webkit"; npx playwright test file-icons`. `SWITCHYARD_BROWSER_CHANNEL` names another installed Chromium channel in place of `msedge`.
+
 ## Continuous integration
 
 `.github/workflows/validate.yml` runs on every push to any branch, on Windows and macOS: locked restore, build, .NET and interface tests, browser tests and the smoke test. Only Windows checks the formatting. The first runs passed on both systems, and the macOS window check ran without being refused. Windows also runs `build.ps1` and smoke-tests the built folder. macOS also runs `scripts/macos-window-check.ps1` (window on the screen, and one key press that the page must report). Logs and Playwright output are uploaded when a job fails.

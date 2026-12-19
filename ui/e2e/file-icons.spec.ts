@@ -42,30 +42,10 @@ async function reveal(page: Page, target: Locator) {
   await expect(target).toHaveCount(1);
 }
 
+// The spec's scenario for a file row names these two files. The rest of the naming policy is checked against the built rules in file-icon-rules.spec.ts.
 const expected: Record<string, string> = {
   "Program.cs": "csharp",
   "app.component.ts": "angular-component.clone",
-  "pom.xml": "maven",
-  "package.json": "nodejs",
-  "data.json": "json",
-  "user.service.ts": "angular-service.clone",
-  "user.service.spec.ts": "test-ts",
-  "user.ts": "typescript",
-  "NOTES.MD": "markdown",
-  "ReadMe.md": "readme",
-  Dockerfile: "docker",
-  DOCKERFILE: "docker",
-  "Main.java": "java",
-  "app.py": "python",
-  "main.go": "go",
-  "lib.rs": "rust",
-  "index.php": "php",
-  Gemfile: "gemfile",
-  "build.gradle": "gradle",
-  "notes.qqq": "file",
-  "LICENSE-OTHER": "file",
-  "devcontainer.json": "container.clone",
-  "config.toml": "toml",
 };
 
 test.describe("file icons", () => {
@@ -166,6 +146,20 @@ test.describe("file icons", () => {
     await expect(page.getByRole("menu")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
+  });
+
+  test("All files as the first list on a commit without changes loads the rules and shows icons", async ({ openApp }) => {
+    const page = await openApp(async (page) => {
+      await page.context().request.put("/api/preferences", { data: { fileListMode: "all" } });
+    });
+    const repo = iconsRepo(sandbox, "icons-empty-commit");
+    repo.git("commit", "--quiet", "--allow-empty", "--message", "Nothing changed");
+    await open(page, repo);
+    await selectCommit(page, "Nothing changed");
+    await expect(page.getByTestId("mode-all")).toHaveAttribute("aria-pressed", "true");
+
+    await expect(folder(page, "src").locator("app-file-icon img")).toHaveAttribute("src", /^file-icons\/folder-src(-open)?\.svg$/);
+    await expect(unchanged(page, "pom.xml").locator("app-file-icon img")).toHaveAttribute("src", "file-icons/maven.svg");
   });
 
   test("a theme of each mode shows its icons", async ({ openApp }) => {
@@ -281,16 +275,31 @@ test.describe("icons load when needed", () => {
     await expect(unchanged(page, "f19999.xml").locator("app-file-icon img")).toHaveAttribute("src", "file-icons/xml.svg");
     await page.waitForTimeout(500);
 
+    // Switching between the lists draws the rows again, and the icons seen before must come from the browser's memory.
+    for (const name of ["path", "tree", "all"] as const) {
+      await mode(page, name);
+      await page.waitForTimeout(300);
+    }
+    // After List or Tree and back, All files does not read its opened folders again (ANALYSIS-042, a defect of All files that a later change fixes),
+    // so the folder is collapsed and expanded here to make it read its rows.
+    await expect(folder(page, "big")).toBeVisible();
+    if ((await folder(page, "big").getAttribute("aria-expanded")) === "true") await folder(page, "big").click();
+    await folder(page, "big").click();
+    await list.evaluate((element) => element.scrollTo({ top: 0 }));
+    await expect(unchanged(page, "f00000.ts").locator("app-file-icon img")).toHaveAttribute("src", "file-icons/typescript.svg");
+    await page.waitForTimeout(500);
+
     expect(requests.filter((url) => url === "file-icons/rules.json")).toHaveLength(1);
     const icons = requests.filter((url) => url !== "file-icons/rules.json");
-    // No icon twice, and no more icons than the file types (30), the markdown of the readme, the folders and the generic ones.
+    const distinct = new Set(icons).size;
+    // No more icons than the file types (30), the markdown of the readme, the folders and the generic ones.
     const repeated = (urls: string[]) => urls.filter((url, at) => urls.indexOf(url) !== at);
-    console.log(`icon requests seen by the page: ${icons.length}, unique: ${new Set(icons).size}, answered by the server: ${fromServer.length}`);
-    // Chromium reports which answers came from the server, and the local server keeps no cache for the page's own repeated requests;
-    // other engines only tell the requests the page made, and a repeated one is then a request for the server or for its cache.
+    console.log(`icon requests seen by the page: ${icons.length}, distinct: ${distinct}, answered by the server: ${fromServer.length}`);
+    // Chromium reports which answers came from the server: no icon is fetched from it twice (without the cache header it is, after the lists change).
+    // Other engines only tell the requests the page made, and a repeated one is then a request for the server or for its cache.
     expect(repeated(chromium ? fromServer : icons)).toEqual([]);
-    expect(icons.length).toBeGreaterThan(20);
-    expect(icons.length).toBeLessThanOrEqual(36);
+    expect(distinct).toBeGreaterThan(20);
+    expect(distinct).toBeLessThanOrEqual(36);
   });
 
   test("rules that cannot be loaded leave an empty space of the icon's size and the list working", async ({ openApp }) => {

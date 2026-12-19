@@ -140,9 +140,9 @@ export class DetailsPanel {
   });
 
   constructor() {
-    // The icon rules load when the first file row is about to be drawn, and not before.
+    // The icon rules load when the first row is about to be drawn, and not before. A list that is ready has rows, also in All files on a version without changes.
     effect(() => {
-      if (this.groups().some((group) => group.files.length > 0)) untracked(() => this.store.loadFileIcons());
+      if (this.listState() === "ready") untracked(() => this.store.loadFileIcons());
     });
     effect(() => {
       const hash = this.selected()?.hash ?? null;

@@ -321,6 +321,31 @@ The browser tests start the real backend with a disposable data folder and its o
 - Ticking Amend within about half a second of a commit can show the previous commit's message, because the commit state is read again a little later (QA-081).
 - macOS has not been tried for the writes.
 
+## File icons (step 6a)
+
+The file list and the diff header show the Material Icon Theme 5.41.0 icons (MIT), a popular icon set for VS Code. The version is pinned in `ui/package.json`; an update is a deliberate change.
+
+### Files
+
+- **Icons and notices.** `angular.json` copies the package's 1,261 SVG files and its `LICENSE` to `file-icons/` in the build output (the license file has no extension, so the local server does not serve it as a file: a request for `/file-icons/LICENSE` gets the app page), and `ui/scripts/file-icons.mjs` (run by `npm run build`, after `ng build`) writes `file-icons/NOTICE.txt`, which names the set and its version. The icons are static files of the local server. The whole folder is embedded in the server assembly, so the package carries the license text and the notice. The notice is also served as `/file-icons/NOTICE.txt`; the license text, which has no extension, is only inside the assembly.
+- **The rules script.** `file-icons.mjs` turns the set's `material-icons.json` (455 kB, with paths) into `file-icons/rules.json`: icon names only, lower-case keys, the file name, extension, language, folder and open folder tables, the `light` overrides, and a table from extensions to language IDs. That table lists the extensions that VS Code's built-in languages declare and that the set has no rule for (`mpp`, `mxx`, `jslintrc`, `jsfmtrc`, `brs`, `yaml-tmlanguage`). The script fails when a section is missing from the set's rules, when two rules differ only in case and name different icons, when the language table names a language ID the rules lack, and when a rule names an icon without an SVG file. `ui/scripts/file-icons.test.mjs` tests the checks for a missing section, a missing SVG file and an unknown language ID, and `ui/e2e/file-icon-rules.spec.ts` checks the policy examples of the spec against the built `rules.json`.
+- **The resolver.** `iconFor(path, kind, mode, rules)` in `ui/src/app/core/file-icons/file-icon-rules.ts` compares the lower-cased path. A file tries its parent folder with its name (`.devcontainer/devcontainer.json`), its exact name, each extension from the longest compound one (`a.b.ts` tries `b.ts`, then `ts`), the language of the last extension, and then the generic icon. A folder tries its parent folder with its name (`.github/workflows`), its name (the open or closed form), and then the plain folder. In light mode the light table is tried first at each step. It depends on the path only, and gives null until the rules have loaded.
+- **The store feature.** `withFileIcons` (`ui/src/app/state/with-file-icons.ts`) holds the rules and exposes `fileIconFor`, which follows the visible color mode, a previewed theme of the other mode included. `FileIconService` only fetches `file-icons/rules.json`. A failed load lasts for the session and is not retried: rows keep an empty box. Rows call `fileIconFor` only for the rows they draw, and `app-file-icon` draws a 16 px box with an `img` for `file-icons/<name>.svg`, or an empty box.
+- **When it loads.** Nothing is requested at startup. `loadFileIcons()` runs once, from the details panel when its list is ready (a list with rows or, in All files, folders: also on a commit or comparison without changes) and from the diff view when a diff is open. An icon is requested when a row that shows it is drawn, and the browser keeps it in memory, so no icon comes from the server twice while the app runs.
+- **The cache header.** The local server sends `Cache-Control: no-store` on every response except a successful (200) response for an `.svg` under `/file-icons/`, which gets `private, max-age=86400`: those files change only with the app. `rules.json`, a missing icon and every other `.svg` stay `no-store`. A .NET test covers it.
+
+### Measured sizes
+
+The initial bundle of the interface is 772,219 B (772.22 kB, raw) with the icons, +3.11 kB over the 769,113 B build before them (the store feature, the resolver and the component; the rules are not in it). The 1,261 SVG files are about 1.04 MB, and `file-icons/` is 1.42 MB with `rules.json` (383 kB, 50 kB compressed, which the browser loads once). The folder is embedded in the server assembly like the rest of the interface; against step 6's package, the package grew by 1,519,616 B unpacked and about 318 kB zipped (measured).
+
+### Known differences from VS Code
+
+The resolver matches VS Code 1.151.0 for everything that the set's rules express without the cases below (a simulation over 28,828 cases in both modes). That comparison ran before the rules for the parent folder were added; those rules were checked separately.
+
+- VS Code also detects languages by file name and pattern: `Jenkinsfile.prod` gets the groovy icon and `OCamlMakefile` the makefile icon. It also takes the extension of a dot file on a longer name, so `x.babelrc`, `x.eslintrc`, `x.gitignore` and nine more get the JSON, git or settings icon where the resolver shows the generic one. These are 19 cases in each mode.
+- In light mode `*.pdm.toml` shows `toml_light` in VS Code (a tie that the later rule in its style sheet wins) and `pdm` here.
+- Languages detected from the content, such as a shebang line, are not used.
+
 ## Versions and builds
 
 The assembly version is `Version` from `Directory.Build.props` plus the commit, for example `0.1.0 (58dc2e5)`, or `0.1.0 (58dc2e5, modified)` when the working tree has uncommitted changes or untracked files that are not ignored (`Directory.Build.targets`). Without git or outside a checkout it is the plain version. `scripts/build.ps1` produces the self-contained `win-x64` folder and zip.

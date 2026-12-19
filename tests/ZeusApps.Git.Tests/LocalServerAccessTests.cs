@@ -42,7 +42,14 @@ public sealed class LocalServerAccessTests
         var icon = await app.GetAsync("/file-icons/file.svg", cookie, SameOrigin);
         var rules = await app.GetAsync("/file-icons/rules.json", cookie, SameOrigin);
         var page = await app.GetAsync("/", cookie, SameOrigin);
+        // Another .svg outside the icon folder, and a name in the icon folder that does not exist.
+        var otherSvg = await app.GetAsync("/favicon.svg", cookie, SameOrigin);
+        var unknown = await app.GetAsync("/file-icons/no-such-icon.svg", cookie, SameOrigin);
 
+        Assert.Equal(HttpStatusCode.OK, otherSvg.StatusCode);
+        Assert.Equal("no-store", otherSvg.Headers.CacheControl?.ToString());
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal("no-store", unknown.Headers.CacheControl?.ToString());
         Assert.Equal(HttpStatusCode.OK, icon.StatusCode);
         Assert.Equal(TimeSpan.FromDays(1), icon.Headers.CacheControl?.MaxAge);
         Assert.True(icon.Headers.CacheControl?.Private);

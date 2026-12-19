@@ -31,7 +31,7 @@ function find(table: Record<string, string>, key: string): string | undefined {
  */
 export function iconFor(path: string, kind: IconKind, mode: ColorMode, rules: IconRules | null): string | null {
   if (!rules) return null;
-  const full = path.toLowerCase().replace(/\/+$/, "");
+  const full = path.toLowerCase();
   const last = full.lastIndexOf("/");
   const lower = full.slice(last + 1);
   // The rules of the icon set may name the parent folder as well; such a rule wins over a rule for the name alone.
