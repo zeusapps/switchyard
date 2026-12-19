@@ -35,15 +35,7 @@
   >
     @switch (row.type) {
       @case ("group") {
-        <span class="group-title" [attr.data-group]="row.group">{{ row.title }}</span>
-        <span class="group-count" data-testid="group-count">{{ row.count }} {{ row.count === 1 ? "file" : "files" }}</span>
-        <span class="counts">
-          <span class="plus">+{{ row.added }}</span>
-          <span class="minus">&minus;{{ row.removed }}</span>
-        </span>
-        @if (groupWrites(row)) {
-          <button type="button" class="bulk" tabindex="-1" [attr.data-testid]="row.group === 'unstaged' ? 'stage-all' : 'unstage-all'" [disabled]="isWorking(row)" (click)="runGroup($event, row)">{{ row.group === "unstaged" ? "Stage all" : "Unstage all" }}</button>
-        }
+        <ng-container *ngTemplateOutlet="groupContent; context: { row: row, sticky: false }" />
       }
       @case ("folder") {
         <svg class="chevron" [class.open]="!row.collapsed" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" /></svg>
@@ -106,3 +98,28 @@
     }
   </div>
 </cdk-virtual-scroll-viewport>
+@if (sticky(); as header) {
+  <div class="sticky-clip" [style.right.px]="scrollbar() + 1">
+    <div
+      class="row group sticky-row"
+      data-testid="file-group-sticky"
+      role="presentation"
+      [style.transform]="header.push > 0 ? 'translateY(' + -header.push + 'px)' : null"
+      [style.padding-left.px]="10"
+    >
+      <ng-container *ngTemplateOutlet="groupContent; context: { row: header.row, sticky: true }" />
+    </div>
+  </div>
+}
+<ng-template #groupContent let-row="row" let-sticky="sticky">
+    <span class="group-title" [attr.data-group]="row.group">{{ row.title }}</span>
+    <span class="group-count" [attr.data-testid]="sticky ? 'group-count-sticky' : 'group-count'">{{ row.count }} {{ row.count === 1 ? "file" : "files" }}</span>
+    <span class="counts">
+      <span class="plus">+{{ row.added }}</span>
+      <span class="minus">&minus;{{ row.removed }}</span>
+    </span>
+    @if (groupWrites(row)) {
+      <button type="button" class="bulk" tabindex="-1" [attr.data-testid]="(row.group === 'unstaged' ? 'stage-all' : 'unstage-all') + (sticky ? '-sticky' : '')" [disabled]="isWorking(row)" (click)="runGroup($event, row)">{{ row.group === "unstaged" ? "Stage all" : "Unstage all" }}</button>
+    }
+</ng-template>
+

@@ -20,7 +20,7 @@ When the uncommitted changes row is selected, the details panel SHALL list the w
 - **THEN** they are not listed
 
 #### Scenario: Long unstaged group
-- **WHEN** 200 files are modified, 3 are staged, and the user scrolls halfway down the unstaged group
+- **WHEN** 200 files are modified, 60 are staged, and the user scrolls halfway down the unstaged group
 - **THEN** the Unstaged header with its count and Stage all stays at the top of the list, and Stage all works from there
 
 #### Scenario: Next group arrives

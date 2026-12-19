@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from "@angular/common";
 import { CdkVirtualScrollViewport, ScrollingModule } from "@angular/cdk/scrolling";
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked, viewChild } from "@angular/core";
 import { FileListMode } from "../../core/api-client";
@@ -17,7 +18,7 @@ import type { FileIconFor } from "../../state/with-file-icons";
 @Component({
   selector: "app-file-list",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuItem, ScrollingModule, FileStatusBadge, FileIcon],
+  imports: [NgTemplateOutlet, MenuItem, ScrollingModule, FileStatusBadge, FileIcon],
   templateUrl: "./file-list.html",
   styleUrl: "./file-list.scss",
 })
@@ -46,6 +47,32 @@ export class FileList {
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
   protected readonly rowHeight = FILE_ROW_HEIGHT;
   protected readonly rows = computed(() => listRows(this.groups(), this.mode(), this.collapsed(), this.listing()));
+
+  /** How far the list is scrolled, and the width of its scrollbar, for the group header that stays at the top. */
+  private readonly scrollOffset = signal(0);
+  protected readonly scrollbar = signal(0);
+  /**
+   * The header of the group that the top of the list is in, once its own row has scrolled away. The rows are virtual, so the header is
+   * drawn over the list and not made sticky in it. The next group's header pushes it out as it arrives.
+   */
+  protected readonly sticky = computed(() => {
+    const rows = this.rows();
+    const offset = this.scrollOffset();
+    let current = -1;
+    let next = -1;
+    for (let at = 0; at < rows.length; at++) {
+      if (rows[at].type !== "group") continue;
+      if (at * FILE_ROW_HEIGHT < offset) current = at;
+      else {
+        next = at;
+        break;
+      }
+    }
+    const row = current >= 0 ? rows[current] : null;
+    if (row?.type !== "group") return null;
+    return { row, push: next >= 0 ? Math.max(0, offset + FILE_ROW_HEIGHT - next * FILE_ROW_HEIGHT) : 0 };
+  });
+  private readonly hasGroups = computed(() => this.rows().some((row) => row.type === "group"));
 
   /** The key of the row that the keyboard is on. It is kept by key, so it survives a folder that is collapsed above it. */
   private readonly cursorKey = signal<string | null>(null);
@@ -77,6 +104,23 @@ export class FileList {
         this.marked.set([]);
         this.markAnchor = null;
         this.viewport()?.scrollToOffset(0);
+      });
+    });
+    effect((onCleanup) => {
+      const viewport = this.viewport();
+      if (!viewport) return;
+      const element = viewport.elementRef.nativeElement;
+      const measure = () => {
+        this.scrollOffset.set(viewport.measureScrollOffset());
+        this.scrollbar.set(Math.max(0, element.offsetWidth - element.clientWidth - 2));
+      };
+      measure();
+      const subscription = viewport.elementScrolled().subscribe(measure);
+      const observer = new ResizeObserver(measure);
+      observer.observe(element);
+      onCleanup(() => {
+        subscription.unsubscribe();
+        observer.disconnect();
       });
     });
     // After a refresh only the entries whose files are gone stop being chosen.
@@ -316,9 +360,11 @@ export class FileList {
     const viewport = this.viewport();
     if (!viewport) return;
     const top = at * FILE_ROW_HEIGHT;
+    // The group header that stays at the top covers the first row of the view, so a row above that must scroll in below it.
+    const cover = this.hasGroups() ? FILE_ROW_HEIGHT : 0;
     const offset = viewport.measureScrollOffset();
     const size = viewport.getViewportSize();
-    if (top < offset) viewport.scrollToOffset(top);
+    if (top < offset + cover) viewport.scrollToOffset(Math.max(0, top - cover));
     else if (top + FILE_ROW_HEIGHT > offset + size) viewport.scrollToOffset(top + FILE_ROW_HEIGHT - size);
   }
 }
