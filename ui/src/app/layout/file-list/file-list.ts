@@ -41,7 +41,8 @@ export class FileList {
 
   readonly choose = output<ChosenFile>();
   /** A write action on one or more entries of one group, from a button, or from the buttons of a group. */
-  readonly act = output<{ action: FileWriteAction; files: ChosenFile[] }>();
+  /** `all` is Discard all of the unstaged group: it has its own question, which lists the files. */
+  readonly act = output<{ action: FileWriteAction; files: ChosenFile[]; all?: boolean }>();
   /** Open in editor or Mark resolved on a conflicted entry. */
   readonly conflictAct = output<{ action: "open" | "resolve"; file: ChosenFile }>();
   readonly folderToggle = output<{ key: string; collapsed: boolean }>();
@@ -248,6 +249,15 @@ export class FileList {
     const group = this.groups().find((candidate) => candidate.id === row.group);
     if (!group) return;
     this.act.emit({ action: row.group === "unstaged" ? "stage" : "unstage", files: group.files.map((file) => ({ ...file, group: group.id, target: group.target })) });
+  }
+
+  /** Discard all of the unstaged group. The question comes before anything is discarded. */
+  protected runDiscardAll(event: Event, row: ListRow): void {
+    event.stopPropagation();
+    if (row.type !== "group" || row.group !== "unstaged" || this.isWorking(row)) return;
+    const group = this.groups().find((candidate) => candidate.id === row.group);
+    if (!group) return;
+    this.act.emit({ action: "discard", all: true, files: group.files.map((file) => ({ ...file, group: group.id, target: group.target })) });
   }
 
   protected groupWrites(row: ListRow): boolean {

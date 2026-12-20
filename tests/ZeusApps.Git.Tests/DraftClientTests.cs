@@ -150,4 +150,31 @@ public sealed class DraftClientTests
     {
         Assert.Equal((summary, description), DraftText.Split(DraftText.Clean(text)));
     }
+
+    [Theory]
+    [InlineData("Add a fallback greeting", "Add a fallback greeting")]
+    [InlineData("\n\nAdd a fallback greeting\n\nBody that a stash does not need.", "Add a fallback greeting")]
+    [InlineData("```\nHalf-done rename\n\nBody\n```", "Half-done rename")]
+    [InlineData("Rework the sync button so that it shows progress while pushing and pulling at once ok", "Rework the sync button so that it shows progress while pushing and")]
+    [InlineData("Supercalifragilisticexpialidocious-and-so-on-without-any-space-at-all-in-this-long-line", "Supercalifragilisticexpialidocious-and-so-on-without-any-space-at-all-in")]
+    public void A_stash_message_is_the_first_line_cut_to_72_characters_at_a_word(string answer, string expected)
+    {
+        var line = DraftText.StashLine(DraftText.Clean(answer));
+
+        Assert.Equal(expected, line);
+        Assert.InRange(line.Length, 1, DraftText.StashLineLength);
+    }
+
+    [Fact]
+    public void Both_clients_answers_give_the_same_stash_line()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("last-message.txt"), "Add a fallback greeting\n\nBody text.\n");
+
+        var claude = new ClaudeDraftClient().ReadAnswer(Result(0, ClaudeSuccess), string.Empty);
+        var codex = new CodexDraftClient().ReadAnswer(Result(0, CodexEvents), folder.Path);
+
+        Assert.Equal("Handle empty name in greet", DraftText.StashLine(claude.Text));
+        Assert.Equal("Add a fallback greeting", DraftText.StashLine(codex.Text));
+    }
 }

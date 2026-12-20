@@ -9,7 +9,7 @@ import { withConnection } from "./with-connection";
 import { withGitStatus } from "./with-git-status";
 import { ChosenFile, targetKey, withChanges } from "./with-changes";
 import { messageOf, withWrites } from "./with-writes";
-import { draftReason, withDrafts } from "./with-drafts";
+import { draftReason, stashDraftReason, withDrafts } from "./with-drafts";
 import { withDiff } from "./with-diff";
 import { GraphData, rowAt, withGraph } from "./with-graph";
 import { withOverlay } from "./with-overlay";
@@ -69,9 +69,23 @@ export const AppStore = signalStore(
       /** Why Draft is unavailable in the active tab, or null when it can start. */
       activeDraftReason: computed(() => {
         const id = store.activeId() ?? "";
-        return draftReason({ staged: stagedCount(id), amend: store.drafts()[id]?.amend ?? false, clients: store.draftClients() });
+        return draftReason({
+          staged: stagedCount(id),
+          amend: store.drafts()[id]?.amend ?? false,
+          clients: store.draftClients(),
+          stashRunning: store.draftRuns()[id]?.kind === "stash",
+        });
       }),
-      activeDraftRunning: computed(() => !!store.draftRuns()[store.activeId() ?? ""]),
+      /** Why a stash message cannot be drafted in the active tab, or null when it can. */
+      activeStashDraftReason: computed(() =>
+        stashDraftReason({
+          hasChanges: store.statuses()[store.activeId() ?? ""]?.hasChanges ?? false,
+          clients: store.draftClients(),
+          commitRunning: store.draftRuns()[store.activeId() ?? ""]?.kind === "commit",
+        }),
+      ),
+      /** A commit message draft runs in the active tab. */
+      activeDraftRunning: computed(() => store.draftRuns()[store.activeId() ?? ""]?.kind === "commit"),
       /** The name of the client that a draft would use. */
       draftClientName: computed(() => {
         const clients = store.draftClients();

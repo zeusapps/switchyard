@@ -1,8 +1,12 @@
 @let spec = prompt();
-<form class="prompt" data-testid="prompt" (submit)="submit($event)" novalidate>
+<form class="prompt" [class.with-company]="!!spec.draft" data-testid="prompt" (submit)="submit($event)" novalidate>
+  @if (spec.draft) {
+    <!-- While a draft runs he keeps company here, thinking; the place is kept so that nothing moves when he arrives. -->
+    <sy-mascot class="company" place="question" data-testid="prompt-company" />
+  }
   <h2 id="overlay-title">{{ spec.title }}</h2>
   @for (line of spec.lines ?? []; track $index) {
-    <p>{{ line }}</p>
+    <p class="line">{{ line }}</p>
   }
   @if (spec.name; as field) {
     <label class="field">
@@ -16,6 +20,7 @@
           autocomplete="off"
           spellcheck="false"
           [value]="name()"
+          [readOnly]="drafting()"
           [attr.aria-invalid]="problem() ? 'true' : null"
           aria-describedby="prompt-problem prompt-completion"
           (input)="type($event)"
@@ -37,6 +42,24 @@
       </div>
     }
     <p id="prompt-problem" class="problem" role="status" data-testid="prompt-problem">{{ problem() }}</p>
+  }
+  @if (spec.draft) {
+    <div class="draft" data-testid="stash-draft">
+      @if (drafting()) {
+        <button type="button" class="draft-button cancel" data-testid="stash-draft-cancel" [disabled]="cancelling()" (click)="cancelDraft()">Cancel draft</button>
+        <p class="hint" role="status" data-testid="stash-draft-working">{{ clientName() }} is drafting a message.</p>
+      } @else if (replacing()) {
+        <p class="hint ask" role="alert" data-testid="stash-draft-replace">Replace the message you typed with a draft?</p>
+        <button type="button" class="draft-button" data-testid="stash-draft-keep" (click)="replacing.set(false)">Keep mine</button>
+        <button type="button" class="draft-button" data-testid="stash-draft-replace-confirm" (click)="replace()">Replace</button>
+      } @else {
+        <button type="button" class="draft-button" data-testid="stash-draft-button" aria-describedby="stash-draft-reason" [attr.title]="draftReason()" [disabled]="!!draftReason()" (click)="draft()">Draft</button>
+        <p class="hint" id="stash-draft-reason" data-testid="stash-draft-reason">{{ draftReason() }}</p>
+      }
+    </div>
+    @if (draftFailure(); as text) {
+      <p class="failure" role="alert" data-testid="stash-draft-error">{{ text }}</p>
+    }
   }
   @if (spec.message; as field) {
     <label class="field">

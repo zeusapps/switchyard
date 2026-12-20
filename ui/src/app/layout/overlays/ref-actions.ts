@@ -370,6 +370,7 @@ export class RefActions {
       title: "Stash with a message",
       lines: ["Staged, unstaged and untracked files are put aside. Ignored files stay."],
       name: { label: "Message", value: "", optional: true },
+      draft: { id },
       confirm: "Stash",
       run: (result) => void this.store.stashChanges(id, result.name.trim() || undefined),
     });

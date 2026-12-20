@@ -116,3 +116,14 @@ Added by the PM on 2026-12-19 for [`follow-up-macos-trial`](../../openspec/chang
 - [ ] Pull and merge and Pull and rebase from the notice of a diverged pull (a throwaway repository with a local remote): both run, and either one stops on conflicts or finishes.
 - [ ] The tests of the open-in-editor rules pass in the macOS CI job, including the case of a file under `.GIT/config` on a case-insensitive disk.
 - [ ] In Safari's WebKit (the window uses WKWebView), the mascot's merge lever, red conflict signal and green signal poses draw correctly and are not cut off.
+
+## Working tree follow-ups
+
+Items for [`working-tree-follow-ups`](../../openspec/changes/working-tree-follow-ups/proposal.md). Use a throwaway repository and a fake or real client; a draft sends the changes to the client's provider.
+
+- [ ] A stash draft in a repository with untracked files: the repository's `.git` is unchanged afterwards (compare a listing with file hashes before and after, for example `find .git -type f | sort | xargs shasum`), `git status` is the same, no stash was made, and no `switchyard-objects-*` or `switchyard-index-*` is left in the temp folder (`$TMPDIR`). Try it after an answer, after Cancel, and after a failure.
+- [ ] Loose-object permissions and cleanup: git writes the temporary loose objects read-only; the temp folder is still removed, and nothing is left behind.
+- [ ] A repository whose path holds a colon (for example `~/Code/a:b`): a stash draft with an untracked file works and the input names the file.
+- [ ] A symlink and a file that is not UTF-8 (for example Latin-1 text) among the untracked files: the stash draft runs, and both are listed as added files.
+- [ ] Discard all, on the Unstaged list: it asks first, restores tracked files, deletes untracked files, and keeps the staged part and conflicted files.
+- [ ] The commit box at the narrowest panel, in light and dark: every control stays inside the box, and a long message does not push anything out.

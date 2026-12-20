@@ -125,6 +125,9 @@
       <span class="minus">&minus;{{ row.removed }}</span>
     </span>
     @if (groupWrites(row)) {
+      @if (row.group === "unstaged") {
+        <button type="button" class="bulk discard" tabindex="-1" [attr.data-testid]="'discard-all' + (sticky ? '-sticky' : '')" [disabled]="isWorking(row)" (click)="runDiscardAll($event, row)">Discard all</button>
+      }
       <button type="button" class="bulk" tabindex="-1" [attr.data-testid]="(row.group === 'unstaged' ? 'stage-all' : 'unstage-all') + (sticky ? '-sticky' : '')" [disabled]="isWorking(row)" (click)="runGroup($event, row)">{{ row.group === "unstaged" ? "Stage all" : "Unstage all" }}</button>
     }
 </ng-template>

@@ -58,6 +58,8 @@ export interface Prompt {
   };
   message?: { label: string; optional: boolean };
   checkbox?: { label: string; checked: boolean };
+  /** The name field can be drafted by an AI client from the changes of this tab (a stash message). */
+  draft?: { id: string };
   remotes?: { label: string; names: string[]; selected: string };
   confirm: string;
   run: (result: PromptResult) => void;

@@ -71,7 +71,7 @@ public sealed class DraftManager : IDisposable
             : statuses.FirstOrDefault(status => status.Installed);
     }
 
-    internal async Task<(string? DraftId, DraftRefusal? Refusal)> StartAsync(RepositoryTab tab, bool amend, CancellationToken cancellationToken)
+    internal async Task<(string? DraftId, DraftRefusal? Refusal)> StartAsync(RepositoryTab tab, bool amend, CancellationToken cancellationToken, DraftKind kind = DraftKind.Commit)
     {
         var statuses = await Clients.GetAsync(cancellationToken);
         var selected = Selected(statuses);
@@ -107,7 +107,7 @@ public sealed class DraftManager : IDisposable
         }
 
         log.LogInformation("Draft {DraftId} started with {Client}", draft.Id, client.Id);
-        draft.Task = Task.Run(() => RunAsync(tab, draft, client, program, amend));
+        draft.Task = Task.Run(() => RunAsync(tab, draft, client, program, amend, kind));
         return (draft.Id, null);
     }
 
@@ -147,7 +147,7 @@ public sealed class DraftManager : IDisposable
     /// Runs the draft and sends exactly one final event: ready, cancelled or failed. The tab is freed before the event goes out, so a
     /// start that follows the event is not refused. A failure's message is ours and holds no exception text, path or account detail.
     /// </summary>
-    private async Task RunAsync(RepositoryTab tab, ActiveDraft draft, IDraftClient client, ResolvedProgram program, bool amend)
+    private async Task RunAsync(RepositoryTab tab, ActiveDraft draft, IDraftClient client, ResolvedProgram program, bool amend, DraftKind draftKind)
     {
         var started = TimeProvider.System.GetTimestamp();
         string name;
@@ -157,11 +157,28 @@ public sealed class DraftManager : IDisposable
         {
             var repository = tab.Repository ?? throw new DraftException(DraftFailureKind.Failed, "The repository is not open.");
             var current = options.Preferences.Current;
-            var input = await repository.ReadDraftInputAsync(
-                new DraftInputRequest(amend, current.DraftInstructions, InstructionsOf(current, repository.Location)),
-                draft.Token);
+
+            // The time limit covers reading the changes too, not only the client.
+            using var inputLimit = CancellationTokenSource.CreateLinkedTokenSource(draft.Token);
+            inputLimit.CancelAfter(timeout);
+            DraftInput input;
+            try
+            {
+                input = draftKind == DraftKind.Stash
+                    ? await repository.ReadStashDraftInputAsync(inputLimit.Token)
+                    : await repository.ReadDraftInputAsync(
+                        new DraftInputRequest(amend, current.DraftInstructions, InstructionsOf(current, repository.Location)),
+                        inputLimit.Token);
+            }
+            catch (OperationCanceledException) when (!draft.Token.IsCancellationRequested)
+            {
+                throw new DraftException(DraftFailureKind.TimedOut, $"{client.Name} took longer than {timeout.TotalMinutes:0.##} minutes. Try again.");
+            }
+
             var answer = await runner.RunAsync(client, program, input.Text, timeout, draft.Token);
-            var (summary, description) = DraftText.Split(answer.Text);
+
+            // A stash message is one short line, whatever more the client wrote.
+            var (summary, description) = draftKind == DraftKind.Stash ? (DraftText.StashLine(answer.Text), string.Empty) : DraftText.Split(answer.Text);
 
             // A cancel that came after the answer was read still wins: the box stays as it was.
             draft.Token.ThrowIfCancellationRequested();
@@ -180,7 +197,7 @@ public sealed class DraftManager : IDisposable
             var message = e switch
             {
                 DraftException => e.Message,
-                GitException or System.ComponentModel.Win32Exception or IOException => "The staged changes could not be read. Try again.",
+                GitException or System.ComponentModel.Win32Exception or IOException => draftKind == DraftKind.Stash ? "The changes could not be read. Try again." : "The staged changes could not be read. Try again.",
                 _ => "The draft could not be made. Try again.",
             };
             (name, final) = (FailedMessage, new DraftFailedDto(tab.Id, draft.Id, message));

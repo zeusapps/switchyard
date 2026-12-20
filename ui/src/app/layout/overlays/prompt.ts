@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from "@angular/core";
 import { groupCompletion, withGroup } from "./branch-groups";
+import { Mascot } from "../mascot/mascot";
 import { AppStore } from "../../state/app.store";
 import type { Prompt as PromptSpec, PromptResult } from "../../state/with-overlay";
 import { NameAnswer, nameState } from "./prompt-validation";
@@ -13,6 +14,7 @@ export const NAME_CHECK_DELAY_MS = 200;
  */
 @Component({
   selector: "app-prompt",
+  imports: [Mascot],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./prompt.html",
   styleUrl: "./prompt.scss",
@@ -37,7 +39,24 @@ export class Prompt {
     if (!field) return { state: "valid" } as const;
     return nameState(this.name(), { checked: !!field.check, optional: !!field.optional, unchanged: field.unchanged }, this.answer());
   });
-  protected readonly canConfirm = computed(() => this.state().state === "valid" && (this.prompt().remotes ? this.remote() !== null : true));
+  protected readonly canConfirm = computed(() => this.state().state === "valid" && (this.prompt().remotes ? this.remote() !== null : true) && !this.drafting());
+
+  // The message draft of a stash prompt: the tab it is for, whether it runs, and why it cannot start.
+  private readonly draftTab = computed(() => this.prompt().draft?.id ?? null);
+  protected readonly drafting = computed(() => {
+    const id = this.draftTab();
+    return !!id && this.store.draftRuns()[id]?.kind === "stash";
+  });
+  protected readonly cancelling = computed(() => !!this.store.draftRuns()[this.draftTab() ?? ""]?.cancelling);
+  protected readonly draftReason = this.store.activeStashDraftReason;
+  protected readonly clientName = this.store.draftClientName;
+  /** The client's sentence about a failed or refused draft; the field stays as it was. */
+  protected readonly draftFailure = computed(() => {
+    const id = this.draftTab();
+    return id ? this.store.stashDraftMessage(id) : null;
+  });
+  /** The question that comes before a draft replaces typed text. */
+  protected readonly replacing = signal(false);
   /** The sentence under the field: why a name cannot be used. */
   protected readonly problem = computed(() => {
     const state = this.state();
@@ -45,10 +64,36 @@ export class Prompt {
   });
 
   constructor() {
+    // A draft that is still running when the prompt goes away is cancelled, and nothing it made is kept for the next prompt.
+    inject(DestroyRef).onDestroy(() => {
+      const id = this.draftTab();
+      if (id) this.store.endStashDraft(id);
+    });
+    // The message of a ready draft goes in the field; a failed one leaves the field as it was.
+    effect(() => {
+      const id = this.draftTab();
+      if (!id || this.store.stashDrafts()[id] === undefined) return;
+      untracked(() => {
+        const text = this.store.takeStashDraft(id);
+        if (text === null) return;
+        this.name.set(text);
+        // The field was read-only while the draft ran: the user goes on in it, so Enter stashes with the drafted line.
+        const input = this.field()?.nativeElement;
+        if (!input) return;
+        input.value = text;
+        input.focus();
+        input.setSelectionRange(text.length, text.length);
+      });
+    });
     // A new prompt starts from its own values.
     effect(() => {
       const spec = this.prompt();
       untracked(() => {
+        this.replacing.set(false);
+        if (spec.draft) {
+          this.store.endStashDraft(spec.draft.id);
+          if (!this.store.draftClients()) void this.store.loadDraftClients();
+        }
         this.name.set(spec.name?.value ?? "");
         this.message.set("");
         this.checked.set(spec.checkbox?.checked ?? false);
@@ -118,6 +163,25 @@ export class Prompt {
       input.value = this.name();
       input.setSelectionRange(input.value.length, input.value.length);
     }
+  }
+
+  /** Draft asks first when the field holds text; Keep leaves the text and the question goes away. */
+  protected draft(): void {
+    const id = this.draftTab();
+    if (!id || this.drafting() || this.draftReason()) return;
+    if (this.name().trim()) this.replacing.set(true);
+    else void this.store.startStashDraft(id);
+  }
+
+  protected replace(): void {
+    const id = this.draftTab();
+    this.replacing.set(false);
+    if (id && !this.drafting() && !this.draftReason()) void this.store.startStashDraft(id);
+  }
+
+  protected cancelDraft(): void {
+    const id = this.draftTab();
+    if (id) void this.store.cancelDraft(id);
   }
 
   protected typeMessage(event: Event): void {

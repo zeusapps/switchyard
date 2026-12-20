@@ -39,3 +39,32 @@ describe("FileList pinned header", () => {
     expect(inside.sticky()?.push).toBe(16);
   });
 });
+
+describe("FileList Discard all", () => {
+  interface Runs {
+    runDiscardAll(event: Event, row: unknown): void;
+    runGroup(event: Event, row: unknown): void;
+  }
+
+  const headerOf = (id: "unstaged" | "staged", count: number) => ({ type: "group", key: `group:${id}`, group: id, title: id, count, added: count, removed: 0 });
+
+  it("asks the details panel to discard every file of the unstaged group, as one request that has its own question", () => {
+    TestBed.overrideTemplate(FileList, "");
+    const fixture = TestBed.createComponent(FileList);
+    fixture.componentRef.setInput("groups", [group("unstaged", 3), group("staged", 2)]);
+    fixture.detectChanges();
+    const requests: { action: string; files: { path: string; group: string }[]; all?: boolean }[] = [];
+    fixture.componentInstance.act.subscribe((request) => requests.push(request));
+    const inside = fixture.componentInstance as unknown as Runs;
+    const event = { stopPropagation: () => undefined } as Event;
+
+    inside.runDiscardAll(event, headerOf("unstaged", 3));
+    inside.runDiscardAll(event, headerOf("staged", 2));
+
+    expect(requests).toHaveLength(1);
+    expect(requests[0].action).toBe("discard");
+    expect(requests[0].all).toBe(true);
+    expect(requests[0].files.map((entry) => entry.path)).toEqual(["unstaged/f0.txt", "unstaged/f1.txt", "unstaged/f2.txt"]);
+    expect(requests[0].files.every((entry) => entry.group === "unstaged")).toBe(true);
+  });
+});

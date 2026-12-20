@@ -318,6 +318,10 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     public Task<DraftInput> ReadDraftInputAsync(DraftInputRequest request, CancellationToken cancellationToken = default) =>
         DraftInputBuilder.BuildAsync(git, Location, request, cancellationToken: cancellationToken);
 
+    /// <summary>The input of a stash message draft: the working tree against HEAD and the untracked files, within the same budget. A read.</summary>
+    public Task<DraftInput> ReadStashDraftInputAsync(CancellationToken cancellationToken = default) =>
+        DraftInputBuilder.BuildStashAsync(git, Location, cancellationToken: cancellationToken);
+
     public Task<IReadOnlyList<WorktreeEntry>> ReadWorktreesAsync(CancellationToken cancellationToken = default) =>
         WorktreeReader.ReadAsync(git, Location, cancellationToken);
 

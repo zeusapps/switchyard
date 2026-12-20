@@ -354,4 +354,216 @@ public sealed class DraftInputTests
         Assert.Contains("+one", diff);
         Assert.DoesNotContain("Binary files", diff);
     }
+
+    private static async Task<DraftInput> BuildStashAsync(GitTestRepo repo, int budget = DraftInputBuilder.DefaultBudgetBytes)
+    {
+        var opened = await RepositoryOpener.OpenAsync(repo.Client, repo.Path);
+        return await DraftInputBuilder.BuildStashAsync(repo.Client, opened.Location!, budget);
+    }
+
+    [Fact]
+    public async Task A_stash_input_has_staged_unstaged_and_untracked_changes_and_no_subjects_branch_or_instructions()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("secret subject", "a.txt", content: "one\n");
+        repo.Commit("second", "b.txt", content: "b\n");
+        repo.Run("checkout", "-b", "feature/DEP-42-greeting");
+        repo.WriteFile("a.txt", "one\ntwo\n");
+        repo.Run("add", "--", "a.txt");
+        repo.WriteFile("b.txt", "b\nunstaged line\n");
+        repo.WriteFile("fresh.txt", "brand new\nsecond line\n");
+        repo.WriteFile(".gitignore", "ignored.txt\n");
+        repo.WriteFile("ignored.txt", "never sent\n");
+
+        var input = await BuildStashAsync(repo);
+
+        Assert.Contains("a.txt (modified +1 -0)", input.Text);
+        Assert.Contains("+two", input.Text);
+        Assert.Contains("b.txt (modified +1 -0)", input.Text);
+        Assert.Contains("+unstaged line", input.Text);
+        Assert.Contains("fresh.txt (added +2 -0)", input.Text);
+        Assert.Contains("--- /dev/null\n+++ b/fresh.txt\n@@ -0,0 +1,2 @@\n+brand new\n+second line", input.Text);
+        Assert.DoesNotContain("ignored.txt (", input.Text);
+        Assert.DoesNotContain("never sent", input.Text);
+        Assert.DoesNotContain("secret subject", input.Text);
+        Assert.DoesNotContain("DEP-42", input.Text);
+        Assert.DoesNotContain("Instructions from the user", input.Text);
+        Assert.Contains("at most 72 characters", input.Text);
+        Assert.DoesNotContain("You write the git commit message", input.Text);
+        Assert.False(input.Partial);
+    }
+
+    [Fact]
+    public async Task A_stash_input_lists_binary_and_lock_files_by_name_and_does_not_change_the_repository()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("first", "a.txt", content: "one\n");
+        repo.WriteFile("data.bin", "\0\0\0binary");
+        repo.WriteFile("package-lock.json", Lines("l", 30));
+        repo.WriteFile("src.txt", "real\n");
+        var before = repo.Run("status", "--porcelain=v2", "--untracked-files=all") + repo.Run("ls-files", "-s");
+
+        var input = await BuildStashAsync(repo);
+
+        Assert.Contains("data.bin (added) [listed only: binary]", input.Text);
+        Assert.Contains("package-lock.json (added +30 -0) [listed only: lock file]", input.Text);
+        Assert.DoesNotContain("+l0 ", input.Text);
+        Assert.Contains("+real", input.Text);
+        Assert.Equal(before, repo.Run("status", "--porcelain=v2", "--untracked-files=all") + repo.Run("ls-files", "-s"));
+    }
+
+    [Fact]
+    public async Task A_stash_input_leaves_the_object_database_and_the_index_alone_and_git_describes_odd_untracked_files()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("first", "a.txt", content: "one\n");
+        repo.WriteFile("fresh.txt", "brand new\n");
+        File.WriteAllBytes(System.IO.Path.Combine(repo.Path, "latin1.txt"), [.. "caf"u8.ToArray(), 0xE9, (byte)'\n']);
+        var linked = false;
+        try
+        {
+            File.CreateSymbolicLink(System.IO.Path.Combine(repo.Path, "link.txt"), "fresh.txt");
+            linked = true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
+        {
+            // Symbolic links need a privilege on some systems: the rest of the test still holds.
+        }
+
+        string Snapshot() => string.Join('\n', Directory.EnumerateFiles(System.IO.Path.Combine(repo.Path, ".git"), "*", SearchOption.AllDirectories)
+            .Where(file => !file.EndsWith(".lock", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal)
+            .Select(file => System.IO.Path.GetRelativePath(repo.Path, file) + " " + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file)))))
+            .Replace("\\", "/");
+        var before = Snapshot();
+        var folders = ObjectFolders();
+
+        var input = await BuildStashAsync(repo);
+
+        Assert.Equal(before, Snapshot());
+        await AssertNoNewObjectFolderAsync(folders);
+        Assert.Contains("fresh.txt (added +1 -0)", input.Text);
+        Assert.Contains("latin1.txt (added +1 -0)", input.Text);
+        if (linked)
+        {
+            Assert.Contains("link.txt (added", input.Text);
+        }
+
+        Assert.DoesNotContain("not shown", input.Text);
+        Assert.False(input.Partial);
+    }
+
+    private static HashSet<string> ObjectFolders() =>
+        [.. Directory.EnumerateDirectories(System.IO.Path.GetTempPath(), "switchyard-objects-*")];
+
+    /// <summary>Another test may be building a stash input at the same moment, so a new folder gets a few seconds to go away.</summary>
+    private static async Task AssertNoNewObjectFolderAsync(HashSet<string> before)
+    {
+        List<string> added = [];
+        for (var attempt = 0; attempt < 30; attempt++)
+        {
+            added = [.. ObjectFolders().Except(before)];
+            if (added.Count == 0)
+            {
+                return;
+            }
+
+            await Task.Delay(100);
+        }
+
+        Assert.Empty(added);
+    }
+
+    [Fact]
+    public async Task A_stash_input_that_fails_or_is_cancelled_leaves_no_temporary_object_folder()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("first", "a.txt", content: "one\n");
+        for (var i = 0; i < 300; i++)
+        {
+            repo.WriteFile($"u{i}.txt", "x\n");
+        }
+
+        var opened = await RepositoryOpener.OpenAsync(repo.Client, repo.Path);
+        var folders = ObjectFolders();
+
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DraftInputBuilder.BuildStashAsync(repo.Client, opened.Location!, cancellationToken: cancelled.Token));
+
+        foreach (var delay in new[] { 5, 30, 120 })
+        {
+            using var later = new CancellationTokenSource(delay);
+            try
+            {
+                await DraftInputBuilder.BuildStashAsync(repo.Client, opened.Location!, cancellationToken: later.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                // Either end is fine: the folder must be gone in both.
+            }
+        }
+
+        await AssertNoNewObjectFolderAsync(folders);
+    }
+
+    [Fact]
+    public async Task A_stash_input_gives_git_at_most_the_first_thousand_untracked_files_and_says_it_is_partial()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("first", "a.txt", content: "one\n");
+        for (var i = 0; i < DraftInputBuilder.UntrackedLimit + 5; i++)
+        {
+            repo.WriteFile($"f{i:D4}.txt", "x\n");
+        }
+
+        var input = await BuildStashAsync(repo);
+
+        Assert.True(input.Partial);
+        Assert.Contains("The diff is partial", input.Text);
+        Assert.Contains("f0000.txt (added +1 -0)", input.Text);
+        Assert.Contains("f0999.txt (added +1 -0)", input.Text);
+        Assert.DoesNotContain("f1000.txt", input.Text);
+        Assert.DoesNotContain("f1004.txt", input.Text);
+    }
+
+    [Theory]
+    [InlineData("C:\\Repos\\a\\.git\\objects", ';', "C:\\Repos\\a\\.git\\objects")]
+    [InlineData("/Users/me/a:b/.git/objects", ':', "\"/Users/me/a:b/.git/objects\"")]
+    [InlineData("C:\\Repos\\a;b\\.git\\objects", ';', "\"C:\\\\Repos\\\\a;b\\\\.git\\\\objects\"")]
+    [InlineData("\"odd/objects", ':', "\"\\\"odd/objects\"")]
+    [InlineData("/Users/me/a;b/.git/objects", ':', "/Users/me/a;b/.git/objects")]
+    public void The_alternates_entry_is_quoted_when_the_path_holds_the_separator_or_starts_with_a_quote(string folder, char separator, string expected) =>
+        Assert.Equal(expected, DraftInputBuilder.AlternateEntry(folder, separator));
+
+    [Fact]
+    public async Task A_stash_input_over_the_budget_sends_the_files_that_fit_and_says_it_is_partial()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("first", "z.txt", content: "z\n");
+        repo.WriteFile("z.txt", "z\n" + Lines("t", 200));
+        repo.WriteFile("a-small.txt", Lines("a", 5));
+        repo.WriteFile("b-big.txt", Lines("b", 200));
+
+        var input = await BuildStashAsync(repo, budget: 3_000);
+
+        Assert.True(input.Partial);
+        Assert.Contains("The diff is partial", input.Text);
+        Assert.Contains("+a0 ", input.Text);
+        Assert.DoesNotContain("+b0 ", input.Text);
+        Assert.DoesNotContain("+t0 ", input.Text);
+        Assert.Contains("b-big.txt (added +200 -0) [not shown: diff too large]", input.Text);
+        Assert.Contains("z.txt (modified +200 -0) [not shown: diff too large]", input.Text);
+    }
+
+    [Fact]
+    public async Task A_stash_input_with_nothing_to_stash_is_refused()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("first", "a.txt", content: "one\n");
+
+        var failure = await Assert.ThrowsAsync<DraftException>(() => BuildStashAsync(repo));
+
+        Assert.Equal(DraftFailureKind.NothingToDraft, failure.Kind);
+    }
 }

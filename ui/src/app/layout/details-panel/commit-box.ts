@@ -46,13 +46,14 @@ export class CommitBox {
     if (state.detached) return "A commit cannot be amended while HEAD is detached.";
     return null;
   });
-  protected readonly drafting = computed(() => !!this.store.draftRuns()[this.store.activeId() ?? ""]);
+  /** A draft of a commit message runs. A stash message draft belongs to the stash prompt. */
+  protected readonly drafting = computed(() => this.store.draftRuns()[this.store.activeId() ?? ""]?.kind === "commit");
   protected readonly cancelling = computed(() => !!this.store.draftRuns()[this.store.activeId() ?? ""]?.cancelling);
   protected readonly draftReason = this.store.activeDraftReason;
   /** The reason is shown as a line of its own, except when nothing is staged: the commit's own line says so already. */
   protected readonly draftReasonShown = computed(() => !!this.draftReason() && (this.staged() > 0 || this.draft().amend));
   protected readonly draftFailure = computed(() => this.store.draftMessages()[this.store.activeId() ?? ""] ?? null);
-  private readonly modifier = isMac() ? "Cmd" : "Ctrl";
+  protected readonly modifier = isMac() ? "Cmd" : "Ctrl";
   /** Nothing is written, so Ctrl+Enter has nothing to commit and drafts instead. */
   private readonly emptyBox = computed(() => !messageOf(this.draft()));
   /** Whether Draft can start now: it is available, no draft runs and no commit is being made. */
@@ -98,6 +99,11 @@ export class CommitBox {
         if (!this.store.draftClients()) void this.store.loadDraftClients();
       });
     });
+  }
+
+  /** A shortcut as aria-keyshortcuts writes it, for the narrow box that leaves the key hints out. */
+  protected ariaKeys(key: string): string {
+    return key.replace("Ctrl", "Control").replace("Cmd", "Meta");
   }
 
   protected typeSummary(event: Event): void {

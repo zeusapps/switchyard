@@ -271,4 +271,34 @@ public sealed class StagingFilesTests
         await open.StageAsync(["fresh.txt"]);
         Assert.Equal("A\tfresh.txt", Staged(repo));
     }
+
+    [Fact]
+    public async Task Discarding_every_path_of_the_unstaged_list_in_one_request_keeps_staged_parts_deletes_untracked_files_and_leaves_conflicts_alone()
+    {
+        using var repo = IntegrationTestSupport.Conflicting();
+        repo.Commit("keep", "tracked.txt", content: "committed\n");
+        repo.Commit("keep", "staged.txt", content: "committed\n");
+        Assert.Throws<InvalidOperationException>(() => repo.Run("merge", "feature"));
+        repo.WriteFile("tracked.txt", "edited\n");
+        repo.WriteFile("staged.txt", "staged part\n");
+        repo.Run("add", "--", "staged.txt");
+        repo.WriteFile("staged.txt", "staged part\nunstaged part\n");
+        repo.WriteFile("fresh.txt", "new\n");
+        var conflictedBefore = File.ReadAllText(Path.Combine(repo.Path, "f.txt"));
+        var open = await ChangeTestSupport.OpenAsync(repo);
+
+        var list = await open.ReadChangesAsync(ChangeTarget.Unstaged);
+        var paths = list.Files.Where(file => !file.Conflicted).Select(file => file.Path).ToArray();
+        await open.DiscardAsync(paths);
+
+        Assert.Contains(list.Files, file => file.Conflicted && file.Path == "f.txt");
+        Assert.Equal(["fresh.txt", "staged.txt", "tracked.txt"], paths.Order().ToArray());
+        Assert.Equal("committed\n", File.ReadAllText(Path.Combine(repo.Path, "tracked.txt")));
+        Assert.Equal("staged part\n", File.ReadAllText(Path.Combine(repo.Path, "staged.txt")));
+        Assert.False(File.Exists(Path.Combine(repo.Path, "fresh.txt")));
+        Assert.Equal(conflictedBefore, File.ReadAllText(Path.Combine(repo.Path, "f.txt")));
+        Assert.Contains("M\tstaged.txt", Staged(repo));
+        var after = await open.ReadChangesAsync(ChangeTarget.Unstaged);
+        Assert.Equal(["f.txt"], after.Files.Select(file => file.Path).ToArray());
+    }
 }

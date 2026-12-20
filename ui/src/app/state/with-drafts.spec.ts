@@ -3,7 +3,7 @@ import { patchState, signalStore, signalStoreFeature, withMethods, withState } f
 import { DraftError, DraftService } from "../core/draft-service";
 import type { DraftClients } from "../core/repository-types";
 import { put } from "./keyed";
-import { draftReason, withDrafts } from "./with-drafts";
+import { draftReason, stashDraftReason, withDrafts } from "./with-drafts";
 import { CommitDraft, emptyDraft } from "./with-writes";
 
 const ready = (overrides: Partial<DraftClients["clients"][number]> = {}) => ({
@@ -44,9 +44,36 @@ describe("draftReason", () => {
   });
 });
 
+describe("stashDraftReason", () => {
+  const usable = clients(ready());
+
+  it("is available with changes and a usable client", () => {
+    expect(stashDraftReason({ hasChanges: true, clients: usable })).toBeNull();
+  });
+
+  it("says that there is nothing to draft from before anything else, then waits for the clients, then gives the client's words", () => {
+    expect(stashDraftReason({ hasChanges: false, clients: usable })).toBe("There are no changes to draft a message from.");
+    expect(stashDraftReason({ hasChanges: true, clients: null })).toBe("Looking for the AI clients.");
+    expect(stashDraftReason({ hasChanges: true, clients: clients(ready({ signedIn: false, message: "Sign in to Claude Code by running claude in a terminal." })) })).toBe(
+      "Sign in to Claude Code by running claude in a terminal.",
+    );
+    expect(stashDraftReason({ hasChanges: true, clients: clients() })).toContain("No AI client was found.");
+  });
+});
+
+describe("the reason while a draft of the other kind runs", () => {
+  const usable = clients(ready());
+
+  it("makes Draft unavailable in both directions, before any other reason", () => {
+    expect(draftReason({ staged: 1, amend: false, clients: usable, stashRunning: true })).toBe("A stash message draft is running in this tab.");
+    expect(stashDraftReason({ hasChanges: true, clients: usable, commitRunning: true })).toBe("A commit message draft is running in this tab.");
+  });
+});
+
 describe("withDrafts", () => {
   class FakeDraftService {
     starts: { id: string; amend: boolean }[] = [];
+    kinds: string[] = [];
     cancels: string[] = [];
     nextStart: () => Promise<string> = async () => "d1";
     cancelAnswer = true;
@@ -56,7 +83,7 @@ describe("withDrafts", () => {
     nextLook: () => Promise<DraftClients> = async () => this.list;
     async clients(refresh = false) { this.looks.push(refresh); return this.nextLook(); }
     async chooseClient(client: string | null) { this.chosen.push(client); }
-    async start(id: string, amend: boolean) { this.starts.push({ id, amend }); return this.nextStart(); }
+    async start(id: string, amend: boolean, kind = "commit") { this.starts.push({ id, amend }); this.kinds.push(kind); return this.nextStart(); }
     async cancel(_id: string, draftId: string) { this.cancels.push(draftId); return this.cancelAnswer; }
   }
 
@@ -169,7 +196,7 @@ describe("withDrafts", () => {
     await store.startDraft("a", false);
 
     expect(service.starts).toEqual([{ id: "a", amend: true }]);
-    expect(store.draftRuns()["a"]).toEqual({ draftId: "d1", baseline: "\u0000", cancelling: false });
+    expect(store.draftRuns()["a"]).toEqual({ draftId: "d1", baseline: "\u0000", cancelling: false, kind: "commit" });
     expect(store.applyDraftReady(event())).toBe(true);
     expect(store.drafts()["a"]).toMatchObject({ summary: "Add greeting", description: "Say hello." });
     expect(store.draftRuns()["a"]).toBeUndefined();
@@ -287,5 +314,88 @@ describe("withDrafts", () => {
 
     expect(service.chosen).toEqual(["codex"]);
     expect(store.draftClients()).toEqual(service.list);
+  });
+
+  describe("a stash message draft", () => {
+    it("starts with the stash kind, keeps its line for the prompt and does not touch the commit box or ask for a ticket", async () => {
+      const { store, service } = setup();
+      store.setDraft("a", { summary: "Mine" });
+
+      await store.startStashDraft("a");
+      expect(service.kinds).toEqual(["stash"]);
+      expect(store.draftRuns()["a"]?.kind).toBe("stash");
+      expect(store.applyDraftReady(event({ summary: "Half-done login", description: "" }))).toBe(false);
+
+      expect(store.drafts()["a"].summary).toBe("Mine");
+      expect(store.draftRuns()["a"]).toBeUndefined();
+      expect(store.takeStashDraft("a")).toBe("Half-done login");
+      expect(store.takeStashDraft("a")).toBeNull();
+    });
+
+    it("keeps one run per tab, whatever the kind", async () => {
+      const { store, service } = setup();
+      await store.startDraft("a", false);
+      await store.startStashDraft("a");
+
+      expect(service.kinds).toEqual(["commit"]);
+    });
+
+    it("shows a failure or a refusal as the prompt's message and not the commit box's, and starts clean the next time", async () => {
+      const { store, service } = setup();
+      service.nextStart = async () => {
+        throw new DraftError("Sign in to Claude Code by running claude in a terminal.");
+      };
+      await store.startStashDraft("a");
+      expect(store.stashDraftMessage("a")).toBe("Sign in to Claude Code by running claude in a terminal.");
+      expect(store.draftMessages()["a"]).toBeUndefined();
+
+      service.nextStart = async () => "d2";
+      await store.startStashDraft("a");
+      expect(store.stashDraftMessage("a")).toBeNull();
+      store.applyDraftFailed(event({ draftId: "d2", message: "Claude Code took longer than 2 minutes. Try again." }));
+      expect(store.stashDraftMessage("a")).toContain("took longer");
+      expect(store.draftMessages()["a"]).toBeUndefined();
+      expect(store.stashDrafts()["a"]).toBeUndefined();
+    });
+
+    it("cancels: nothing is kept, and no message is shown", async () => {
+      const { store, service } = setup();
+      await store.startStashDraft("a");
+
+      await store.cancelDraft("a");
+      expect(service.cancels).toEqual(["d1"]);
+      expect(store.applyDraftReady(event())).toBe(false);
+
+      expect(store.stashDrafts()["a"]).toBeUndefined();
+      expect(store.stashDraftMessage("a")).toBeNull();
+    });
+
+    it("ends a running draft when the prompt goes away, and forgets a line that nobody took", async () => {
+      const { store, service } = setup();
+      await store.startStashDraft("a");
+      store.endStashDraft("a");
+      expect(service.cancels).toEqual(["d1"]);
+      expect(store.applyDraftReady(event())).toBe(false);
+
+      await store.startDraft("b", false);
+      store.endStashDraft("b");
+      expect(service.cancels).toEqual(["d1"]);
+
+      await store.startStashDraft("c");
+      store.applyDraftReady(event({ id: "c", draftId: "d1" }));
+      store.endStashDraft("c");
+      expect(store.stashDrafts()["c"]).toBeUndefined();
+    });
+
+    it("ends with a message for the prompt after a lost connection and is forgotten with the tab", async () => {
+      const { store } = setup();
+      await store.startStashDraft("a");
+      store.endDraftsAfterLostConnection();
+      expect(store.stashDraftMessage("a")).toContain("connection");
+      expect(store.draftMessages()["a"]).toBeUndefined();
+
+      store.forgetDrafts("a");
+      expect(store.stashDraftMessage("a")).toBeNull();
+    });
   });
 });

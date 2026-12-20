@@ -142,3 +142,61 @@ describe("marking a conflicted file resolved", () => {
     expect(unreadable.lines).toEqual(["Access was denied. Mark it resolved anyway, or look at it first."]);
   });
 });
+
+describe("Discard all", () => {
+  const entry = (path: string, untracked = false, overrides: Record<string, unknown> = {}) => ({ path, untracked, conflicted: false, group: "unstaged", unchanged: false, ...overrides });
+  const setup = () => {
+    const store = { activeId: () => "tab", askConfirmation: vi.fn(), writeFiles: vi.fn() };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: RefActions, useValue: {} }] });
+    return { store, actions: TestBed.inject(Actions) };
+  };
+  const question = (store: ReturnType<typeof setup>["store"]) => store.askConfirmation.mock.calls[0][0] as { title: string; lines: string[]; items: string[]; after: string[]; confirm: string; run: () => void };
+
+  it("gives the number, lists ten files (the new ones first, marked) and then how many more, and says it cannot be undone", () => {
+    const { store, actions } = setup();
+    const files = [...Array.from({ length: 12 }, (_, index) => entry(`m${index}.txt`)), entry("fresh.txt", true)];
+
+    actions.discardAll(files as never);
+
+    const asked = question(store);
+    expect(asked.title).toBe("Discard changes to 13 files?");
+    expect(asked.lines).toContain("1 new file will be deleted permanently.");
+    expect(asked.items).toHaveLength(11);
+    expect(asked.items[0]).toBe("fresh.txt (new file, will be deleted)");
+    expect(asked.items[1]).toBe("m0.txt");
+    expect(asked.items[10]).toBe("and 3 more");
+    expect(asked.after.join(" ")).toContain("cannot be undone");
+    expect(asked.confirm).toBe("Discard all");
+    expect(store.writeFiles).not.toHaveBeenCalled();
+  });
+
+  it("lists every file when there are ten or fewer, with no line about new files when none is new", () => {
+    const { store, actions } = setup();
+
+    actions.discardAll([entry("a.txt"), entry("b.txt")] as never);
+
+    const asked = question(store);
+    expect(asked.items).toEqual(["a.txt", "b.txt"]);
+    expect(asked.lines.join(" ")).not.toContain("new file");
+  });
+
+  it("discards the same files in one write when confirmed, and leaves out conflicted and staged entries", () => {
+    const { store, actions } = setup();
+
+    actions.discardAll([entry("a.txt"), entry("c.txt", false, { conflicted: true }), entry("s.txt", false, { group: "staged" })] as never);
+    question(store).run();
+
+    expect(store.writeFiles).toHaveBeenCalledTimes(1);
+    const [id, action, files, group] = store.writeFiles.mock.calls[0] as [string, string, { path: string }[], string];
+    expect([id, action, group]).toEqual(["tab", "discard", "unstaged"]);
+    expect(files.map((file) => file.path)).toEqual(["a.txt"]);
+  });
+
+  it("asks nothing when there is nothing to discard", () => {
+    const { store, actions } = setup();
+
+    actions.discardAll([entry("c.txt", false, { conflicted: true })] as never);
+
+    expect(store.askConfirmation).not.toHaveBeenCalled();
+  });
+});

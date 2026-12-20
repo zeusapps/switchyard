@@ -36,9 +36,10 @@ export class DraftService {
     await this.write(`/api/repositories/${encodeURIComponent(id)}/draft-instructions`, "PUT", { text });
   }
 
-  /** Starts a draft. The answer is its ID; the result comes over the live connection. A refusal (409) throws with the words to show. */
-  async start(id: string, amend: boolean): Promise<string> {
-    const response = await this.write(`/api/repositories/${encodeURIComponent(id)}/drafts`, "POST", { amend });
+  /** Starts a draft of a commit message, or of a stash message (`stash`: the working tree, not the staged changes). The answer is its ID; the result comes over the live connection. A refusal (409) throws with the words to show. */
+  async start(id: string, amend: boolean, kind: "commit" | "stash" = "commit"): Promise<string> {
+    const body = kind === "stash" ? { kind } : { amend };
+    const response = await this.write(`/api/repositories/${encodeURIComponent(id)}/drafts`, "POST", body);
     return ((await response.json()) as { draftId: string }).draftId;
   }
 

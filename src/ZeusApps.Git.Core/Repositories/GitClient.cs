@@ -55,14 +55,14 @@ public sealed class GitClient(string gitPath, ProcessRunner? runner = null, IRea
     /// Runs git and hands its standard output to the consumer as a stream, so a big output is never held whole. The result has
     /// the exit code and standard error; its standard output is empty.
     /// </summary>
-    public async Task<ProcessResult> RunStreamingAsync(string workingDirectory, IReadOnlyList<string> arguments, Func<Stream, Task> consumeOutput, CancellationToken cancellationToken = default)
+    public async Task<ProcessResult> RunStreamingAsync(string workingDirectory, IReadOnlyList<string> arguments, Func<Stream, Task> consumeOutput, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? extraEnvironment = null)
     {
         var result = await runner.RunStreamingAsync(
             new ProcessRequest(GitPath, arguments)
             {
                 WorkingDirectory = workingDirectory,
                 DisableOptionalLocks = true,
-                Environment = environment,
+                Environment = Merge(extraEnvironment),
             },
             consumeOutput,
             cancellationToken);
@@ -77,6 +77,23 @@ public sealed class GitClient(string gitPath, ProcessRunner? runner = null, IRea
     /// </summary>
     public Task<ProcessResult> RunWriteAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[]? input = null, IReadOnlyDictionary<string, string>? extraEnvironment = null) =>
         runner.RunAsync(new ProcessRequest(GitPath, arguments) { WorkingDirectory = workingDirectory, Input = input, Environment = Merge(extraEnvironment) });
+
+    /// <summary>
+    /// Runs a command that writes only to a private index copy and a private object folder (named in <paramref name="extraEnvironment"/>),
+    /// so ending git half way leaves no lock file in the repository. Cancelling ends git and everything it started.
+    /// </summary>
+    public async Task<ProcessResult> RunPrivateWriteAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[] input, IReadOnlyDictionary<string, string> extraEnvironment, CancellationToken cancellationToken)
+    {
+        var result = await runner.RunAsync(
+            new ProcessRequest(GitPath, arguments) { WorkingDirectory = workingDirectory, Input = input, Environment = Merge(extraEnvironment) },
+            cancellationToken);
+        if (result.EndedByCancel)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        return result;
+    }
 
     /// <summary>
     /// Runs a command that talks to a remote: optional locks stay allowed, standard input is closed, and each piece of standard
@@ -229,6 +246,9 @@ internal static class GitCommands
     /// <summary>The files git does not track and does not ignore, below a folder or everywhere.</summary>
     public static string[] OtherEntries(string? folder) =>
         ["--literal-pathspecs", "ls-files", "-z", "--others", "--exclude-standard", "--", .. (folder is null ? [] : new[] { folder })];
+
+    /// <summary>Marks the untracked files named on standard input (NUL separated) as intent-to-add in the index that git is pointed at. Their content is not read.</summary>
+    public static readonly string[] IntentToAdd = ["--literal-pathspecs", "add", "-N", "--pathspec-from-file=-", "--pathspec-file-nul"];
 
     public static readonly string[] Identify =
         ["rev-parse", "--is-bare-repository", "--is-inside-git-dir", "--absolute-git-dir", "--path-format=absolute", "--git-common-dir", "--show-toplevel"];

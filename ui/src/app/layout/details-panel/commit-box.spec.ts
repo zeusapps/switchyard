@@ -87,13 +87,21 @@ describe("CommitBox drafting", () => {
   });
 
   it("shows Cancel in place of Draft while a draft runs, keeps the fields editable and cancels on a click", () => {
-    const { store, query, host } = setup({ run: { draftId: "d", cancelling: false } });
+    const { store, query, host } = setup({ run: { draftId: "d", cancelling: false, kind: "commit" } });
 
     expect(query("draft-button")).toBeNull();
     expect(query("draft-working")!.textContent).toContain("Claude Code is drafting a message");
     expect(host.querySelector<HTMLInputElement>('[data-testid="commit-summary"]')!.readOnly).toBe(false);
     query<HTMLButtonElement>("draft-cancel")!.click();
     expect(store.cancelDraft).toHaveBeenCalledWith("a");
+  });
+
+  it("keeps Draft while only a stash message draft runs: that draft belongs to the stash prompt", () => {
+    const { query } = setup({ run: { draftId: "d", cancelling: false, kind: "stash" } });
+
+    expect(query("draft-button")).not.toBeNull();
+    expect(query("draft-cancel")).toBeNull();
+    expect(query("draft-working")).toBeNull();
   });
 
   it("shows a failure as a short alert that can be dismissed, and opens the settings", () => {

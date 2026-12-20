@@ -319,6 +319,10 @@ cdk-virtual-scroll-viewport:focus-visible .row.file.cursor {
     opacity: 0.55;
     cursor: default;
   }
+
+  &.discard {
+    color: var(--danger);
+  }
 }
 
 // The header of the group at the top of the list stays there. It is drawn over the list, inside its border and left of its scrollbar,

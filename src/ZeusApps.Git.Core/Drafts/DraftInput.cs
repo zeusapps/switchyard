@@ -3,6 +3,13 @@ using ZeusApps.Git.Repositories;
 
 namespace ZeusApps.Git.Drafts;
 
+/// <summary>What a draft is for: a commit message or the message of a stash.</summary>
+public enum DraftKind
+{
+    Commit,
+    Stash,
+}
+
 /// <summary>What a draft is asked for. The two instruction texts are the user's, for all repositories and for this one.</summary>
 public sealed record DraftInputRequest(bool Amend, string? GeneralInstructions, string? RepositoryInstructions)
 {
@@ -53,10 +60,136 @@ public static class DraftInputBuilder
 
         var generated = await GeneratedPathsAsync(git, location, records, cancellationToken);
         var entries = records.Select(record => new Entry(record, ListOnlyReason(record, generated))).ToList();
-        var shown = await ReadWholeFilesAsync(git, location, revisions, entries, budgetBytes, cancellationToken);
+        var shown = await ReadWholeFilesAsync(git, location, revisions, entries, budgetBytes, null, cancellationToken);
         var subjects = await SubjectsAsync(git, location, cancellationToken);
         var branch = await BranchAsync(git, location, cancellationToken);
         return Assemble(request, branch, subjects, entries, shown, budgetBytes / 2);
+    }
+
+    /// <summary>
+    /// The input of a stash message draft: the working tree against <c>HEAD</c> (staged and unstaged together, as a stash takes both) and
+    /// the untracked files that are not ignored, with the rules and the budget of a commit draft. No subjects, no branch and none of
+    /// the user's commit-message instructions: git adds the branch itself, and the instructions are written for commit messages.
+    /// </summary>
+    public static async Task<DraftInput> BuildStashAsync(
+        GitClient git,
+        RepositoryLocation location,
+        int budgetBytes = DefaultBudgetBytes,
+        CancellationToken cancellationToken = default)
+    {
+        var head = await git.RunAsync(location.TopFolder, GitCommands.HeadCommit, cancellationToken);
+        if (head.ExitCode != 0)
+        {
+            throw new DraftException(DraftFailureKind.NothingToDraft, "There is nothing to stash.");
+        }
+
+        string[] revisions = ["HEAD"];
+        using var index = IndexCopy.Create(location);
+        var objects = Path.Combine(Path.GetTempPath(), "switchyard-objects-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            // Untracked files become intent-to-add entries in the private index copy, so git's own diff describes them like any
+            // other new file. The empty blob that git records goes to a temporary object folder, never into the repository.
+            var capped = await MarkUntrackedAsync(git, location, index, objects, cancellationToken);
+            var list = await git.RunCheckedAsync(location.TopFolder, GitCommands.DiffList(revisions), cancellationToken, index.Environment);
+            var records = DiffRecordParser.Parse(list.StandardOutputText).Where(record => record.Status != 'U').ToList();
+            if (records.Count == 0)
+            {
+                throw new DraftException(DraftFailureKind.NothingToDraft, "There is nothing to stash.");
+            }
+
+            var generated = await GeneratedPathsAsync(git, location, records, cancellationToken);
+            var entries = records.Select(record => new Entry(record, ListOnlyReason(record, generated))).ToList();
+            var shown = await ReadWholeFilesAsync(git, location, revisions, entries, budgetBytes, index.Environment, cancellationToken);
+            return AssembleStash(entries, shown, budgetBytes / 2, capped);
+        }
+        finally
+        {
+            RemoveFolder(objects);
+        }
+    }
+
+    /// <summary>Removes the temporary object folder. Git writes loose objects read-only, and Windows refuses to delete such a file, so the attribute goes first.</summary>
+    private static void RemoveFolder(string folder)
+    {
+        try
+        {
+            if (!Directory.Exists(folder))
+            {
+                return;
+            }
+
+            foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+            {
+                File.SetAttributes(file, FileAttributes.Normal);
+            }
+
+            Directory.Delete(folder, recursive: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // A leftover temporary folder does no harm.
+        }
+    }
+
+    /// <summary>
+    /// The value of <c>GIT_ALTERNATE_OBJECT_DIRECTORIES</c> for one folder. Git splits the value at the path separator (a colon, or a
+    /// semicolon on Windows) and reads an entry that starts with a double quote as a C-style quoted string, so a path that holds the
+    /// separator or starts with a quote is written in that form.
+    /// </summary>
+    internal static string AlternateEntry(string folder, char separator)
+    {
+        if (!folder.Contains(separator) && !folder.StartsWith('"'))
+        {
+            return folder;
+        }
+
+        var quoted = new StringBuilder("\"");
+        foreach (var c in folder)
+        {
+            quoted.Append(c switch
+            {
+                '\\' => "\\\\",
+                '"' => "\\\"",
+                '\n' => "\\n",
+                '\t' => "\\t",
+                _ => c.ToString(),
+            });
+        }
+
+        return quoted.Append('"').ToString();
+    }
+
+    /// <summary>At most this many untracked files go to git for intent-to-add. The first ones, in git's order, are described; the input then says it is partial.</summary>
+    internal const int UntrackedLimit = 1000;
+
+    /// <returns>True when there were more untracked files than <see cref="UntrackedLimit"/>.</returns>
+    private static async Task<bool> MarkUntrackedAsync(GitClient git, RepositoryLocation location, IndexCopy index, string objects, CancellationToken cancellationToken)
+    {
+        var others = await git.RunCheckedAsync(location.TopFolder, GitCommands.OtherEntries(null), cancellationToken, index.Environment);
+        var all = others.StandardOutputText.Split('\0', StringSplitOptions.RemoveEmptyEntries).Where(path => !path.EndsWith('/')).ToList();
+        var capped = all.Count > UntrackedLimit;
+        var paths = capped ? all.GetRange(0, UntrackedLimit) : all;
+        if (paths.Count == 0)
+        {
+            return false;
+        }
+
+        Directory.CreateDirectory(objects);
+        var environment = new Dictionary<string, string>(index.Environment)
+        {
+            ["GIT_OBJECT_DIRECTORY"] = objects,
+            ["GIT_ALTERNATE_OBJECT_DIRECTORIES"] = AlternateEntry(Path.Combine(location.CommonFolder, "objects"), Path.PathSeparator),
+        };
+        var input = Encoding.UTF8.GetBytes(string.Concat(paths.Select(path => path + "\0")));
+        cancellationToken.ThrowIfCancellationRequested();
+        var result = await git.RunPrivateWriteAsync(location.TopFolder, GitCommands.IntentToAdd, input, environment, cancellationToken);
+        if (result.ExitCode != 0)
+        {
+            throw new GitException(result.StandardErrorText.Trim(), result.ExitCode);
+        }
+
+        return capped;
     }
 
     private static async Task<string[]> RevisionsAsync(GitClient git, RepositoryLocation location, bool amend, CancellationToken cancellationToken)
@@ -133,6 +266,7 @@ public static class DraftInputBuilder
         string[] revisions,
         List<Entry> entries,
         int budgetBytes,
+        IReadOnlyDictionary<string, string>? environment,
         CancellationToken cancellationToken)
     {
         var shown = new Dictionary<Entry, string>();
@@ -224,7 +358,7 @@ public static class DraftInputBuilder
                 }
 
                 Finish();
-            }, cancellationToken);
+            }, cancellationToken, environment);
         }
         catch (StopReading)
         {
@@ -260,7 +394,6 @@ public static class DraftInputBuilder
 
     private static DraftInput Assemble(DraftInputRequest request, string? branch, IReadOnlyList<string> subjects, List<Entry> entries, Dictionary<Entry, string> shown, int listBudgetBytes)
     {
-        var partial = entries.Any(entry => entry.Reason is null && !shown.ContainsKey(entry));
         var text = new StringBuilder();
         text.Append(Prompt).Append('\n');
         AppendInstructions(text, "Instructions from the user for all repositories", request.GeneralInstructions);
@@ -271,27 +404,39 @@ public static class DraftInputBuilder
         text.Append("\n## Recent commit subjects (newest first)\n\n");
         text.Append(subjects.Count == 0 ? "(none yet)\n" : string.Concat(subjects.Select(subject => "- " + subject + "\n")));
 
-        text.Append("\n## Staged changes\n\n");
-        if (request.Amend)
-        {
-            text.Append("The message replaces the last commit's message (amend). The changes below are the last commit's changes together with the staged changes.\n\n");
-        }
+        var amend = request.Amend
+            ? "The message replaces the last commit's message (amend). The changes below are the last commit's changes together with the staged changes.\n\n"
+            : null;
+        return AppendChanges(text, "Staged changes", amend, "change", "staged-diff", entries, shown, listBudgetBytes);
+    }
 
+    private static DraftInput AssembleStash(List<Entry> entries, Dictionary<Entry, string> shown, int listBudgetBytes, bool untrackedCapped)
+    {
+        var text = new StringBuilder();
+        text.Append(StashPrompt).Append('\n');
+        return AppendChanges(text, "Changes", null, "work", "working-tree-diff", entries, shown, listBudgetBytes, untrackedCapped);
+    }
+
+    /// <summary>The part both kinds end with, so the partial rule and its sentence exist once: the heading, the file list and the diff.</summary>
+    private static DraftInput AppendChanges(StringBuilder text, string heading, string? intro, string whole, string tag, List<Entry> entries, Dictionary<Entry, string> shown, int listBudgetBytes, bool forcePartial = false)
+    {
+        var partial = forcePartial || entries.Any(entry => entry.Reason is null && !shown.ContainsKey(entry));
+        text.Append("\n## ").Append(heading).Append("\n\n").Append(intro);
         if (partial)
         {
-            text.Append("The diff is partial: files marked \"not shown\" were left out because the diff is too large. Describe the change as a whole from the file list.\n\n");
+            text.Append($"The diff is partial: files marked \"not shown\" were left out because the diff is too large. Describe the {whole} as a whole from the file list.\n\n");
         }
 
         text.Append("Files:\n");
         AppendFileList(text, entries, shown, listBudgetBytes);
 
-        text.Append("\n<staged-diff>\n");
+        text.Append($"\n<{tag}>\n");
         foreach (var entry in entries.Where(shown.ContainsKey))
         {
             text.Append(shown[entry]).Append('\n');
         }
 
-        text.Append("</staged-diff>\n");
+        text.Append($"</{tag}>\n");
         return new DraftInput(text.ToString(), partial, shown.Count, entries.Count - shown.Count);
     }
 
@@ -351,11 +496,13 @@ public static class DraftInputBuilder
         return $"{record.Path} ({kind}{counts}){note}";
     }
 
-    private static string Prompt { get; } = LoadPrompt();
+    private static string Prompt { get; } = LoadPrompt("DraftPrompt.md");
 
-    private static string LoadPrompt()
+    private static string StashPrompt { get; } = LoadPrompt("StashDraftPrompt.md");
+
+    private static string LoadPrompt(string name)
     {
-        using var stream = typeof(DraftInputBuilder).Assembly.GetManifestResourceStream("DraftPrompt.md")
+        using var stream = typeof(DraftInputBuilder).Assembly.GetManifestResourceStream(name)
             ?? throw new InvalidOperationException("The draft prompt is not embedded.");
         using var reader = new StreamReader(stream, Encoding.UTF8);
         return reader.ReadToEnd().ReplaceLineEndings("\n").TrimEnd();

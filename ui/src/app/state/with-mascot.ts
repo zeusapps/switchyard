@@ -98,9 +98,9 @@ export function withMascot() {
         openMessage: OpenMessage | null;
         graphs: Record<string, GraphData>;
         diffs: Record<string, OpenDiff>;
-        overlay: { kind: string; confirmation?: { pose?: string } } | null;
+        overlay: { kind: string; confirmation?: { pose?: string }; prompt?: { draft?: unknown } } | null;
         /** The drafts that run, by tab: while the active tab has one, he thinks. */
-        draftRuns: Record<string, unknown>;
+        draftRuns: Record<string, { kind?: string }>;
         /** The tab of a question that was confirmed and is not gone yet: the dialog has closed, but the mascot waits for what follows. */
         closing: string | null;
         /** The network operation of each tab, with the time the interface started it. */
@@ -119,6 +119,7 @@ export function withMascot() {
       const activeDiff = computed<OpenDiff | undefined>(() => store.diffs()[store.activeId() ?? ""]);
       const gitProblem = computed(() => store.gitResult() === "missing" || store.gitResult() === "failed");
       const drafting = computed(() => !!store.draftRuns()[store.activeId() ?? ""]);
+      const stashDrafting = computed(() => store.draftRuns()[store.activeId() ?? ""]?.kind === "stash");
       const mainReady = computed(() => store.gitResult() !== "unknown" && store.tabsKnown());
       const search = computed(() => activeDiff() ? undefined : store.searches()[store.activeId() ?? ""]);
       const query = computed(() => {
@@ -173,7 +174,14 @@ export function withMascot() {
           const overlay = store.overlay();
           return overlay?.kind === "confirm" && overlay.confirmation?.pose === "forcePush";
         }),
-        _mascotQuestion: computed(() => store.overlay()?.kind === "question" || store.overlay()?.kind === "confirm" || store.closing() !== null),
+        // A prompt that drafts keeps him company while the draft runs, thinking, like a question.
+        _mascotQuestion: computed(
+          () =>
+            store.overlay()?.kind === "question" ||
+            store.overlay()?.kind === "confirm" ||
+            (store.overlay()?.kind === "prompt" && !!store.overlay()?.prompt?.draft && stashDrafting()) ||
+            store.closing() !== null,
+        ),
         /** The place the mascot should be in: home with a repository open, the main view without one. Unknown at the start. */
         _mascotWanted: computed<MascotPlace | null>(() => {
           if (!mainReady()) return null;

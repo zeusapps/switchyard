@@ -5,7 +5,8 @@ using ZeusApps.Git.Drafts;
 
 namespace ZeusApps.Git.Server.Repositories;
 
-internal sealed record DraftRequest(bool? Amend);
+/// <summary><c>Kind</c> is <c>commit</c> (the default) or <c>stash</c>. A stash draft ignores <c>Amend</c>.</summary>
+internal sealed record DraftRequest(bool? Amend, string? Kind = null);
 
 internal sealed record DraftStartedDto(string DraftId);
 
@@ -82,7 +83,20 @@ internal static class DraftEndpoints
         app.MapPost("/api/repositories/{id}/drafts", (string id, DraftRequest request, CancellationToken cancellationToken) =>
             RepositoryEndpoints.WithTab(repositories, id, async tab =>
             {
-                var (draftId, refusal) = await drafts.StartAsync(tab, request.Amend ?? false, cancellationToken);
+                DraftKind kind;
+                switch (request.Kind)
+                {
+                    case null or "commit":
+                        kind = DraftKind.Commit;
+                        break;
+                    case "stash":
+                        kind = DraftKind.Stash;
+                        break;
+                    default:
+                        return Results.BadRequest(new { error = "Unknown kind of draft." });
+                }
+
+                var (draftId, refusal) = await drafts.StartAsync(tab, request.Amend ?? false, cancellationToken, kind);
                 return refusal is not null
                     ? Results.Json(new { error = refusal.Message }, statusCode: StatusCodes.Status409Conflict)
                     : Results.Json(new DraftStartedDto(draftId!), statusCode: StatusCodes.Status202Accepted);

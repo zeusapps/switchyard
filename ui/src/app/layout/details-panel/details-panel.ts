@@ -200,8 +200,9 @@ export class DetailsPanel {
     return message && message.group !== "commit" ? message : null;
   });
 
-  protected writeFiles(request: { action: FileWriteAction; files: ChosenFile[] }): void {
-    this.actions.writeFiles(request.action, request.files);
+  protected writeFiles(request: { action: FileWriteAction; files: ChosenFile[]; all?: boolean }): void {
+    if (request.all) this.actions.discardAll(request.files);
+    else this.actions.writeFiles(request.action, request.files);
   }
 
   protected conflictAct(request: { action: "open" | "resolve"; file: ChosenFile }): void {

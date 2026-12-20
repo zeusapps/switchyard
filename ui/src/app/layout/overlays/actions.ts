@@ -10,6 +10,8 @@ import { MenuTarget } from "../../state/with-overlay";
 import { ChosenFile, FileGroupId, groupsOf, writable } from "../../state/with-changes";
 import { RefActions, stashIndex } from "./ref-actions";
 
+/** How many files the question of Discard all names before it says how many more there are. */
+const DISCARD_ALL_LISTED = 10;
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 interface DiffControls {
@@ -132,6 +134,31 @@ export class Actions {
     });
   }
 
+  /**
+   * Discard all of the unstaged group: every file of the list, in one write, after a question that gives the number, lists up to ten
+   * files (the new ones first, marked, since discarding deletes them) and says that it cannot be undone. Staged parts and conflicted
+   * files are not part of it.
+   */
+  discardAll(files: readonly ChosenFile[]): void {
+    const id = this.store.activeId();
+    const entries = files.filter((file) => writable(file) && file.group === "unstaged");
+    if (!id || entries.length === 0) return;
+    const created = entries.filter((file) => file.untracked);
+    const listed = [...created, ...entries.filter((file) => !file.untracked)];
+    const shown = listed.slice(0, DISCARD_ALL_LISTED).map((file) => (file.untracked ? `${file.path} (new file, will be deleted)` : file.path));
+    this.store.askConfirmation({
+      title: `Discard changes to ${plural(entries.length, "file")}?`,
+      lines: [
+        `Every unstaged change in the working folder will be lost: ${plural(entries.length, "file")}.`,
+        ...(created.length > 0 ? [`${plural(created.length, "new file")} will be deleted permanently.`] : []),
+      ],
+      items: listed.length > DISCARD_ALL_LISTED ? [...shown, `and ${listed.length - DISCARD_ALL_LISTED} more`] : shown,
+      after: ["Staged changes stay. This cannot be undone."],
+      confirm: "Discard all",
+      run: () => void this.store.writeFiles(id, "discard", entries, "unstaged"),
+    });
+  }
+
   /** Opens a conflicted file with the system's default application for its type. */
   openInEditor(file: ChosenFile): void {
     const id = this.store.activeId();
@@ -237,6 +264,7 @@ export class Actions {
         return (found?.files ?? []).map((file) => ({ ...file, group, target: found!.target }));
       };
       if (asEntries("unstaged").length > 0) add("Changes", "stage-all", "Stage all", () => this.writeFiles("stage", asEntries("unstaged")));
+      if (asEntries("unstaged").length > 0) add("Changes", "discard-all", "Discard all", () => this.discardAll(asEntries("unstaged")));
       if (asEntries("staged").length > 0) add("Changes", "unstage-all", "Unstage all", () => this.writeFiles("unstage", asEntries("staged")));
     }
     // Cancel is offered while a draft runs, whatever is selected; Draft follows the commit box's rule (working tree selected).

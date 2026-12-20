@@ -14,6 +14,8 @@
   flex-direction: column;
   gap: var(--space-2);
   min-height: 0;
+  // The width of the box decides what its controls show (see the container query below).
+  container-type: inline-size;
 }
 
 // One bordered box: the title, a line, the description, and the actions at the bottom edge. The border is a background layer, so that
@@ -103,8 +105,10 @@ textarea {
   justify-content: space-between;
 }
 
+// The buttons wrap onto a second line before they would run out of the box; each one is kept whole.
 .buttons {
   justify-content: flex-end;
+  flex-wrap: wrap;
 }
 kbd {
   font: inherit;
@@ -125,6 +129,15 @@ kbd {
 
 button {
   @include controls.button-plain;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+// In a narrow panel the key hints go first: the shortcuts still work, and the buttons keep their accessible shortcut (aria-keyshortcuts).
+@container (max-width: 300px) {
+  kbd {
+    display: none;
+  }
 }
 
 .draft-settings {

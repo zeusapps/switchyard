@@ -20,7 +20,7 @@ const initial = {
   activeId: null as string | null, tabsKnown: true, gitResult: "found" as GitResult, connection: "connected" as ConnectionStatus,
   calmMode: false, searches: {} as Record<string, SearchState>, openMessage: null as OpenMessage | null,
   graphs: {} as Record<string, GraphData>, diffs: {} as Record<string, OpenDiff>,
-  overlay: null as { kind: string; confirmation?: { pose?: string } } | null, closing: null as string | null, draftRuns: {} as Record<string, unknown>,
+  overlay: null as { kind: string; confirmation?: { pose?: string }; prompt?: { draft?: unknown } } | null, closing: null as string | null, draftRuns: {} as Record<string, { kind?: string; draftId?: string; baseline?: string; cancelling?: boolean }>,
   syncRuns: {} as Record<string, { kind: SyncKind; startedAt: number }>, notices: {} as Record<string, { kind: string }>,
   operations: {} as Record<string, { conflicted: number } | null>,
 };
@@ -299,7 +299,7 @@ describe("withMascot", () => {
   });
 
   describe("a commit message draft", () => {
-    const run = { a: { draftId: "d", baseline: "", cancelling: false } };
+    const run = { a: { draftId: "d", baseline: "", cancelling: false, kind: "commit" } };
 
     it("thinks for as long as the draft of the active tab runs, over reading, and goes back to rest without a reaction", () => {
       const { store, set } = setup();
@@ -323,6 +323,35 @@ describe("withMascot", () => {
       expect(store.mascotPose()).toBe("resting");
       set({ draftRuns: run, connection: "lost" });
       expect(store.mascotPose()).toBe("problem");
+    });
+
+    it("keeps company in the prompt that drafts while its draft runs, thinking, and goes home when the draft is over", () => {
+      const { store, set } = setup();
+      set({ activeId: "a", graphs: { a: graph }, overlay: { kind: "prompt", prompt: { draft: { id: "a" } } } });
+      advance(1000);
+      expect(store.mascotMove().place).toBe("home");
+      set({ draftRuns: { a: { ...run.a, kind: "stash" } } });
+      advance(1000);
+      expect(store.mascotMove().place).toBe("question");
+      expect(store.mascotPose()).toBe("think");
+      set({ draftRuns: {} });
+      advance(2000);
+      expect(store.mascotMove().place).toBe("home");
+    });
+
+    it("does not join the stash prompt for a commit message draft: he thinks at home", () => {
+      const { store, set } = setup();
+      set({ activeId: "a", graphs: { a: graph }, overlay: { kind: "prompt", prompt: { draft: { id: "a" } } }, draftRuns: { a: { ...run.a, kind: "commit" } } });
+      advance(2000);
+      expect(store.mascotMove().place).toBe("home");
+      expect(store.mascotPose()).toBe("think");
+    });
+
+    it("does not join a prompt that does not draft", () => {
+      const { store, set } = setup();
+      set({ activeId: "a", graphs: { a: graph }, draftRuns: run, overlay: { kind: "prompt", prompt: {} } });
+      advance(2000);
+      expect(store.mascotMove().place).toBe("home");
     });
 
     it("thinks in the question too, wherever he is", () => {

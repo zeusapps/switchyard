@@ -120,3 +120,16 @@ describe("a checkout of a remote branch", () => {
     expect(store.checkoutRemoteBranch).toHaveBeenCalledWith("tab", "origin/feature/x", "h", "feature/x");
   });
 });
+
+describe("the prompt of a stash with a message", () => {
+  it("can draft its message from the changes of the tab", () => {
+    const { store, actions } = setup({});
+
+    actions.stashWithMessage();
+
+    const prompt = store.askPrompt.mock.calls[0][0] as { title: string; draft?: { id: string }; name?: { optional?: boolean } };
+    expect(prompt.title).toBe("Stash with a message");
+    expect(prompt.draft).toEqual({ id: "tab" });
+    expect(prompt.name?.optional).toBe(true);
+  });
+});

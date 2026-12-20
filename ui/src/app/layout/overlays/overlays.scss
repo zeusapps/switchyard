@@ -14,7 +14,7 @@ dialog, .menu, .toast {
 
 dialog::backdrop { background: rgb(0 0 0 / 28%); }
 // His steam is wider than the box and swells while he moves. It drifts out over the edge, so the box must not scroll for it.
-dialog:has(.question) { overflow: visible; }
+dialog:has(.question), dialog:has(.prompt .company) { overflow: visible; }
 dialog:has(app-draft-settings) { margin: min(10vh, 80px) auto auto; max-height: 86vh; }
 dialog:has(app-command-panel) { margin: min(12vh, 104px) auto auto; }
 

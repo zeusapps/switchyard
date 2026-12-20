@@ -44,7 +44,7 @@ describe("AppStore and commit message drafts", () => {
 
     store.requestDraft("a");
 
-    expect(drafts.start).toHaveBeenCalledWith("a", true);
+    expect(drafts.start).toHaveBeenCalledWith("a", true, "commit");
     expect(store.overlay()).toBeNull();
   });
 
@@ -63,7 +63,7 @@ describe("AppStore and commit message drafts", () => {
 
     store.requestDraft("a");
     (store.overlay() as { kind: "confirm"; confirmation: { run: () => void } }).confirmation.run();
-    expect(drafts.start).toHaveBeenCalledWith("a", true);
+    expect(drafts.start).toHaveBeenCalledWith("a", true, "commit");
   });
 
   it("makes Replace the default answer of the replace question", async () => {
@@ -106,6 +106,22 @@ describe("AppStore and commit message drafts", () => {
     store.requestDraft("a");
     store.requestDraft("a");
     expect(drafts.start).toHaveBeenCalledOnce();
+  });
+
+  it("tells the other kind's Draft why it is unavailable while a draft runs in the tab", async () => {
+    const { store } = setup();
+    await store.loadDraftClients();
+    store.setDraft("a", { amend: true });
+    store.requestDraft("a");
+    await vi.waitFor(() => expect(store.draftRuns()["a"]?.draftId).toBe("d1"));
+    expect(store.activeStashDraftReason()).toBe("A commit message draft is running in this tab.");
+    expect(store.activeDraftRunning()).toBe(true);
+
+    await store.cancelDraft("a");
+    store.applyDraftCancelled({ id: "a", draftId: "d1" });
+    await store.startStashDraft("a");
+    expect(store.activeDraftReason()).toBe("A stash message draft is running in this tab.");
+    expect(store.activeDraftRunning()).toBe(false);
   });
 
   it("thinks while the draft runs, fills the box from the live event, and a failure leaves the box as it was", async () => {

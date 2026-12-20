@@ -3,9 +3,48 @@
 :host { display: block; }
 
 .prompt {
+  position: relative;
   width: min(388px, 90vw);
   padding: var(--space-4);
   overflow-wrap: anywhere;
+}
+
+// The raccoon sits at the corner of the dialog, over nothing: the title and the field keep their places whether he is here or not.
+.company {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-end: var(--space-3);
+  pointer-events: none;
+}
+
+// The raccoon's corner stays free of text whether he is there or not, so nothing moves when he arrives.
+.with-company {
+  h2,
+  .line {
+    padding-inline-end: 96px;
+  }
+}
+
+.draft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.hint { margin: 0; color: var(--muted); font-size: var(--text-sm); flex: 1 1 8em; min-inline-size: 0; }
+.hint.ask { color: var(--text); }
+.draft-button { flex: none; }
+.draft-button.cancel:not(:disabled) { border-color: var(--danger-border); color: var(--danger); }
+.failure {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: var(--text-sm);
 }
 
 h2 { margin: 0; font-size: var(--text-lg); color: var(--ink); }

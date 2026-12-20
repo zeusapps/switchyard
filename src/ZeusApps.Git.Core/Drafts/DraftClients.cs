@@ -265,6 +265,25 @@ public static class DraftText
         return string.Join('\n', lines).Trim();
     }
 
+    /// <summary>The longest line of a stash message.</summary>
+    public const int StashLineLength = 72;
+
+    /// <summary>
+    /// The stash message from a client's answer: its first non-empty line, at most <see cref="StashLineLength"/> characters, cut at a
+    /// word boundary when it is longer.
+    /// </summary>
+    public static string StashLine(string answer)
+    {
+        var line = Split(answer).Summary;
+        if (line.Length <= StashLineLength)
+        {
+            return line;
+        }
+
+        var cut = line.LastIndexOf(' ', StashLineLength);
+        return (cut > 0 ? line[..cut] : line[..StashLineLength]).TrimEnd();
+    }
+
     /// <summary>The first non-empty line is the summary. The rest, without the blank lines after the summary, is the description.</summary>
     public static (string Summary, string Description) Split(string message)
     {

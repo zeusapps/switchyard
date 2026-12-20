@@ -329,4 +329,67 @@ public sealed class DraftEndpointTests
         Assert.Equal(HttpStatusCode.OK, closed.Status);
         Assert.Equal(started.GetProperty("draftId").GetString(), cancelled.GetProperty("draftId").GetString());
     }
+
+    [Theory]
+    [InlineData("claude")]
+    [InlineData("codex")]
+    public async Task A_stash_draft_uses_the_stash_prompt_reads_the_working_tree_and_gives_one_short_line_with_either_client(string clientId)
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("Add greeting", "greet.txt", content: "hello\n");
+        repo.WriteFile("greet.txt", "hello\nworld\n");
+        var (app, api, id, live) = await OpenAsync(repo, [new HelperDraftClient(clientId, "echo")]);
+        await using var _ = app;
+        await using var __ = live;
+        var before = repo.Run("status", "--porcelain=v2") + repo.Run("ls-files", "-s") + repo.Run("stash", "list");
+
+        var (status, body) = await api.PostAsync($"/api/repositories/{id}/drafts", new { kind = "stash" });
+        var ready = await live.NextAsync(DraftManager.ReadyMessage);
+
+        Assert.Equal(HttpStatusCode.Accepted, status);
+        Assert.Equal(body.GetProperty("draftId").GetString(), ready.GetProperty("draftId").GetString());
+        var summary = ready.GetProperty("summary").GetString()!;
+        Assert.StartsWith("You write the message of a git stash", summary);
+        Assert.InRange(summary.Length, 1, 72);
+        Assert.Equal(string.Empty, ready.GetProperty("description").GetString());
+        Assert.Equal(before, repo.Run("status", "--porcelain=v2") + repo.Run("ls-files", "-s") + repo.Run("stash", "list"));
+    }
+
+    [Fact]
+    public async Task A_commit_draft_without_a_kind_or_with_commit_is_unchanged_and_an_unknown_kind_is_refused()
+    {
+        using var repo = RepoWithStagedChange();
+        var (app, api, id, live) = await OpenAsync(repo, [new HelperDraftClient("claude", "echo")]);
+        await using var _ = app;
+        await using var __ = live;
+
+        var (explicitStatus, _) = await api.PostAsync($"/api/repositories/{id}/drafts", new { kind = "commit" });
+        var ready = await live.NextAsync(DraftManager.ReadyMessage);
+        var (unknown, body) = await api.PostAsync($"/api/repositories/{id}/drafts", new { kind = "tag" });
+
+        Assert.Equal(HttpStatusCode.Accepted, explicitStatus);
+        Assert.StartsWith("You write the git commit message", ready.GetProperty("summary").GetString());
+        Assert.Contains("+world", ready.GetProperty("description").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, unknown);
+        Assert.Equal("Unknown kind of draft.", body.GetProperty("error").GetString());
+    }
+
+    [Fact]
+    public async Task A_stash_draft_with_nothing_staged_works_and_with_nothing_to_stash_says_so()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("one", "a.txt", content: "a\n");
+        var (app, api, id, live) = await OpenAsync(repo, [new HelperDraftClient("claude", "echo")]);
+        await using var _ = app;
+        await using var __ = live;
+
+        await api.PostAsync($"/api/repositories/{id}/drafts", new { kind = "stash" });
+        var failed = await live.NextAsync(DraftManager.FailedMessage);
+        repo.WriteFile("new.txt", "n\n");
+        await api.PostAsync($"/api/repositories/{id}/drafts", new { kind = "stash" });
+        var ready = await live.NextAsync(DraftManager.ReadyMessage);
+
+        Assert.Equal("There is nothing to stash.", failed.GetProperty("message").GetString());
+        Assert.False(string.IsNullOrEmpty(ready.GetProperty("summary").GetString()));
+    }
 }

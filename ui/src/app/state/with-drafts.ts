@@ -14,7 +14,12 @@ export interface DraftRun {
   baseline: string;
   /** Cancel was chosen. A result that arrives after it is not used. */
   cancelling: boolean;
+  /** What the draft is for: the commit box's message, or the message field of the stash prompt. */
+  kind: "commit" | "stash";
 }
+
+/** Where the message of a failed draft is kept: the commit box reads the tab's id, the stash prompt reads this one. */
+const stashSlot = (id: string) => `stash:${id}`;
 
 /** Why the clients cannot draft (none found, or the selected one missing or signed out), in the app's words; null when the selected client is usable. */
 function clientReason(clients: DraftClients): string | null {
@@ -29,8 +34,16 @@ function clientReason(clients: DraftClients): string | null {
 }
 
 /** The sentence that says why Draft is unavailable, or null when it is available. It holds no account details. */
-export function draftReason(input: { staged: number; amend: boolean; clients: DraftClients | null }): string | null {
+export function draftReason(input: { staged: number; amend: boolean; clients: DraftClients | null; stashRunning?: boolean }): string | null {
+  if (input.stashRunning) return "A stash message draft is running in this tab.";
   if (input.staged === 0 && !input.amend) return "Stage changes to draft a message.";
+  return input.clients ? clientReason(input.clients) : "Looking for the AI clients.";
+}
+
+/** The sentence that says why a stash message cannot be drafted, or null when it can: nothing to stash, or the same client rule as a commit draft. */
+export function stashDraftReason(input: { hasChanges: boolean; clients: DraftClients | null; commitRunning?: boolean }): string | null {
+  if (input.commitRunning) return "A commit message draft is running in this tab.";
+  if (!input.hasChanges) return "There are no changes to draft a message from.";
   return input.clients ? clientReason(input.clients) : "Looking for the AI clients.";
 }
 
@@ -63,6 +76,8 @@ export function withDrafts() {
       draftRuns: {} as Record<string, DraftRun>,
       /** The short message of the last draft that failed, for the commit box of the tab. */
       draftMessages: {} as Record<string, string>,
+      /** The message that a stash draft made for the prompt of each tab, until the prompt takes it. */
+      stashDrafts: {} as Record<string, string>,
     }),
     withMethods((store, service = inject(DraftService)) => {
       function setRun(id: string, run: DraftRun | null): void {
@@ -143,6 +158,29 @@ export function withDrafts() {
         }
       }
 
+      /** The slot of the message that the draft of that kind shows. */
+      const slot = (id: string, kind: DraftRun["kind"]) => (kind === "stash" ? stashSlot(id) : id);
+
+      async function start(id: string, amend: boolean, kind: DraftRun["kind"]): Promise<void> {
+        if (store.draftRuns()[id]) return;
+        setMessage(slot(id, kind), null);
+        setRun(id, { draftId: null, baseline: messageKey(store.drafts()[id] ?? emptyDraft), cancelling: false, kind });
+        try {
+          const draftId = await service.start(id, amend, kind);
+          const run = store.draftRuns()[id];
+          // The result can arrive before this answer does; then the run is gone and there is nothing to keep.
+          if (!run || run.draftId !== null) return;
+          setRun(id, { ...run, draftId });
+          if (run.cancelling) await cancelDraft(id);
+        } catch (error) {
+          const run = store.draftRuns()[id];
+          if (run?.draftId === null) setRun(id, null);
+          setMessage(slot(id, kind), errorText(error));
+          // The user may have installed the client or signed in since the last look.
+          void loadDraftClients(true);
+        }
+      }
+
       return {
         loadDraftClients,
         cancelDraft,
@@ -156,25 +194,26 @@ export function withDrafts() {
         },
 
         /** Starts a draft for the staged changes. The result arrives as an event. A refusal is shown as the tab's message. */
-        async startDraft(id: string, amend: boolean): Promise<void> {
-          if (store.draftRuns()[id]) return;
-          setMessage(id, null);
-          setRun(id, { draftId: null, baseline: messageKey(store.drafts()[id] ?? emptyDraft), cancelling: false });
-          try {
-            const draftId = await service.start(id, amend);
-            const run = store.draftRuns()[id];
-            // The result can arrive before this answer does; then the run is gone and there is nothing to keep.
-            if (!run || run.draftId !== null) return;
-            setRun(id, { ...run, draftId });
-            if (run.cancelling) await cancelDraft(id);
-          } catch (error) {
-            const run = store.draftRuns()[id];
-            if (run?.draftId === null) setRun(id, null);
-            setMessage(id, errorText(error));
-            // The user may have installed the client or signed in since the last look.
-            void loadDraftClients(true);
-          }
+        startDraft: (id: string, amend: boolean): Promise<void> => start(id, amend, "commit"),
+
+        /** Starts a draft of a stash message from the working tree. The result is kept for the prompt (`takeStashDraft`); a refusal or failure is its message. */
+        startStashDraft: (id: string): Promise<void> => start(id, false, "stash"),
+
+        /** The message that a stash draft made for the tab, once; the prompt puts it in its field. */
+        takeStashDraft(id: string): string | null {
+          const text = store.stashDrafts()[id] ?? null;
+          if (text !== null) patchState(store, { stashDrafts: drop(store.stashDrafts(), id) });
+          return text;
         },
+
+        /** The prompt of a stash opened or closed: a draft that is not wanted ends, and a result nobody took is forgotten. */
+        endStashDraft(id: string): void {
+          patchState(store, { stashDrafts: drop(store.stashDrafts(), id), draftMessages: drop(store.draftMessages(), stashSlot(id)) });
+          if (store.draftRuns()[id]?.kind === "stash") void cancelDraft(id);
+        },
+
+        /** The sentence of the last stash draft that failed, for the prompt of the tab. */
+        stashDraftMessage: (id: string): string | null => store.draftMessages()[stashSlot(id)] ?? null,
 
         /** Fills the message box with a ready draft. Answers whether it did. A draft that is not wanted any more is dropped. */
         applyDraftReady(event: DraftReady): boolean {
@@ -182,6 +221,11 @@ export function withDrafts() {
           if (!run) return false;
           setRun(event.id, null);
           if (run.cancelling) return false;
+          if (run.kind === "stash") {
+            // The prompt of the stash takes the line; the commit box and the ticket are not part of it.
+            patchState(store, { stashDrafts: put(store.stashDrafts(), event.id, event.summary) });
+            return false;
+          }
           const current = store.drafts()[event.id] ?? emptyDraft;
           if (messageKey(current) !== run.baseline) {
             setMessage(event.id, "The message changed while the draft was made, so the draft was not used. Draft again to replace it.");
@@ -196,7 +240,7 @@ export function withDrafts() {
           if (!run) return;
           setRun(event.id, null);
           // The user asked for the end of this draft; what ended it is no news.
-          if (!run.cancelling) setMessage(event.id, event.message);
+          if (!run.cancelling) setMessage(slot(event.id, run.kind), event.message);
           void loadDraftClients(true);
         },
 
@@ -214,13 +258,17 @@ export function withDrafts() {
             // The server may still hold the draft, which would refuse a new one: cancel it as well.
             if (run?.draftId) void service.cancel(id, run.draftId).catch(() => undefined);
             setRun(id, null);
-            setMessage(id, "The connection to the app was lost while the draft was made. Draft again.");
+            setMessage(slot(id, run.kind), "The connection to the app was lost while the draft was made. Draft again.");
           }
         },
 
         /** Forgets the drafts of a closed tab. The backend cancels the process when the tab closes. */
         forgetDrafts(id: string): void {
-          patchState(store, { draftRuns: drop(store.draftRuns(), id), draftMessages: drop(store.draftMessages(), id) });
+          patchState(store, {
+            draftRuns: drop(store.draftRuns(), id),
+            draftMessages: drop(drop(store.draftMessages(), id), stashSlot(id)),
+            stashDrafts: drop(store.stashDrafts(), id),
+          });
         },
       };
     }),
