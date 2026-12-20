@@ -45,6 +45,8 @@ export interface Label {
   isHead: boolean;
   /** The upstream branch at the same commit; that remote label is left out. */
   upstream: string | null;
+  /** A local label: the upstream's name when it is a branch of another name than this one. A push goes there. */
+  otherUpstream?: string | null;
 }
 
 export interface GraphRow {
@@ -82,6 +84,8 @@ export interface GraphPage {
   rowCount: number;
   columnCount: number;
   headRow: number | null;
+  /** The lane of the HEAD row in the usual layout. */
+  headColumn: number | null;
   head: Head;
   start: number;
   rows: GraphRow[];
@@ -123,6 +127,10 @@ export interface LocalBranch {
   ahead: number;
   behind: number;
   upstreamGone: boolean;
+  /** The upstream's name (`origin/develop`) when it is a branch of another name than this one; a push goes there. */
+  otherUpstream?: string | null;
+  /** The remote of that upstream (`origin`), as git names it. */
+  otherUpstreamRemote?: string | null;
 }
 
 export interface RemoteBranch {
@@ -359,6 +367,12 @@ export interface SyncStart {
   branch?: string;
   hash?: string;
   lease?: string;
+  /** For `push`, `prepareForcePush` and `forcePush`: the branch of the local branch's own name on the upstream's remote, which then becomes its upstream. */
+  newBranch?: boolean;
+  /** For `push`: the upstream that the interface showed (`origin/develop`), or an empty string for none. The backend refuses when it is another now. */
+  upstream?: string;
+  /** For `forcePush`: the remote branch that the question named (`origin/feature/x`). The backend refuses when the push would go to another one now. */
+  target?: string;
 }
 
 /** What the backend says about the network work of a repository. */

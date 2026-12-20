@@ -12,7 +12,7 @@ import type { SearchState } from "./with-search";
 
 const tab: RepositoryTab = { id: "a", state: "ready", path: "demo", name: "demo", parentName: "", message: null, refreshError: null };
 const graph: GraphData = {
-  version: 1, rowCount: 1, columnCount: 1, headRow: 0, head: { hash: "a", branch: "main" },
+  version: 1, rowCount: 1, columnCount: 1, headRow: 0, headColumn: 0, head: { hash: "a", branch: "main" },
   pages: {}, status: "ready", error: null,
 };
 const emptySearch: SearchState = { text: "missing", searched: "missing", version: 1, rows: [], count: 0, searching: false };

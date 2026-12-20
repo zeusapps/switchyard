@@ -30,12 +30,18 @@
               }
             </ul>
           }
+          @for (line of question.after ?? []; track $index) {
+            <p>{{ line }}</p>
+          }
         </div>
         <sy-mascot class="company" place="question" />
       </div>
       <footer>
         <button [attr.autofocus]="question.defaultConfirm ? null : ''" type="button" data-testid="confirmation-cancel" (click)="cancel()">Cancel</button>
-        <button [attr.autofocus]="question.defaultConfirm ? '' : null" type="button" class="confirm" [class.primary]="question.defaultConfirm" data-testid="confirmation-confirm" (click)="confirmAction()">{{ question.confirm }}</button>
+        @if (question.alternate; as other) {
+          <button type="button" class="confirm" [class.danger]="other.danger" data-testid="confirmation-alternate" [title]="other.label" [attr.aria-label]="other.label" (click)="confirmAlternate()"><span class="label">{{ other.label }}</span></button>
+        }
+        <button [attr.autofocus]="question.defaultConfirm ? '' : null" type="button" class="confirm" [class.primary]="question.defaultConfirm || question.primaryConfirm" data-testid="confirmation-confirm" [title]="question.confirm" [attr.aria-label]="question.confirm" (click)="confirmAction()"><span class="label">{{ question.confirm }}</span></button>
       </footer>
     </section>
   } @else if (overlay && overlay.kind === "prompt") {

@@ -51,6 +51,9 @@ public sealed class RepositorySnapshot
     /// <summary>The row of the checked-out commit, where the uncommitted changes row connects. Null before the first commit.</summary>
     public int? HeadRow => References.Head.Hash is { } hash ? IndexOf(hash) : null;
 
+    /// <summary>The lane of the checked-out commit's row in the usual layout. With uncommitted changes the interface moves the lanes above that row to the right of it.</summary>
+    public int? HeadColumn => HeadRow is { } row ? Layout.Rows[row].Column : null;
+
     /// <summary>The row index of a commit or stash hash, or null when it is not in the graph.</summary>
     public int? IndexOf(string hash) => indexByHash.TryGetValue(hash, out var index) ? index : null;
 

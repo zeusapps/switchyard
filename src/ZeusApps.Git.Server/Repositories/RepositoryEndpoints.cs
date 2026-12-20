@@ -12,8 +12,8 @@ internal sealed record OrderRequest(string[]? Ids);
 
 internal sealed record OpenResponse(string Outcome, string? Id, string? Refusal, string? Message);
 
-/// <summary>A branch or tag label. A local label has Upstream when its upstream branch is at the same commit; that remote label is then left out.</summary>
-internal sealed record LabelDto(string Kind, string Name, bool IsHead, string? Upstream = null);
+/// <summary>A branch or tag label. A local label has Upstream when its upstream branch is at the same commit; that remote label is then left out. OtherUpstream is the upstream's name when it is a branch of another name than the local one (a push would go there).</summary>
+internal sealed record LabelDto(string Kind, string Name, bool IsHead, string? Upstream = null, string? OtherUpstream = null);
 
 internal sealed record RowDto(
     string Kind,
@@ -36,6 +36,7 @@ internal sealed record GraphPageDto(
     int RowCount,
     int ColumnCount,
     int? HeadRow,
+    int? HeadColumn,
     HeadDto Head,
     int Start,
     IReadOnlyList<RowDto> Rows,
@@ -50,7 +51,7 @@ internal sealed record SignatureDto(string Name, string Email, DateTimeOffset Ti
 
 internal sealed record SummaryDto(string Kind, string Hash, IReadOnlyList<string> Parents, SignatureDto Author, SignatureDto Committer, string Message, string? StashName);
 
-internal sealed record LocalBranchDto(string Name, string TargetHash, bool IsHead, string? Upstream, int Ahead, int Behind, bool UpstreamGone);
+internal sealed record LocalBranchDto(string Name, string TargetHash, bool IsHead, string? Upstream, int Ahead, int Behind, bool UpstreamGone, string? OtherUpstream = null, string? OtherUpstreamRemote = null);
 
 internal sealed record RemoteBranchDto(string Name, string FullName, string TargetHash);
 
@@ -278,6 +279,7 @@ internal static class RepositoryEndpoints
             snapshot.RowCount,
             snapshot.Layout.ColumnCount,
             snapshot.HeadRow,
+            snapshot.HeadColumn,
             new HeadDto(head.Hash, head.Branch),
             from,
             [.. rows.Select(row => new RowDto(
@@ -320,7 +322,7 @@ internal static class RepositoryEndpoints
                 }
 
                 var upstream = reference.Kind == ReferenceKind.LocalBranch && joined.TryGetValue(reference.Name, out var remote) ? remote : null;
-                list.Add(new LabelDto(KindName(reference.Kind), reference.Name, reference.IsHead, upstream));
+                list.Add(new LabelDto(KindName(reference.Kind), reference.Name, reference.IsHead, upstream, reference.OtherUpstream));
             }
 
             return byHash;
@@ -346,7 +348,7 @@ internal static class RepositoryEndpoints
             snapshot.Version,
             new HeadDto(references.Head.Hash, references.Head.Branch),
             [.. references.References.Where(reference => reference.Kind == ReferenceKind.LocalBranch)
-                .Select(branch => new LocalBranchDto(branch.Name, branch.TargetHash, branch.IsHead, branch.Upstream, branch.Ahead, branch.Behind, branch.UpstreamGone))],
+                .Select(branch => new LocalBranchDto(branch.Name, branch.TargetHash, branch.IsHead, branch.Upstream, branch.Ahead, branch.Behind, branch.UpstreamGone, branch.OtherUpstream, branch.OtherUpstreamRemote))],
             [.. remotes.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => new RemoteDto(pair.Key, [.. pair.Value.OrderBy(branch => branch.Name, StringComparer.Ordinal)]))],
             [.. references.References.Where(reference => reference.Kind == ReferenceKind.Tag).Select(tag => new TagDto(tag.Name, tag.TargetHash))],
             [.. snapshot.Stashes.Select(stash => new StashDto(stash.Name, stash.Hash, stash.BaseHash, stash.Time, stash.Message))],

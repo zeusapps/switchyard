@@ -444,6 +444,12 @@ export class Actions {
     if (target.kind === "mascot") return [this.calmMode()];
     if (target.kind === "tab") return [this.close(target.tab.id), this.copy("path", "Copy full path", target.tab.path)];
     if (!id) return [];
+    if (target.kind === "branches") {
+      const refs = this.store.references()[id];
+      return target.names
+        .filter((name) => !refs?.local.find((branch) => branch.name === name)?.isHead)
+        .map((name) => item(`checkout-${name}`, `Check out ${name}`, () => this.refs.checkout("local", name, target.hash)));
+    }
     if (target.kind === "stash-button") return [item("stash-message", "Stash with a message…", () => this.refs.stashWithMessage())];
     if (target.kind === "drop") return this.dropEntries(target.options, item);
     if (target.kind === "file") {

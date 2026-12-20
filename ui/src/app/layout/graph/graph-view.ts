@@ -104,11 +104,12 @@ export class GraphView {
     const data = this.data();
     if (!data) return 0;
     const { start, end } = this.range();
+    const wip = !!this.wip();
     let highest = 0;
     for (let item = Math.max(0, start); item <= end; item++) {
       const index = this.items()[item];
       if (index === undefined) break;
-      const view = rowAt(data, index);
+      const view = rowAt(data, index, wip);
       if (!view) continue;
       highest = Math.max(highest, view.layout.column);
       for (const line of view.layout.lines) highest = Math.max(highest, lineFrom(line), lineTo(line));
@@ -132,11 +133,7 @@ export class GraphView {
   protected readonly labelsWidth = computed(() => Math.min(Math.max(this.store.labelsWidth(), Math.min(LABELS_MIN, this.maxLabels())), this.maxLabels()));
   protected readonly columns = computed(() => `${this.labelsWidth()}px ${this.graphColumn()}px ${this.dateWidth()}px minmax(0, 1fr)`);
   /** The lane of the HEAD commit's row, which the uncommitted-changes row's dashed line follows. */
-  protected readonly wipColumn = computed(() => {
-    const headRow = this.data()?.headRow;
-    const view = headRow === null || headRow === undefined ? undefined : rowAt(this.data(), headRow);
-    return view?.layout.column ?? 0;
-  });
+  protected readonly wipColumn = computed(() => this.data()?.headColumn ?? 0);
 
   protected readonly activeDescendant = computed(() => {
     if (this.workingTreeSelected() && this.wip()) return "row-wip";
@@ -229,7 +226,7 @@ export class GraphView {
   }
 
   protected viewFor(index: number) {
-    return rowAt(this.data(), index);
+    return rowAt(this.data(), index, !!this.wip());
   }
 
   protected trackItem(_: number, row: number): number {
@@ -245,6 +242,20 @@ export class GraphView {
   protected commitTarget(index: number) {
     const row = index >= 0 ? this.viewFor(index)?.row : null;
     return row ? { kind: "commit" as const, row } : null;
+  }
+
+  protected readonly flashed = computed(() => this.store.flashedBranch()[this.repositoryId()] ?? null);
+
+  /**
+   * Double-clicking a commit's dot acts on the commit's local branches: one is checked out like its label, several open the menu to
+   * choose from, none does nothing (the commit is selected by the first click).
+   */
+  protected checkoutNode(index: number, event: MouseEvent): void {
+    const row = this.viewFor(index)?.row;
+    if (!row || row.kind !== "commit") return;
+    const names = row.labels.filter((label) => label.kind === "local").map((label) => label.name);
+    if (names.length === 1) this.refActions.checkout("local", names[0], row.hash);
+    else if (names.length > 1) this.store.showMenu({ kind: "branches", hash: row.hash, names }, event.clientX, event.clientY);
   }
 
   /** Double-clicking a branch label checks the branch out. The row was selected by the first click. */

@@ -7,19 +7,35 @@
   @if (spec.name; as field) {
     <label class="field">
       <span>{{ field.label }}</span>
-      <input
-        autofocus
-        type="text"
-        data-testid="prompt-name"
-        autocomplete="off"
-        spellcheck="false"
-        [value]="name()"
-        [attr.aria-invalid]="problem() ? 'true' : null"
-        aria-describedby="prompt-problem"
-        (input)="type($event)"
-        (keydown.enter)="submit($event)"
-      />
+      <span class="entry">
+        <input
+          #nameField
+          autofocus
+          type="text"
+          data-testid="prompt-name"
+          autocomplete="off"
+          spellcheck="false"
+          [value]="name()"
+          [attr.aria-invalid]="problem() ? 'true' : null"
+          aria-describedby="prompt-problem prompt-completion"
+          (input)="type($event)"
+          (keydown)="complete($event)"
+          (keydown.enter)="submit($event)"
+        />
+        @if (completion(); as rest) {
+          <span class="ghost" aria-hidden="true" data-testid="prompt-ghost"><span class="typed">{{ name() }}</span>{{ rest }}</span>
+        }
+      </span>
     </label>
+    <span id="prompt-completion" class="visually-hidden" role="status" data-testid="prompt-completion">{{ completion() ? "Press Tab to complete " + name() + completion() : "" }}</span>
+    @if (groups().length > 0) {
+      <div class="groups" role="group" aria-label="Branch name groups of this repository" data-testid="prompt-groups">
+        <span class="groups-label" aria-hidden="true">Groups:</span>
+        @for (group of groups(); track group) {
+          <button type="button" class="group" data-testid="prompt-group" [attr.aria-label]="'Start the name with ' + group" (click)="insertGroup(group)">{{ group }}</button>
+        }
+      </div>
+    }
     <p id="prompt-problem" class="problem" role="status" data-testid="prompt-problem">{{ problem() }}</p>
   }
   @if (spec.message; as field) {

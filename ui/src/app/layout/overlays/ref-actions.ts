@@ -1,9 +1,18 @@
 import { Injectable, inject } from "@angular/core";
 import type { IntegrationAction, IntegrationOptions, LocalBranch, References, Stash, SyncStart } from "../../core/repository-types";
+import { branchGroups } from "./branch-groups";
 import { AppStore } from "../../state/app.store";
 import type { PreparedForcePush } from "../../state/with-sync";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/** How many files the drop question lists; the rest are counted. */
+const MAX_FILES_SHOWN = 10;
+
+/** A stash's own message: git's "WIP on test: 241545d Subject" without the hash of the commit it was made on. A message the user wrote ("On main: ...") keeps every word. */
+export function stashMessage(message: string): string {
+  return message.replace(/^(WIP on [^:]*): [0-9a-f]{7,40} /, "$1: ");
+}
 
 /** The number in `stash@{3}`, or null for a name that is not a stash. */
 export function stashIndex(name: string): number | null {
@@ -11,9 +20,9 @@ export function stashIndex(name: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-/** The remote that a remote branch belongs to and the branch's name there: `origin/feature/x` is `origin` and `feature/x`. */
+/** The remote that a remote branch belongs to and the branch's name there: `origin/feature/x` is `origin` and `feature/x`. The longest remote name wins. */
 export function splitRemoteBranch(references: References, fullName: string): { remote: string; branch: string } | null {
-  for (const remote of references.remotes) {
+  for (const remote of [...references.remotes].sort((a, b) => b.name.length - a.name.length)) {
     if (fullName.startsWith(`${remote.name}/`)) return { remote: remote.name, branch: fullName.slice(remote.name.length + 1) };
   }
   return null;
@@ -95,18 +104,54 @@ export class RefActions {
         `Push ${branch.name}`,
         [`${branch.name} has no upstream yet. It will be pushed to a branch of the same name, which becomes its upstream.`],
         "Push",
-        (remote) => this.start({ kind: "push", remote }),
+        (remote) => this.start({ kind: "push", remote, upstream: "" }),
       );
       return;
     }
-    this.start({ kind: "push" });
+    // The push carries the upstream that the interface shows: the backend refuses it when the upstream has changed since.
+    const upstream = branch?.upstream ?? "";
+    if (branch?.otherUpstream && branch.otherUpstreamRemote) {
+      this.askPushToOtherName(found.refs, branch.name, branch.otherUpstream, branch.otherUpstreamRemote);
+      return;
+    }
+    this.start({ kind: "push", upstream });
+  }
+
+  /**
+   * The branch tracks a remote branch of another name (an agent or a script set it so), and a push would go there. The question
+   * names it and offers the branch of the local name on the same remote, which is tracked from then on: new, or an existing one that
+   * the push updates. That one is the confirming (rightmost) button; Cancel has the focus and sends nothing.
+   */
+  private askPushToOtherName(refs: References, branch: string, tracked: string, remote: string): void {
+    const created = `${remote}/${branch}`;
+    const exists = refs.remotes.some((candidate) => candidate.name === remote && candidate.branches.some((remoteBranch) => remoteBranch.name === branch));
+    this.store.askConfirmation({
+      title: "Push to a branch of another name?",
+      lines: [
+        `${branch} tracks ${tracked}, a branch of another name.`,
+        exists
+          ? `${created} exists. Your commits go to ${created}, which they update, and ${branch} tracks it from then on. Or they go to ${tracked}.`
+          : `Your commits go to ${created}, a new branch that ${branch} tracks from then on. Or they go to ${tracked}.`,
+      ],
+      items: [],
+      confirm: exists ? `Push to ${created}` : `Push to new ${created}`,
+      // The other-named push is the risky one (the accident of TRIAL-004), so it carries the danger style; the same-named one is the primary action.
+      alternate: { label: `Push to ${tracked}`, danger: true, run: () => this.start({ kind: "push", upstream: tracked }) },
+      primaryConfirm: true,
+      run: () => this.start({ kind: "push", newBranch: true, upstream: tracked }),
+    });
   }
 
   /**
    * After a rejected push: asks the backend what the remote branch holds now and which commits a force push would take from it. The
    * question follows when that check ends (see `askForcePush`). A branch without an upstream needs the remote when there are several.
+   * After a rejected push to a new branch of the local name (`newBranch`) the check, like the push, goes to that branch.
    */
-  prepareForcePush(remoteBranch: string | null): void {
+  prepareForcePush(remoteBranch: string | null, newBranch = false): void {
+    if (newBranch) {
+      this.start({ kind: "prepareForcePush", newBranch: true });
+      return;
+    }
     const found = this.references();
     if (!found) return;
     const branch = found.refs.local.find((candidate) => candidate.isHead);
@@ -131,7 +176,7 @@ export class RefActions {
       confirm: "Force push",
       pose: "forcePush",
       // The lease is what the check saw: a remote that moved since then refuses the push.
-      run: () => this.start({ kind: "forcePush", lease: prepared.remoteHash ?? "" }),
+      run: () => this.start({ kind: "forcePush", lease: prepared.remoteHash ?? "", ...(prepared.remoteBranch ? { target: prepared.remoteBranch } : {}), ...(prepared.newBranch ? { newBranch: true } : {}) }),
     });
   }
 
@@ -230,7 +275,7 @@ export class RefActions {
     this.store.askPrompt({
       title: "Create a branch",
       lines: [`It starts at commit ${at.slice(0, 7)}.`],
-      name: { label: "Branch name", value: "", check: { id: found.id, kind: "branch" } },
+      name: { label: "Branch name", value: "", check: { id: found.id, kind: "branch" }, groups: branchGroups(found.refs) },
       checkbox: { label: "Check out the new branch", checked: true },
       confirm: "Create branch",
       run: (result) => void this.store.createBranch(found.id, result.name, at, result.checked),
@@ -246,7 +291,9 @@ export class RefActions {
       if (branch?.isHead) return;
       void this.store.checkoutBranch(id, name, hash);
     } else {
-      void this.store.checkoutRemoteBranch(id, name, hash);
+      // The sidebar lists each remote branch with its own name there (`feature/x` for `origin/feature/x`).
+      const local = this.references()?.refs.remotes.flatMap((remote) => remote.branches).find((candidate) => candidate.fullName === name)?.name ?? name;
+      void this.store.checkoutRemoteBranch(id, name, hash, local);
     }
   }
 
@@ -347,10 +394,12 @@ export class RefActions {
     const index = stashIndex(stash.name);
     if (!id || index === null) return;
     const files = await this.store.readStashFiles(id, stash.hash);
+    const shown = files?.slice(0, MAX_FILES_SHOWN) ?? [];
     this.store.askConfirmation({
-      title: `Drop ${stash.name}?`,
-      lines: [stash.message ? `${stash.name}: ${stash.message}` : stash.name, files === null ? "Its changes will be lost." : `It holds ${plural(files, "file")}. They will be lost.`],
-      items: [],
+      title: "Drop this stash?",
+      lines: [stashMessage(stash.message) || "A stash without a message."],
+      items: files && files.length > shown.length ? [...shown, `and ${files.length - shown.length} more`] : shown,
+      after: [!files || files.length === 0 ? "Its changes will be lost." : files.length === 1 ? "This file will be lost." : `These ${files.length} files will be lost.`],
       confirm: "Drop stash",
       run: () => void this.store.stashAction(id, "drop", index, stash.hash),
     });

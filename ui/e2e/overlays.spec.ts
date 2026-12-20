@@ -604,7 +604,7 @@ test("review pictures of the question with the raccoon and of a light preview in
   const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
   test.skip(!folder, "Review pictures only");
   const page = await openApp(undefined, { colorScheme: "dark", viewport: { width: 1200, height: 700 } });
-  await history(page, "switchyard-demo");
+  await history(page, "switchyard-demo-review");
   await graph(page).locator("app-graph-row").first().click();
   const shot = (name: string) => page.screenshot({ path: join(folder!, `dev-010-${name}.png`), mask: [page.locator("dialog .path")], maskColor: "#8995a2" });
   const ask = async () => {

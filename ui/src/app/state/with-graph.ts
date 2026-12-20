@@ -2,6 +2,7 @@ import { inject } from "@angular/core";
 import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/signals";
 import { RepositoryService, StaleSnapshotError } from "../core/repository-service";
 import { CommitSummary, GraphLayout, GraphLine, GraphPage, GraphRow, Head, WorkingTreeStatus } from "../core/repository-types";
+import { lineColor, lineDashed, lineFrom, lineTo, packLine } from "../layout/graph/graph-geometry";
 import { drop, put } from "./keyed";
 
 export const PAGE_SIZE = 200;
@@ -19,6 +20,7 @@ export interface GraphData {
   rowCount: number;
   columnCount: number;
   headRow: number | null;
+  headColumn: number | null;
   head: Head;
   pages: Record<number, CachedPage>;
   status: "loading" | "ready" | "failed";
@@ -66,17 +68,50 @@ export interface RowView {
   nextColumn: number | null;
 }
 
-/** The row at an index, or undefined while its page has not been fetched. */
-export function rowAt(data: GraphData | undefined, index: number): RowView | undefined {
+/**
+ * The row at an index, or undefined while its page has not been fetched. With `wip` (uncommitted changes) and HEAD below the top
+ * row, the rows above HEAD are the usual layout with every lane at or right of HEAD's lane moved one to the right, so that
+ * HEAD's lane above HEAD is free for the dashed line of the uncommitted changes. HEAD's row and the rows below stay as they are.
+ */
+export function rowAt(data: GraphData | undefined, index: number, wip = false): RowView | undefined {
   if (!data || index < 0 || index >= data.rowCount) return undefined;
   const pageIndex = Math.floor(index / PAGE_SIZE);
   const page = data.pages[pageIndex];
   const offset = index - pageIndex * PAGE_SIZE;
   const row = page?.rows[offset];
-  const layout = page?.layout[offset];
-  if (!row || !layout) return undefined;
-  const next = offset + 1 < page.layout.length ? page.layout[offset + 1] : data.pages[pageIndex + 1]?.layout[0];
-  return { row, layout, above: offset === 0 ? (page.linesAbove ?? []) : page.layout[offset - 1].lines, nextColumn: next?.column ?? null };
+  const usual = page?.layout[offset];
+  if (!row || !usual) return undefined;
+  const head = wip && data.headRow !== null && data.headColumn !== null ? { row: data.headRow, column: data.headColumn } : null;
+  const at = (layout: GraphLayout | undefined, rowIndex: number) => (layout && head && rowIndex < head.row ? shifted(layout, head.column, rowIndex === head.row - 1) : layout);
+  const next = at(offset + 1 < page.layout.length ? page.layout[offset + 1] : data.pages[pageIndex + 1]?.layout[0], index + 1);
+  const above =
+    offset > 0
+      ? (at(page.layout[offset - 1], index - 1) as GraphLayout).lines
+      : head && page.linesAbove && index - 1 < head.row
+        ? shiftedLines(page.linesAbove, head.column, index === head.row)
+        : (page.linesAbove ?? []);
+  return { row, layout: at(usual, index) as GraphLayout, above, nextColumn: next?.column ?? null };
+}
+
+const shiftedLayouts = new WeakMap<GraphLayout, { column: number; last: boolean; result: GraphLayout }>();
+const shiftedLineLists = new WeakMap<GraphLine[], { column: number; last: boolean; result: GraphLine[] }>();
+
+function shifted(layout: GraphLayout, column: number, last: boolean): GraphLayout {
+  const known = shiftedLayouts.get(layout);
+  if (known?.column === column && known.last === last) return known.result;
+  const result = { ...layout, column: layout.column >= column ? layout.column + 1 : layout.column, lines: shiftedLines(layout.lines, column, last) };
+  shiftedLayouts.set(layout, { column, last, result });
+  return result;
+}
+
+/** The lines of a row above HEAD. Those of the row just above HEAD (`last`) keep their lower end, which is in HEAD's row. */
+function shiftedLines(lines: GraphLine[], column: number, last: boolean): GraphLine[] {
+  const known = shiftedLineLists.get(lines);
+  if (known?.column === column && known.last === last) return known.result;
+  const move = (lane: number) => (lane >= column ? lane + 1 : lane);
+  const result = lines.map((line) => packLine(move(lineFrom(line)), last ? lineTo(line) : move(lineTo(line)), lineColor(line), lineDashed(line)));
+  shiftedLineLists.set(lines, { column, last, result });
+  return result;
 }
 
 /** The history of each open repository, the working tree status, and the selected commit with its summary. */
@@ -258,6 +293,7 @@ export function withGraph() {
               rowCount: page.rowCount,
               columnCount: page.columnCount,
               headRow: page.headRow,
+              headColumn: page.headColumn,
               head: page.head,
               pages: { 0: toCached(page) },
               status: "ready",
@@ -456,5 +492,5 @@ export function withGraph() {
 }
 
 function emptyGraph(): GraphData {
-  return { version: 0, rowCount: 0, columnCount: 0, headRow: null, head: { hash: null, branch: null }, pages: {}, status: "loading", error: null };
+  return { version: 0, rowCount: 0, columnCount: 0, headRow: null, headColumn: null, head: { hash: null, branch: null }, pages: {}, status: "loading", error: null };
 }

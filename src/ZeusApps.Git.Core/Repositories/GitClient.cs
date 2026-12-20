@@ -149,7 +149,7 @@ internal static class GitCommands
     public static readonly string[] References =
     [
         "for-each-ref",
-        "--format=%(refname)%1f%(objectname)%1f%(*objectname)%1f%(HEAD)%1f%(upstream)%1f%(upstream:track,nobracket)%1f%(symref)%00",
+        "--format=%(refname)%1f%(objectname)%1f%(*objectname)%1f%(HEAD)%1f%(upstream)%1f%(upstream:track,nobracket)%1f%(symref)%1f%(upstream:remotename)%1f%(upstream:remoteref)%00",
         "refs/heads",
         "refs/remotes",
         "refs/tags",

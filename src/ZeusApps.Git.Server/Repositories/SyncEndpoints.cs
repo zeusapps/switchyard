@@ -9,9 +9,9 @@ namespace ZeusApps.Git.Server.Repositories;
 /// What to run. <c>kind</c> is <c>fetch</c>, <c>pull</c>, <c>pullMerge</c>, <c>pullRebase</c>, <c>push</c>, <c>prepareForcePush</c>, <c>forcePush</c>, <c>pushTag</c> or
 /// <c>deleteRemoteBranch</c>. <c>remote</c> is needed for a first push (and its <c>prepareForcePush</c>) or a tag push with several remotes, and to delete on a remote. <c>tag</c> and its
 /// <c>hash</c> for <c>pushTag</c>; <c>branch</c> and the remote-tracking branch's <c>hash</c> for <c>deleteRemoteBranch</c>, which deletes only while the remote branch still has that hash.
-/// <c>lease</c> for <c>forcePush</c> is the <c>remoteHash</c> of the finished <c>prepareForcePush</c>, or an empty string when it had none.
+/// <c>upstream</c> for <c>push</c> is the upstream that the interface showed (empty for none); another one now is refused. <c>newBranch</c> for <c>push</c>, <c>prepareForcePush</c> and <c>forcePush</c> sends the branch to a new branch of its own name and makes that its upstream. <c>target</c> for <c>forcePush</c> is the remote branch that the question named (<c>origin/feature/x</c>); another target now is refused. <c>lease</c> for <c>forcePush</c> is the <c>remoteHash</c> of the finished <c>prepareForcePush</c>, or an empty string when it had none.
 /// </summary>
-internal sealed record SyncStartRequest(string? Kind, string? Remote, string? Tag, string? Branch, string? Hash, string? Lease);
+internal sealed record SyncStartRequest(string? Kind, string? Remote, string? Tag, string? Branch, string? Hash, string? Lease, bool? NewBranch = null, string? Upstream = null, string? Target = null);
 
 internal sealed record SyncStartedDto(string OperationId);
 
@@ -34,7 +34,7 @@ internal static class SyncEndpoints
                     var tab = repositories.Find(id)!;
                     var operationId = await syncs.StartAsync(
                         tab,
-                        new SyncRequest(kind) { Remote = request.Remote, Tag = request.Tag, Branch = request.Branch, Hash = request.Hash, Lease = request.Lease },
+                        new SyncRequest(kind) { Remote = request.Remote, Tag = request.Tag, Branch = request.Branch, Hash = request.Hash, Lease = request.Lease, NewBranch = request.NewBranch == true, Upstream = request.Upstream, NamedBranch = request.Target },
                         cancellationToken);
                     return Results.Json(new SyncStartedDto(operationId), statusCode: StatusCodes.Status202Accepted);
                 }));

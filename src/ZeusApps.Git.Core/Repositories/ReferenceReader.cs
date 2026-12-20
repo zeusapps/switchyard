@@ -12,7 +12,9 @@ public enum ReferenceKind
 /// <summary>
 /// A branch or tag. <see cref="Name"/> has no <c>refs/heads/</c>, <c>refs/remotes/</c> or <c>refs/tags/</c> prefix.
 /// <see cref="TargetHash"/> is the commit, also for an annotated tag (peeled). <see cref="IsSymbolic"/> marks
-/// <c>origin/HEAD</c> and similar, which the sidebar does not list.
+/// <c>origin/HEAD</c> and similar, which the sidebar does not list. <see cref="OtherUpstream"/> is the upstream's name (<c>origin/develop</c>)
+/// and <see cref="OtherUpstreamRemote"/> its remote when the local branch tracks a remote branch of another name than its own (a push goes
+/// there); both come from git's own remote name and remote ref, and are null otherwise.
 /// </summary>
 public sealed record GitReference(
     ReferenceKind Kind,
@@ -23,7 +25,9 @@ public sealed record GitReference(
     int Ahead,
     int Behind,
     bool UpstreamGone,
-    bool IsSymbolic);
+    bool IsSymbolic,
+    string? OtherUpstream = null,
+    string? OtherUpstreamRemote = null);
 
 /// <summary>What HEAD points at. Branch is null when HEAD is detached; Hash is null before the first commit.</summary>
 public sealed record HeadState(string? Hash, string? Branch);
@@ -36,6 +40,9 @@ public static class ReferenceReader
     private const string Heads = "refs/heads/";
     private const string Remotes = "refs/remotes/";
     private const string Tags = "refs/tags/";
+
+    /// <summary>The form of an upstream that the interface shows: a remote-tracking branch without <c>refs/remotes/</c> (<c>origin/develop</c>), anything else as it is.</summary>
+    public static string ShortUpstream(string full) => full.StartsWith(Remotes, StringComparison.Ordinal) ? full[Remotes.Length..] : full;
 
     public static async Task<ReferenceSet> ReadAsync(GitClient git, RepositoryLocation location, CancellationToken cancellationToken = default)
     {
@@ -72,7 +79,7 @@ public static class ReferenceReader
         foreach (var record in text.Split('\0', StringSplitOptions.RemoveEmptyEntries))
         {
             var fields = record.TrimStart('\n').Split(GitCommands.FieldSeparator);
-            if (fields.Length < 7)
+            if (fields.Length < 9)
             {
                 continue;
             }
@@ -92,16 +99,21 @@ public static class ReferenceReader
 
             var (ahead, behind, gone) = ParseTrack(fields[5]);
             var upstream = fields[4];
+            var shortUpstream = upstream.Length == 0 ? null : ShortUpstream(upstream);
+            // A local upstream has the remote name ".", and a branch that tracks nothing has none.
+            var isOther = kind == ReferenceKind.LocalBranch && fields[7].Length > 0 && fields[7] != "." && fields[8] != Heads + name;
             references.Add(new GitReference(
                 kind,
                 name,
                 fields[2].Length > 0 ? fields[2] : fields[1],
                 fields[3] == "*",
-                upstream.Length == 0 ? null : upstream.StartsWith(Remotes, StringComparison.Ordinal) ? upstream[Remotes.Length..] : upstream,
+                shortUpstream,
                 ahead,
                 behind,
                 gone,
-                fields[6].Length > 0));
+                fields[6].Length > 0,
+                isOther ? shortUpstream : null,
+                isOther ? fields[7] : null));
         }
 
         return references;

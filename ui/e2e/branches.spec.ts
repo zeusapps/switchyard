@@ -23,6 +23,19 @@ test.describe("the toolbar", () => {
     }
   });
 
+  test("is as tall as the sidebar's filter section, so their bottom borders form one line", async ({ signedIn: page }) => {
+    await openPlain(page, sandbox, "tb-height");
+    const bottom = async (id: string) => {
+      const box = (await page.getByTestId(id).locator("xpath=ancestor-or-self::*[contains(@class,'filter') or @data-testid='repo-toolbar'][1]").boundingBox())!;
+      return box.y + box.height;
+    };
+    const barHeight = async (id: string) => (await page.getByTestId(id).locator("xpath=ancestor-or-self::*[contains(@class,'filter') or @data-testid='repo-toolbar'][1]").boundingBox())!.height;
+    expect(Math.abs((await bottom("repo-toolbar")) - (await bottom("sidebar-filter")))).toBeLessThan(1);
+    expect(await barHeight("repo-toolbar")).toBe(await barHeight("sidebar-filter"));
+    expect((await toolbar(page, "fetch").boundingBox())!.height).toBeGreaterThanOrEqual(30);
+    if (process.env["SY_SHOTS"]) await page.screenshot({ path: `${process.env["SY_SHOTS"]}/${process.env["SY_TAG"] ?? "after"}-toolbar.png`, clip: { x: 0, y: 0, width: 900, height: 140 } });
+  });
+
   test("says why Pull, Fetch, Stash and Pop cannot be chosen", async ({ signedIn: page }) => {
     await openPlain(page, sandbox, "tb-reasons");
     await expect(toolbar(page, "fetch")).toHaveAttribute("title", "This repository has no remote.");
@@ -302,8 +315,8 @@ test.describe("stashes", () => {
     await expect(sidebarRow(page, "stash", "stash@{1}")).toBeVisible();
     await sidebarRow(page, "stash", "stash@{0}").click({ button: "right" });
     await menuItem(page, "Drop").click();
-    await expect(page.getByTestId("confirmation")).toContainText("newer");
-    await expect(page.getByTestId("confirmation")).toContainText("1 file");
+    await expect(page.getByTestId("confirmation")).toContainText("On main: newer");
+    await expect(page.getByTestId("confirmation")).toContainText("This file will be lost.");
     await page.getByTestId("confirmation-cancel").click();
     await expect(sidebarRow(page, "stash", "stash@{0}")).toBeVisible();
     await sidebarRow(page, "stash", "stash@{0}").click({ button: "right" });

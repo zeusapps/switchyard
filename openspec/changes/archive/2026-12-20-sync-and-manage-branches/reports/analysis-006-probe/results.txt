@@ -1,0 +1,15 @@
+# python -I reports/analysis-006-probe/rowat_probe.py (run from the repository root; git log is read-only)
+transform: runs=4000 invariant_failures=0; rows at and below HEAD are the usual rows by construction
+transform on this repository: heads=167 invariant_failures=0
+random histories: {'runs': 7500, 'mismatch': 0, 'invariant': 0, 'moved': 0, 'missing': 0}
+this repository (168 rows, every row as HEAD): {'runs': 840, 'mismatch': 0, 'invariant': 0, 'moved': 0, 'missing': 0}
+page boundaries: {'first_of_page': 800, 'first_bad': 0, 'later_page': 800, 'later_bad': 0}
+
+# python -I reports/analysis-006-probe/mutation_check.py
+mutation (no lower-end exception): {'runs': 1, 'mismatch': 167, 'invariant': 0, 'moved': 1, 'missing': 0}
+mutation (shift HEAD's row too): {'runs': 0, 'mismatch': 168, 'invariant': 0, 'moved': 0, 'missing': 0}
+
+# Angular 21.2.25 encapsulateStyle on the mixin's three expanded selectors
+[_nghost-%COMP%]:has(> cdk-virtual-scroll-viewport:focus-visible)::after { content: ""; }
+.list[_ngcontent-%COMP%]:has(> cdk-virtual-scroll-viewport:focus-visible)::after { content: ""; }
+.diff-reading-area[_ngcontent-%COMP%]:has(> .diff-viewport:focus-visible)::after { content: ""; }

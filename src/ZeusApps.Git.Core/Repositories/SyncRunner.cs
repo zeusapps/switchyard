@@ -40,6 +40,15 @@ public sealed record SyncRequest(SyncKind Kind)
     public string? Hash { get; init; }
 
     public string? Lease { get; init; }
+
+    /// <summary>For a push, the check before it and a force push: the branch of the local branch's own name on the upstream's remote (or the chosen one), which becomes the upstream, even when the upstream is a branch of another name.</summary>
+    public bool NewBranch { get; init; }
+
+    /// <summary>For <see cref="SyncKind.Push"/>: the upstream that the interface showed (<c>origin/develop</c>), or an empty string for none. A push refuses with "look again" when it is another now. Null does not check.</summary>
+    public string? Upstream { get; init; }
+
+    /// <summary>For <see cref="SyncKind.ForcePush"/>: the remote branch that the question named (<c>origin/feature/x</c>). A force push refuses with "look again" when its target is another now. Null does not check.</summary>
+    public string? NamedBranch { get; init; }
 }
 
 public enum SyncOutcomeKind
@@ -142,6 +151,18 @@ internal static partial class SyncRunner
                         throw new WriteRefusedException("There is no commit to push yet.");
                     }
 
+                    if (request.Kind == SyncKind.Push && request.Upstream is not null && request.Upstream != ReferenceReader.ShortUpstream(upstream?.Full ?? string.Empty))
+                    {
+                        throw new WriteRefusedException("The branch's upstream has changed since it was shown. Look at the branch again.");
+                    }
+
+                    if (request.NewBranch)
+                    {
+                        // The remote that the upstream names (a local upstream, ".", names none); otherwise the one that a first push uses.
+                        var remote = upstream is { RemoteName.Length: > 0 } && upstream.RemoteName != "." ? upstream.RemoteName : PickRemote(request.Remote, await RemotesAsync());
+                        return Named(request, new SyncPlan(request.Kind, remote, branch, "refs/heads/" + branch, true, null));
+                    }
+
                     if (upstream is { RemoteName.Length: > 0, RemoteRef.Length: > 0 })
                     {
                         if (upstream.RemoteName == ".")
@@ -149,10 +170,10 @@ internal static partial class SyncRunner
                             throw new WriteRefusedException("The upstream is a local branch; there is nothing to push to.");
                         }
 
-                        return new SyncPlan(request.Kind, upstream.RemoteName, branch, upstream.RemoteRef, false, upstream.Full);
+                        return Named(request, new SyncPlan(request.Kind, upstream.RemoteName, branch, upstream.RemoteRef, false, upstream.Full));
                     }
 
-                    return new SyncPlan(request.Kind, PickRemote(request.Remote, await RemotesAsync()), branch, "refs/heads/" + branch, true, null);
+                    return Named(request, new SyncPlan(request.Kind, PickRemote(request.Remote, await RemotesAsync()), branch, "refs/heads/" + branch, true, null));
                 }
 
             case SyncKind.PushTag:
@@ -180,6 +201,12 @@ internal static partial class SyncRunner
                 throw new ArgumentException("Unknown kind of network work.", nameof(request));
         }
     }
+
+    /// <summary>A force push that names the remote branch the question showed (<c>origin/feature/x</c>) goes only there; another target now is refused before anything is pushed.</summary>
+    private static SyncPlan Named(SyncRequest request, SyncPlan plan) =>
+        request.Kind == SyncKind.ForcePush && request.NamedBranch is not null && request.NamedBranch != $"{plan.Remote}/{Short(plan.RemoteRef!)}"
+            ? throw new WriteRefusedException("The branch the force push goes to has changed since it was shown. Look at the branch again.")
+            : plan;
 
     /// <summary>The checked-out branch and its upstream. Refuses when no branch is checked out.</summary>
     private static async Task<(string Branch, RefWriter.UpstreamInfo? Upstream, HeadState Head)> ReadBranchAsync(GitClient git, RepositoryLocation location, CancellationToken cancellationToken)

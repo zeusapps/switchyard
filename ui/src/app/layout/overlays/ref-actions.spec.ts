@@ -1,0 +1,122 @@
+import { TestBed } from "@angular/core/testing";
+import { AppStore } from "../../state/app.store";
+import type { Confirmation } from "../../state/with-overlay";
+import { RefActions, splitRemoteBranch, stashMessage } from "./ref-actions";
+
+function setup(refs: unknown, files: string[] | null = []) {
+  const store = {
+    activeId: () => "tab",
+    references: () => ({ tab: refs }),
+    askConfirmation: vi.fn<(confirmation: Confirmation) => void>(),
+    askPrompt: vi.fn(),
+    startSync: vi.fn(),
+    readStashFiles: vi.fn(async () => files),
+    stashAction: vi.fn(),
+    checkoutBranch: vi.fn(async () => true),
+    checkoutRemoteBranch: vi.fn(async () => true),
+    createBranch: vi.fn(async () => true),
+  };
+  TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+  return { store, actions: TestBed.inject(RefActions) };
+}
+
+const branch = (name: string, extra: object = {}) => ({ name, isHead: false, upstream: null, otherUpstream: null, targetHash: "h", ...extra });
+
+describe("the push question for a branch that tracks a branch of another name", () => {
+  const refs = (other: boolean, remoteBranches: string[] = []) => ({
+    local: [branch("feature/x", { isHead: true, upstream: "origin/develop", otherUpstream: other ? "origin/develop" : null, otherUpstreamRemote: other ? "origin" : null })],
+    remotes: [{ name: "origin", branches: remoteBranches.map((name) => ({ name, fullName: `origin/${name}`, targetHash: "h" })) }],
+  });
+
+  it("asks first; the same-named branch confirms, the tracked one sits beside it, and each sends its own request with the upstream shown", () => {
+    const { store, actions } = setup(refs(true));
+    actions.push();
+    expect(store.startSync).not.toHaveBeenCalled();
+    const question = store.askConfirmation.mock.calls[0][0];
+    expect(question.title).toBe("Push to a branch of another name?");
+    expect(question.lines[0]).toBe("feature/x tracks origin/develop, a branch of another name.");
+    expect(question.confirm).toBe("Push to new origin/feature/x");
+    expect(question.alternate?.label).toBe("Push to origin/develop");
+    question.run();
+    expect(store.startSync).toHaveBeenLastCalledWith("tab", { kind: "push", newBranch: true, upstream: "origin/develop" });
+    question.alternate!.run();
+    expect(store.startSync).toHaveBeenLastCalledWith("tab", { kind: "push", upstream: "origin/develop" });
+  });
+
+  it("calls a branch of that name that exists by its name and says that the push updates it", () => {
+    const { store, actions } = setup(refs(true, ["feature/x"]));
+    actions.push();
+    const question = store.askConfirmation.mock.calls[0][0];
+    expect(question.confirm).toBe("Push to origin/feature/x");
+    expect(question.lines[1]).toContain("origin/feature/x exists");
+  });
+
+  it("pushes at once, with the upstream it shows, when the upstream has the branch's own name", () => {
+    const { store, actions } = setup(refs(false));
+    actions.push();
+    expect(store.askConfirmation).not.toHaveBeenCalled();
+    expect(store.startSync).toHaveBeenCalledWith("tab", { kind: "push", upstream: "origin/develop" });
+  });
+});
+
+describe("the force push after a rejected push", () => {
+  it("goes to the new branch that was pushed, and its question's request says so", () => {
+    const { store, actions } = setup({ local: [branch("feature/x", { isHead: true, upstream: "origin/develop" })], remotes: [{ name: "origin", branches: [] }] });
+    actions.prepareForcePush("origin/feature/x", true);
+    expect(store.startSync).toHaveBeenLastCalledWith("tab", { kind: "prepareForcePush", newBranch: true });
+    actions.askForcePush({ remoteBranch: "origin/feature/x", remoteHash: "r", lostCount: 0, lostSubjects: [], newBranch: true });
+    const question = store.askConfirmation.mock.calls[0][0];
+    expect(question.title).toBe("Force push to origin/feature/x?");
+    question.run();
+    expect(store.startSync).toHaveBeenLastCalledWith("tab", { kind: "forcePush", lease: "r", target: "origin/feature/x", newBranch: true });
+  });
+});
+
+describe("the drop question's file list", () => {
+  const stash = { name: "stash@{0}", hash: "s", baseHash: null, time: "", message: "On main: work" };
+  const files = (count: number) => Array.from({ length: count }, (_, index) => `f${index}.txt`);
+
+  it.each([
+    [10, 10, ["These 10 files will be lost."]],
+    [11, 11, ["These 11 files will be lost."]],
+  ])("lists at most ten files and counts the rest (%i files)", async (count, _, after) => {
+    const { store, actions } = setup({ local: [], remotes: [] }, files(count));
+    await actions.dropStash(stash);
+    const question = store.askConfirmation.mock.calls[0][0];
+    expect(question.items).toEqual(count === 10 ? files(10) : [...files(10), "and 1 more"]);
+    expect(question.after).toEqual(after);
+  });
+});
+
+describe("splitRemoteBranch", () => {
+  it("takes the longest remote name", () => {
+    expect(splitRemoteBranch({ local: [], remotes: [{ name: "team", branches: [] }, { name: "team/x", branches: [] }] } as never, "team/x/develop")).toEqual({ remote: "team/x", branch: "develop" });
+  });
+});
+
+describe("the drop question", () => {
+  const stash = { name: "stash@{0}", hash: "s", baseHash: null, time: "", message: "WIP on test: 241545d Put the public repository on hold" };
+
+  it("shows the stash's message without its name and hash and says that one file will be lost", async () => {
+    const { store, actions } = setup({}, ["a.txt"]);
+    await actions.dropStash(stash);
+    const question = store.askConfirmation.mock.calls[0][0];
+    expect(question.title).toBe("Drop this stash?");
+    expect(question.lines).toEqual(["WIP on test: Put the public repository on hold"]);
+    expect(question.items).toEqual(["a.txt"]);
+    expect(question.after).toEqual(["This file will be lost."]);
+  });
+
+  it("keeps the message of a stash that was made with one", () => {
+    expect(stashMessage("On main: before the merge")).toBe("On main: before the merge");
+    expect(stashMessage("On main: deadbeef fix")).toBe("On main: deadbeef fix");
+  });
+});
+
+describe("a checkout of a remote branch", () => {
+  it("passes the local name from the sidebar's own listing", () => {
+    const { store, actions } = setup({ local: [], remotes: [{ name: "origin", branches: [{ name: "feature/x", fullName: "origin/feature/x", targetHash: "h" }] }] });
+    actions.checkout("remote-branch", "origin/feature/x", "h");
+    expect(store.checkoutRemoteBranch).toHaveBeenCalledWith("tab", "origin/feature/x", "h", "feature/x");
+  });
+});

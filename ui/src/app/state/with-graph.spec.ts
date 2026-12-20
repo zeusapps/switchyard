@@ -2,8 +2,9 @@ import { TestBed } from "@angular/core/testing";
 import { signalStore } from "@ngrx/signals";
 import { RepositoryService, StaleSnapshotError } from "../core/repository-service";
 import { FakeService, fakeService, hashOf, page, summaryOf } from "./fake-repository-service";
-import { packLine } from "../layout/graph/graph-geometry";
-import { PAGE_SIZE, rowAt, withGraph } from "./with-graph";
+import { lineFrom, lineTo, packLine } from "../layout/graph/graph-geometry";
+import { GraphLayout } from "../core/repository-types";
+import { GraphData, PAGE_SIZE, rowAt, withGraph } from "./with-graph";
 
 const Store = signalStore({ providedIn: "root" }, withGraph());
 
@@ -337,5 +338,72 @@ describe("withGraph", () => {
       expect(store.comparisons()["a"]).toBeUndefined();
       expect(store.selections()["a"]).toBeDefined();
     });
+  });
+});
+
+describe("rowAt with uncommitted changes", () => {
+  const node = (column: number, ...lines: [number, number][]): GraphLayout => ({ column, color: 0, missingParent: false, lines: lines.map(([from, to]) => packLine(from, to, 0, false)) });
+  const pairs = (lines: number[]) => lines.map((line) => [lineFrom(line), lineTo(line)]);
+  /** Rows of the given layouts split into pages of PAGE_SIZE; `linesBefore` gives the lines above the first row of every page after the first. */
+  function history(layouts: GraphLayout[], headRow: number | null, headColumn: number | null): GraphData {
+    const pages: GraphData["pages"] = {};
+    for (let start = 0; start < layouts.length; start += PAGE_SIZE) {
+      const made = page(start, PAGE_SIZE, layouts.length);
+      pages[start / PAGE_SIZE] = { rows: made.rows, layout: layouts.slice(start, start + PAGE_SIZE), linesAbove: start > 0 ? layouts[start - 1].lines : null };
+    }
+    return { version: 1, rowCount: layouts.length, columnCount: 3, headRow, headColumn, head: { hash: null, branch: "main" }, pages, status: "ready", error: null };
+  }
+  // A topic commit, a feature commit on a lane right of HEAD, HEAD in lane 0, and the root that the feature lane joins.
+  const parallel = [node(0, [0, 0]), node(1, [0, 0], [1, 1]), node(0, [0, 0], [1, 1]), node(0, [0, 0], [1, 0])];
+
+  it("moves the lanes at and right of HEAD's lane one to the right above HEAD, and the feature lane steps back at HEAD's row", () => {
+    const data = history(parallel, 2, 0);
+    const views = [0, 1, 2, 3].map((index) => rowAt(data, index, true)!);
+
+    expect(views.map((view) => view.layout.column)).toEqual([1, 2, 0, 0]);
+    expect(pairs(views[0].layout.lines)).toEqual([[1, 1]]);
+    // The row above HEAD keeps the lower ends of its lines: the chain bends into HEAD's lane and the feature lane steps back to its usual one.
+    expect(pairs(views[1].layout.lines)).toEqual([[1, 0], [2, 1]]);
+    expect(views.map((view) => view.nextColumn)).toEqual([2, 0, 0, null]);
+    expect(pairs(views[2].above)).toEqual([[1, 0], [2, 1]]);
+    // HEAD's row and the rows below it are the usual ones.
+    expect(views[2].layout).toBe(parallel[2]);
+    expect(views[3].layout).toBe(parallel[3]);
+    expect(views[3].above).toBe(parallel[2].lines);
+  });
+
+  it("keeps lanes left of HEAD's lane where they are", () => {
+    const data = history([node(0, [0, 0], [1, 1]), node(1, [0, 0], [1, 1]), node(1, [0, 0], [1, 1])], 2, 1);
+
+    const [top, middle] = [0, 1].map((index) => rowAt(data, index, true)!);
+
+    expect(top.layout.column).toBe(0);
+    expect(pairs(top.layout.lines)).toEqual([[0, 0], [2, 2]]);
+    expect(middle.layout.column).toBe(2);
+    expect(pairs(middle.layout.lines)).toEqual([[0, 0], [2, 1]]);
+  });
+
+  it("is the usual layout without uncommitted changes, with HEAD at the top and without HEAD", () => {
+    const data = history(parallel, 2, 0);
+    for (const index of [0, 1, 2, 3]) expect(rowAt(data, index)?.layout).toBe(parallel[index]);
+    expect(rowAt(history(parallel, 0, 0), 1, true)?.layout).toBe(parallel[1]);
+    expect(rowAt(history(parallel, null, null), 1, true)?.layout).toBe(parallel[1]);
+  });
+
+  it("moves the rows above HEAD across a page boundary, with the lines above the first row of a page", () => {
+    const straight = Array.from({ length: 450 }, () => node(0, [0, 0]));
+    const data = history(straight, 250, 0);
+
+    expect(rowAt(data, 199, true)?.layout.column).toBe(1);
+    expect(pairs(rowAt(data, 200, true)!.above)).toEqual([[1, 1]]);
+    expect(pairs(rowAt(data, 249, true)!.layout.lines)).toEqual([[1, 0]]);
+    expect(rowAt(data, 249, true)?.nextColumn).toBe(0);
+    expect(pairs(rowAt(data, 250, true)!.above)).toEqual([[1, 0]]);
+    expect(rowAt(data, 251, true)?.layout.column).toBe(0);
+    // HEAD is the first row of its page: the page's lines above it are those of the last row above HEAD.
+    const first = history(straight, 200, 0);
+    expect(pairs(rowAt(first, 200, true)!.above)).toEqual([[1, 0]]);
+    expect(pairs(rowAt(first, 199, true)!.layout.lines)).toEqual([[1, 0]]);
+    expect(rowAt(first, 199, true)?.nextColumn).toBe(0);
   });
 });

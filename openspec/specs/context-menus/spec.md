@@ -8,8 +8,11 @@ Offers the actions that fit the item under the pointer or the keyboard focus, in
 ### Requirement: Menus for items
 A right click, or a Ctrl+click on macOS, SHALL open a menu of actions for the item under the pointer:
 
-- a commit or stash in the graph: copy the hash, copy the short hash, copy the subject, and compare with the selected commit;
-- a branch, tag or stash in the sidebar: show it in the graph, copy its name, and compare with the selected commit;
+- a commit in the graph: copy the hash, copy the short hash, copy the subject, compare with the selected commit, create a branch here, and create a tag here;
+- a stash in the graph or the sidebar: copy its hash, short hash or subject from the graph and its name from the sidebar, compare with the selected commit, pop, apply, and drop;
+- a local branch in the sidebar or as a label in the graph: show it in the graph, copy its name, compare with the selected commit, check out, create a branch here, rename, delete, and, for the checked-out branch, pull and push;
+- a remote branch: show it in the graph, copy its name, compare with the selected commit, check out, and delete on the remote;
+- a tag: show it in the graph, copy its name, compare with the selected commit, push to a remote, and delete;
 - a worktree: open it in a tab, and copy its full path;
 - a file in a list: open its changes, copy its path inside the repository, and copy its name;
 - a repository tab: close it, and copy its full path;
@@ -36,6 +39,14 @@ Opening a menu SHALL NOT change the selection. The menu's item SHALL be marked w
 #### Scenario: Copy fails
 - **WHEN** the system refuses access to the clipboard
 - **THEN** the app says that nothing was copied
+
+#### Scenario: Branch label in the graph
+- **WHEN** the user right-clicks the label of a local branch on a commit row
+- **THEN** the menu is the branch's menu, not the commit's
+
+#### Scenario: Checked-out branch
+- **WHEN** the user opens the menu of the checked-out branch
+- **THEN** it offers pull and push, and delete cannot be chosen
 
 ### Requirement: Keyboard use of menus
 The context menu key or Shift+F10 SHALL open the menu of the item that has the keyboard focus, next to that item. The arrow keys, Enter and Escape SHALL work in the menu. Closing it SHALL return the focus.
