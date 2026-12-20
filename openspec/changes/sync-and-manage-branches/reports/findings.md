@@ -174,3 +174,5 @@ The user started the trial with package `be585f0` and reported TRIAL-001 to 003 
 The PM added the behaviour of TRIAL-004 to TRIAL-007 to the change's specs: remote-sync gained "Upstream of another name" and "Pushes go where they were shown"; branch-management gained "Branch groups when creating a branch", "Checkout feedback" and "Double-click a commit dot"; stashing gained "Drop question in plain words". The mascot requirement was split in two to meet the length rule. `openspec validate --strict` reports one warning that comes from the approved plan: the MODIFIED context-menu requirement is a long list that mirrors the main spec; it is kept as it is.
 
 QA 8's picture `qa-008-force-after-new-branch.png` showed git's message with a path from the user's home folder; the PM kept it out of the repository. QA 9's picture of the same case masks the message and is kept.
+
+Third trial package: `artifacts\switchyard-0.1.0-f8f7878-win-x64`, built with `scripts/build.ps1` at below-normal priority from the clean commit f8f7878; `scripts/smoke-test.ps1` passed on Windows. The trial script gained section 0b.
