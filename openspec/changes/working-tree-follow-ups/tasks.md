@@ -17,5 +17,5 @@
 
 - [x] 3.1 Run the release build, format verification, the .NET and interface suites and the full browser suite on Windows; take screenshots of Discard all, the stash prompt drafting and the narrow commit box in both themes, and look at them. Draft one real stash message with each installed client on Windows.
 - [x] 3.2 Update `docs/architecture.md` (draft kinds) and add the Mac items to `docs/roadmaps/macos-checklist.md`; verify against the code.
-- [ ] 3.3 Prepare the trial package and a trial script.
+- [x] 3.3 Prepare the trial package and a trial script.
 - [ ] 3.4 After the user's trial and approval, merge into the local `main` without a push, and update the roadmap entry "Step 8 trial feedback for later" in `docs/roadmaps/v1.md` with the result.
