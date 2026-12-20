@@ -10,11 +10,11 @@ A right click, or a Ctrl+click on macOS, SHALL open a menu of actions for the it
 
 - a commit in the graph: copy the hash, copy the short hash, copy the subject, compare with the selected commit, create a branch here, and create a tag here;
 - a stash in the graph or the sidebar: copy its hash, short hash or subject from the graph and its name from the sidebar, compare with the selected commit, pop, apply, and drop;
-- a local branch in the sidebar or as a label in the graph: show it in the graph, copy its name, compare with the selected commit, check out, create a branch here, rename, delete, and, for the checked-out branch, pull and push;
-- a remote branch: show it in the graph, copy its name, compare with the selected commit, check out, and delete on the remote;
+- a local branch in the sidebar or as a label in the graph: show it in the graph, copy its name, compare with the selected commit, check out, create a branch here, rename, delete, and, for the checked-out branch, pull and push; for another branch, merge it into the checked-out branch, rebase the checked-out branch onto it, and fast-forward the checked-out branch to it, where those can run;
+- a remote branch: show it in the graph, copy its name, compare with the selected commit, check out, delete on the remote, and merge it into the checked-out branch, rebase the checked-out branch onto it, and fast-forward the checked-out branch to it, where those can run;
 - a tag: show it in the graph, copy its name, compare with the selected commit, push to a remote, and delete;
 - a worktree: open it in a tab, and copy its full path;
-- a file in a list: open its changes, copy its path inside the repository, and copy its name;
+- a file in a list: open its changes, copy its path inside the repository, and copy its name; for a conflicted file also open in editor and mark resolved;
 - a repository tab: close it, and copy its full path;
 - the mascot: turn calm mode on or off.
 
@@ -46,7 +46,11 @@ Opening a menu SHALL NOT change the selection. The menu's item SHALL be marked w
 
 #### Scenario: Checked-out branch
 - **WHEN** the user opens the menu of the checked-out branch
-- **THEN** it offers pull and push, and delete cannot be chosen
+- **THEN** it offers pull and push, and delete and the integration actions cannot be chosen
+
+#### Scenario: Integration entries
+- **WHEN** `main` is checked out and the user opens the menu of `feature`
+- **THEN** it offers to merge `feature` into `main` and to rebase `main` onto `feature`, and to fast-forward `main` only when that is possible
 
 ### Requirement: Keyboard use of menus
 The context menu key or Shift+F10 SHALL open the menu of the item that has the keyboard focus, next to that item. The arrow keys, Enter and Escape SHALL work in the menu. Closing it SHALL return the focus.

@@ -7,7 +7,7 @@
 ## Gates
 
 - Gate A: on 2026-12-20 the user said that once the branches (step 8) are complete the PM can start drag and drop as well, under the same rules as step 8 that night ("Night of 2026-12-20" in the roadmap): the PM approves the plan in the user's place. The PM approved this plan after `openspec validate --strict` passed. Building starts on its own branch from step 8's commit, after step 8 is committed.
-- Gate B: open.
+- Gate B: passed on 2026-12-20. The user tried package `7406395`, merged a branch in their own use ("works for me"; the rest of the trial script was not run), kept all 13 choices made in their place, and approved the merge into the local `main`.
 
 ## Choices made in the user's place
 
@@ -109,3 +109,9 @@ Not verified: anything on macOS (the drag with a trackpad, `open`, the macOS den
 The user accepted step 8 on 2026-12-20, and it was merged into the local `main`. `main` was then merged into this branch (merge commit 36be521; Build 8 resolved five interface conflicts), and QA 6 found no defect in the combination. A new trial package follows; the earlier package `0c2c71d` lacks step 8's trial fixes.
 
 Trial package `artifacts\switchyard-0.1.0-7406395-win-x64`, built by the PM from the clean commit 7406395 with `scripts/build.ps1` at below-normal priority; `scripts/smoke-test.ps1` passed on Windows. The trial script points at it.
+
+## Closing (2026-12-20)
+
+- The user's trial: a branch merged by drag in their own use worked; the checklist was not run item by item. All 13 choices are kept.
+- Last review: QA 6 on commit 36be521, no findings. Task 3.4 done: archived with its specs synced, then merged into the local `main` by fast-forward after step 8; nothing pushed and no Validate run (GitHub builds stay off by the user's decision of 2026-12-16).
+- Not verified: macOS (the macOS checklist's step 10 group), and the trial script's items beyond a plain merge in a real window.
