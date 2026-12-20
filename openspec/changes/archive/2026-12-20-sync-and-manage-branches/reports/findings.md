@@ -176,3 +176,9 @@ The PM added the behaviour of TRIAL-004 to TRIAL-007 to the change's specs: remo
 QA 8's picture `qa-008-force-after-new-branch.png` showed git's message with a path from the user's home folder; the PM kept it out of the repository. QA 9's picture of the same case masks the message and is kept.
 
 Third trial package: `artifacts\switchyard-0.1.0-f8f7878-win-x64`, built with `scripts/build.ps1` at below-normal priority from the clean commit f8f7878; `scripts/smoke-test.ps1` passed on Windows. The trial script gained section 0b.
+
+## Closing (2026-12-20)
+
+- The user tried packages `be585f0`, `7d83c0e` and `f8f7878`, reported TRIAL-001 to TRIAL-009, and accepted step 8 on 2026-12-20. TRIAL-001 to 007 are verified; TRIAL-008 and 009 move to the approved follow-up `working-tree-follow-ups`.
+- Last review target: commit f8f7878 (QA 10 on its dirty-tree identity `files=38 diff=522bd1f2ce26`). Task 5.4 done: archived with its specs synced, then merged into the local `main` by fast-forward; nothing pushed and no Validate run (GitHub builds stay off by the user's decision of 2026-12-16).
+- Not verified: macOS (the macOS checklist's step 8 group), a real credential helper's sign-in window, SSH with a passphrase key.
