@@ -7,6 +7,8 @@ export interface DisplayLabel {
   isHead: boolean;
   /** The upstream branch that shares this label. */
   upstream: string | null;
+  /** A local label: the upstream's name when it is a branch of another name (a warning mark follows the name). */
+  otherUpstream?: string | null;
 }
 
 const FONT = '600 11px system-ui, "Segoe UI", sans-serif';
@@ -37,7 +39,7 @@ function textWidth(text: string): number {
 }
 
 export function chipWidth(label: DisplayLabel): number {
-  return CHIP_PADDING + ICON * (label.upstream ? 2 : 1) + textWidth(label.name) + GAP;
+  return CHIP_PADDING + ICON * ((label.upstream ? 2 : 1) + (label.otherUpstream ? 1 : 0)) + textWidth(label.name) + GAP;
 }
 
 /** How many labels are shown in `available` pixels: all of them when they fit, otherwise as many as fit beside the "+N" chip, and at least one. */

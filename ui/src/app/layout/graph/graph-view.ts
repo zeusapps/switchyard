@@ -244,6 +244,20 @@ export class GraphView {
     return row ? { kind: "commit" as const, row } : null;
   }
 
+  protected readonly flashed = computed(() => this.store.flashedBranch()[this.repositoryId()] ?? null);
+
+  /**
+   * Double-clicking a commit's dot acts on the commit's local branches: one is checked out like its label, several open the menu to
+   * choose from, none does nothing (the commit is selected by the first click).
+   */
+  protected checkoutNode(index: number, event: MouseEvent): void {
+    const row = this.viewFor(index)?.row;
+    if (!row || row.kind !== "commit") return;
+    const names = row.labels.filter((label) => label.kind === "local").map((label) => label.name);
+    if (names.length === 1) this.refActions.checkout("local", names[0], row.hash);
+    else if (names.length > 1) this.store.showMenu({ kind: "branches", hash: row.hash, names }, event.clientX, event.clientY);
+  }
+
   /** Double-clicking a branch label checks the branch out. The row was selected by the first click. */
   protected checkoutLabel(index: number, label: DisplayLabel): void {
     const row = this.viewFor(index)?.row;

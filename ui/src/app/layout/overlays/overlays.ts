@@ -116,6 +116,12 @@ export class Overlays {
     confirmation?.run();
   }
 
+  protected confirmAlternate(): void {
+    const confirmation = this.confirmation();
+    this.store.dismissOverlay();
+    confirmation?.alternate?.run();
+  }
+
   protected confirmPrompt(prompt: PromptSpec, result: PromptResult): void {
     this.store.dismissOverlay();
     prompt.run(result);

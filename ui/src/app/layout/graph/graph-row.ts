@@ -67,7 +67,12 @@ export class GraphRow {
   /** The width of the lanes in pixels, for the drawing. The column may be narrower and clips it. */
   readonly lanesWidth = input(60);
 
+  /** The name of the local branch whose label is highlighted for a moment (it was just checked out). */
+  readonly flash = input<string | null>(null);
+
   readonly select = output<MouseEvent>();
+  /** A double-click on the commit's dot. */
+  readonly nodeDoubleClick = output<MouseEvent>();
   readonly overflowHover = output<OverflowHover | null>();
   /** A double-click on a branch label: the row's owner checks that branch out. */
   readonly checkout = output<DisplayLabel>();
@@ -82,7 +87,7 @@ export class GraphRow {
     const row = this.view()?.row;
     if (!row) return [];
     const list: DisplayLabel[] = row.isDetachedHead ? [{ kind: "head", name: "HEAD", isHead: true, upstream: null }] : [];
-    return [...list, ...row.labels.map((label) => ({ kind: label.kind, name: label.name, isHead: label.isHead, upstream: label.upstream }))];
+    return [...list, ...row.labels.map((label) => ({ kind: label.kind, name: label.name, isHead: label.isHead, upstream: label.upstream, otherUpstream: label.otherUpstream ?? null }))];
   });
 
   protected readonly shown = computed(() => {

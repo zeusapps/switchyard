@@ -145,6 +145,7 @@ export class Sidebar {
   protected branchTitle(row: SidebarRow): string {
     const branch = row.branch;
     if (!branch?.upstream) return row.title;
+    if (branch.otherUpstream) return `${row.title}: tracks ${branch.otherUpstream}, a branch of another name`;
     if (branch.upstreamGone) return `${row.title}: upstream ${branch.upstream} is gone`;
     return `${row.title}: ${branch.ahead} ahead, ${branch.behind} behind ${branch.upstream}`;
   }

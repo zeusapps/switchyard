@@ -199,6 +199,104 @@ public sealed class SyncTests
     }
 
     [Fact]
+    public async Task A_push_to_a_new_branch_sets_the_upstream_to_the_branch_of_its_own_name()
+    {
+        var (repo, origin, first) = WithOrigin();
+        using var _ = repo;
+        repo.Run("push", "-q", "origin", "main:develop");
+        repo.Run("switch", "-q", "-c", "feature");
+        repo.Run("branch", "-q", "--set-upstream-to=origin/develop");
+        var tip = repo.Commit("feature work");
+        var open = await ChangeTestSupport.OpenAsync(repo);
+
+        var outcome = await RunAsync(open, new SyncRequest(SyncKind.Push) { NewBranch = true });
+
+        Assert.Equal(SyncOutcomeKind.Done, outcome.Kind);
+        Assert.Equal(tip, RemoteBranch(repo, origin, "feature"));
+        Assert.Equal(first, RemoteBranch(repo, origin, "develop"));
+        Assert.Equal("origin/feature", repo.Run("rev-parse", "--abbrev-ref", "feature@{upstream}"));
+    }
+
+    [Theory]
+    [InlineData("feature/x", "refs/remotes/origin/develop", "origin", "refs/heads/develop", "origin/develop", "origin")]
+    [InlineData("feature/x", "refs/remotes/origin/feature/x", "origin", "refs/heads/feature/x", null, null)]
+    [InlineData("feature/x", "refs/remotes/team/x/develop", "team/x", "refs/heads/develop", "team/x/develop", "team/x")]
+    [InlineData("feature/x", "refs/heads/develop", ".", "refs/heads/develop", null, null)]
+    [InlineData("feature/x", "", "", "", null, null)]
+    public void A_branch_that_tracks_a_branch_of_another_name_is_marked_from_git_s_own_remote_and_ref(string branch, string upstream, string remoteName, string remoteRef, string? other, string? otherRemote)
+    {
+        var record = string.Join(GitCommands.FieldSeparator, "refs/heads/" + branch, "aaaa", string.Empty, " ", upstream, string.Empty, string.Empty, remoteName, remoteRef) + "\0";
+
+        var parsed = ReferenceReader.ParseReferences(record).Single();
+
+        Assert.Equal((other, otherRemote), (parsed.OtherUpstream, parsed.OtherUpstreamRemote));
+    }
+
+    [Fact]
+    public async Task After_a_rejected_push_to_a_new_branch_the_force_push_acts_on_that_branch_and_never_on_the_other_upstream()
+    {
+        var (repo, origin, first) = WithOrigin();
+        using var _ = repo;
+        repo.Run("push", "-q", "origin", "main:develop");
+        repo.Run("switch", "-q", "-c", "feature/x");
+        repo.Run("branch", "-q", "--set-upstream-to=origin/develop");
+        var clone = RemoteTestSupport.Clone(repo, origin, "elsewhere");
+        repo.RunIn(clone, "switch", "-q", "-c", "feature/x");
+        var theirs = RemoteTestSupport.CommitIn(repo, clone, "remote only");
+        repo.RunIn(clone, "push", "-q", "origin", "feature/x");
+        var own = repo.Commit("feature work");
+        var open = await ChangeTestSupport.OpenAsync(repo);
+
+        var rejected = await RunAsync(open, new SyncRequest(SyncKind.Push) { NewBranch = true, Upstream = "origin/develop" });
+        var prepared = await RunAsync(open, new SyncRequest(SyncKind.PrepareForcePush) { NewBranch = true });
+        var forced = await RunAsync(open, new SyncRequest(SyncKind.ForcePush) { NewBranch = true, Lease = prepared.RemoteHash, NamedBranch = prepared.RemoteBranch });
+
+        Assert.Equal((SyncOutcomeKind.Rejected, "origin/feature/x"), (rejected.Kind, rejected.RemoteBranch));
+        Assert.Equal(("origin/feature/x", theirs), (prepared.RemoteBranch, prepared.RemoteHash));
+        Assert.Equal(SyncOutcomeKind.Done, forced.Kind);
+        Assert.Equal(own, RemoteBranch(repo, origin, "feature/x"));
+        Assert.Equal(first, RemoteBranch(repo, origin, "develop"));
+        Assert.Equal("origin/feature/x", repo.Run("rev-parse", "--abbrev-ref", "feature/x@{upstream}"));
+    }
+
+    [Fact]
+    public async Task A_force_push_is_refused_when_its_target_is_not_the_branch_the_question_named()
+    {
+        var (repo, origin, first) = WithOrigin();
+        using var _ = repo;
+        repo.Run("push", "-q", "origin", "main:develop");
+        repo.Run("switch", "-q", "-c", "feature/x");
+        repo.Run("branch", "-q", "--set-upstream-to=origin/develop");
+        repo.Commit("feature work");
+        var open = await ChangeTestSupport.OpenAsync(repo);
+
+        // The question named origin/feature/x (a new-branch push), but the request no longer carries the choice: the plan is origin/develop.
+        var refused = await Assert.ThrowsAsync<WriteRefusedException>(() => RunAsync(open, new SyncRequest(SyncKind.ForcePush) { Lease = first, NamedBranch = "origin/feature/x" }));
+
+        Assert.Contains("Look at the branch again", refused.Message);
+        Assert.Equal(first, RemoteBranch(repo, origin, "develop"));
+    }
+
+    [Fact]
+    public async Task A_push_is_refused_when_the_upstream_is_not_the_one_that_was_shown()
+    {
+        var (repo, origin, first) = WithOrigin();
+        using var _ = repo;
+        repo.Run("push", "-q", "origin", "main:develop");
+        repo.Run("switch", "-q", "-c", "feature");
+        repo.Run("branch", "-q", "--set-upstream-to=origin/develop");
+        repo.Commit("feature work");
+        var open = await ChangeTestSupport.OpenAsync(repo);
+
+        var refused = await Assert.ThrowsAsync<WriteRefusedException>(() => RunAsync(open, new SyncRequest(SyncKind.Push) { Upstream = "origin/main" }));
+        var shown = await RunAsync(open, new SyncRequest(SyncKind.Push) { Upstream = "origin/develop" });
+
+        Assert.Contains("upstream has changed", refused.Message);
+        Assert.Equal(SyncOutcomeKind.Done, shown.Kind);
+        Assert.NotEqual(first, RemoteBranch(repo, origin, "develop"));
+    }
+
+    [Fact]
     public async Task A_first_push_with_one_remote_needs_no_choice()
     {
         var (repo, origin, _) = WithOrigin();

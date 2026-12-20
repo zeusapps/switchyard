@@ -108,12 +108,36 @@
     }
   }
 
+  // A branch that was just checked out: the label is lit for a moment. With reduced motion it stays lit and does not pulse.
+  &.flash {
+    background: var(--accent-bg);
+    box-shadow: 0 0 0 2px var(--accent);
+    animation: flash 0.8s ease-in-out 2;
+  }
+
   &.more {
     flex: none;
     color: var(--text-secondary);
     background: var(--surface-muted);
     border-color: var(--border);
     cursor: default;
+  }
+}
+
+// The mark of a branch that tracks a remote branch of another name.
+.other-upstream {
+  display: inline-flex;
+  flex: none;
+  color: var(--warning);
+
+  .warn {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 }
 
@@ -271,5 +295,17 @@
 
   &.deleted {
     color: var(--danger);
+  }
+}
+
+@keyframes flash {
+  50% {
+    box-shadow: 0 0 0 4px var(--accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip.flash {
+    animation: none;
   }
 }

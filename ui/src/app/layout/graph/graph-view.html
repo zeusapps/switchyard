@@ -87,7 +87,9 @@
     [lanesWidth]="neededLanes()"
     (select)="index < 0 ? selectWorkingTree() : select(index, $event)"
     (overflowHover)="overflow.set($event)"
+    [flash]="flashed()"
     (checkout)="checkoutLabel(index, $event)"
+    (nodeDoubleClick)="checkoutNode(index, $event)"
   />
 </cdk-virtual-scroll-viewport>
 </div>

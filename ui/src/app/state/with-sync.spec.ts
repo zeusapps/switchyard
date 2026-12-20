@@ -124,8 +124,35 @@ describe("withSync", () => {
     await store.startSync("a", { kind: "prepareForcePush" });
     store.applySyncFinished(finished({ kind: "prepareForcePush", message: null, remoteBranch: "origin/main", remoteHash: "d".repeat(40), lostCount: 7, lostSubjects: ["One", "Two"] }));
     expect(store.syncNotes()["a"]).toBeUndefined();
-    expect(store.takePreparedForcePush("a")).toEqual({ remoteBranch: "origin/main", remoteHash: "d".repeat(40), lostCount: 7, lostSubjects: ["One", "Two"] });
+    expect(store.takePreparedForcePush("a")).toEqual({ remoteBranch: "origin/main", remoteHash: "d".repeat(40), lostCount: 7, lostSubjects: ["One", "Two"], newBranch: false });
     expect(store.takePreparedForcePush("a")).toBeNull();
+  });
+
+  it("carries a push to a new branch through the rejected notice to the prepared force push", async () => {
+    const { store } = setup();
+    await store.startSync("a", { kind: "push", newBranch: true, upstream: "origin/develop" });
+    store.applySyncFinished(finished({ outcome: "rejected", message: "rejected", remoteBranch: "origin/feature/x", remoteHash: null }));
+    expect(store.notices()["a"]).toMatchObject({ kind: "rejected", newBranch: true });
+    await store.startSync("a", { kind: "prepareForcePush", newBranch: true });
+    store.applySyncFinished(finished({ kind: "prepareForcePush", message: null, remoteBranch: "origin/feature/x", remoteHash: "d".repeat(40) }));
+    expect(store.takePreparedForcePush("a")).toMatchObject({ remoteBranch: "origin/feature/x", newBranch: true });
+    await store.startSync("a", { kind: "push" });
+    store.applySyncFinished(finished({ outcome: "rejected", message: "rejected", remoteBranch: "origin/develop", remoteHash: null }));
+    expect(store.notices()["a"]).not.toHaveProperty("newBranch");
+  });
+
+  it.each([
+    ["the user dismisses the notice", (store: ReturnType<typeof setup>["store"]) => store.dismissNotice("a")],
+    ["a branch action clears the notice", (store: ReturnType<typeof setup>["store"]) => store.setNotice("a", null)],
+  ])("keeps the new-branch choice of the request when %s while the check runs", async (_, clear) => {
+    const { store } = setup();
+    await store.startSync("a", { kind: "push", newBranch: true, upstream: "origin/develop" });
+    store.applySyncFinished(finished({ outcome: "rejected", message: "rejected", remoteBranch: "origin/feature/x", remoteHash: null }));
+    await store.startSync("a", { kind: "prepareForcePush", newBranch: true });
+    clear(store);
+    expect(store.notices()["a"]).toBeUndefined();
+    store.applySyncFinished(finished({ kind: "prepareForcePush", message: null, remoteBranch: "origin/feature/x", remoteHash: "d".repeat(40) }));
+    expect(store.takePreparedForcePush("a")).toMatchObject({ remoteBranch: "origin/feature/x", newBranch: true });
   });
 
   it("shows a failed check as a notice and prepares nothing", async () => {

@@ -199,6 +199,7 @@ public sealed class RepositoryGraphEndpointTests
         repo.RunIn(repo.Path, "init", "-q", "--bare", "-b", "main", origin);
         repo.Run("remote", "add", "origin", origin);
         repo.Run("push", "-q", "-u", "origin", "main");
+        repo.Run("branch", "-q", "--set-upstream-to=origin/main", "feature/a");
         repo.Commit("two");
         repo.WriteFile("file.txt", "changed\n");
         repo.Stash("wip", GitTestRepo.At(10));
@@ -214,6 +215,8 @@ public sealed class RepositoryGraphEndpointTests
         var main = local.Single(b => b.GetProperty("name").GetString() == "main");
         Assert.Equal((true, 1, "origin/main"), (main.GetProperty("isHead").GetBoolean(), main.GetProperty("ahead").GetInt32(), main.GetProperty("upstream").GetString()));
         Assert.Contains("feature/a", local.Select(b => b.GetProperty("name").GetString()));
+        Assert.Equal(JsonValueKind.Null, main.GetProperty("otherUpstream").ValueKind);
+        Assert.Equal("origin/main", local.Single(b => b.GetProperty("name").GetString() == "feature/a").GetProperty("otherUpstream").GetString());
         var remote = sidebar.GetProperty("remotes").EnumerateArray().Single();
         Assert.Equal("origin", remote.GetProperty("name").GetString());
         Assert.Equal(["main"], remote.GetProperty("branches").EnumerateArray().Select(b => b.GetProperty("name").GetString()));

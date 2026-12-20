@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from "@angular/core";
+import { groupCompletion, withGroup } from "./branch-groups";
 import { AppStore } from "../../state/app.store";
 import type { Prompt as PromptSpec, PromptResult } from "../../state/with-overlay";
 import { NameAnswer, nameState } from "./prompt-validation";
@@ -86,8 +87,37 @@ export class Prompt {
     });
   }
 
+  private readonly field = viewChild<ElementRef<HTMLInputElement>>("nameField");
+
+  protected readonly groups = computed(() => this.prompt().name?.groups ?? []);
+  /** The rest of the first group that starts with the typed text, shown after it; Tab or Right accepts it. */
+  protected readonly completion = computed(() => groupCompletion(this.name(), this.groups()));
+
   protected type(event: Event): void {
     this.name.set((event.target as HTMLInputElement).value);
+  }
+
+  /** A click on a group chip puts the group at the start of the name, and the typing goes on after it. */
+  protected insertGroup(group: string): void {
+    this.name.set(withGroup(this.name(), group, this.groups()));
+    const input = this.field()?.nativeElement;
+    if (!input) return;
+    input.value = this.name();
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
+
+  /** Tab, or Right at the end of the text, takes the completion. Any other key, or no completion, goes its way. */
+  protected complete(event: KeyboardEvent): void {
+    const rest = this.completion();
+    const input = event.target as HTMLInputElement;
+    if (!rest || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+    if (event.key === "Tab" || (event.key === "ArrowRight" && input.selectionStart === input.value.length && input.selectionEnd === input.value.length)) {
+      event.preventDefault();
+      this.name.set(this.name() + rest);
+      input.value = this.name();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
   }
 
   protected typeMessage(event: Event): void {

@@ -3,9 +3,12 @@ import { patchState, signalStoreFeature, type, withMethods, withState } from "@n
 import { RepositoryService } from "../core/repository-service";
 import type { LostCommits, RefNameCheck } from "../core/repository-types";
 import { drop, put } from "./keyed";
-import type { RepoNotice } from "./with-sync";
+import type { RepoNotice, SyncOutcomeNote } from "./with-sync";
 
 /** The writes of branches, tags and stashes that run in a tab. Keys: `branch`, `tag`, `stash`, `pop`, `apply` and `drop`. */
+/** How long the label of a branch that was just checked out stays highlighted. */
+export const FLASH_SHOWN_MS = 1600;
+
 export type RefWriteKey = "branch" | "tag" | "stash" | "pop" | "apply" | "drop";
 
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -18,13 +21,17 @@ const errorText = (error: unknown): string => (error instanceof Error ? error.me
 export function withRefWrites() {
   return signalStoreFeature(
     {
-      methods: type<{ setNotice(id: string, notice: RepoNotice | null): void }>(),
+      methods: type<{ setNotice(id: string, notice: RepoNotice | null): void; showNote(id: string, note: SyncOutcomeNote): void }>(),
     },
     withState({
       /** What runs in each tab, so that a button shows that it works and the status bar says what a waiting write waits for. */
       refWrites: {} as Record<string, RefWriteKey[]>,
+      /** The branch whose label is highlighted for a moment after it was checked out, by tab. */
+      flashedBranch: {} as Record<string, string>,
     }),
     withMethods((store, service = inject(RepositoryService)) => {
+      const flashTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
       function begin(id: string, key: RefWriteKey): void {
         patchState(store, { refWrites: put(store.refWrites(), id, [...(store.refWrites()[id] ?? []), key]) });
       }
@@ -52,11 +59,35 @@ export function withRefWrites() {
         }
       }
 
+      /** A checkout went through: the status bar says so for a few seconds and the branch's label is highlighted briefly. */
+      function announceCheckout(id: string, name: string): void {
+        store.showNote(id, { kind: "checkout", text: `Checked out ${name}` });
+        clearTimeout(flashTimers.get(id));
+        patchState(store, { flashedBranch: put(store.flashedBranch(), id, name) });
+        flashTimers.set(
+          id,
+          setTimeout(() => patchState(store, { flashedBranch: drop(store.flashedBranch(), id) }), FLASH_SHOWN_MS),
+        );
+      }
+
       return {
-        createBranch: (id: string, name: string, hash: string, checkout: boolean) => write(id, "branch", () => service.createBranch(id, name, hash, checkout)),
-        checkoutBranch: (id: string, name: string, hash: string) => write(id, "branch", () => service.checkoutBranch(id, name, hash)),
-        /** `name` is the remote branch as `origin/feature`. */
-        checkoutRemoteBranch: (id: string, name: string, hash: string) => write(id, "branch", () => service.checkoutRemoteBranch(id, name, hash)),
+        // Every checkout that went through says so here, once.
+        createBranch: async (id: string, name: string, hash: string, checkout: boolean) => {
+          const done = await write(id, "branch", () => service.createBranch(id, name, hash, checkout));
+          if (done && checkout) announceCheckout(id, name);
+          return done;
+        },
+        checkoutBranch: async (id: string, name: string, hash: string) => {
+          const done = await write(id, "branch", () => service.checkoutBranch(id, name, hash));
+          if (done) announceCheckout(id, name);
+          return done;
+        },
+        /** `name` is the remote branch as `origin/feature`; `localName` is the branch that it is checked out as (`feature`). */
+        checkoutRemoteBranch: async (id: string, name: string, hash: string, localName: string) => {
+          const done = await write(id, "branch", () => service.checkoutRemoteBranch(id, name, hash));
+          if (done) announceCheckout(id, localName);
+          return done;
+        },
         renameBranch: (id: string, name: string, hash: string, newName: string) => write(id, "branch", () => service.renameBranch(id, name, hash, newName)),
         deleteBranch: (id: string, name: string, hash: string, force: boolean) => write(id, "branch", () => service.deleteBranch(id, name, hash, force)),
         createTag: (id: string, name: string, hash: string, message?: string) => write(id, "tag", () => service.createTag(id, name, hash, message)),
@@ -86,10 +117,10 @@ export function withRefWrites() {
           }
         },
 
-        /** How many files a stash holds, for the question before it is dropped; null when that could not be read. */
-        async readStashFiles(id: string, hash: string): Promise<number | null> {
+        /** The paths of the files a stash holds, for the question before it is dropped; null when that could not be read. */
+        async readStashFiles(id: string, hash: string): Promise<string[] | null> {
           try {
-            return (await service.changes(id, { kind: "stash", hash })).files.length;
+            return (await service.changes(id, { kind: "stash", hash })).files.map((file) => file.path);
           } catch (error) {
             console.error(error);
             return null;
@@ -97,7 +128,9 @@ export function withRefWrites() {
         },
 
         forgetRefWrites(id: string): void {
-          patchState(store, { refWrites: drop(store.refWrites(), id) });
+          clearTimeout(flashTimers.get(id));
+          flashTimers.delete(id);
+          patchState(store, { refWrites: drop(store.refWrites(), id), flashedBranch: drop(store.flashedBranch(), id) });
         },
       };
     }),

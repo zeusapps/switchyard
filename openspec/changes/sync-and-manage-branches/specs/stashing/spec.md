@@ -48,3 +48,10 @@ The context menu of a stash SHALL offer Drop, after a question that names the st
 #### Scenario: Cancel the question
 - **WHEN** the user cancels the question
 - **THEN** the stash stays
+
+### Requirement: Drop question in plain words
+The drop question SHALL read "Drop this stash?", show the stash's message without git's `WIP on <branch>: <hash>` code (a message the user wrote keeps every word), list up to ten files it holds followed by "and N more", and say that the files will be lost, in the singular for one file.
+
+#### Scenario: A stash with one file
+- **WHEN** the user drops the stash "On feature/x: half-done login" that holds `notes.txt`
+- **THEN** the question reads "Drop this stash?", shows "On feature/x: half-done login", lists `notes.txt` and says "This file will be lost."

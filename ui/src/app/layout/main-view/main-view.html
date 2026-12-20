@@ -31,8 +31,10 @@
             <div class="repo-notice" role="alert" data-testid="repo-notice" [attr.data-kind]="notice.kind">
               <span class="text" data-testid="repo-notice-text">{{ notice.text }}</span>
               @if (notice.kind === "rejected") {
-                <button type="button" data-testid="repo-notice-pull" (click)="pullAfterRejection()">Pull</button>
-                <button type="button" data-testid="repo-notice-force" (click)="forcePush(notice.remoteBranch)">Force push</button>
+                @if (!notice.newBranch) {
+                  <button type="button" data-testid="repo-notice-pull" (click)="pullAfterRejection()">Pull</button>
+                }
+                <button type="button" data-testid="repo-notice-force" (click)="forcePush(notice.remoteBranch, notice.newBranch === true)">Force push</button>
               }
               <button type="button" data-testid="repo-notice-dismiss" (click)="store.dismissNotice(tab.id)">Dismiss</button>
             </div>

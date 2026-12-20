@@ -34,8 +34,8 @@ export class MainView {
   }
 
   /** The rejected push's Force push: the remote is looked at again, then the question follows. */
-  protected forcePush(remoteBranch: string | null): void {
-    this.refActions.prepareForcePush(remoteBranch);
+  protected forcePush(remoteBranch: string | null, newBranch: boolean): void {
+    this.refActions.prepareForcePush(remoteBranch, newBranch);
   }
 
   protected open(): void {

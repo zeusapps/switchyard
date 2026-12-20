@@ -84,3 +84,24 @@ Branch writes SHALL run one at a time with the repository's other writes. After 
 #### Scenario: Hook or lock
 - **WHEN** another program holds a lock that git needs for a branch write
 - **THEN** git's message is shown and the app does not retry
+
+### Requirement: Branch groups when creating a branch
+The create-branch prompt SHALL offer the repository's branch groups (the part before the first `/` of local and remote branch names, a name present locally and on a remote counted once), at most six, most used first and then by name. Choosing a group SHALL put it at the start of the name, replacing a group already typed; Tab or Right at the end of the text SHALL complete the suggested group. No groups SHALL be shown when the repository has none.
+
+#### Scenario: Feature and bugfix branches
+- **WHEN** the repository has `feature/a`, `feature/b` and `bugfix/c` and the user opens Create branch
+- **THEN** the prompt shows `feature/` then `bugfix/`, and clicking `bugfix/` puts it at the start of the name
+
+### Requirement: Checkout feedback
+Every checkout, from any route, SHALL say "Checked out NAME" in the status bar and briefly highlight the branch's label, without motion when the system asks for reduced motion. A checkout git refuses SHALL show git's message and no feedback.
+
+#### Scenario: Checked out from the command panel
+- **WHEN** the user checks out `beta` from the command panel
+- **THEN** the status bar says "Checked out beta" and the `beta` label lights up briefly
+
+### Requirement: Double-click a commit dot
+A double-click on a commit dot SHALL check out its only local branch, or offer a menu of its local branches when it has several; it SHALL do nothing when the commit has no other local branch than the checked-out one.
+
+#### Scenario: Double-click a branch's dot
+- **WHEN** the user double-clicks the dot of a commit that only `alpha` points at
+- **THEN** `alpha` is checked out, the status bar says "Checked out alpha", and its label lights up briefly

@@ -8,6 +8,8 @@ export type MenuTarget =
   | { kind: "tab"; tab: RepositoryTab }
   | { kind: "commit"; row: GraphRow }
   | { kind: "reference"; row: ReferenceRow }
+  /** The local branches of one commit, from a double-click on its dot: the menu lists them to check one out. */
+  | { kind: "branches"; hash: string; names: string[] }
   /** The menu of the Stash button in the toolbar. */
   | { kind: "stash-button" }
   | { kind: "file"; file: ChosenFile; /** The entries that were chosen together with it, for the write actions. */ files?: ChosenFile[] };
@@ -49,6 +51,8 @@ export interface Prompt {
     unchanged?: string;
     /** Whether an empty text is accepted (a stash without a message). */
     optional?: boolean;
+    /** The name groups of the repository (`feature/`), most common first: chips insert them and the first match completes the typing. */
+    groups?: string[];
   };
   message?: { label: string; optional: boolean };
   checkbox?: { label: string; checked: boolean };
@@ -67,7 +71,13 @@ export interface Confirmation {
   lines: string[];
   /** What is lost, one entry each. */
   items: string[];
+  /** Sentences under the list of items. */
+  after?: string[];
   confirm: string;
+  /** A second way to go on, a button between Cancel and the confirming one (the push question: to a new branch). */
+  alternate?: { label: string; run: () => void; /** The risky way: it carries the danger style, whatever its place. */ danger?: boolean };
+  /** The confirming button looks like the primary action although the focus stays on Cancel (the push question: the same-named push). */
+  primaryConfirm?: boolean;
   /** The confirming button has the focus, so Enter chooses it. For questions whose answer is safe to give by default. */
   defaultConfirm?: boolean;
   /** The mascot's pose in the question. The force-push question has him cover his eyes. */

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
-### Requirement: Mascot during sync and stashing
-At home, the mascot SHALL wave a green flag while a push runs for longer than a moment, and SHALL only swing its lantern while a fetch or pull does. When the remote rejects a push, it SHALL hold the red signal beside the stopped train until the user acts or dismisses the message. The force-push question SHALL show the mascot covering its eyes, and nothing SHALL play after a force push. Stashing and popping SHALL play a short one-shot of the crate going onto or coming off the shelf. Dropping a stash, deleting a branch and the other actions that lose work SHALL play nothing. Calm mode, reduced motion and the window being inactive SHALL keep these poses still, as for the other states.
+### Requirement: Mascot during sync
+At home, the mascot SHALL wave a green flag while a push runs for longer than a moment, and SHALL only swing its lantern while a fetch or pull does. When the remote rejects a push, it SHALL hold the red signal beside the stopped train until the user acts or dismisses the message. The force-push question SHALL show the mascot covering its eyes, and nothing SHALL play after a force push. Calm mode, reduced motion and the window being inactive SHALL keep these poses still, as for the other states.
 
 #### Scenario: Push
 - **WHEN** a push takes longer than 400 ms
@@ -17,7 +17,10 @@ At home, the mascot SHALL wave a green flag while a push runs for longer than a 
 
 #### Scenario: Force-push question
 - **WHEN** the force-push question opens
-- **THEN** the mascot covers its eyes in the question, and after the push he returns home resting, without a reaction
+- **THEN** the mascot covers its eyes in the question, and after the push it returns home resting, without a reaction
+
+### Requirement: Mascot when stashing
+Stashing and popping SHALL play a short one-shot of the crate going onto or coming off the shelf. Dropping a stash, deleting a branch and the other actions that lose work SHALL play nothing. Calm mode, reduced motion and the window being inactive SHALL keep it still.
 
 #### Scenario: Stash
 - **WHEN** the user stashes changes

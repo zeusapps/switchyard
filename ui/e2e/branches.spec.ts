@@ -315,8 +315,8 @@ test.describe("stashes", () => {
     await expect(sidebarRow(page, "stash", "stash@{1}")).toBeVisible();
     await sidebarRow(page, "stash", "stash@{0}").click({ button: "right" });
     await menuItem(page, "Drop").click();
-    await expect(page.getByTestId("confirmation")).toContainText("newer");
-    await expect(page.getByTestId("confirmation")).toContainText("1 file");
+    await expect(page.getByTestId("confirmation")).toContainText("On main: newer");
+    await expect(page.getByTestId("confirmation")).toContainText("This file will be lost.");
     await page.getByTestId("confirmation-cancel").click();
     await expect(sidebarRow(page, "stash", "stash@{0}")).toBeVisible();
     await sidebarRow(page, "stash", "stash@{0}").click({ button: "right" });

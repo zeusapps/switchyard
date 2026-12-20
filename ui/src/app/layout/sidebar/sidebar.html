@@ -72,6 +72,11 @@
                 @if (row.branch!.isHead) {
                   <svg class="check" viewBox="0 0 16 16" role="img" aria-label="checked out"><path d="M3 8.5l3.2 3L13 4.5" /></svg>
                 }
+                @if (row.branch!.otherUpstream) {
+                  <span class="badge other" data-testid="other-upstream" role="img" [attr.aria-label]="'tracks ' + row.branch!.otherUpstream + ', a branch of another name'" [title]="'Tracks ' + row.branch!.otherUpstream + ', a branch of another name'">
+                    <svg class="warn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2l6.2 11.3H1.8z" /><path d="M8 6.5v3.2M8 11.6v.1" /></svg>{{ row.branch!.otherUpstream }}
+                  </span>
+                }
                 @if (row.branch!.upstream && row.branch!.upstreamGone) {
                   <span class="badge gone" data-testid="upstream-gone">upstream gone</span>
                 } @else if (row.branch!.upstream) {

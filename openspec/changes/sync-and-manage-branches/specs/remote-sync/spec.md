@@ -97,3 +97,25 @@ The app SHALL leave sign-in to git and its configured credential helpers, which 
 #### Scenario: Token in a remote URL
 - **WHEN** a remote URL contains `user:token@` and an operation fails
 - **THEN** the message and the log show the URL without `user:token@`
+
+### Requirement: Upstream of another name
+A local branch whose upstream is a remote branch of another name SHALL carry a warning mark naming that upstream in the sidebar and on its graph label. Push from any route SHALL then ask first, offering Cancel, a push to `<remote>/<name>` that then becomes the upstream, and a push to the other-named upstream. The same-named push SHALL be the primary choice and the other SHALL look dangerous; the keyboard SHALL start on Cancel.
+
+#### Scenario: The remote branch of the same name exists
+- **WHEN** `origin/feature/x` already exists and the user pushes `feature/x`, which tracks `origin/develop`
+- **THEN** the question says that `origin/feature/x` exists and will be updated, and its button does not say "new"
+
+#### Scenario: An agent set the wrong upstream
+- **WHEN** `feature/x` tracks `origin/develop` and the user chooses Push
+- **THEN** the app asks, and "Push to new origin/feature/x" creates that branch on the remote, makes it the upstream and removes the mark, while `origin/develop` stays where it was
+
+### Requirement: Pushes go where they were shown
+A push SHALL carry the upstream that was shown, and a force push the branch its question named; the app SHALL refuse either with "look again", pushing nothing, when its plan differs. After a rejected push to `<remote>/<name>`, Force push SHALL name and move only that branch, and Pull SHALL not be offered.
+
+#### Scenario: Upstream changed behind the app
+- **WHEN** an agent changes the branch's upstream after the app showed it, and the user chooses Push
+- **THEN** the app refuses with "look again" and nothing is pushed
+
+#### Scenario: Rejected push to the same-named branch
+- **WHEN** `origin/feature/x` exists and has diverged, so that push is rejected, and the user then chooses Force push
+- **THEN** the question names `origin/feature/x`, only that branch moves, and `origin/develop` never moves, even when the notice was dismissed meanwhile
