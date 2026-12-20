@@ -7,7 +7,7 @@
 ## Gates
 
 - Gate A: passed on 2026-12-20; the user approved this plan ("approve the follow-up plan"). Built on its own branch from the local `main` after steps 8 and 10 were merged. Before building, the PM split two long requirements (Discard all's question, the stash draft's rules) so that `openspec validate --strict` passes; the behaviour is unchanged.
-- Gate B: open. Trial package `switchyard-0.1.0-85672a5-win-x64` built by the PM from a clean tree at below-normal priority; `scripts/smoke-test.ps1` passed on Windows. Trial script: [trial-script.md](trial-script.md), with five choices made in the user's place.
+- Gate B: open. Trial package `switchyard-0.1.0-85672a5-win-x64` built by the PM from a clean tree at below-normal priority; `scripts/smoke-test.ps1` passed on Windows. Trial script: [trial-script.md](trial-script.md), with five choices made in the user's place. On 2026-12-20 the user read the script and said "okay, good enough": the five choices are kept. The user's trial and the merge approval are still open.
 
 ## Assignments and reservations
 
