@@ -4,14 +4,14 @@ This script is for your trial of step 10 on Windows. Tick each box that behaves 
 
 Items marked **(choice N)** were decided by the PM in your place during the night (the list is in `findings.md`). Say whether you keep each one.
 
-Step 10 is built on top of step 8, so this package also contains step 8. Try step 8 first with its own script if you have not yet.
+Step 10 is built on top of the finished step 8 that you accepted, with all its trial fixes (package `7406395`). The earlier step 10 package `0c2c71d` lacks them; do not use it.
 
 ## Before you start
 
 - **Start the app** from the main checkout with its own preferences folder:
 
   ```
-  artifacts\switchyard-0.1.0-0c2c71d-win-x64\switchyard.exe --data-dir artifacts\trial-step10
+  artifacts\switchyard-0.1.0-7406395-win-x64\switchyard.exe --data-dir artifacts\trial-step10
   ```
 - **Use a sandbox, not your real repositories.** This step merges, rebases and writes files. In PowerShell, make a local remote and two clones of it, one for you and one playing "someone else":
 

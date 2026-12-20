@@ -107,3 +107,5 @@ Not verified: anything on macOS (the drag with a trackpad, `open`, the macOS den
 ## Step 8 merged in (2026-12-20)
 
 The user accepted step 8 on 2026-12-20, and it was merged into the local `main`. `main` was then merged into this branch (merge commit 36be521; Build 8 resolved five interface conflicts), and QA 6 found no defect in the combination. A new trial package follows; the earlier package `0c2c71d` lacks step 8's trial fixes.
+
+Trial package `artifacts\switchyard-0.1.0-7406395-win-x64`, built by the PM from the clean commit 7406395 with `scripts/build.ps1` at below-normal priority; `scripts/smoke-test.ps1` passed on Windows. The trial script points at it.
