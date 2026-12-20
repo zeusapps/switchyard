@@ -31,6 +31,12 @@ const base = {
 };
 const offer = { version: "0.1.1", notesUrl: "https://github.com/zeusapps/switchyard/releases/tag/v0.1.1" };
 
+/** Opens the command panel with the Commands button of the top bar: these specs test the update commands, and overlays.spec.ts covers the shortcut. */
+async function openCommands(page: Page): Promise<void> {
+  await page.getByTestId("commands").click();
+  await expect(page.getByRole("combobox")).toBeFocused();
+}
+
 async function stubUpdates(page: Page, stub: Stub): Promise<void> {
   await page.route(/\/api\/updates(\/[a-z]+)?$/, async (route: Route) => {
     const request = route.request();
@@ -127,7 +133,7 @@ test("Check for updates in the command panel says that Switchyard is up to date"
   });
   await expect(page.getByTestId("update-notice")).toHaveCount(0);
 
-  await page.keyboard.press("ControlOrMeta+p");
+  await openCommands(page);
   await page.getByRole("combobox").fill("check for updates");
   await page.keyboard.press("Enter");
 
@@ -137,7 +143,7 @@ test("Check for updates in the command panel says that Switchyard is up to date"
 test("the automatic-check setting is saved with the preferences", async ({ openApp }) => {
   const stub: Stub = { state: { ...base }, calls: [], restart: { status: 200 } };
   const page = await openApp((p) => stubUpdates(p, stub));
-  await page.keyboard.press("ControlOrMeta+p");
+  await openCommands(page);
   await page.getByRole("combobox").fill("update checks");
   const saved = page.waitForRequest((request) => request.method() === "PUT" && request.url().endsWith("/api/preferences") && request.postData()?.includes("automaticUpdateChecks") === true);
 
@@ -148,7 +154,7 @@ test("the automatic-check setting is saved with the preferences", async ({ openA
 
 test("a development build says that it does not update", async ({ signedIn: page }) => {
   await expect(page.getByTestId("update-notice")).toHaveCount(0);
-  await page.keyboard.press("ControlOrMeta+p");
+  await openCommands(page);
   await page.getByRole("combobox").fill("check for updates");
   await page.keyboard.press("Enter");
 
