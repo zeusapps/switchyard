@@ -7,7 +7,7 @@
 ## Gates
 
 - Gate A: passed on 2026-12-20; the user approved this plan ("approve the follow-up plan"). Built on its own branch from the local `main` after steps 8 and 10 were merged. Before building, the PM split two long requirements (Discard all's question, the stash draft's rules) so that `openspec validate --strict` passes; the behaviour is unchanged.
-- Gate B: open. Trial package `switchyard-0.1.0-85672a5-win-x64` built by the PM from a clean tree at below-normal priority; `scripts/smoke-test.ps1` passed on Windows. Trial script: [trial-script.md](trial-script.md), with five choices made in the user's place. On 2026-12-20 the user read the script and said "okay, good enough": the five choices are kept. The user's trial and the merge approval are still open.
+- Gate B: open. Trial package `switchyard-0.1.0-85672a5-win-x64` built by the PM from a clean tree at below-normal priority; `scripts/smoke-test.ps1` passed on Windows. Trial script: [trial-script.md](trial-script.md), with five choices made in the user's place. On 2026-12-20 the user read the script and said "okay, good enough": the five choices are kept. The user then tried the package on Windows and said "i did some test, looks good with me. smaller thing we will address as a follow-up": Gate B passed on 2026-12-20, merge into the local `main` approved, without a push.
 
 ## Assignments and reservations
 
@@ -35,3 +35,9 @@
 ## Finding details and history
 | QA-041 | [Fix review 1](qa-002.md) | 1.2 | warning | Yes: the code deletes the temp object folder in a catch that swallows `UnauthorizedAccessException`; git writes loose objects read-only, so on Windows every stash draft with an untracked file leaves `switchyard-objects-<guid>` in the temp folder | verified | Fix round: clear read-only attributes before deleting; the no-mutation test also asserts the temp folder is gone | Recheck 1: verified |
 | QA-042 | [Fix review 1](qa-002.md) | 1.2 | suggestion | Yes: the list step is not bounded; 20,000 untracked files took 36 s (Build 1 capped the list at 1,000) | verified | Fix round, PM decision: give git at most the first 1,000 untracked paths and mark the input partial when there are more, with the existing sentence | Recheck 1: verified |
+
+## Closing (2026-12-20)
+
+- All findings verified. Archived with `openspec archive`, specs synced, merged into the local `main` by fast-forward; nothing pushed.
+- Not verified: macOS (items in `docs/roadmaps/macos-checklist.md`, "Working tree follow-ups").
+- The user has smaller follow-ups in mind, not yet listed.

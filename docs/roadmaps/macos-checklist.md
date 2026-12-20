@@ -119,7 +119,7 @@ Added by the PM on 2026-12-19 for [`follow-up-macos-trial`](../../openspec/chang
 
 ## Working tree follow-ups
 
-Items for [`working-tree-follow-ups`](../../openspec/changes/working-tree-follow-ups/proposal.md). Use a throwaway repository and a fake or real client; a draft sends the changes to the client's provider.
+Items for [`working-tree-follow-ups`](../../openspec/changes/archive/2026-12-20-working-tree-follow-ups/proposal.md). Use a throwaway repository and a fake or real client; a draft sends the changes to the client's provider.
 
 - [ ] A stash draft in a repository with untracked files: the repository's `.git` is unchanged afterwards (compare a listing with file hashes before and after, for example `find .git -type f | sort | xargs shasum`), `git status` is the same, no stash was made, and no `switchyard-objects-*` or `switchyard-index-*` is left in the temp folder (`$TMPDIR`). Try it after an answer, after Cancel, and after a failure.
 - [ ] Loose-object permissions and cleanup: git writes the temporary loose objects read-only; the temp folder is still removed, and nothing is left behind.
