@@ -16,8 +16,12 @@ aside {
 }
 
 .filter {
+  display: flex;
   flex: none;
-  padding: 8px;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--bar-height);
+  padding: 0 8px;
   border-bottom: 1px solid var(--border);
 
   input {

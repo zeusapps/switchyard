@@ -8,6 +8,8 @@
   --text-md: 13px;
   --text-lg: 18px;
   --control-height: 24px;
+  // The sidebar's filter section and the repository toolbar beside it have this height, border included, so their bottom borders form one line.
+  --bar-height: calc(var(--control-height) + 2 * var(--space-2) + 1px);
   --radius-sm: 4px;
   --radius-md: 6px;
   --space-1: 4px;
@@ -57,6 +59,22 @@
     stroke-width: 1.6;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+}
+
+// The keyboard focus ring of a scrolling list: a 1px line drawn inside the container over the list's inside edge, above sticky headers
+// and selected rows. The list's own outline scrolls with its rows and is painted over by them, which cut off its top edge.
+// Include it in the container that holds the list; `$list` is the selector of the list that takes the focus.
+@mixin list-focus-ring($list: "cdk-virtual-scroll-viewport") {
+  position: relative;
+
+  &:has(> #{$list}:focus-visible)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 1px var(--accent);
   }
 }
 

@@ -7,6 +7,8 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-1);
+  box-sizing: border-box;
+  min-height: var(--bar-height);
   padding: var(--space-1) var(--space-2);
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -14,6 +16,8 @@
 
 button {
   @include controls.button-quiet;
+  // As tall as the toolbar leaves room for, which is as tall as the filter section beside it.
+  height: calc(var(--bar-height) - 1px - 2 * var(--space-1));
   color: var(--text);
 
   // The button stays focusable so that its reason can be read; it only looks and acts as unavailable.

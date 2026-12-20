@@ -225,6 +225,74 @@ test.describe("the uncommitted changes row", () => {
     await expect(row(page, "Prepare version 1.1").locator("path.line[stroke-dasharray]")).not.toHaveCount(0); // the dashed line ends at the HEAD commit
   });
 
+  test("runs down the checked-out commit's lane when HEAD is not the top commit: the lanes above it move right and a parallel lane steps back at its row", async ({ signedIn: page }) => {
+    const repo = sandbox.create("wip-below-top");
+    repo.commit("Base one");
+    repo.commit("Base two");
+    repo.git("branch", "test");
+    repo.git("switch", "--quiet", "--create", "feature", "HEAD~1");
+    repo.commit("Feature work", { file: "feature.txt" });
+    repo.git("switch", "--quiet", "--create", "topic", "test");
+    repo.commit("Topic newest", { file: "topic.txt" });
+    repo.commit("Topic newer", { file: "topic2.txt" });
+    repo.git("switch", "--quiet", "test");
+    repo.write("notes.txt", "changed\n");
+    await open(page, repo.path);
+
+    const wip = graph(page).locator("app-graph-row.wip");
+    const topic = [row(page, "Topic newest"), row(page, "Topic newer")];
+    const feature = row(page, "Feature work");
+    const head = row(page, "Base two");
+    const root = row(page, "Base one");
+    await expect(wip).toBeVisible();
+    await expect(root).toBeVisible();
+    const headX = await nodeX(head);
+    const rootX = await nodeX(root);
+    const featureX = await nodeX(feature);
+    const dashed = (r: Locator) => r.locator("svg path.line[stroke-dasharray='3 3']");
+    const shape = (r: Locator) => dashed(r).evaluateAll((paths) => paths.map((p) => p.getAttribute("d") ?? ""));
+    // The dashed line is a straight run down HEAD's lane in the WIP row and in every row above HEAD, and ends in HEAD's node.
+    const above = [...topic, feature];
+    for (const r of [wip, ...above]) expect((await shape(r)).filter((d) => d.startsWith(`M${headX} `) && !d.includes("H"))).not.toEqual([]);
+    expect((await shape(head)).some((d) => d.startsWith(`M${headX} `))).toBe(true);
+    // No node sits in HEAD's lane above HEAD: the lanes above it are all right of it, and the chain above bends into HEAD's lane.
+    for (const r of above) expect(await nodeX(r)).toBeGreaterThan(headX);
+    await expect(head.locator("path.line:not([stroke-dasharray])").first()).toBeAttached();
+    expect(await topic[1].locator("path.line:not([stroke-dasharray])").count()).toBeGreaterThan(0);
+    // The parallel lane is one lane further right above HEAD than usual; at HEAD's row it steps back, and below it nothing moved.
+    expect(await nodeX(root)).toBe(rootX);
+    if (process.env["SY_SHOTS"]) {
+      for (const scheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.screenshot({ path: join(process.env["SY_SHOTS"], `${process.env["SY_TAG"] ?? "after"}-${scheme}.png`) });
+      }
+    }
+
+    // Without uncommitted changes the layout is the usual one: the commits above HEAD share its lane, and the parallel lane is back.
+    repo.git("checkout", "--quiet", "--", ".");
+    repo.git("clean", "--quiet", "--force");
+    await expect(wip).toHaveCount(0);
+    await expect.poll(async () => (await nodeX(topic[0])) - (await nodeX(head))).toBe(0);
+    expect(await nodeX(root)).toBe(rootX);
+    expect(await nodeX(feature)).toBe(featureX - 20);
+  });
+
+  test("the focus ring of the list is a 1px line inside it, for keyboard focus only", async ({ signedIn: page }) => {
+    await openDemo(page, "graph-focus");
+    const ring = () => graph(page).evaluate((element) => getComputedStyle(element.parentElement!, "::after").boxShadow);
+    await row(page, "Prepare version 1.1").click();
+    expect(await ring()).toBe("none");
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(ring).toMatch(/inset/);
+    expect(await ring()).toMatch(/0px 0px 0px 1px inset|inset 0px 0px 0px 1px/);
+    if (process.env["SY_SHOTS"]) {
+      for (const scheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.screenshot({ path: join(process.env["SY_SHOTS"], `${process.env["SY_TAG"] ?? "after"}-focus-${scheme}.png`), clip: { x: 280, y: 30, width: 800, height: 220 } });
+      }
+    }
+  });
+
   test("is not shown for a clean working tree", async ({ signedIn: page }) => {
     const repo = sandbox.create("wip-clean");
     repo.commit("Only commit");

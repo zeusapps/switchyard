@@ -58,6 +58,44 @@ test.describe("changed files of a commit", () => {
     await expect(page.getByTestId("change-totals")).toContainText("−3");
   });
 
+  test("draws the keyboard focus ring of the file list and of the diff view inside them, above their sticky headers", async ({ signedIn: page }) => {
+    const repo = sandbox.create("files-focus-ring");
+    repo.write("keep.txt", "one\ntwo\nthree\n");
+    repo.write("other.txt", "a\nb\n");
+    commitAll(repo, "Start");
+    repo.write("keep.txt", "one\nTWO\nthree\nfour\n");
+    repo.write("other.txt", "a\nB\n");
+    commitAll(repo, "Change both");
+    await open(page, repo);
+    await selectCommit(page, "Change both");
+    await entry(page, "keep.txt").click();
+    await expect(page.getByTestId("diff-viewport")).toBeVisible();
+
+    // The ring is the container's inset box shadow, drawn over the list's inside edge and over everything sticky in it.
+    const ring = (id: string) =>
+      page.getByTestId(id).evaluate((list) => {
+        const style = getComputedStyle(list.parentElement!, "::after");
+        return { shadow: style.boxShadow, position: style.position, zIndex: Number(style.zIndex), inset: [style.top, style.right, style.bottom, style.left], outline: getComputedStyle(list).outlineStyle };
+      });
+    for (const id of ["file-list", "diff-viewport"]) {
+      expect((await ring(id)).shadow, id).toBe("none");
+      await page.getByTestId(id).focus();
+      await page.keyboard.press("ArrowDown");
+      await expect.poll(async () => (await ring(id)).shadow, id).toMatch(/0px 0px 0px 1px inset|inset 0px 0px 0px 1px/);
+      const shown = await ring(id);
+      expect(shown.position).toBe("absolute");
+      expect(shown.inset).toEqual(["0px", "0px", "0px", "0px"]);
+      expect(shown.zIndex).toBeGreaterThan(2); // above the pinned group header (1) and the diff's sticky hunk header (2)
+      expect(shown.outline).toBe("none");
+      if (process.env["SY_SHOTS"]) {
+        for (const scheme of ["light", "dark"] as const) {
+          await page.emulateMedia({ colorScheme: scheme });
+          await page.screenshot({ path: join(process.env["SY_SHOTS"], `${process.env["SY_TAG"] ?? "after"}-focus-${id}-${scheme}.png`) });
+        }
+      }
+    }
+  });
+
   test("lists a file that moved to another folder and changed once, with its previous path", async ({ signedIn: page }) => {
     const repo = sandbox.create("files-renamed");
     repo.write("old/place/report.txt", Array.from({ length: 12 }, (_, line) => `line ${line}`).join("\n") + "\n");

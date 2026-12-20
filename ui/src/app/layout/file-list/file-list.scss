@@ -1,5 +1,7 @@
+@use "../../../styles/controls";
+
 :host {
-  position: relative;
+  @include controls.list-focus-ring;
   display: block;
   height: 100%;
   min-height: 0;
@@ -14,11 +16,6 @@ cdk-virtual-scroll-viewport {
   height: 100%;
   outline: none;
   background: var(--page);
-
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-  }
 }
 
 :host ::ng-deep .cdk-virtual-scroll-content-wrapper {

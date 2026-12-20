@@ -57,8 +57,8 @@
   <p class="note" data-testid="empty-repository">This repository has no commits yet.</p>
 }
 
+<div class="list" [class.hidden]="!graph || (graph.rowCount === 0 && !wip())">
 <cdk-virtual-scroll-viewport
-  [class.hidden]="!graph || (graph.rowCount === 0 && !wip())"
   [itemSize]="rowHeight"
   minBufferPx="400"
   maxBufferPx="800"
@@ -90,6 +90,7 @@
     (checkout)="checkoutLabel(index, $event)"
   />
 </cdk-virtual-scroll-viewport>
+</div>
 
 @if (clipped()) {
   <span class="fade" aria-hidden="true" [style.left.px]="labelsWidth() + graphColumn() - 24"></span>

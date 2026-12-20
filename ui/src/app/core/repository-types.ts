@@ -82,6 +82,8 @@ export interface GraphPage {
   rowCount: number;
   columnCount: number;
   headRow: number | null;
+  /** The lane of the HEAD row in the usual layout. */
+  headColumn: number | null;
   head: Head;
   start: number;
   rows: GraphRow[];

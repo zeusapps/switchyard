@@ -36,6 +36,7 @@ internal sealed record GraphPageDto(
     int RowCount,
     int ColumnCount,
     int? HeadRow,
+    int? HeadColumn,
     HeadDto Head,
     int Start,
     IReadOnlyList<RowDto> Rows,
@@ -277,6 +278,7 @@ internal static class RepositoryEndpoints
             snapshot.RowCount,
             snapshot.Layout.ColumnCount,
             snapshot.HeadRow,
+            snapshot.HeadColumn,
             new HeadDto(head.Hash, head.Branch),
             from,
             [.. rows.Select(row => new RowDto(

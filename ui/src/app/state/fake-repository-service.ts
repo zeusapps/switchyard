@@ -42,6 +42,7 @@ export function page(start: number, count: number, rowCount: number, version = 1
     rowCount,
     columnCount: 1,
     headRow: rowCount > 0 ? 0 : null,
+    headColumn: rowCount > 0 ? 0 : null,
     head: { hash: rowCount > 0 ? hashOf(0) : null, branch: "main" },
     start,
     rows,
