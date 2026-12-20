@@ -23,6 +23,8 @@ export function withPreferences() {
       diffLayout: "unified" as DiffLayout,
       markdownView: "rendered" as MarkdownView,
       ignoreWhitespace: false,
+      /** An installed release checks for a new version once a day. Check for updates works either way. */
+      automaticUpdateChecks: true,
       /** The last save failed. The values in use stay as they are and are saved again with the next change or when the connection returns. */
       saveFailed: false,
     }),
@@ -79,6 +81,7 @@ export function withPreferences() {
               diffLayout: saved.diffLayout ?? "unified",
               markdownView: saved.markdownView ?? "rendered",
               ignoreWhitespace: saved.ignoreWhitespace ?? false,
+              automaticUpdateChecks: saved.automaticUpdateChecks ?? true,
             });
           } catch (error) {
             console.error(error);
@@ -95,6 +98,7 @@ export function withPreferences() {
         setDiffLayout: (diffLayout: DiffLayout) => change({ diffLayout }),
         setMarkdownView: (markdownView: MarkdownView) => change({ markdownView }),
         setIgnoreWhitespace: (ignoreWhitespace: boolean) => change({ ignoreWhitespace }),
+        setAutomaticUpdateChecks: (automaticUpdateChecks: boolean) => change({ automaticUpdateChecks }),
         /** Saves what is waiting now, for example when the page is being closed or the connection returned. */
         savePending: flush,
       };

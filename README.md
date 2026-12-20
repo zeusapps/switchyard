@@ -26,7 +26,7 @@ To make a folder you can copy to another Windows machine (no .NET or Node.js nee
 ./scripts/build.ps1
 ```
 
-The folder and zip appear under `artifacts/`. The window needs the WebView2 runtime, which comes with Windows 11. Without `--data-dir`, preferences and logs go to `ZeusApps.Git` under your local application data (`~/Library/Application Support/ZeusApps.Git` on macOS).
+The folder and zip appear under `artifacts/`. `./scripts/package.ps1` makes the installable release for the version in `Directory.Build.props` (a clean working tree is required) under `artifacts/releases/`: a ZIP with the launcher, `versions/<version>/` and the licenses, its SHA-256 file and the release description. The window needs the WebView2 runtime, which comes with Windows 11. Without `--data-dir`, preferences and logs go to `ZeusApps.Git` under your local application data (`~/Library/Application Support/ZeusApps.Git` on macOS).
 
 ## macOS
 
@@ -43,6 +43,10 @@ To get an app you can start from Launchpad, Spotlight or the Dock:
 ```
 
 It builds a self-contained `Switchyard.app` under `artifacts/` and, with `--install`, copies it to `/Applications` (quit Switchyard first; the script stops before building if it is running). Only Apple silicon is built until step 13. Without `--install` it only builds. Run it again after pulling changes: the app does not update itself. The bundle is ad-hoc signed for the Mac that built it and is not notarized; packaging for other Macs is step 13 of the roadmap.
+
+## License
+
+Switchyard is released under the [PolyForm Noncommercial License 1.0.0](LICENSE). Noncommercial use is free. For a commercial license, open an issue on [the GitHub repository](https://github.com/zeusapps/switchyard/issues). The license texts of everything the Windows release ships are in its `licenses` folder, which `./scripts/package.ps1` fills.
 
 ## More
 

@@ -1,15 +1,46 @@
 import { Injectable } from "@angular/core";
-import { requestJson } from "./http";
+import { requestJson, send } from "./http";
 
 export interface AppInfo {
   name: string;
+  /** The plain number for an installed release, and the build's full version ("0.1.0 (58dc2e5)") for a development build. */
   version: string;
+  commit?: string | null;
+  /** True for a build or source folder, which never updates. */
+  development?: boolean;
+  /** The version whose start failed, so that the launcher went back to the one before it. Set once per start. */
+  undoneUpdate?: string | null;
 }
 
 export interface GitStatus {
   found: boolean;
   version: string | null;
   problem: string | null;
+}
+
+export type UpdatePhase = "idle" | "downloading" | "installing" | "ready" | "failed";
+
+export interface UpdateOffer {
+  version: string;
+  /** The release notes page on GitHub. The backend opens it in the browser. */
+  notesUrl: string;
+}
+
+/** What the backend knows about updates. `installed` is false for a development build, which never updates. */
+export interface UpdateState {
+  installed: boolean;
+  current: string;
+  automatic: boolean;
+  lastChecked: string | null;
+  checking: boolean;
+  offer: UpdateOffer | null;
+  phase: UpdatePhase;
+  percent: number;
+  /** Why the last install failed. */
+  message: string | null;
+  /** The answer to the last check that the user asked for: available, upToDate, notOffered, notTrusted, unreachable or development. */
+  checkKind: string | null;
+  checkMessage: string | null;
 }
 
 export type Theme = "system" | "light" | "dark";
@@ -31,6 +62,8 @@ export interface Preferences {
   diffLayout: DiffLayout;
   markdownView: MarkdownView;
   ignoreWhitespace: boolean;
+  /** Whether an installed release checks for a new version once a day. */
+  automaticUpdateChecks?: boolean;
 }
 
 /** The request body for saving: fields that are left out keep their stored value. */
@@ -51,6 +84,32 @@ export class ApiClient {
     return requestJson<Preferences>("/api/preferences");
   }
 
+  updates(): Promise<UpdateState> {
+    return requestJson<UpdateState>("/api/updates");
+  }
+
+  checkForUpdates(): Promise<UpdateState> {
+    return requestJson<UpdateState>("/api/updates/check", { method: "POST" });
+  }
+
+  /** Starts the download and install. The progress comes over the live connection. Throws the backend's words when it cannot start. */
+  async installUpdate(): Promise<void> {
+    await send("/api/updates/install", { method: "POST" }).then((response) => refusal(response, "/api/updates/install"));
+  }
+
+  async cancelUpdate(): Promise<void> {
+    await send("/api/updates/install", { method: "DELETE" });
+  }
+
+  /** Closes the app into the installed version. Throws the backend's sentence when a write operation runs. */
+  async restartNow(): Promise<void> {
+    await send("/api/updates/restart", { method: "POST" }).then((response) => refusal(response, "/api/updates/restart"));
+  }
+
+  async openReleaseNotes(): Promise<void> {
+    await send("/api/updates/notes", { method: "POST" });
+  }
+
   savePreferences(change: PreferencesChange): Promise<Preferences> {
     // keepalive lets a save that is still running when the window closes finish.
     return requestJson<Preferences>("/api/preferences", {
@@ -60,4 +119,11 @@ export class ApiClient {
       keepalive: true,
     });
   }
+}
+
+/** Throws the sentence of a refusal (409) as it came, or the request's plain error for any other failure. */
+async function refusal(response: Response, path: string): Promise<void> {
+  if (response.ok) return;
+  const body = (await response.json().catch(() => null)) as { error?: string } | null;
+  throw new Error(body?.error ?? `POST ${path} returned ${response.status}`);
 }

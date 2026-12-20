@@ -1,5 +1,11 @@
 using System.Diagnostics;
 
+// Copied into a version folder as switchyard.exe, with a behavior.txt beside it, it stands in for a version of the app that the launcher starts.
+if (File.Exists(Path.Combine(AppContext.BaseDirectory, "behavior.txt")))
+{
+    return FakeVersion(args);
+}
+
 // A small program that tests run in place of git, to exercise the process runner.
 return args[0] switch
 {
@@ -68,5 +74,44 @@ static int Spawn(string pidFile)
 static int Sleep()
 {
     Thread.Sleep(Timeout.Infinite);
+    return 0;
+}
+
+// behavior.txt: line 1 the record file, line 2 the behavior, line 3 its argument. Every start appends "<folder name>|<arguments>" to the record.
+//   exit <code>     exits at once without a start marker
+//   mark <code>     writes .started and exits
+//   mark-hold <f>   writes .started, then runs until the file f exists
+//   hang            runs until it is killed, without a start marker
+//   hold <f>        runs until the file f exists, without a start marker
+static int FakeVersion(string[] args)
+{
+    var folder = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
+    var lines = File.ReadAllLines(Path.Combine(folder, "behavior.txt"));
+    File.AppendAllText(lines[0], Path.GetFileName(folder) + "|" + string.Join(" ", args) + Environment.NewLine);
+    var argument = lines.Length > 2 ? lines[2] : "";
+    switch (lines[1])
+    {
+        case "mark":
+            File.WriteAllBytes(Path.Combine(folder, ".started"), []);
+            return int.Parse(argument);
+        case "mark-hold":
+            File.WriteAllBytes(Path.Combine(folder, ".started"), []);
+            return Hold(argument);
+        case "hold":
+            return Hold(argument);
+        case "hang":
+            return Sleep();
+        default:
+            return int.Parse(argument);
+    }
+}
+
+static int Hold(string file)
+{
+    while (!File.Exists(file))
+    {
+        Thread.Sleep(20);
+    }
+
     return 0;
 }

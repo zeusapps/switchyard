@@ -2,6 +2,8 @@ name: Validate
 on:
   push:
     branches: ['**']
+  # Called by release.yml for a version tag, so that the published package is the one that was checked here.
+  workflow_call:
 permissions:
   contents: read
 concurrency:
@@ -13,7 +15,11 @@ env:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 25
+    # The first run on a hosted machine (4 cores) was cancelled at 25 minutes after 346 of 644 browser tests: with the default of a quarter of
+    # the processors that is one worker. Three workers need about a third of that time; the limit leaves room for the build, the package and a slow machine.
+    timeout-minutes: 60
+    env:
+      SWITCHYARD_E2E_WORKERS: '3'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,14 +60,49 @@ jobs:
         shell: pwsh
         timeout-minutes: 5
         run: |
-          $executable = Get-ChildItem artifacts -Recurse -Filter switchyard.exe | Select-Object -First 1
-          ./scripts/smoke-test.ps1 -Executable $executable.FullName
+          # The development build's folder is the one directly under artifacts/. artifacts/releases holds the package, whose top is the launcher.
+          $folder = Get-ChildItem artifacts -Directory -Filter 'switchyard-*-win-x64' | Select-Object -First 1
+          ./scripts/smoke-test.ps1 -Executable (Join-Path $folder.FullName 'switchyard.exe')
       - name: Second launch hands its folder over
         shell: pwsh
         timeout-minutes: 5
         run: |
-          $executable = Get-ChildItem artifacts -Recurse -Filter switchyard.exe | Select-Object -First 1
-          ./scripts/second-launch-check.ps1 -Executable $executable.FullName
+          $folder = Get-ChildItem artifacts -Directory -Filter 'switchyard-*-win-x64' | Select-Object -First 1
+          ./scripts/second-launch-check.ps1 -Executable (Join-Path $folder.FullName 'switchyard.exe')
+      # A version tag builds the package of that version (the tag must equal Directory.Build.props, which package.ps1 checks); any other
+      # push builds the version of Directory.Build.props. The tree must be clean: no -AllowDirty.
+      - name: Release package
+        shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if ($env:REF_TYPE -eq 'tag') {
+            if ($env:REF_NAME -match '^v((0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))$') { $version = $Matches[1] }
+            else { throw "Expected a tag of the form vMAJOR.MINOR.PATCH, not '$($env:REF_NAME)'." }
+            ./scripts/package.ps1 -Version $version
+          } else {
+            ./scripts/package.ps1
+          }
+      - name: The description is publishable (no trial feed, built from a clean tree)
+        shell: pwsh
+        run: |
+          $description = Get-ChildItem artifacts/releases -Filter 'switchyard-*-win-x64.release.json' | Select-Object -First 1
+          ./scripts/assert-release-description.ps1 -Description $description.FullName
+      - name: Smoke test of the package through its launcher
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $zip = Get-ChildItem artifacts/releases -Filter 'switchyard-*-win-x64.zip' | Select-Object -First 1
+          ./scripts/smoke-package.ps1 -Package $zip.FullName
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-release
+          if-no-files-found: error
+          path: |
+            artifacts/releases/switchyard-*-win-x64.zip
+            artifacts/releases/switchyard-*-win-x64.zip.sha256
+            artifacts/releases/switchyard-*-win-x64.release.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -72,10 +113,14 @@ jobs:
             ui/playwright-report
             ui/test-results
             artifacts/smoke
+            artifacts/smoke-package
   macos:
     # An Apple silicon machine (arm64).
     runs-on: macos-latest
-    timeout-minutes: 30
+    # Fewer cores than the Windows machine, so two workers; the same room as there for the first runs of WebKit.
+    timeout-minutes: 60
+    env:
+      SWITCHYARD_E2E_WORKERS: '2'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

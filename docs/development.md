@@ -20,7 +20,10 @@ Run from the repository root unless it says `ui/`.
 | Format | `./scripts/format.ps1`, and `./scripts/format.ps1 -Verify` to only check |
 | Self-contained Windows build | `./scripts/build.ps1`: a folder and a zip under `artifacts/` |
 | macOS app | `./scripts/build-macos-app.sh [--install]`: `Switchyard.app` under `artifacts/`, copied to `/Applications` with `--install` (a shell script, so no PowerShell is needed on the Mac) |
+| Release package | `./scripts/package.ps1 [-Version x.y.z] [-OutputDirectory <folder>] [-AllowDirty]`: the installable ZIP, its `.sha256` and its description under `artifacts/releases/`; it refuses a dirty tree (`-AllowDirty` is for trial packages) and a version that differs from `Directory.Build.props`; see [releases.md](releases.md) |
 | Smoke test | `./scripts/smoke-test.ps1 -Executable <path to switchyard>`: opens the real window and returns 0 when the interface connects |
+| Smoke test of a package | `./scripts/smoke-package.ps1 -Package <the ZIP>`: extracts it into a temporary folder and starts it through its launcher |
+| Release signing key | `./scripts/new-release-key.ps1 -PrivateKeyPath <outside the repository>`, see [releases.md](releases.md#publisher-signature) |
 | Measure the graph | `./scripts/measure-graph.ps1 -Repository <disposable clone>`, and the interface probe `ui/e2e/measure-graph.spec.ts`, see [Measuring the graph](#measuring-the-graph) |
 | Run for development | `dotnet run -c Release --project src/ZeusApps.Git.Desktop -- --data-dir <a disposable folder>` |
 
@@ -76,7 +79,39 @@ The script creates all commits inside its own repository under the system tempor
 
 ## Versions
 
-`Version` in `Directory.Build.props` is the version number. The app and the build folder add the commit, and "modified" when the working tree is not clean. This works in any `dotnet build`, and falls back to the plain number outside a git checkout.
+`Version` in `Directory.Build.props` is the version number. The app and the build folder add the commit, and "modified" when the working tree is not clean. This works in any `dotnet build`, and falls back to the plain number outside a git checkout. A release is published from a tag `vVERSION` that equals it ([releases.md](releases.md)).
+
+## Trying updates
+
+Automated tests use a feed that answers from memory (`FakeFeed` in the .NET tests); none of them reaches a network. To see an update happen in real windows, build a **trial package**: the app is built to look for updates at a feed on this computer and to trust a throwaway key. A release build has no setting for this; only `scripts/package.ps1 -TrialFeed <http://127.0.0.1:PORT> -TrialKey <public key PEM>` (the MSBuild properties `SwitchyardTrialFeed` and `SwitchyardTrialKey`) compiles it in, and it accepts only a plain `http` loopback address (`127.0.0.1`, `localhost`, `[::1]`) with a port. Such a build says "trial feed" next to its version in the status bar, its description says `trialFeed`, and neither `Validate` nor `Release` will publish it (`scripts/assert-release-description.ps1` reads the description, not the switches). A trial package needs `-OutputDirectory`, so it never lands among the real ones.
+
+A trial package may take `-Version` other than the one in `Directory.Build.props` (the script passes `-p:Version=...` to the build); this is allowed only together with a trial feed, so that one tree builds 0.1.0, 0.1.1 and 0.1.2 without editing any file. Every step below uses temporary folders, never the default data folder, `%LOCALAPPDATA%\Programs` or the real Start menu, and never touches a Switchyard that you are using. Close the installed app before starting a trial package: the second start hands over to a running window with the same data folder.
+
+~~~powershell
+$t = Join-Path ([IO.Path]::GetTempPath()) "switchyard-trial-$([guid]::NewGuid().ToString('N'))"; New-Item -ItemType Directory $t | Out-Null
+# 1. A throwaway key pair; the private half never leaves this folder.
+$k = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve]::CreateFromFriendlyName('nistP256'))
+[IO.File]::WriteAllText("$t/priv.pem", $k.ExportPkcs8PrivateKeyPem()); [IO.File]::WriteAllText("$t/pub.pem", $k.ExportSubjectPublicKeyInfoPem())
+# 2. Two packages from this tree (0.1.2 is made later, for the fallback). -AllowDirty because the tree is usually not committed.
+$feed = 'http://127.0.0.1:5871'
+foreach ($v in '0.1.0', '0.1.1') { ./scripts/package.ps1 -Version $v -AllowDirty -OutputDirectory "$t/pkg" -TrialFeed $feed -TrialKey "$t/pub.pem" }
+# 3. The feed folder holds 0.1.1, signed with the trial key. Install 0.1.0, not 0.1.1.
+./scripts/sign-trial-release.ps1 -Package "$t/pkg/switchyard-0.1.1-win-x64.zip" -PrivateKey "$t/priv.pem" -FeedFolder "$t/feed"
+# 4. Serve it (loopback only; Ctrl+C or -ForSeconds stops it). Run this in a second terminal.
+./scripts/serve-trial-feed.ps1 -Folder "$t/feed" -Port 5871
+# 5. Install 0.1.0 and start it, with a disposable data folder and Start menu.
+Expand-Archive "$t/pkg/switchyard-0.1.0-win-x64.zip" "$t/install"
+& "$t/install/switchyard.exe" --data-dir "$t/data" --start-menu "$t/menu"
+~~~
+
+In the window (it opens without a repository; to open one, start `$t/install/switchyard.exe` a second time with the folder and the same `--data-dir`, which hands the folder to the running window, or use Open repository): the status bar says `Version 0.1.0 (trial feed)`, and within a moment the update panel offers 0.1.1 (the first check runs at once). Then:
+
+1. **Offer and install.** Click "Update 0.1.1 available" in the status bar, then "Install update". The download is too fast to see on loopback (about a second); the panel goes to "ready" at once; `$t/install/versions/0.1.1/` exists and `current.json` names 0.1.1 as `version` and 0.1.0 as `previous`, with `pending` set.
+2. **At next start (Later).** Choose "At next start" and keep working; nothing restarts. Close the window and start `$t/install/switchyard.exe` again with the same arguments: it starts 0.1.1, because the selection was already written.
+3. **Restart now.** To see the other path, repeat from step 5 with a fresh `$t/install` and `$t/data`, and choose Restart now instead: the window closes, the launcher starts 0.1.1 in a new window, and `pending` clears once its page has loaded.
+4. **Fallback.** With 0.1.1 running, package 0.1.2 the same way and sign it into the feed folder (the feed always offers the highest version in it). 0.1.1 does not offer it by itself, because its daily check has already run; choose Check for updates (command panel, Ctrl+P) and the panel offers it. Install it, which stages `$t/install/versions/0.1.2/`. Before choosing Restart now, empty `$t/install/versions/0.1.2/switchyard.exe` by hand, so that it cannot start. Restart now: the launcher cannot run 0.1.2, selects 0.1.1 again and starts it, and 0.1.1 says "Update to 0.1.2 failed and was undone" once in the status bar. A later check for updates says that 0.1.2 failed to start and was undone instead of offering it again; only a newer version is offered. To try a missing program instead of an empty one, delete `switchyard.exe` or `release.json` of 0.1.2: it is undone the same way.
+
+Stop the feed, close your windows by their own close button (or by process id for the ones you started), and delete `$t` by its exact path.
 
 ## Code conventions
 
@@ -113,4 +148,4 @@ Set `SWITCHYARD_BROWSER=webkit` to run the browser tests in WebKit instead of Ed
 
 ## Continuous integration
 
-`.github/workflows/validate.yml` runs on every push to any branch, on Windows and macOS: locked restore, build, .NET and interface tests, browser tests and the smoke test. Only Windows checks the formatting. The first runs passed on both systems, and the macOS window check ran without being refused. Windows also runs `build.ps1` and smoke-tests the built folder. macOS also runs `scripts/macos-window-check.ps1` (window on the screen, and one key press that the page must report). Logs and Playwright output are uploaded when a job fails.
+`.github/workflows/validate.yml` runs on every push to any branch, on Windows and macOS: locked restore, build, .NET and interface tests, browser tests and the smoke test. Only Windows checks the formatting. The first runs passed on both systems, and the macOS window check ran without being refused. Windows also runs `build.ps1` and smoke-tests the built folder (the folder directly under `artifacts/`, not `artifacts/releases/`, whose top is the launcher), then runs `package.ps1` without `-AllowDirty` (for a tag `vX.Y.Z`, for version X.Y.Z; otherwise for `Directory.Build.props`), smoke-tests the package through its launcher with `smoke-package.ps1`, and uploads it as the `windows-release` artifact. The workflow also runs when `release.yml` calls it (`workflow_call`); `release.yml` publishes that package for a tag `v*` ([releases.md](releases.md)). macOS also runs `scripts/macos-window-check.ps1` (window on the screen, and one key press that the page must report). Logs and Playwright output are uploaded when a job fails.

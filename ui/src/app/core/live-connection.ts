@@ -1,6 +1,7 @@
 import { DOCUMENT } from "@angular/common";
 import { Injectable, InjectionToken, inject } from "@angular/core";
 import { HttpTransportType, HubConnection, HubConnectionBuilder } from "@microsoft/signalr";
+import type { UpdateState } from "./api-client";
 import { DraftCancelled, DraftFailed, DraftReady, OpenFailure, RepositoryChange, SyncFinished, SyncProgress, TabList } from "./repository-types";
 
 export interface LiveHandlers {
@@ -22,6 +23,8 @@ export interface LiveHandlers {
   syncProgress?(progress: SyncProgress): void;
   /** Exactly one of these ends each network operation. */
   syncFinished?(result: SyncFinished): void;
+  /** The update state changed: a check, the progress of an install, or its end. */
+  updatesChanged?(state: UpdateState): void;
 }
 
 const FIRST_DELAY_MS = 500;
@@ -62,6 +65,7 @@ export class LiveConnection {
     hub.on("DraftCancelled", (draft: DraftCancelled) => handlers.draftCancelled?.(draft));
     hub.on("SyncProgress", (progress: SyncProgress) => handlers.syncProgress?.(progress));
     hub.on("SyncFinished", (result: SyncFinished) => handlers.syncFinished?.(result));
+    hub.on("UpdatesChanged", (state: UpdateState) => handlers.updatesChanged?.(state));
     hub.onreconnecting(() => handlers.lost());
     hub.onreconnected(() => void this.announce(hub, handlers));
     // Automatic reconnection ends only if the policy gives up, which this one does not. If it ever happens, start over.

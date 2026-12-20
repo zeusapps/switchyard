@@ -11,6 +11,9 @@ public sealed record StartupOptions
     /// <summary>Open the real window, wait until the interface reports that it is ready, close the window and return 0, or 1 after 30 seconds.</summary>
     public bool SmokeTest { get; init; }
 
+    /// <summary>The folder for the Start menu shortcut of an installed release, instead of the user's. Tests and trials use it.</summary>
+    public string? StartMenuDirectory { get; init; }
+
     /// <summary>The folder given as the one positional argument, as typed. Program resolves it against the current folder.</summary>
     public string? Folder { get; init; }
 
@@ -55,6 +58,9 @@ public sealed record StartupOptions
                     break;
                 case "--data-dir" when i + 1 < args.Count:
                     options = options with { DataDirectory = args[++i] };
+                    break;
+                case "--start-menu" when i + 1 < args.Count:
+                    options = options with { StartMenuDirectory = args[++i] };
                     break;
                 case { Length: > 0 } when args[i][0] != '-':
                     if (options.Folder is not null)

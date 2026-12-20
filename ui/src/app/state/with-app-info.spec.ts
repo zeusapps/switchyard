@@ -5,7 +5,7 @@ import { withAppInfo } from "./with-app-info";
 
 const Store = signalStore({ providedIn: "root" }, withAppInfo());
 
-function setup(info: () => Promise<{ name: string; version: string }>) {
+function setup(info: () => Promise<{ name: string; version: string; commit?: string; development?: boolean; undoneUpdate?: string }>) {
   TestBed.configureTestingModule({ providers: [{ provide: ApiClient, useValue: { info } }] });
   return TestBed.inject(Store);
 }
@@ -19,6 +19,14 @@ describe("withAppInfo", () => {
     expect(store.name()).toBe("Switchyard");
     expect(store.version()).toBe("1.2.3 (abc1234)");
     expect(store.infoStatus()).toBe("ready");
+  });
+
+  it("keeps the commit, the development flag and an undone update", async () => {
+    const store = setup(async () => ({ name: "Switchyard", version: "0.1.0", commit: "abc1234", development: true, undoneUpdate: "0.1.1" }));
+
+    await store.loadInfo();
+
+    expect([store.commit(), store.development(), store.undoneUpdate()]).toEqual(["abc1234", true, "0.1.1"]);
   });
 
   it("shows a failure as a status instead of throwing", async () => {

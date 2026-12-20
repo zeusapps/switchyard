@@ -8,6 +8,26 @@
     <InternalsVisibleTo Include="ZeusApps.Git.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The public key that update descriptions must be signed with. The committed file is a TEST key until the real one is made (docs/releases.md). -->
+    <EmbeddedResource Include="../../docs/release-signing-key.pub.pem" LogicalName="release-signing-key.pub.pem" />
+  </ItemGroup>
+  <!--
+    A trial build (docs/development.md, "Trying updates") compiles in a feed on this computer and a throwaway public key in place of the official
+    ones: -p:SwitchyardTrialFeed=http://127.0.0.1:PORT -p:SwitchyardTrialKey=<public key PEM>. Both are given or neither is. The key goes in as
+    its base64 body, so that a change of key or feed rebuilds the assembly. Without them the build is the release build.
+  -->
+  <PropertyGroup Condition="'$(SwitchyardTrialFeed)' != '' And Exists('$(SwitchyardTrialKey)') And '$(SwitchyardTrialKey)' != ''">
+    <TrialKeyBody>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(SwitchyardTrialKey)')), '-----[^-]+-----|\s', ''))</TrialKeyBody>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TrialKeyBody)' != ''">
+    <AssemblyMetadata Include="SwitchyardTrialFeed" Value="$(SwitchyardTrialFeed)" />
+    <AssemblyMetadata Include="SwitchyardTrialKey" Value="$(TrialKeyBody)" />
+  </ItemGroup>
+  <Target Name="CheckTrialFeed" BeforeTargets="PrepareForBuild;GenerateAssemblyInfo" Condition="'$(SwitchyardTrialFeed)' != '' Or '$(SwitchyardTrialKey)' != ''">
+    <Error Condition="'$(TrialKeyBody)' == ''" Text="A trial build needs both SwitchyardTrialFeed and SwitchyardTrialKey (an existing public key PEM)." />
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(SwitchyardTrialFeed)', '^http://(127\.0\.0\.1|localhost|\[::1\]):[0-9]{1,5}$'))" Text="SwitchyardTrialFeed must be http://127.0.0.1:PORT (or localhost or [::1]), nothing else." />
+  </Target>
+  <ItemGroup>
     <UiInput Include="$(UiRoot)/src/**/*;$(UiRoot)/scripts/*.mjs;$(UiRoot)/package.json;$(UiRoot)/package-lock.json;$(UiRoot)/angular.json;$(UiRoot)/tsconfig*.json" />
   </ItemGroup>
   <!-- One dotnet build also builds the interface; npm ci runs only when node_modules is missing. -->

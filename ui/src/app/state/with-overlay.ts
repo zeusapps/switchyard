@@ -96,6 +96,8 @@ type Overlay =
   | { kind: "commands"; page: ThemeKind | null }
   /** The client and the instructions of commit message drafts. `focus` is the part that the command asked for. */
   | { kind: "draft"; focus: "client" | "instructions" }
+  /** The update panel: the offer, Install update, Restart now and the automatic-check setting. */
+  | { kind: "updates" }
   | { kind: "menu"; target: MenuTarget; x: number; y: number };
 
 export function withOverlay() {
@@ -115,6 +117,7 @@ export function withOverlay() {
         askConfirmation: (confirmation: Confirmation) => open({ kind: "confirm", confirmation }),
         askPrompt: (prompt: Prompt) => open({ kind: "prompt", prompt }),
         showCommands: (page: ThemeKind | null = null) => open({ kind: "commands", page }),
+        showUpdates: () => open({ kind: "updates" }),
         showDraftSettings: (focus: "client" | "instructions" = "client") => open({ kind: "draft", focus }),
         showMenu: (target: MenuTarget, x: number, y: number) => open({ kind: "menu", target, x, y }),
         dismissOverlay: () => patchState(store, { overlay: null }),

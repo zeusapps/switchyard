@@ -7,6 +7,7 @@ import { DraftSettings } from "../draft-settings/draft-settings";
 import { Mascot } from "../mascot/mascot";
 import type { Prompt as PromptSpec, PromptResult } from "../../state/with-overlay";
 import { Prompt } from "./prompt";
+import { UpdatePanel } from "../update-panel/update-panel";
 import { RefActions } from "./ref-actions";
 
 /** Focus through the menu so the first arrow moves from the first item, too. */
@@ -21,7 +22,7 @@ class FocusMenu {
 @Component({
   selector: "app-overlays",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommandPanel, DraftSettings, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuItem, FocusMenu],
+  imports: [CommandPanel, DraftSettings, UpdatePanel, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuItem, FocusMenu],
   templateUrl: "./overlays.html",
   styleUrl: "./overlays.scss",
 })

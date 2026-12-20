@@ -77,6 +77,9 @@ public sealed record Preferences
     [JsonConverter(typeof(CalmModeConverter))]
     public bool CalmMode { get; init; }
 
+    /// <summary>Whether an installed release checks for a newer version once a day. On by default; Check for updates works either way.</summary>
+    public bool AutomaticUpdateChecks { get; init; } = true;
+
     public int SidebarWidth { get; init; } = DefaultSidebarWidth;
 
     public int DetailsWidth { get; init; } = DefaultDetailsWidth;

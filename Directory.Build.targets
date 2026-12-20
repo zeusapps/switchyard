@@ -1,7 +1,7 @@
 <Project>
   <!--
     Puts the version and the commit into the assembly: "0.1.0 (58dc2e5)", or "0.1.0 (58dc2e5, modified)" when the working tree has
-    uncommitted changes or untracked files that are not ignored. Outside a git checkout, or without git, the plain version is used.
+    uncommitted changes or untracked files that are not ignored. Outside a git checkout, or without git, the plain version is used. A trial build (SwitchyardTrialFeed, see the Server project) adds "trial feed".
     Only projects that set StampVersion run it. Git runs without optional locks, so it never gets in the way of other programs.
   -->
   <Target Name="StampVersion" BeforeTargets="GetAssemblyVersion" Condition="'$(StampVersion)' == 'true'">
@@ -15,7 +15,11 @@
     <PropertyGroup Condition="'$(_StampCommitExit)' == '0' And '$(_StampCommit)' != ''">
       <_StampModified Condition="'$(_StampChanges.Trim())' != ''">, modified</_StampModified>
       <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-      <InformationalVersion>$(Version) ($(_StampCommit.Trim())$(_StampModified))</InformationalVersion>
+      <_StampTrial Condition="'$(SwitchyardTrialFeed)' != ''">, trial feed</_StampTrial>
+      <InformationalVersion>$(Version) ($(_StampCommit.Trim())$(_StampModified)$(_StampTrial))</InformationalVersion>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(_StampCommitExit)' != '0' Or '$(_StampCommit)' == '') And '$(SwitchyardTrialFeed)' != ''">
+      <InformationalVersion>$(Version) (trial feed)</InformationalVersion>
     </PropertyGroup>
   </Target>
 </Project>

@@ -1,0 +1,64 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+  publish:
+    needs: validate
+    runs-on: windows-latest
+    timeout-minutes: 10
+    # The protected environment holds the signing key; Validate never receives it.
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            docs/release-signing-key.pub.pem
+            scripts/assert-release-description.ps1
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-release
+          path: release
+      - name: Publish validated release bytes
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') { throw 'Expected vMAJOR.MINOR.PATCH.' }
+          $version = $env:RELEASE_TAG.Substring(1)
+          $package = "release/switchyard-$version-win-x64.zip"
+          $metadata = "release/switchyard-$version-win-x64.release.json"
+          # A trial package (built with -TrialFeed) or a package from a modified tree is never published; the check reads the description itself.
+          ./scripts/assert-release-description.ps1 -Description $metadata
+          if ($LASTEXITCODE -ne 0 -and $null -ne $LASTEXITCODE) { throw 'The release description is not publishable.' }
+          $offer = Get-Content -LiteralPath $metadata -Raw | ConvertFrom-Json
+          $hash = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($offer.contract.version -cne $version -or $offer.archiveHash -cne $hash) { throw 'Validated release metadata/hash mismatch.' }
+          $checksum = (Get-Content -LiteralPath "$package.sha256" -Raw).Trim().Split(' ', [System.StringSplitOptions]::RemoveEmptyEntries)
+          if ($checksum[0] -cne $hash -or $checksum[1] -cne [System.IO.Path]::GetFileName($package)) { throw 'Checksum mismatch.' }
+          # Sign the exact description bytes (ECDSA P-256 / SHA-256, DER) and check the result with the repository public key before publishing.
+          if ([string]::IsNullOrWhiteSpace($env:RELEASE_SIGNING_KEY)) { throw 'RELEASE_SIGNING_KEY is not set; refusing to publish an unsigned release.' }
+          $signature = "$metadata.sig"
+          $bytes = [System.IO.File]::ReadAllBytes($metadata)
+          $signer = [System.Security.Cryptography.ECDsa]::Create()
+          $signer.ImportFromPem($env:RELEASE_SIGNING_KEY)
+          $der = [System.Security.Cryptography.DSASignatureFormat]::Rfc3279DerSequence
+          [System.IO.File]::WriteAllBytes($signature, $signer.SignData($bytes, [System.Security.Cryptography.HashAlgorithmName]::SHA256, $der))
+          $verifier = [System.Security.Cryptography.ECDsa]::Create()
+          $verifier.ImportFromPem((Get-Content -LiteralPath 'docs/release-signing-key.pub.pem' -Raw))
+          if (-not $verifier.VerifyData($bytes, [System.IO.File]::ReadAllBytes($signature), [System.Security.Cryptography.HashAlgorithmName]::SHA256, $der)) { throw 'Release signature does not verify with docs/release-signing-key.pub.pem.' }
+          gh release view $env:RELEASE_TAG 2>$null
+          if ($LASTEXITCODE -eq 0) { throw 'Release already exists; tags/assets are immutable.' }
+          gh release create $env:RELEASE_TAG $package "$package.sha256" $metadata $signature --verify-tag --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed.' }

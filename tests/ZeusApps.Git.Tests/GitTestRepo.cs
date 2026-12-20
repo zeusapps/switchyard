@@ -133,9 +133,26 @@ internal sealed class GitTestRepo : IDisposable
         File.WriteAllText(full, content);
     }
 
-    /// <summary>The path as git reports it. On macOS the temporary folder is reached through a symbolic link.</summary>
-    public static string Real(string path) =>
-        OperatingSystem.IsMacOS() && !path.StartsWith("/private/", StringComparison.Ordinal) ? "/private" + path : path;
+    /// <summary>
+    /// The path as git reports it: every folder of it that is a link (on macOS the temporary folder, <c>/var</c>, is one to <c>/private/var</c>;
+    /// a junction on Windows) replaced by its target.
+    /// </summary>
+    public static string Real(string path)
+    {
+        var full = System.IO.Path.GetFullPath(path);
+        var root = System.IO.Path.GetPathRoot(full)!;
+        var resolved = root;
+        foreach (var part in full[root.Length..].Split(System.IO.Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+        {
+            resolved = System.IO.Path.Combine(resolved, part);
+            if (new DirectoryInfo(resolved).LinkTarget is not null && new DirectoryInfo(resolved).ResolveLinkTarget(returnFinalTarget: true) is { } target)
+            {
+                resolved = target.FullName;
+            }
+        }
+
+        return resolved;
+    }
 
     public void Dispose()
     {
