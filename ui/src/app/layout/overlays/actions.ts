@@ -1,12 +1,14 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import { bundledThemesInfo } from "shiki/themes";
 import type { DiffLayout, MarkdownView } from "../../core/api-client";
-import type { FileWriteAction, Worktree } from "../../core/repository-types";
+import type { FileWriteAction, References, Stash, Worktree } from "../../core/repository-types";
 import type { ThemeKind } from "../../core/themes/theme-mapping";
 import { isMac } from "../../shared/platform";
 import { AppStore } from "../../state/app.store";
+import { rowAt } from "../../state/with-graph";
 import { MenuTarget } from "../../state/with-overlay";
 import { ChosenFile, FileGroupId, groupsOf, writable } from "../../state/with-changes";
+import { RefActions, stashIndex } from "./ref-actions";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
@@ -45,6 +47,7 @@ const modifier = () => isMac() ? "Cmd" : "Ctrl";
 @Injectable({ providedIn: "root" })
 export class Actions {
   private readonly store = inject(AppStore);
+  private readonly refs = inject(RefActions);
   readonly copyMessage = signal("");
 
   /** The open view owns the reading position. Both entry points must use its anchor-preserving transitions. */
@@ -240,8 +243,92 @@ export class Actions {
     for (const tree of refs.worktrees) {
       if (!tree.missing && !tree.isCurrent) add("Worktree", tree.path, tree.name, () => this.worktree(tree));
     }
+    this.addGitActions(id, refs, add);
     return actions;
   });
+
+  /** Fetch, pull, push, branches, tags and stashes of the active repository. An action that cannot run now is left out. */
+  private addGitActions(id: string, refs: References, add: (group: string, id: string, title: string, run: () => void, shortcut?: string) => void): void {
+    const buttons = this.store.activeToolbar().buttons;
+    if (buttons.fetch.enabled) add("Sync", "fetch", "Fetch all remotes", () => this.refs.fetchRemotes());
+    if (buttons.pull.enabled) add("Sync", "pull", "Pull", () => this.refs.pull());
+    if (buttons.push.enabled) add("Sync", "push", "Push", () => this.refs.push());
+    const selected = this.store.activeSelection();
+    const selectedRow = selected ? rowAt(this.store.activeGraph(), selected.index)?.row : undefined;
+    const commit = selected && selectedRow?.kind === "commit" ? selected.hash : refs.head.hash;
+    if (buttons.branch.enabled) add("Branch", "create-branch", "Create branch", () => this.refs.createBranch());
+    if (commit) {
+      if (selected && commit === selected.hash && commit !== refs.head.hash) add("Branch", "create-branch-here", "Create branch at the selected commit", () => this.refs.createBranch(commit));
+      add("Tag", "create-tag", commit === selected?.hash ? "Create tag at the selected commit" : "Create tag at the checked-out commit", () => this.refs.createTag(commit));
+    }
+    for (const branch of refs.local) {
+      if (!branch.isHead) add("Check out", `checkout-${branch.name}`, `Check out ${branch.name}`, () => this.refs.checkout("local", branch.name, branch.targetHash));
+    }
+    for (const remote of refs.remotes) {
+      for (const branch of remote.branches) add("Check out", `checkout-remote-${branch.fullName}`, `Check out ${branch.fullName}`, () => this.refs.checkout("remote-branch", branch.fullName, branch.targetHash));
+    }
+    if (buttons.stash.enabled) {
+      add("Stash", "stash", "Stash changes", () => this.refs.stash());
+      add("Stash", "stash-message", "Stash changes with a message", () => this.refs.stashWithMessage());
+    }
+    if (buttons.pop.enabled) add("Stash", "pop", "Pop the newest stash", () => this.refs.popNewest());
+  }
+
+  /** The entries that a menu of a branch, tag, stash or commit adds to the copy and compare entries (spec: context-menus). */
+  private referenceActions(id: string, target: MenuTarget, hash: string, item: (id: string, title: string, run: () => void) => Action): Action[] {
+    const refs = this.store.references()[id];
+    if (!refs) return [];
+    if (target.kind === "commit") {
+      const row = target.row;
+      if (row.kind === "stash") {
+        const stash = refs.stashes.find((candidate) => candidate.hash === row.hash);
+        return stash ? this.stashEntries(stash, item) : [];
+      }
+      return [item("create-branch", "Create branch here", () => this.refs.createBranch(hash)), item("create-tag", "Create tag here", () => this.refs.createTag(hash))];
+    }
+    if (target.kind !== "reference") return [];
+    const name = target.row.title;
+    switch (target.row.kind) {
+      case "local": {
+        const branch = refs.local.find((candidate) => candidate.name === name);
+        if (!branch) return [];
+        const buttons = this.store.activeToolbar().buttons;
+        const entries: Action[] = [];
+        if (!branch.isHead) entries.push(item("checkout", "Check out", () => this.refs.checkout("local", name, hash)));
+        entries.push(item("create-branch", "Create branch here", () => this.refs.createBranch(hash)), item("rename", "Rename", () => this.refs.renameBranch(branch)));
+        if (branch.isHead) {
+          if (buttons.pull.enabled) entries.push(item("pull", "Pull", () => this.refs.pull()));
+          if (buttons.push.enabled) entries.push(item("push", "Push", () => this.refs.push()));
+        } else {
+          entries.push(item("delete", "Delete", () => void this.refs.deleteBranch(name, hash)));
+        }
+        return entries;
+      }
+      case "remote-branch":
+        return [item("checkout", "Check out", () => this.refs.checkout("remote-branch", name, hash)), item("delete-remote", "Delete on the remote", () => this.refs.deleteRemoteBranch(name, hash))];
+      case "tag": {
+        const entries: Action[] = [];
+        if (refs.remotes.length > 0) entries.push(item("push-tag", "Push to a remote", () => this.refs.pushTag(name, hash)));
+        entries.push(item("delete-tag", "Delete", () => this.refs.deleteTag(name, hash)));
+        return entries;
+      }
+      case "stash": {
+        const stash = refs.stashes.find((candidate) => candidate.name === name);
+        return stash ? this.stashEntries(stash, item) : [];
+      }
+      default:
+        return [];
+    }
+  }
+
+  private stashEntries(stash: Stash, item: (id: string, title: string, run: () => void) => Action): Action[] {
+    if (stashIndex(stash.name) === null) return [];
+    return [
+      item("pop", "Pop", () => this.refs.stashAct("pop", stash)),
+      item("apply", "Apply", () => this.refs.stashAct("apply", stash)),
+      item("drop", "Drop", () => void this.refs.dropStash(stash)),
+    ];
+  }
 
   themes(kind: ThemeKind): Action[] {
     const items = [{ id: "switchyard", displayName: "Switchyard" }, ...bundledThemesInfo.filter((theme) => theme.type === kind)];
@@ -254,6 +341,7 @@ export class Actions {
     if (target.kind === "mascot") return [this.calmMode()];
     if (target.kind === "tab") return [this.close(target.tab.id), this.copy("path", "Copy full path", target.tab.path)];
     if (!id) return [];
+    if (target.kind === "stash-button") return [item("stash-message", "Stash with a message…", () => this.refs.stashWithMessage())];
     if (target.kind === "file") {
       const file = target.file;
       const chosen = target.files && target.files.length > 1 ? target.files : [file];
@@ -292,6 +380,6 @@ export class Actions {
         void this.store.compareHash(id, hash);
       }));
     }
-    return actions;
+    return [...actions, ...this.referenceActions(id, target, hash, item)];
   }
 }

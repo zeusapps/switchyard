@@ -78,6 +78,25 @@ public sealed class GitClient(string gitPath, ProcessRunner? runner = null, IRea
     public Task<ProcessResult> RunWriteAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[]? input = null) =>
         runner.RunAsync(new ProcessRequest(GitPath, arguments) { WorkingDirectory = workingDirectory, Input = input, Environment = environment });
 
+    /// <summary>
+    /// Runs a command that talks to a remote: optional locks stay allowed, standard input is closed, and each piece of standard
+    /// error goes to <paramref name="onErrorSegment"/> as it arrives (git's progress). The environment is the client's own, so the
+    /// user's credential helpers and SSH setup apply. Cancelling ends git and everything it started
+    /// (<see cref="OperationCanceledException"/>); git that ended by itself keeps its own result, even when a cancel arrived just after.
+    /// </summary>
+    public async Task<ProcessResult> RunNetworkAsync(string workingDirectory, IReadOnlyList<string> arguments, Action<string>? onErrorSegment, CancellationToken cancellationToken)
+    {
+        var result = await runner.RunAsync(
+            new ProcessRequest(GitPath, arguments) { WorkingDirectory = workingDirectory, Environment = environment, OnErrorSegment = onErrorSegment },
+            cancellationToken);
+        if (result.EndedByCancel)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        return result;
+    }
+
     /// <summary>Runs a read-only git command that takes its input on standard input (for example <c>check-attr --stdin</c>).</summary>
     public async Task<ProcessResult> RunReadWithInputAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[] input, CancellationToken cancellationToken = default)
     {

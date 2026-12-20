@@ -1,0 +1,365 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using ZeusApps.Git.Processes;
+
+namespace ZeusApps.Git.Repositories;
+
+public enum SyncKind
+{
+    Fetch,
+    Pull,
+    Push,
+    ForcePush,
+
+    /// <summary>Fetches the checked-out branch's remote branch and says what a force push would remove there. Changes no branch of yours.</summary>
+    PrepareForcePush,
+    PushTag,
+    DeleteRemoteBranch,
+}
+
+/// <summary>
+/// One piece of network work. <c>Remote</c> is needed for a first push with several remotes, for a tag push with several remotes, and
+/// to delete on a remote, and for <see cref="SyncKind.PrepareForcePush"/> as for a push. <c>Lease</c> is the remote branch's hash as
+/// <see cref="SyncKind.PrepareForcePush"/> reported it for a force push, or empty when the remote branch was not there. A delete on
+/// a remote sends the remote-tracking branch's <c>Hash</c> as its lease. <c>Tag</c> or <c>Branch</c> name what is pushed or deleted, with the <c>Hash</c> that the interface showed for it.
+/// </summary>
+public sealed record SyncRequest(SyncKind Kind)
+{
+    public string? Remote { get; init; }
+
+    public string? Tag { get; init; }
+
+    public string? Branch { get; init; }
+
+    public string? Hash { get; init; }
+
+    public string? Lease { get; init; }
+}
+
+public enum SyncOutcomeKind
+{
+    Done,
+    UpToDate,
+    Diverged,
+
+    /// <summary>The remote has commits that the pushed branch lacks. <see cref="SyncOutcome.RemoteBranch"/> and <see cref="SyncOutcome.RemoteHash"/> say which branch and what the last fetch knew of it.</summary>
+    Rejected,
+    Failed,
+    Cancelled,
+}
+
+/// <param name="Message">Git's message, or the app's own sentence; never holds the user info of a URL.</param>
+/// <param name="RemoteBranch">For <see cref="SyncOutcomeKind.Rejected"/>: the remote-tracking branch, as <c>origin/main</c>.</param>
+/// <param name="RemoteHash">For <see cref="SyncOutcomeKind.Rejected"/>: that branch's hash as of the last fetch, or null when there is none.</param>
+/// <param name="LostCount">For <see cref="SyncKind.PrepareForcePush"/>: how many commits of the remote branch the local branch lacks, so a force push would remove them.</param>
+/// <param name="LostSubjects">For <see cref="SyncKind.PrepareForcePush"/>: the subjects of the newest five of them.</param>
+public sealed record SyncOutcome(SyncOutcomeKind Kind, string? Message = null, string? RemoteBranch = null, string? RemoteHash = null, int? LostCount = null, IReadOnlyList<string>? LostSubjects = null);
+
+/// <summary>What a request means now: the remote, the branch and where it goes. Planning only reads, and refuses with a sentence.</summary>
+internal sealed record SyncPlan(SyncKind Kind, string? Remote, string? Branch, string? RemoteRef, bool SetUpstream, string? Upstream);
+
+/// <summary>
+/// Decisions 1, 2 and 5: fetch, pull, push, force push, push of a tag and delete on a remote. The caller holds the write queue
+/// for the whole run. Git runs with the user's environment (credential helpers, SSH) and no terminal. Pull never merges or
+/// rebases: it fetches and then only fast-forwards, whatever <c>pull.rebase</c> says.
+/// </summary>
+internal static partial class SyncRunner
+{
+    public const string NoRemote = "The repository has no remote.";
+
+    [GeneratedRegex(@"^(?<flag>[ +\-*=!])\t(?<ref>[^\t]*)\t(?<summary>.*)$", RegexOptions.CultureInvariant)]
+    private static partial Regex PorcelainLine();
+
+    private static string PickRemote(string? requested, IReadOnlyList<string> remotes)
+    {
+        if (remotes.Count == 0)
+        {
+            throw new WriteRefusedException(NoRemote);
+        }
+
+        if (requested is not null)
+        {
+            return remotes.Contains(requested, StringComparer.Ordinal) ? requested : throw new WriteRefusedException($"The remote '{requested}' does not exist.");
+        }
+
+        return remotes.Count == 1 ? remotes[0] : throw new WriteRefusedException("Choose a remote.");
+    }
+
+    /// <summary>Reads what a request means, and refuses it with a sentence when it cannot run. A request that is not well formed is an <see cref="ArgumentException"/>.</summary>
+    public static async Task<SyncPlan> PlanAsync(GitClient git, RepositoryLocation location, SyncRequest request, CancellationToken cancellationToken)
+    {
+        // The remote list is read only by the kinds that need it.
+        IReadOnlyList<string>? remotes = null;
+        async Task<IReadOnlyList<string>> RemotesAsync() => remotes ??= await RefWriter.ReadRemotesAsync(git, location, cancellationToken);
+
+        switch (request.Kind)
+        {
+            case SyncKind.Fetch:
+                if ((await RemotesAsync()).Count == 0)
+                {
+                    throw new WriteRefusedException(NoRemote);
+                }
+
+                return new SyncPlan(request.Kind, null, null, null, false, null);
+
+            case SyncKind.Pull:
+                {
+                    var (branch, upstream, _) = await ReadBranchAsync(git, location, cancellationToken);
+                    if (upstream is not { RemoteName.Length: > 0 })
+                    {
+                        throw new WriteRefusedException("The branch has no upstream.");
+                    }
+
+                    return new SyncPlan(request.Kind, upstream.RemoteName, branch, null, false, upstream.Full);
+                }
+
+            case SyncKind.Push or SyncKind.ForcePush or SyncKind.PrepareForcePush:
+                {
+                    if (request.Kind == SyncKind.ForcePush)
+                    {
+                        RefWriter.RequireLease(request.Lease);
+                    }
+
+                    var (branch, upstream, head) = await ReadBranchAsync(git, location, cancellationToken);
+                    if (head.Hash is null)
+                    {
+                        throw new WriteRefusedException("There is no commit to push yet.");
+                    }
+
+                    if (upstream is { RemoteName.Length: > 0, RemoteRef.Length: > 0 })
+                    {
+                        if (upstream.RemoteName == ".")
+                        {
+                            throw new WriteRefusedException("The upstream is a local branch; there is nothing to push to.");
+                        }
+
+                        return new SyncPlan(request.Kind, upstream.RemoteName, branch, upstream.RemoteRef, false, upstream.Full);
+                    }
+
+                    return new SyncPlan(request.Kind, PickRemote(request.Remote, await RemotesAsync()), branch, "refs/heads/" + branch, true, null);
+                }
+
+            case SyncKind.PushTag:
+                {
+                    var tag = request.Tag ?? throw new ArgumentException("A tag is needed.", nameof(request));
+                    await RefWriter.ExpectTagAsync(git, location, tag, request.Hash);
+                    return new SyncPlan(request.Kind, PickRemote(request.Remote, await RemotesAsync()), null, "refs/tags/" + tag, false, null);
+                }
+
+            case SyncKind.DeleteRemoteBranch:
+                {
+                    var remote = request.Remote ?? throw new ArgumentException("A remote is needed.", nameof(request));
+                    var branch = request.Branch ?? throw new ArgumentException("A branch is needed.", nameof(request));
+                    if (!(await RefWriter.CheckNameAsync(git, location, RefKind.Branch, branch, cancellationToken)).Valid)
+                    {
+                        throw new ArgumentException($"'{branch}' is not a branch name.", nameof(request));
+                    }
+
+                    PickRemote(remote, await RemotesAsync());
+                    await RefWriter.ExpectAsync(git, location, $"refs/remotes/{remote}/{branch}", request.Hash, "branches");
+                    return new SyncPlan(request.Kind, remote, branch, "refs/heads/" + branch, false, null);
+                }
+
+            default:
+                throw new ArgumentException("Unknown kind of network work.", nameof(request));
+        }
+    }
+
+    /// <summary>The checked-out branch and its upstream. Refuses when no branch is checked out.</summary>
+    private static async Task<(string Branch, RefWriter.UpstreamInfo? Upstream, HeadState Head)> ReadBranchAsync(GitClient git, RepositoryLocation location, CancellationToken cancellationToken)
+    {
+        var head = await ReferenceReader.ReadHeadAsync(git, location, cancellationToken);
+        var branch = head.Branch ?? throw new WriteRefusedException("No branch is checked out.");
+        return (branch, (await RefWriter.ReadUpstreamAsync(git, location, branch, cancellationToken)).Upstream, head);
+    }
+
+    private static string Short(string reference) => reference.StartsWith("refs/heads/", StringComparison.Ordinal) ? reference["refs/heads/".Length..] : reference;
+
+    /// <summary>Git's own words for a failure: standard error without its progress lines, or its standard output when it said nothing there, with the user info of URLs removed.</summary>
+    private static string MessageOf(ProcessResult result)
+    {
+        var message = ProgressParser.Clean(result.StandardErrorText);
+        if (message.Length == 0)
+        {
+            message = result.StandardOutputText.Trim();
+        }
+
+        return UrlRedactor.Redact(message.Length == 0 ? $"git exited with code {result.ExitCode}." : message);
+    }
+
+    public static async Task<SyncOutcome> RunAsync(GitClient git, RepositoryLocation location, SyncRequest request, Action<SyncProgressInfo>? progress, CancellationToken cancellationToken)
+    {
+        var plan = await PlanAsync(git, location, request, cancellationToken);
+        void OnSegment(string segment)
+        {
+            if (ProgressParser.Parse(segment) is { } info)
+            {
+                progress?.Invoke(info);
+            }
+        }
+
+        return plan.Kind switch
+        {
+            SyncKind.Fetch => await FetchAsync(git, location, OnSegment, cancellationToken),
+            SyncKind.Pull => await PullAsync(git, location, plan, OnSegment, cancellationToken),
+            SyncKind.Push or SyncKind.ForcePush => await PushAsync(git, location, plan, request, OnSegment, cancellationToken),
+            SyncKind.PrepareForcePush => await PrepareForcePushAsync(git, location, plan, OnSegment, cancellationToken),
+            SyncKind.PushTag => await PushRefAsync(git, location, plan, [], [$"{plan.RemoteRef}:{plan.RemoteRef}"], OnSegment, cancellationToken),
+            _ => await PushRefAsync(git, location, plan, ["--delete", $"--force-with-lease={plan.RemoteRef}:{RefWriter.RequireHash(request.Hash)}"], [plan.RemoteRef!], OnSegment, cancellationToken),
+        };
+    }
+
+    private static async Task<string> ReadRemoteRefsAsync(GitClient git, RepositoryLocation location, CancellationToken cancellationToken) =>
+        (await git.RunCheckedAsync(location.TopFolder, ["for-each-ref", "--format=%(refname) %(objectname)", "refs/remotes", "refs/tags"], cancellationToken)).StandardOutputText;
+
+    // Git that has ended on its own has a real outcome even when a cancel arrives right after it (the network command throws only when
+    // the cancel ended it), so what follows a network command is local, short and never cancelled.
+
+    private static async Task<SyncOutcome> FetchAsync(GitClient git, RepositoryLocation location, Action<string> onSegment, CancellationToken cancellationToken)
+    {
+        var before = await ReadRemoteRefsAsync(git, location, cancellationToken);
+        var result = await git.RunNetworkAsync(location.TopFolder, ["fetch", "--all", "--prune", "--progress"], onSegment, cancellationToken);
+        if (result.ExitCode != 0)
+        {
+            return new SyncOutcome(SyncOutcomeKind.Failed, MessageOf(result));
+        }
+
+        return await ReadRemoteRefsAsync(git, location, CancellationToken.None) == before
+            ? new SyncOutcome(SyncOutcomeKind.UpToDate, "Already up to date.")
+            : new SyncOutcome(SyncOutcomeKind.Done, "Fetched.");
+    }
+
+    /// <summary>
+    /// Fetches the upstream's remote, then looks at <c>HEAD...@{upstream}</c>: nothing behind is up to date, own commits and
+    /// commits behind is diverged (nothing changes), and only commits behind is a fast-forward with <c>merge --ff-only</c>, which
+    /// never stashes (<c>--no-autostash</c> beats <c>merge.autoStash</c>). The merge is not cancelled half way: it is local and short.
+    /// </summary>
+    private static async Task<SyncOutcome> PullAsync(GitClient git, RepositoryLocation location, SyncPlan plan, Action<string> onSegment, CancellationToken cancellationToken)
+    {
+        if (plan.Remote != ".")
+        {
+            var fetch = await git.RunNetworkAsync(location.TopFolder, ["fetch", "--prune", "--progress", plan.Remote!], onSegment, cancellationToken);
+            if (fetch.ExitCode != 0)
+            {
+                return new SyncOutcome(SyncOutcomeKind.Failed, MessageOf(fetch));
+            }
+        }
+
+        if (await RefWriter.ResolveAsync(git, location, "@{upstream}") is null)
+        {
+            return new SyncOutcome(SyncOutcomeKind.Failed, $"The upstream branch {plan.Upstream} no longer exists.");
+        }
+
+        var counts = (await git.RunCheckedAsync(location.TopFolder, ["rev-list", "--left-right", "--count", "HEAD...@{upstream}"]))
+            .StandardOutputText.Split(['\t', ' ', '\n'], StringSplitOptions.RemoveEmptyEntries);
+        var ahead = int.Parse(counts[0], CultureInfo.InvariantCulture);
+        var behind = int.Parse(counts[1], CultureInfo.InvariantCulture);
+        if (behind == 0)
+        {
+            return new SyncOutcome(SyncOutcomeKind.UpToDate, "Already up to date.");
+        }
+
+        if (ahead > 0)
+        {
+            return new SyncOutcome(SyncOutcomeKind.Diverged, $"The branch has diverged from {plan.Upstream!.Replace("refs/remotes/", string.Empty)} and cannot be fast-forwarded. Nothing was changed.");
+        }
+
+        var merge = await git.RunWriteAsync(location.TopFolder, ["merge", "--ff-only", "--no-autostash", "--progress", "@{upstream}"]);
+        return merge.ExitCode == 0
+            ? new SyncOutcome(SyncOutcomeKind.Done, "Fast-forwarded.")
+            : new SyncOutcome(SyncOutcomeKind.Failed, MessageOf(merge));
+    }
+
+    /// <summary>
+    /// Decision 2: fetches only the remote branch that a push of the checked-out branch goes to, into its remote-tracking branch,
+    /// and reports its hash (null when the branch is not on the remote; a stale remote-tracking branch is removed then) with the
+    /// commits that the remote branch has and <c>HEAD</c> lacks, which a force push would remove. The interface sends the hash back
+    /// as the lease of the force push.
+    /// </summary>
+    private static async Task<SyncOutcome> PrepareForcePushAsync(GitClient git, RepositoryLocation location, SyncPlan plan, Action<string> onSegment, CancellationToken cancellationToken)
+    {
+        var name = Short(plan.RemoteRef!);
+        var tracking = $"refs/remotes/{plan.Remote}/{name}";
+        var result = await git.RunNetworkAsync(location.TopFolder, ["fetch", "--progress", "--no-tags", "--", plan.Remote!, $"+{plan.RemoteRef}:{tracking}"], onSegment, cancellationToken);
+        if (result.ExitCode != 0)
+        {
+            if (!result.StandardErrorText.Contains("couldn't find remote ref", StringComparison.Ordinal))
+            {
+                return new SyncOutcome(SyncOutcomeKind.Failed, MessageOf(result));
+            }
+
+            if (await RefWriter.ResolveAsync(git, location, tracking) is not null)
+            {
+                await git.RunCheckedAsync(location.TopFolder, ["update-ref", "-d", tracking]);
+            }
+        }
+
+        var hash = await RefWriter.ResolveAsync(git, location, tracking);
+        var lost = hash is null ? new LostCommits(0, []) : await RefWriter.ReadCommitsAsync(git, location, [hash, "--not", "HEAD", "--"], CancellationToken.None);
+        return new SyncOutcome(SyncOutcomeKind.Done, hash is null ? "The branch is not on the remote." : "Fetched.", $"{plan.Remote}/{name}", hash, lost.Count, lost.Subjects);
+    }
+
+    private static Task<SyncOutcome> PushAsync(GitClient git, RepositoryLocation location, SyncPlan plan, SyncRequest request, Action<string> onSegment, CancellationToken cancellationToken)
+    {
+        List<string> options = [];
+        if (plan.SetUpstream)
+        {
+            options.Add("--set-upstream");
+        }
+
+        if (request.Kind == SyncKind.ForcePush)
+        {
+            options.Add($"--force-with-lease={plan.RemoteRef}:{RefWriter.RequireLease(request.Lease)}");
+        }
+
+        return PushRefAsync(git, location, plan, options, [$"refs/heads/{plan.Branch}:{plan.RemoteRef}"], onSegment, cancellationToken, rejectionIsOffered: true);
+    }
+
+    /// <summary>
+    /// Runs <c>git push --progress --porcelain</c> with the options, then the remote (checked against the repository's remotes) and
+    /// the refspecs, and reads the outcome from the porcelain lines: <c>!</c> with <c>[rejected] (non-fast-forward)</c> or
+    /// <c>(fetch first)</c> is a rejected push (only for a branch push); every other failure is git's message.
+    /// </summary>
+    private static async Task<SyncOutcome> PushRefAsync(GitClient git, RepositoryLocation location, SyncPlan plan, IReadOnlyList<string> options, IReadOnlyList<string> refspecs, Action<string> onSegment, CancellationToken cancellationToken, bool rejectionIsOffered = false)
+    {
+        var result = await git.RunNetworkAsync(location.TopFolder, ["push", "--progress", "--porcelain", .. options, "--", plan.Remote!, .. refspecs], onSegment, cancellationToken);
+        var lines = result.StandardOutputText.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => PorcelainLine().Match(line.TrimEnd('\r')))
+            .Where(match => match.Success)
+            .ToList();
+
+        if (rejectionIsOffered && lines.Any(match => match.Groups["flag"].Value == "!" && IsBehind(match.Groups["summary"].Value)))
+        {
+            var branch = Short(plan.RemoteRef!);
+            var hash = await RefWriter.ResolveAsync(git, location, $"refs/remotes/{plan.Remote}/{branch}");
+            return new SyncOutcome(SyncOutcomeKind.Rejected, PushMessage(result, lines), $"{plan.Remote}/{branch}", hash);
+        }
+
+        if (result.ExitCode != 0)
+        {
+            return new SyncOutcome(SyncOutcomeKind.Failed, PushMessage(result, lines));
+        }
+
+        var changed = lines.Any(match => match.Groups["flag"].Value is " " or "+" or "-" or "*");
+        return changed || lines.Count == 0
+            ? new SyncOutcome(SyncOutcomeKind.Done, plan.Kind == SyncKind.DeleteRemoteBranch ? "Deleted on the remote." : "Pushed.")
+            : new SyncOutcome(SyncOutcomeKind.UpToDate, "Everything is up to date.");
+    }
+
+    /// <summary>
+    /// Git's message for a push, redacted once: what a hook printed to standard output (the lines that are not porcelain), standard
+    /// error, and the refs that the remote refused with the reason (git's porcelain output holds them, not standard error).
+    /// </summary>
+    private static string PushMessage(ProcessResult result, List<Match> lines)
+    {
+        var hookOutput = result.StandardOutputText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(line => !PorcelainLine().IsMatch(line) && !line.StartsWith("To ", StringComparison.Ordinal) && line != "Done");
+        var refused = lines.Where(match => match.Groups["flag"].Value == "!").Select(match => $"{match.Groups["ref"].Value} {match.Groups["summary"].Value}");
+        var message = string.Join("\n", hookOutput.Append(ProgressParser.Clean(result.StandardErrorText)).Concat(refused).Where(line => line.Length > 0));
+        return UrlRedactor.Redact(message.Length == 0 ? $"git exited with code {result.ExitCode}." : message);
+    }
+
+    private static bool IsBehind(string summary) =>
+        summary.Contains("[rejected]", StringComparison.Ordinal)
+        && (summary.Contains("(non-fast-forward)", StringComparison.Ordinal) || summary.Contains("(fetch first)", StringComparison.Ordinal));
+}

@@ -9,6 +9,8 @@ import { isMac, shortcutLetter } from "../../shared/platform";
 import { DEFAULT_LABELS_WIDTH } from "../../state/with-preferences";
 import { Comparison, GraphData, Selection, rowAt } from "../../state/with-graph";
 import { GRAPH_MAX_SHARE, ROW_HEIGHT, graphWidth, lineFrom, lineTo } from "./graph-geometry";
+import { RefActions } from "../overlays/ref-actions";
+import { DisplayLabel } from "./label-fit";
 import { GraphRow, OverflowHover } from "./graph-row";
 
 export const DATE_WIDTH = 150;
@@ -35,6 +37,7 @@ export class GraphView {
   readonly repositoryId = input.required<string>();
 
   protected readonly store = inject(AppStore);
+  private readonly refActions = inject(RefActions);
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
 
   protected readonly rowHeight = ROW_HEIGHT;
@@ -242,6 +245,12 @@ export class GraphView {
   protected commitTarget(index: number) {
     const row = index >= 0 ? this.viewFor(index)?.row : null;
     return row ? { kind: "commit" as const, row } : null;
+  }
+
+  /** Double-clicking a branch label checks the branch out. The row was selected by the first click. */
+  protected checkoutLabel(index: number, label: DisplayLabel): void {
+    const row = this.viewFor(index)?.row;
+    if (row && (label.kind === "local" || label.kind === "remote")) this.refActions.checkout(label.kind === "remote" ? "remote-branch" : "local", label.name, row.hash);
   }
 
   protected select(index: number, event?: MouseEvent): void {

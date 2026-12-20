@@ -43,6 +43,7 @@ internal sealed class RepositoryTab : IDisposable
     private readonly CancellationTokenSource stopped = new();
     private readonly Lock gate = new();
     private Task tail = Task.CompletedTask;
+    private Task<IReadOnlyList<string>>? waiting;
     private IChangeSource? source;
     private Debouncer? debouncer;
     private RepositoryCheck? baseline;
@@ -173,33 +174,67 @@ internal sealed class RepositoryTab : IDisposable
         }
     }
 
-    /// <summary>Checks the repository now, after the queued checks, and returns the parts that changed.</summary>
+    /// <summary>
+    /// True while a write of this tab runs. A request that only asks to look again (the window returning to the foreground) answers
+    /// with nothing instead of waiting: the write's own check follows it.
+    /// </summary>
+    public bool IsWriting => Repository?.IsWriting == true;
+
+    /// <summary>
+    /// Checks the repository now, after the queued checks, and returns the parts that changed. At most one check waits per tab: a
+    /// request that finds one that has not started yet shares it, because it will look at the repository after this request.
+    /// </summary>
     public Task<IReadOnlyList<string>> EnqueueAsync()
     {
         lock (gate)
         {
+            if (waiting is { } pending)
+            {
+                return pending;
+            }
+
             var next = tail.ContinueWith(_ => CheckAsync(), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
             tail = next;
+            waiting = next;
             return next;
+        }
+    }
+
+    /// <summary>The check that was waiting has the tab's lock (or ended without it): the next request queues a new one.</summary>
+    private void CheckStarted()
+    {
+        lock (gate)
+        {
+            waiting = null;
         }
     }
 
     /// <summary>A check that the watcher or a first read asked for. It waits for a running write (decision 1), so it never sees one half done.</summary>
     private async Task<IReadOnlyList<string>> CheckAsync()
     {
-        if (Repository is not { } repository || stopped.IsCancellationRequested)
-        {
-            return [];
-        }
-
+        var started = false;
         try
         {
+            if (Repository is not { } repository || stopped.IsCancellationRequested)
+            {
+                return [];
+            }
+
             using var queue = await repository.WaitForWritesAsync(stopped.Token);
+            started = true;
+            CheckStarted();
             return await CheckCoreAsync(ownWrite: false);
         }
         catch (OperationCanceledException) when (stopped.IsCancellationRequested)
         {
             return [];
+        }
+        finally
+        {
+            if (!started)
+            {
+                CheckStarted();
+            }
         }
     }
 

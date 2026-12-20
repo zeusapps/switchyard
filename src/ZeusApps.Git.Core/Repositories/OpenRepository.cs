@@ -43,10 +43,14 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     private readonly WriteQueue queue = WriteQueue.For(location.Key);
     // This tab's own lock: a write holds it after the queue, the watcher's check holds only it, so a check never waits for another tab's write.
     private readonly SemaphoreSlim tabLock = new(1, 1);
+    private int writing;
     private RepositorySnapshot? snapshot;
     private long version;
 
     public RepositoryLocation Location { get; } = location;
+
+    /// <summary>True while a write of this tab (network work included) runs. A request that only wants to look again does not wait for it.</summary>
+    public bool IsWriting => Volatile.Read(ref writing) > 0;
 
     /// <summary>Brings this tab's lists up to date after a write that it made, while the shared write queue is still held. Set by the tab that watches this repository.</summary>
     public Func<Task>? AfterWrite { get; set; }
@@ -128,6 +132,8 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     public async Task<T> WriteAsync<T>(Func<Task<T>> write, CancellationToken cancellationToken = default)
     {
         await queue.WaitAsync(cancellationToken);
+        // Raised before the wait on the tab lock, so IsWriting is true while this write waits for a running check.
+        Interlocked.Increment(ref writing);
         try
         {
             await tabLock.WaitAsync(CancellationToken.None);
@@ -152,6 +158,7 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
         }
         finally
         {
+            Interlocked.Decrement(ref writing);
             queue.Release();
         }
     }
@@ -206,6 +213,67 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     /// <summary>Commits the index, or amends the last commit (decision 5). Returns the new <c>HEAD</c>.</summary>
     public Task<string> CommitAsync(string message, bool amend, CancellationToken cancellationToken = default) =>
         WriteAsync(() => RepositoryWriter.CommitAsync(git, Location, message, amend), cancellationToken);
+
+    /// <summary>Whether a name can be a new branch or tag name, and whether it exists (decision 3 of step 8). A read; it does not wait in the write queue.</summary>
+    public Task<RefNameCheck> CheckRefNameAsync(RefKind kind, string name, CancellationToken cancellationToken = default) =>
+        RefWriter.CheckNameAsync(git, Location, kind, name, cancellationToken);
+
+    /// <summary>The commits that only this branch holds. Refuses when the branch is no longer at <paramref name="hash"/>.</summary>
+    public Task<LostCommits> ReadLostCommitsAsync(string name, string? hash, CancellationToken cancellationToken = default) =>
+        RefWriter.ReadLostAsync(git, Location, name, hash, cancellationToken);
+
+    /// <summary>Creates a branch at a commit, and checks it out when asked.</summary>
+    public Task CreateBranchAsync(string name, string? hash, bool checkout, CancellationToken cancellationToken = default) =>
+        WriteAsync(async () => { await RefWriter.CreateBranchAsync(git, Location, name, hash, checkout); return 0; }, cancellationToken);
+
+    /// <summary>Checks out a local branch, only if it is still at <paramref name="hash"/>. Never forces.</summary>
+    public Task CheckoutBranchAsync(string name, string? hash, CancellationToken cancellationToken = default) =>
+        WriteAsync(async () => { await RefWriter.CheckoutBranchAsync(git, Location, name, hash); return 0; }, cancellationToken);
+
+    /// <summary>Checks out a remote branch (<c>origin/feature</c>) through the local branch that tracks it, creating that branch when it does not exist.</summary>
+    public Task CheckoutRemoteBranchAsync(string name, string? hash, CancellationToken cancellationToken = default) =>
+        WriteAsync(async () => { await RefWriter.CheckoutRemoteBranchAsync(git, Location, name, hash); return 0; }, cancellationToken);
+
+    public Task RenameBranchAsync(string name, string? hash, string newName, CancellationToken cancellationToken = default) =>
+        WriteAsync(async () => { await RefWriter.RenameBranchAsync(git, Location, name, hash, newName); return 0; }, cancellationToken);
+
+    /// <summary>Deletes a local branch. Without <paramref name="force"/>, a branch with commits that nothing else holds is refused.</summary>
+    public Task DeleteBranchAsync(string name, string? hash, bool force, CancellationToken cancellationToken = default) =>
+        WriteAsync(async () => { await RefWriter.DeleteBranchAsync(git, Location, name, hash, force); return 0; }, cancellationToken);
+
+    /// <summary>Creates a lightweight tag, or an annotated one when there is a message.</summary>
+    public Task CreateTagAsync(string name, string? hash, string? message, CancellationToken cancellationToken = default) =>
+        WriteAsync(async () => { await RefWriter.CreateTagAsync(git, Location, name, hash, message); return 0; }, cancellationToken);
+
+    public Task DeleteTagAsync(string name, string? hash, CancellationToken cancellationToken = default) =>
+        WriteAsync(async () => { await RefWriter.DeleteTagAsync(git, Location, name, hash); return 0; }, cancellationToken);
+
+    /// <summary>Stashes all uncommitted changes, untracked files included, with an optional message.</summary>
+    public Task StashAsync(string? message, CancellationToken cancellationToken = default) =>
+        WriteAsync(async () => { await RefWriter.StashAsync(git, Location, message); return 0; }, cancellationToken);
+
+    /// <summary>Pops, applies or drops <c>stash@{index}</c> (<paramref name="action"/> is <c>pop</c>, <c>apply</c> or <c>drop</c>), only when it still has <paramref name="hash"/>.</summary>
+    public Task StashActionAsync(string action, int index, string? hash, CancellationToken cancellationToken = default)
+    {
+        if (action is not ("pop" or "apply" or "drop"))
+        {
+            throw new ArgumentException("Unknown stash action.", nameof(action));
+        }
+
+        return WriteAsync(async () => { await RefWriter.StashActionAsync(git, Location, action, index, hash); return 0; }, cancellationToken);
+    }
+
+    /// <summary>Reads what a piece of network work means now and refuses it (<see cref="WriteRefusedException"/>) when it cannot run. A read.</summary>
+    public async Task CheckSyncAsync(SyncRequest request, CancellationToken cancellationToken = default) =>
+        await SyncRunner.PlanAsync(git, Location, request, cancellationToken);
+
+    /// <summary>
+    /// Runs network work (decision 1 of step 8) and holds the repository's write queue from its start to its end, so every other
+    /// write of the repository waits. The token ends the wait in the queue and, once git runs, git and everything it started;
+    /// then <see cref="OperationCanceledException"/> follows. The tab's own check runs before this returns, with the queue still held.
+    /// </summary>
+    public Task<SyncOutcome> SyncAsync(SyncRequest request, Action<SyncProgressInfo>? progress, CancellationToken cancellationToken) =>
+        WriteAsync(() => SyncRunner.RunAsync(git, Location, request, progress, cancellationToken), cancellationToken);
 
     /// <summary>What a commit would meet now: an unfinished merge, rebase, cherry-pick or revert, the last message and the message git prepared.</summary>
     public Task<CommitState> ReadCommitStateAsync(CancellationToken cancellationToken = default) =>

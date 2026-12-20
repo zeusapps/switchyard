@@ -1,7 +1,7 @@
 import { DOCUMENT } from "@angular/common";
 import { Injectable, InjectionToken, inject } from "@angular/core";
 import { HttpTransportType, HubConnection, HubConnectionBuilder } from "@microsoft/signalr";
-import { DraftCancelled, DraftFailed, DraftReady, OpenFailure, RepositoryChange, TabList } from "./repository-types";
+import { DraftCancelled, DraftFailed, DraftReady, OpenFailure, RepositoryChange, SyncFinished, SyncProgress, TabList } from "./repository-types";
 
 export interface LiveHandlers {
   /** The connection was made, for the first time or again after a loss. */
@@ -18,6 +18,10 @@ export interface LiveHandlers {
   draftReady?(draft: DraftReady): void;
   draftFailed?(draft: DraftFailed): void;
   draftCancelled?(draft: DraftCancelled): void;
+  /** The phase of a running network operation, at most ten times a second. */
+  syncProgress?(progress: SyncProgress): void;
+  /** Exactly one of these ends each network operation. */
+  syncFinished?(result: SyncFinished): void;
 }
 
 const FIRST_DELAY_MS = 500;
@@ -56,6 +60,8 @@ export class LiveConnection {
     hub.on("DraftReady", (draft: DraftReady) => handlers.draftReady?.(draft));
     hub.on("DraftFailed", (draft: DraftFailed) => handlers.draftFailed?.(draft));
     hub.on("DraftCancelled", (draft: DraftCancelled) => handlers.draftCancelled?.(draft));
+    hub.on("SyncProgress", (progress: SyncProgress) => handlers.syncProgress?.(progress));
+    hub.on("SyncFinished", (result: SyncFinished) => handlers.syncFinished?.(result));
     hub.onreconnecting(() => handlers.lost());
     hub.onreconnected(() => void this.announce(hub, handlers));
     // Automatic reconnection ends only if the policy gives up, which this one does not. If it ever happens, start over.

@@ -58,11 +58,13 @@ The backend owns the open repositories; the interface mirrors them (decision 1 o
 ```
 ui/src/app/
   app/          arranges the areas
-  core/         ApiClient, RepositoryService (HTTP) and LiveConnection (SignalR): the only code that talks to the backend;
+  core/         ApiClient, RepositoryService, SyncService and DraftService (HTTP) and LiveConnection (SignalR): the only code that talks to the backend;
                 themes/ holds the color themes (mapping, color math, contrast pairs, the style sheet and `ThemeService`; the list itself comes from `shiki/themes`) and has no dependency on the store
-  state/        AppStore, made of with-app-info, with-git-status, with-preferences, with-color-themes, with-connection,
-                with-repositories, with-graph, with-references, with-changes, with-diff, with-search, with-overlay
-                and with-mascot (search and overlay are joined in one feature because signalStore takes at most 15)
+  state/        AppStore, made of with-app-info, with-git-status, with-preferences, with-color-themes, with-file-icons,
+                with-connection, with-repositories, with-references, with-sync, with-ref-writes, with-graph, with-changes, with-writes,
+                with-drafts, with-diff, with-search, with-overlay and with-mascot. signalStore takes at most 15 features, so four are
+                composites in `app.store.ts`: search and overlay; changes, writes and drafts; references, sync and ref writes (see
+                "Sync and branches (step 8)"); color themes and file icons
   layout/       tab-bar, workspace, sidebar, main-view, details-panel, graph, file-list, diff-view,
                 git-missing, status-bar, command-panel, overlays and mascot
   shared/       resize-handle, theme-picker and mascot (MascotArt, the drawing): inputs and outputs only;
@@ -322,6 +324,61 @@ The browser tests start the real backend with a disposable data folder and its o
 - A hook that waits holds the writes of every tab of that repository, one at a time; no time limit ends a hook. The other tabs' checks keep running.
 - Ticking Amend within about half a second of a commit can show the previous commit's message, because the commit state is read again a little later (QA-081).
 - macOS has not been tried for the writes.
+
+## Sync and branches (step 8)
+
+Step 8 adds the quick writes of branches, tags and stashes and the network operations: fetch, pull, push, force push, push of a tag and delete on a remote. Network work is the first work that can take minutes, so it follows the rule for long operations in "Rules for later steps" (an answer at once, then progress and an end over the live connection); everything else answers in its own request like step 6's writes.
+
+### Quick writes
+
+`RefEndpoints` (`src/ZeusApps.Git.Server/Repositories/RefEndpoints.cs`) and `RefWriter` (Core) hold them. Each write runs in the repository's write queue and answers 204, 400 (not well formed), or 409 with the words to show (the two GET reads, `ref-name` and `branches/lost`, answer 200 and do not wait in the queue); the tab's lists are current when it returns, and the app's own write notice keeps the interface from announcing it as an outside change.
+
+| Request | What it does |
+| --- | --- |
+| `GET /api/repositories/{id}/ref-name?kind=branch\|tag&name=` | git's verdict on a name (`valid`, `exists`, `reason`), for the prompt |
+| `GET /api/repositories/{id}/branches/lost?name=&hash=` | the commits that deleting a branch would leave on no branch, tag or remote branch (count and the newest subjects) |
+| `POST .../branches`, `/checkout`, `/checkout-remote`, `/rename`, `/delete` | create (optionally with checkout), check out, check out a remote branch as a tracking local branch, rename, delete (`force` after the question) |
+| `POST .../tags`, `/tags/delete` | create (lightweight, or annotated with a message) and delete |
+| `POST .../stashes`, `/stashes/pop`, `/apply`, `/drop` | stash staged, unstaged and untracked changes (ignored files stay), and pop, apply or drop `stash@{index}` |
+
+Every write that acts on something existing carries the hash that the interface showed, and `RefWriter.ExpectAsync` refuses with a "look again" sentence unless the reference resolves to exactly that object. Names are checked twice: `IsPlausible` refuses what git would read as something else (a leading `-`, `HEAD`, `@`, `@{`, control characters) before git is asked, and `git check-ref-format` with a lookup for an existing branch or tag gives the verdict that `ref-name` returns. A create or rename runs the same check again (`EnsureFreeAsync`), so a request that skips the prompt is refused the same way.
+
+### SyncManager
+
+`POST /api/repositories/{id}/sync` starts an operation and answers 202 with its ID at once; `SyncProgress` and `SyncFinished` follow over the live connection, as drafts do. `GET .../sync` says whether one runs (for a window that was reloaded or a connection that came back), and `DELETE .../sync/{operationId}` cancels, waits up to 5 seconds for the end and answers 204 (404 for an unknown ID).
+
+- **One operation per repository.** `SyncManager` keeps one `ActiveSync` per repository (keyed by the git common folder, so all worktree tabs share it). A second start is a 409 "A network operation is already running in this repository."
+- **It holds the write queue.** The operation runs inside the repository's write queue from start to end, so quick writes and commits wait behind it (the interface says "Waiting for push…"). Before it takes the queue, `CheckSyncAsync` plans the request (remote, branch, upstream, hash) and refuses with a sentence when it cannot run.
+- **`/check` answers at once during a write.** The window returning to the foreground asks for a check; while the tab is writing (a network operation can last minutes) `CheckNowAsync` answers with no parts instead of waiting, because the write's own check follows it.
+- **Messages.** Progress is sent at most ten times a second and at every change of phase (`ProgressThrottle`). Exactly one `SyncFinished` follows, with the outcome `done`, `upToDate`, `diverged`, `rejected`, `failed` or `cancelled`. The repository is free, and its lists are current, before the final message goes out, so a request that follows it is not refused. For `rejected` and for a finished `prepareForcePush` it carries the remote-tracking branch and its hash.
+- **Cancel.** Cancelling the token ends git and everything it started (the process tree is killed, and the wait for the pipes after the kill is bounded). A cancel is also sent when the tab is closed and when the app stops.
+- **Hosted-service stop.** `SyncManager` is a hosted service: `StopAsync` cancels what runs and waits, within the host's 3 second shutdown time, until each operation has sent its end. The token of the application's stopping also cancels them.
+- **Pull** fetches with `--prune` and then only fast-forwards (`merge --ff-only --no-autostash`), whatever `pull.rebase` or `merge.autoStash` say; a branch with commits of its own and commits behind is `diverged` and nothing changes.
+- **Force push** is two operations. `prepareForcePush` fetches only the remote branch that the push goes to, reports its hash and the commits that a force push would remove; the interface asks, and `forcePush` then runs `--force-with-lease` with that hash as the lease, so a remote that moved after the question refuses.
+- **Progress parsing.** `ProgressParser` reads git's `--progress` lines from standard error (the pieces that end in `\r` or `\n`, delivered by `ProcessRequest.OnErrorSegment`): a phase with a percentage, the counting phases without one, and the same with a `remote: ` prefix. Progress lines are left out of the message that a failure shows.
+- **Credentials.** Git runs with the user's own environment, so credential helpers (the keychain) and the ssh agent apply, with standard input closed and `GIT_TERMINAL_PROMPT=0`. There is no terminal to ask in: a passphrase must be in the ssh agent (see the limitation below). After five seconds without progress the status bar says that git may be waiting for a sign-in window.
+- **URL redaction.** `UrlRedactor` removes the user info of any URL (`scheme://user:secret@host` becomes `scheme://host`) from every message that the server sends and every line that it logs for network work.
+
+### The interface
+
+- **`withSync`** holds, per tab, the running operation (`SyncRun`: kind, phase, percent, whether it is cancelling or quiet), the short word of the last good outcome, the notice above the graph, and the result of a finished check before a force push. The start's answer and the end can arrive in either order, so messages are matched by the tab and, until the ID is known, by the tab alone. A tab that found the operation through `GET sync` (another worktree tab started it) is matched by the operation ID, and sees its progress and its end. A cancel that was chosen before the ID was known goes out when the first message that brings the ID arrives.
+- **`withRefWrites`** holds the quick writes that run in a tab (`branch`, `tag`, `stash`, `pop`, `apply`, `drop`), so a toolbar button can show that it works. It reads no lists: the notice of the app's own write makes the store read them.
+- **The composite feature.** The app store is at the limit of 15 features, so `withReferences`, `withSync` and `withRefWrites` are joined by `signalStoreFeature` (`referencesAndSync` in `app.store.ts`); `withRefWrites` needs `setNotice` from `withSync`.
+- **Toolbar.** `layout/repo-toolbar` shows Fetch, Pull, Push, Branch, Stash and Pop from `toolbarState` (pure, in `state/toolbar-state.ts`): a button that cannot run is disabled and its reason is its hint, and the counts behind and ahead come from the checked-out branch's upstream. The store passes it the kind of the running operation as its own computed, so a progress message does not rebuild the toolbar or the command list. The Stash button also has a menu (stash with a message).
+- **Prompt overlay.** `withOverlay` has a prompt kind (`askPrompt`) beside the question and the menu: a title, an optional name (checked against `ref-name` after a 200 ms pause in the typing; only the newest answer counts, and Enter before the answer waits for it), a message, a check box and a remote choice. It is shown in the same dialog as the question.
+- **Rejected notice.** A push that the remote refused leaves a notice with Pull, Force push and Dismiss until the user acts or dismisses it; cancelling the force-push question keeps it. Force push runs `prepareForcePush`, and the question follows when its result arrives, once the open overlay (if any) is closed. The question names the commits that the remote branch will no longer have.
+- **Status bar.** It shows the progress with Cancel, the sign-in hint and the outside-change notice. It never widens the window: the grid column is `minmax(0, 1fr)` and every item may shrink; the connection state and Cancel stay, the notice and the hint give way first, and the Git and app versions may be cut with an ellipsis (each has its full text as a title).
+- **Mascot poses.** A push or a tag push waves the green flag (`push`) after 400 ms; fetch and pull swing the lantern (`reading`) after 400 ms; stash and pop play the `crate` reaction once (350 ms); a rejected push keeps the red signal (`problem`) until the notice is gone; the force-push question shows the still `forcePush` pose. Calm mode and reduced motion keep the poses still and play no crate. A force push and a delete on a remote show no pose.
+
+### Known limitations of sync and branches
+
+- The hash guard runs just before git, not inside it, so another program can change a reference in between (ANALYSIS-003); the lease of a force push is the one check that git itself enforces.
+- A cancel cannot reach MSYS children whose parent ended on Windows, for example a hook that started `sleep` from a shell script; the wait after the kill is bounded and the operation still ends.
+- A cancelled git may leave a lock file (`index.lock` or a reference lock) in the repository.
+- Popping or applying a stash returns staged changes as unstaged (there is no `--index`).
+- Pull only fast-forwards until step 10; a diverged branch changes nothing.
+- A passphrase-protected SSH key should be in the ssh agent. If it is not, ssh may ask and wait in the starting terminal, only on macOS and only when the app was started from a Terminal; Cancel ends it. On Windows the app has no console (it is a `WinExe` and git runs without a window), so git fails with ssh's message instead.
+- macOS has not been tried for step 8.
 
 ## File icons (step 6a)
 

@@ -1,7 +1,7 @@
 import { computed } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { patchState, signalStore, signalStoreFeature, withComputed, withState } from "@ngrx/signals";
-import type { RepositoryTab } from "../core/repository-types";
+import type { RepositoryTab, SyncKind } from "../core/repository-types";
 import type { ConnectionStatus } from "./with-connection";
 import type { OpenDiff } from "./with-diff";
 import type { GitResult } from "./with-git-status";
@@ -20,7 +20,8 @@ const initial = {
   activeId: null as string | null, tabsKnown: true, gitResult: "found" as GitResult, connection: "connected" as ConnectionStatus,
   calmMode: false, searches: {} as Record<string, SearchState>, openMessage: null as OpenMessage | null,
   graphs: {} as Record<string, GraphData>, diffs: {} as Record<string, OpenDiff>,
-  overlay: null as { kind: string } | null, closing: null as string | null, draftRuns: {} as Record<string, unknown>,
+  overlay: null as { kind: string; confirmation?: { pose?: string } } | null, closing: null as string | null, draftRuns: {} as Record<string, unknown>,
+  syncRuns: {} as Record<string, { kind: SyncKind; startedAt: number }>, notices: {} as Record<string, { kind: string }>,
 };
 const withFixture = signalStoreFeature(
   withState(initial),
@@ -367,6 +368,78 @@ describe("withMascot", () => {
       set({ connection: "connected" });
       store.showTicket();
       expect(store.mascotPose()).toBe("ticket");
+    });
+  });
+
+  describe("sync and stashing", () => {
+    const run = (kind: SyncKind) => ({ a: { kind, startedAt: 1 } });
+
+    it("waves the green flag for a push after 400 ms and rests when it ends", () => {
+      const { store, set } = setup();
+      set({ activeId: "a", graphs: { a: graph }, syncRuns: run("push") });
+      advance(399);
+      expect(store.mascotPose()).toBe("resting");
+      advance(1);
+      expect(store.mascotPose()).toBe("push");
+      set({ syncRuns: {} });
+      expect(store.mascotPose()).toBe("resting");
+    });
+
+    it("swings only the lantern for fetch and pull, and shows nothing for a quick fetch", () => {
+      const { store, set } = setup();
+      set({ activeId: "a", graphs: { a: graph }, syncRuns: run("fetch") });
+      advance(300);
+      set({ syncRuns: {} });
+      advance(1000);
+      expect(store.mascotPose()).toBe("resting");
+      set({ syncRuns: { a: { kind: "pull", startedAt: 2 } } });
+      advance(400);
+      expect(store.mascotPose()).toBe("reading");
+    });
+
+    it("shows nothing for a force push or a delete on the remote", () => {
+      const { store, set } = setup();
+      set({ activeId: "a", graphs: { a: graph }, syncRuns: run("forcePush") });
+      advance(2000);
+      expect(store.mascotPose()).toBe("resting");
+      set({ syncRuns: run("deleteRemoteBranch") });
+      advance(2000);
+      expect(store.mascotPose()).toBe("resting");
+    });
+
+    it("holds the red signal for a rejected push until the notice is gone, above a running push", () => {
+      const { store, set } = setup();
+      set({ activeId: "a", graphs: { a: graph }, syncRuns: run("push") });
+      advance(500);
+      set({ syncRuns: {}, notices: { a: { kind: "rejected" } } });
+      expect(store.mascotPose()).toBe("problem");
+      set({ notices: {} });
+      expect(store.mascotPose()).toBe("resting");
+    });
+
+    it("covers his eyes in the force-push question only, and rests after it", () => {
+      const { store, set } = setup();
+      set({ activeId: "a", graphs: { a: graph }, overlay: { kind: "confirm", confirmation: { pose: "forcePush" } } });
+      advance(1000);
+      expect(store.mascotPose()).toBe("forcePush");
+      set({ overlay: null });
+      advance(1000);
+      expect(store.mascotPose()).toBe("resting");
+    });
+
+    it("plays the crate once in under 400 ms, but not in calm mode,", () => {
+      const { store, set } = setup();
+      set({ activeId: "a", graphs: { a: graph } });
+      advance(1000);
+      store.showCrate();
+      expect(store.mascotPose()).toBe("crate");
+      advance(349);
+      expect(store.mascotPose()).toBe("crate");
+      advance(1);
+      expect(store.mascotPose()).toBe("resting");
+      set({ calmMode: true });
+      store.showCrate();
+      expect(store.mascotPose()).toBe("resting");
     });
   });
 });

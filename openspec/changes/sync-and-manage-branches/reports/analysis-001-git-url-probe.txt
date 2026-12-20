@@ -1,0 +1,21 @@
+Probe for ANALYSIS-007: does git already remove the user info of a URL from its own failure messages?
+
+Setup: Windows, git 2.51.0.windows.2, a disposable scratch folder outside the repository,
+GIT_CONFIG_GLOBAL=/dev/null, GIT_CONFIG_NOSYSTEM=1, GIT_TERMINAL_PROMPT=0, no credential helper.
+No network remote: only 127.0.0.1. The token text was replaced by a marker in the output filter;
+the marker never appeared.
+
+1. Closed port (connection refused):
+   $ git ls-remote http://user:<token>@127.0.0.1:9/x.git
+   fatal: unable to access 'http://127.0.0.1:9/x.git/': Failed to connect to 127.0.0.1 port 9 after 2055 ms: Could not connect to server
+
+2. A local server on 127.0.0.1 that answers every request with 401 and a Basic challenge
+   (the same shape as SignInRequiredServer in tests/ZeusApps.Git.Tests/SyncSafetyTests.cs):
+   $ git ls-remote http://user:<token>@127.0.0.1:<port>/repo.git
+   fatal: Authentication failed for 'http://127.0.0.1:<port>/repo.git/'
+
+Result: in both cases git itself prints the URL without "user:<token>@". A test that only lets git
+fail against such a URL passes whether or not UrlRedactor runs. Text that git does not anonymize
+(hook output, remote messages) is what exercises the redactor, as
+SyncEndpointTests.A_URL_with_user_info_in_a_failure_is_shown_and_logged_without_it does with a
+pre-push hook.

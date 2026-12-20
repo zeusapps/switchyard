@@ -97,6 +97,8 @@ public sealed class LocalServer : IAsyncDisposable
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton<RepositoryManager>();
         builder.Services.AddSingleton<DraftManager>();
+        builder.Services.AddSingleton<SyncManager>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<SyncManager>());
         builder.Services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(3));
         builder.WebHost.ConfigureKestrel(kestrel =>
         {
@@ -114,6 +116,8 @@ public sealed class LocalServer : IAsyncDisposable
         MapEndpoints(app, access, options);
         RepositoryEndpoints.Map(app, repositories, options);
         DraftEndpoints.Map(app, repositories, app.Services.GetRequiredService<DraftManager>(), options);
+        RefEndpoints.Map(app, repositories);
+        SyncEndpoints.Map(app, repositories, app.Services.GetRequiredService<SyncManager>());
         await app.StartAsync(cancellationToken);
         var server = new LocalServer(app, access, readiness);
         server.log.LogInformation("Local server started on {Address}", server.Address);

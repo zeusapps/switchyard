@@ -341,7 +341,8 @@ public sealed class RepositoryManager : IDisposable
             return [];
         }
 
-        return await tab.EnqueueAsync();
+        // A write of the tab (a network operation can take minutes) is followed by its own check, so there is nothing to wait for.
+        return tab.IsWriting ? [] : await tab.EnqueueAsync();
     }
 
     /// <summary>The sidebar state of a repository, saved by its top folder.</summary>

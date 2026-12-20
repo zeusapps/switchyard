@@ -96,6 +96,30 @@ button {
   }
 }
 
+.repo-notice {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: var(--text-sm);
+
+  .text {
+    flex: 1;
+    max-height: 30vh;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    font-size: var(--text-sm);
+  }
+}
+
 .refresh-error {
   flex: none;
   padding: 8px 12px;

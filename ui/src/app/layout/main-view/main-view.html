@@ -25,6 +25,18 @@
               <span>The history could not be refreshed. It will be read again with the next change. {{ tab.refreshError }}</span>
             </div>
           }
+          <app-repo-toolbar />
+          @if (store.activeNotice(); as notice) {
+
+            <div class="repo-notice" role="alert" data-testid="repo-notice" [attr.data-kind]="notice.kind">
+              <span class="text" data-testid="repo-notice-text">{{ notice.text }}</span>
+              @if (notice.kind === "rejected") {
+                <button type="button" data-testid="repo-notice-pull" (click)="pullAfterRejection()">Pull</button>
+                <button type="button" data-testid="repo-notice-force" (click)="forcePush(notice.remoteBranch)">Force push</button>
+              }
+              <button type="button" data-testid="repo-notice-dismiss" (click)="store.dismissNotice(tab.id)">Dismiss</button>
+            </div>
+          }
           @for (shown of [tab]; track shown.id) {
             <app-graph-view [repositoryId]="shown.id" [class.hidden]="store.activeDiff() !== null" />
             @if (store.activeDiff()) {

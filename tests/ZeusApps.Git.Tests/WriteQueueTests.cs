@@ -205,6 +205,52 @@ public sealed class WriteQueueTests
         Assert.Equal(["a", "b", "b again"], log);
     }
 
+    [Fact]
+    public async Task A_write_waiting_for_a_running_check_already_counts_as_writing()
+    {
+        using var trees = new Worktrees();
+        var open = await ChangeTestSupport.OpenAsync(trees.Main);
+        var ran = false;
+
+        var check = await open.WaitForWritesAsync();
+        var write = open.WriteAsync(() => { ran = true; return Task.FromResult(0); });
+        for (var i = 0; i < 200 && !open.IsWriting; i++)
+        {
+            await Task.Delay(10);
+        }
+
+        Assert.True(open.IsWriting);
+        Assert.False(ran);
+        Assert.False(write.IsCompleted);
+
+        check.Dispose();
+        await write;
+
+        Assert.True(ran);
+        Assert.False(open.IsWriting);
+    }
+
+    [Fact]
+    public async Task A_write_that_is_cancelled_in_the_queue_does_not_leave_the_tab_writing()
+    {
+        using var trees = new Worktrees();
+        var a = await ChangeTestSupport.OpenAsync(trees.Main);
+        var b = await trees.OpenLinkedAsync();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = a.WriteAsync(async () => { started.SetResult(); await gate.Task; return 0; });
+        await started.Task;
+        using var cancel = new CancellationTokenSource();
+        var next = b.WriteAsync(() => Task.FromResult(0), cancel.Token);
+        await cancel.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => next);
+
+        Assert.False(b.IsWriting);
+
+        gate.SetResult();
+        await running;
+    }
+
     private sealed class Fixture : IAsyncDisposable
     {
         private Fixture(TestServer app, RepositoryApi api, LiveClient live, FakeChangeSources sources)

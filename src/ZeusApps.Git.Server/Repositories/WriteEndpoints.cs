@@ -82,7 +82,7 @@ internal static class WriteEndpoints
             });
     }
 
-    private static Task<IResult> Guarded(RepositoryManager manager, string id, Func<OpenRepository, Task<IResult>> write) =>
+    internal static Task<IResult> Guarded(RepositoryManager manager, string id, Func<OpenRepository, Task<IResult>> write) =>
         RepositoryEndpoints.WithTab(manager, id, async tab =>
         {
             try

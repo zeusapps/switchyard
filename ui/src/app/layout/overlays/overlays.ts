@@ -5,6 +5,9 @@ import { Actions, Action } from "./actions";
 import { CommandPanel } from "../command-panel/command-panel";
 import { DraftSettings } from "../draft-settings/draft-settings";
 import { Mascot } from "../mascot/mascot";
+import type { Prompt as PromptSpec, PromptResult } from "../../state/with-overlay";
+import { Prompt } from "./prompt";
+import { RefActions } from "./ref-actions";
 
 /** Focus through the menu so the first arrow moves from the first item, too. */
 @Directive({ selector: "[appFocusMenu]" })
@@ -18,13 +21,14 @@ class FocusMenu {
 @Component({
   selector: "app-overlays",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommandPanel, DraftSettings, Mascot, CdkContextMenuTrigger, CdkMenu, CdkMenuItem, FocusMenu],
+  imports: [CommandPanel, DraftSettings, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuItem, FocusMenu],
   templateUrl: "./overlays.html",
   styleUrl: "./overlays.scss",
 })
 export class Overlays {
   protected readonly store = inject(AppStore);
   protected readonly actions = inject(Actions);
+  private readonly refActions = inject(RefActions);
   private readonly trigger = viewChild.required(CdkContextMenuTrigger);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog");
   private previous: HTMLElement | null = null;
@@ -44,6 +48,16 @@ export class Overlays {
   constructor() {
     effect(() => {
       if (this.tab() === undefined) this.store.dismissOverlay();
+    });
+
+    // The check before a force push ended: the question follows, once, in the tab that asked. It waits while another overlay is open.
+    effect(() => {
+      const id = this.store.activeId();
+      if (!id || !this.store.preparedForcePush()[id] || this.store.overlay()) return;
+      untracked(() => {
+        const prepared = this.store.takePreparedForcePush(id);
+        if (prepared) this.refActions.askForcePush(prepared);
+      });
     });
 
     afterRenderEffect(() => {
@@ -78,7 +92,7 @@ export class Overlays {
     }
     if (event.key !== "Tab" || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
     event.preventDefault();
-    const controls = Array.from(this.dialog().nativeElement.querySelectorAll<HTMLElement>("button:enabled, input:enabled, textarea:enabled"));
+    const controls = Array.from(this.dialog().nativeElement.querySelectorAll<HTMLElement>("button:enabled, input:enabled, textarea:enabled, select:enabled"));
     const index = controls.indexOf(document.activeElement as HTMLElement);
     const step = event.shiftKey ? -1 : 1;
     controls[(index + step + controls.length) % controls.length]?.focus();
@@ -100,6 +114,11 @@ export class Overlays {
     const confirmation = this.confirmation();
     this.store.dismissOverlay();
     confirmation?.run();
+  }
+
+  protected confirmPrompt(prompt: PromptSpec, result: PromptResult): void {
+    this.store.dismissOverlay();
+    prompt.run(result);
   }
 
   protected outside(event: MouseEvent): void {

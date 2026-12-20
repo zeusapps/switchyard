@@ -71,7 +71,7 @@ internal static class RepositoryWriter
         return found;
     }
 
-    private static void Checked(Processes.ProcessResult result)
+    internal static void Checked(Processes.ProcessResult result)
     {
         if (result.ExitCode != 0)
         {
@@ -80,7 +80,7 @@ internal static class RepositoryWriter
     }
 
     /// <summary>Git's message: its standard error, and its standard output when it said nothing else (a hook may use either).</summary>
-    private static string Message(Processes.ProcessResult result)
+    internal static string Message(Processes.ProcessResult result)
     {
         var error = result.StandardErrorText.Trim();
         var output = result.StandardOutputText.Trim();

@@ -123,6 +123,17 @@ export function fakeService(overrides: Partial<FakeService> = {}): FakeService {
     commit: async () => "c".repeat(40),
     commitState: async () => ({ inProgress: null, hasCommit: true, detached: false, preparedMessage: null, lastMessage: "Last subject\n\nLast body" }),
     pushedBranches: async () => [],
+    refName: async () => ({ valid: true, exists: false }),
+    lostCommits: async () => ({ count: 0, subjects: [] }),
+    createBranch: async () => undefined,
+    checkoutBranch: async () => undefined,
+    checkoutRemoteBranch: async () => undefined,
+    renameBranch: async () => undefined,
+    deleteBranch: async () => undefined,
+    createTag: async () => undefined,
+    deleteTag: async () => undefined,
+    stash: async () => undefined,
+    stashAction: async () => undefined,
     ...overrides,
   };
 }

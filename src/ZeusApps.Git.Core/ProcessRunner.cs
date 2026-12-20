@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace ZeusApps.Git.Processes;
@@ -23,10 +24,20 @@ public sealed record ProcessRequest(string FileName, IReadOnlyList<string> Argum
 
     /// <summary>Extra environment variables, applied after the defaults.</summary>
     public IReadOnlyDictionary<string, string>? Environment { get; init; }
+
+    /// <summary>
+    /// Called with each piece of standard error that ends in a carriage return or a line feed (git redraws its progress line with
+    /// <c>\r</c>), as it arrives and without the line end. Empty pieces are skipped. The result still holds all of standard error.
+    /// The callback runs on a pool thread and must not throw; an exception is dropped.
+    /// </summary>
+    public Action<string>? OnErrorSegment { get; init; }
 }
 
 public sealed record ProcessResult(int ExitCode, byte[] StandardOutput, byte[] StandardError)
 {
+    /// <summary>True when the cancellation ended the program while it ran. A program that ended by itself is not, whatever the token says afterwards.</summary>
+    public bool EndedByCancel { get; init; }
+
     public string StandardOutputText => Encoding.UTF8.GetString(StandardOutput);
 
     public string StandardErrorText => Encoding.UTF8.GetString(StandardError);
@@ -34,6 +45,8 @@ public sealed record ProcessResult(int ExitCode, byte[] StandardOutput, byte[] S
 
 public class ProcessRunner
 {
+    private static readonly TimeSpan AfterKillWait = TimeSpan.FromSeconds(2);
+
     /// <summary>Runs the program to its end. Cancellation ends the program and everything it started.</summary>
     /// <exception cref="Win32Exception">The program could not be started.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled; the process tree has been ended.</exception>
@@ -85,10 +98,23 @@ public class ProcessRunner
 
         using var process = new Process { StartInfo = startInfo };
         process.Start();
-        using var killOnCancel = cancellationToken.Register(() => Kill(process));
+        var endedByCancel = new StrongBox<bool>();
+        using var killOnCancel = cancellationToken.Register(() =>
+        {
+            try
+            {
+                endedByCancel.Value = !process.HasExited;
+            }
+            catch (InvalidOperationException)
+            {
+                // The process is gone already.
+            }
+
+            Kill(process);
+        });
 
         var output = ConsumeAsync(process, consumeOutput);
-        var error = ReadAllAsync(process.StandardError.BaseStream);
+        var error = request.OnErrorSegment is { } onSegment ? ReadSegmentsAsync(process.StandardError.BaseStream, onSegment) : ReadAllAsync(process.StandardError.BaseStream);
         var input = WriteInputAsync(process, request.Input);
         try
         {
@@ -98,12 +124,23 @@ public class ProcessRunner
         catch (OperationCanceledException)
         {
             Kill(process);
-            await Task.WhenAll(output, error, input).ContinueWith(_ => { }, TaskScheduler.Default);
+
+            // A program that the tree kill missed (on Windows a child of a shell script can be listed under a parent that no longer exists)
+            // may keep the pipes open, so the wait is bounded; the readers end when the pipes close or the process is disposed.
+            try
+            {
+                await Task.WhenAll(output, error, input).WaitAsync(AfterKillWait);
+            }
+            catch (Exception)
+            {
+                // Whatever the readers say after a cancel is of no interest.
+            }
+
             throw;
         }
 
         await output;
-        return new ProcessResult(process.ExitCode, [], await error);
+        return new ProcessResult(process.ExitCode, [], await error) { EndedByCancel = endedByCancel.Value };
     }
 
     private static async Task ConsumeAsync(Process process, Func<Stream, Task> consume)
@@ -124,6 +161,54 @@ public class ProcessRunner
         using var buffer = new MemoryStream();
         await stream.CopyToAsync(buffer);
         return buffer.ToArray();
+    }
+
+    private static async Task<byte[]> ReadSegmentsAsync(Stream stream, Action<string> onSegment)
+    {
+        using var all = new MemoryStream();
+        var decoder = Encoding.UTF8.GetDecoder();
+        var segment = new StringBuilder();
+        var bytes = new byte[4096];
+        var chars = new char[Encoding.UTF8.GetMaxCharCount(bytes.Length)];
+        int read;
+        while ((read = await stream.ReadAsync(bytes)) > 0)
+        {
+            all.Write(bytes, 0, read);
+            var count = decoder.GetChars(bytes, 0, read, chars, 0);
+            for (var i = 0; i < count; i++)
+            {
+                if (chars[i] is '\r' or '\n')
+                {
+                    Emit(segment, onSegment);
+                }
+                else
+                {
+                    segment.Append(chars[i]);
+                }
+            }
+        }
+
+        Emit(segment, onSegment);
+        return all.ToArray();
+    }
+
+    private static void Emit(StringBuilder segment, Action<string> onSegment)
+    {
+        if (segment.Length == 0)
+        {
+            return;
+        }
+
+        var text = segment.ToString();
+        segment.Clear();
+        try
+        {
+            onSegment(text);
+        }
+        catch (Exception)
+        {
+            // A callback that fails must not stop the program from being read.
+        }
     }
 
     private static async Task WriteInputAsync(Process process, byte[]? input)

@@ -7,8 +7,55 @@ export type MenuTarget =
   | { kind: "mascot" }
   | { kind: "tab"; tab: RepositoryTab }
   | { kind: "commit"; row: GraphRow }
-  | { kind: "reference"; row: { hash: string | null; title: string; worktree?: Worktree } }
+  | { kind: "reference"; row: ReferenceRow }
+  /** The menu of the Stash button in the toolbar. */
+  | { kind: "stash-button" }
   | { kind: "file"; file: ChosenFile; /** The entries that were chosen together with it, for the write actions. */ files?: ChosenFile[] };
+
+/**
+ * What a menu of the sidebar's rows and the graph's labels needs to know. `kind` is the row's kind in the sidebar: `local`,
+ * `remote-branch`, `tag`, `stash` or `worktree`. `title` is the full name (`origin/feature` for a remote branch, `stash@{0}` for a stash).
+ */
+export interface ReferenceRow {
+  hash: string | null;
+  title: string;
+  kind?: string;
+  worktree?: Worktree;
+}
+
+/** What a prompt hands back when it is confirmed. */
+export interface PromptResult {
+  name: string;
+  message: string;
+  checked: boolean;
+  remote: string | null;
+}
+
+/**
+ * A prompt (design decision 6) in the same dialog as the question: a title, one or two text fields, an optional check box and an
+ * optional choice of remote. The first field has the focus, or the remote choice when there is no field. A name that is checked is
+ * sent to the backend as the user types, and the confirm button is off until git accepts it.
+ */
+export interface Prompt {
+  title: string;
+  /** Sentences under the title. */
+  lines?: string[];
+  name?: {
+    label: string;
+    value: string;
+    /** Checks the name against the repository: git's rules and whether it exists. Without it any text is accepted. */
+    check?: { id: string; kind: "branch" | "tag" };
+    /** The name as it is now, for a rename: it is not a new name, so the confirm button stays off for it. */
+    unchanged?: string;
+    /** Whether an empty text is accepted (a stash without a message). */
+    optional?: boolean;
+  };
+  message?: { label: string; optional: boolean };
+  checkbox?: { label: string; checked: boolean };
+  remotes?: { label: string; names: string[]; selected: string };
+  confirm: string;
+  run: (result: PromptResult) => void;
+}
 
 /**
  * A question before something that cannot be undone, in the question dialog of step 5. The destructive button is never the one that
@@ -23,12 +70,15 @@ export interface Confirmation {
   confirm: string;
   /** The confirming button has the focus, so Enter chooses it. For questions whose answer is safe to give by default. */
   defaultConfirm?: boolean;
+  /** The mascot's pose in the question. The force-push question has him cover his eyes. */
+  pose?: "forcePush";
   run: () => void;
 }
 
 type Overlay =
   | { kind: "question"; id: string }
   | { kind: "confirm"; confirmation: Confirmation }
+  | { kind: "prompt"; prompt: Prompt }
   | { kind: "commands"; page: ThemeKind | null }
   /** The client and the instructions of commit message drafts. `focus` is the part that the command asked for. */
   | { kind: "draft"; focus: "client" | "instructions" }
@@ -49,6 +99,7 @@ export function withOverlay() {
       return {
         askClose: (id: string) => open({ kind: "question", id }),
         askConfirmation: (confirmation: Confirmation) => open({ kind: "confirm", confirmation }),
+        askPrompt: (prompt: Prompt) => open({ kind: "prompt", prompt }),
         showCommands: (page: ThemeKind | null = null) => open({ kind: "commands", page }),
         showDraftSettings: (focus: "client" | "instructions" = "client") => open({ kind: "draft", focus }),
         showMenu: (target: MenuTarget, x: number, y: number) => open({ kind: "menu", target, x, y }),

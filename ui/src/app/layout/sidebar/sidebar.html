@@ -48,6 +48,7 @@
             [style.padding-left.px]="8 + row.depth * 14"
             [title]="row.kind === 'local' ? branchTitle(row) : row.kind === 'worktree' ? worktreeTitle(row) : row.title"
             (click)="click(row, $event)"
+            (dblclick)="doubleClick(row)"
           >
             @if (row.expandable) {
               <svg class="chevron" [class.open]="row.expanded" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" /></svg>

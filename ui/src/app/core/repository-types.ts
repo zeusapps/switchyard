@@ -332,3 +332,61 @@ export interface DraftCancelled {
   id: string;
   draftId: string;
 }
+
+/** The answer for a branch or tag name typed in a prompt. `reason` says why it cannot be used, or that it exists. */
+export interface RefNameCheck {
+  valid: boolean;
+  exists: boolean;
+  reason?: string | null;
+}
+
+/** The commits that deleting a branch would leave on no branch or tag: how many, and the newest subjects. */
+export interface LostCommits {
+  count: number;
+  subjects: string[];
+}
+
+/** The network work of step 8. */
+export type SyncKind = "fetch" | "pull" | "push" | "forcePush" | "pushTag" | "deleteRemoteBranch" | "prepareForcePush";
+
+/** What to start. The fields that a kind needs follow src/ZeusApps.Git.Server/Repositories/SyncEndpoints.cs. */
+export interface SyncStart {
+  kind: SyncKind;
+  remote?: string;
+  tag?: string;
+  branch?: string;
+  hash?: string;
+  lease?: string;
+}
+
+/** What the backend says about the network work of a repository. */
+export interface SyncState {
+  running: boolean;
+  operationId?: string | null;
+  kind?: SyncKind | null;
+}
+
+/** The phase and percentage of a running operation. `id` is the tab, as in the other notices. */
+export interface SyncProgress {
+  id: string;
+  operationId: string;
+  kind: SyncKind;
+  phase: string;
+  percent: number | null;
+}
+
+export type SyncOutcome = "done" | "upToDate" | "diverged" | "rejected" | "failed" | "cancelled";
+
+/** Exactly one of these ends each operation. `remoteBranch` and `remoteHash` belong to a rejected push. */
+export interface SyncFinished {
+  id: string;
+  operationId: string;
+  kind: SyncKind;
+  outcome: SyncOutcome;
+  message: string | null;
+  remoteBranch: string | null;
+  remoteHash: string | null;
+  /** For `prepareForcePush`: how many commits the remote branch would lose and the newest subjects. Null for other kinds. */
+  lostCount?: number | null;
+  lostSubjects?: string[] | null;
+}

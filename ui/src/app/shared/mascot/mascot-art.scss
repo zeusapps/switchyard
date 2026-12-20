@@ -17,6 +17,9 @@ svg {
 .sy-tip,
 .sy-alert,
 .sy-ticket,
+.sy-wave,
+.sy-speed,
+.sy-crate,
 .sy-blink,
 .sleep-z {
   transform-box: view-box;
@@ -30,6 +33,8 @@ svg {
 .sy-perk { transform-origin: 272px 152px; }
 .sy-tip { transform-origin: 250px 300px; }
 .sy-ticket { transform-origin: 250px 300px; }
+.sy-wave { transform-origin: 250px 300px; }
+.sy-crate { transform-origin: 250px 300px; }
 .sy-think-swing { transform-origin: 300px 206px; }
 .sy-dot { transform-origin: center; transform-box: fill-box; }
 .head { transform-origin: 200px 250px; }
@@ -53,12 +58,19 @@ svg {
 [data-pose="think"] .sy-dot-2 { animation-delay: 200ms; }
 [data-pose="think"] .sy-dot-3 { animation-delay: 400ms; }
 
+// Pushing lasts as long as the push runs: the flag waves in a loop of about 1.2 seconds and the speed lines follow. Calm mode and
+// reduced motion draw the same pose without movement.
+[data-pose="push"] .sy-wave { animation: wave 1200ms ease-in-out infinite; }
+[data-pose="push"] .sy-speed { animation: speed 1200ms ease-in-out infinite; }
+
 // Reactions play once.
 .sy-shrug { animation: shrug 900ms ease-in-out; }
 .sy-perk { animation: perk 850ms ease-out; }
 .sy-alert { animation: rays 850ms linear; }
 .sy-tip { animation: cap-tip 1100ms ease-in-out; }
 .sy-ticket { animation: ticket 1800ms ease-in-out; }
+// The crate goes up to the shelf and comes down again, in less than 400 ms: stash and pop are frequent.
+.sy-crate { animation: crate 350ms ease-in-out; }
 
 svg.paused * { animation-play-state: paused !important; }
 svg.still * { animation: none !important; }
@@ -143,4 +155,21 @@ svg.still * { animation: none !important; }
 @keyframes cap-tip {
   0%, 10%, 92%, 100% { transform: rotate(0); }
   36%, 70% { transform: rotate(19deg); }
+}
+
+@keyframes wave {
+  0%, 100% { transform: rotate(-8deg); }
+  12% { transform: rotate(-14deg); }
+  48% { transform: rotate(14deg); }
+  58% { transform: rotate(10deg); }
+}
+
+@keyframes speed {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(8px); }
+}
+
+@keyframes crate {
+  0%, 100% { transform: rotate(0); }
+  40%, 60% { transform: rotate(-38deg); }
 }

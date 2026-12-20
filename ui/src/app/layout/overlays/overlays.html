@@ -38,6 +38,8 @@
         <button [attr.autofocus]="question.defaultConfirm ? '' : null" type="button" class="confirm" [class.primary]="question.defaultConfirm" data-testid="confirmation-confirm" (click)="confirmAction()">{{ question.confirm }}</button>
       </footer>
     </section>
+  } @else if (overlay && overlay.kind === "prompt") {
+    <app-prompt [prompt]="overlay.prompt" (confirmed)="confirmPrompt(overlay.prompt, $event)" (cancelled)="cancel()" />
   } @else if (overlay && overlay.kind === "commands") {
     <app-command-panel [initialPage]="overlay.page" />
   } @else if (overlay && overlay.kind === "draft") {

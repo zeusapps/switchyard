@@ -3,14 +3,31 @@
     <span class="dot" aria-hidden="true"></span>{{ connectionText() }}
   </span>
   <span class="outside-notice" role="status" [attr.title]="store.outsideNotice() || null" data-testid="outside-notice">{{ store.outsideNotice() }}</span>
+  @if (store.activeSync(); as run) {
+    <span class="sync" role="status" [attr.title]="progress(run)" data-testid="sync-status" [attr.data-kind]="run.kind">
+      @if (run.percent !== null) {
+        <span class="bar" aria-hidden="true"><i data-testid="sync-bar" [style.width.%]="run.percent"></i></span>
+      }
+      <span class="text" data-testid="sync-text">{{ progress(run) }}</span>
+    </span>
+    @if (run.quiet) {
+      <span class="quiet-hint" role="status" [attr.title]="quietHint" data-testid="sync-quiet">{{ quietHint }}</span>
+    }
+    <button type="button" class="cancel" data-testid="sync-cancel" [disabled]="run.cancelling" (click)="cancel()">{{ run.cancelling ? "Cancelling…" : "Cancel" }}</button>
+  } @else if (store.activeSyncNote(); as note) {
+    <span class="sync-note" role="status" [attr.title]="note.text" data-testid="sync-note">{{ note.text }}</span>
+  }
+  @if (store.activeWaiting(); as waiting) {
+    <span class="waiting" role="status" [attr.title]="waiting" data-testid="sync-waiting">{{ waiting }}</span>
+  }
   <span class="spacer"></span>
   @if (store.saveFailed()) {
     <span class="quiet" data-testid="save-failed" title="Your settings are applied but could not be saved. Switchyard will try again.">Settings not saved</span>
   }
   @if (gitText()) {
-    <span class="version" data-testid="git-version" [class.problem]="!store.gitFound()">{{ gitText() }}</span>
+    <span class="version" data-testid="git-version" [class.problem]="!store.gitFound()" [attr.title]="gitText()">{{ gitText() }}</span>
   }
   @if (store.version()) {
-    <span class="version" data-testid="app-version">Version {{ store.version() }}</span>
+    <span class="version" data-testid="app-version" [attr.title]="'Version ' + store.version()">Version {{ store.version() }}</span>
   }
 </footer>

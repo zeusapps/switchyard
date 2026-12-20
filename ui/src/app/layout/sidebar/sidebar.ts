@@ -5,6 +5,7 @@ import { Mascot } from "../mascot/mascot";
 import { AppStore } from "../../state/app.store";
 import { SidebarRow, buildTree } from "./sidebar-tree";
 import { isMac } from "../../shared/platform";
+import { RefActions } from "../overlays/ref-actions";
 
 const NOTHING_COLLAPSED: SidebarState = { collapsedSections: [], collapsedFolders: [] };
 
@@ -19,6 +20,7 @@ const NOTHING_COLLAPSED: SidebarState = { collapsedSections: [], collapsedFolder
 export class Sidebar {
   protected readonly store = inject(AppStore);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly refActions = inject(RefActions);
 
   private readonly references = computed(() => this.store.references()[this.store.activeId() ?? ""]);
   protected readonly rows = computed<SidebarRow[]>(() => {
@@ -57,6 +59,11 @@ export class Sidebar {
   protected click(row: SidebarRow, event: MouseEvent): void {
     this.focusedKey.set(row.key);
     this.choose(row, event);
+  }
+
+  /** A double-click checks out a branch, local or remote. A single click only jumps to its commit, as before. */
+  protected doubleClick(row: SidebarRow): void {
+    if (row.hash && (row.kind === "local" || row.kind === "remote-branch")) this.refActions.checkout(row.kind, row.title, row.hash);
   }
 
   /** Enter, or a click: sections and folders open and close, the rest jump to their commit or open their worktree. */

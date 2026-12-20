@@ -1,6 +1,6 @@
 import { computed, DestroyRef, effect, inject, type Signal, signal, untracked } from "@angular/core";
 import { signalStoreFeature, type, withComputed, withMethods } from "@ngrx/signals";
-import type { RepositoryChange, RepositoryTab } from "../core/repository-types";
+import type { RepositoryChange, RepositoryTab, SyncKind } from "../core/repository-types";
 import type { ConnectionStatus } from "./with-connection";
 import type { OpenDiff } from "./with-diff";
 import type { GitResult } from "./with-git-status";
@@ -8,9 +8,13 @@ import type { GraphData } from "./with-graph";
 import type { OpenMessage } from "./with-repositories";
 import type { SearchState } from "./with-search";
 
-type Reaction = "shrug" | "ear-perk" | "cap-tip" | "ticket";
-/** `think` lasts while a commit message draft runs; the ticket reaction plays once when a draft has filled the box. */
-export type MascotPose = "resting" | "napping" | "reading" | "searching" | "think" | "problem" | Reaction;
+type Reaction = "shrug" | "ear-perk" | "cap-tip" | "ticket" | "crate";
+/**
+ * `think` lasts while a commit message draft runs; the ticket reaction plays once when a draft has filled the box. `push` (the green
+ * flag) lasts while a push runs, `reading` is also the lantern of fetch and pull, and `crate` plays once for stash and pop. `forcePush`
+ * is the still pose of the force-push question.
+ */
+export type MascotPose = "resting" | "napping" | "reading" | "searching" | "think" | "problem" | "push" | "forcePush" | Reaction;
 /** Home is the corner of the sidebar. The main view holds the mascot while no repository is open. The question is the open dialog. */
 export type MascotPlace = "home" | "main" | "question";
 /** Where the mascot is shown, and whether he is leaving it or arriving there in steam. */
@@ -23,7 +27,22 @@ const CAP_INTERVAL = 2000;
 const NOTICE_TIME = 10000;
 const LEAVE_TIME = 550;
 const ARRIVE_TIME = 700;
-const reactionTimes: Record<Reaction, number> = { shrug: 900, "ear-perk": 850, "cap-tip": 1100, ticket: 1800 };
+// The crate is shorter than 400 ms, because stashing is frequent (docs/mascot.md).
+const reactionTimes: Record<Reaction, number> = { shrug: 900, "ear-perk": 850, "cap-tip": 1100, ticket: 1800, crate: 350 };
+
+/** What a running network operation shows after the first moment. A force push, a delete on the remote and the like show nothing. */
+export function syncPoseOf(kind: SyncKind): "push" | "reading" | null {
+  switch (kind) {
+    case "fetch":
+    case "pull":
+      return "reading";
+    case "push":
+    case "pushTag":
+      return "push";
+    default:
+      return null;
+  }
+}
 
 /** Tracks the same request until it ends, even when other parts of the view update. */
 function afterDelay(source: () => string | null, ms: number) {
@@ -75,11 +94,15 @@ export function withMascot() {
         openMessage: OpenMessage | null;
         graphs: Record<string, GraphData>;
         diffs: Record<string, OpenDiff>;
-        overlay: { kind: string } | null;
+        overlay: { kind: string; confirmation?: { pose?: string } } | null;
         /** The drafts that run, by tab: while the active tab has one, he thinks. */
         draftRuns: Record<string, unknown>;
         /** The tab of a question that was confirmed and is not gone yet: the dialog has closed, but the mascot waits for what follows. */
         closing: string | null;
+        /** The network operation of each tab, with the time the interface started it. */
+        syncRuns: Record<string, { kind: SyncKind; startedAt: number }>;
+        /** What each tab shows above its graph. A rejected push keeps the red signal at home until the user acts or dismisses it. */
+        notices: Record<string, { kind: string }>;
       }>(),
       props: type<{
         activeTab: Signal<RepositoryTab | null>;
@@ -102,6 +125,10 @@ export function withMascot() {
         return tab?.state === "ready" && !activeDiff() && (!graph || (graph.status === "loading" && graph.rowCount === 0)) ? tab.id : null;
       });
       const showRead = afterDelay(reading, POSE_DELAY);
+      const syncRun = computed(() => store.syncRuns()[store.activeId() ?? ""]);
+      const syncPose = computed(() => (syncRun() ? syncPoseOf(syncRun()!.kind) : null));
+      // The key holds the start, so that one operation is one request for the delay, whatever else is updated meanwhile.
+      const showSync = afterDelay(() => (syncPose() ? `${store.activeId()}:${syncRun()!.startedAt}` : null), POSE_DELAY);
       const showSearch = afterDelay(computed(() => search()?.searching ? store.activeId() : null), POSE_DELAY);
       const typingPaused = afterDelay(() => {
         const found = query();
@@ -109,6 +136,7 @@ export function withMascot() {
       }, TYPING_PAUSE);
       const problem = computed(() => {
         if (gitProblem()) return true;
+        if (store.notices()[store.activeId() ?? ""]?.kind === "rejected") return true;
         if (mainReady()) {
           const tab = store.activeTab();
           if (store.openMessage() || (tab && tab.state !== "ready") || tab?.refreshError || activeGraph()?.status === "failed") return true;
@@ -127,10 +155,15 @@ export function withMascot() {
           if (problem()) return "problem";
           if (drafting()) return "think";
           if (mainReady() && !store.activeTab()) return "napping";
+          if (showSync()) return syncPose()!;
           if (showRead()) return "reading";
           return showSearch() ? "searching" : "resting";
         }),
         _mascotDrafting: drafting,
+        _mascotForcePush: computed(() => {
+          const overlay = store.overlay();
+          return overlay?.kind === "confirm" && overlay.confirmation?.pose === "forcePush";
+        }),
         _mascotQuestion: computed(() => store.overlay()?.kind === "question" || store.overlay()?.kind === "confirm" || store.closing() !== null),
         /** The place the mascot should be in: home with a repository open, the main view without one. Unknown at the start. */
         _mascotWanted: computed<MascotPlace | null>(() => {
@@ -271,7 +304,10 @@ export function withMascot() {
         mascotPose: computed<MascotPose>(() => {
           const held = move().held;
           if (move().phase === "leaving" && held) return held;
-          if (move().place === "question") return store._mascotDrafting() && !store._mascotProblem() ? "think" : "resting";
+          if (move().place === "question") {
+            if (store._mascotForcePush()) return "forcePush";
+            return store._mascotDrafting() && !store._mascotProblem() ? "think" : "resting";
+          }
           const base = store._mascotBase();
           return base === "problem" ? base : reaction()?.pose ?? base;
         }),
@@ -286,6 +322,10 @@ export function withMascot() {
         /** A draft has filled the message box. No reaction in calm mode or with reduced motion, and none after a cancel or a failure. */
         showTicket(): void {
           if (!still()) play("ticket");
+        },
+        /** A stash or a pop went through: the crate goes onto or off the shelf, once. No reaction in calm mode or with reduced motion. */
+        showCrate(): void {
+          if (!still()) play("crate");
         },
         tipMascot(): void {
           const now = Date.now();

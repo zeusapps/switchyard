@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
 import { GraphLine, WorkingTreeStatus } from "../../core/repository-types";
+import { MenuItem } from "../../shared/menu-target";
+import type { MenuTarget } from "../../state/with-overlay";
 import { RowView } from "../../state/with-graph";
 import { ROW_CENTER, ROW_HEIGHT, MERGE_NODE_RADIUS, NODE_RADIUS, drawingOrder, initials, laneColor, lineFrom, laneX, lineColor, lineDashed, linePath, lineTo } from "./graph-geometry";
 import { DisplayLabel, visibleCount } from "./label-fit";
@@ -24,6 +26,7 @@ const COMPACT_DATE_FORMAT = new Intl.DateTimeFormat(undefined, { month: "short",
 @Component({
   selector: "app-graph-row",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MenuItem],
   templateUrl: "./graph-row.html",
   styleUrl: "./graph-row.scss",
   host: {
@@ -66,6 +69,8 @@ export class GraphRow {
 
   readonly select = output<MouseEvent>();
   readonly overflowHover = output<OverflowHover | null>();
+  /** A double-click on a branch label: the row's owner checks that branch out. */
+  readonly checkout = output<DisplayLabel>();
 
   protected readonly rowHeight = ROW_HEIGHT;
   protected readonly radius = NODE_RADIUS;
@@ -85,6 +90,18 @@ export class GraphRow {
     const available = this.labelsWidth() - 2 * 8 - 10;
     return labels.slice(0, visibleCount(labels, available));
   });
+
+  /** The menu of a label is the menu of what it names, not of the commit. A detached HEAD label has no menu of its own. */
+  protected labelTarget(label: DisplayLabel): MenuTarget | null {
+    const row = this.view()?.row;
+    if (!row) return null;
+    if (label.kind === "head") return { kind: "commit", row };
+    return { kind: "reference", row: { hash: row.hash, title: label.name, kind: label.kind === "remote" ? "remote-branch" : label.kind } };
+  }
+
+  protected checkoutLabel(label: DisplayLabel): void {
+    if (label.kind === "local" || label.kind === "remote") this.checkout.emit(label);
+  }
 
   protected readonly hiddenCount = computed(() => this.labels().length - this.shown().length);
   protected readonly moreText = computed(() => `${this.hiddenCount()} more: ${this.labels().map((label) => label.name).join(", ")}`);

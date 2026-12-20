@@ -6,6 +6,10 @@ A small desktop git client for personal use: a commit graph, drag-and-drop merge
 
 Steps 1 to 7 of the [version 1 roadmap](docs/roadmaps/v1.md) are done, with small steps between them: the window, the private local server and the git check; opening repositories in tabs with a commit graph and a sidebar of branches, remotes, worktrees, stashes and tags; reviewing code and rendered Markdown changes; look, themes and file icons; staging by file, hunk and line, committing and amending; and drafting commit messages with Claude Code or Codex. Windows is the daily platform. macOS was tried by hand on a real Mac (Apple silicon) with Claude Code on 2026-12-19, and its follow-up is step 7b; Codex has not been tried on a Mac. Merging, drag and drop, comments and packaging come later.
 
+## SSH keys
+
+Fetch, pull and push have no terminal to ask in. A remote that uses SSH works when the key has no passphrase or is already loaded in the ssh agent (`ssh-add`); a key with a passphrase that is not in the agent makes the operation fail. Only on macOS, when the app was started from a Terminal, ssh may instead ask and wait for the passphrase in that terminal until you press Cancel; on Windows the app has no console, so git fails with ssh's message. HTTPS remotes sign in through git's credential helper.
+
 ## Build and run
 
 Needs the .NET 10 SDK, 10.0.115 or a later 10.0.1xx patch, Node.js 24 and PowerShell 7.

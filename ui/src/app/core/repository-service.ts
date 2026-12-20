@@ -11,7 +11,9 @@ import {
   FolderEntry,
   GraphPage,
   LineWrite,
+  LostCommits,
   OpenResponse,
+  RefNameCheck,
   References,
   SearchResult,
   SidebarState,
@@ -178,6 +180,55 @@ export class RepositoryService {
   /** The remote-tracking branches that contain HEAD. */
   async pushedBranches(id: string): Promise<string[]> {
     return (await this.readChanges<{ branches: string[] }>(`/api/repositories/${enc(id)}/commit/pushed`)).branches;
+  }
+
+  /** Whether git accepts a name for a new branch or tag, and whether one exists. */
+  refName(id: string, kind: "branch" | "tag", name: string, signal?: AbortSignal): Promise<RefNameCheck> {
+    return this.readChanges<RefNameCheck>(`/api/repositories/${enc(id)}/ref-name?${new URLSearchParams({ kind, name })}`, signal);
+  }
+
+  /** The commits that deleting a branch would leave on no branch or tag. */
+  lostCommits(id: string, name: string, hash: string): Promise<LostCommits> {
+    return this.readChanges<LostCommits>(`/api/repositories/${enc(id)}/branches/lost?${new URLSearchParams({ name, hash })}`);
+  }
+
+  /** The quick writes of branches, tags and stashes. Each carries the hash that the interface showed; a refusal throws a WriteError. */
+  async createBranch(id: string, name: string, hash: string, checkout: boolean): Promise<void> {
+    await this.write(`/api/repositories/${enc(id)}/branches`, { name, hash, checkout });
+  }
+
+  async checkoutBranch(id: string, name: string, hash: string): Promise<void> {
+    await this.write(`/api/repositories/${enc(id)}/branches/checkout`, { name, hash });
+  }
+
+  /** `name` is the remote branch as `origin/feature`. */
+  async checkoutRemoteBranch(id: string, name: string, hash: string): Promise<void> {
+    await this.write(`/api/repositories/${enc(id)}/branches/checkout-remote`, { name, hash });
+  }
+
+  async renameBranch(id: string, name: string, hash: string, newName: string): Promise<void> {
+    await this.write(`/api/repositories/${enc(id)}/branches/rename`, { name, hash, newName });
+  }
+
+  async deleteBranch(id: string, name: string, hash: string, force: boolean): Promise<void> {
+    await this.write(`/api/repositories/${enc(id)}/branches/delete`, { name, hash, force });
+  }
+
+  /** A message makes the tag annotated. */
+  async createTag(id: string, name: string, hash: string, message?: string): Promise<void> {
+    await this.write(`/api/repositories/${enc(id)}/tags`, message ? { name, hash, message } : { name, hash });
+  }
+
+  async deleteTag(id: string, name: string, hash: string): Promise<void> {
+    await this.write(`/api/repositories/${enc(id)}/tags/delete`, { name, hash });
+  }
+
+  async stash(id: string, message?: string): Promise<void> {
+    await this.write(`/api/repositories/${enc(id)}/stashes`, message ? { message } : {});
+  }
+
+  async stashAction(id: string, action: "pop" | "apply" | "drop", index: number, hash: string): Promise<void> {
+    await this.write(`/api/repositories/${enc(id)}/stashes/${action}`, { index, hash });
   }
 
   /** Asks the backend to look at the repository again. The answer says which parts differ, but changes arrive as notices. */

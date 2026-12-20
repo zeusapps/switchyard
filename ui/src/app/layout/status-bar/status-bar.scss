@@ -1,3 +1,9 @@
+// The bar never widens the window: everything in it may shrink, and the long texts give way first (the larger the shrink, the sooner).
+:host {
+  display: block;
+  min-width: 0;
+}
+
 footer {
   display: flex;
   align-items: center;
@@ -18,12 +24,63 @@ footer {
   }
 }
 
+.sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 0 1 auto;
+  color: var(--text);
+
+  .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+
+.bar {
+  flex: none;
+  width: 72px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  overflow: hidden;
+
+  i { display: block; height: 100%; background: var(--accent); }
+}
+
+.quiet-hint,
+.waiting,
+.sync-note {
+  min-width: 0;
+  flex: 0 10 auto;
+  color: var(--warning);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sync-note { color: inherit; }
+
+.cancel {
+  flex: none;
+  height: 18px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: var(--hover); }
+  &:disabled { opacity: 0.55; cursor: default; }
+}
+
 .spacer {
   flex: 1;
 }
 
 .outside-notice {
   min-width: 0;
+  flex: 0 10 auto;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -32,13 +89,16 @@ footer {
   display: none;
 }
 
-@media (max-width: 799px) {
-  footer:has(.outside-notice:not(:empty)) .version {
-    display: none;
-  }
+.version,
+.quiet {
+  min-width: 0;
+  flex: 0 3 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .connection {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -49,6 +109,7 @@ footer {
 }
 
 .dot {
+  flex: none;
   width: 7px;
   height: 7px;
   border-radius: 50%;

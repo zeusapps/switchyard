@@ -94,3 +94,12 @@ Added by the PM on 2026-12-19 for [`follow-up-macos-trial`](../../openspec/chang
 - [ ] `DraftRunnerTests` passes on macOS: all .NET tests pass.
 - [ ] Started from a terminal (`dotnet run` or the program inside the bundle) and as the installed app: does the bold menu title next to the Apple menu read Switchyard in both?
 - [ ] Move the window, quit with Cmd+Q, start again: does it open where it was? (Closing with the red button saves the place; Cmd+Q may not.)
+
+## Sync and branches (step 8)
+
+- [ ] A repository with an HTTPS remote: Fetch and Push sign in through the macOS keychain (git's credential helper) without a prompt in the window, or with the helper's own dialog. The status bar shows the progress with Cancel, and the sign-in hint after about five seconds without progress.
+- [ ] A repository with an SSH remote whose key is in the ssh agent: Fetch and Push work without a prompt.
+- [ ] Started from a Terminal, with an SSH key that is not in the agent: ssh may ask for the passphrase in that terminal and wait; Cancel in the status bar ends the operation (ANALYSIS-008).
+- [ ] The toolbar (Fetch, Pull, Push, Branch, Stash, Pop), the prompts for a branch, a tag and a stash message, and the menus of branches, remote branches, tags and stashes work by mouse and by Ctrl+click; Ctrl+click opens the menu without selecting the row.
+- [ ] Cancel of a push that runs (use a repository with a slow `pre-push` hook): the push ends, the status bar says "Cancelled." and the repository still works.
+- [ ] The mascot waves the green flag during a push that lasts longer than a moment, holds the red signal after a rejected push until the notice is dismissed, and plays the crate once for a stash and for a pop.

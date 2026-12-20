@@ -17,6 +17,9 @@ import { withColorThemes } from "./with-color-themes";
 import { withFileIcons } from "./with-file-icons";
 import { withPreferences } from "./with-preferences";
 import { withReferences } from "./with-references";
+import { withRefWrites } from "./with-ref-writes";
+import { toolbarState } from "./toolbar-state";
+import { waitingText, withSync } from "./with-sync";
 import { withRepositories } from "./with-repositories";
 import { withSearch } from "./with-search";
 import { withMascot } from "./with-mascot";
@@ -27,6 +30,8 @@ const CLOSING_GRACE_MS = 1500;
 const searchAndOverlay = signalStoreFeature(withSearch(), withOverlay());
 // The same limit is why the writes (with-writes.ts) and the commit message drafts (with-drafts.ts) are joined with the changes they follow.
 const changesAndWrites = signalStoreFeature(withChanges(), withWrites(), withDrafts());
+// The sync of step 8 and the writes of branches, tags and stashes follow the references they change.
+const referencesAndSync = signalStoreFeature(withReferences(), withSync(), withRefWrites());
 // The file icons follow the color mode, so they are joined with the color themes.
 const colorThemesAndFileIcons = signalStoreFeature({ state: type<{ theme: Theme; lightTheme: string; darkTheme: string }>() }, withColorThemes(), withFileIcons());
 
@@ -38,7 +43,7 @@ export const AppStore = signalStore(
   colorThemesAndFileIcons,
   withConnection(),
   withRepositories(),
-  withReferences(),
+  referencesAndSync,
   withGraph(),
   changesAndWrites,
   withDiff(),
@@ -46,6 +51,8 @@ export const AppStore = signalStore(
   withMascot(),
   withComputed((store) => {
     const stagedCount = (id: string) => store.changes()[id]?.parts.find((part) => part.target.kind === "staged")?.list?.files.length ?? 0;
+    // The kind alone: a progress message changes the run but not this, so the toolbar and the command list are not rebuilt by it.
+    const activeRunKind = computed(() => store.syncRuns()[store.activeId() ?? ""]?.kind ?? null);
     return {
       /** The graph of the active tab as far as it was read, or undefined before the first page. */
       activeGraph: computed<GraphData | undefined>(() => store.graphs()[store.activeId() ?? ""]),
@@ -70,6 +77,27 @@ export const AppStore = signalStore(
         return clients?.clients.find((client) => client.id === clients.selected)?.name ?? "The AI client";
       }),
       activeChosen: computed(() => store.chosen()[store.activeId() ?? ""] ?? null),
+      /** The network operation of the active tab, and the notice and the last outcome that the tab shows. */
+      activeSync: computed(() => store.syncRuns()[store.activeId() ?? ""] ?? null),
+      activeNotice: computed(() => store.notices()[store.activeId() ?? ""] ?? null),
+      activeSyncNote: computed(() => store.syncNotes()[store.activeId() ?? ""] ?? null),
+      /** The toolbar of the active tab: what each button can do now and why not. */
+      activeToolbar: computed(() => {
+        const id = store.activeId() ?? "";
+        return toolbarState({
+          references: store.references()[id],
+          status: store.statuses()[id],
+          running: activeRunKind(),
+          writing: store.refWrites()[id] ?? [],
+        });
+      }),
+      /** "Waiting for push…" while a write of the active tab waits behind the network operation, else null. */
+      activeWaiting: computed(() => {
+        const id = store.activeId() ?? "";
+        const run = store.syncRuns()[id];
+        const waiting = (store.writes()[id]?.pending.length ?? 0) > 0 || (store.refWrites()[id]?.length ?? 0) > 0;
+        return run && waiting ? waitingText(run.kind) : null;
+      }),
       activeCollapsedFolders: computed(() => store.collapsedFolders()[store.activeId() ?? ""] ?? []),
       activeExpandedFolders: computed(() => store.expandedFolders()[store.activeId() ?? ""] ?? []),
       activeFolders: computed(() => store.folders()[store.activeId() ?? ""]),
@@ -138,7 +166,11 @@ export const AppStore = signalStore(
         if (store.workingTreeSelected()[tab.id]) void refreshWorkingTree(tab.id);
         else void store.loadStatus(tab.id);
       }
-      if (!store.references()[tab.id]) void store.loadReferences(tab.id);
+      if (!store.references()[tab.id]) {
+        void store.loadReferences(tab.id);
+        // A window that was reloaded while an operation runs shows it.
+        void store.readSync(tab.id);
+      }
     }
 
     function applyTabList(list: TabList): void {
@@ -150,6 +182,8 @@ export const AppStore = signalStore(
           stopSearch(tab.id);
           store.clearChanges(tab.id);
           store.forgetWrites(tab.id);
+          store.forgetSync(tab.id);
+          store.forgetRefWrites(tab.id);
           store.forgetDrafts(tab.id);
           store.closeDiff(tab.id);
         }
@@ -238,6 +272,8 @@ export const AppStore = signalStore(
         if (store.workingTreeSelected()[tab.id]) void refreshWorkingTree(tab.id);
         else void store.loadStatus(tab.id);
         void store.loadReferences(tab.id);
+        // The end of an operation may have been sent while the connection was down.
+        void store.readSync(tab.id);
       }
       // Events that arrived while the connection was down are lost, so a running draft cannot be waited for any more.
       store.endDraftsAfterLostConnection();
@@ -288,6 +324,20 @@ export const AppStore = signalStore(
           defaultConfirm: true,
           run: start,
         });
+      },
+
+      /** Stashes the uncommitted changes. The crate goes onto the shelf once the stash is made. Answers whether it was. */
+      async stashChanges(id: string, message?: string): Promise<boolean> {
+        const done = await store.writeStash(id, message);
+        if (done) store.showCrate();
+        return done;
+      },
+
+      /** Pops, applies or drops a stash by its index, with the hash that was shown. Only a pop puts the crate down. */
+      async stashAction(id: string, action: "pop" | "apply" | "drop", index: number, hash: string): Promise<boolean> {
+        const done = await store.writeStashAction(id, action, index, hash);
+        if (done && action === "pop") store.showCrate();
+        return done;
       },
 
       /** The window came back to the foreground: the backend looks at the active repository again. Its changes arrive as notices. */
@@ -369,6 +419,8 @@ export const AppStore = signalStore(
           },
           draftFailed: (draft) => store.applyDraftFailed(draft),
           draftCancelled: (draft) => store.applyDraftCancelled(draft),
+          syncProgress: (progress) => store.applySyncProgress(progress),
+          syncFinished: (result) => store.applySyncFinished(result),
         });
         await Promise.all([store.loadInfo(), store.checkGit()]);
       },
@@ -376,6 +428,11 @@ export const AppStore = signalStore(
   }),
   withHooks({
     onInit(store) {
+      // A tab that becomes active asks whether network work runs in its repository: another tab of it may have started it.
+      effect(() => {
+        const id = store.activeId();
+        untracked(() => id && void store.readSync(id));
+      });
       // The question of a closed tab is over once the tab has left the list.
       effect(() => {
         const id = store.closing();

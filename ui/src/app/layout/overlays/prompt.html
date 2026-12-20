@@ -1,0 +1,51 @@
+@let spec = prompt();
+<form class="prompt" data-testid="prompt" (submit)="submit($event)" novalidate>
+  <h2 id="overlay-title">{{ spec.title }}</h2>
+  @for (line of spec.lines ?? []; track $index) {
+    <p>{{ line }}</p>
+  }
+  @if (spec.name; as field) {
+    <label class="field">
+      <span>{{ field.label }}</span>
+      <input
+        autofocus
+        type="text"
+        data-testid="prompt-name"
+        autocomplete="off"
+        spellcheck="false"
+        [value]="name()"
+        [attr.aria-invalid]="problem() ? 'true' : null"
+        aria-describedby="prompt-problem"
+        (input)="type($event)"
+        (keydown.enter)="submit($event)"
+      />
+    </label>
+    <p id="prompt-problem" class="problem" role="status" data-testid="prompt-problem">{{ problem() }}</p>
+  }
+  @if (spec.message; as field) {
+    <label class="field">
+      <span>{{ field.label }}</span>
+      <textarea data-testid="prompt-message" rows="3" spellcheck="true" [value]="message()" (input)="typeMessage($event)"></textarea>
+    </label>
+  }
+  @if (spec.remotes; as choice) {
+    <label class="field">
+      <span>{{ choice.label }}</span>
+      <select autofocus data-testid="prompt-remote" [value]="remote()" (change)="choose($event)" (keydown.enter)="submit($event)">
+        @for (name of choice.names; track name) {
+          <option [value]="name" [selected]="name === remote()">{{ name }}</option>
+        }
+      </select>
+    </label>
+  }
+  @if (spec.checkbox; as box) {
+    <label class="check">
+      <input type="checkbox" data-testid="prompt-check" [checked]="checked()" (change)="check($event)" />
+      <span>{{ box.label }}</span>
+    </label>
+  }
+  <footer>
+    <button type="button" data-testid="prompt-cancel" (click)="cancelled.emit()">Cancel</button>
+    <button type="submit" class="confirm" data-testid="prompt-confirm" [disabled]="!canConfirm()">{{ spec.confirm }}</button>
+  </footer>
+</form>
