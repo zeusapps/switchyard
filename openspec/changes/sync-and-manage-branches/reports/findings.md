@@ -136,3 +136,4 @@ Deviations accepted by the PM: `--exclude=<name>` without the prefix (measured);
 ## User's trial (2026-12-20)
 
 The user started the trial with package `be585f0` and reported TRIAL-001 to 003 from the real window. Fixed in Builds 8 and 9 (the user chose the layout twice: the WIP row stays at the top with its line to the checked-out commit, and side lanes step back at that commit's row), reviewed by QA 6 and 7 and Analysis 5 and 6, all verified on Windows. A new package follows for the rest of the trial.
+- Second trial package `switchyard-0.1.0-7d83c0e-win-x64` built by the PM from commit 7d83c0e with `scripts/build.ps1` at below-normal priority, with a clean tree; smoke test passed on Windows. The trial script gained section 0 for the fixes.

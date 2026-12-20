@@ -9,7 +9,7 @@ Items marked **(choice N)** were decided by the PM in your place during the nigh
 - **Start the app** from the main checkout with its own preferences folder:
 
   ```
-  artifacts\switchyard-0.1.0-be585f0-win-x64\switchyard.exe --data-dir artifacts\trial-step8
+  artifacts\switchyard-0.1.0-7d83c0e-win-x64\switchyard.exe --data-dir artifacts\trial-step8
   ```
 - **Use a sandbox, not your real repositories.** This step writes to repositories and to remotes. Make a local remote and two clones of it, one for you and one playing "someone else":
 
@@ -21,6 +21,12 @@ Items marked **(choice N)** were decided by the PM in your place during the nigh
 
   Open `D:\Temp\sy8-me` in the app. Use a terminal in `D:\Temp\sy8-other` to play the other person. Delete the three folders when you are done.
 - **Sign-in to a real remote** (Git Credential Manager's window) is not tried by any test so far. If you want to try it, fetch once in a clone of one of your own GitHub repositories; fetch changes nothing of yours.
+
+## 0. Fixed after your first look (package `7d83c0e`)
+
+- [ ] **0.1** Check out an older branch and change a file. Uncommitted changes stays at the top, the commits above your branch move one lane right, and the dotted line runs straight into your commit. A branch running alongside steps back at your commit's row.
+- [ ] **0.2** Click in the graph: no border. Press Tab into it: a thin line inside the graph, not cut off at the top. The same in the file list and the changes view.
+- [ ] **0.3** The toolbar and the Filter section have the same height, with one bottom line.
 
 ## 1. The toolbar
 
