@@ -103,3 +103,16 @@ Added by the PM on 2026-12-19 for [`follow-up-macos-trial`](../../openspec/chang
 - [ ] The toolbar (Fetch, Pull, Push, Branch, Stash, Pop), the prompts for a branch, a tag and a stash message, and the menus of branches, remote branches, tags and stashes work by mouse and by Ctrl+click; Ctrl+click opens the menu without selecting the row.
 - [ ] Cancel of a push that runs (use a repository with a slow `pre-push` hook): the push ends, the status bar says "Cancelled." and the repository still works.
 - [ ] The mascot waves the green flag during a push that lasts longer than a moment, holds the red signal after a rejected push until the notice is dismissed, and plays the crate once for a stash and for a pop.
+
+## Merge and rebase (step 10)
+
+- [ ] Drag a local branch from the sidebar onto another with a trackpad and with a mouse: nothing starts before the pointer has moved a few pixels, then a label follows the pointer and the branches that accept the drop are marked. A plain click still selects, and a Ctrl+click or a two-finger click opens the branch's menu without selecting the row.
+- [ ] The same drag from a branch label in the graph. Near the top or bottom edge of the sidebar or the graph, the list scrolls while the pointer is held there. Escape ends the drag with no menu, and so does letting go on nothing.
+- [ ] Dropping on a branch opens the drop menu at the pointer: Fast-forward only where it can, Merge, Rebase, and a disabled entry that names the folder when another worktree holds the branch. Nothing runs before an entry is chosen.
+- [ ] A merge that stops on conflicts: the bar above the graph names the branches and the number of conflicted files, Continue stays off until every file is resolved, and the mascot holds the red signal. Open in editor on a conflicted `.txt` file opens it in its default application (say which one).
+- [ ] Open in editor refuses a conflicted file named `.command`, `.app`, `.jar` or `.webloc` with "This file type would run, not open.", and a conflicted file that has the execute bit (`chmod +x`), without starting anything.
+- [ ] Mark resolved on a file that still has conflict markers asks first; after the markers are removed it stages the file, and the mascot plays the green signal when the last file is done. Continue finishes the merge with git's own message, and no editor or terminal prompt appears.
+- [ ] A rebase that stops on conflicts: the bar shows the step and the total, Continue goes on to the next commit or finishes, and Abort (after its question) returns the branch to where it was.
+- [ ] Pull and merge and Pull and rebase from the notice of a diverged pull (a throwaway repository with a local remote): both run, and either one stops on conflicts or finishes.
+- [ ] The tests of the open-in-editor rules pass in the macOS CI job, including the case of a file under `.GIT/config` on a case-insensitive disk.
+- [ ] In Safari's WebKit (the window uses WKWebView), the mascot's merge lever, red conflict signal and green signal poses draw correctly and are not cut off.

@@ -29,7 +29,7 @@ internal static partial class RefWriter
     [GeneratedRegex("^(?:[0-9a-f]{40}|[0-9a-f]{64})$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex FullHash();
 
-    private static string ChangedMessage(string what) => $"The {what} changed; look again.";
+    internal static string ChangedMessage(string what) => $"The {what} changed; look again.";
 
     /// <summary>A lease is empty (the remote branch was not there at the last fetch) or the full hash that it had.</summary>
     public static string RequireLease(string? lease) =>
@@ -103,7 +103,7 @@ internal static partial class RefWriter
     }
 
     /// <summary>A name that must already exist is still a plausible one: it never reaches git as an option.</summary>
-    private static void RequirePlausible(string name, RefKind kind)
+    internal static void RequirePlausible(string name, RefKind kind)
     {
         if (!IsPlausible(name, out _))
         {

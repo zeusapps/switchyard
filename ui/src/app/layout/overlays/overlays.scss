@@ -47,6 +47,7 @@ dialog:has(app-command-panel) { margin: min(12vh, 104px) auto auto; }
     justify-content: flex-start;
     color: var(--text);
     &:focus { outline: none; background: var(--accent-bg); color: var(--ink); }
+    &[aria-disabled="true"] { color: var(--muted); cursor: default; }
   }
 }
 

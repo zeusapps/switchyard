@@ -24,6 +24,13 @@ public sealed record LocalServerOptions(PreferencesStore Preferences, GitVersion
     /// <summary>Opens the system folder dialog and returns the chosen folder, or null on cancel. Null when there is no window.</summary>
     public Func<CancellationToken, Task<string?>>? PickFolder { get; init; }
 
+    /// <summary>
+    /// Opens a file of a repository with the system's default application (Windows: the shell's default action; macOS: <c>open</c>), given its
+    /// full path. The server has already refused paths outside the working tree, links and files that would run. Null when there is no
+    /// way to open a file, as in tests; the request is refused then.
+    /// </summary>
+    public Func<string, CancellationToken, Task>? OpenInEditor { get; init; }
+
     /// <summary>Extra environment for every git process. Tests use it to isolate git from the user's configuration.</summary>
     public IReadOnlyDictionary<string, string>? GitEnvironment { get; init; }
 
@@ -118,6 +125,7 @@ public sealed class LocalServer : IAsyncDisposable
         DraftEndpoints.Map(app, repositories, app.Services.GetRequiredService<DraftManager>(), options);
         RefEndpoints.Map(app, repositories);
         SyncEndpoints.Map(app, repositories, app.Services.GetRequiredService<SyncManager>());
+        IntegrationEndpoints.Map(app, repositories, options);
         await app.StartAsync(cancellationToken);
         var server = new LocalServer(app, access, readiness);
         server.log.LogInformation("Local server started on {Address}", server.Address);

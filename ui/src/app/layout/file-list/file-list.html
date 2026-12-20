@@ -85,6 +85,12 @@
             </span>
           }
         }
+        @if (row.file?.conflicted) {
+          <span class="actions conflict-actions" role="group" [attr.aria-label]="'Actions for ' + row.path">
+            <button type="button" tabindex="-1" data-testid="open-in-editor-file" [attr.aria-label]="'Open ' + row.path + ' in the editor'" title="Open in editor" (click)="resolve($event, 'open', row)"><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 3h4v4M13 3L7 9M11 9v4H3V5h4" /></svg><span class="label">Open in editor</span></button>
+            <button type="button" tabindex="-1" data-testid="mark-resolved-file" [attr.aria-label]="'Mark ' + row.path + ' as resolved'" title="Mark resolved" (click)="resolve($event, 'resolve', row)"><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5" /></svg><span class="label">Mark resolved</span></button>
+          </span>
+        }
         @if (actionsOf(row); as actions) {
           @if (actions.length > 0) {
             <span class="actions" role="group" [attr.aria-label]="'Actions for ' + row.path">

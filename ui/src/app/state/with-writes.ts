@@ -3,6 +3,7 @@ import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/si
 import { RepositoryService } from "../core/repository-service";
 import { CommitState, FileWriteAction, LineWrite } from "../core/repository-types";
 import { drop, put } from "./keyed";
+import { errorText } from "./notice";
 import type { FileGroupId } from "./with-changes";
 
 /** A file that a write acts on: the list it was chosen in tells which side (the unstaged or the staged changes) is meant. */
@@ -97,7 +98,6 @@ export function withWrites() {
         });
       }
 
-      const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
       /** Reads what the commit box needs. A message that git prepared fills an empty box once. */
       async function loadCommitState(id: string): Promise<void> {

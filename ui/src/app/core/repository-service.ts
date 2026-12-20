@@ -10,9 +10,13 @@ import {
   FileWriteAction,
   FolderEntry,
   GraphPage,
+  IntegrateRequest,
+  IntegrationOptions,
+  IntegrationResult,
   LineWrite,
   LostCommits,
   OpenResponse,
+  OperationInfo,
   RefNameCheck,
   References,
   SearchResult,
@@ -43,6 +47,14 @@ export class ChangeReadError extends Error {}
 
 /** The app or git refused a write (409), or the request was not valid (400). The message is git's own text or the app's sentence. */
 export class WriteError extends Error {}
+
+/** Marking a file as resolved was refused because it still has lines of conflict markers. The caller may ask and send the request again with `force`. */
+export class ConflictMarkersError extends Error {
+  /** True when the markers remain; false when the file could not be read. Either way the caller may send the request again with `force`. */
+  constructor(message: string, readonly markers = true) {
+    super(message);
+  }
+}
 
 /** The tab is missing or in error, so it has no data to read. */
 export class TabNotReadyError extends Error {
@@ -229,6 +241,52 @@ export class RepositoryService {
 
   async stashAction(id: string, action: "pop" | "apply" | "drop", index: number, hash: string): Promise<void> {
     await this.write(`/api/repositories/${enc(id)}/stashes/${action}`, { index, hash });
+  }
+
+  /** What the drop menu may offer for dragging `source` onto `target`. A ref that is gone is a ChangeReadError with the backend's words. */
+  integration(id: string, source: string, target: string): Promise<IntegrationOptions> {
+    return this.readChanges<IntegrationOptions>(`/api/repositories/${enc(id)}/integration?${new URLSearchParams({ source, target })}`);
+  }
+
+  /** Runs a fast-forward, merge or rebase. A stop on conflicts is a result (`state: "conflicts"`), a refusal throws a WriteError. */
+  async integrate(id: string, request: IntegrateRequest): Promise<IntegrationResult> {
+    const answer = await this.write(`/api/repositories/${enc(id)}/integrate`, request);
+    return (await answer!.json()) as IntegrationResult;
+  }
+
+  /** The merge or rebase that is in progress, or one with `kind: null`. */
+  operation(id: string): Promise<OperationInfo> {
+    return this.readChanges<OperationInfo>(`/api/repositories/${enc(id)}/operation`);
+  }
+
+  async continueOperation(id: string): Promise<IntegrationResult> {
+    const answer = await this.write(`/api/repositories/${enc(id)}/operation/continue`, {});
+    return (await answer!.json()) as IntegrationResult;
+  }
+
+  async abortOperation(id: string): Promise<void> {
+    await this.write(`/api/repositories/${enc(id)}/operation/abort`, {});
+  }
+
+  /** Stages a conflicted file. Conflict markers left in it are a ConflictMarkersError, unless `force` is set. */
+  async markResolved(id: string, path: string, force: boolean): Promise<void> {
+    const route = `/api/repositories/${enc(id)}/operation/resolve`;
+    const response = await send(route, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(force ? { path, force } : { path }) });
+    if (response.ok) return;
+    let body: { error?: string; markers?: boolean; mayForce?: boolean } = {};
+    try {
+      body = (await response.json()) as typeof body;
+    } catch {
+      // An empty or other body: the status below says what happened.
+    }
+    // An unreadable file is asked about in the same way: the user may mark it resolved anyway.
+    if (body.mayForce) throw new ConflictMarkersError(body.error?.trim() || "The file still contains conflict markers.", body.markers === true);
+    throw new WriteError(body.error?.trim() || `POST ${route} returned ${response.status}`);
+  }
+
+  /** Opens a conflicted file with the system's default application. A refusal says why (a type that would run, for one). */
+  async openInEditor(id: string, path: string): Promise<void> {
+    await this.write(`/api/repositories/${enc(id)}/open-in-editor`, { path });
   }
 
   /** Asks the backend to look at the repository again. The answer says which parts differ, but changes arrive as notices. */

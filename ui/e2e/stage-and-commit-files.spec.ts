@@ -131,7 +131,7 @@ test.describe("staging files", () => {
     expect(repo.git("diff", "--cached", "--name-only").trim()).toBe("a.txt");
   });
 
-  test("a conflicted entry and an unchanged entry of All files offer no action", async ({ signedIn: page }) => {
+  test("a conflicted entry offers no staging or discarding, only opening and marking resolved, and an unchanged entry of All files offers no action", async ({ signedIn: page }) => {
     const repo = sandbox.create("no-actions");
     repo.write("clash.txt", "base\n");
     repo.write("quiet.txt", "q\n");
@@ -151,7 +151,11 @@ test.describe("staging files", () => {
 
     const conflicted = entries(page).filter({ has: page.getByTestId("conflicted-mark") });
     await expect(conflicted).toHaveCount(1);
-    await expect(conflicted.locator("button")).toHaveCount(0);
+    await expect(conflicted.locator("button")).toHaveCount(2);
+    await expect(conflicted.getByTestId("open-in-editor-file")).toHaveCount(1);
+    await expect(conflicted.getByTestId("mark-resolved-file")).toHaveCount(1);
+    await expect(conflicted.getByTestId("stage-file")).toHaveCount(0);
+    await expect(conflicted.getByTestId("discard-file")).toHaveCount(0);
     await page.getByTestId("mode-all").click();
     const unchanged = page.getByTestId("file-entry-unchanged").first();
     await expect(unchanged).toBeVisible();

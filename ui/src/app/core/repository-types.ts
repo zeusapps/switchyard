@@ -111,6 +111,8 @@ export interface WorkingTreeStatus {
   added: number;
   deleted: number;
   hasChanges: boolean;
+  /** The files with unresolved conflicts; they are also counted in `modified`. */
+  conflicted?: number;
 }
 
 export interface LocalBranch {
@@ -347,7 +349,7 @@ export interface LostCommits {
 }
 
 /** The network work of step 8. */
-export type SyncKind = "fetch" | "pull" | "push" | "forcePush" | "pushTag" | "deleteRemoteBranch" | "prepareForcePush";
+export type SyncKind = "fetch" | "pull" | "pullMerge" | "pullRebase" | "push" | "forcePush" | "pushTag" | "deleteRemoteBranch" | "prepareForcePush";
 
 /** What to start. The fields that a kind needs follow src/ZeusApps.Git.Server/Repositories/SyncEndpoints.cs. */
 export interface SyncStart {
@@ -375,7 +377,7 @@ export interface SyncProgress {
   percent: number | null;
 }
 
-export type SyncOutcome = "done" | "upToDate" | "diverged" | "rejected" | "failed" | "cancelled";
+export type SyncOutcome = "done" | "upToDate" | "diverged" | "rejected" | "conflicts" | "failed" | "cancelled";
 
 /** Exactly one of these ends each operation. `remoteBranch` and `remoteHash` belong to a rejected push. */
 export interface SyncFinished {
@@ -389,4 +391,70 @@ export interface SyncFinished {
   /** For `prepareForcePush`: how many commits the remote branch would lose and the newest subjects. Null for other kinds. */
   lostCount?: number | null;
   lostSubjects?: string[] | null;
+  /** For the outcome `conflicts` of Pull and merge or Pull and rebase: the number of conflicted files. */
+  conflicted?: number | null;
+}
+
+/** What the drop menu and the integration entries of the branch menus may offer (step 10, decision 2). */
+export type IntegrationAction = "fastForward" | "merge" | "rebase";
+
+/** The worktree that holds a branch elsewhere. `tabId` is null while no tab shows it. */
+export interface WorktreeHolder {
+  path: string;
+  name: string;
+  tabId: string | null;
+}
+
+/**
+ * One action of the menu. `branch` is the local branch that changes and is checked out first when `checkedOutHere` is false.
+ * `worktree` is set when another worktree holds that branch: the action does not run.
+ */
+export interface IntegrationChoice {
+  available: boolean;
+  branch: string | null;
+  checkedOutHere: boolean;
+  worktree: WorktreeHolder | null;
+}
+
+export interface IntegrationOptions {
+  source: string;
+  sourceHash: string;
+  sourceIsRemote: boolean;
+  target: string;
+  targetHash: string;
+  targetIsRemote: boolean;
+  /** The source is already part of the target: nothing is offered. */
+  contained: boolean;
+  canFastForward: boolean;
+  /** How many of the source's own commits a remote-tracking branch already holds (for the rebase question). */
+  pushedCommits: number;
+  fastForward: IntegrationChoice;
+  merge: IntegrationChoice;
+  rebase: IntegrationChoice;
+}
+
+/** What to run: the two refs and the hashes that the interface showed. */
+export interface IntegrateRequest {
+  action: IntegrationAction;
+  source: string;
+  sourceHash: string;
+  target: string;
+  targetHash: string;
+}
+
+export interface IntegrationResult {
+  state: "done" | "conflicts";
+  conflicted: number;
+}
+
+/** A merge or rebase in progress, whoever started it. `kind` is null when none is. */
+export interface OperationInfo {
+  kind: "merge" | "rebase" | null;
+  source: string | null;
+  target: string | null;
+  hash: string | null;
+  /** For a rebase: the commit being replayed and how many there are. */
+  step: number | null;
+  total: number | null;
+  conflicted: number;
 }

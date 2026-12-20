@@ -107,7 +107,7 @@ describe("withSync", () => {
     const { store } = setup();
     await store.startSync("a", { kind: "pull" });
     store.applySyncFinished(finished({ kind: "pull", outcome: "diverged", message: "The branch has diverged." }));
-    expect(store.notices()["a"]).toEqual({ kind: "message", text: "The branch has diverged." });
+    expect(store.notices()["a"]).toEqual({ kind: "diverged", text: "The branch has diverged." });
     await store.startSync("a", { kind: "push" });
     expect(store.notices()["a"]).toBeUndefined();
     store.applySyncFinished(finished({ outcome: "rejected", message: "rejected", remoteBranch: "origin/main", remoteHash: "c".repeat(40) }));
@@ -208,5 +208,18 @@ describe("withSync", () => {
   it("names what a waiting write waits for", () => {
     const kinds: [SyncKind, string][] = [["push", "Waiting for push…"], ["forcePush", "Waiting for push…"], ["fetch", "Waiting for fetch…"], ["pull", "Waiting for pull…"]];
     for (const [kind, text] of kinds) expect(waitingText(kind)).toBe(text);
+  });
+
+  it("offers Pull and merge, and Pull and rebase, in the notice of a diverged pull, and says a stop on conflicts on the status bar only", async () => {
+    const { store } = setup();
+    await store.startSync("a", { kind: "pullMerge" });
+    expect(progressText(store.syncRuns()["a"])).toBe("Pulling and merging…");
+    expect(waitingText("pullRebase")).toBe("Waiting for pull…");
+    store.applySyncFinished(finished({ kind: "pullMerge", outcome: "conflicts", message: null, conflicted: 2 }));
+    expect(store.notices()["a"]).toBeUndefined();
+    expect(store.syncNotes()["a"]).toEqual({ kind: "pullMerge", text: "Stopped on 2 conflicted files." });
+    await store.startSync("a", { kind: "pullRebase" });
+    store.applySyncFinished(finished({ operationId: "op1", kind: "pullRebase", outcome: "conflicts", message: null, conflicted: 1 }));
+    expect(store.syncNotes()["a"].text).toBe("Stopped on 1 conflicted file.");
   });
 });

@@ -23,6 +23,7 @@
         tabindex="0"
         aria-label="Branches, remotes, worktrees, stashes and tags"
         data-testid="sidebar-tree"
+        data-drag-scroll
         [attr.aria-activedescendant]="activeDescendant()"
         (keydown)="keydown($event)"
       >
@@ -47,6 +48,8 @@
             [class.missing]="row.worktree?.missing"
             [style.padding-left.px]="8 + row.depth * 14"
             [title]="row.kind === 'local' ? branchTitle(row) : row.kind === 'worktree' ? worktreeTitle(row) : row.title"
+            [attr.data-drag-branch]="row.kind === 'local' || row.kind === 'remote-branch' ? row.title : null"
+            [attr.data-drop-branch]="row.kind === 'local' ? row.title : null"
             (click)="click(row, $event)"
             (dblclick)="doubleClick(row)"
           >

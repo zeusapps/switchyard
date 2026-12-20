@@ -67,3 +67,22 @@ button {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
+
+// Dragging a branch onto a branch (layout/branch-drag): no text is selected, the local branches that accept the drop are marked, and the
+// one under the pointer is highlighted. The drag layer sets the attributes; the rows and labels only carry `data-drag-branch` and `data-drop-branch`.
+body[data-branch-drag] {
+  cursor: grabbing;
+  user-select: none;
+
+  * { cursor: grabbing !important; }
+}
+
+[data-drag-branch] { user-select: none; }
+
+[data-drop-accept] { outline: 1px dashed var(--accent); outline-offset: -1px; }
+
+[data-drop-accept][data-drop-hover] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: var(--accent-bg);
+}

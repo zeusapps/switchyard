@@ -25,6 +25,20 @@
     <circle cx="200" cy="118" r="13" fill="#f2a541" />
     <path d="M200 128 L200 120 M200 120 L194 111 M200 120 L206 111" stroke="#1f4f9e" stroke-width="2.8" stroke-linecap="round" fill="none" />
   </ng-template>
+  <!-- A signal on the ground to his left: red while files are conflicted; `turning` fades the red lamp out and the green one in. -->
+  <ng-template #signal let-lamp="lamp">
+    <path d="M77 292 V397" stroke="#5c6577" stroke-width="10" stroke-linecap="round" />
+    <rect x="52" y="243" width="50" height="72" rx="18" fill="#262b35" stroke="#9ba6b7" stroke-width="3" />
+    <path d="M57 262 Q77 244 97 262 L93 254 Q77 242 61 254 Z" fill="#6f7889" />
+    @if (lamp === "red") {
+      <circle cx="77" cy="274" r="17" fill="#e5484d" />
+      <path d="M67 274 A10 10 0 0 1 77 264" fill="none" stroke="#ff9ea4" stroke-width="4" stroke-linecap="round" />
+    } @else {
+      <circle cx="77" cy="274" r="17" fill="#3fb27f" />
+      <circle class="sy-lamp-red" cx="77" cy="274" r="17" fill="#e5484d" />
+      <path d="M67 274 A10 10 0 0 1 77 264" fill="none" stroke="#c8f3de" stroke-width="4" stroke-linecap="round" />
+    }
+  </ng-template>
   <ellipse cx="200" cy="424" rx="150" ry="10" fill="#000" opacity=".22" />
   <g class="sy-tail">
     <line x1="282" y1="382" x2="346" y2="256" [attr.stroke]="paint('fur')" stroke-width="50" stroke-linecap="round" />
@@ -61,7 +75,10 @@
       <ng-container [ngTemplateOutlet]="cap" />
     }
     <path d="M110 194 Q140 160 184 184 Q200 192 216 184 Q260 160 290 194 Q264 218 224 204 Q200 196 176 204 Q136 218 110 194 Z" fill="#262b35" />
-    @switch (state()) {
+    @switch (face()) {
+      @case ("merge") {
+        <path d="M140 162 Q160 160 178 170 M222 170 Q240 160 260 162" fill="none" stroke="#e8ecf2" stroke-width="5" stroke-linecap="round" />
+      }
       @case ("shrug") {
         <path d="M138 168 Q154 155 176 158 M224 158 Q246 155 262 168" fill="none" stroke="#e8ecf2" stroke-width="5" stroke-linecap="round" />
       }
@@ -91,7 +108,19 @@
           <circle cx="160" cy="190" r="13" fill="#fff" />
           <circle cx="240" cy="190" r="13" fill="#fff" />
           <g [class.looking]="state() === 'reading'">
-            @switch (state()) {
+            @switch (face()) {
+              @case ("merge") {
+                <circle cx="155" cy="195" r="7" fill="#111" />
+                <circle cx="235" cy="195" r="7" fill="#111" />
+                <circle cx="158" cy="192" r="2.5" fill="#fff" />
+                <circle cx="238" cy="192" r="2.5" fill="#fff" />
+              }
+              @case ("signalGreen") {
+                <circle cx="154" cy="189" r="7" fill="#111" />
+                <circle cx="234" cy="189" r="7" fill="#111" />
+                <circle cx="157" cy="186" r="2.5" fill="#fff" />
+                <circle cx="237" cy="186" r="2.5" fill="#fff" />
+              }
               @case ("shrug") {
                 <circle cx="156" cy="189" r="7" fill="#111" />
                 <circle cx="236" cy="189" r="7" fill="#111" />
@@ -142,7 +171,14 @@
     <ellipse cx="200" cy="224" rx="46" ry="32" fill="#eef1f5" />
     <path d="M185 206 Q200 197 215 206 Q208 219 200 219 Q192 219 185 206 Z" fill="#1b1f26" />
     <ellipse cx="195" cy="205" rx="4" ry="1.8" fill="#fff" opacity=".5" />
-    @switch (state()) {
+    @switch (face()) {
+      @case ("merge") {
+        <path d="M188 232 Q200 228 212 232" stroke="#1b1f26" stroke-width="4" fill="none" stroke-linecap="round" />
+      }
+      @case ("signalGreen") {
+        <path d="M180 226 Q200 252 220 226 Z" fill="#1b1f26" />
+        <path d="M190 238 Q200 244 210 238" stroke="#e5737a" stroke-width="5" fill="none" stroke-linecap="round" />
+      }
       @case ("napping") {
         <ellipse cx="202" cy="234" rx="5" ry="4" fill="#1b1f26" />
       }
@@ -283,6 +319,47 @@
       <path d="M370 44 L424 140 L316 140 Z" fill="#f2a541" stroke="#1b1f26" stroke-width="5" stroke-linejoin="round" />
       <rect x="364" y="72" width="12" height="38" rx="5" fill="#1b1f26" />
       <circle cx="370" cy="124" r="7" fill="#1b1f26" />
+    }
+    @case ("merge") {
+      <!-- He pulls a ground lever to his left. The lever and his arm turn in opposite directions, so his paw stays on the handle. -->
+      <path d="M-60 434 L120 434" stroke="#4a9eed" stroke-width="5" fill="none" />
+      <path class="sy-rail" d="M-60 412 Q40 412 120 434" stroke="#ef7d3c" stroke-width="5" fill="none" />
+      <line x1="250" y1="300" x2="276" y2="364" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+      <circle cx="276" cy="364" r="14" fill="#6f7889" />
+      <circle cx="268" cy="354" r="4.5" fill="#5c6577" />
+      <circle cx="276" cy="351" r="4.5" fill="#5c6577" />
+      <circle cx="284" cy="354" r="4.5" fill="#5c6577" />
+      <rect x="-58" y="404" width="56" height="26" rx="5" fill="#4b5363" />
+      <g class="sy-lever">
+        <line x1="-30" y1="424" x2="69" y2="356" stroke="#cfd5de" stroke-width="10" stroke-linecap="round" />
+        <circle cx="69" cy="356" r="15" fill="#ef7d3c" />
+      </g>
+      <circle cx="-30" cy="424" r="9" fill="#2b3242" />
+      <g class="sy-pull">
+        <line x1="150" y1="300" x2="69" y2="356" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+        <circle cx="69" cy="356" r="14" fill="#6f7889" />
+      </g>
+    }
+    @case ("conflict") {
+      <ng-container [ngTemplateOutlet]="signal" [ngTemplateOutletContext]="{ lamp: 'red' }" />
+      <line x1="250" y1="300" x2="276" y2="364" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+      <circle cx="276" cy="364" r="14" fill="#6f7889" />
+      <!-- The right paw scratches his head and a question mark stands beside him: the red signal's colour is not the only word. -->
+      <g class="sy-scratch">
+        <polyline points="250,300 318,250 284,132" fill="none" stroke="#6f7889" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="284" cy="132" r="14" fill="#6f7889" />
+      </g>
+      <path d="M338 58 Q338 38 358 38 Q380 38 380 60 Q380 74 360 82 Q354 86 354 96" fill="none" stroke="#f5d76e" stroke-width="10" stroke-linecap="round" />
+      <circle cx="354" cy="116" r="6" fill="#f5d76e" />
+      <line x1="150" y1="300" x2="124" y2="364" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+      <circle cx="124" cy="364" r="14" fill="#6f7889" />
+    }
+    @case ("signalGreen") {
+      <ng-container [ngTemplateOutlet]="signal" [ngTemplateOutletContext]="{ lamp: 'turning' }" />
+      <line x1="250" y1="300" x2="276" y2="364" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+      <circle cx="276" cy="364" r="14" fill="#6f7889" />
+      <line x1="150" y1="300" x2="124" y2="364" stroke="#6f7889" stroke-width="22" stroke-linecap="round" />
+      <circle cx="124" cy="364" r="14" fill="#6f7889" />
     }
     @case ("shrug") {
       <g class="sy-shrug">

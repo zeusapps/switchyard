@@ -154,7 +154,7 @@ test.describe("the commit box", () => {
 
     await expect(summary(page)).toHaveValue(/Merge branch 'topic'/);
     await expect(commitButton(page)).toBeDisabled();
-    await expect(page.getByTestId("commit-reason")).toHaveText("Finishing a merge comes in a later version.");
+    await expect(page.getByTestId("commit-reason")).toHaveText("Finish the merge with Continue in the bar at the top.");
   });
 });
 

@@ -53,7 +53,7 @@ type Session = Exclude<BrowserContextOptions["storageState"], string | undefined
 const defaults = { theme: "system", lightTheme: "switchyard", darkTheme: "switchyard", calmMode: false, sidebarWidth: 280, detailsWidth: 360, labelsWidth: 220, fileListMode: "path", diffLayout: "unified", ignoreWhitespace: false, markdownView: "rendered" };
 
 /** Opens the interface in a new signed-in browser context. `prepare` runs before the first page load, for example to intercept requests. */
-export type OpenApp = (prepare?: (page: Page) => Promise<void>, options?: BrowserContextOptions) => Promise<Page>;
+export type OpenApp = (prepare?: (page: Page) => Promise<void>, options?: BrowserContextOptions, settings?: { withoutEditorStub?: boolean }) => Promise<Page>;
 
 /**
  * Opt-in load mode for finding tests that only pass on a fast machine: `SWITCHYARD_E2E_CPU_THROTTLE=4` slows every page of
@@ -111,9 +111,12 @@ export const test = base.extend<{ signedIn: Page; openApp: OpenApp; fake: FakeCl
   ],
   openApp: async ({ browser, session, backend }, use) => {
     const contexts: BrowserContext[] = [];
-    await use(async (prepare, options) => {
+    await use(async (prepare, options, settings) => {
       const context = await browser.newContext({ storageState: session, baseURL: new URL(backend.connectUrl).origin, ...options });
       contexts.push(context);
+      // No test may reach the real editor adapter: every request to open a file is answered here. A spec that inspects the requests
+      // installs its own page route (`stubEditor`), which runs before this one.
+      if (!settings?.withoutEditorStub) await context.route(/\/api\/repositories\/[^/]+\/open-in-editor$/, (route) => route.fulfill({ status: 204 }));
       // The backend lives as long as the worker, so every test starts from the default preferences.
       await context.request.put("/api/preferences", { data: defaults });
       // Tabs are kept by the backend too, so every test starts with none.

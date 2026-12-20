@@ -6,7 +6,8 @@ import { emptyDraft, messageOf, splitMessage } from "../../state/with-writes";
 
 /** The sentence that says why Commit is unavailable, or null when it is available. */
 export function commitReason(input: { summary: string; staged: number; amend: boolean; inProgress: string | null }): string | null {
-  if (input.inProgress === "rebase") return "Continuing a rebase comes in a later version.";
+  // A merge or rebase ends with Continue in the operation bar, never with a plain commit.
+  if (input.inProgress === "merge" || input.inProgress === "rebase") return `Finish the ${input.inProgress} with Continue in the bar at the top.`;
   if (input.inProgress) return `Finishing a ${input.inProgress} comes in a later version.`;
   if (!input.summary.trim()) return "Write a summary to commit.";
   if (input.staged === 0 && !input.amend) return "Stage changes to commit.";

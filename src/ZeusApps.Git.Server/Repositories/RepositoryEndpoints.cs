@@ -71,7 +71,8 @@ internal sealed record SidebarDto(
     IReadOnlyList<StashDto> Stashes,
     IReadOnlyList<WorktreeDto> Worktrees);
 
-internal sealed record StatusDto(int Modified, int Added, int Deleted, bool HasChanges);
+/// <summary><c>conflicted</c> counts the files with unresolved conflicts; they are also counted in <c>modified</c>.</summary>
+internal sealed record StatusDto(int Modified, int Added, int Deleted, bool HasChanges, int Conflicted);
 
 internal sealed record SidebarStateRequest(string[]? CollapsedSections, string[]? CollapsedFolders);
 
@@ -177,7 +178,7 @@ internal static class RepositoryEndpoints
             WithTab(manager, id, async tab =>
             {
                 var status = await tab.Repository!.ReadStatusAsync(cancellationToken);
-                return Results.Ok(new StatusDto(status.Modified, status.Added, status.Deleted, status.HasChanges));
+                return Results.Ok(new StatusDto(status.Modified, status.Added, status.Deleted, status.HasChanges, status.Conflicted));
             }));
 
         app.MapGet("/api/repositories/{id}/sidebar-state", (string id) =>

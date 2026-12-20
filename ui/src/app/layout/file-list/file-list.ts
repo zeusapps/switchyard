@@ -42,6 +42,8 @@ export class FileList {
   readonly choose = output<ChosenFile>();
   /** A write action on one or more entries of one group, from a button, or from the buttons of a group. */
   readonly act = output<{ action: FileWriteAction; files: ChosenFile[] }>();
+  /** Open in editor or Mark resolved on a conflicted entry. */
+  readonly conflictAct = output<{ action: "open" | "resolve"; file: ChosenFile }>();
   readonly folderToggle = output<{ key: string; collapsed: boolean }>();
 
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
@@ -203,6 +205,11 @@ export class FileList {
   protected actionsOf(row: ListRow): FileWriteAction[] {
     if (!this.markable(row)) return [];
     return row.group === "unstaged" ? ["stage", "discard"] : ["unstage"];
+  }
+
+  protected resolve(event: Event, action: "open" | "resolve", row: FileRow): void {
+    event.stopPropagation();
+    this.conflictAct.emit({ action, file: this.chosenOf(row) });
   }
 
   protected isWorking(row: ListRow): boolean {

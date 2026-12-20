@@ -93,6 +93,10 @@ internal static class WriteEndpoints
             {
                 return Results.BadRequest(new { error = e.Message });
             }
+            catch (WriteRefusedException e) when (e.MayForce)
+            {
+                return Results.Json(new { error = e.Message, markers = e.Markers, mayForce = true }, statusCode: StatusCodes.Status409Conflict);
+            }
             catch (WriteRefusedException e)
             {
                 return Results.Json(new { error = e.Message }, statusCode: StatusCodes.Status409Conflict);

@@ -5,6 +5,9 @@ namespace ZeusApps.Git.Repositories;
 /// <summary>Files with uncommitted changes. Untracked files count as added, renames as modified.</summary>
 public sealed record StatusCounts(int Modified, int Added, int Deleted)
 {
+    /// <summary>The files with unresolved conflicts. They are also counted as modified.</summary>
+    public int Conflicted { get; init; }
+
     public bool HasChanges => Modified + Added + Deleted > 0;
 }
 
@@ -135,7 +138,7 @@ public static class StatusReader
 
     internal static StatusCounts Parse(string text)
     {
-        int modified = 0, added = 0, deleted = 0;
+        int modified = 0, added = 0, deleted = 0, conflicted = 0;
         var fields = text.Split('\0');
         for (var i = 0; i < fields.Length; i++)
         {
@@ -174,10 +177,11 @@ public static class StatusReader
                     break;
                 case 'u':
                     modified++;
+                    conflicted++;
                     break;
             }
         }
 
-        return new StatusCounts(modified, added, deleted);
+        return new StatusCounts(modified, added, deleted) { Conflicted = conflicted };
     }
 }

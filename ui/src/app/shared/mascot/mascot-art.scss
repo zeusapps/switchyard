@@ -18,6 +18,9 @@ svg {
 .sy-alert,
 .sy-ticket,
 .sy-wave,
+.sy-lever,
+.sy-pull,
+.sy-scratch,
 .sy-speed,
 .sy-crate,
 .sy-blink,
@@ -35,6 +38,9 @@ svg {
 .sy-ticket { transform-origin: 250px 300px; }
 .sy-wave { transform-origin: 250px 300px; }
 .sy-crate { transform-origin: 250px 300px; }
+.sy-lever { transform-origin: -30px 424px; }
+.sy-pull { transform-origin: 150px 300px; }
+.sy-scratch { transform-origin: 250px 300px; }
 .sy-think-swing { transform-origin: 300px 206px; }
 .sy-dot { transform-origin: center; transform-box: fill-box; }
 .head { transform-origin: 200px 250px; }
@@ -63,6 +69,10 @@ svg {
 [data-pose="push"] .sy-wave { animation: wave 1200ms ease-in-out infinite; }
 [data-pose="push"] .sy-speed { animation: speed 1200ms ease-in-out infinite; }
 
+// The conflict pose lasts while files are conflicted: a short head scratch, then a long pause, so the loop costs little. Calm mode and
+// reduced motion draw the same pose without movement.
+[data-pose="conflict"] .sy-scratch { animation: scratch 3200ms ease-in-out infinite; }
+
 // Reactions play once.
 .sy-shrug { animation: shrug 900ms ease-in-out; }
 .sy-perk { animation: perk 850ms ease-out; }
@@ -71,6 +81,12 @@ svg {
 .sy-ticket { animation: ticket 1800ms ease-in-out; }
 // The crate goes up to the shelf and comes down again, in less than 400 ms: stash and pop are frequent.
 .sy-crate { animation: crate 350ms ease-in-out; }
+// The merge: the lever goes over and his arm follows, in about 0.8 seconds, as the two lanes join.
+.sy-lever { animation: lever 800ms ease-in-out both; }
+.sy-pull { animation: pull 800ms ease-in-out both; }
+.sy-rail { animation: rail 800ms ease-in-out both; }
+// The last conflict is resolved: the red lamp goes out and the green one stays.
+.sy-lamp-red { animation: lamp 1200ms ease-in-out both; }
 
 svg.paused * { animation-play-state: paused !important; }
 svg.still * { animation: none !important; }
@@ -167,6 +183,34 @@ svg.still * { animation: none !important; }
 @keyframes speed {
   0%, 100% { transform: translateX(0); }
   50% { transform: translateX(8px); }
+}
+
+@keyframes lever {
+  0% { transform: rotate(-18deg); }
+  55% { transform: rotate(15deg); }
+  100% { transform: rotate(11deg); }
+}
+
+@keyframes pull {
+  0% { transform: rotate(22deg); }
+  55% { transform: rotate(-18deg); }
+  100% { transform: rotate(-13deg); }
+}
+
+@keyframes rail {
+  0%, 40% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes lamp {
+  0%, 20% { opacity: 1; }
+  60%, 100% { opacity: 0; }
+}
+
+@keyframes scratch {
+  0%, 40%, 100% { transform: rotate(0); }
+  8%, 24% { transform: rotate(-2deg); }
+  16%, 32% { transform: rotate(3deg); }
 }
 
 @keyframes crate {

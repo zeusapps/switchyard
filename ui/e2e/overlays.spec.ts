@@ -154,7 +154,7 @@ test("a still pointer does not move the mark while branches arrive, and a vertic
   const x = box.x + box.width / 2;
   await page.mouse.move(x, box.y + box.height * 1.5);
   release();
-  await expect(options).toHaveCount(7); // the find entry, three places and three "Check out" commands
+  await expect(options).toHaveCount(16); // the find entry, three places, three "Check out" commands and the merge, rebase and fast-forward of each branch
   await expect(marked).toContainText("topic-");
   const first = await options.first().textContent();
   await expect(marked).toHaveText(first!);

@@ -1,4 +1,4 @@
-import { ChangeReadError, DialogUnavailableError, RepositoryService, StaleSnapshotError } from "./repository-service";
+import { ChangeReadError, ConflictMarkersError, WriteError, DialogUnavailableError, RepositoryService, StaleSnapshotError } from "./repository-service";
 
 function answer(status: number, body: unknown) {
   return vi.fn(async (_path: string, _init?: RequestInit) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
@@ -23,6 +23,18 @@ describe("RepositoryService", () => {
 
     expect(error).toBeInstanceOf(StaleSnapshotError);
     expect(error).toMatchObject({ currentVersion: 5, rowCount: 90 });
+  });
+
+  it("turns a 409 with mayForce into a question that says whether the markers remain, and any other 409 into a refusal", async () => {
+    vi.stubGlobal("fetch", answer(409, { error: "The file still contains conflict markers.", markers: true, mayForce: true }));
+    expect(await new RepositoryService().markResolved("a", "f.txt", false).catch((e: unknown) => e)).toMatchObject({ markers: true });
+    vi.stubGlobal("fetch", answer(409, { error: "Access was denied.", markers: false, mayForce: true }));
+    const unreadable = await new RepositoryService().markResolved("a", "f.txt", false).catch((e: unknown) => e);
+    expect(unreadable).toBeInstanceOf(ConflictMarkersError);
+    expect(unreadable).toMatchObject({ markers: false, message: "Access was denied." });
+    // The words of a message do not decide it.
+    vi.stubGlobal("fetch", answer(409, { error: "The file could not be read: x" }));
+    expect(await new RepositoryService().markResolved("a", "f.txt", false).catch((e: unknown) => e)).toBeInstanceOf(WriteError);
   });
 
   it("says that the folder dialog is not available when the backend answers 501", async () => {

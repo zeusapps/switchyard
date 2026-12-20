@@ -22,6 +22,7 @@ const initial = {
   graphs: {} as Record<string, GraphData>, diffs: {} as Record<string, OpenDiff>,
   overlay: null as { kind: string; confirmation?: { pose?: string } } | null, closing: null as string | null, draftRuns: {} as Record<string, unknown>,
   syncRuns: {} as Record<string, { kind: SyncKind; startedAt: number }>, notices: {} as Record<string, { kind: string }>,
+  operations: {} as Record<string, { conflicted: number } | null>,
 };
 const withFixture = signalStoreFeature(
   withState(initial),
@@ -440,6 +441,70 @@ describe("withMascot", () => {
       set({ calmMode: true });
       store.showCrate();
       expect(store.mascotPose()).toBe("resting");
+    });
+
+    describe("merges and conflicts", () => {
+      const conflicted = (count: number) => ({ a: { conflicted: count } });
+
+      it("pulls the lever once in about 0.8 s, and not in calm mode", () => {
+        const { store, set } = setup();
+        set({ activeId: "a", graphs: { a: graph } });
+        advance(1000);
+        store.showMerge();
+        expect(store.mascotPose()).toBe("merge");
+        advance(799);
+        expect(store.mascotPose()).toBe("merge");
+        advance(1);
+        expect(store.mascotPose()).toBe("resting");
+        set({ calmMode: true });
+        store.showMerge();
+        expect(store.mascotPose()).toBe("resting");
+      });
+
+      it("holds the conflict pose above everything while files are conflicted, and turns the signal green once at zero", () => {
+        const { store, set } = setup();
+        set({ activeId: "a", graphs: { a: graph } });
+        advance(1000);
+        set({ operations: conflicted(2) });
+        expect(store.mascotPose()).toBe("conflict");
+        // The conflict outranks a reaction, a problem and a running sync.
+        store.tipMascot();
+        set({ connection: "lost" });
+        expect(store.mascotPose()).toBe("conflict");
+        set({ connection: "connected", operations: conflicted(1) });
+        advance(5000);
+        expect(store.mascotPose()).toBe("conflict");
+        set({ operations: conflicted(0) });
+        expect(store.mascotPose()).toBe("signalGreen");
+        advance(1199);
+        expect(store.mascotPose()).toBe("signalGreen");
+        advance(1);
+        expect(store.mascotPose()).toBe("resting");
+      });
+
+      it("plays nothing when the operation is aborted, when another tab is shown, or in calm mode", () => {
+        const { store, set } = setup();
+        set({ activeId: "a", graphs: { a: graph }, operations: conflicted(2) });
+        advance(1000);
+        set({ operations: { a: null } });
+        expect(store.mascotPose()).toBe("resting");
+        set({ operations: conflicted(2) });
+        set({ activeId: "b", operations: { ...conflicted(2), b: null } });
+        expect(store.mascotPose()).toBe("resting");
+        set({ activeId: "a", calmMode: true });
+        set({ operations: conflicted(0) });
+        expect(store.mascotPose()).toBe("resting");
+      });
+
+      it("holds the pose still and plays nothing in an inactive window", () => {
+        const { store, set, foreground } = setup();
+        set({ activeId: "a", graphs: { a: graph }, operations: conflicted(1) });
+        foreground(false);
+        expect(store.mascotPose()).toBe("conflict");
+        expect(store.mascotActive()).toBe(false);
+        set({ operations: conflicted(0) });
+        expect(store.mascotPose()).toBe("resting");
+      });
     });
   });
 });

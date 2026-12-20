@@ -204,6 +204,11 @@ export class DetailsPanel {
     this.actions.writeFiles(request.action, request.files);
   }
 
+  protected conflictAct(request: { action: "open" | "resolve"; file: ChosenFile }): void {
+    if (request.action === "open") this.actions.openInEditor(request.file);
+    else void this.actions.markResolved(request.file);
+  }
+
   protected dismissWriteMessage(): void {
     const id = this.store.activeId();
     if (id) this.store.dismissWriteMessage(id);

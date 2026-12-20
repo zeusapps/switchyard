@@ -363,7 +363,7 @@ Every write that acts on something existing carries the hash that the interface 
 
 - **`withSync`** holds, per tab, the running operation (`SyncRun`: kind, phase, percent, whether it is cancelling or quiet), the short word of the last good outcome, the notice above the graph, and the result of a finished check before a force push. The start's answer and the end can arrive in either order, so messages are matched by the tab and, until the ID is known, by the tab alone. A tab that found the operation through `GET sync` (another worktree tab started it) is matched by the operation ID, and sees its progress and its end. A cancel that was chosen before the ID was known goes out when the first message that brings the ID arrives.
 - **`withRefWrites`** holds the quick writes that run in a tab (`branch`, `tag`, `stash`, `pop`, `apply`, `drop`), so a toolbar button can show that it works. It reads no lists: the notice of the app's own write makes the store read them.
-- **The composite feature.** The app store is at the limit of 15 features, so `withReferences`, `withSync` and `withRefWrites` are joined by `signalStoreFeature` (`referencesAndSync` in `app.store.ts`); `withRefWrites` needs `setNotice` from `withSync`.
+- **The composite feature.** The app store is at the limit of 15 features, so `withReferences`, `withSync`, `withRefWrites` and (from step 10) `withIntegration` are joined by `signalStoreFeature` (`referencesAndSync` in `app.store.ts`); `withRefWrites` and `withIntegration` need `setNotice` from `withSync`.
 - **Toolbar.** `layout/repo-toolbar` shows Fetch, Pull, Push, Branch, Stash and Pop from `toolbarState` (pure, in `state/toolbar-state.ts`): a button that cannot run is disabled and its reason is its hint, and the counts behind and ahead come from the checked-out branch's upstream. The store passes it the kind of the running operation as its own computed, so a progress message does not rebuild the toolbar or the command list. The Stash button also has a menu (stash with a message).
 - **Prompt overlay.** `withOverlay` has a prompt kind (`askPrompt`) beside the question and the menu: a title, an optional name (checked against `ref-name` after a 200 ms pause in the typing; only the newest answer counts, and Enter before the answer waits for it), a message, a check box and a remote choice. It is shown in the same dialog as the question.
 - **Rejected notice.** A push that the remote refused leaves a notice with Pull, Force push and Dismiss until the user acts or dismisses it; cancelling the force-push question keeps it. Force push runs `prepareForcePush`, and the question follows when its result arrives, once the open overlay (if any) is closed. The question names the commits that the remote branch will no longer have.
@@ -376,9 +376,95 @@ Every write that acts on something existing carries the hash that the interface 
 - A cancel cannot reach MSYS children whose parent ended on Windows, for example a hook that started `sleep` from a shell script; the wait after the kill is bounded and the operation still ends.
 - A cancelled git may leave a lock file (`index.lock` or a reference lock) in the repository.
 - Popping or applying a stash returns staged changes as unstaged (there is no `--index`).
-- Pull only fast-forwards until step 10; a diverged branch changes nothing.
+- Pull only fast-forwards; a diverged branch changes nothing until the user chooses Pull and merge or Pull and rebase (step 10).
 - A passphrase-protected SSH key should be in the ssh agent. If it is not, ssh may ask and wait in the starting terminal, only on macOS and only when the app was started from a Terminal; Cancel ends it. On Windows the app has no console (it is a `WinExe` and git runs without a window), so git fails with ssh's message instead.
 - macOS has not been tried for step 8.
+
+## Merging and rebasing (step 10)
+
+Step 10 adds merge, fast-forward and rebase by dragging one branch onto another, Pull and merge and Pull and rebase for a diverged branch, and finishing or aborting a merge or rebase in the app, whoever started it. `IntegrationRunner` and `OperationReader` (Core) hold the git work, `IntegrationEndpoints` (Server) the requests. Every write answers in its own request, like step 6's.
+
+### Endpoints
+
+| Request | What it does |
+| --- | --- |
+| `GET /api/repositories/{id}/integration?source=&target=` | what the drop menu may offer for two branches, from reads only |
+| `POST .../integrate` | `fastForward`, `merge` or `rebase` for a source and a target, each with the hash that the interface showed |
+| `GET .../operation` | the merge or rebase in progress (`kind` is null when none) |
+| `POST .../operation/continue`, `/abort`, `/resolve` | continue, abort, and stage one conflicted file |
+| `POST .../open-in-editor` | open one conflicted file in the system's default application |
+
+Writes run in the repository's write queue. A bad request is a 400 and a refusal is a 409 with the words to show, as for step 6. A merge or rebase that stops on conflicts is not a failure: `integrate` and `continue` answer 200 with `state: "conflicts"` and the number of conflicted files. `abort` and `resolve` answer 204.
+
+### The drop menu's read
+
+A side is a local branch or a remote-tracking branch such as `origin/feature`. The read answers both hashes, `contained` (the source is already in the target), `canFastForward` (the target is an ancestor of the source) and one choice for each action. A choice says whether it is available, which local branch it changes, whether that branch is checked out here, and the worktree that holds it elsewhere (its folder, its name and the open tab's ID, if any); an action on a branch that another worktree holds is not run. Fast-forward and merge change the target and need it to be local; rebase changes the source and needs it to be local; nothing is offered when the source is already in the target. For rebase, `pushedCommits` is how many of the source's own commits a remote-tracking branch contains (`rev-list <source> --not <target>` less the same with `--remotes`); the interface asks a question first when it is above zero.
+
+### Commands
+
+None of them uses `--autostash` or opens an editor. Every write refuses unless both branches still resolve to the hashes that were shown, and refuses while a merge or rebase is in progress.
+
+| Action | Command |
+| --- | --- |
+| Fast-forward | check out the target if needed (`RefWriter.CheckoutBranchAsync`), then `git merge --ff-only --no-autostash <source>` |
+| Merge | check out the target if needed, then `git merge --no-ff --no-edit --no-autostash <source>` |
+| Rebase | check out the source if needed, then `git rebase --no-autostash <target ref>` |
+| Pull and merge | fetch, then `git merge --no-ff --no-edit --no-autostash @{upstream}`, or `--ff-only` when the branch has no commits of its own |
+| Pull and rebase | fetch, then `git rebase --no-autostash @{upstream}` |
+| Continue a merge | `git commit --no-edit --cleanup=strip` |
+| Continue a rebase | `git rebase --continue` |
+| Abort | `git merge --abort` or `git rebase --abort` |
+| Mark resolved | `git --literal-pathspecs add -- <path>` after the marker check |
+
+Git runs these with `GIT_EDITOR=:`, git's own "no editor" value, which beats `core.editor`. `true` does not work: with Git for Windows' `mingw64` executable it fails as "cannot spawn". A check out and the merge that follows it are one queue slot; when the check out works and the merge is refused, the branch stays checked out and the message says so. A command that fails with no conflicts while a merge or rebase has started (a hook refused it) says that the operation is still in progress.
+
+### The state of a merge or rebase
+
+`OperationReader` reads the worktree's git folder. `rebase-merge/` (`head-name`, `onto`, `msgnum`, `end`) and `rebase-apply/` (`next`, `last`; not when `applying` is there, which is a `git am`) come before `MERGE_HEAD`, because a rebase that stopped on a merge has both and is a rebase. A merge takes its branch names from the first line of `MERGE_MSG` when it is git's own message; otherwise only the merged commit is known. The count of conflicted files comes from `git ls-files -u`, each path once. Cherry-pick and revert are not reported.
+
+The tab's check adds the state to its comparison, and a change in it (a start, an end, a new step, another count) is the change part `operation`, so a merge or rebase started in a terminal shows up through the watcher, which already reports every event in the git folder except `objects` and lock files. A state file that cannot be read for a moment, because git is replacing it, keeps the last state that was read, so the bar does not blink.
+
+### Continue, abort and mark resolved
+
+Continue is refused while files are conflicted. Mark resolved refuses a path that is not conflicted. Before staging, it reads the file and looks for a line that starts with `<<<<<<<` or `>>>>>>>` followed by a space or nothing, or a line that is exactly `=======`. When it finds one it answers 409 with `markers: true` and `mayForce: true`; the interface asks, and a confirmed request sends `force: true`. A file that cannot be read is a refusal with `mayForce` only. A missing file, a binary file (by the diff reader's rule) and a file above the diff reader's size limit are not read.
+
+### Pull and merge, Pull and rebase
+
+They are the sync kinds `pullMerge` and `pullRebase`, run by `SyncManager` like Pull. Planning refuses them with "A merge is in progress. Continue or abort it first." (or rebase) before the queue and before the fetch; plain Pull does not refuse. A repository that is up to date finishes as `upToDate`. When the command stops on conflicts, the outcome is `conflicts` with the count, and the merge or rebase is in progress. The user's choice decides, whatever `pull.rebase` and `pull.ff` say. The interface offers them in the notice of a diverged pull.
+
+### Open in editor
+
+The server decides what may be opened; the window host only opens it. `EditorLauncher` (Desktop, set as the `OpenInEditor` callback of the server as the folder dialog is) starts the file with the shell's default action on Windows and runs `open <path>` on macOS. Repository content is untrusted, so `EditorOpenPolicy` refuses unless all of these hold:
+
+- the path is inside the working tree and not the folder itself;
+- on Windows the path has no `:` (an alternate data stream);
+- no part of it is `.git`;
+- the file is conflicted at that moment;
+- no part below the working tree is a link, and the file exists;
+- the type would not run instead of open: on Windows the extensions in `PATHEXT`, the usual defaults of `PATHEXT`, and a fixed list of scripts and installers; on macOS a fixed list (`.app`, `.command`, `.tool`, `.terminal`, `.workflow`, `.sh`, `.pkg`, `.dmg`, `.jar`, `.webloc` and others); and on macOS any file with an execute bit.
+
+The names are compared without regard to case, and on Windows trailing dots and spaces are ignored. A refused type answers "This file type would run, not open. Open it from your editor." A launcher failure is a 409 "The file could not be opened".
+
+### The drag
+
+`layout/branch-drag` listens to pointer events on the whole document, in the capture phase; it does not use HTML drag and drop, which the window host uses for folders from the file manager, and pointer events behave the same in WebView2 and WKWebView. A branch in the sidebar or a label in the graph that carries `data-drag-branch` starts a drag when the main button of a mouse or a pen (not touch, and no Ctrl, Cmd, Shift or Alt) has moved 4 px. Then the component sets pointer capture on the document element, shows a small label that follows the pointer, marks the local branches that carry `data-drop-branch` (all but the dragged one), highlights the one under the pointer, and scrolls the lists that carry `data-drag-scroll` when the pointer is within 32 px of their top or bottom edge (at most 18 px a frame). Escape, a pointer cancel, a lost capture, the window losing focus, a drop on no branch and the component's destruction end it, and every end removes the marks, the label, the animation frame and the attribute on `body`. The click that follows a drop is swallowed once, so the row under the pointer is not selected. A drop only asks `RefActions.drop` for the menu; nothing runs until a menu entry is chosen.
+
+### The interface
+
+- **Store.** `withIntegration` (`state/with-integration.ts`) holds the operation of each tab, the tabs where a write runs, and the options read for the open branch menu. It is a member of the `referencesAndSync` composite (`withReferences`, `withSync`, `withRefWrites`, `withIntegration`), because the app store is at the limit of 15 features; it needs `setNotice` from `withSync`. Every write of the feature goes through `keepGitsWords` (`state/notice.ts`), which clears the tab's notice, runs the work and keeps git's own words as the notice when it fails; `withRefWrites` uses the same helper. A write is followed by a new read of the operation, so the bar changes without waiting for the change message.
+- **Menus.** The drop menu is built from the read; the branch menus of the sidebar and the graph (right click, or Ctrl+click) read the options against the checked-out branch in both directions, so the same entries are there without a drag.
+- **Operation bar.** `layout/operation-bar` shows the merge or rebase in progress with its step and its conflicted files. Continue is disabled while files are conflicted, and Abort asks first.
+- **Conflicted files.** The file list's conflicted group has Open in editor and Mark resolved.
+- **Mascot.** `merge` plays once after a merge or fast-forward, `conflict` is held while the active tab has conflicted files and outranks every other pose, and `signalGreen` plays once when the last file is resolved.
+
+### Known limitations of merging and rebasing
+
+- A `git am` started in a terminal is not shown or refused; finish it there.
+- The lists of types that would run are fixed lists; a type that is not on them and has no execute bit on macOS can be opened by its default application, but only when it is a conflicted file.
+- Fast-forward and merge run by the branch's name, and rebase onto the target's full reference, after the hash check, so another program can move a reference in between (as in step 8). Merge and fast-forward also refuse when a tag of the same name would win over the branch.
+- A rebase cannot be cancelled half way, and a long one holds its request until it ends; Abort afterwards returns everything.
+- The default application for a file type may not be the user's editor.
+- macOS has not been tried for step 10.
 
 ## File icons (step 6a)
 

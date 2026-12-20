@@ -6,7 +6,7 @@ using ZeusApps.Git.Repositories;
 namespace ZeusApps.Git.Server.Repositories;
 
 /// <summary>
-/// What to run. <c>kind</c> is <c>fetch</c>, <c>pull</c>, <c>push</c>, <c>prepareForcePush</c>, <c>forcePush</c>, <c>pushTag</c> or
+/// What to run. <c>kind</c> is <c>fetch</c>, <c>pull</c>, <c>pullMerge</c>, <c>pullRebase</c>, <c>push</c>, <c>prepareForcePush</c>, <c>forcePush</c>, <c>pushTag</c> or
 /// <c>deleteRemoteBranch</c>. <c>remote</c> is needed for a first push (and its <c>prepareForcePush</c>) or a tag push with several remotes, and to delete on a remote. <c>tag</c> and its
 /// <c>hash</c> for <c>pushTag</c>; <c>branch</c> and the remote-tracking branch's <c>hash</c> for <c>deleteRemoteBranch</c>, which deletes only while the remote branch still has that hash.
 /// <c>lease</c> for <c>forcePush</c> is the <c>remoteHash</c> of the finished <c>prepareForcePush</c>, or an empty string when it had none.

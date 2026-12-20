@@ -15,6 +15,12 @@ public enum SyncKind
     PrepareForcePush,
     PushTag,
     DeleteRemoteBranch,
+
+    /// <summary>Fetches, then merges the upstream into the checked-out branch with a merge commit (step 10). Stops on conflicts.</summary>
+    PullMerge,
+
+    /// <summary>Fetches, then rebases the checked-out branch onto its upstream (step 10). Stops on conflicts.</summary>
+    PullRebase,
 }
 
 /// <summary>
@@ -46,6 +52,9 @@ public enum SyncOutcomeKind
     Rejected,
     Failed,
     Cancelled,
+
+    /// <summary>A merge or rebase stopped on conflicted files; <see cref="SyncOutcome.Conflicted"/> says how many. It is in progress now.</summary>
+    Conflicts,
 }
 
 /// <param name="Message">Git's message, or the app's own sentence; never holds the user info of a URL.</param>
@@ -53,7 +62,8 @@ public enum SyncOutcomeKind
 /// <param name="RemoteHash">For <see cref="SyncOutcomeKind.Rejected"/>: that branch's hash as of the last fetch, or null when there is none.</param>
 /// <param name="LostCount">For <see cref="SyncKind.PrepareForcePush"/>: how many commits of the remote branch the local branch lacks, so a force push would remove them.</param>
 /// <param name="LostSubjects">For <see cref="SyncKind.PrepareForcePush"/>: the subjects of the newest five of them.</param>
-public sealed record SyncOutcome(SyncOutcomeKind Kind, string? Message = null, string? RemoteBranch = null, string? RemoteHash = null, int? LostCount = null, IReadOnlyList<string>? LostSubjects = null);
+/// <param name="Conflicted">For <see cref="SyncOutcomeKind.Conflicts"/>: how many files are conflicted.</param>
+public sealed record SyncOutcome(SyncOutcomeKind Kind, string? Message = null, string? RemoteBranch = null, string? RemoteHash = null, int? LostCount = null, IReadOnlyList<string>? LostSubjects = null, int? Conflicted = null);
 
 /// <summary>What a request means now: the remote, the branch and where it goes. Planning only reads, and refuses with a sentence.</summary>
 internal sealed record SyncPlan(SyncKind Kind, string? Remote, string? Branch, string? RemoteRef, bool SetUpstream, string? Upstream);
@@ -102,8 +112,14 @@ internal static partial class SyncRunner
 
                 return new SyncPlan(request.Kind, null, null, null, false, null);
 
-            case SyncKind.Pull:
+            case SyncKind.Pull or SyncKind.PullMerge or SyncKind.PullRebase:
                 {
+                    if (request.Kind != SyncKind.Pull)
+                    {
+                        // Before the queue and before any fetch.
+                        OperationReader.RefuseWhileInProgress(location);
+                    }
+
                     var (branch, upstream, _) = await ReadBranchAsync(git, location, cancellationToken);
                     if (upstream is not { RemoteName.Length: > 0 })
                     {
@@ -202,6 +218,7 @@ internal static partial class SyncRunner
         {
             SyncKind.Fetch => await FetchAsync(git, location, OnSegment, cancellationToken),
             SyncKind.Pull => await PullAsync(git, location, plan, OnSegment, cancellationToken),
+            SyncKind.PullMerge or SyncKind.PullRebase => await PullIntegrateAsync(git, location, plan, OnSegment, cancellationToken),
             SyncKind.Push or SyncKind.ForcePush => await PushAsync(git, location, plan, request, OnSegment, cancellationToken),
             SyncKind.PrepareForcePush => await PrepareForcePushAsync(git, location, plan, OnSegment, cancellationToken),
             SyncKind.PushTag => await PushRefAsync(git, location, plan, [], [$"{plan.RemoteRef}:{plan.RemoteRef}"], OnSegment, cancellationToken),
@@ -236,27 +253,10 @@ internal static partial class SyncRunner
     /// </summary>
     private static async Task<SyncOutcome> PullAsync(GitClient git, RepositoryLocation location, SyncPlan plan, Action<string> onSegment, CancellationToken cancellationToken)
     {
-        if (plan.Remote != ".")
+        var (early, ahead, behind) = await FetchAndCountAsync(git, location, plan, onSegment, cancellationToken);
+        if (early is not null)
         {
-            var fetch = await git.RunNetworkAsync(location.TopFolder, ["fetch", "--prune", "--progress", plan.Remote!], onSegment, cancellationToken);
-            if (fetch.ExitCode != 0)
-            {
-                return new SyncOutcome(SyncOutcomeKind.Failed, MessageOf(fetch));
-            }
-        }
-
-        if (await RefWriter.ResolveAsync(git, location, "@{upstream}") is null)
-        {
-            return new SyncOutcome(SyncOutcomeKind.Failed, $"The upstream branch {plan.Upstream} no longer exists.");
-        }
-
-        var counts = (await git.RunCheckedAsync(location.TopFolder, ["rev-list", "--left-right", "--count", "HEAD...@{upstream}"]))
-            .StandardOutputText.Split(['\t', ' ', '\n'], StringSplitOptions.RemoveEmptyEntries);
-        var ahead = int.Parse(counts[0], CultureInfo.InvariantCulture);
-        var behind = int.Parse(counts[1], CultureInfo.InvariantCulture);
-        if (behind == 0)
-        {
-            return new SyncOutcome(SyncOutcomeKind.UpToDate, "Already up to date.");
+            return early;
         }
 
         if (ahead > 0)
@@ -268,6 +268,65 @@ internal static partial class SyncRunner
         return merge.ExitCode == 0
             ? new SyncOutcome(SyncOutcomeKind.Done, "Fast-forwarded.")
             : new SyncOutcome(SyncOutcomeKind.Failed, MessageOf(merge));
+    }
+
+    /// <summary>
+    /// Fetches the upstream's remote and counts <c>HEAD...@{upstream}</c>. The outcome is set when there is nothing more to do: the
+    /// fetch failed, the upstream is gone, or nothing is behind.
+    /// </summary>
+    private static async Task<(SyncOutcome? Early, int Ahead, int Behind)> FetchAndCountAsync(GitClient git, RepositoryLocation location, SyncPlan plan, Action<string> onSegment, CancellationToken cancellationToken)
+    {
+        if (plan.Remote != ".")
+        {
+            var fetch = await git.RunNetworkAsync(location.TopFolder, ["fetch", "--prune", "--progress", plan.Remote!], onSegment, cancellationToken);
+            if (fetch.ExitCode != 0)
+            {
+                return (new SyncOutcome(SyncOutcomeKind.Failed, MessageOf(fetch)), 0, 0);
+            }
+        }
+
+        if (await RefWriter.ResolveAsync(git, location, "@{upstream}") is null)
+        {
+            return (new SyncOutcome(SyncOutcomeKind.Failed, $"The upstream branch {plan.Upstream} no longer exists."), 0, 0);
+        }
+
+        var counts = (await git.RunCheckedAsync(location.TopFolder, ["rev-list", "--left-right", "--count", "HEAD...@{upstream}"]))
+            .StandardOutputText.Split(['\t', ' ', '\n'], StringSplitOptions.RemoveEmptyEntries);
+        var ahead = int.Parse(counts[0], CultureInfo.InvariantCulture);
+        var behind = int.Parse(counts[1], CultureInfo.InvariantCulture);
+        return (behind == 0 ? new SyncOutcome(SyncOutcomeKind.UpToDate, "Already up to date.") : null, ahead, behind);
+    }
+
+    /// <summary>
+    /// Pull and merge, Pull and rebase (decision 3 of step 10): fetches the upstream's remote, and when the branch is behind, merges
+    /// the upstream into it with a merge commit (a fast-forward when the branch has no commits of its own) or rebases the branch onto
+    /// it. The user's choice decides, whatever <c>pull.rebase</c> and <c>pull.ff</c> say, and nothing is stashed or edited. An
+    /// operation in progress was refused in planning. Stopping on conflicts is the outcome <see cref="SyncOutcomeKind.Conflicts"/>.
+    /// The local part is not cancelled half way.
+    /// </summary>
+    private static async Task<SyncOutcome> PullIntegrateAsync(GitClient git, RepositoryLocation location, SyncPlan plan, Action<string> onSegment, CancellationToken cancellationToken)
+    {
+        var (early, ahead, _) = await FetchAndCountAsync(git, location, plan, onSegment, cancellationToken);
+        if (early is not null)
+        {
+            return early;
+        }
+
+        var fastForward = plan.Kind == SyncKind.PullMerge && ahead == 0;
+        string[] command = fastForward
+            ? ["merge", "--ff-only", "--no-autostash", "@{upstream}"]
+            : plan.Kind == SyncKind.PullMerge ? IntegrationRunner.MergeCommand("@{upstream}") : IntegrationRunner.RebaseCommand("@{upstream}");
+        try
+        {
+            var result = await IntegrationRunner.RunIntegrationAsync(git, location, command, null);
+            return result.Conflicts
+                ? new SyncOutcome(SyncOutcomeKind.Conflicts, "Stopped on conflicts.", Conflicted: result.Conflicted)
+                : new SyncOutcome(SyncOutcomeKind.Done, fastForward ? "Fast-forwarded." : plan.Kind == SyncKind.PullMerge ? "Merged." : "Rebased.");
+        }
+        catch (GitException e)
+        {
+            return new SyncOutcome(SyncOutcomeKind.Failed, UrlRedactor.Redact(e.Message));
+        }
     }
 
     /// <summary>

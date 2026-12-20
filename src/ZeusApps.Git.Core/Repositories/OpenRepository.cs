@@ -15,7 +15,7 @@ internal sealed record CheckedOutput(string ReferencesText, HeadState Head, stri
 /// The cheap checks of decision 6. Two values are equal when nothing the app shows has changed. The raw output that the check
 /// came from travels along, and is not part of the comparison.
 /// </summary>
-public sealed record RepositoryCheck(string References, string Stashes, string Worktrees, StatusCounts Status, string WorkingFiles = "")
+public sealed record RepositoryCheck(string References, string Stashes, string Worktrees, StatusCounts Status, string WorkingFiles = "", string Operation = "")
 {
     public HeadState? Head { get; init; }
 
@@ -26,9 +26,9 @@ public sealed record RepositoryCheck(string References, string Stashes, string W
 
     public bool Equals(RepositoryCheck? other) =>
         other is not null && References == other.References && Stashes == other.Stashes && Worktrees == other.Worktrees && Status == other.Status
-        && WorkingFiles == other.WorkingFiles;
+        && WorkingFiles == other.WorkingFiles && Operation == other.Operation;
 
-    public override int GetHashCode() => HashCode.Combine(References, Stashes, Worktrees, Status, WorkingFiles);
+    public override int GetHashCode() => HashCode.Combine(References, Stashes, Worktrees, Status, WorkingFiles, Operation);
 }
 
 /// <summary>
@@ -275,6 +275,37 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     public Task<SyncOutcome> SyncAsync(SyncRequest request, Action<SyncProgressInfo>? progress, CancellationToken cancellationToken) =>
         WriteAsync(() => SyncRunner.RunAsync(git, Location, request, progress, cancellationToken), cancellationToken);
 
+    /// <summary>What the drop menu may offer for two branches (decision 2 of step 10). A read; it does not wait in the write queue.</summary>
+    public Task<IntegrationOptions> ReadIntegrationAsync(string source, string target, CancellationToken cancellationToken = default) =>
+        IntegrationRunner.ReadOptionsAsync(git, Location, source, target, cancellationToken);
+
+    /// <summary>
+    /// Fast-forwards, merges or rebases (decision 3 of step 10), checking out the branch that changes when it is not checked out. A
+    /// merge or rebase that stops on conflicts is a result, not a failure. Refuses when a hash moved or a merge or rebase is in progress.
+    /// </summary>
+    public Task<IntegrationResult> IntegrateAsync(IntegrationRequest request, CancellationToken cancellationToken = default) =>
+        WriteAsync(() => IntegrationRunner.RunAsync(git, Location, request), cancellationToken);
+
+    /// <summary>The paths that are conflicted now, from the index. A read.</summary>
+    public Task<IReadOnlyList<string>> ReadConflictedAsync(CancellationToken cancellationToken = default) =>
+        OperationReader.ReadConflictedAsync(git, Location, cancellationToken);
+
+    /// <summary>The merge or rebase in progress in this worktree, with its conflicted count, or null (decision 4 of step 10). A read.</summary>
+    public Task<OperationState?> ReadOperationAsync(CancellationToken cancellationToken = default) =>
+        OperationReader.ReadAsync(git, Location, cancellationToken);
+
+    /// <summary>Finishes a merge with git's prepared message, or continues a rebase; never opens an editor. Refused while files are conflicted.</summary>
+    public Task<IntegrationResult> ContinueOperationAsync(CancellationToken cancellationToken = default) =>
+        WriteAsync(() => IntegrationRunner.ContinueAsync(git, Location), cancellationToken);
+
+    /// <summary>Returns the branch to where it was before the merge or rebase.</summary>
+    public Task AbortOperationAsync(CancellationToken cancellationToken = default) =>
+        WriteAsync(async () => { await IntegrationRunner.AbortAsync(git, Location); return 0; }, cancellationToken);
+
+    /// <summary>Stages a conflicted file. Refuses with <see cref="WriteRefusedException.Markers"/> set while it holds conflict markers, unless <paramref name="force"/>.</summary>
+    public Task MarkResolvedAsync(string path, bool force, CancellationToken cancellationToken = default) =>
+        WriteAsync(async () => { await IntegrationRunner.ResolveAsync(git, Location, path, force); return 0; }, cancellationToken);
+
     /// <summary>What a commit would meet now: an unfinished merge, rebase, cherry-pick or revert, the last message and the message git prepared.</summary>
     public Task<CommitState> ReadCommitStateAsync(CancellationToken cancellationToken = default) =>
         RepositoryWriter.ReadCommitStateAsync(git, Location, cancellationToken);
@@ -331,12 +362,27 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
             await status);
     }
 
-    private static RepositoryCheck MakeCheck(CheckedOutput output, string worktrees, StatusRead status) =>
-        new(output.ReferencesText + "\n" + output.Head.Branch + "\n" + output.Head.Hash, output.StashesText, worktrees, status.Counts, status.Files)
+    /// <summary>The last operation key that could be read; a failed read keeps it, so the bar does not blink while git writes its files.</summary>
+    private string lastOperationKey = string.Empty;
+
+    private RepositoryCheck MakeCheck(CheckedOutput output, string worktrees, StatusRead status)
+    {
+        var key = OperationReader.Key(Location, status.Counts.Conflicted);
+        if (key is null)
+        {
+            key = lastOperationKey;
+        }
+        else
+        {
+            lastOperationKey = key;
+        }
+
+        return new(output.ReferencesText + "\n" + output.Head.Branch + "\n" + output.Head.Hash, output.StashesText, worktrees, status.Counts, status.Files, key)
         {
             Head = output.Head,
             Output = output,
         };
+    }
 
     /// <summary>
     /// Decision 8: the full message through git, author name, author email and a hash prefix of at least four characters

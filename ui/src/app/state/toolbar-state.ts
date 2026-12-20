@@ -79,7 +79,7 @@ export function toolbarState(input: ToolbarInput): ToolbarState {
   else if (references.stashes.length === 0) buttons.pop = off("There is no stash to pop.");
 
   buttons.fetch.working = running === "fetch";
-  buttons.pull.working = running === "pull";
+  buttons.pull.working = running === "pull" || running === "pullMerge" || running === "pullRebase";
   buttons.push.working = running !== null && isPush(running);
   buttons.branch.working = writing.includes("branch");
   buttons.stash.working = writing.includes("stash");

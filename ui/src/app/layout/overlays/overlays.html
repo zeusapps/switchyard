@@ -50,7 +50,7 @@
 <ng-template #context>
   <div cdkMenu appFocusMenu class="menu" aria-label="Actions" (keydown)="menuKey($event)">
     @for (action of entries(); track action.id) {
-      <button type="button" cdkMenuItem (cdkMenuItemTriggered)="execute(action)">{{ action.title }}</button>
+      <button type="button" cdkMenuItem [cdkMenuItemDisabled]="!!action.disabled" [attr.data-testid]="action.disabled ? 'menu-note' : null" (cdkMenuItemTriggered)="execute(action)">{{ action.title }}</button>
     }
   </div>
 </ng-template>

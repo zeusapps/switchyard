@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import { bundledThemesInfo } from "shiki/themes";
 import type { DiffLayout, MarkdownView } from "../../core/api-client";
-import type { FileWriteAction, References, Stash, Worktree } from "../../core/repository-types";
+import type { FileWriteAction, IntegrationAction, IntegrationOptions, References, Stash, Worktree } from "../../core/repository-types";
 import type { ThemeKind } from "../../core/themes/theme-mapping";
 import { isMac } from "../../shared/platform";
 import { AppStore } from "../../state/app.store";
@@ -23,7 +23,23 @@ export interface Action {
   title: string;
   group: string;
   shortcut?: string;
+  /** A menu entry that says something and cannot be chosen. */
+  disabled?: boolean;
   run: () => void;
+}
+
+const ACTIONS: readonly IntegrationAction[] = ["fastForward", "merge", "rebase"];
+
+/** The words of an integration action between two refs (design decision 7): who changes and in which direction. */
+export function integrationTitle(action: IntegrationAction, source: string, target: string): string {
+  switch (action) {
+    case "fastForward":
+      return `Fast-forward ${target} to ${source}`;
+    case "merge":
+      return `Merge ${source} into ${target}`;
+    default:
+      return `Rebase ${source} onto ${target}`;
+  }
 }
 
 /** Preserve group order within each rank. Only the visible entries need to be rendered. */
@@ -116,6 +132,28 @@ export class Actions {
     });
   }
 
+  /** Opens a conflicted file with the system's default application for its type. */
+  openInEditor(file: ChosenFile): void {
+    const id = this.store.activeId();
+    if (id && file.conflicted) void this.store.openInEditor(id, file.path);
+  }
+
+  /** Stages a conflicted file. Conflict markers that are left in it are asked about first. */
+  async markResolved(file: ChosenFile): Promise<void> {
+    const id = this.store.activeId();
+    if (!id || !file.conflicted) return;
+    const outcome = await this.store.markResolved(id, file.path, false);
+    if (typeof outcome !== "object") return;
+    const unreadable = !outcome.markers;
+    this.store.askConfirmation({
+      title: unreadable ? `${file.path} could not be read` : `${file.path} still has conflict markers`,
+      lines: unreadable ? [outcome.ask] : ["A line of the file starts with <<<<<<<, ======= or >>>>>>>. Marking it as resolved stages the file as it is."],
+      items: [],
+      confirm: "Mark resolved anyway",
+      run: () => void this.store.markResolved(id, file.path, true),
+    });
+  }
+
   private showGraph(id: string): void {
     this.store.chooseFile(id, null);
     this.store.closeDiff(id);
@@ -188,6 +226,10 @@ export class Actions {
         add("Changes", "unstage-file", "Unstage file", () => this.writeFiles("unstage", [chosen]));
       }
     }
+    if (id && chosen?.conflicted && chosen.group === "conflicted") {
+      add("Changes", "open-editor", "Open conflicted file in editor", () => this.openInEditor(chosen));
+      add("Changes", "mark-resolved", "Mark conflicted file resolved", () => void this.markResolved(chosen));
+    }
     if (id && store.activeWorkingTreeSelected()) {
       const groups = groupsOf(store.activeChanges());
       const asEntries = (group: FileGroupId): ChosenFile[] => {
@@ -251,7 +293,11 @@ export class Actions {
   private addGitActions(id: string, refs: References, add: (group: string, id: string, title: string, run: () => void, shortcut?: string) => void): void {
     const buttons = this.store.activeToolbar().buttons;
     if (buttons.fetch.enabled) add("Sync", "fetch", "Fetch all remotes", () => this.refs.fetchRemotes());
-    if (buttons.pull.enabled) add("Sync", "pull", "Pull", () => this.refs.pull());
+    if (buttons.pull.enabled) {
+      add("Sync", "pull", "Pull", () => this.refs.pull());
+      add("Sync", "pull-merge", "Pull and merge", () => this.refs.pullMerge());
+      add("Sync", "pull-rebase", "Pull and rebase", () => this.refs.pullRebase());
+    }
     if (buttons.push.enabled) add("Sync", "push", "Push", () => this.refs.push());
     const selected = this.store.activeSelection();
     const selectedRow = selected ? rowAt(this.store.activeGraph(), selected.index)?.row : undefined;
@@ -266,6 +312,17 @@ export class Actions {
     }
     for (const remote of refs.remotes) {
       for (const branch of remote.branches) add("Check out", `checkout-remote-${branch.fullName}`, `Check out ${branch.fullName}`, () => this.refs.checkout("remote-branch", branch.fullName, branch.targetHash));
+    }
+    // Merge, rebase and fast-forward against the checked-out branch. Whether one can run is read when it is chosen, and the answer is said if not.
+    const head = refs.head.branch;
+    if (head) {
+      const others = [...refs.local.filter((branch) => !branch.isHead).map((branch) => branch.name), ...refs.remotes.flatMap((remote) => remote.branches.map((branch) => branch.fullName))];
+      for (const name of others) {
+        for (const action of ACTIONS) {
+          const [source, target] = action === "rebase" ? [head, name] : [name, head];
+          add("Integrate", `${action}-${name}`, integrationTitle(action, source, target), () => void this.refs.integrateWithHead(name, action));
+        }
+      }
     }
     if (buttons.stash.enabled) {
       add("Stash", "stash", "Stash changes", () => this.refs.stash());
@@ -300,12 +357,17 @@ export class Actions {
           if (buttons.pull.enabled) entries.push(item("pull", "Pull", () => this.refs.pull()));
           if (buttons.push.enabled) entries.push(item("push", "Push", () => this.refs.push()));
         } else {
+          entries.push(...this.branchIntegration(id, name, item));
           entries.push(item("delete", "Delete", () => void this.refs.deleteBranch(name, hash)));
         }
         return entries;
       }
       case "remote-branch":
-        return [item("checkout", "Check out", () => this.refs.checkout("remote-branch", name, hash)), item("delete-remote", "Delete on the remote", () => this.refs.deleteRemoteBranch(name, hash))];
+        return [
+          item("checkout", "Check out", () => this.refs.checkout("remote-branch", name, hash)),
+          ...this.branchIntegration(id, name, item),
+          item("delete-remote", "Delete on the remote", () => this.refs.deleteRemoteBranch(name, hash)),
+        ];
       case "tag": {
         const entries: Action[] = [];
         if (refs.remotes.length > 0) entries.push(item("push-tag", "Push to a remote", () => this.refs.pushTag(name, hash)));
@@ -319,6 +381,47 @@ export class Actions {
       default:
         return [];
     }
+  }
+
+  /**
+   * The entries of a branch's menu that bring it together with the checked-out branch: merge it in, rebase the checked-out branch onto
+   * it, fast-forward the checked-out branch to it. Each is there when the backend said it can run, so they appear a moment after the menu.
+   */
+  private branchIntegration(id: string, name: string, item: (id: string, title: string, run: () => void) => Action): Action[] {
+    const read = this.store.branchMenu();
+    if (!read || read.id !== id || read.name !== name) return [];
+    const entries: Action[] = [];
+    const into = read.intoHead;
+    if (into?.merge.available) entries.push(item("merge", integrationTitle("merge", name, read.head), () => void this.refs.integrate(into, "merge")));
+    const onto = read.headOnto;
+    if (onto?.rebase.available) entries.push(item("rebase", integrationTitle("rebase", read.head, name), () => void this.refs.integrate(onto, "rebase")));
+    if (into?.fastForward.available) entries.push(item("fast-forward", integrationTitle("fastForward", name, read.head), () => void this.refs.integrate(into, "fastForward")));
+    return entries;
+  }
+
+  /** The drop menu: both branches and the direction in each entry, who is checked out first, the worktree that holds a branch, or that nothing is left to do. */
+  private dropEntries(options: IntegrationOptions, item: (id: string, title: string, run: () => void) => Action): Action[] {
+    const entries: Action[] = [];
+    const holders = new Map<string, { path: string; name: string; tabId: string | null }>();
+    for (const action of ACTIONS) {
+      const choice = options[action];
+      if (!choice.available) continue;
+      const title = integrationTitle(action, options.source, options.target);
+      const holder = choice.worktree;
+      if (holder) {
+        entries.push({ ...item(action, `${title}: ${choice.branch} is checked out in worktree ${holder.name}`, () => undefined), disabled: true });
+        holders.set(holder.path, holder);
+      } else {
+        entries.push(item(action, choice.checkedOutHere || !choice.branch ? title : `${title} (${choice.branch} will be checked out first)`, () => void this.refs.integrate(options, action)));
+      }
+    }
+    for (const holder of holders.values()) entries.push(item(`open-${holder.path}`, `Open worktree ${holder.name}`, () => this.openHolder(holder)));
+    if (entries.length === 0) entries.push({ ...item("together", `${options.source} and ${options.target} are already together`, () => undefined), disabled: true });
+    return entries;
+  }
+
+  private openHolder(holder: { path: string; tabId: string | null }): void {
+    this.worktree({ path: holder.path, tabId: holder.tabId } as Worktree);
   }
 
   private stashEntries(stash: Stash, item: (id: string, title: string, run: () => void) => Action): Action[] {
@@ -342,6 +445,7 @@ export class Actions {
     if (target.kind === "tab") return [this.close(target.tab.id), this.copy("path", "Copy full path", target.tab.path)];
     if (!id) return [];
     if (target.kind === "stash-button") return [item("stash-message", "Stash with a message…", () => this.refs.stashWithMessage())];
+    if (target.kind === "drop") return this.dropEntries(target.options, item);
     if (target.kind === "file") {
       const file = target.file;
       const chosen = target.files && target.files.length > 1 ? target.files : [file];
@@ -355,9 +459,13 @@ export class Actions {
           write.push(item("unstage", many ? `Unstage ${plural(chosen.length, "file")}` : "Unstage", () => this.writeFiles("unstage", chosen)));
         }
       }
+      const conflict: Action[] = file.conflicted
+        ? [item("open-editor", "Open in editor", () => this.openInEditor(file)), item("mark-resolved", "Mark resolved", () => void this.markResolved(file))]
+        : [];
       return [
         item("open", file.unchanged ? "Open file" : "Open changes", () => this.store.openChosenFile(id, file)),
         ...write,
+        ...conflict,
         this.copy("path", "Copy file path", file.path),
         this.copy("name", "Copy file name", file.path.split("/").pop()!),
       ];

@@ -3,6 +3,7 @@ import { patchState, signalStoreFeature, type, withMethods, withState } from "@n
 import { DraftService } from "../core/draft-service";
 import type { DraftCancelled, DraftClients, DraftFailed, DraftReady } from "../core/repository-types";
 import { drop, put } from "./keyed";
+import { errorText } from "./notice";
 import { CommitDraft, emptyDraft } from "./with-writes";
 
 /** A commit message draft that was started in a tab and has not ended. */
@@ -42,8 +43,6 @@ export function clientsNeedUser(clients: DraftClients | null): boolean {
 export const RECHECK_INTERVAL_MS = 10_000;
 
 const messageKey = (draft: Pick<CommitDraft, "summary" | "description">) => `${draft.summary}\u0000${draft.description}`;
-
-const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /**
  * Commit message drafts (step 7): which AI clients the backend found, the draft that runs in each tab, and what a result does to the

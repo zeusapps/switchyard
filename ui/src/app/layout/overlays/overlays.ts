@@ -60,6 +60,23 @@ export class Overlays {
       });
     });
 
+    // The menu of a branch asks the backend what it may do against the checked-out branch; its integration entries appear when the answer does.
+    effect(() => {
+      const overlay = this.store.overlay();
+      const id = this.store.activeId();
+      const head = id ? this.store.references()[id]?.head.branch : null;
+      untracked(() => {
+        const row = overlay?.kind === "menu" && overlay.target.kind === "reference" ? overlay.target.row : null;
+        const branch = row && (row.kind === "local" || row.kind === "remote-branch") && !row.worktree ? row.title : null;
+        const loaded = this.store.branchMenu();
+        if (id && head && branch && branch !== head) {
+          if (loaded?.id !== id || loaded.name !== branch || loaded.head !== head) void this.store.loadBranchMenu(id, branch, head);
+        } else if (loaded) {
+          this.store.clearBranchMenu();
+        }
+      });
+    });
+
     afterRenderEffect(() => {
       const overlay = this.store.overlay();
       const dialog = this.dialog().nativeElement;

@@ -235,7 +235,7 @@ test.describe("the code diff view", () => {
     await open(page, repo);
     await wipRow(page).click();
     await expect(entry(page, "conflict.txt").getByTestId("conflicted-mark")).toBeVisible();
-    await entry(page, "conflict.txt").click();
+    await entry(page, "conflict.txt").getByTestId("file-name").click();
     await expect(page.getByTestId("diff-status").locator(".badge")).toHaveAttribute("aria-label", "Modified, conflicted");
     await expect(page.getByTestId("diff-kind")).toHaveText("Modified");
     await expect(page.getByTestId("diff-status")).toContainText("conflicted");

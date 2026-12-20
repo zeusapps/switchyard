@@ -1,5 +1,5 @@
 import { RepositoryService } from "../core/repository-service";
-import { ChangeList, ChangedFile, CommitSummary, GraphLayout, GraphPage, GraphRow, OpenResponse, TabList, WorkingTreeStatus } from "../core/repository-types";
+import { ChangeList, ChangedFile, CommitSummary, GraphLayout, GraphPage, GraphRow, OpenResponse, OperationInfo, TabList, WorkingTreeStatus } from "../core/repository-types";
 import { packLine } from "../layout/graph/graph-geometry";
 
 /** What the unit tests use in place of the backend. Each method can be replaced to change an answer or to fail. */
@@ -61,6 +61,8 @@ export function tabs(...ids: string[]): TabList {
     tabs: ids.map((id) => ({ id, path: `C:/repos/${id}`, name: id, parentName: "repos", state: "ready" as const, message: null, refreshError: null })),
   };
 }
+
+export const noOperation: OperationInfo = { kind: null, source: null, target: null, hash: null, step: null, total: null, conflicted: 0 };
 
 export const noChanges: WorkingTreeStatus = { modified: 0, added: 0, deleted: 0, hasChanges: false };
 
@@ -134,6 +136,13 @@ export function fakeService(overrides: Partial<FakeService> = {}): FakeService {
     deleteTag: async () => undefined,
     stash: async () => undefined,
     stashAction: async () => undefined,
+    integration: fail("integration"),
+    integrate: async () => ({ state: "done", conflicted: 0 }),
+    operation: async () => noOperation,
+    continueOperation: async () => ({ state: "done", conflicted: 0 }),
+    abortOperation: async () => undefined,
+    markResolved: async () => undefined,
+    openInEditor: async () => undefined,
     ...overrides,
   };
 }

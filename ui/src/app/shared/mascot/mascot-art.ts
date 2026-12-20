@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from "@angular/common";
-import { ChangeDetectionStrategy, Component, effect, input, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from "@angular/core";
 import type { MascotPose } from "../../state/with-mascot";
 
 let drawingCount = 0;
@@ -42,6 +42,8 @@ export class MascotArt {
   readonly lantern = input(true);
   protected readonly id = `sy-mascot-${++drawingCount}`;
   protected readonly gesture = signal<string | null>(null);
+  /** The face he wears: the conflict pose has the problem's worried look. */
+  protected readonly face = computed<string>(() => (this.state() === "conflict" ? "problem" : this.state()));
 
   constructor() {
     effect((cleanup) => {

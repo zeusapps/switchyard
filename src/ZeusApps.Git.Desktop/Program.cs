@@ -113,6 +113,7 @@ internal static class Program
             {
                 LogProvider = logs,
                 PickFolder = host is null ? null : cancellationToken => host.PickFolderAsync(FolderDialogTitle, cancellationToken),
+                OpenInEditor = EditorLauncher.OpenAsync,
             },
             stop.Token).GetAwaiter().GetResult();
         try

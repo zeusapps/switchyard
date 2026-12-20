@@ -18,6 +18,7 @@ import { withFileIcons } from "./with-file-icons";
 import { withPreferences } from "./with-preferences";
 import { withReferences } from "./with-references";
 import { withRefWrites } from "./with-ref-writes";
+import { withIntegration } from "./with-integration";
 import { toolbarState } from "./toolbar-state";
 import { waitingText, withSync } from "./with-sync";
 import { withRepositories } from "./with-repositories";
@@ -30,8 +31,8 @@ const CLOSING_GRACE_MS = 1500;
 const searchAndOverlay = signalStoreFeature(withSearch(), withOverlay());
 // The same limit is why the writes (with-writes.ts) and the commit message drafts (with-drafts.ts) are joined with the changes they follow.
 const changesAndWrites = signalStoreFeature(withChanges(), withWrites(), withDrafts());
-// The sync of step 8 and the writes of branches, tags and stashes follow the references they change.
-const referencesAndSync = signalStoreFeature(withReferences(), withSync(), withRefWrites());
+// The sync of step 8, the writes of branches, tags and stashes, and the merges, rebases and conflicts of step 10 follow the references they change.
+const referencesAndSync = signalStoreFeature(withReferences(), withSync(), withRefWrites(), withIntegration());
 // The file icons follow the color mode, so they are joined with the color themes.
 const colorThemesAndFileIcons = signalStoreFeature({ state: type<{ theme: Theme; lightTheme: string; darkTheme: string }>() }, withColorThemes(), withFileIcons());
 
@@ -166,6 +167,7 @@ export const AppStore = signalStore(
         if (store.workingTreeSelected()[tab.id]) void refreshWorkingTree(tab.id);
         else void store.loadStatus(tab.id);
       }
+      if (!(tab.id in store.operations())) void store.loadOperation(tab.id);
       if (!store.references()[tab.id]) {
         void store.loadReferences(tab.id);
         // A window that was reloaded while an operation runs shows it.
@@ -184,6 +186,7 @@ export const AppStore = signalStore(
           store.forgetWrites(tab.id);
           store.forgetSync(tab.id);
           store.forgetRefWrites(tab.id);
+          store.forgetIntegration(tab.id);
           store.forgetDrafts(tab.id);
           store.closeDiff(tab.id);
         }
@@ -238,6 +241,11 @@ export const AppStore = signalStore(
         if (active) void store.loadReferences(tab.id);
         else store.dropReferences(tab.id);
       }
+      // A merge or rebase began, moved on or ended, here or in a terminal: the bar follows.
+      if (parts.has("operation")) {
+        if (active) void store.loadOperation(tab.id);
+        else store.dropOperation(tab.id);
+      }
     }
 
     /** Reloads the working tree list and its open file after the watcher reports a status change. */
@@ -272,6 +280,7 @@ export const AppStore = signalStore(
         if (store.workingTreeSelected()[tab.id]) void refreshWorkingTree(tab.id);
         else void store.loadStatus(tab.id);
         void store.loadReferences(tab.id);
+        void store.loadOperation(tab.id);
         // The end of an operation may have been sent while the connection was down.
         void store.readSync(tab.id);
       }
@@ -420,7 +429,12 @@ export const AppStore = signalStore(
           draftFailed: (draft) => store.applyDraftFailed(draft),
           draftCancelled: (draft) => store.applyDraftCancelled(draft),
           syncProgress: (progress) => store.applySyncProgress(progress),
-          syncFinished: (result) => store.applySyncFinished(result),
+          syncFinished: (result) => {
+            store.applySyncFinished(result);
+            // Pull and merge or rebase may have stopped on conflicts: the bar reads the state at once. A merge that went through pulls the lever.
+            if (result.kind === "pullMerge" || result.kind === "pullRebase") void store.loadOperation(result.id);
+            if (result.kind === "pullMerge" && result.outcome === "done" && result.id === store.activeId()) store.showMerge();
+          },
         });
         await Promise.all([store.loadInfo(), store.checkGit()]);
       },

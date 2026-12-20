@@ -3,6 +3,7 @@ import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/si
 import { SyncService } from "../core/sync-service";
 import type { SyncFinished, SyncKind, SyncProgress, SyncStart } from "../core/repository-types";
 import { drop, put } from "./keyed";
+import { errorText } from "./notice";
 
 /** Without a word from git for this long, the status bar says that git may be waiting for a sign-in window. */
 export const QUIET_AFTER_MS = 5000;
@@ -30,6 +31,8 @@ export interface SyncRun {
  */
 export type RepoNotice =
   | { kind: "message"; text: string }
+  /** A pull that found the branch diverged: the notice offers Pull and merge, and Pull and rebase (step 10). */
+  | { kind: "diverged"; text: string }
   | { kind: "rejected"; text: string; remoteBranch: string | null; remoteHash: string | null };
 
 /** What the check before a force push found: the question lists these. `remoteHash` is the lease. */
@@ -46,11 +49,15 @@ export interface SyncOutcomeNote {
   text: string;
 }
 
-const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+/** The status bar's word for a pull that stopped on conflicts. */
+const conflictsText = (count: number | null | undefined): string =>
+  count ? `Stopped on ${count} conflicted ${count === 1 ? "file" : "files"}.` : "Stopped on conflicts.";
 
 const doing: Record<SyncKind, string> = {
   fetch: "Fetching",
   pull: "Pulling",
+  pullMerge: "Pulling and merging",
+  pullRebase: "Pulling and rebasing",
   push: "Pushing",
   forcePush: "Force pushing",
   pushTag: "Pushing the tag",
@@ -62,6 +69,8 @@ const doing: Record<SyncKind, string> = {
 const waitsFor: Record<SyncKind, string> = {
   fetch: "fetch",
   pull: "pull",
+  pullMerge: "pull",
+  pullRebase: "pull",
   push: "push",
   forcePush: "push",
   pushTag: "push",
@@ -248,9 +257,9 @@ export function withSync() {
             if (id === result.id) continue;
             stopQuiet(id);
             setRun(id, null);
-            if (result.outcome === "done" || result.outcome === "upToDate" || result.outcome === "cancelled") {
+            if (result.outcome === "done" || result.outcome === "upToDate" || result.outcome === "cancelled" || result.outcome === "conflicts") {
               const other = result.message?.trim() ?? "";
-              setNote(id, { kind: result.kind, text: other || (result.outcome === "cancelled" ? "Cancelled." : result.outcome === "done" ? "Done." : "Already up to date.") });
+              setNote(id, { kind: result.kind, text: other || (result.outcome === "cancelled" ? "Cancelled." : result.outcome === "conflicts" ? conflictsText(result.conflicted) : result.outcome === "done" ? "Done." : "Already up to date.") });
             }
           }
           const run = store.syncRuns()[result.id];
@@ -279,11 +288,19 @@ export function withSync() {
             case "cancelled":
               setNote(result.id, { kind: result.kind, text: text || "Cancelled." });
               break;
+            case "conflicts":
+              // The merge or rebase is in progress: the bar above the graph carries it from here, so this is only a word on the status bar.
+              setNotice(result.id, null);
+              setNote(result.id, { kind: result.kind, text: text || conflictsText(result.conflicted) });
+              break;
+            case "diverged":
+              setNotice(result.id, { kind: "diverged", text: text || "The branch has diverged." });
+              break;
             case "rejected":
               setNotice(result.id, { kind: "rejected", text: text || "The remote rejected the push.", remoteBranch: result.remoteBranch, remoteHash: result.remoteHash });
               break;
             default:
-              setNotice(result.id, { kind: "message", text: text || (result.outcome === "diverged" ? "The branch has diverged." : "The operation failed.") });
+              setNotice(result.id, { kind: "message", text: text || "The operation failed." });
           }
         },
 

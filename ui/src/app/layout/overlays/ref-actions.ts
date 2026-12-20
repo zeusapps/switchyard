@@ -1,5 +1,5 @@
 import { Injectable, inject } from "@angular/core";
-import type { LocalBranch, References, Stash, SyncStart } from "../../core/repository-types";
+import type { IntegrationAction, IntegrationOptions, LocalBranch, References, Stash, SyncStart } from "../../core/repository-types";
 import { AppStore } from "../../state/app.store";
 import type { PreparedForcePush } from "../../state/with-sync";
 
@@ -59,6 +59,29 @@ export class RefActions {
 
   pull(): void {
     this.start({ kind: "pull" });
+  }
+
+  /** Pull when the branch has diverged: fetches the upstream, then merges it into the branch with a merge commit. */
+  pullMerge(): void {
+    this.start({ kind: "pullMerge" });
+  }
+
+  /**
+   * Pull when the branch has diverged: fetches the upstream, then rebases the branch onto it. When the branch has commits that a remote
+   * branch already holds, the question comes first, as for any rebase. The count is read from what the upstream is now; the fetch that
+   * follows can only add commits to the upstream's side.
+   */
+  async pullRebase(): Promise<void> {
+    const found = this.references();
+    const branch = found?.refs.local.find((candidate) => candidate.isHead);
+    if (!found || !branch?.upstream) {
+      this.start({ kind: "pullRebase" });
+      return;
+    }
+    const options = await this.store.readIntegration(found.id, branch.name, branch.upstream);
+    if (!options) return;
+    if (options.pushedCommits > 0) this.askRebase(options, () => this.start({ kind: "pullRebase" }));
+    else this.start({ kind: "pullRebase" });
   }
 
   /** Pushes the checked-out branch. A branch without an upstream goes to the only remote, or to the one the user chooses. */
@@ -136,6 +159,65 @@ export class RefActions {
       confirm: `Delete on ${part.remote}`,
       run: () => this.start({ kind: "deleteRemoteBranch", remote: part.remote, branch: part.branch, hash }),
     });
+  }
+
+  // ---- Merge, rebase and fast-forward ----------------------------------------------------------------------------------------
+
+  /**
+   * A branch was dropped on another: reads what the two may do and opens the menu at the drop point. Nothing runs from here. A drop
+   * of a branch on itself, or on anything that is not a local branch, never gets here.
+   */
+  async drop(source: string, target: string, x: number, y: number): Promise<void> {
+    const id = this.store.activeId();
+    if (!id || source === target) return;
+    const options = await this.store.readIntegration(id, source, target);
+    if (options && this.store.activeId() === id) this.store.showMenu({ kind: "drop", options }, x, y);
+  }
+
+  /** The question before a rebase that rewrites commits a remote branch holds: how many, and that a force push will follow. */
+  private askRebase(options: IntegrationOptions, run: () => void): void {
+    const pushed = options.pushedCommits;
+    this.store.askConfirmation({
+      title: `Rebase ${options.source} onto ${options.target}?`,
+      lines: [
+        `${plural(pushed, "commit")} of ${options.source} ${pushed === 1 ? "is" : "are"} already on a remote branch. The rebase rewrites ${pushed === 1 ? "it" : "them"}.`,
+        `${options.source} will need a force push afterwards, and others who use that remote branch will have to fetch it again.`,
+      ],
+      items: [],
+      confirm: "Rebase",
+      run,
+    });
+  }
+
+  /** Runs one action of the drop menu or a branch menu, with the question for pushed commits first when a rebase needs it. */
+  async integrate(options: IntegrationOptions, action: IntegrationAction): Promise<void> {
+    const id = this.store.activeId();
+    const choice = options[action];
+    if (!id || !choice.available || choice.worktree) return;
+    const request = { action, source: options.source, sourceHash: options.sourceHash, target: options.target, targetHash: options.targetHash };
+    const run = async () => {
+      const result = await this.store.integrate(id, request);
+      // The lever follows a merge or fast-forward that went through; a stop on conflicts has the bar and the conflict pose instead.
+      if (result?.state === "done" && action !== "rebase" && id === this.store.activeId()) this.store.showMerge();
+    };
+    if (action === "rebase" && options.pushedCommits > 0) this.askRebase(options, () => void run());
+    else await run();
+  }
+
+  /** From the command panel: the checked-out branch and `name`, read now. An action that cannot run says so, in the tab's notice. */
+  async integrateWithHead(name: string, action: IntegrationAction): Promise<void> {
+    const found = this.references();
+    const head = found?.refs.head.branch;
+    if (!found || !head) return;
+    const [source, target] = action === "rebase" ? [head, name] : [name, head];
+    const options = await this.store.readIntegration(found.id, source, target);
+    if (!options) return;
+    if (options[action].available) {
+      await this.integrate(options, action);
+      return;
+    }
+    const text = options.contained ? `${source} and ${target} are already together.` : action === "fastForward" ? `${target} cannot be fast-forwarded to ${source}: it has commits that ${source} lacks.` : `${source} cannot be ${action === "merge" ? "merged into" : "rebased onto"} ${target}.`;
+    this.store.setNotice(found.id, { kind: "message", text });
   }
 
   // ---- Branches --------------------------------------------------------------------------------------------------------------

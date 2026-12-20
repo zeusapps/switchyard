@@ -6,18 +6,19 @@ import { GitMissing } from "../git-missing/git-missing";
 import { GraphView } from "../graph/graph-view";
 import { DiffView } from "../diff-view/diff-view";
 import { RepoToolbar } from "../repo-toolbar/repo-toolbar";
+import { OperationBar } from "../operation-bar/operation-bar";
 import { RefActions } from "../overlays/ref-actions";
 
 @Component({
   selector: "app-main-view",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [GitMissing, GraphView, DiffView, Mascot, RepoToolbar],
+  imports: [GitMissing, GraphView, DiffView, Mascot, OperationBar, RepoToolbar],
   templateUrl: "./main-view.html",
   styleUrl: "./main-view.scss",
 })
 export class MainView {
   protected readonly store = inject(AppStore);
-  private readonly refActions = inject(RefActions);
+  protected readonly refActions = inject(RefActions);
   protected readonly gitUnavailable = computed(() => ["missing", "failed"].includes(this.store.gitResult()));
   /** Set only when the user chose Check again, so that a check after a reconnect never says "still not found". */
   protected readonly checkedAgain = signal(false);

@@ -75,8 +75,8 @@ public sealed class GitClient(string gitPath, ProcessRunner? runner = null, IRea
     /// input goes to standard input. The caller holds the repository's write queue. Nothing cancels it half way, because ending
     /// git in the middle of a write could leave a lock file behind.
     /// </summary>
-    public Task<ProcessResult> RunWriteAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[]? input = null) =>
-        runner.RunAsync(new ProcessRequest(GitPath, arguments) { WorkingDirectory = workingDirectory, Input = input, Environment = environment });
+    public Task<ProcessResult> RunWriteAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[]? input = null, IReadOnlyDictionary<string, string>? extraEnvironment = null) =>
+        runner.RunAsync(new ProcessRequest(GitPath, arguments) { WorkingDirectory = workingDirectory, Input = input, Environment = Merge(extraEnvironment) });
 
     /// <summary>
     /// Runs a command that talks to a remote: optional locks stay allowed, standard input is closed, and each piece of standard

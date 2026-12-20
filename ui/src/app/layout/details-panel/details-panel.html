@@ -203,6 +203,7 @@
             [iconFor]="store.fileIconFor()"
             (choose)="choose($event)"
             (act)="writeFiles($event)"
+            (conflictAct)="conflictAct($event)"
             (folderToggle)="toggleFolder($event)"
           />
         }

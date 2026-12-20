@@ -27,17 +27,17 @@ The sidebar's branch entries and the graph's branch labels start a drag after th
 
 ### 3. Commands
 
-All run in the write queue with the hash guard on both branches. None uses `--autostash`, and none opens an editor (`GIT_EDITOR=true` for continue).
+All run in the write queue with the hash guard on both branches. None uses `--autostash`, and none opens an editor (`GIT_EDITOR=:` for continue: `true` fails as "cannot spawn true" with Git for Windows' `mingw64` executable, measured in Analysis 1).
 
 | Action | Command |
 |---|---|
 | Fast-forward | check out the target if needed (`git switch --no-guess`), then `git merge --ff-only --no-autostash <source>` |
 | Merge | check out the target if needed, then `git merge --no-ff --no-edit --no-autostash <source>` |
-| Rebase | check out the source if needed, then `git rebase --no-autostash <target>` |
-| Pull and merge | network kind `pullMerge`: fetch the upstream's remote, then `git merge --no-ff --no-edit --no-autostash @{upstream}` |
+| Rebase | check out the source if needed, then `git rebase --no-autostash <target's full ref>` (fast-forward and merge use the source's short name, and are refused when a tag of that name would win over the branch) |
+| Pull and merge | network kind `pullMerge`: fetch the upstream's remote, then `git merge --no-ff --no-edit --no-autostash @{upstream}`, or `git merge --ff-only --no-autostash @{upstream}` when the branch has no commits of its own (QA 1) |
 | Pull and rebase | network kind `pullRebase`: fetch, then `git rebase --no-autostash @{upstream}` |
-| Continue a merge | `git commit --no-edit` (git's prepared message) |
-| Continue a rebase | `git rebase --continue` with `GIT_EDITOR=true` |
+| Continue a merge | `git commit --no-edit --cleanup=strip` (git's prepared message) |
+| Continue a rebase | `git rebase --continue` with `GIT_EDITOR=:` |
 | Abort | `git merge --abort` or `git rebase --abort` |
 | Mark resolved | `git add -- <path>` after the marker check |
 
@@ -45,7 +45,7 @@ A merge or rebase that stops on conflicts is not a failure: the endpoint answers
 
 ### 4. The state of a merge or rebase
 
-`GET /api/repositories/{id}/operation` reads the worktree's git folder: `MERGE_HEAD` (merge, with the branch names from `MERGE_MSG`'s first line when it is git's default), `rebase-merge/` (`head-name`, `onto`, `msgnum`, `end`) or `rebase-apply/` (`next`, `last`), plus the count of conflicted files from the status the tab already holds. The tab's change check publishes an `operation` part when this state changes, so a merge or rebase started in a terminal shows up through the existing watcher; the watcher already reacts to the worktree's git folder for `HEAD` and the index, and must also react to `MERGE_HEAD` and the rebase folders.
+`GET /api/repositories/{id}/operation` reads the worktree's git folder: `MERGE_HEAD` (merge, with the branch names from `MERGE_MSG`'s first line when it is git's default), `rebase-merge/` (`head-name`, `onto`, `msgnum`, `end`) or `rebase-apply/` (`next`, `last`), plus the count of conflicted files from the status the tab already holds. The tab's change check publishes an `operation` part when this state changes, so a merge or rebase started in a terminal shows up through the existing watcher; the watcher already passes every event in the git folder except `objects` and lock files, so `MERGE_HEAD` and the rebase folders need no new wiring (Analysis 1); the rebase folders are read before `MERGE_HEAD`, because a `rebase --rebase-merges` stopped at a merge has both.
 
 ### 5. Mark resolved and conflict markers
 
@@ -53,7 +53,7 @@ Before staging, the server reads the file and looks for lines that start with `<
 
 ### 6. Open in editor
 
-A new platform adapter in the window host, set as a callback on the server as the folder dialog is: Windows starts the file with the shell's default action; macOS runs `open <path>`. Because repository content is untrusted (shared decision 8), the server refuses a path outside the working tree, a symbolic link, and any file whose type would run instead of open: on Windows the extensions in `PATHEXT` and `.ps1 .lnk .url .scr .hta .msi .reg .jar .vbs .js .wsf .cpl .appref-ms`; on macOS `.app .command .tool .terminal .workflow .sh .pkg .dmg`. A refused file gets the message "This file type would run, not open. Open it from your editor." Only conflicted files offer the action in this step.
+A new platform adapter in the window host, set as a callback on the server as the folder dialog is: Windows starts the file with the shell's default action; macOS runs `open <path>`. Because repository content is untrusted (shared decision 8), the server refuses a path outside the working tree, a link at any part of the path, and any file whose type would run instead of open: on Windows the extensions in `PATHEXT` plus a fixed list of script, installer, shortcut and help types; on macOS a fixed list of application, script, installer and location types, and any file with the execute bit. The full lists are in `EditorOpenPolicy` and `docs/architecture.md`; QA 1 and Analysis 1 extended them. A refused file gets the message "This file type would run, not open. Open it from your editor." The server opens only a file that is conflicted at that moment, never anything under `.git`, and on Windows no path with an alternate data stream (`name:stream`), so a repository cannot get a runnable file opened unless the user is in the middle of a conflict in it (QA 1 and Analysis 1 found that a deny list alone keeps missing types).
 
 ### 7. Interface
 

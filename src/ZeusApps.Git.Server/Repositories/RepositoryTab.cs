@@ -26,6 +26,9 @@ public static class ChangeParts
 
     /// <summary>The counts of uncommitted changes changed.</summary>
     public const string Status = "status";
+
+    /// <summary>A merge or rebase began, ended or moved on (a new step, another count of conflicted files), whoever started it.</summary>
+    public const string Operation = "operation";
 }
 
 /// <summary>What a change notice says besides its parts. <c>OwnWrite</c> is true when the app's own write caused it, so the interface does not announce it as a change from outside.</summary>
@@ -284,6 +287,11 @@ internal sealed class RepositoryTab : IDisposable
             if (headMoved || statusChanged || ownWrite)
             {
                 parts.Add(ChangeParts.Status);
+            }
+
+            if (check.Operation != baseline.Operation)
+            {
+                parts.Add(ChangeParts.Operation);
             }
 
             baseline = check;

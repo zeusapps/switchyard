@@ -8,13 +8,15 @@ import type { GraphData } from "./with-graph";
 import type { OpenMessage } from "./with-repositories";
 import type { SearchState } from "./with-search";
 
-type Reaction = "shrug" | "ear-perk" | "cap-tip" | "ticket" | "crate";
+type Reaction = "shrug" | "ear-perk" | "cap-tip" | "ticket" | "crate" | "merge" | "signalGreen";
 /**
  * `think` lasts while a commit message draft runs; the ticket reaction plays once when a draft has filled the box. `push` (the green
  * flag) lasts while a push runs, `reading` is also the lantern of fetch and pull, and `crate` plays once for stash and pop. `forcePush`
- * is the still pose of the force-push question.
+ * is the still pose of the force-push question. `merge` is the switch lever, once, after a merge or fast-forward; `conflict` (the red
+ * signal and the puzzled look) is held while a merge or rebase has conflicted files and outranks everything else; `signalGreen` plays once
+ * when the last conflicted file is resolved.
  */
-export type MascotPose = "resting" | "napping" | "reading" | "searching" | "think" | "problem" | "push" | "forcePush" | Reaction;
+export type MascotPose = "resting" | "napping" | "reading" | "searching" | "think" | "problem" | "conflict" | "push" | "forcePush" | Reaction;
 /** Home is the corner of the sidebar. The main view holds the mascot while no repository is open. The question is the open dialog. */
 export type MascotPlace = "home" | "main" | "question";
 /** Where the mascot is shown, and whether he is leaving it or arriving there in steam. */
@@ -28,13 +30,15 @@ const NOTICE_TIME = 10000;
 const LEAVE_TIME = 550;
 const ARRIVE_TIME = 700;
 // The crate is shorter than 400 ms, because stashing is frequent (docs/mascot.md).
-const reactionTimes: Record<Reaction, number> = { shrug: 900, "ear-perk": 850, "cap-tip": 1100, ticket: 1800, crate: 350 };
+const reactionTimes: Record<Reaction, number> = { shrug: 900, "ear-perk": 850, "cap-tip": 1100, ticket: 1800, crate: 350, merge: 800, signalGreen: 1200 };
 
 /** What a running network operation shows after the first moment. A force push, a delete on the remote and the like show nothing. */
 export function syncPoseOf(kind: SyncKind): "push" | "reading" | null {
   switch (kind) {
     case "fetch":
     case "pull":
+    case "pullMerge":
+    case "pullRebase":
       return "reading";
     case "push":
     case "pushTag":
@@ -103,6 +107,8 @@ export function withMascot() {
         syncRuns: Record<string, { kind: SyncKind; startedAt: number }>;
         /** What each tab shows above its graph. A rejected push keeps the red signal at home until the user acts or dismisses it. */
         notices: Record<string, { kind: string }>;
+        /** The merge or rebase of each tab. While the active tab's has conflicted files, he holds the conflict pose. */
+        operations: Record<string, { conflicted: number } | null>;
       }>(),
       props: type<{
         activeTab: Signal<RepositoryTab | null>;
@@ -134,6 +140,7 @@ export function withMascot() {
         const found = query();
         return found ? JSON.stringify([found.id, found.text]) : null;
       }, TYPING_PAUSE);
+      const conflict = computed(() => (store.operations()[store.activeId() ?? ""]?.conflicted ?? 0) > 0);
       const problem = computed(() => {
         if (gitProblem()) return true;
         if (store.notices()[store.activeId() ?? ""]?.kind === "rejected") return true;
@@ -145,6 +152,7 @@ export function withMascot() {
       });
       return {
         _mascotProblem: problem,
+        _mascotConflict: conflict,
         _mascotQuery: query,
         _mascotNoMatches: computed(() => {
           const found = search();
@@ -152,6 +160,7 @@ export function withMascot() {
             found.version === activeGraph()?.version && found.count === 0;
         }),
         _mascotBase: computed<MascotPose>(() => {
+          if (conflict()) return "conflict";
           if (problem()) return "problem";
           if (drafting()) return "think";
           if (mainReady() && !store.activeTab()) return "napping";
@@ -195,7 +204,7 @@ export function withMascot() {
       }
 
       function play(next: Reaction): boolean {
-        if (!active() || store._mascotProblem() || move().phase !== "idle") return false;
+        if (!active() || store._mascotProblem() || store._mascotConflict() || move().phase !== "idle") return false;
         reaction.set({ pose: next, sequence: ++sequence });
         clearTimeout(reactionTimer);
         reactionTimer = setTimeout(stopReaction, reactionTimes[next]);
@@ -288,7 +297,20 @@ export function withMascot() {
         });
       });
       effect(() => {
-        if (store._mascotProblem()) untracked(stopReaction);
+        if (store._mascotProblem() || store._mascotConflict()) untracked(stopReaction);
+      });
+      // The last conflicted file was resolved while the merge or rebase goes on: the signal turns green, once. An abort or a finished
+      // operation (nothing in progress any more) plays nothing, and a switch to another tab is not a resolution.
+      let seen: { id: string | null; count: number } = { id: null, count: 0 };
+      effect(() => {
+        const id = store.activeId();
+        const operation = id ? store.operations()[id] ?? null : null;
+        const count = operation?.conflicted ?? 0;
+        untracked(() => {
+          const before = seen;
+          seen = { id, count };
+          if (before.id === id && before.count > 0 && count === 0 && operation !== null && !still()) play("signalGreen");
+        });
       });
       effect(() => {
         const query = store._mascotQuery();
@@ -309,7 +331,7 @@ export function withMascot() {
             return store._mascotDrafting() && !store._mascotProblem() ? "think" : "resting";
           }
           const base = store._mascotBase();
-          return base === "problem" ? base : reaction()?.pose ?? base;
+          return base === "problem" || base === "conflict" ? base : reaction()?.pose ?? base;
         }),
         mascotMove: move.asReadonly(),
         mascotStill: still,
@@ -326,6 +348,10 @@ export function withMascot() {
         /** A stash or a pop went through: the crate goes onto or off the shelf, once. No reaction in calm mode or with reduced motion. */
         showCrate(): void {
           if (!still()) play("crate");
+        },
+        /** A merge or fast-forward made in the app went through: the lever is pulled once. No reaction in calm mode or with reduced motion. */
+        showMerge(): void {
+          if (!still()) play("merge");
         },
         tipMascot(): void {
           const now = Date.now();

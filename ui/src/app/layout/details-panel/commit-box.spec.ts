@@ -17,9 +17,9 @@ describe("commitReason", () => {
     expect(commitReason({ ...ready, staged: 0, amend: true })).toBeNull();
   });
 
-  it("says that finishing a merge comes in a later version, before any other reason", () => {
-    expect(commitReason({ ...ready, summary: "", inProgress: "merge" })).toBe("Finishing a merge comes in a later version.");
-    expect(commitReason({ ...ready, inProgress: "rebase" })).toBe("Continuing a rebase comes in a later version.");
+  it("points a merge and a rebase to Continue in the bar, before any other reason", () => {
+    expect(commitReason({ ...ready, summary: "", inProgress: "merge" })).toBe("Finish the merge with Continue in the bar at the top.");
+    expect(commitReason({ ...ready, inProgress: "rebase" })).toBe("Finish the rebase with Continue in the bar at the top.");
     expect(commitReason({ ...ready, inProgress: "cherry-pick" })).toBe("Finishing a cherry-pick comes in a later version.");
   });
 });

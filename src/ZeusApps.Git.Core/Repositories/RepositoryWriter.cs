@@ -253,17 +253,12 @@ internal static class RepositoryWriter
 
     private static string? InProgress(RepositoryLocation location)
     {
+        if (OperationReader.Read(location) is { } state)
+        {
+            return state.Kind;
+        }
+
         var folder = location.GitFolder;
-        if (File.Exists(Path.Combine(folder, "MERGE_HEAD")))
-        {
-            return "merge";
-        }
-
-        if (Directory.Exists(Path.Combine(folder, "rebase-merge")) || Directory.Exists(Path.Combine(folder, "rebase-apply")))
-        {
-            return "rebase";
-        }
-
         if (File.Exists(Path.Combine(folder, "CHERRY_PICK_HEAD")))
         {
             return "cherry-pick";
@@ -339,7 +334,7 @@ internal static class RepositoryWriter
         var state = await ReadCommitStateAsync(git, location, CancellationToken.None);
         if (state.InProgress is { } kind)
         {
-            throw new WriteRefusedException($"A {kind} is in progress. Finishing it comes in a later version.");
+            throw new WriteRefusedException(OperationReader.InProgressMessage(kind));
         }
 
         if (amend && !state.HasCommit)

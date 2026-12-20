@@ -92,4 +92,26 @@ describe("MascotArt", () => {
     expect(svg().classList.contains("still")).toBe(true);
     expect(setup("resting").svg().querySelector(".sy-ticket")).toBeNull();
   });
+
+  it("draws the merge lever with his arm on it, and the conflict pose with a red signal and no text", () => {
+    const merge = setup("merge");
+    expect(merge.svg().querySelector(".sy-lever")).not.toBeNull();
+    expect(merge.svg().querySelector(".sy-pull")).not.toBeNull();
+    const conflict = setup("conflict");
+    expect(conflict.svg().getAttribute("data-pose")).toBe("conflict");
+    expect(conflict.svg().querySelector(".sy-scratch")).not.toBeNull();
+    expect(conflict.svg().querySelector('circle[fill="#e5484d"]')).not.toBeNull();
+    expect(conflict.svg().querySelector('circle[fill="#3fb27f"]')).toBeNull();
+    expect(conflict.svg().querySelector("text")).toBeNull();
+    // The conflict pose is a loop of its own: no rest gesture starts, and calm mode draws it without movement.
+    conflict.advance(20_000);
+    expect(conflict.svg().getAttribute("data-gesture")).toBeNull();
+    expect(setup("conflict", true).svg().classList.contains("still")).toBe(true);
+  });
+
+  it("turns the signal from red to green: both lamps are drawn and the red one goes out", () => {
+    const { svg } = setup("signalGreen");
+    expect(svg().querySelector('circle[fill="#3fb27f"]')).not.toBeNull();
+    expect(svg().querySelector(".sy-lamp-red")).not.toBeNull();
+  });
 });

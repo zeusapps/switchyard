@@ -3,12 +3,11 @@ import { patchState, signalStoreFeature, type, withMethods, withState } from "@n
 import { RepositoryService } from "../core/repository-service";
 import type { LostCommits, RefNameCheck } from "../core/repository-types";
 import { drop, put } from "./keyed";
+import { keepGitsWords } from "./notice";
 import type { RepoNotice } from "./with-sync";
 
 /** The writes of branches, tags and stashes that run in a tab. Keys: `branch`, `tag`, `stash`, `pop`, `apply` and `drop`. */
 export type RefWriteKey = "branch" | "tag" | "stash" | "pop" | "apply" | "drop";
-
-const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /**
  * The quick writes of step 8 (design decisions 1, 3 and 6): branches, tags and stashes. Each is one request through the backend's
@@ -38,15 +37,9 @@ export function withRefWrites() {
 
       /** Runs a write. Answers whether it went through; a failure keeps the message as the tab's notice. */
       async function write(id: string, key: RefWriteKey, run: () => Promise<void>): Promise<boolean> {
-        store.setNotice(id, null);
         begin(id, key);
         try {
-          await run();
-          return true;
-        } catch (error) {
-          console.error(error);
-          store.setNotice(id, { kind: "message", text: errorText(error) });
-          return false;
+          return (await keepGitsWords(store, id, async () => (await run(), true))) === true;
         } finally {
           end(id, key);
         }
@@ -75,16 +68,7 @@ export function withRefWrites() {
         },
 
         /** The commits that deleting a branch would lose, or null when git could not say (its message becomes the notice). */
-        async readLostCommits(id: string, name: string, hash: string): Promise<LostCommits | null> {
-          store.setNotice(id, null);
-          try {
-            return await service.lostCommits(id, name, hash);
-          } catch (error) {
-            console.error(error);
-            store.setNotice(id, { kind: "message", text: errorText(error) });
-            return null;
-          }
-        },
+        readLostCommits: (id: string, name: string, hash: string): Promise<LostCommits | null> => keepGitsWords(store, id, () => service.lostCommits(id, name, hash)),
 
         /** How many files a stash holds, for the question before it is dropped; null when that could not be read. */
         async readStashFiles(id: string, hash: string): Promise<number | null> {

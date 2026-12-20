@@ -1,0 +1,330 @@
+using System.Globalization;
+using System.Text;
+using ZeusApps.Git.Processes;
+
+namespace ZeusApps.Git.Repositories;
+
+public enum IntegrationKind
+{
+    FastForward,
+    Merge,
+    Rebase,
+}
+
+/// <summary>One action of the drop menu. <c>Branch</c> is the local branch that changes and is checked out first when it is not (null when the action is not available). <c>WorktreePath</c> is set when that branch is checked out in another worktree, and the action then does not run.</summary>
+public sealed record IntegrationChoice(bool Available, string? Branch, bool CheckedOutHere, string? WorktreePath);
+
+/// <summary>
+/// What the drop menu may offer for two branches (decision 2 of step 10), from reads only. A side is a local branch or a remote-tracking
+/// branch (<c>origin/feature</c>). Fast-forward and merge need a local <c>Target</c>; rebase needs a local <c>Source</c>, which is the
+/// branch that is replayed onto <c>Target</c>. <c>PushedCommits</c> is, for rebase, how many of the source's own commits a remote-tracking
+/// branch contains.
+/// </summary>
+public sealed record IntegrationOptions(
+    string Source,
+    string SourceHash,
+    bool SourceIsRemote,
+    string Target,
+    string TargetHash,
+    bool TargetIsRemote,
+    bool Contained,
+    bool CanFastForward,
+    IntegrationChoice FastForward,
+    IntegrationChoice Merge,
+    IntegrationChoice Rebase,
+    int PushedCommits);
+
+/// <summary>A fast-forward, merge or rebase. Both hashes are what the interface showed; a different hash refuses with "look again".</summary>
+public sealed record IntegrationRequest(IntegrationKind Kind, string Source, string? SourceHash, string Target, string? TargetHash);
+
+/// <summary>What a merge, rebase or continue left: finished, or stopped on <c>Conflicted</c> files.</summary>
+public sealed record IntegrationResult(bool Conflicts, int Conflicted);
+
+/// <summary>
+/// Step 10's writes: fast-forward, merge, rebase, continue, abort and mark resolved. Every write method runs with the repository's write
+/// queue held by the caller. No command uses an automatic stash or opens an editor, whatever the repository's configuration says.
+/// </summary>
+internal static class IntegrationRunner
+{
+    /// <summary>
+    /// Git never starts a text editor or waits for a terminal. <c>:</c> is git's own "no editor" value, which starts no program
+    /// (<c>true</c> fails as "cannot spawn" with Git for Windows' <c>mingw64</c> executable), and it beats <c>core.editor</c>.
+    /// </summary>
+    private static readonly Dictionary<string, string> NoEditor = new() { ["GIT_EDITOR"] = ":" };
+
+    private const string HashNeeded = "The hash that was shown is needed.";
+
+    /// <summary>The merge and the rebase command lines, for this runner and for Pull and merge, Pull and rebase: never a stash, never an edit.</summary>
+    internal static string[] MergeCommand(string revision) => ["merge", "--no-ff", "--no-edit", "--no-autostash", revision];
+
+    internal static string[] RebaseCommand(string revision) => ["rebase", "--no-autostash", revision];
+
+    private sealed record Side(string Name, string Ref, string Hash, bool Remote);
+
+    // ---- The options read ------------------------------------------------------------------------------------------------
+
+    private static async Task<Side> ResolveSideAsync(GitClient git, RepositoryLocation location, string name, string? hash, CancellationToken cancellationToken)
+    {
+        RefWriter.RequirePlausible(name, RefKind.Branch);
+        foreach (var (reference, remote) in new[] { ("refs/heads/" + name, false), ("refs/remotes/" + name, true) })
+        {
+            var found = await RefWriter.ResolveAsync(git, location, reference + "^{commit}", cancellationToken);
+            if (found is null)
+            {
+                continue;
+            }
+
+            if (hash is not null && !string.Equals(found, RefWriter.RequireHash(hash, HashNeeded), StringComparison.OrdinalIgnoreCase))
+            {
+                throw new WriteRefusedException(RefWriter.ChangedMessage("branches"));
+            }
+
+            return new Side(name, reference, found, remote);
+        }
+
+        throw new WriteRefusedException($"The branch '{name}' no longer exists; look again.");
+    }
+
+    private static async Task<bool> IsAncestorAsync(GitClient git, RepositoryLocation location, string ancestor, string descendant, CancellationToken cancellationToken)
+    {
+        var result = await git.RunAsync(location.TopFolder, ["merge-base", "--is-ancestor", ancestor, descendant], cancellationToken);
+        return result.ExitCode switch
+        {
+            0 => true,
+            1 => false,
+            _ => throw new GitException(RepositoryWriter.Message(result), result.ExitCode),
+        };
+    }
+
+    public static async Task<IntegrationOptions> ReadOptionsAsync(GitClient git, RepositoryLocation location, string source, string target, CancellationToken cancellationToken)
+    {
+        var from = await ResolveSideAsync(git, location, source, null, cancellationToken);
+        var onto = await ResolveSideAsync(git, location, target, null, cancellationToken);
+        return await BuildOptionsAsync(git, location, from, onto, cancellationToken);
+    }
+
+    private static async Task<IntegrationOptions> BuildOptionsAsync(GitClient git, RepositoryLocation location, Side from, Side onto, CancellationToken cancellationToken)
+    {
+        var contained = await IsAncestorAsync(git, location, from.Hash, onto.Hash, cancellationToken);
+        var canFastForward = !contained && await IsAncestorAsync(git, location, onto.Hash, from.Hash, cancellationToken);
+        var worktrees = await WorktreeReader.ReadAsync(git, location, cancellationToken);
+
+        IntegrationChoice Choice(bool available, Side branch)
+        {
+            if (!available)
+            {
+                return new IntegrationChoice(false, null, false, null);
+            }
+
+            var holder = worktrees.FirstOrDefault(entry => !entry.Bare && string.Equals(entry.Branch, branch.Name, StringComparison.Ordinal));
+            return new IntegrationChoice(true, branch.Name, holder?.IsCurrent == true, holder is { IsCurrent: false } ? holder.Path : null);
+        }
+
+        var pushed = 0;
+        var rebase = !from.Remote && !contained;
+        if (rebase)
+        {
+            var own = await CountAsync(git, location, [from.Ref, "--not", onto.Ref], cancellationToken);
+            var unpushed = await CountAsync(git, location, [from.Ref, "--not", onto.Ref, "--remotes"], cancellationToken);
+            pushed = own - unpushed;
+        }
+
+        return new IntegrationOptions(
+            from.Name,
+            from.Hash,
+            from.Remote,
+            onto.Name,
+            onto.Hash,
+            onto.Remote,
+            contained,
+            canFastForward,
+            Choice(canFastForward && !onto.Remote, onto),
+            Choice(!contained && !onto.Remote, onto),
+            Choice(rebase, from),
+            pushed);
+    }
+
+    private static async Task<int> CountAsync(GitClient git, RepositoryLocation location, string[] range, CancellationToken cancellationToken) =>
+        int.Parse((await git.RunCheckedAsync(location.TopFolder, ["rev-list", "--count", .. range, "--"], cancellationToken)).StandardOutputText.Trim(), CultureInfo.InvariantCulture);
+
+    // ---- Fast-forward, merge, rebase -------------------------------------------------------------------------------------
+
+    public static async Task<IntegrationResult> RunAsync(GitClient git, RepositoryLocation location, IntegrationRequest request)
+    {
+        OperationReader.RefuseWhileInProgress(location);
+        var from = await ResolveSideAsync(git, location, request.Source, request.SourceHash ?? throw new ArgumentException(HashNeeded), CancellationToken.None);
+        var onto = await ResolveSideAsync(git, location, request.Target, request.TargetHash ?? throw new ArgumentException(HashNeeded), CancellationToken.None);
+        var options = await BuildOptionsAsync(git, location, from, onto, CancellationToken.None);
+        IntegrationChoice choice;
+        string[] command;
+        switch (request.Kind)
+        {
+            case IntegrationKind.FastForward:
+                choice = options.FastForward;
+                command = ["merge", "--ff-only", "--no-autostash", from.Name];
+                break;
+            case IntegrationKind.Merge:
+                choice = options.Merge;
+                command = MergeCommand(from.Name);
+                break;
+            default:
+                choice = options.Rebase;
+                command = RebaseCommand(onto.Ref);
+                break;
+        }
+
+        if (!choice.Available)
+        {
+            throw new WriteRefusedException(NotAvailable(request.Kind, options, onto, from));
+        }
+
+        if (choice.WorktreePath is { } elsewhere)
+        {
+            throw new WriteRefusedException($"The branch '{choice.Branch}' is checked out in another worktree: {elsewhere}");
+        }
+
+        // Git's own message names the branch as it was typed, so the merge gets the short name; a tag or another branch of that name would win over it.
+        if (request.Kind != IntegrationKind.Rebase && await RefWriter.ResolveAsync(git, location, from.Name + "^{commit}") != from.Hash)
+        {
+            throw new WriteRefusedException($"The name '{from.Name}' also names something else, such as a tag, and cannot be merged by name.");
+        }
+
+        var switched = false;
+        if (!choice.CheckedOutHere)
+        {
+            var changing = request.Kind == IntegrationKind.Rebase ? from : onto;
+            await RefWriter.CheckoutBranchAsync(git, location, changing.Name, changing.Hash);
+            switched = true;
+        }
+
+        return await RunIntegrationAsync(git, location, command, switched ? choice.Branch : null);
+    }
+
+    private static string NotAvailable(IntegrationKind kind, IntegrationOptions options, Side onto, Side from) => kind switch
+    {
+        _ when options.Contained => $"'{from.Name}' is already in '{onto.Name}'; there is nothing to do.",
+        IntegrationKind.Rebase when from.Remote => "Only a local branch can be rebased.",
+        _ when onto.Remote => "Only a local branch can be changed.",
+        IntegrationKind.FastForward => $"'{onto.Name}' cannot be fast-forwarded to '{from.Name}': it has commits of its own.",
+        _ => "The action is not available for these branches.",
+    };
+
+    /// <summary>
+    /// Runs the command and tells whether it finished or stopped on conflicts. Any other failure is a <see cref="GitException"/> with
+    /// git's message, and says so when a merge or rebase has stopped without a conflict (a hook refused it) and when a check out came first.
+    /// </summary>
+    internal static async Task<IntegrationResult> RunIntegrationAsync(GitClient git, RepositoryLocation location, string[] command, string? checkedOut)
+    {
+        var result = await git.RunWriteAsync(location.TopFolder, command, null, NoEditor);
+        return await ClassifyAsync(git, location, result, checkedOut);
+    }
+
+    private static async Task<IntegrationResult> ClassifyAsync(GitClient git, RepositoryLocation location, ProcessResult result, string? checkedOut)
+    {
+        if (result.ExitCode == 0)
+        {
+            return new IntegrationResult(false, 0);
+        }
+
+        var state = OperationReader.Read(location);
+        if (state is not null)
+        {
+            var conflicted = (await OperationReader.ReadConflictedAsync(git, location, CancellationToken.None)).Count;
+            if (conflicted > 0)
+            {
+                return new IntegrationResult(true, conflicted);
+            }
+        }
+
+        var message = RepositoryWriter.Message(result);
+        if (state is not null)
+        {
+            message += $"\nThe {state.Kind} has stopped but is still in progress. Fix the problem and continue it, or abort it.";
+        }
+
+        if (checkedOut is not null)
+        {
+            message += $"\n'{checkedOut}' is now checked out.";
+        }
+
+        throw new GitException(message, result.ExitCode);
+    }
+
+    // ---- Continue, abort, mark resolved ----------------------------------------------------------------------------------
+
+    public static async Task<IntegrationResult> ContinueAsync(GitClient git, RepositoryLocation location)
+    {
+        var state = OperationReader.Read(location) ?? throw new WriteRefusedException("No merge or rebase is in progress.");
+        var conflicted = (await OperationReader.ReadConflictedAsync(git, location, CancellationToken.None)).Count;
+        if (conflicted > 0)
+        {
+            throw new WriteRefusedException(conflicted == 1 ? "One file is still conflicted." : $"{conflicted} files are still conflicted.");
+        }
+
+        string[] command = state.Kind == OperationReader.Merge ? ["commit", "--no-edit", "--cleanup=strip"] : ["rebase", "--continue"];
+        return await RunIntegrationAsync(git, location, command, null);
+    }
+
+    public static async Task AbortAsync(GitClient git, RepositoryLocation location)
+    {
+        var state = OperationReader.Read(location) ?? throw new WriteRefusedException("No merge or rebase is in progress.");
+        string[] command = state.Kind == OperationReader.Merge ? ["merge", "--abort"] : ["rebase", "--abort"];
+        RepositoryWriter.Checked(await git.RunWriteAsync(location.TopFolder, command));
+    }
+
+    /// <summary>
+    /// Stages a conflicted file. When the file still has lines that start a conflict marker, a refusal with <c>Markers</c> set comes
+    /// first, unless <paramref name="force"/> is set. A binary file, and one above the size limit of the diff reader, is not read.
+    /// </summary>
+    public static async Task ResolveAsync(GitClient git, RepositoryLocation location, string path, bool force)
+    {
+        FileDiffReader.ValidatePath(path);
+        var conflicted = await OperationReader.ReadConflictedAsync(git, location, CancellationToken.None);
+        if (!conflicted.Contains(path, StringComparer.Ordinal))
+        {
+            throw new WriteRefusedException("That file is not conflicted; look again.");
+        }
+
+        if (!force && HasMarkers(location.TopFolder, path))
+        {
+            throw new WriteRefusedException("The file still contains conflict markers.") { Markers = true, MayForce = true };
+        }
+
+        RepositoryWriter.Checked(await git.RunWriteAsync(location.TopFolder, ["--literal-pathspecs", "add", "--", path]));
+    }
+
+    /// <summary>
+    /// True when a line starts a conflict marker. A file that is missing, above the size limit of the diff reader, or binary by the
+    /// same rule is not read. A file that cannot be read is a refusal with the reason, so the user can look at it or force.
+    /// </summary>
+    private static bool HasMarkers(string top, string path)
+    {
+        var file = Path.Combine(top, path);
+        var info = new FileInfo(file);
+        if (!info.Exists || info.Length > FileDiffReader.SizeLimit || UntrackedFiles.LooksBinary(top, path))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var reader = new StreamReader(new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), Encoding.UTF8);
+            while (reader.ReadLine() is { } text)
+            {
+                if (IsMarker(text, "<<<<<<<") || text == "=======" || IsMarker(text, ">>>>>>>"))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new WriteRefusedException($"The file could not be read: {e.Message} Mark it resolved anyway, or look at it first.") { MayForce = true };
+        }
+    }
+
+    private static bool IsMarker(string line, string marker) =>
+        line.StartsWith(marker, StringComparison.Ordinal) && (line.Length == marker.Length || line[marker.Length] == ' ');
+}

@@ -36,7 +36,7 @@
     @if (shown().length > 0) {
       <span class="chips">
         @for (label of shown(); track label.kind + label.name) {
-          <span class="chip" [class]="label.kind" [class.checked-out]="label.isHead" [attr.data-testid]="'label'" [attr.data-kind]="label.kind" [attr.aria-current]="label.isHead ? 'true' : null" [title]="label.name + (label.upstream ? ' and ' + label.upstream : '')" [menuTarget]="labelTarget(label)" (dblclick)="checkoutLabel(label)">
+          <span class="chip" [class]="label.kind" [class.checked-out]="label.isHead" [attr.data-testid]="'label'" [attr.data-kind]="label.kind" [attr.aria-current]="label.isHead ? 'true' : null" [title]="label.name + (label.upstream ? ' and ' + label.upstream : '')" [menuTarget]="labelTarget(label)" [attr.data-drag-branch]="label.kind === 'local' || label.kind === 'remote' ? label.name : null" [attr.data-drop-branch]="label.kind === 'local' ? label.name : null" (dblclick)="checkoutLabel(label)">
             @if (label.kind === "tag") {
               <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h5l6 6-5 5-6-6z" /><circle cx="5.5" cy="5.5" r="0.8" /></svg>
             } @else if (label.kind === "head") {

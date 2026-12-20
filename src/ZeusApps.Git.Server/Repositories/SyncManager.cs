@@ -11,12 +11,13 @@ namespace ZeusApps.Git.Server.Repositories;
 internal sealed record SyncProgressDto(string Id, string OperationId, string Kind, string Phase, int? Percent);
 
 /// <summary>
-/// The end of an operation. <c>outcome</c> is <c>done</c>, <c>upToDate</c>, <c>diverged</c>, <c>rejected</c>, <c>failed</c> or <c>cancelled</c>.
+/// The end of an operation. <c>outcome</c> is <c>done</c>, <c>upToDate</c>, <c>diverged</c>, <c>rejected</c>, <c>conflicts</c>, <c>failed</c> or <c>cancelled</c>.
+/// <c>conflicts</c> (a <c>pullMerge</c> or <c>pullRebase</c> that stopped) reports <c>conflicted</c>, the number of conflicted files; the merge or rebase is in progress then.
 /// For <c>rejected</c> and for a finished <c>prepareForcePush</c>, <c>remoteBranch</c> (<c>origin/main</c>) and <c>remoteHash</c> (the hash of that
 /// remote-tracking branch, or null) say what to force push against. Only <c>prepareForcePush</c> reports <c>lostCount</c> and
 /// <c>lostSubjects</c> (at most five, newest first): the commits of the remote branch that a force push would remove.
 /// </summary>
-internal sealed record SyncFinishedDto(string Id, string OperationId, string Kind, string Outcome, string? Message, string? RemoteBranch, string? RemoteHash, int? LostCount, IReadOnlyList<string>? LostSubjects);
+internal sealed record SyncFinishedDto(string Id, string OperationId, string Kind, string Outcome, string? Message, string? RemoteBranch, string? RemoteHash, int? LostCount, IReadOnlyList<string>? LostSubjects, int? Conflicted);
 
 /// <summary>The operation that runs in a repository now, for a client that connects while it runs.</summary>
 internal sealed record SyncStateDto(bool Running, string? OperationId, string? Kind);
@@ -73,6 +74,8 @@ public sealed class SyncManager : IHostedService, IDisposable
         SyncKind.ForcePush => "forcePush",
         SyncKind.PrepareForcePush => "prepareForcePush",
         SyncKind.PushTag => "pushTag",
+        SyncKind.PullMerge => "pullMerge",
+        SyncKind.PullRebase => "pullRebase",
         _ => "deleteRemoteBranch",
     };
 
@@ -85,6 +88,8 @@ public sealed class SyncManager : IHostedService, IDisposable
         "prepareForcePush" => SyncKind.PrepareForcePush,
         "pushTag" => SyncKind.PushTag,
         "deleteRemoteBranch" => SyncKind.DeleteRemoteBranch,
+        "pullMerge" => SyncKind.PullMerge,
+        "pullRebase" => SyncKind.PullRebase,
         _ => null,
     };
 
@@ -95,6 +100,7 @@ public sealed class SyncManager : IHostedService, IDisposable
         SyncOutcomeKind.Diverged => "diverged",
         SyncOutcomeKind.Rejected => "rejected",
         SyncOutcomeKind.Cancelled => "cancelled",
+        SyncOutcomeKind.Conflicts => "conflicts",
         _ => "failed",
     };
 
@@ -233,7 +239,7 @@ public sealed class SyncManager : IHostedService, IDisposable
             log.LogInformation("Sync {OperationId} ({Kind}) ended: {Outcome}", operation.Id, kind, OutcomeName(outcome.Kind));
         }
 
-        messages.Writer.TryWrite((FinishedMessage, new SyncFinishedDto(tab.Id, operation.Id, kind, OutcomeName(outcome.Kind), message, outcome.RemoteBranch, outcome.RemoteHash, outcome.LostCount, outcome.LostSubjects)));
+        messages.Writer.TryWrite((FinishedMessage, new SyncFinishedDto(tab.Id, operation.Id, kind, OutcomeName(outcome.Kind), message, outcome.RemoteBranch, outcome.RemoteHash, outcome.LostCount, outcome.LostSubjects, outcome.Conflicted)));
         messages.Writer.Complete();
         await sender;
     }

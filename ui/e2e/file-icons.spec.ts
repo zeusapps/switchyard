@@ -229,12 +229,17 @@ test.describe("icons load when needed", () => {
   test("nothing loads at startup, the rules load once, and a folder of 20,000 files loads each icon at most once while scrolling", async ({ openApp }) => {
     test.setTimeout(180_000); // 20,000 files; kept above the default also under parallel load
     const requests: string[] = [];
-    const page = await openApp(async (page) => {
-      page.on("request", (request) => {
-        const url = new URL(request.url());
-        if (url.pathname.includes("/file-icons/")) requests.push(url.pathname.slice(url.pathname.indexOf("/file-icons/") + 1));
-      });
-    });
+    // Without the editor stub: a context route turns off Chromium's HTTP cache, and this test counts what the cache answers (it never reaches a conflicted row).
+    const page = await openApp(
+      async (page) => {
+        page.on("request", (request) => {
+          const url = new URL(request.url());
+          if (url.pathname.includes("/file-icons/")) requests.push(url.pathname.slice(url.pathname.indexOf("/file-icons/") + 1));
+        });
+      },
+      undefined,
+      { withoutEditorStub: true },
+    );
     await expect(page.getByTestId("status")).toHaveText("Connected");
     // In Chromium the protocol also tells which answers came from the browser's cache and which went to the server.
     const fromServer: string[] = [];
