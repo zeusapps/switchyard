@@ -114,8 +114,9 @@ public sealed class IntegrationOptionsTests
 
             var options = await open.ReadIntegrationAsync("feature", "main");
 
-            Assert.True(RepositoryPath.AreSame(Path.Combine(real, "linked"), options.Merge.WorktreePath!), $"was {options.Merge.WorktreePath}");
-            Assert.Equal(Path.Combine(real, "linked"), GitTestRepo.Real(linked), RepositoryPath.Comparer);
+            var expected = GitTestRepo.Real(Path.Combine(real, "linked"));
+            Assert.True(RepositoryPath.AreSame(expected, options.Merge.WorktreePath!), $"was {options.Merge.WorktreePath}");
+            Assert.Equal(expected, GitTestRepo.Real(linked), RepositoryPath.Comparer);
         }
         finally
         {

@@ -10,8 +10,8 @@ it can never be committed and an old key is never overwritten. Keep that file so
 Nothing is sent anywhere. The script prints the fingerprint of the public key (for docs/releases.md) and the command that stores the
 private key as the RELEASE_SIGNING_KEY secret of the protected "release" environment; run that command yourself.
 
-The committed public key is a test key until this script has been run for real. Replacing a public key that is already there needs
--ReplacePublicKey. A key change after a release needs the bridging release in docs/releases.md.
+The committed public key is the real release key. Running this script again replaces it, which needs -ReplacePublicKey and the
+key-change procedure in docs/releases.md (a key change after a release needs the bridging release described there).
 #>
 param(
     [Parameter(Mandatory)][string]$PrivateKeyPath,

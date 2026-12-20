@@ -28,11 +28,11 @@ The app trusts only the key built into the running version: it reads the latest 
 
 Both workflows also run `scripts/assert-release-description.ps1` on the description: a package built with `package.ps1 -TrialFeed` (a build for trying updates against a feed on this computer, [development.md](development.md)) or from a modified tree is refused, whatever switches were used to make it. An official build also refuses to offer a description that names a trial feed.
 
-### The key in the repository is a placeholder
+### The signing key
 
-**`docs/release-signing-key.pub.pem` is a test key until the maintainer makes the real one (roadmap task 6.4). Its private half was discarded when it was made, so no release can be signed for it. An app built with it trusts no release.** Do not publish a release before the real key is in place.
+`docs/release-signing-key.pub.pem` is the public half of the maintainer's release key. The private half is stored outside the repository and as the `RELEASE_SIGNING_KEY` secret of the protected `release` environment.
 
-To make the real key, run on your own machine, with the private key written outside the repository:
+To make a key, run on your own machine, with the private key written outside the repository:
 
 ~~~powershell
 ./scripts/new-release-key.ps1 -PrivateKeyPath <a path outside the repository> -ReplacePublicKey
@@ -44,9 +44,9 @@ The script writes the public key to `docs/release-signing-key.pub.pem`, refuses 
 Get-Content -Raw -LiteralPath <the private key file> | gh secret set RELEASE_SIGNING_KEY --env release
 ~~~
 
-Create the `release` environment on GitHub first (with required reviewers if you want a pause before publishing). Then replace the fingerprint below with the printed one and commit the public key. Keep the private key file somewhere safe: without it no release can be signed.
+Create the `release` environment on GitHub first (with required reviewers if you want a pause before publishing). Then put the printed fingerprint below and commit the public key. Keep the private key file somewhere safe: without it no release can be signed.
 
-SHA-256 fingerprint of the DER public key (of the placeholder, until the real key replaces it): `9068800e37e1970066d596169683b984e3cae221d9d5db20b0be08c3e6d5eddc`
+SHA-256 fingerprint of the DER public key: `3f5a1d7a782db8bb3220f79b5a48024b32c1816942fe9fe9660e20fb888f2cd6`
 
 Manual check of a downloaded release (a successful check prints `Verified OK`):
 

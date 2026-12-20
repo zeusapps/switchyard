@@ -530,7 +530,6 @@ Endpoints, all behind the session cookie: `GET /api/updates`, `POST /api/updates
 - If the start marker cannot be written, a healthy new version is stopped after 60 seconds and undone.
 - Restart now when the old window does not close within 30 seconds: the launcher starts the new version anyway, which hands its folder to the old window and exits; the update stays pending until the next real start.
 - Windows only. macOS releases are step 13.
-- The committed signing key is a placeholder until roadmap task 6.4.
 
 ## Versions and builds
 
