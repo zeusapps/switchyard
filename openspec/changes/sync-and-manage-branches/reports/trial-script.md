@@ -6,7 +6,11 @@ Items marked **(choice N)** were decided by the PM in your place during the nigh
 
 ## Before you start
 
-- **Start the app** from the trial package that the PM names in chat, with `--data-dir artifacts\trial-step8`, so it uses its own preferences.
+- **Start the app** from the main checkout with its own preferences folder:
+
+  ```
+  artifacts\switchyard-0.1.0-be585f0-win-x64\switchyard.exe --data-dir artifacts\trial-step8
+  ```
 - **Use a sandbox, not your real repositories.** This step writes to repositories and to remotes. Make a local remote and two clones of it, one for you and one playing "someone else":
 
   ```

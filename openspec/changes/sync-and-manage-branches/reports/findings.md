@@ -113,4 +113,5 @@ Deviations accepted by the PM: `--exclude=<name>` without the prefix (measured);
 - Every task of groups 1 to 4 and tasks 5.1 and 5.2 are done. Every scenario of the seven spec deltas has evidence (QA 4's map). The PM looked at the screenshots of the toolbar, prompt, progress, rejected notice, force-push question, status bar at 1280 and 800 px, and the crate one-shot.
 - All findings are verified or deferred with a reason: ANALYSIS-003 (documented limitation), ANALYSIS-004 (follow-up), ANALYSIS-007 (no change), ANALYSIS-008 (macOS checklist).
 - Checked on Windows only. Not verified: macOS (the Mac items are on the macOS checklist for the tester), a real credential helper's sign-in window, SSH with a passphrase key, and a real window trial by the user.
-- Commit on `change/sync-and-manage-branches`; nothing pushed, no Validate run (GitHub builds stay off by the user's decision of 2026-12-16).
+- Commit `be585f0` on `change/sync-and-manage-branches`; nothing pushed, no Validate run (GitHub builds stay off by the user's decision of 2026-12-16).
+- Trial package `switchyard-0.1.0-be585f0-win-x64` built by the PM from the change commit with `scripts/build.ps1` at below-normal priority, with a clean tree; smoke test passed on Windows. Trial script: [trial-script.md](trial-script.md).
