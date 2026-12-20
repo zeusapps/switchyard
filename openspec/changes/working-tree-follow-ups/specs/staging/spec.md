@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Discarding all unstaged changes
-The Unstaged group's header, including its pinned copy while the list scrolls, and the command panel SHALL offer Discard all while the group holds at least one file. Discard all SHALL ask first, in a dialog that gives the number of files, lists them (up to ten, then how many more), says which new files will be deleted, and says that this cannot be undone. Confirming SHALL discard every unstaged change in one write: tracked files are restored from the index and untracked files are deleted. Staged changes and conflicted files SHALL be left as they are. Cancelling SHALL change nothing.
+The Unstaged group's header, including its pinned copy while the list scrolls, and the command panel SHALL offer Discard all while the group holds at least one file. Confirming SHALL discard every unstaged change in one write: tracked files are restored from the index and untracked files are deleted. Staged changes and conflicted files SHALL be left as they are. Cancelling SHALL change nothing.
 
 #### Scenario: Discard all
 - **WHEN** the Unstaged group holds a modified file and an untracked file, the user chooses Discard all and confirms
@@ -22,3 +22,10 @@ The Unstaged group's header, including its pinned copy while the list scrolls, a
 #### Scenario: Conflicted files
 - **WHEN** a merge stopped on a conflict and the Unstaged group also holds a modified file, and the user discards all
 - **THEN** the modified file's changes are gone and the conflicted file is unchanged
+
+### Requirement: Discard all asks first
+Discard all SHALL ask first, in a dialog that gives the number of files, lists them (up to ten, then how many more), says which new files will be deleted, and says that this cannot be undone.
+
+#### Scenario: The question names what is lost
+- **WHEN** the Unstaged group holds twelve modified files and one untracked file and the user chooses Discard all
+- **THEN** the dialog says 13 files, lists ten of them and "and 3 more", says that the untracked file will be deleted, and says that this cannot be undone
