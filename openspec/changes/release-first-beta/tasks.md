@@ -42,7 +42,7 @@
 - [x] 6.2 Scan every commit's files and metadata again for secrets, home paths, host names and personal addresses; record the result without values.
 - [x] 6.3 With the user's word: push `main` and the change branch, make the repository public, and turn Validate on again; verify that Validate passes on Windows and macOS (the macOS browser tests reported, not blocking, per design decision 10).
 - [x] 6.4 The user runs `scripts/new-release-key.ps1`, creates the protected `release` environment and sets `RELEASE_SIGNING_KEY`; the PM commits the real public key and its fingerprint; verify the fingerprint in `docs/releases.md` matches the committed key.
-- [ ] 6.5 With the user's word: merge into `main` after a green Validate, tag `v0.1.0`, paste the release notes; verify by downloading the four public files, checking the hash and the signature with the documented command, and checking the update feed against isolated data.
+- [x] 6.5 With the user's word: merge into `main` after a green Validate, tag `v0.1.0`, paste the release notes; verify by downloading the four public files, checking the hash and the signature with the documented command, and checking the update feed against isolated data.
 - [ ] 6.6 The user installs 0.1.0 from GitHub on their machine; after they have used it, publish 0.1.1 with the user's word and confirm with the user that the app offered it and updated itself.
 - [ ] 6.7 Update step 8a's status and the GitHub builds section in `docs/roadmaps/v1.md` (Validate on, gate B waits for it again) with the result.
 
