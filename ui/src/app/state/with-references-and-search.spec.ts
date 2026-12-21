@@ -13,7 +13,7 @@ function setup(overrides: Partial<FakeService> = {}) {
   return TestBed.inject(Store);
 }
 
-const empty: References = { version: 1, head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [] };
+const empty: References = { version: 1, head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [], brokenReferences: [] };
 
 describe("withReferences", () => {
   it("keeps the references of each tab and forgets them", async () => {
@@ -35,6 +35,23 @@ describe("withReferences", () => {
 
     await store.loadReferences("a");
 
+    expect(store.references()["a"]).toBe(empty);
+  });
+});
+
+describe("withReferences read failures", () => {
+  it("keeps the words of a failed read for the sidebar until a read succeeds, and forgets them with the tab", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    let fail: string | null = "fatal: bad object origin/HEAD";
+    const store = setup({ references: async () => (fail ? Promise.reject(new Error(fail)) : empty) });
+
+    await store.loadReferences("a");
+    expect(store.referenceErrors()).toEqual({ a: "fatal: bad object origin/HEAD" });
+    expect(store.references()["a"]).toBeUndefined();
+    fail = null;
+    await store.loadReferences("a");
+
+    expect(store.referenceErrors()).toEqual({});
     expect(store.references()["a"]).toBe(empty);
   });
 });

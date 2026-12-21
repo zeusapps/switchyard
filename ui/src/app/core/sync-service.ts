@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { send } from "./http";
+import { errorMessage, send } from "./http";
 import { SyncStart, SyncState } from "./repository-types";
 
 /** The backend refused to start the network work. The message is git's own text or the app's sentence, ready to show. */
@@ -15,13 +15,7 @@ export class SyncService {
     const path = `/api/repositories/${encodeURIComponent(id)}/sync`;
     const response = await send(path, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(request) });
     if (!response.ok) {
-      let text: string | undefined;
-      try {
-        text = ((await response.json()) as { error?: string }).error;
-      } catch {
-        // An empty or other body: the status below says what happened.
-      }
-      throw new SyncStartError(text?.trim() || `POST ${path} returned ${response.status}`);
+      throw new SyncStartError((await errorMessage(response)) ?? `POST ${path} returned ${response.status}`);
     }
     return ((await response.json()) as { operationId: string }).operationId;
   }

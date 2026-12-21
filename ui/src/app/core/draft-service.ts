@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { send } from "./http";
+import { errorMessage, send } from "./http";
 import { DraftClients } from "./repository-types";
 
 /** The backend refused to start a draft, or to save a setting. The message is the app's own sentence, ready to show. */
@@ -63,11 +63,5 @@ export class DraftService {
 }
 
 async function message(response: Response, method: string, path: string): Promise<string> {
-  try {
-    const text = ((await response.json()) as { error?: string }).error?.trim();
-    if (text) return text;
-  } catch {
-    // An empty or other body: the status says what happened.
-  }
-  return `${method} ${path.split("?")[0]} returned ${response.status}`;
+  return (await errorMessage(response)) ?? `${method} ${path.split("?")[0]} returned ${response.status}`;
 }

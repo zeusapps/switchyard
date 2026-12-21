@@ -41,6 +41,10 @@ export class Sidebar {
     return focused ? `sidebar-row-${this.rows().indexOf(focused)}` : null;
   });
 
+  protected retry(id: string): void {
+    this.store.retryRead(id);
+  }
+
   protected setFilter(event: Event): void {
     this.store.setReferenceFilter((event.target as HTMLInputElement).value);
   }

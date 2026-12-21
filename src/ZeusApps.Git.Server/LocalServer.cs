@@ -130,6 +130,7 @@ public sealed class LocalServer : IAsyncDisposable
 
         var app = builder.Build();
         var log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger<LocalServer>();
+        app.Use((context, next) => AnswerUnexpectedAsync(context, next, log));
         app.Use((context, next) => CheckSenderAsync(context, next, log));
         app.UseRouting();
         app.Use((context, next) => CheckEndpointAsync(context, next, access, log));
@@ -157,6 +158,31 @@ public sealed class LocalServer : IAsyncDisposable
     }
 
     public async ValueTask DisposeAsync() => await app.DisposeAsync();
+
+    /// <summary>
+    /// An error that nothing answers (not a git failure, which the endpoints turn into their own messages) is logged with its type and
+    /// message, and answered as JSON with that message instead of an empty 500, so the interface can show it. A request that the client
+    /// ended is not an error.
+    /// </summary>
+    internal static async Task AnswerUnexpectedAsync(HttpContext context, RequestDelegate next, ILogger log)
+    {
+        try
+        {
+            await next(context);
+        }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // The window stopped waiting; nothing to answer.
+        }
+        catch (Exception e) when (!context.Response.HasStarted)
+        {
+            var route = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "(no route)";
+            log.LogError(e, "Unexpected {Type} in {Method} {Route}", e.GetType().Name, context.Request.Method, route);
+            context.Response.Clear();
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            await context.Response.WriteAsJsonAsync(new { error = e.Message });
+        }
+    }
 
     /// <summary>Headers, and the checks that apply to every request, whichever endpoint it reaches: who sent it and to which address.</summary>
     private static async Task CheckSenderAsync(HttpContext context, RequestDelegate next, ILogger log)

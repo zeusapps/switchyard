@@ -186,7 +186,7 @@ public static class DraftInputBuilder
         var result = await git.RunPrivateWriteAsync(location.TopFolder, GitCommands.IntentToAdd, input, environment, cancellationToken);
         if (result.ExitCode != 0)
         {
-            throw new GitException(result.StandardErrorText.Trim(), result.ExitCode);
+            throw new GitException(result.StandardErrorText.Trim(), result.ExitCode, "add");
         }
 
         return capped;

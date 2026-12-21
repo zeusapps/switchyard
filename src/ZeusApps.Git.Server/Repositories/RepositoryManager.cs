@@ -66,6 +66,9 @@ public sealed class RepositoryManager : IDisposable
         }
     }
 
+    /// <summary>The log that the endpoints write git failures to (see <see cref="GitFailureLog"/>).</summary>
+    internal ILogger Log => log;
+
     internal RepositoryTab? Find(string id)
     {
         lock (gate)

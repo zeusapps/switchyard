@@ -1,6 +1,6 @@
 import { test as base, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -12,6 +12,9 @@ export const executable = process.env["SWITCHYARD_EXECUTABLE"]
 
 /** The modifier of the app's Ctrl (Windows) or Cmd (macOS) shortcuts, for events that tests dispatch themselves; key presses use `ControlOrMeta`. */
 export const shortcutModifier = process.platform === "darwin" ? { metaKey: true } : { ctrlKey: true };
+
+/** The version of the app under test, from the one place that sets it, so that a version bump does not break the specs. */
+export const buildVersion = /<Version>([^<]+)<\/Version>/.exec(readFileSync(resolve(__dirname, "../../Directory.Build.props"), "utf8"))![1];
 
 export interface Running {
   child: ChildProcess;

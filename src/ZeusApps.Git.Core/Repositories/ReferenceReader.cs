@@ -32,7 +32,12 @@ public sealed record GitReference(
 /// <summary>What HEAD points at. Branch is null when HEAD is detached; Hash is null before the first commit.</summary>
 public sealed record HeadState(string? Hash, string? Branch);
 
-public sealed record ReferenceSet(IReadOnlyList<GitReference> References, IReadOnlyList<string> Remotes, HeadState Head);
+/// <summary><see cref="Broken"/> are the refs that git cannot read. They are in neither <see cref="References"/> nor the history.</summary>
+public sealed record ReferenceSet(IReadOnlyList<GitReference> References, IReadOnlyList<string> Remotes, HeadState Head, IReadOnlyList<BrokenReference> BrokenReferences)
+{
+    /// <summary>The object names that the history starts from: every listed ref once, in the order of the list.</summary>
+    public IEnumerable<string> Tips => References.Select(reference => reference.TargetHash);
+}
 
 /// <summary>Decision 9: branches, remotes and tags with their tracking state, from one for-each-ref call.</summary>
 public static class ReferenceReader
@@ -47,18 +52,20 @@ public static class ReferenceReader
     public static async Task<ReferenceSet> ReadAsync(GitClient git, RepositoryLocation location, CancellationToken cancellationToken = default)
     {
         using var group = new ReadGroup(cancellationToken);
-        var references = group.Add(token => git.RunCheckedAsync(location.TopFolder, GitCommands.References, token));
+        var references = group.Add(token => ReferenceStore.ReadAsync(git, location, token));
         var remotes = group.Add(token => git.RunCheckedAsync(location.TopFolder, GitCommands.Remotes, token));
         var head = group.Add(token => ReadHeadAsync(git, location, token));
         await group.WaitAsync();
-        return Build((await references).StandardOutputText, (await remotes).StandardOutputText, await head);
+        var read = await references;
+        return Build(ParseReferences(read.Text), (await remotes).StandardOutputText, await head, read.BrokenNames);
     }
 
-    /// <summary>The reference set from the output of for-each-ref and remote, and the state of HEAD.</summary>
-    internal static ReferenceSet Build(string referencesText, string remotesText, HeadState head) => new(
-        ParseReferences(referencesText),
-        remotesText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-        head);
+    /// <summary>The reference set from the parsed output of for-each-ref, the output of remote, the state of HEAD, and the names of the refs that git left out.</summary>
+    internal static ReferenceSet Build(List<GitReference> references, string remotesText, HeadState head, IReadOnlyList<string> brokenNames)
+    {
+        var remotes = remotesText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return new(references, remotes, head, [.. brokenNames.Select(name => BrokenReference.Describe(name, remotes))]);
+    }
 
     public static async Task<HeadState> ReadHeadAsync(GitClient git, RepositoryLocation location, CancellationToken cancellationToken = default)
     {

@@ -34,6 +34,22 @@ aside {
   margin: 0;
   padding: 14px;
   color: var(--muted);
+
+  p {
+    margin: 0 0 8px;
+  }
+
+  .problem {
+    max-height: 30vh;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+
+  button {
+    @include controls.button-plain;
+  }
 }
 
 .tree {

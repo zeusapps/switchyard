@@ -1,0 +1,61 @@
+Analysis 003 evidence: Repair through the app's own code path (a --no-window backend)
+==================================================================================
+
+Build: Release build of the reviewed tree (`dotnet build -c Release --no-restore`, 0 warnings), executable
+src/ZeusApps.Git.Desktop/bin/Release/net10.0/switchyard.exe, started with `--no-window --data-dir <scratch>/data` (a new, disposable
+folder). Git 2.51.0.windows.2 with GIT_CONFIG_NOSYSTEM=1, GIT_CONFIG_GLOBAL pointing at an empty file and identity from GIT_AUTHOR_* /
+GIT_COMMITTER_*, passed to both the probe's git and the backend. Session cookie from the connect address the backend printed; requests
+through HttpClient. No user repository, no default data folder, no global configuration, no network. Standard input closed at the end:
+the backend exited 0. The scratch folder was deleted afterwards. Paths are shown as <scratch>; the probe script is not kept.
+
+Setup per case: `git init -b main`, two empty commits, `remote add origin <scratch>/nowhere` (never contacted),
+`refs/remotes/origin/feature`, `refs/remotes/origin/main` only where the case says so. "Packed" cases: `refs/remotes/origin/HEAD` as a
+direct ref, `pack-refs --all`, and for "missing" the packed line rewritten in place to 1111...1111. Then 30 NUL bytes written as the
+loose `refs/remotes/origin/HEAD`. Letters follow analysis-002-git-probes.txt.
+
+CASE C: NUL loose over packed VALID entry, no main/master
+  before: loose=[NUL bytes] packed=[<tip> refs/remotes/origin/HEAD] for-each-ref(exit 0)=[refs/remotes/origin/feature] log --all exit=128
+  notice before: [refs/remotes/origin/HEAD]
+  repair: 204
+  after:  loose=[none] packed=[] for-each-ref(exit 0)=[refs/remotes/origin/feature] log --all exit=0  symbolic-ref=[none]
+  notice after: []
+CASE D: NUL loose over packed MISSING-object entry, no main/master
+  before: loose=[NUL bytes] packed=[1111111111111111111111111111111111111111 refs/remotes/origin/HEAD] for-each-ref(exit 0)=[refs/remotes/origin/feature] log --all exit=128
+  notice before: [refs/remotes/origin/HEAD]
+  repair: 204
+  after:  loose=[none] packed=[] for-each-ref(exit 0)=[refs/remotes/origin/feature] log --all exit=0  symbolic-ref=[none]
+  notice after: []
+CASE E: NUL loose over packed MISSING-object entry, origin/main exists
+  before: loose=[NUL bytes] packed=[1111111111111111111111111111111111111111 refs/remotes/origin/HEAD] for-each-ref(exit 0)=[refs/remotes/origin/feature,refs/remotes/origin/main] log --all exit=128
+  notice before: [refs/remotes/origin/HEAD]
+  repair: 204
+  after:  loose=[ref: refs/remotes/origin/main] packed=[] for-each-ref(exit 0)=[refs/remotes/origin/HEAD,refs/remotes/origin/feature,refs/remotes/origin/main] log --all exit=0  symbolic-ref=[refs/remotes/origin/main]
+  notice after: []
+CASE F: NUL loose only, no main/master (the second update-ref has nothing left to delete)
+  before: loose=[NUL bytes] packed=[] for-each-ref(exit 0)=[refs/remotes/origin/feature] log --all exit=128
+  notice before: [refs/remotes/origin/HEAD]
+  repair: 204
+  after:  loose=[none] packed=[] for-each-ref(exit 0)=[refs/remotes/origin/feature] log --all exit=0  symbolic-ref=[none]
+  notice after: []
+
+CASE lock (NUL loose plus an empty refs/remotes/origin/HEAD.lock, origin/main exists):
+  409 {"error":"Unable to create 'refs/remotes/origin/HEAD.lock': File exists. Another git process seems to be running in this repository."}
+CASE junction (`mklink /J .git/refs/remotes/origin <scratch>/outside`, outside/HEAD = 30 NUL bytes):
+  409 {"error":"Refusing to change 'refs/remotes/origin/HEAD': it is reached through a link."}; outside file still 30 NUL bytes: True
+  (the junction was removed with Directory.Delete afterwards)
+
+Backend log (<scratch>/data/logs/switchyard.log) after the whole run, all lines, timestamps and port left out:
+  INFORMATION Startup: Switchyard 0.1.1 (5068017, modified) starting (development build)
+  INFORMATION ZeusApps.Git.Server.LocalServer: Local server started on http://127.0.0.1:<port>
+  INFORMATION Connect: A connect token was accepted
+  INFORMATION ZeusApps.Git.Server.LocalServer: Local server stopping
+  INFORMATION Startup: Switchyard stopped
+  -> no WARNING or ERROR line: the lock and link refusals log no "git update-ref failed"; the four repairs logged nothing.
+
+ANALYSIS-104 attempt through an endpoint (not reproduced):
+  Opened a third repository, read its graph (200), then tried to rename its folder so that the next read would start git in a
+  folder that is gone. Windows refused the rename (IOException: the folder is held open by the backend), so /status and /references
+  still answered 200. The WithTab catch for Win32Exception / IOException / UnauthorizedAccessException was therefore checked by source
+  only, like the developer's check. The direct file reads checked under read endpoints (UntrackedFiles, VersionFiles.ReadFileAsync,
+  FileDiffReader.ReadWorkingImageAsync, BrokenReferences) already catch IOException and UnauthorizedAccessException themselves, so the
+  likeliest way to reach the catch is a failure to start git.

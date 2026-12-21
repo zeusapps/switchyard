@@ -6,11 +6,11 @@ import { drop, put } from "./keyed";
 import { keepGitsWords } from "./notice";
 import type { RepoNotice, SyncOutcomeNote } from "./with-sync";
 
-/** The writes of branches, tags and stashes that run in a tab. Keys: `branch`, `tag`, `stash`, `pop`, `apply` and `drop`. */
+/** The writes of branches, tags and stashes that run in a tab. Keys: `branch`, `tag`, `stash`, `pop`, `apply`, `drop` and `repair`. */
 /** How long the label of a branch that was just checked out stays highlighted. */
 export const FLASH_SHOWN_MS = 1600;
 
-export type RefWriteKey = "branch" | "tag" | "stash" | "pop" | "apply" | "drop";
+export type RefWriteKey = "branch" | "tag" | "stash" | "pop" | "apply" | "drop" | "repair";
 
 /**
  * The quick writes of step 8 (design decisions 1, 3 and 6): branches, tags and stashes. Each is one request through the backend's
@@ -85,6 +85,8 @@ export function withRefWrites() {
         deleteBranch: (id: string, name: string, hash: string, force: boolean) => write(id, "branch", () => service.deleteBranch(id, name, hash, force)),
         createTag: (id: string, name: string, hash: string, message?: string) => write(id, "tag", () => service.createTag(id, name, hash, message)),
         deleteTag: (id: string, name: string, hash: string) => write(id, "tag", () => service.deleteTag(id, name, hash)),
+        /** Repairs a broken `refs/remotes/<remote>/HEAD`. A second request while one runs is not sent. The lists follow the backend's notice of the write. */
+        repairReference: (id: string, name: string) => ((store.refWrites()[id] ?? []).includes("repair") ? Promise.resolve(false) : write(id, "repair", () => service.repairReference(id, name))),
         writeStash: (id: string, message?: string) => write(id, "stash", () => service.stash(id, message)),
         writeStashAction: (id: string, action: "pop" | "apply" | "drop", index: number, hash: string) => write(id, action, () => service.stashAction(id, action, index, hash)),
 

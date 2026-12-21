@@ -1,0 +1,50 @@
+Analysis 001 evidence: git probes in throwaway repositories
+==========================================================
+
+Git: 2.51.0.windows.2 (Windows). Each probe ran in a new repository under a disposable scratch folder (<scratch>), with
+GIT_CONFIG_NOSYSTEM=1, GIT_CONFIG_GLOBAL pointing at an empty file, and identity from GIT_AUTHOR_*/GIT_COMMITTER_* variables.
+No user repository, no global configuration and no network were used. The folder was deleted afterwards.
+
+Common setup: `git init -b main r`, one empty commit, `git update-ref refs/remotes/origin/main HEAD`, `git remote add origin <url never contacted>`.
+
+P1. NUL loose origin/HEAD, `git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main`
+    error: cannot lock ref 'refs/remotes/origin/HEAD': unable to resolve reference 'refs/remotes/origin/HEAD': reference broken
+    exit=1
+
+P2. NUL loose origin/HEAD, `git update-ref -d --no-deref refs/remotes/origin/HEAD`
+    error: cannot lock ref 'refs/remotes/origin/HEAD': unable to resolve reference 'refs/remotes/origin/HEAD': reference broken
+    exit=1   (the NUL file stays)
+
+P3. Text garbage loose origin/HEAD, `git symbolic-ref ...`
+    same "reference broken" error, exit=1
+
+P4. Loose origin/HEAD naming a missing object (1111...1111)
+    `git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main` -> exit=0
+    `git update-ref -d --no-deref refs/remotes/origin/HEAD`            -> exit=0, file removed
+
+P5a. Packed origin/HEAD naming a missing object (packed-refs written in sorted order, header "peeled fully-peeled sorted"):
+    for-each-ref lists: refs/heads/main <h>, refs/remotes/origin/HEAD 1111...1111, refs/remotes/origin/main <h>
+    `git update-ref -d --no-deref refs/remotes/origin/HEAD` -> exit=0
+    packed-refs afterwards: only refs/heads/main and refs/remotes/origin/main (the broken packed entry is gone)
+
+P5b. Same packed damage, `git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main` -> exit=0
+    for-each-ref: refs/remotes/origin/HEAD <h> refs/remotes/origin/main   (the loose symbolic ref wins)
+
+    Conclusion for P5: on git 2.51 a broken packed entry (the only packed damage that leaves packed-refs readable) is removed by
+    the first `update-ref -d --no-deref`, so ReferenceRepair.cs lines 63-72 (write a valid ref, then delete it) are not reached.
+    (A first attempt appended the packed line out of order; git's sorted lookup then ignored it. That attempt is discarded.)
+
+P6. Missing-object remote branch (loose refs/remotes/origin/gone = 1111...1111) and an annotated tag:
+    full References format, `for-each-ref <format> refs/heads refs/remotes refs/tags`
+        fatal: missing object 1111111111111111111111111111111111111111 for refs/remotes/origin/gone
+        exit=128
+    same with `--exclude=refs/remotes/origin/gone`
+        refs/heads/main, refs/remotes/origin/main, refs/tags/t1 (peeled), exit=0
+
+P7. Listing race simulation (what ReferenceStore.LooseNames compares):
+    `for-each-ref --format=%(refname) refs/remotes` > listed; `git update-ref refs/remotes/origin/new HEAD`; walk .git/refs/remotes
+    loose files not in the listing: refs/remotes/origin/new
+    -> a valid ref created between the listing and the folder walk would be reported as broken.
+
+P8. Tags at a tree and at a blob, `git log --stdin` with the tree, blob and commit hashes:
+    the commit only, exit=0; `git log --branches --tags` gives the same. (Equivalence of the new --stdin log for such tags.)

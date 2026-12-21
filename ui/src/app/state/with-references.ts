@@ -3,6 +3,7 @@ import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/si
 import { RepositoryService } from "../core/repository-service";
 import { References, SidebarState } from "../core/repository-types";
 import { drop, put } from "./keyed";
+import { errorText } from "./notice";
 
 const NOTHING_COLLAPSED: SidebarState = { collapsedSections: [], collapsedFolders: [] };
 
@@ -12,6 +13,8 @@ export function withReferences() {
     withState({
       references: {} as Record<string, References>,
       referenceFilter: "",
+      /** Why the last read of a repository's references failed, by repository. Gone after the next read that succeeds. */
+      referenceErrors: {} as Record<string, string>,
       /** What the user collapsed, for each repository. The backend keeps it with the repository's preferences. */
       sidebarStates: {} as Record<string, SidebarState>,
     }),
@@ -52,15 +55,19 @@ export function withReferences() {
       const toggled = (list: string[], key: string) => (list.includes(key) ? list.filter((entry) => entry !== key) : [...list, key]);
 
       return {
-        /** Never throws. Without an answer the previous references stay. The collapsed state is read once for a repository. */
+        /**
+         * Never throws. Without an answer the previous references stay, and the failure's words are kept in `referenceErrors`
+         * for the sidebar. The collapsed state is read once for a repository.
+         */
         async loadReferences(id: string): Promise<void> {
           const read = next(id);
           if (!store.sidebarStates()[id]) void loadSidebarState(id);
           try {
             const references = await service.references(id);
-            if (reads.get(id) === read) patchState(store, { references: put(store.references(), id, references) });
+            if (reads.get(id) === read) patchState(store, { references: put(store.references(), id, references), referenceErrors: drop(store.referenceErrors(), id) });
           } catch (error) {
             console.error(error);
+            if (reads.get(id) === read) patchState(store, { referenceErrors: put(store.referenceErrors(), id, errorText(error)) });
           }
         },
         setReferenceFilter: (text: string) => patchState(store, { referenceFilter: text }),
@@ -68,13 +75,13 @@ export function withReferences() {
         toggleFolder: (id: string, key: string) => change(id, (state) => ({ ...state, collapsedFolders: toggled(state.collapsedFolders, key) })),
         dropReferences(id: string): void {
           next(id);
-          patchState(store, { references: drop(store.references(), id) });
+          patchState(store, { references: drop(store.references(), id), referenceErrors: drop(store.referenceErrors(), id) });
         },
         /** Forgets everything about a repository whose tab closed. */
         forgetReferences(id: string): void {
           next(id);
           saves.delete(id);
-          patchState(store, { references: drop(store.references(), id), sidebarStates: drop(store.sidebarStates(), id) });
+          patchState(store, { references: drop(store.references(), id), referenceErrors: drop(store.referenceErrors(), id), sidebarStates: drop(store.sidebarStates(), id) });
         },
       };
     }),

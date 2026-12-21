@@ -59,7 +59,7 @@ internal sealed record ChangePlan(IReadOnlyList<DiffPass> Passes, bool IncludeUn
         var ids = result.StandardOutputText.Split([' ', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries);
         if (ids.Length == 0 || !ids.All(CommitSummaryReader.IsHash))
         {
-            throw new GitException("git gave an unexpected answer for " + hash, 0);
+            throw new GitException("git gave an unexpected answer for " + hash, 0, "rev-list");
         }
 
         return (ids[0], ids[1..]);
@@ -76,7 +76,7 @@ internal sealed record ChangePlan(IReadOnlyList<DiffPass> Passes, bool IncludeUn
 
         if (result.ExitCode != 0)
         {
-            throw new GitException(result.StandardErrorText.Trim(), result.ExitCode);
+            throw new GitException(result.StandardErrorText.Trim(), result.ExitCode, "merge-base");
         }
 
         var line = result.StandardOutputText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();

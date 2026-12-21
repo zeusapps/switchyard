@@ -193,13 +193,13 @@ internal static partial class RefWriter
         await EnsureFreeAsync(git, location, RefKind.Branch, name);
         var commit = await RequireCommitAsync(git, location, hash);
         string[] command = checkout ? ["switch", "-c", name, commit] : ["branch", name, commit];
-        RepositoryWriter.Checked(await git.RunWriteAsync(location.TopFolder, command));
+        await git.RunWriteCheckedAsync(location.TopFolder, command);
     }
 
     public static async Task CheckoutBranchAsync(GitClient git, RepositoryLocation location, string name, string? hash)
     {
         await ExpectBranchAsync(git, location, name, hash);
-        RepositoryWriter.Checked(await git.RunWriteAsync(location.TopFolder, ["switch", "--no-guess", name]));
+        await git.RunWriteCheckedAsync(location.TopFolder, ["switch", "--no-guess", name]);
     }
 
     /// <summary>
@@ -220,7 +220,7 @@ internal static partial class RefWriter
         if (!exists)
         {
             await EnsureFreeAsync(git, location, RefKind.Branch, local);
-            RepositoryWriter.Checked(await git.RunWriteAsync(location.TopFolder, ["switch", "-c", local, "--track", name]));
+            await git.RunWriteCheckedAsync(location.TopFolder, ["switch", "-c", local, "--track", name]);
             return;
         }
 
@@ -229,7 +229,7 @@ internal static partial class RefWriter
             throw new WriteRefusedException($"A local branch '{local}' already exists and does not track {name}.");
         }
 
-        RepositoryWriter.Checked(await git.RunWriteAsync(location.TopFolder, ["switch", "--no-guess", local]));
+        await git.RunWriteCheckedAsync(location.TopFolder, ["switch", "--no-guess", local]);
     }
 
     public static async Task RenameBranchAsync(GitClient git, RepositoryLocation location, string name, string? hash, string newName)
@@ -255,7 +255,7 @@ internal static partial class RefWriter
         // -M only for a change of letter case, where git sees the same branch under another name on a case-insensitive file system;
         // every other rename uses -m, which never overwrites a branch that exists.
         var flag = string.Equals(name, newName, StringComparison.OrdinalIgnoreCase) ? "-M" : "-m";
-        RepositoryWriter.Checked(await git.RunWriteAsync(location.TopFolder, ["branch", flag, name, newName]));
+        await git.RunWriteCheckedAsync(location.TopFolder, ["branch", flag, name, newName]);
     }
 
     /// <summary>
@@ -309,7 +309,7 @@ internal static partial class RefWriter
                 : $"{lost.Count} commits are on no other branch or tag. Confirm to delete the branch.");
         }
 
-        RepositoryWriter.Checked(await git.RunWriteAsync(location.TopFolder, ["branch", "-D", name]));
+        await git.RunWriteCheckedAsync(location.TopFolder, ["branch", "-D", name]);
     }
 
     // ---- Tags ------------------------------------------------------------------------------------------------------------
@@ -321,20 +321,20 @@ internal static partial class RefWriter
         var commit = await RequireCommitAsync(git, location, hash);
         if (string.IsNullOrWhiteSpace(message))
         {
-            RepositoryWriter.Checked(await git.RunWriteAsync(location.TopFolder, ["tag", name, commit]));
+            await git.RunWriteCheckedAsync(location.TopFolder, ["tag", name, commit]);
             return;
         }
 
-        RepositoryWriter.Checked(await git.RunWriteAsync(
+        await git.RunWriteCheckedAsync(
             location.TopFolder,
             ["tag", "-a", "--cleanup=whitespace", "-F", "-", name, commit],
-            new UTF8Encoding(false).GetBytes(message)));
+            new UTF8Encoding(false).GetBytes(message));
     }
 
     public static async Task DeleteTagAsync(GitClient git, RepositoryLocation location, string name, string? hash)
     {
         await ExpectTagAsync(git, location, name, hash);
-        RepositoryWriter.Checked(await git.RunWriteAsync(location.TopFolder, ["tag", "-d", name]));
+        await git.RunWriteCheckedAsync(location.TopFolder, ["tag", "-d", name]);
     }
 
     // ---- Stashes ---------------------------------------------------------------------------------------------------------
@@ -351,7 +351,7 @@ internal static partial class RefWriter
         string[] command = string.IsNullOrWhiteSpace(message)
             ? ["stash", "push", "--include-untracked"]
             : ["stash", "push", "--include-untracked", "-m", message];
-        RepositoryWriter.Checked(await git.RunWriteAsync(location.TopFolder, command));
+        await git.RunWriteCheckedAsync(location.TopFolder, command);
     }
 
     /// <summary>Pops, applies or drops <c>stash@{index}</c>, but only when it is the stash with this hash.</summary>
@@ -364,6 +364,6 @@ internal static partial class RefWriter
 
         var stash = $"stash@{{{index}}}";
         await ExpectAsync(git, location, stash, hash, "stashes");
-        RepositoryWriter.Checked(await git.RunWriteAsync(location.TopFolder, ["stash", action, stash]));
+        await git.RunWriteCheckedAsync(location.TopFolder, ["stash", action, stash]);
     }
 }

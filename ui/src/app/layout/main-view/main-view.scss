@@ -120,6 +120,32 @@ button {
   }
 }
 
+// Refs that git cannot read: the history and the sidebar went on without them. Calm, like the refresh warning, and not an error.
+.broken-refs {
+  flex: none;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-size: var(--text-sm);
+}
+
+.broken-ref {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 0;
+
+  .text {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    font-size: var(--text-sm);
+  }
+}
+
 .refresh-error {
   flex: none;
   padding: 8px 12px;

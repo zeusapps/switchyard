@@ -1,8 +1,8 @@
-import { test, expect } from "./app";
+import { test, expect, buildVersion } from "./app";
 
 test("the interface shows the app name and versions and connects to the live hub", async ({ signedIn: page }) => {
   await expect(page.getByTestId("app-name")).toHaveText("Switchyard");
-  await expect(page.getByTestId("app-version")).toContainText(/Version 0\.1\.0/);
+  await expect(page.getByTestId("app-version")).toContainText(`Version ${buildVersion}`);
   await expect(page.getByTestId("git-version")).toContainText(/Git \d+\.\d+/);
   await expect(page.getByTestId("status")).toHaveText("Connected");
 });

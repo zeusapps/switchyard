@@ -115,7 +115,7 @@ describe("AppStore", () => {
 describe("AppStore and the tabs in the background", () => {
   it("reads the status again when a tab that got a status notice in the background becomes active", async () => {
     const status = vi.fn(async (_id: string) => ({ modified: 1, added: 0, deleted: 0, hasChanges: true }));
-    const references = { version: 1, head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [] };
+    const references = { version: 1, head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [], brokenReferences: [] };
     TestBed.configureTestingModule({
       providers: [
         { provide: ApiClient, useValue: {} },
@@ -142,7 +142,7 @@ describe("AppStore and the tabs in the background", () => {
 });
 
 function connected(overrides: Parameters<typeof fakeService>[0] = {}) {
-  const references = { version: 1, head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [] };
+  const references = { version: 1, head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [], brokenReferences: [] };
   const service = fakeService({ references: async () => references, ...overrides });
   TestBed.configureTestingModule({
     providers: [
@@ -156,7 +156,7 @@ function connected(overrides: Parameters<typeof fakeService>[0] = {}) {
 
 describe("AppStore and a tab that is not ready", () => {
   it("reads the references again when the tab is ready again, whether or not its graph was cached", async () => {
-    const references = vi.fn(async (_id: string) => ({ version: 1, head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [] }));
+    const references = vi.fn(async (_id: string) => ({ version: 1, head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [], brokenReferences: [] }));
     const { store } = connected({ references });
     store.applyTabList(tabs("a"));
     await vi.waitFor(() => expect(store.references()["a"]).toBeDefined());
@@ -331,7 +331,7 @@ describe("AppStore and All files", () => {
   const dirty = { modified: 1, added: 0, deleted: 0, hasChanges: true };
 
   function allFiles(overrides: Parameters<typeof fakeService>[0] = {}) {
-    const references = { version: 1, head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [] };
+    const references = { version: 1, head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [], brokenReferences: [] };
     const service = fakeService({ references: async () => references, ...overrides });
     TestBed.configureTestingModule({
       providers: [
@@ -389,5 +389,66 @@ describe("AppStore and All files", () => {
     store.applyChange({ id: "a", version: 2, parts: ["status"] });
     await vi.waitFor(() => expect(store.diffs()["a"].nowChanged).toBe(true));
     expect(fileContent).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("AppStore and a repository that cannot be read", () => {
+  const broken = { name: "refs/remotes/origin/HEAD", kind: "remoteHead" as const, remote: "origin", canRepair: true };
+  const clean = { version: 1, head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [], brokenReferences: [] };
+
+  it("keeps why the sidebar and the history failed, and Try again reads both once more", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    let failing = true;
+    const references = vi.fn(async (_id: string) => (failing ? Promise.reject(new Error("fatal: Could not read 1234")) : clean));
+    const graphPage = vi.fn(async (_id: string, start: number, count: number) => (failing ? Promise.reject(new Error("fatal: Could not read 1234")) : page(start, count, 3)));
+    const { store } = connected({ references, graphPage });
+    store.applyTabList(tabs("a"));
+    await vi.waitFor(() => expect(store.activeReferenceError()).toBe("fatal: Could not read 1234"));
+    await vi.waitFor(() => expect(store.graphs()["a"]?.error).toBe("fatal: Could not read 1234"));
+    expect(store.graphs()["a"]?.status).toBe("failed");
+
+    failing = false;
+    store.retryRead("a");
+
+    await vi.waitFor(() => expect(store.graphs()["a"]?.status).toBe("ready"));
+    await vi.waitFor(() => expect(store.activeReferenceError()).toBeNull());
+    expect(store.references()["a"]).toBeDefined();
+  });
+
+  it("lists the broken refs of the active repository, and Repair sends the name once however often it is chosen, with a busy state meanwhile", async () => {
+    const references = vi.fn(async (_id: string) => ({ ...clean, brokenReferences: [broken] }));
+    let finish: () => void = () => undefined;
+    const repairReference = vi.fn((_id: string, _name: string) => new Promise<void>((done) => (finish = done)));
+    const { store } = connected({ references, repairReference });
+    store.applyTabList(tabs("a"));
+    await vi.waitFor(() => expect(store.activeBrokenReferences()).toEqual([broken]));
+
+    const first = store.repairReference("a", broken.name);
+    const second = store.repairReference("a", broken.name);
+    expect(store.activeRepairing()).toBe(true);
+    expect(await second).toBe(false);
+    finish();
+
+    expect(await first).toBe(true);
+    expect(repairReference).toHaveBeenCalledOnce();
+    expect(repairReference).toHaveBeenCalledWith("a", "refs/remotes/origin/HEAD");
+    expect(store.activeRepairing()).toBe(false);
+    expect(store.notices()["a"]).toBeUndefined();
+    // The lists are read again from the backend's notice of the write, not by the store itself.
+    expect(references).toHaveBeenCalledOnce();
+  });
+
+  it("shows git's message when Repair fails, and the ref stays listed", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const references = async (_id: string) => ({ ...clean, brokenReferences: [broken] });
+    const repairReference = async () => Promise.reject(new Error("fatal: Unable to create the lock file"));
+    const { store } = connected({ references, repairReference });
+    store.applyTabList(tabs("a"));
+    await vi.waitFor(() => expect(store.activeBrokenReferences()).toEqual([broken]));
+
+    expect(await store.repairReference("a", broken.name)).toBe(false);
+
+    expect(store.activeNotice()).toEqual({ kind: "message", text: "fatal: Unable to create the lock file" });
+    expect(store.activeBrokenReferences()).toEqual([broken]);
   });
 });

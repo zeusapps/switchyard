@@ -247,7 +247,7 @@ public static class VersionFiles
             var head = entry[..Math.Max(tab, 0)].Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (tab < 0 || head.Length < 4)
             {
-                throw new GitException("git gave an unexpected answer for the files of the folder.", 0);
+                throw new GitException("git gave an unexpected answer for the files of the folder.", 0, "ls-tree");
             }
 
             items.Add(new Item(entry[(tab + 1)..], head[1] == "tree" ? TreeMode : head[0], head[2], long.TryParse(head[3], out var size) ? size : null));
@@ -266,7 +266,7 @@ public static class VersionFiles
             var head = entry[..Math.Max(tab, 0)].Split(' ');
             if (tab < 0 || head.Length < 3)
             {
-                throw new GitException("git gave an unexpected answer for the files of the folder.", 0);
+                throw new GitException("git gave an unexpected answer for the files of the folder.", 0, "ls-tree");
             }
 
             items.Add(new Item(entry[(tab + 1)..], head[0], head[1]));
@@ -443,7 +443,7 @@ public static class VersionFiles
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            throw new GitException(e.Message, 0);
+            throw new GitException(e.Message, 0, "cat-file");
         }
     }
 

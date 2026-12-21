@@ -1,0 +1,48 @@
+Analysis 002 evidence: the repair sequence of the new ReferenceRepair on packed damage
+=====================================================================================
+
+Git: 2.51.0.windows.2 (Windows). Each case ran in a new repository under a disposable scratch folder (<scratch>), with
+GIT_CONFIG_NOSYSTEM=1, GIT_CONFIG_GLOBAL pointing at an empty file, and identity from GIT_AUTHOR_*/GIT_COMMITTER_* variables.
+No user repository, no global configuration and no network were used. The folder was deleted afterwards.
+
+Setup per case: `git init -b main`, one empty commit, `git remote add origin <url never contacted>`, `refs/remotes/origin/feature`,
+`refs/remotes/origin/main` only where the case says "main", `refs/remotes/origin/HEAD` as a direct ref, then `git pack-refs --all`.
+Damage: "packed missing" rewrites the packed origin/HEAD line to 1111...1111 in place (sorted order kept); "NUL" writes a 30-byte
+loose file over it (as GitTestRepo.Break does for packed: true).
+
+The sequence simulated is the one in src/ZeusApps.Git.Core/Repositories/ReferenceRepair.cs:36-54 at the reviewed identity:
+  1. git update-ref -d --no-deref refs/remotes/origin/HEAD
+  2. only if 1 failed and a loose file existed: delete the loose file
+  3. if refs/remotes/origin/main^{commit} resolves: git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+"#2" below is the proposed extra step: a second `update-ref -d --no-deref` right after step 2.
+
+Case                                   | step 1        | after the current code                                   | with #2
+---------------------------------------|---------------|----------------------------------------------------------|-----------------------------------------
+A packed missing only, main exists     | exit 0        | packed line gone; symbolic ref to origin/main            | (step 2 not reached)
+B packed missing only, no main/master  | exit 0        | packed line gone; ref removed (spec met)                 | (step 2 not reached)
+C NUL over packed valid, no main/master| exit 1 (a)    | loose deleted; packed VALID line stays: ref still exists | #2 exit 0; packed line gone; ref removed
+D NUL over packed missing, no main/mst | exit 1 (a)    | loose deleted; packed 1111... line stays: ref still      | #2 exit 0; packed line gone; ref removed
+                                       |               | broken (full listing fails again), but Repair said 204   |
+E NUL over packed missing, main exists | exit 1 (a)    | loose deleted; symbolic ref written; packed 1111... line | #2 exit 0; packed line gone; symbolic ref
+                                       |               | stays, hidden behind the loose symbolic ref              |
+F NUL loose only, no main/master       | exit 1 (a)    | loose deleted; ref removed                               | #2 exit 0 (nothing left to delete)
+G NUL loose only, main exists          | exit 1 (a)    | loose deleted; symbolic ref to origin/main               | #2 exit 0; symbolic ref to origin/main
+
+(a) error: cannot lock ref 'refs/remotes/origin/HEAD': unable to resolve reference 'refs/remotes/origin/HEAD': reference broken
+
+Observed for D (current code), after the sequence:
+  packed origin/HEAD line: 1111111111111111111111111111111111111111 refs/remotes/origin/HEAD
+  loose: none
+  for-each-ref --format='%(refname) %(objectname)': refs/remotes/origin/HEAD 1111111111111111111111111111111111111111
+
+Conclusion:
+- Analysis 1 probe P5a holds: a packed entry whose object is missing is removed by `update-ref -d --no-deref` when nothing
+  else is wrong with the ref (cases A, B).
+- The developer's observation holds for a different case: when an unreadable loose file hides the packed entry, the first
+  `update-ref -d` fails on the loose file and leaves the packed entry. After the app deletes the loose file, the packed entry
+  is the ref again: valid (C, the ref is not removed), broken (D, still broken after a 204), or hidden (E).
+- A second `update-ref -d --no-deref` after deleting the loose file removes the packed entry in every case, and exits 0 when
+  there is nothing left (F, G). So one checked call after File.Delete gives the spec's result in all seven cases.
+
+Junction check (pwsh 7, .NET 10.0.16, Windows): for a directory junction made with `mklink /J`,
+`DirectoryInfo.Attributes` has ReparsePoint and `DirectoryInfo.LinkTarget` is not null; for a plain folder both are false/null.

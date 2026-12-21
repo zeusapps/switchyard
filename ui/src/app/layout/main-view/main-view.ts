@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
+import { BrokenReference } from "../../core/repository-types";
 import { openShortcutText } from "../../shared/platform";
 import { AppStore } from "../../state/app.store";
 import { Mascot } from "../mascot/mascot";
@@ -37,6 +38,29 @@ export class MainView {
   /** The rejected push's Force push: the remote is looked at again, then the question follows. */
   protected forcePush(remoteBranch: string | null, newBranch: boolean): void {
     this.refActions.prepareForcePush(remoteBranch, newBranch);
+  }
+
+  /** What the notice says about a ref that git cannot read. */
+  protected brokenText(broken: BrokenReference): string {
+    const short = broken.name.replace(/^refs\/(heads|remotes|tags)\//, "");
+    switch (broken.kind) {
+      case "remoteHead":
+        return `The default-branch pointer of ${broken.remote} (${short}) is broken and was skipped.`;
+      case "remote":
+        return `The remote branch ${short} is broken and was skipped.`;
+      case "tag":
+        return `The tag ${short} is broken and was skipped.`;
+      default:
+        return `The branch ${short} is broken and was skipped.`;
+    }
+  }
+
+  protected repairTitle(broken: BrokenReference): string {
+    return `Point ${broken.name.replace(/^refs\/remotes\//, "")} at ${broken.remote}/main or ${broken.remote}/master, or remove it`;
+  }
+
+  protected repair(id: string, name: string): void {
+    void this.store.repairReference(id, name);
   }
 
   protected open(): void {
