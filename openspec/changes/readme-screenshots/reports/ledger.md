@@ -24,6 +24,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Date (UTC) | Decision | Effect |
 | --- | --- | --- |
 | 2026-12-21T22:55Z | Approved the overnight plan ("okay, so mac build and images"), which builds step 8c in its own worktree with the PM's choices recorded and stops at gate B with nothing pushed; this counts as gate A for 8c. Asked for a release after 8b and 8c | Build may start; push, merge and release wait for the user |
+| 2026-12-21T23:30Z | Gate B given in advance: "you have my approval to fix and the release it", with version 0.1.2 ("0.1.2 - we don't deliver anything valuable") | Merge into `main` once the change's completion criteria hold and Validate is green; then release 0.1.2 from a green `main` |
+| 2026-12-21T23:35Z | "8c - there is nothing to judge. please add nice pictures from the app to the Readme. Review and update the description if needed. That's all. We can always change it if i don't like it" | No taste stop at gate B for 8c; the README's description is reviewed and updated where needed (design decision 7, task 2.1) |
 
 ## Runs
 

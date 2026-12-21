@@ -12,7 +12,7 @@ The browser tests already take review pictures against the real backend with no 
 
 ## Decisions
 
-The user is asleep while this is built. Each decision below is a choice made in the user's place, recorded for gate B.
+The user is asleep while this is built. Each decision below is a choice made in the user's place. The user said there is nothing to judge at gate B and that the pictures can be changed later if they do not like them (2026-12-21).
 
 1. **The interface without the window frame.** The pictures come from the browser-test harness, the same interface the window shows, without the title bar. Alternative: the real window. It would need a screen capture of a desktop, which the profile's safety rules and the night's unattended run make risky.
 2. **Four views, light and dark (8 pictures):**
@@ -24,7 +24,7 @@ The user is asleep while this is built. Each decision below is a choice made in 
 4. **Size.** Viewport 1280 × 800 at device scale 2, so that the pictures stay sharp on high-density screens. If the 8 files together exceed 4 MB, scale 1 is used instead, and the design records it.
 5. **Demo content.** A small fictional web project ("demo-app") with the fictional authors of `repository.ts` (`example.test` addresses), branches, tags, a merge, and a co-author line for Claude (`noreply@anthropic.com`), which shows the built-in mark. No request leaves the machine: author pictures other than the built-in marks show initials, because the capture runs without network lookups.
 6. **The default themes,** not the VS Code themes, and the raccoon at rest in his corner.
-7. **README Status.** The Status section still says steps 1 to 7. It is rewritten to the current state (step 8g and the first releases), since the pictures make the README a public front page.
+7. **README text.** The user asked on 2026-12-21 to review the README's description and update it where needed. The opening description is checked against what the app does now. The Status section, which still says steps 1 to 7, is rewritten to the current state (step 8g and the releases). The rest of the README keeps its content, but a fact that is no longer true is corrected.
 
 ## Risks / Trade-offs
 

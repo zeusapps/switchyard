@@ -8,5 +8,5 @@
 
 ## 2. README
 
-- [ ] 2.1 Add a section near the top of `README.md` that shows each view with `<picture>` in the reader's color scheme, with one line under each. Rewrite the Status section to the current state of the roadmap. Verify: the README renders on GitHub's Markdown preview rules, read by the PM; every link and image path exists.
+- [ ] 2.1 Add a section near the top of `README.md` that shows each view with `<picture>` in the reader's color scheme, with one line under each. Review the opening description against what the app does now and update it where needed; rewrite the Status section to the current state of the roadmap; correct any other fact in the README that is no longer true. Verify: the README renders on GitHub's Markdown preview rules, read by the PM; every link and image path exists.
 - [ ] 2.2 Update the step's status in `docs/roadmaps/v1.md`. Verify: step 8c shows its status with the date.

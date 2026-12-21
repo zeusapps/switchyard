@@ -11,7 +11,7 @@ The repository is public, and the README shows no picture of the app. A visitor 
 - A capture spec that builds a demo repository with a script, opens it in the app, and saves pictures of the main views in light and dark. It writes nothing unless a folder is named, as the existing review-picture specs do.
 - A script that builds the app and runs the capture into the README's picture folder, so that the pictures can be taken again after a change of the look.
 - Pictures in `docs/images/readme/`: the graph with the details panel, a code diff, a rendered Markdown diff, and staging with the commit box, each in light and dark.
-- A README section that shows each picture in the reader's color scheme. The README's out-of-date Status section is brought up to the current steps.
+- A README section that shows each picture in the reader's color scheme. The README's description is reviewed and updated where needed, and its out-of-date Status section is brought up to the current steps.
 
 ## Capabilities
 
