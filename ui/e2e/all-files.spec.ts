@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { rmdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "./app";
 import { Repo, Sandbox, git } from "./repository";
@@ -188,13 +188,21 @@ test.describe("All files", () => {
       await showAllFiles(page);
 
       await expect(unchanged(page, "a.txt")).toBeVisible();
-      await expect(folder(page, "junc")).toHaveCount(1);
-      await expect(unchanged(page, "junc")).toHaveCount(0);
-      await expect(entry(page, "junc")).toHaveCount(0);
+      if (process.platform === "win32") {
+        await expect(folder(page, "junc")).toHaveCount(1);
+        await expect(unchanged(page, "junc")).toHaveCount(0);
+        await expect(entry(page, "junc")).toHaveCount(0);
+      } else {
+        // Git reports a symbolic link as a file, so the link is one file entry and never a folder.
+        await expect(folder(page, "junc")).toHaveCount(0);
+        await expect(entry(page, "junc")).toHaveCount(1);
+      }
+      await expect(page.getByText("TOP SECRET OUTSIDE CONTENT")).toHaveCount(0);
       await expect(page.getByTestId("file-entry-unchanged").filter({ hasText: "junc" })).toHaveCount(0);
+      await expect(page.getByTestId("file-entry-unchanged").filter({ hasText: "secret.txt" })).toHaveCount(0);
     } finally {
-      // Removes only the link, never what it points to.
-      rmdirSync(link);
+      // Removes only the link, never what it points to (a junction on Windows, a symbolic link elsewhere).
+      unlinkSync(link);
     }
   });
 

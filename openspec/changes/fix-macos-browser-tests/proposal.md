@@ -26,6 +26,8 @@ None.
 
 - `release-publishing`: "Validate on every push" is replaced by "Validate on both systems". In it, a failing macOS browser test fails Validate, a Mac-only skip states its reason, and Mac probe branches run only the probe. "Publishing from a tag" drops its note about the reporting-only exception.
 
+- `context-menus`: "No generic browser menu" gains a scenario. On a Mac, a right click that selects the word under the pointer still opens the item's own menu (found by the diagnosis: tab names).
+
 Product fixes found during diagnosis may change the behavior of an interface capability. Each one is added to this change as a delta of that capability before it is built.
 
 ## Impact

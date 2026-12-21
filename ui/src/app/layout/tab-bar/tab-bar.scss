@@ -53,6 +53,8 @@ header {
   border-bottom: none;
   border-radius: var(--radius-md) var(--radius-md) 0 0;
   color: var(--text-secondary);
+  // A right click selects the word under the pointer in WebKit on a Mac; the name of a tab is not text to copy, and the selection would hide the tab's own menu.
+  user-select: none;
 
   &:hover {
     background: var(--hover);

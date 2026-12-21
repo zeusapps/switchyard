@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test, expect } from "./app";
+import { test, expect, focusKeys } from "./app";
 import { Repo, Sandbox, git } from "./repository";
 
 const sandbox = new Sandbox();
@@ -854,8 +854,8 @@ test.describe("the code diff view", () => {
     const focusIsInBody = () => page.evaluate(() => document.activeElement?.closest("[data-testid='diff-viewport']") !== null);
     const first = page.getByTestId("diff-fold").first().getByRole("button", { name: /^Show more above/ });
     await first.focus();
-    await page.keyboard.press("Shift+Tab");
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(focusKeys.previous);
+    await page.keyboard.press(focusKeys.next);
     const ring = await first.evaluate((element) => {
       const row = element.closest<HTMLElement>(".diff-row")!.getBoundingClientRect();
       const box = element.getBoundingClientRect();
