@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-21T21:12Z
-- Stage: 6. Close: archived on the change branch; push, `Validate` and merge into `main` running
+- Updated (UTC): 2026-12-21T21:37Z
+- Stage: 6. Close: merged into `main` on the user's decision, on the Windows result of `Validate`
 - Target: commit `7e47b9d` (equal to the reviewed identity `diff=6f402ae1905b` plus the PM records)
 - Waiting for the user: nothing
-- Next: record the CI run and the merge
+- Next: step 8b (`fix-macos-browser-tests`), which also covers the macOS job of `Validate`
 
 ## Current orchestrator
 
@@ -29,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-21T19:07Z | Gate A: approved the plan (`/opsx:apply`) | Developer work on groups 2 and 3 may start |
 | 2026-12-21T21:03Z | Tried the build: "looks good"; asked for a thinner ring around the picture, without the whole checks for that change | `NODE_RING_WIDTH` 2 to 1.5 px in `tweak-1`, with the node unit tests and the `author-pictures` spec only (screenshots renewed); no full browser suite and no new review. Push and merge not yet approved |
 | 2026-12-21T21:12Z | Gate B: tried the 1.5 px build; approved archive, push and merge | Archive, push, wait for `Validate`, merge into `main` |
+| 2026-12-21T21:37Z | Merge on the Windows result of `Validate` run 50900193335; the macOS job got no runner, and step 8b fixes the Mac build separately | Merge into `main` and push `main`; the macOS CI result of this step stays unverified |
 | 2026-12-21T19:22Z | Confirmed the four design revisions (Codex source, group 2's limits, the 10-minute rule for `none`, the author email in graph rows) | `design.md` revised; `proposal.md` impact names `RowDto`; `openspec validate --strict` passes |
 
 ## Runs
@@ -142,6 +143,15 @@ Open 0 · deferred 11 · verified 5 · dismissed 0 · duplicate 0
 - Archived as `2026-12-21-show-author-avatars` on the change branch, with the specs synced: `author-pictures` created (4 requirements), `commit-graph` gained 2. `openspec validate --specs`: 29 passed.
 - Roadmap: step 8g done with the macOS check open; its completion note names the 11 deferred suggestions and links this ledger. The macOS checklist links the archived change.
 
+### 2026-12-21T21:36Z · CI: `Validate` run 50900193335
+
+- Windows: every step passed (build, .NET tests, interface unit tests, browser tests, format, development build, smoke tests in a real window, release package).
+- macOS: cancelled after 15 minutes with no runner and no step. `main`'s last run (50863314610 on `715dfb2`, before steps 8f and 8g) ended the same way; the last macOS job that ran was the 0.1.1 release (16:56 UTC), and it passed. Judged unrelated to this change. Not merged; the user decides.
+
+### 2026-12-21T21:37Z · Merge decision
+
+- The user decided to merge on the Windows result: "we have a separate change to fix macOS build". The macOS CI result of this step stays unverified; step 8b covers the Mac build.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -164,6 +174,6 @@ Open 0 · deferred 11 · verified 5 · dismissed 0 · duplicate 0
 - Acceptance: satisfied on Windows. Every scenario has evidence in qa-001 and qa-002 (automated tests, manual trials in the real window). Full browser suite in Edge 578 passed, 0 failed.
 - Findings: 5 verified, 11 deferred (Follow-ups), 0 open
 - Gaps not verified: a real Gravatar picture; 80,000 commits with pictures; the real 7-day and 1-day waits (fake clock only); macOS (checklist items added). WebKit for Windows is not a Mac trial.
-- Commit: `7e47b9d` and the ring tweak on `change/show-author-avatars`; CI: not run (not pushed). The branch also carries step 8f's six commits, which are not on GitHub yet.
+- Commit: `7e47b9d`, `68d843e`, `41ab108` (ring), `102cb38` (archive) on `change/show-author-avatars`, merged into `main` with a merge commit on the user's decision. CI: `Validate` run 50900193335 on `102cb38`: Windows passed; macOS cancelled with no runner (unverified, left to step 8b). The push also published step 8f's six commits.
 - OpenSpec tasks: 13 of 13 done
 - Trial package: `switchyard-0.1.1-win-x64.zip` (SHA-256 `cfda31969f8f5ce6d6ecd7381d69fe8a6126d2cc3a7e015d4cb59783dacb1a67`), built from `7e47b9d` outside the repository
