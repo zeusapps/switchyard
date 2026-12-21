@@ -32,6 +32,35 @@ async function expectMascot(page: Page, pose: string, place: string): Promise<vo
   await expect(mascot(page).locator("svg")).toHaveAttribute("aria-hidden", "true");
 }
 
+/**
+ * Records every pose the mascot takes, from now on, in the page. A short reaction pose can come and go between two polls on
+ * a slow machine, so the short poses are checked against this record and not against the pose shown at the moment of the poll.
+ */
+async function watchPoses(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { __poses: string[] }).__poses = seen;
+    const note = () => {
+      const pose = document.querySelector('[data-testid="mascot"]')?.getAttribute("data-pose");
+      if (pose && seen[seen.length - 1] !== pose) seen.push(pose);
+    };
+    note();
+    new MutationObserver(note).observe(document.body, { attributes: true, attributeFilter: ["data-pose"], childList: true, subtree: true });
+  });
+}
+
+const poses = (page: Page): Promise<string[]> => page.evaluate(() => [...(window as unknown as { __poses: string[] }).__poses]);
+
+/** The poses taken after the record had `from` entries. */
+async function posesSince(page: Page, from: number): Promise<string[]> {
+  return (await poses(page)).slice(from);
+}
+
+/** Waits until the mascot has taken the pose since the mark, even if it is already gone again. */
+async function expectReaction(page: Page, pose: string, from: number): Promise<void> {
+  await expect.poll(() => posesSince(page, from), { message: `the mascot takes the pose ${pose}` }).toContain(pose);
+}
+
 function gate() {
   let release!: () => void;
   const wait = new Promise<void>((done) => { release = done; });
@@ -258,6 +287,7 @@ test("sees searching and shrugs once after input stops", async ({ openApp }) => 
   });
   await open(page, fixture("search-poses"));
   await selectCommit(page);
+  await watchPoses(page);
   await graph(page).focus();
   await page.keyboard.press("ControlOrMeta+f");
   const input = page.getByTestId("search-input");
@@ -272,8 +302,9 @@ test("sees searching and shrugs once after input stops", async ({ openApp }) => 
     results.release();
   }
   await expect(result).toHaveText("Nothing found");
-  await expectMascot(page, "shrug", home);
+  await expectReaction(page, "shrug", 0);
   await expectMascot(page, "resting", home);
+  expect((await poses(page)).filter((pose) => pose === "shrug")).toHaveLength(1);
   await expect(input).toBeFocused();
   await expect(graph(page).locator("app-graph-row.selected")).toHaveCount(1);
 });
@@ -283,9 +314,10 @@ test("keeps graph focus on cap tip and pauses the art until the window returns",
   await open(page, fixture("cap-tip"));
   await selectCommit(page);
   await expectMascot(page, "resting", home);
+  await watchPoses(page);
   await graph(page).focus();
   await mascot(page).click({ clickCount: 3 });
-  await expectMascot(page, "cap-tip", home);
+  await expectReaction(page, "cap-tip", 0);
   await expect(graph(page)).toBeFocused();
 
   // Leaving the window ends the gesture, so the pose that applies is shown while nothing moves.
@@ -308,21 +340,30 @@ test("announces one burst of five files, waits on blur and ignores an inactive t
   const repo = fixture("outside-edits");
   const id = await open(page, repo);
   await selectCommit(page);
+  await expectMascot(page, "resting", home);
+  await expect(page.getByTestId("steam")).toHaveCount(0);
+  await watchPoses(page);
+  let mark = (await poses(page)).length;
   for (let index = 0; index < 5; index++) repo.write(`changes/${index}.txt`, "outside");
   await expect(notice(page)).toHaveText("Changed outside Switchyard · 5 files have uncommitted changes");
-  await expectMascot(page, "ear-perk", home);
+  await expectReaction(page, "ear-perk", mark);
   await expectMascot(page, "resting", home);
+  // One burst of five files is one ear-perk, and no second one follows it.
+  expect((await posesSince(page, mark)).filter((pose) => pose === "ear-perk")).toHaveLength(1);
 
+  mark = (await poses(page)).length;
   await foreground(page, false);
   repo.git("add", "--all");
   repo.git("commit", "--quiet", "-m", "Commit in the terminal");
   await expect(graph(page).locator("app-graph-row .subject", { hasText: "Commit in the terminal" })).toBeVisible();
   await expect(notice(page)).not.toContainText("history changed");
+  // The mascot waits on blur: no ear-perk while the window is in the background.
+  expect(await posesSince(page, mark)).not.toContain("ear-perk");
   await foreground(page, true);
   await expect(notice(page)).toContainText("history changed");
-  await expectMascot(page, "ear-perk", home);
-
+  await expectReaction(page, "ear-perk", mark);
   await expectMascot(page, "resting", home);
+  expect((await posesSince(page, mark)).filter((pose) => pose === "ear-perk")).toHaveLength(1);
   repo.git("branch", "topic-for-notice");
   // The earlier notice is still shown, and the second burst joins it.
   await expect(notice(page)).toHaveText("Changed outside Switchyard · history changed · branches, tags or other references changed");
