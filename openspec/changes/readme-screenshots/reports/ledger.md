@@ -7,7 +7,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 ## Now
 
 - Updated (UTC): 2026-12-21T23:08Z
-- Stage: 2. Build: group 1 with the developer
+- Stage: 3. Review: code analyzer running; QA follows when the machine is free
 - Target: base `e803b47`
 - Waiting for the user: nothing until gate B
 - Next: group 1 with the developer
@@ -31,7 +31,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Build 1 | Developer | Claude Code 2.1.354 / role default | none | Tasks 1.1-1.3, 2.1 | `6757103`, `files=0` | 2026-12-21T23:45Z | | running | inline handoff and the pictures | none |
+| Build 1 | Developer | Claude Code 2.1.354 / role default | none | Tasks 1.1-1.3, 2.1 | `6757103`, `files=0` | 2026-12-21T23:45Z | 2026-12-22T00:05Z | handed off | inline handoff and the pictures | none |
+| Analysis 1 | Code analyzer | Claude Code 2.1.354 / role default | none | Final review of the change | `0b8efe3` committed, clean | 2026-12-22T00:25Z | | running | `reports/analysis-001.md` | ANALYSIS-001 to 040 |
 
 ## Findings
 
@@ -47,6 +48,13 @@ No reports yet.
 ### 2026-12-21T23:08Z · Planned
 
 - Seven design decisions made in the user's place (design.md), to be shown at gate B: no window frame, four views in both schemes, `<picture>` by color scheme, 1280 × 800 at scale 2 within 4 MB, fictional demo content with no outside requests, default themes, and the README's Status rewritten.
+
+### 2026-12-22T00:10Z · Build 1 received and committed
+
+- 8 pictures (2560 × 1600, 2.64 MB), capture spec, script, README (description, Pictures section, Status, Mac sentence), `docs/development.md`. Checks on Windows: capture writes 8 files with the variable and skips without it; the script works; README links exist; no outside request (the browser refuses other hosts and the spec fails on any; the backend's picture lookups go to a refusing local proxy, logged as refused for gravatar.com).
+- Deviation from design decision 5, accepted by the PM: author picture lookups are on and refused at a local proxy, because with lookups off the built-in Claude mark does not show. Fixed proxy port 47831 (a known limitation).
+- The PM looked at the pictures: no path, name or address of this machine; the demo content reads well. The PM committed the code (`9bb76d7`), then took the pictures again from the committed tree (status bar without "modified") and committed them once (`0b8efe3`).
+- A stray empty folder `D:\tmp-shots` made by the developer; its removal was refused by the safety check; left for the user.
 
 ## Follow-ups
 
