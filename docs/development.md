@@ -1,6 +1,6 @@
 # Development
 
-How to set up, build and test Switchyard. For how it is put together, see [architecture.md](architecture.md); for the agent workflow, see [agent-workflow.md](agent-workflow.md).
+How to set up, build and test Switchyard. For how it is put together, see [architecture.md](architecture.md); for the agent workflow, see [AGENTS.md](../AGENTS.md).
 
 ## Setup
 
