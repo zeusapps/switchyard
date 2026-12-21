@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-21T18:10Z
-- Stage: 6. Close, waiting: merged into `main` locally, not pushed
+- Updated (UTC): 2026-12-21T21:42Z
+- Stage: 6. Close: on GitHub with step 8g's push; archived
 - Target: `head=d3f2782 baseline=d3f2782 files=68 diff=f37fd618f7d0 untracked=9/533dbf73f03f` before the commit (paths `.agents .claude .codex AGENTS.md docs openspec/config.yaml`)
-- Waiting for the user: one small change run under Crew; then approval to push `main` and the tag `pre-crew`
-- Next: check the user's trial change against the profile's rules (PM style, `crew:` roles, ledger, browser suite only in QA), then push, `Validate`, archive
+- Waiting for the user: approval to push the close commit and the tag `pre-crew`
+- Next: none in Switchyard; Crew's roadmap records the adoption
 
 ## Current orchestrator
 
@@ -30,6 +30,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-21T18:17Z | Outside the compared files: the gate B trial package goes in Product rules as the report words it; the overnight-approval pattern and a refresh of Crew's `docs/profile-example.md` become proposals for Crew | Group 3 writes the gate B item |
 | 2026-12-21T18:17Z | Settings as proposed: `review` `{ "groups": [], "final": ["qa", "code-analyzer"], "fixRounds": 2 }`; no `models` key (defaults); `addons` none, bug hunter to be turned on before steps 9 and 11; `platforms` Windows and macOS with the report's checks; `clients` both; `commits` `main`, `Validate`, `merge`; `skills` and `roles` empty; screenshots light and dark of each changed view | Group 3 writes the settings |
 | 2026-12-21T18:33Z | Gate B, in part: merge into `main` now, locally; no push yet. The user then runs one small change under Crew, the PM checks how it went, and the migration closes after that | The PM merges `change/adopt-crew` into `main` without `Validate` (no push, so no CI run). Push, the tag push and the archive wait |
+| 2026-12-21T21:37Z | Step 8g's session pushed `main` with step 8g on the user's decision, which also published this change's six commits; the user then said "it's merged" | The trial is over; the PM closes this change. The tag `pre-crew` stays local until the user approves its push |
 
 ## Runs
 
@@ -103,6 +104,24 @@ QA's report `qa-001.md` has no findings.
 
 - The user asked to merge first and to try one small change under Crew before the close. Crew's rule is to merge after `Validate` passes; the user chose otherwise for this change, which changes no product file. `Validate` runs when `main` is pushed, before the archive.
 
+### 2026-12-21T18:48Z · Start check in Claude Code (design decision 6)
+
+- The user opened a new Claude Code 2.1.353 session in Switchyard on `main` and shared two screenshots. "who are you?": it answers as the PM for Switchyard, names `docs/roadmaps/v1.md`, gate A and gate B, says step 8f is merged and step 8b comes next. "what agents do you have?": `crew:developer`, `crew:qa`, `crew:code-analyzer`, and `crew:bug-hunter` as off because `addons` is empty; it reads the `review` setting correctly (no group reviews; QA and the analyzer at the end; 2 fix rounds). The local voice from `~/crew-extras/` is used in the chat. Passed for Claude Code. Codex: not checked yet.
+
+
+### 2026-12-21T21:40Z · Trial change under Crew: step 8g
+
+- The user ran step 8g (`show-author-avatars`) under Crew in a new Claude Code 2.1.353 session. The PM of this change read its archived ledger, brief, reports and commits (`7e47b9d` to `7ef73c8`); nothing in that change was touched.
+- Followed the profile: no group reviews; QA and the code analyzer at the end, in parallel; one fix round of two; rechecks by the role that reported each finding; role default models. The full browser suite ran only in QA, once per review target (qa-1 and qa-2); the developer ran only named specs, the code analyzer only targeted tests. Findings: 5 verified, 11 deferred. The PM checked the specialists' claims: it found a wrong source file named in dev-1's handoff, and the code analyzer found that a test of fix-1 did not do what the handoff said.
+- The PM records are in plain words: no Cyrillic in any added text line, and no account name, email or home folder path in the added files.
+- Small points, not blocking: two rows of step 8g's ledger are out of time order; its Target line names `7e47b9d`, before the ring tweak, which the Completion names.
+- The session made its own worktree because this ledger had an uncommitted note in the main checkout and it took that for another session at work. That was the safe choice. A lesson for Crew: an uncommitted PM record in the main checkout looks like another session's work.
+
+### 2026-12-21T21:42Z · On GitHub; close
+
+- Step 8g's push of `change/show-author-avatars` (`102cb38`) and of `main` (`5a71617`) published this change's commits `e3a5f39` to `adc9308`. `Validate` run 50900193335 on `102cb38`, which includes this change: Windows passed every step; macOS was cancelled with no runner, as `main`'s run before this change was (left to step 8b). `Validate` on `main` `5a71617` was queued at the time of writing.
+- Row 8f in `docs/roadmaps/v1.md` marked done, with a completion note for ANALYSIS-003, 004 and 005. Change archived with no spec update (it has no specs).
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -117,6 +136,7 @@ QA's report `qa-001.md` has no findings.
 - Current reports: [qa-001](qa-001.md) (final target; no finding), [analysis-001](analysis-001.md) (final target), [analysis-002](analysis-002.md) (recheck after fix-1)
 - Acceptance: satisfied: every replaced file kept with matching hashes; every comparison row decided and in place; `crew check` no problems; OpenSpec 2.4.1 skills in the project, no write in the home folder
 - Findings: 1 verified, 4 deferred (Follow-ups), 0 open
-- Gaps not verified: the start checks of design decision 6 (Claude Code and Codex, a new session after the merge), the user's
-- Commit: `1e48e47` on `change/adopt-crew`, merged locally into `main` on the user's word; CI: not run (not pushed)
+- Gaps not verified: the Codex start check of design decision 6 (Claude Code passed on 2026-12-21); the macOS job of `Validate` (no runner)
+- Trial: step 8g ran under Crew and followed the profile (History, 21:40Z)
+- Commit: `1e48e47` on `change/adopt-crew`, merged into `main` as `adc9308`; published with step 8g's push. CI: `Validate` run 50900193335 on `102cb38`: Windows passed, macOS cancelled with no runner. Tag `pre-crew` on `715dfb2`: local only until the user approves its push
 - OpenSpec tasks: all done
