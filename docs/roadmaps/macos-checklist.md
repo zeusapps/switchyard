@@ -137,7 +137,7 @@ Items for [`working-tree-follow-ups`](../../openspec/changes/archive/2026-12-20-
 
 ## Author pictures (step 8g)
 
-Items for [`show-author-avatars`](../../openspec/changes/show-author-avatars/proposal.md). Use a throwaway repository. With pictures on, the app asks Gravatar about the authors whose commits are on screen.
+Items for [`show-author-avatars`](../../openspec/changes/archive/2026-12-21-show-author-avatars/proposal.md). Use a throwaway repository. With pictures on, the app asks Gravatar about the authors whose commits are on screen.
 
 - [ ] In the graph, a commit by `583231+octocat@users.noreply.github.com` shows GitHub's octocat picture in a 20 px circle with a ring in the lane's color, sharp on a Retina screen, in light and dark.
 - [ ] A co-author line `Co-authored-by: Claude <noreply@anthropic.com>` and one with `Codex <noreply@openai.com>` show their built-in pictures in the details panel; a person without a picture shows initials.

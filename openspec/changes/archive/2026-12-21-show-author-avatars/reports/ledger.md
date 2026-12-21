@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-21T21:07Z
-- Stage: Gate B: the thinner ring is committed; push and merge wait for the user
+- Updated (UTC): 2026-12-21T21:12Z
+- Stage: 6. Close: archived on the change branch; push, `Validate` and merge into `main` running
 - Target: commit `7e47b9d` (equal to the reviewed identity `diff=6f402ae1905b` plus the PM records)
-- Waiting for the user: the trial, and approval to push the branch, wait for `Validate` and merge into `main`
-- Next: on approval, push, CI, merge, archive, roadmap completion note
+- Waiting for the user: nothing
+- Next: record the CI run and the merge
 
 ## Current orchestrator
 
@@ -28,6 +28,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-21 | Nodes 20 px; built-in pictures for Claude and Codex; go ahead with the change | Change created; step 8g placed next, before 8b |
 | 2026-12-21T19:07Z | Gate A: approved the plan (`/opsx:apply`) | Developer work on groups 2 and 3 may start |
 | 2026-12-21T21:03Z | Tried the build: "looks good"; asked for a thinner ring around the picture, without the whole checks for that change | `NODE_RING_WIDTH` 2 to 1.5 px in `tweak-1`, with the node unit tests and the `author-pictures` spec only (screenshots renewed); no full browser suite and no new review. Push and merge not yet approved |
+| 2026-12-21T21:12Z | Gate B: tried the 1.5 px build; approved archive, push and merge | Archive, push, wait for `Validate`, merge into `main` |
 | 2026-12-21T19:22Z | Confirmed the four design revisions (Codex source, group 2's limits, the 10-minute rule for `none`, the author email in graph rows) | `design.md` revised; `proposal.md` impact names `RowDto`; `openspec validate --strict` passes |
 
 ## Runs
@@ -135,6 +136,11 @@ Open 0 · deferred 11 · verified 5 · dismissed 0 · duplicate 0
 
 - `NODE_RING_WIDTH` 2 to 1.5; the ring's radius follows (9.25), so its outer edge stays at 10. Tests that pinned the old values updated. Light checks at the user's request, on Windows: interface unit tests 924 passed, `author-pictures` spec in Edge 7 of 7, format verify passed. Not run, by the user's decision: .NET tests, full browser suite, WebKit, review. Identity `head=68d843e files=3 diff=05a2db13882d`.
 - The two graph screenshots came out unchanged: the test's stand-in picture has the lane's blue as its background, so the ring does not show against it. Not a defect; the width is pinned by the unit test.
+
+### 2026-12-21T21:12Z · Archive
+
+- Archived as `2026-12-21-show-author-avatars` on the change branch, with the specs synced: `author-pictures` created (4 requirements), `commit-graph` gained 2. `openspec validate --specs`: 29 passed.
+- Roadmap: step 8g done with the macOS check open; its completion note names the 11 deferred suggestions and links this ledger. The macOS checklist links the archived change.
 
 ## Follow-ups
 
