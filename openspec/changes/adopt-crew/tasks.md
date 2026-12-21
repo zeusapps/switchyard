@@ -4,8 +4,8 @@ Groups run in order. Group 2 ends at a user decision: no file outside the change
 
 ## 1. Safety net
 
-- [ ] 1.1 (PM) Tag `715dfb2` as `pre-crew`. Verify: `git rev-parse pre-crew` gives `715dfb2`.
-- [ ] 1.2 Copy every file that this change replaces or deletes into `before-crew/<original path>` in the change folder, and write `before-crew/manifest.md` (path, SHA-256, commit `715dfb2`; generated OpenSpec skills and `/opsx` command files listed, not copied), as design decision 1 says. Verify: each hash in the manifest equals the hash of the file at `715dfb2` (`git show 715dfb2:<path>`); every file of the design's Context table, `.claude/settings.json`, `docs/development.md` and `openspec/config.yaml` is in it; no file outside the change folder changed.
+- [x] 1.1 (PM) Tag `715dfb2` as `pre-crew`. Verify: `git rev-parse pre-crew` gives `715dfb2`.
+- [x] 1.2 Copy every file that this change replaces or deletes into `before-crew/<original path>` in the change folder, and write `before-crew/manifest.md` (path, SHA-256, commit `715dfb2`; generated OpenSpec skills and `/opsx` command files listed, not copied), as design decision 1 says. Verify: each hash in the manifest equals the hash of the file at `715dfb2` (`git show 715dfb2:<path>`); every file of the design's Context table, `.claude/settings.json`, `docs/development.md` and `openspec/config.yaml` is in it; no file outside the change folder changed.
 
 ## 2. Comparison
 
