@@ -277,8 +277,9 @@ public sealed class SyncEndpointTests
 
         await fixture.Api.PostAsync(Sync(fixture.Id), new { kind = "fetch" });
         await WaitForFileAsync(marker);
-        // The fetch sleeps for 60 seconds, so a stop that returns within this hang limit has cancelled it. The operation leaves the
-        // running list before it logs its end, so StopAsync can return first; the line is awaited, not read at once.
+        // The fetch sleeps for 60 seconds and would end with another outcome, so the "cancelled" line proves the stop cancelled it.
+        // The operation logs its end before it leaves the running list, so StopAsync normally returns after the line. Under load
+        // the kill can take longer than the host's shutdown wait, so the line is awaited with a hang limit, not read at once.
         await fixture.App.Server.StopAsync().WaitAsync(TimeSpan.FromSeconds(30));
 
         Assert.Contains("ended: cancelled", await WaitForLogAsync(fixture.App.LogFile, "ended: cancelled"));

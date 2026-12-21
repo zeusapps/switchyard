@@ -23,7 +23,24 @@ internal sealed class FakeInstallation : IDisposable
 
     public void Select(VersionSelection selection) => DistributionJson.Write(Path.Combine(Root, "current.json"), selection);
 
-    public string[] Started() => File.Exists(Record) ? File.ReadAllLines(Record) : [];
+    /// <summary>The finished lines of the record. The helper program appends while this reads, so the file is opened for sharing and a last line without its line end is not counted yet.</summary>
+    public string[] Started()
+    {
+        if (!File.Exists(Record))
+        {
+            return [];
+        }
+
+        string text;
+        using (var stream = new FileStream(Record, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        using (var reader = new StreamReader(stream))
+        {
+            text = reader.ReadToEnd();
+        }
+
+        var end = text.LastIndexOf('\n');
+        return end < 0 ? [] : text[..end].Split('\n').Select(line => line.TrimEnd('\r')).ToArray();
+    }
 
     /// <summary>Adds a complete version. <paramref name="behavior"/> is "exit", "mark", "mark-hold", "hold" or "hang"; see the helper program.</summary>
     public string AddVersion(string version, string behavior, string argument = "0")

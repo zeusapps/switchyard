@@ -154,3 +154,11 @@ Items for [`show-author-avatars`](../../openspec/changes/archive/2026-12-21-show
 - [ ] The cache folder `avatars/` appears in `~/Library/Application Support/ZeusApps.Git` (or the `--data-dir` folder), and its file names hold no email.
 - [ ] With Wi-Fi off, after a restart, cached pictures still show and nothing reports an error.
 - [ ] The command panel's "Show author initials instead of pictures" switches at once, and "Show author pictures" brings the pictures back at once without a restart.
+
+## Mac fixes found by the browser tests (step 8b)
+
+Items for [`fix-macos-browser-tests`](../../openspec/changes/fix-macos-browser-tests/proposal.md). The hosted Mac's WebKit showed two bugs that are fixed; these items check them in the real window (WKWebView).
+
+- [ ] Right-click the name of a tab, with a mouse and with a two-finger click on the trackpad: the tab's own menu opens, and the name is not selected.
+- [ ] Open a long diff, use Show all on a run of hidden lines with the keyboard (focus the button, press Enter), then press the Down arrow once: the diff scrolls by about one line. Page Down scrolls by about a page. Try both the unified and the side-by-side layout.
+- [ ] In System Settings, Keyboard, with "Keyboard navigation" on and off: Tab, and Option+Tab, reach the buttons of the commit box and of a run of hidden lines as the setting says.

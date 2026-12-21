@@ -7,7 +7,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 ## Now
 
 - Updated (UTC): 2026-12-21T22:08Z
-- Stage: 2. Build: group 3 (fixes) with the developer; first probe and Validate on GitHub
+- Stage: 3. Review: code analyzer; QA follows after step 8c's QA run; Validate run 50923241241 (first with the blocking Mac step) and Mac probe 3 on GitHub
 - Target: base `e803b47`, `head=a510a9e files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc`
 - Waiting for the user: nothing
 - Next: a probe of the fixes and of the code-diff-view:988 diagnostic spec; then group 4
@@ -37,15 +37,22 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 2 | Developer | Claude Code 2.1.354 / role default | none | Tasks 3.1-3.3 (all but code-diff-view:988's product fix) and a diagnostic spec for code-diff-view:988 | `377ed32`, `files=5 diff=12ec948ffd3c untracked=0/e3b0c44298fc` | 2026-12-21T22:58Z | 2026-12-21T23:22Z | handed off | inline handoff; target `head=377ed32 files=13 diff=7af6726d5e37 untracked=1/8b0c3ad3a748` (PM re-ran it, matches; `overlays.spec.ts` had a line-ending-only change, restored by the PM) | none |
 | Build 3 | Developer | Claude Code 2.1.354 / role default | none | Tasks 3.2 and 3.4: product fix for code-diff-view:988 | `5450c40`, clean | 2026-12-22T00:20Z (clock: about 23:00Z) | 2026-12-21T23:15Z | handed off | inline handoff; target `files=13 diff=9e4a3c205776` | none |
 | Build 4 | Developer | Claude Code 2.1.354 / role default | none | Task 4.1: the Mac browser step blocks again | `4b187d9` | 2026-12-21T23:15Z | 2026-12-21T23:16Z | handed off | inline handoff; target `files=14 diff=a2ca81bcf1d8` | none |
+| Analysis 1 | Code analyzer | Claude Code 2.1.354 / role default | none | Final review of the change | `222f5d3`, head=222f5d3 baseline=e803b47 files=14 diff=a2ca81bcf1d8 untracked=0/e3b0c44298fc | 2026-12-21T23:17Z | 2026-12-21T23:26Z | handed off | [analysis-001](analysis-001.md); identity unchanged before and after | ANALYSIS-001 to 040 (007 to 040 unused) |
+| Build 5 | Developer | Claude Code 2.1.354 / role default | none | Fix round: ANALYSIS-001, ANALYSIS-002 (option A), CI-001 (added by message) | `222f5d3`, `files=14 diff=a2ca81bcf1d8` | 2026-12-21T23:26Z | 2026-12-21T23:45Z | handed off | inline handoff; target `files=16 diff=24071fe0bb1c` | none |
 
 ## Findings
 
-Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
+Open 3 · deferred 3 · verified 1 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-
-No reports yet.
+| ANALYSIS-001 | [analysis-001](analysis-001.md) | 3.1 | warning | yes: `expectAligned` fails on an edge up to 0.5 px left (`Math.round` gives -0, which `toEqual` tells from 0), so the spec can flake, against task 4.2's "no flaky Mac spec" | awaiting-verification | Build 5 | pending: QA 1 |
+| ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.2 | warning | yes: the test cannot tell a prompt cancel from an operation that outlives the stop, and its comment claims it can | awaiting-verification | Build 5 | pending: QA 1 |
+| CI-001 | Validate run 50923241241, Windows | test helpers of step 8a, not this change | critical for a green Validate | yes: `VersionLauncherTests.A_pending_version_that_does_not_start_in_the_limit_is_stopped_and_undone` read the fake's `record.txt` while the fake process held it (IOException, file in use); a race in `FakeInstallation.Started()` | awaiting-verification | Build 5 | pending: QA 1 |
+| ANALYSIS-006 | [analysis-001](analysis-001.md) | 5.2 | suggestion, PM-owned | no | verified | PM | PM: checklist section "Mac fixes found by the browser tests (step 8b)" added |
+| ANALYSIS-003 | [analysis-001](analysis-001.md) | 3.2 | suggestion | no | deferred | unassigned | n/a |
+| ANALYSIS-004 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no: the two Tab presses passed on the hosted Mac in probes 1 and 2 | deferred | unassigned | n/a |
+| ANALYSIS-005 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no | deferred | unassigned | n/a |
 
 ## History
 
@@ -115,6 +122,23 @@ No reports yet.
 
 - `validate.yml`: the macOS browser step has no `continue-on-error` and no exception comment; the upload condition is `failure() || hashFiles('ui/test-results/flaky-specs.txt') != ''`, as on Windows; the Mac keeps one retry until step 8d. `docs/releases.md` step 4 says the release waits for Validate as a whole, the Mac browser tests included. `release.yml` and `mac-probe.yml` have no reference to the exception. Both workflows parse; actionlint not installed; checked against GitHub's expressions documentation. When the Mac browser tests fail, the later Mac steps (smoke, window check) are skipped, as on Windows.
 - PM (tasks 5.2 and 5.3): the checklist's step 8a note now says the Mac browser tests block; the roadmap's decision of 2026-12-21 is marked as ended by step 8b; step 8d names QA-121 and QA-162.
+
+### 2026-12-21T23:26Z · Analysis 1 triaged
+
+- ANALYSIS-002, PM choice A: in `SyncManager.RunAsync`, write the "ended" line before the operation leaves the running list, so that a stop that waits for the operation returns after the line; the test keeps its hang-limited wait for the line, which stays robust if the kill takes longer than the host's 3 s under load, and its comment says only what it proves (the stop cancelled the fetch: a fetch that was not cancelled would end after 60 s with another outcome). Option B (a wait shorter than the sleep) would be a wall-clock budget, which the profile forbids.
+- Suggestions 003 to 005 deferred by the severity gate; 006 done by the PM.
+
+### 2026-12-21T23:31Z · CI: Validate run 50923241241 (`222f5d3`) and Mac probe run 50922993225
+
+- Validate, Windows: .NET tests 990 passed, 1 failed (CI-001, a file race in the launcher tests' helper of step 8a); the sync stop test passed on the hosted runner. Fixed within this change (workflow rule: a red run is a finding of the change). macOS job: waiting for a runner at the time of writing.
+- Mac probe 3 (the diff key fix): the job never got a machine ("not acquired by Runner of type hosted", GitHub's macOS arm64 capacity notice). Re-run with `gh run rerun`.
+
+### 2026-12-21T23:45Z · Build 5 received (Windows)
+
+- ANALYSIS-001: `Math.round(...) || 0` in `expectAligned`; the spec once in Edge and once in WebKit for Windows (31 passed each).
+- ANALYSIS-002 (choice A): `SyncManager.RunAsync` logs the end before it removes the operation; the test's comment says what it proves. The break that fails the test needs all three cancels removed (`ApplicationStopping`, `StopAsync`, `Dispose`); with only one removed the others still cancel.
+- CI-001: the fake's `File.AppendAllText` holds the file with `FileShare.Read`, and `File.ReadAllLines` asked for exclusive read; `Started()` now opens with `FileShare.ReadWrite | FileShare.Delete` and counts only complete lines. Reproduced with a small script holding the file the same way; not reproduced inside the real test.
+- The sync stop test and `VersionLauncherTests` (21 tests) 20 times under a CPU-only load: no failure. Full .NET tests: first run 990 passed and 1 failed (`RepositoryRefreshTests.A_burst_of_events_gives_one_check_and_one_notice`, not investigated, not touched by this change), second run 991/991. Recorded as an observation for step 8d; if it fails on GitHub it becomes a finding of this change.
 
 ## Follow-ups
 

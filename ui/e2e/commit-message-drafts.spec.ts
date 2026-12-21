@@ -18,7 +18,7 @@ async function expectAligned(page: Page): Promise<void> {
   await expect.poll(async () => {
     const card = (await page.getByTestId("working-tree-summary").boundingBox())!;
     const box = (await page.getByTestId("commit-message").boundingBox())!;
-    return [Math.round(box.x - card.x), Math.round(box.x + box.width - (card.x + card.width))];
+    return [Math.round(box.x - card.x) || 0, Math.round(box.x + box.width - (card.x + card.width)) || 0];
   }).toEqual([0, 0]);
 }
 
