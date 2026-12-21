@@ -1,7 +1,8 @@
 name: Validate
 on:
   push:
-    branches: ['**']
+    # A Mac probe branch runs mac-probe.yml instead (docs/development.md). GitHub does not allow `branches` and `branches-ignore` together for one event.
+    branches-ignore: ['mac-probe/**']
   # Called by release.yml for a version tag, so that the published package is the one that was checked here.
   workflow_call:
 permissions:

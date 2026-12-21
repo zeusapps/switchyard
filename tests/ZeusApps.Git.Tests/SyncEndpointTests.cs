@@ -52,6 +52,21 @@ public sealed class SyncEndpointTests
         }
     }
 
+    private static async Task<string> WaitForLogAsync(string path, string text)
+    {
+        var guard = new CancellationTokenSource(TimeSpan.FromSeconds(60)).Token;
+        while (true)
+        {
+            var log = await File.ReadAllTextAsync(path, guard);
+            if (log.Contains(text, StringComparison.Ordinal))
+            {
+                return log;
+            }
+
+            await Task.Delay(20, guard);
+        }
+    }
+
     private static string Sync(string id) => $"/api/repositories/{id}/sync";
 
     private static string Outcome(JsonElement finished) => finished.GetProperty("outcome").GetString()!;
@@ -262,13 +277,11 @@ public sealed class SyncEndpointTests
 
         await fixture.Api.PostAsync(Sync(fixture.Id), new { kind = "fetch" });
         await WaitForFileAsync(marker);
-        var watch = System.Diagnostics.Stopwatch.StartNew();
+        // The fetch sleeps for 60 seconds, so a stop that returns within this hang limit has cancelled it. The operation leaves the
+        // running list before it logs its end, so StopAsync can return first; the line is awaited, not read at once.
         await fixture.App.Server.StopAsync().WaitAsync(TimeSpan.FromSeconds(30));
-        watch.Stop();
-        var log = await File.ReadAllTextAsync(fixture.App.LogFile);
 
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(20), $"stopping took {watch.Elapsed}");
-        Assert.Contains("ended: cancelled", log);
+        Assert.Contains("ended: cancelled", await WaitForLogAsync(fixture.App.LogFile, "ended: cancelled"));
     }
 
     [Fact]
