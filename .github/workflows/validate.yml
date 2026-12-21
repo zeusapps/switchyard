@@ -49,8 +49,11 @@ jobs:
         working-directory: ui
         run: npm test
       # The installed Microsoft Edge shares its engine with the window's WebView2.
+      # One retry here only (roadmap step 8d removes it): a spec that passes on its retry is listed in the job summary and its report is uploaded.
       - name: Browser tests
         working-directory: ui
+        env:
+          SWITCHYARD_E2E_RETRIES: '1'
         run: npm run test:e2e
       - name: Formatting
         shell: pwsh
@@ -106,7 +109,7 @@ jobs:
             artifacts/releases/switchyard-*-win-x64.zip.sha256
             artifacts/releases/switchyard-*-win-x64.release.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: failure() || hashFiles('ui/test-results/flaky-specs.txt') != ''
         with:
           name: windows-logs
           if-no-files-found: ignore
@@ -159,6 +162,8 @@ jobs:
         id: browser-tests
         continue-on-error: true
         working-directory: ui
+        env:
+          SWITCHYARD_E2E_RETRIES: '1'
         run: npm run test:e2e
       # On macOS the executable is an ordinary program, not a GUI one, so the script starts it the same way as on Windows
       # and collects its exit code, its output and the app's own log file.
@@ -179,7 +184,7 @@ jobs:
         timeout-minutes: 5
         run: ./scripts/second-launch-check.ps1 -Executable src/ZeusApps.Git.Desktop/bin/Release/net10.0/switchyard
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure() || steps.browser-tests.outcome == 'failure'
+        if: failure() || steps.browser-tests.outcome == 'failure' || hashFiles('ui/test-results/flaky-specs.txt') != ''
         with:
           name: macos-logs
           if-no-files-found: ignore

@@ -110,6 +110,10 @@ The code can be built and reviewed before step 1, because nothing in it needs th
 
 Decided by the user on 2026-12-21. The first Validate run after the switch to public failed 9 macOS WebKit browser specs from steps 5a to 10, while Windows and every other macOS check passed. The macOS `Browser tests` step gets `continue-on-error: true` with a comment naming step 8b, so the job and Validate pass while the step's failure stays visible in the run, and the Playwright report and results are uploaded whenever that step fails. The macOS build, .NET and interface tests and the real-window checks still fail the job. `docs/releases.md` says that the release waits for Validate, which until step 8b does not include the macOS browser tests. Step 8b removes the exception. Rejected: removing the step (the failures would no longer be seen) and a separate non-blocking job (a second build of the same commit).
 
+### 11. One retry for browser tests on GitHub until step 8d
+
+Decided by the user on 2026-12-21. After CI-008 to CI-011 (a different speed-dependent spec from earlier steps failing in each run on the 4-core hosted Windows machine), Playwright gets one retry when it runs in Validate, set by the workflow, never locally or in QA. A spec that passes on its retry is listed as flaky where the PM sees it without opening logs (the job summary), with its report uploaded, and becomes a finding for roadmap step 8d. A spec that fails twice fails Validate. Step 8d sets the retry back to 0. Rejected: more runs with one fix each (an unknown number of hour-long rounds before the user's beta), and retries everywhere (hides speed-dependent waits from the developer and QA).
+
 ## Risks / Trade-offs
 
 - [SmartScreen and company policy block an unsigned download] → The install guide says how to allow it once. Updates downloaded by the app carry no download mark, so they do not ask again. The work machine stays unverified until the user tries it.

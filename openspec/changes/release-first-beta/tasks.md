@@ -28,6 +28,7 @@
 - [x] 4.2 Give `validate.yml` `workflow_call`, packaging, a launcher smoke test and the package upload, and add `release.yml` adapted from Bell Tower (tag format, version and hash agreement, signing, verification, no second release for a version); verify with `actionlint` where available and by reading both files against Bell Tower's, since they cannot run before the repository is public.
 
 - [ ] 4.3 Make the macOS browser test step report without blocking (design decision 10): `continue-on-error` with a comment naming step 8b, its Playwright report and results uploaded whenever it fails, and `docs/releases.md` updated; verify with `actionlint` where available and by a Validate run in which the macOS job passes while its browser step shows its result.
+- [ ] 4.4 Give the browser tests one retry in Validate only (design decision 11), list the specs that passed on their retry in the job summary and keep their report; verify locally that a spec failing once is retried and reported as flaky only when the workflow's setting is present, and by a Validate run.
 
 ## 5. Acceptance on Windows
 
