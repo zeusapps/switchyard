@@ -72,3 +72,7 @@ QA 2: pass with one suggestion. Full browser suite 573 passed, 0 failed; .NET 94
 - PM check of the four public files: ZIP SHA-256 `4f39757aa4a2…ab9c35` equals the `.sha256` file and `archiveHash`; `openssl dgst -verify` with `docs/release-signing-key.pub.pem`: Verified OK; key fingerprint is the documented one; the description says version 0.1.1, commit `f84765d`, win-x64, layout 1; `releases/latest` is `v0.1.1`; release notes pasted.
 - Open: task 7.2, the user's update of the installed 0.1.0.
 
+## The user's update (2026-12-21, task 7.2 and gate B)
+
+- The user: "update worked good. after update the issue has been resolved." The installed copy's log shows Check for updates (asked) answered Available at 18:54:29, 0.1.1 installed and selected at 18:54:42, the restart into it, and `Switchyard 0.1.1 (f84765d) starting` at 18:54:46; `current.json` names 0.1.1 with 0.1.0 as `previous`. This is also the first update of a real installation, which proves the 0.1.0 update path on the user's machine.
+

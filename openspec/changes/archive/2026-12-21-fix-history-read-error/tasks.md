@@ -34,4 +34,4 @@
 ## 7. Release and the update test (PM and user)
 
 - [x] 7.1 With the user's word: merge into `main` after a green Validate, tag `v0.1.1`, and paste the release notes. Verify the four public files, the hash and the signature as for 0.1.0.
-- [ ] 7.2 The user updates the installed 0.1.0 from inside the app. Confirm with the user that 0.1.1 was offered and installed, that the status bar says 0.1.1, and that the damaged repository shows its history and the notice.
+- [x] 7.2 The user updates the installed 0.1.0 from inside the app. Confirm with the user that 0.1.1 was offered and installed, that the status bar says 0.1.1, and that the damaged repository shows its history and the notice.
