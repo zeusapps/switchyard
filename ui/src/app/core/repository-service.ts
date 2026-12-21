@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { readJson, requestJson, send } from "./http";
+import { errorBody, errorMessage, readJson, requestJson, send } from "./http";
 import {
   ChangeList,
   ChangeTarget,
@@ -119,6 +119,11 @@ export class RepositoryService {
 
   references(id: string): Promise<References> {
     return this.get<References>(`/api/repositories/${enc(id)}/references`);
+  }
+
+  /** Repairs a broken `refs/remotes/<remote>/HEAD`. A refusal or a failure of git throws a WriteError with the message. */
+  async repairReference(id: string, name: string): Promise<void> {
+    await this.write(`/api/repositories/${enc(id)}/references/repair`, { name });
   }
 
   search(id: string, text: string, signal?: AbortSignal): Promise<SearchResult> {
@@ -273,12 +278,7 @@ export class RepositoryService {
     const route = `/api/repositories/${enc(id)}/operation/resolve`;
     const response = await send(route, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(force ? { path, force } : { path }) });
     if (response.ok) return;
-    let body: { error?: string; markers?: boolean; mayForce?: boolean } = {};
-    try {
-      body = (await response.json()) as typeof body;
-    } catch {
-      // An empty or other body: the status below says what happened.
-    }
+    const body = await errorBody<{ error: string; markers: boolean; mayForce: boolean }>(response);
     // An unreadable file is asked about in the same way: the user may mark it resolved anyway.
     if (body.mayForce) throw new ConflictMarkersError(body.error?.trim() || "The file still contains conflict markers.", body.markers === true);
     throw new WriteError(body.error?.trim() || `POST ${route} returned ${response.status}`);
@@ -310,33 +310,21 @@ export class RepositoryService {
   private async write(path: string, body: unknown): Promise<Response | undefined> {
     const response = await send(path, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
     if (response.ok) return response;
-    let message: string | undefined;
-    try {
-      message = ((await response.json()) as { error?: string }).error;
-    } catch {
-      // An empty or other body: the status below says what happened.
-    }
-    throw new WriteError(message?.trim() || `POST ${path} returned ${response.status}`);
+    throw new WriteError((await errorMessage(response)) ?? `POST ${path} returned ${response.status}`);
   }
 
   /** A read of changes: a refusal carries `{error}` with git's message, or an empty body from the framework. */
   private async readChanges<T>(path: string, signal?: AbortSignal): Promise<T> {
     const response = await send(path, { signal });
     if (response.ok) return (await response.json()) as T;
-    let message: string | undefined;
-    try {
-      message = ((await response.json()) as { error?: string }).error;
-    } catch {
-      // An empty or other body: the status below says what happened.
-    }
-    throw new ChangeReadError(message?.trim() || `GET ${path.split("?")[0]} returned ${response.status}`);
+    throw new ChangeReadError((await errorMessage(response)) ?? `GET ${path.split("?")[0]} returned ${response.status}`);
   }
 
   /** A read of a snapshot: 409 says that the snapshot changed (or that the tab is not ready). */
   private async versioned<T>(path: string, signal?: AbortSignal): Promise<T> {
     const response = await send(path, { signal });
     if (response.status === 409) {
-      const body = (await response.json()) as { code?: string; currentVersion?: number; rowCount?: number; error?: string };
+      const body = await errorBody<{ code: string; currentVersion: number; rowCount: number; error: string }>(response);
       if (body.code === "staleSnapshot") throw new StaleSnapshotError(body.currentVersion ?? 0, body.rowCount ?? 0);
       throw new TabNotReadyError(body.error ?? "The repository is not ready.");
     }

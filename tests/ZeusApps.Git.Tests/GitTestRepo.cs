@@ -3,6 +3,14 @@ using ZeusApps.Git.Repositories;
 
 namespace ZeusApps.Git.Tests;
 
+/// <summary>How a ref file is damaged: bytes that are all zero (a write cut short), text that is not a ref, or a valid name of an object that is not there.</summary>
+public enum RefDamage
+{
+    NulBytes,
+    TextGarbage,
+    MissingObject,
+}
+
 /// <summary>
 /// A temporary repository for tests, isolated from the global and system git configuration. Identity and dates are set
 /// through the environment, so nothing is written to any configuration.
@@ -124,6 +132,72 @@ internal sealed class GitTestRepo : IDisposable
         var time = Start.AddMinutes(++clock).ToString("o");
         RunWith(Path, new Dictionary<string, string> { ["GIT_AUTHOR_DATE"] = time, ["GIT_COMMITTER_DATE"] = time }, "merge", "-q", "--no-ff", "-m", message, branch);
         return Run("rev-parse", "HEAD");
+    }
+
+    /// <summary>
+    /// A repository with a second branch and a merge, a configured remote (never contacted) with the remote branches
+    /// <c>origin/main</c> and <c>origin/feature</c>, a lightweight and an annotated tag, and a stash. Commits share times, so a change in the
+    /// order of equal times shows. Returns the hashes of the commits.
+    /// </summary>
+    public string[] AddRefsOfEveryKind()
+    {
+        var first = Commit("first", at: At(1));
+        Run("branch", "feature");
+        var second = Commit("second", at: At(2));
+        Run("switch", "-q", "feature");
+        var side = Commit("side", "side.txt", at: At(2));
+        Run("switch", "-q", "main");
+        var merge = Merge("feature", "merge");
+        Run("remote", "add", "origin", Sibling("nowhere"));
+        Run("update-ref", "refs/remotes/origin/main", second);
+        Run("update-ref", "refs/remotes/origin/feature", side);
+        Run("tag", "light", first);
+        Run("tag", "-a", "annotated", "-m", "annotated", side);
+        WriteFile("file.txt", "changed\n");
+        Stash("a stash", At(10));
+        return [first, second, side, merge];
+    }
+
+    /// <summary>
+    /// Damages a ref. A packed ref is first moved into <c>packed-refs</c>: a missing object is then written into that file, and the
+    /// other damage is a loose file that hides the packed entry, as a cut-short write does.
+    /// </summary>
+    public void Break(string refName, RefDamage damage, bool packed = false)
+    {
+        var loose = System.IO.Path.Combine(Path, ".git", refName.Replace('/', System.IO.Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(loose)!);
+        const string Missing = "1111111111111111111111111111111111111111";
+        var packedFile = System.IO.Path.Combine(Path, ".git", "packed-refs");
+        if (packed)
+        {
+            if (!File.Exists(loose))
+            {
+                Run("update-ref", refName, Run("rev-parse", "main"));
+            }
+
+            Run("pack-refs", "--all");
+            if (damage == RefDamage.MissingObject)
+            {
+                var lines = File.ReadAllLines(packedFile).Select(line => line.EndsWith(" " + refName, StringComparison.Ordinal) ? Missing + " " + refName : line);
+                File.WriteAllText(packedFile, string.Concat(lines.Select(line => line + "\n")));
+                return;
+            }
+
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(loose)!);
+        }
+
+        switch (damage)
+        {
+            case RefDamage.NulBytes:
+                File.WriteAllBytes(loose, new byte[30]);
+                break;
+            case RefDamage.TextGarbage:
+                File.WriteAllText(loose, "this is not a ref\n");
+                break;
+            default:
+                File.WriteAllText(loose, Missing + "\n");
+                break;
+        }
     }
 
     public void WriteFile(string name, string content)

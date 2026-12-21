@@ -292,7 +292,7 @@ export class GraphView {
   }
 
   protected retry(): void {
-    void this.store.loadGraph(this.repositoryId());
+    this.store.retryRead(this.repositoryId());
   }
 
   protected keydown(event: KeyboardEvent): void {

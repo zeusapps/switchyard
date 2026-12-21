@@ -9,7 +9,7 @@ public sealed record SearchResult(long SnapshotVersion, IReadOnlyList<int> Rows)
 }
 
 /// <summary>What the check read, kept so that the history read that follows does not run the same git commands again.</summary>
-internal sealed record CheckedOutput(string ReferencesText, HeadState Head, string StashesText);
+internal sealed record CheckedOutput(string ReferencesText, HeadState Head, string StashesText, IReadOnlyList<string> BrokenNames);
 
 /// <summary>
 /// The cheap checks of decision 6. Two values are equal when nothing the app shows has changed. The raw output that the check
@@ -91,12 +91,13 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
             if (output is null)
             {
                 using var first = new ReadGroup(cancellationToken);
-                var referencesTask = first.Add(token => git.RunCheckedAsync(Location.TopFolder, GitCommands.References, token));
+                var referencesTask = first.Add(token => ReferenceStore.ReadAsync(git, Location, token));
                 var headTask = first.Add(token => ReferenceReader.ReadHeadAsync(git, Location, token));
                 var stashesTask = first.Add(token => git.RunCheckedAsync(Location.TopFolder, GitCommands.Stashes, token));
                 var worktreesTask = first.Add(token => git.RunCheckedAsync(Location.TopFolder, GitCommands.Worktrees, token));
                 await first.WaitAsync();
-                output = new CheckedOutput((await referencesTask).StandardOutputText, await headTask, (await stashesTask).StandardOutputText);
+                var read = await referencesTask;
+                output = new CheckedOutput(read.Text, await headTask, (await stashesTask).StandardOutputText, read.BrokenNames);
                 worktrees = (await worktreesTask).StandardOutputText;
             }
 
@@ -106,11 +107,12 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
             var statusTask = check is null
                 ? second.Add(token => StatusReader.ReadWithFilesAsync(git, Location, token))
                 : Task.FromResult(new StatusRead(check.Status, check.WorkingFiles));
-            var historyTask = second.Add(token => HistoryReader.ReadAsync(git, Location, stashes, token));
+            var parsed = ReferenceReader.ParseReferences(output.ReferencesText);
+            var historyTask = second.Add(token => HistoryReader.ReadAsync(git, Location, stashes, parsed.Select(reference => reference.TargetHash), token));
             await second.WaitAsync();
 
             var history = await historyTask;
-            var references = ReferenceReader.Build(output.ReferencesText, (await remotesTask).StandardOutputText, output.Head);
+            var references = ReferenceReader.Build(parsed, (await remotesTask).StandardOutputText, output.Head, output.BrokenNames);
             var rows = history.Rows.ToArray();
             var layout = GraphLayout.Compute([.. rows.Select(row => new LayoutNode(row.Hash, row.Parents, row.Kind == RowKind.Stash))]);
             var next = new RepositorySnapshot(++version, rows, layout, history.IncludesHead, references, stashes);
@@ -182,6 +184,13 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
             }
         }
     }
+
+    /// <summary>
+    /// Repairs a broken <c>refs/remotes/&lt;remote&gt;/HEAD</c> of a configured remote, and nothing else: a refusal (<see cref="ArgumentException"/>)
+    /// changes nothing. It points at <c>&lt;remote&gt;/main</c>, else <c>&lt;remote&gt;/master</c>, else the ref is removed. No network.
+    /// </summary>
+    public Task RepairRemoteHeadAsync(string name, CancellationToken cancellationToken = default) =>
+        WriteAsync(async () => { await ReferenceRepair.RepairRemoteHeadAsync(git, Location, name); return 0; }, cancellationToken);
 
     /// <summary>Stages whole files: additions, changes and deletions (decision 3). For a rename give both paths.</summary>
     public Task StageAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken = default) =>
@@ -354,14 +363,14 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     public async Task<RepositoryCheck> CheckAsync(CancellationToken cancellationToken = default)
     {
         using var group = new ReadGroup(cancellationToken);
-        var references = group.Add(token => git.RunCheckedAsync(Location.TopFolder, GitCommands.References, token));
+        var references = group.Add(token => ReferenceStore.ReadAsync(git, Location, token));
         var head = group.Add(token => ReferenceReader.ReadHeadAsync(git, Location, token));
         var stashes = group.Add(token => git.RunCheckedAsync(Location.TopFolder, GitCommands.Stashes, token));
         var worktrees = group.Add(token => git.RunCheckedAsync(Location.TopFolder, GitCommands.Worktrees, token));
         var status = group.Add(token => StatusReader.ReadWithFilesAsync(git, Location, token));
         await group.WaitAsync();
         return MakeCheck(
-            new CheckedOutput((await references).StandardOutputText, await head, (await stashes).StandardOutputText),
+            new CheckedOutput((await references).Text, await head, (await stashes).StandardOutputText, (await references).BrokenNames),
             (await worktrees).StandardOutputText,
             await status);
     }
@@ -381,7 +390,7 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
             lastOperationKey = key;
         }
 
-        return new(output.ReferencesText + "\n" + output.Head.Branch + "\n" + output.Head.Hash, output.StashesText, worktrees, status.Counts, status.Files, key)
+        return new(output.ReferencesText + "\n" + output.Head.Branch + "\n" + output.Head.Hash + "\n" + string.Join('\n', output.BrokenNames), output.StashesText, worktrees, status.Counts, status.Files, key)
         {
             Head = output.Head,
             Output = output,
@@ -419,12 +428,21 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
             }
         }
 
-        var result = await git.RunCheckedAsync(Location.TopFolder, GitCommands.MessageSearch(current.IncludesHead, text), cancellationToken);
-        foreach (var hash in result.StandardOutputText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        // The same refs as the history, from the snapshot's list, so a broken ref cannot stop the search.
+        if (GitCommands.LogInput(current.References.Tips, current.IncludesHead) is { } input)
         {
-            if (current.IndexOf(hash) is { } index)
+            var result = await git.RunReadWithInputAsync(Location.TopFolder, GitCommands.MessageSearch(text), input, cancellationToken);
+            if (result.ExitCode != 0)
             {
-                matches.Add(index);
+                throw new GitException(result.StandardErrorText.Trim(), result.ExitCode, "log");
+            }
+
+            foreach (var hash in result.StandardOutputText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (current.IndexOf(hash) is { } index)
+                {
+                    matches.Add(index);
+                }
             }
         }
 

@@ -41,7 +41,7 @@ internal static class DiffRecordParser
             var head = tokens[i++].Substring(1).Split(' ');
             if (head.Length < 5 || i >= tokens.Length)
             {
-                throw new GitException("git gave an unexpected answer for the changed files.", 0);
+                throw new GitException("git gave an unexpected answer for the changed files.", 0, "diff");
             }
 
             var status = head[4][0];
@@ -63,7 +63,7 @@ internal static class DiffRecordParser
             var fields = tokens[i++].Split('\t', 3);
             if (fields.Length < 3)
             {
-                throw new GitException("git gave an unexpected answer for the changed files.", 0);
+                throw new GitException("git gave an unexpected answer for the changed files.", 0, "diff");
             }
 
             if (fields[2].Length == 0)

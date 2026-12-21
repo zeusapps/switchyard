@@ -18,6 +18,7 @@ const references: References = {
     { name: "stash@{1}", hash: hash(8), baseHash: hash(1), time: "2026-11-01T10:00:00Z", message: "alpha work" },
   ],
   worktrees: [],
+  brokenReferences: [],
 };
 
 const none = { collapsedSections: [], collapsedFolders: [] };

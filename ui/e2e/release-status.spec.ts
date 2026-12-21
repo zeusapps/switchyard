@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect } from "./app";
+import { test, expect, buildVersion } from "./app";
 
 async function reloadWithInfo(page: Page, info: object): Promise<void> {
   await page.route("**/api/info", (route) => route.fulfill({ json: { name: "Switchyard", ...info } }));
@@ -9,7 +9,7 @@ async function reloadWithInfo(page: Page, info: object): Promise<void> {
 
 test("a development build says so beside its version", async ({ signedIn: page }) => {
   await expect(page.getByTestId("development-build")).toHaveText("development build");
-  await expect(page.getByTestId("app-version")).toContainText(/Version 0\.1\.0 \(/);
+  await expect(page.getByTestId("app-version")).toContainText(`Version ${buildVersion} (`);
   await expect(page.getByTestId("update-undone")).toHaveCount(0);
 });
 

@@ -2,10 +2,33 @@ using ZeusApps.Git.Processes;
 
 namespace ZeusApps.Git.Repositories;
 
-/// <summary>Git failed with an exit code other than the expected ones. The message is git's standard error output.</summary>
-public sealed class GitException(string message, int exitCode) : Exception(message)
+/// <summary>
+/// Git failed with an exit code other than the expected ones. The message is git's standard error output. <see cref="Command"/> is the
+/// git subcommand (<c>log</c>), never its arguments, which can hold paths; it is null when the caller did not say.
+/// </summary>
+public sealed class GitException(string message, int exitCode, string? command = null) : Exception(message)
 {
     public int ExitCode { get; } = exitCode;
+
+    public string? Command { get; } = command;
+
+    /// <summary>The subcommand of a git command line: the first argument that is not an option or the value of <c>-c</c>.</summary>
+    public static string? SubcommandOf(IReadOnlyList<string> arguments)
+    {
+        for (var i = 0; i < arguments.Count; i++)
+        {
+            if (arguments[i] == "-c")
+            {
+                i++;
+            }
+            else if (!arguments[i].StartsWith('-'))
+            {
+                return arguments[i];
+            }
+        }
+
+        return null;
+    }
 }
 
 /// <summary>
@@ -55,13 +78,14 @@ public sealed class GitClient(string gitPath, ProcessRunner? runner = null, IRea
     /// Runs git and hands its standard output to the consumer as a stream, so a big output is never held whole. The result has
     /// the exit code and standard error; its standard output is empty.
     /// </summary>
-    public async Task<ProcessResult> RunStreamingAsync(string workingDirectory, IReadOnlyList<string> arguments, Func<Stream, Task> consumeOutput, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? extraEnvironment = null)
+    public async Task<ProcessResult> RunStreamingAsync(string workingDirectory, IReadOnlyList<string> arguments, Func<Stream, Task> consumeOutput, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? extraEnvironment = null, byte[]? input = null)
     {
         var result = await runner.RunStreamingAsync(
             new ProcessRequest(GitPath, arguments)
             {
                 WorkingDirectory = workingDirectory,
                 DisableOptionalLocks = true,
+                Input = input,
                 Environment = Merge(extraEnvironment),
             },
             consumeOutput,
@@ -77,6 +101,18 @@ public sealed class GitClient(string gitPath, ProcessRunner? runner = null, IRea
     /// </summary>
     public Task<ProcessResult> RunWriteAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[]? input = null, IReadOnlyDictionary<string, string>? extraEnvironment = null) =>
         runner.RunAsync(new ProcessRequest(GitPath, arguments) { WorkingDirectory = workingDirectory, Input = input, Environment = Merge(extraEnvironment) });
+
+    /// <summary>Runs a write and throws <see cref="GitException"/> with git's message (its standard output when standard error is empty, as hooks may use either) and the subcommand when the exit code is not 0.</summary>
+    public async Task<ProcessResult> RunWriteCheckedAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[]? input = null, IReadOnlyDictionary<string, string>? extraEnvironment = null)
+    {
+        var result = await RunWriteAsync(workingDirectory, arguments, input, extraEnvironment);
+        if (result.ExitCode != 0)
+        {
+            throw new GitException(RepositoryWriter.Message(result), result.ExitCode, GitException.SubcommandOf(arguments));
+        }
+
+        return result;
+    }
 
     /// <summary>
     /// Runs a command that writes only to a private index copy and a private object folder (named in <paramref name="extraEnvironment"/>),
@@ -130,7 +166,7 @@ public sealed class GitClient(string gitPath, ProcessRunner? runner = null, IRea
         var result = await RunAsync(workingDirectory, arguments, cancellationToken, extraEnvironment);
         if (result.ExitCode != 0)
         {
-            throw new GitException(result.StandardErrorText.Trim(), result.ExitCode);
+            throw new GitException(result.StandardErrorText.Trim(), result.ExitCode, GitException.SubcommandOf(arguments));
         }
 
         return result;
@@ -145,14 +181,29 @@ internal static class GitCommands
     /// <summary>Settings that make log and show output predictable whatever the user has configured.</summary>
     private static readonly string[] Plain = ["-c", "log.showSignature=false", "-c", "i18n.logOutputEncoding=UTF-8"];
 
-    public static string[] Log(bool includeHead, params string[] more) =>
-        [.. Plain, "log", "--branches", "--remotes", "--tags", .. (includeHead ? new[] { "HEAD" } : []), .. more, "--"];
+    /// <summary>
+    /// A log of the revisions that are named on standard input (<see cref="LogInput"/>), one per line. The refs come from the one list
+    /// that the sidebar shows, so a ref that git cannot read is never named, which <c>--branches --remotes --tags</c> could not promise.
+    /// </summary>
+    public static string[] Log(params string[] more) => [.. Plain, "log", "--stdin", .. more, "--"];
 
-    public static string[] History(bool includeHead) =>
-        Log(includeHead, "--date-order", "-z", "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%ct%x1f%s%x1f%b");
+    public static string[] History() =>
+        Log("--date-order", "-z", "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%ct%x1f%s%x1f%b");
 
-    public static string[] MessageSearch(bool includeHead, string text) =>
-        Log(includeHead, "-i", "-F", "--grep=" + text, "--format=%H");
+    public static string[] MessageSearch(string text) =>
+        Log("-i", "-F", "--grep=" + text, "--format=%H");
+
+    /// <summary>The standard input of <see cref="Log"/>: the object names of the tips, and HEAD last when it is wanted. Null when there is nothing to read.</summary>
+    public static byte[]? LogInput(IEnumerable<string> tips, bool includeHead)
+    {
+        var lines = tips.Distinct(StringComparer.Ordinal).ToList();
+        if (includeHead)
+        {
+            lines.Add("HEAD");
+        }
+
+        return lines.Count == 0 ? null : System.Text.Encoding.UTF8.GetBytes(string.Join('\n', lines) + "\n");
+    }
 
     /// <summary>The message of the last commit, read as <see cref="Show"/> reads it (no signature check in the output).</summary>
     public static readonly string[] LastMessage = [.. Plain, "log", "-1", "--format=%B", "HEAD", "--"];
@@ -171,6 +222,24 @@ internal static class GitCommands
         "refs/remotes",
         "refs/tags",
     ];
+
+    /// <summary>
+    /// The refs that git can name, with their object names, without opening any object, so a ref whose object is missing is still listed.
+    /// A ref whose file git cannot read is left out.
+    /// </summary>
+    public static readonly string[] ReferenceNames =
+    [
+        "for-each-ref",
+        "--format=%(refname)%1f%(objectname)%00",
+        "refs/heads",
+        "refs/remotes",
+        "refs/tags",
+    ];
+
+    /// <summary>The named refs only, in the form of <see cref="References"/>. The names follow as arguments.</summary>
+    public static string[] ReferencesOf(IEnumerable<string> names) => [.. References.Take(2), .. names];
+
+    public static readonly string[] ObjectTypes = ["cat-file", "--batch-check"];
 
     public static readonly string[] Remotes = ["remote"];
 

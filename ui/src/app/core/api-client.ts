@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { requestJson, send } from "./http";
+import { errorMessage, requestJson, send } from "./http";
 
 export interface AppInfo {
   name: string;
@@ -124,6 +124,5 @@ export class ApiClient {
 /** Throws the sentence of a refusal (409) as it came, or the request's plain error for any other failure. */
 async function refusal(response: Response, path: string): Promise<void> {
   if (response.ok) return;
-  const body = (await response.json().catch(() => null)) as { error?: string } | null;
-  throw new Error(body?.error ?? `POST ${path} returned ${response.status}`);
+  throw new Error((await errorMessage(response)) ?? `POST ${path} returned ${response.status}`);
 }

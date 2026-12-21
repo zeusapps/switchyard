@@ -22,7 +22,7 @@ public static class CommitSummaryReader
         var fields = result.StandardOutputText.Split(GitCommands.FieldSeparator);
         if (fields.Length < 9)
         {
-            throw new GitException("git gave an unexpected answer for " + hash, 0);
+            throw new GitException("git gave an unexpected answer for " + hash, 0, "show");
         }
 
         return new CommitSummary(

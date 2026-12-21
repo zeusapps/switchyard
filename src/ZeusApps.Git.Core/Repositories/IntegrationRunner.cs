@@ -92,7 +92,7 @@ internal static class IntegrationRunner
         {
             0 => true,
             1 => false,
-            _ => throw new GitException(RepositoryWriter.Message(result), result.ExitCode),
+            _ => throw new GitException(RepositoryWriter.Message(result), result.ExitCode, "merge-base"),
         };
     }
 
@@ -216,10 +216,10 @@ internal static class IntegrationRunner
     internal static async Task<IntegrationResult> RunIntegrationAsync(GitClient git, RepositoryLocation location, string[] command, string? checkedOut)
     {
         var result = await git.RunWriteAsync(location.TopFolder, command, null, NoEditor);
-        return await ClassifyAsync(git, location, result, checkedOut);
+        return await ClassifyAsync(git, location, result, checkedOut, GitException.SubcommandOf(command));
     }
 
-    private static async Task<IntegrationResult> ClassifyAsync(GitClient git, RepositoryLocation location, ProcessResult result, string? checkedOut)
+    private static async Task<IntegrationResult> ClassifyAsync(GitClient git, RepositoryLocation location, ProcessResult result, string? checkedOut, string? subcommand)
     {
         if (result.ExitCode == 0)
         {
@@ -247,7 +247,7 @@ internal static class IntegrationRunner
             message += $"\n'{checkedOut}' is now checked out.";
         }
 
-        throw new GitException(message, result.ExitCode);
+        throw new GitException(message, result.ExitCode, subcommand);
     }
 
     // ---- Continue, abort, mark resolved ----------------------------------------------------------------------------------
@@ -269,7 +269,7 @@ internal static class IntegrationRunner
     {
         var state = OperationReader.Read(location) ?? throw new WriteRefusedException("No merge or rebase is in progress.");
         string[] command = state.Kind == OperationReader.Merge ? ["merge", "--abort"] : ["rebase", "--abort"];
-        RepositoryWriter.Checked(await git.RunWriteAsync(location.TopFolder, command));
+        await git.RunWriteCheckedAsync(location.TopFolder, command);
     }
 
     /// <summary>
@@ -290,7 +290,7 @@ internal static class IntegrationRunner
             throw new WriteRefusedException("The file still contains conflict markers.") { Markers = true, MayForce = true };
         }
 
-        RepositoryWriter.Checked(await git.RunWriteAsync(location.TopFolder, ["--literal-pathspecs", "add", "--", path]));
+        await git.RunWriteCheckedAsync(location.TopFolder, ["--literal-pathspecs", "add", "--", path]);
     }
 
     /// <summary>

@@ -15,7 +15,15 @@
 
   @if (store.activeTab(); as tab) {
     @if (rows().length === 0) {
-      <p class="note" data-testid="sidebar-note">{{ tab.state === "ready" ? "Reading the repository" : "Nothing to show." }}</p>
+      @if (tab.state === "ready" && store.activeReferenceError(); as problem) {
+        <div class="note" role="alert" data-testid="sidebar-unreadable">
+          <p>The repository could not be read.</p>
+          <p class="problem">{{ problem }}</p>
+          <button type="button" data-testid="sidebar-retry" (click)="retry(tab.id)">Try again</button>
+        </div>
+      } @else {
+        <p class="note" data-testid="sidebar-note">{{ tab.state === "ready" ? "Reading the repository" : "Nothing to show." }}</p>
+      }
     } @else {
       <div
         class="tree"

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -289,4 +289,27 @@ export function shallowClone(sandbox: Sandbox, source: Repo, name: string): stri
   const path = join(sandbox.root, name);
   git(sandbox.root, ["clone", "--quiet", "--depth", "1", `file://${source.path.startsWith("/") ? "" : "/"}${source.path.replaceAll("\\", "/")}`, path]);
   return path;
+}
+
+/** A repository with a remote, as a fetch leaves it, and the pointer at the remote's default branch cut short to 30 NUL bytes. */
+export function createBrokenRemoteHeadRepository(sandbox: Sandbox, name: string): Repo {
+  const repo = sandbox.create(name);
+  repo.commit("Start the project");
+  repo.git("branch", "feature/login");
+  repo.commit("Add the settings page", { file: "settings.txt" });
+  repo.withRemote(`${name}-origin.git`, "main", "feature/login");
+  writeFileSync(join(repo.path, ".git", "refs", "remotes", "origin", "HEAD"), Buffer.alloc(30));
+  return repo;
+}
+
+/**
+ * Removes the object of a commit, so that the refs can be listed and the history cannot be walked. Answers a function that puts the
+ * object back.
+ */
+export function loseObject(repo: Repo, hash: string): () => void {
+  const object = join(repo.path, ".git", "objects", hash.slice(0, 2), hash.slice(2));
+  const saved = readFileSync(object);
+  chmodSync(object, 0o666);
+  rmSync(object);
+  return () => writeFileSync(object, saved);
 }

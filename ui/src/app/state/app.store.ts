@@ -98,6 +98,12 @@ export const AppStore = signalStore(
       /** The network operation of the active tab, and the notice and the last outcome that the tab shows. */
       activeSync: computed(() => store.syncRuns()[store.activeId() ?? ""] ?? null),
       activeNotice: computed(() => store.notices()[store.activeId() ?? ""] ?? null),
+      /** The refs that git cannot read in the active repository; they are left out of the history and the sidebar. */
+      activeBrokenReferences: computed(() => store.references()[store.activeId() ?? ""]?.brokenReferences ?? []),
+      /** Why the sidebar's last read of the active repository failed, or null. */
+      /** A repair of a broken ref runs in the active repository. */
+      activeRepairing: computed(() => (store.refWrites()[store.activeId() ?? ""] ?? []).includes("repair")),
+      activeReferenceError: computed(() => store.referenceErrors()[store.activeId() ?? ""] ?? null),
       activeSyncNote: computed(() => store.syncNotes()[store.activeId() ?? ""] ?? null),
       /** The toolbar of the active tab: what each button can do now and why not. */
       activeToolbar: computed(() => {
@@ -364,6 +370,12 @@ export const AppStore = signalStore(
         const done = await store.writeStashAction(id, action, index, hash);
         if (done && action === "pop") store.showCrate();
         return done;
+      },
+
+      /** Try again after a read failed: the history and the sidebar are read once more. */
+      retryRead(id: string): void {
+        void store.loadGraph(id);
+        void store.loadReferences(id);
       },
 
       /** The window came back to the foreground: the backend looks at the active repository again. Its changes arrive as notices. */

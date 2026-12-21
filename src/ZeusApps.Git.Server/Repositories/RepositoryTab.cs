@@ -313,7 +313,15 @@ internal sealed class RepositoryTab : IDisposable
         catch (Exception e) when (e is GitException or System.ComponentModel.Win32Exception or IOException)
         {
             // The last good snapshot stays. The baseline stays too, so the next change tries again.
-            log.LogWarning("Refreshing {Path} failed: {Message}", Path, e.Message);
+            if (e is GitException failure)
+            {
+                GitFailureLog.Read(log, Id, failure);
+            }
+            else
+            {
+                GitFailureLog.Unreachable(log, Id, e);
+            }
+
             RefreshError = e.Message;
             await TabsChanged();
             return [];

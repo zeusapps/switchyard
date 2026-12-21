@@ -63,6 +63,9 @@ internal sealed record StashDto(string Name, string Hash, string? BaseHash, Date
 
 internal sealed record WorktreeDto(string Path, string Name, string? Head, string? Branch, bool Missing, bool IsCurrent, string? TabId);
 
+/// <summary>A ref that git cannot read, left out of the history and the sidebar. <c>Kind</c> is local, remote, remoteHead or tag; <c>CanRepair</c> is true only for a remote HEAD.</summary>
+internal sealed record BrokenReferenceDto(string Name, string Kind, string? Remote, bool CanRepair);
+
 internal sealed record SidebarDto(
     long Version,
     HeadDto Head,
@@ -70,7 +73,8 @@ internal sealed record SidebarDto(
     IReadOnlyList<RemoteDto> Remotes,
     IReadOnlyList<TagDto> Tags,
     IReadOnlyList<StashDto> Stashes,
-    IReadOnlyList<WorktreeDto> Worktrees);
+    IReadOnlyList<WorktreeDto> Worktrees,
+    IReadOnlyList<BrokenReferenceDto> BrokenReferences);
 
 /// <summary><c>conflicted</c> counts the files with unresolved conflicts; they are also counted in <c>modified</c>.</summary>
 internal sealed record StatusDto(int Modified, int Added, int Deleted, bool HasChanges, int Conflicted);
@@ -78,6 +82,8 @@ internal sealed record StatusDto(int Modified, int Added, int Deleted, bool HasC
 internal sealed record SidebarStateRequest(string[]? CollapsedSections, string[]? CollapsedFolders);
 
 internal sealed record CheckDto(IReadOnlyList<string> Parts);
+
+internal sealed record RepairRequest(string? Name);
 
 /// <summary>
 /// The repository endpoints. Every one needs the session cookie, because only the connect exchange and the interface files are
@@ -175,6 +181,29 @@ internal static class RepositoryEndpoints
                 return Results.Ok(Sidebar(snapshot, worktrees, manager.Tabs));
             }));
 
+        // The one repair: a broken refs/remotes/<remote>/HEAD. 400 for any other ref and for one that is not broken, with nothing changed.
+        app.MapPost("/api/repositories/{id}/references/repair", async (string id, HttpRequest http, CancellationToken cancellationToken) =>
+        {
+            // Read by hand so that a missing or malformed body is an answer with a message, not the framework's empty 400.
+            string? name = null;
+            try
+            {
+                name = (await http.ReadFromJsonAsync<RepairRequest>(cancellationToken))?.Name;
+            }
+            catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException)
+            {
+                // No usable body: the name stays null.
+            }
+
+            return string.IsNullOrEmpty(name)
+                ? Results.BadRequest(new { error = "A ref name is needed." })
+                : await WriteEndpoints.Guarded(manager, id, async repository =>
+                {
+                    await repository.RepairRemoteHeadAsync(name, cancellationToken);
+                    return Results.NoContent();
+                });
+        });
+
         app.MapGet("/api/repositories/{id}/status", (string id, CancellationToken cancellationToken) =>
             WithTab(manager, id, async tab =>
             {
@@ -245,6 +274,13 @@ internal static class RepositoryEndpoints
         }
         catch (GitException e)
         {
+            GitFailureLog.Read(manager.Log, id, e);
+            return Results.Json(new { error = e.Message }, statusCode: StatusCodes.Status500InternalServerError);
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
+        {
+            // Git could not be started, or its files could not be reached.
+            GitFailureLog.Unreachable(manager.Log, id, e);
             return Results.Json(new { error = e.Message }, statusCode: StatusCodes.Status500InternalServerError);
         }
     }
@@ -357,7 +393,12 @@ internal static class RepositoryEndpoints
                 var trimmed = entry.Path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
                 var tab = tabs.FirstOrDefault(tab => RepositoryPath.AreSame(tab.Path, entry.Path));
                 return new WorktreeDto(entry.Path, Path.GetFileName(trimmed), entry.Head, entry.Branch, entry.Missing, entry.IsCurrent, tab?.Id);
-            })]);
+            })],
+            [.. references.BrokenReferences.Select(broken => new BrokenReferenceDto(
+                broken.Name,
+                broken.Kind switch { BrokenReferenceKind.LocalBranch => "local", BrokenReferenceKind.RemoteBranch => "remote", BrokenReferenceKind.RemoteHead => "remoteHead", _ => "tag" },
+                broken.Remote,
+                broken.CanRepair))]);
     }
 
     private static string KindName(ReferenceKind kind) => kind switch

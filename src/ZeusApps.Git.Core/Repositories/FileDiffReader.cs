@@ -106,7 +106,7 @@ public static class FileDiffReader
         var result = await git.RunAsync(location.TopFolder, arguments, cancellationToken, found.WorkingTree ? index?.Environment : null);
         if (result.ExitCode != 0 && !(found.NoIndex && result.ExitCode == 1))
         {
-            throw new GitException(result.StandardErrorText.Trim(), result.ExitCode);
+            throw new GitException(result.StandardErrorText.Trim(), result.ExitCode, "diff");
         }
 
         patchBytes?.Invoke(result.StandardOutput);

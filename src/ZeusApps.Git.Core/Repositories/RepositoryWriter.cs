@@ -71,14 +71,6 @@ internal static class RepositoryWriter
         return found;
     }
 
-    internal static void Checked(Processes.ProcessResult result)
-    {
-        if (result.ExitCode != 0)
-        {
-            throw new GitException(Message(result), result.ExitCode);
-        }
-    }
-
     /// <summary>Git's message: its standard error, and its standard output when it said nothing else (a hook may use either).</summary>
     internal static string Message(Processes.ProcessResult result)
     {
@@ -90,14 +82,14 @@ internal static class RepositoryWriter
     public static async Task StageAsync(GitClient git, RepositoryLocation location, IReadOnlyList<string> paths)
     {
         var checkedPaths = CheckPaths(paths);
-        Checked(await git.RunWriteAsync(location.TopFolder, [.. Literal, "add", "-A", .. FromStandardInput], PathList(checkedPaths)));
+        await git.RunWriteCheckedAsync(location.TopFolder, [.. Literal, "add", "-A", .. FromStandardInput], PathList(checkedPaths));
     }
 
     public static async Task UnstageAsync(GitClient git, RepositoryLocation location, IReadOnlyList<string> paths)
     {
         var checkedPaths = CheckPaths(paths);
         // One command for both cases: it also works before the first commit, and with HEAD it takes both paths of a rename.
-        Checked(await git.RunWriteAsync(location.TopFolder, [.. Literal, "reset", "-q", .. FromStandardInput], PathList(checkedPaths)));
+        await git.RunWriteCheckedAsync(location.TopFolder, [.. Literal, "reset", "-q", .. FromStandardInput], PathList(checkedPaths));
     }
 
     /// <summary>
@@ -144,7 +136,7 @@ internal static class RepositoryWriter
 
         if (restore.Count > 0)
         {
-            Checked(await git.RunWriteAsync(location.TopFolder, [.. Literal, "restore", "--worktree", .. FromStandardInput], PathList(restore)));
+            await git.RunWriteCheckedAsync(location.TopFolder, [.. Literal, "restore", "--worktree", .. FromStandardInput], PathList(restore));
         }
 
         foreach (var path in delete)
@@ -246,7 +238,7 @@ internal static class RepositoryWriter
             LineAction.Unstage => ["apply", "--cached", "--reverse", "--whitespace=nowarn", "-"],
             _ => ["apply", "--reverse", "--whitespace=nowarn", "-"],
         };
-        Checked(await git.RunWriteAsync(location.TopFolder, command, patch));
+        await git.RunWriteCheckedAsync(location.TopFolder, command, patch);
     }
 
     public const string StaleMessage = "The file changed; look again.";
@@ -362,12 +354,12 @@ internal static class RepositoryWriter
 
             if (staged.ExitCode != 1)
             {
-                throw new GitException(Message(staged), staged.ExitCode);
+                throw new GitException(Message(staged), staged.ExitCode, "diff");
             }
         }
 
         string[] command = amend ? ["commit", "--amend", "-F", "-"] : ["commit", "-F", "-"];
-        Checked(await git.RunWriteAsync(location.TopFolder, command, new UTF8Encoding(false).GetBytes(message)));
+        await git.RunWriteCheckedAsync(location.TopFolder, command, new UTF8Encoding(false).GetBytes(message));
         return (await git.RunCheckedAsync(location.TopFolder, GitCommands.HeadCommit)).StandardOutputText.Trim();
     }
 }

@@ -27,6 +27,18 @@
           }
           <app-repo-toolbar />
           <app-operation-bar />
+          @if (store.activeBrokenReferences().length > 0) {
+            <div class="broken-refs" role="status" data-testid="broken-refs">
+              @for (broken of store.activeBrokenReferences(); track broken.name) {
+                <div class="broken-ref" data-testid="broken-ref" [attr.data-name]="broken.name">
+                  <span class="text" data-testid="broken-ref-text">{{ brokenText(broken) }}</span>
+                  @if (broken.canRepair) {
+                    <button type="button" data-testid="broken-ref-repair" [disabled]="store.activeRepairing()" [title]="repairTitle(broken)" (click)="repair(tab.id, broken.name)">Repair</button>
+                  }
+                </div>
+              }
+            </div>
+          }
           @if (store.activeNotice(); as notice) {
             <div class="repo-notice" role="alert" data-testid="repo-notice" [attr.data-kind]="notice.kind">
               <span class="text" data-testid="repo-notice-text">{{ notice.text }}</span>

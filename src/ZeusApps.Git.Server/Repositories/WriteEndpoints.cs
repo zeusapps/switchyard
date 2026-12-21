@@ -103,11 +103,13 @@ internal static class WriteEndpoints
             }
             catch (GitException e)
             {
+                GitFailureLog.Write(manager.Log, id, e);
                 return Results.Json(new { error = e.Message }, statusCode: StatusCodes.Status409Conflict);
             }
             catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
             {
                 // Git could not be started, or its files could not be reached: say so in words, not as a bare 500.
+                GitFailureLog.Unreachable(manager.Log, id, e);
                 return Results.Json(new { error = e.Message }, statusCode: StatusCodes.Status409Conflict);
             }
         });

@@ -162,6 +162,15 @@ export interface Worktree {
   tabId: string | null;
 }
 
+/** A ref that git cannot read. It is left out of the history and the sidebar. `canRepair` is true only for the pointer of a remote's default branch. */
+export interface BrokenReference {
+  /** The full name: `refs/remotes/origin/HEAD`. */
+  name: string;
+  kind: "local" | "remote" | "remoteHead" | "tag";
+  remote: string | null;
+  canRepair: boolean;
+}
+
 export interface References {
   version: number;
   head: Head;
@@ -170,6 +179,7 @@ export interface References {
   tags: { name: string; targetHash: string }[];
   stashes: Stash[];
   worktrees: Worktree[];
+  brokenReferences: BrokenReference[];
 }
 
 export interface SearchResult {

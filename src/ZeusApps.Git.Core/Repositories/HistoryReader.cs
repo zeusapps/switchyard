@@ -17,37 +17,46 @@ public static class HistoryReader
     /// Reads the whole history, parsing the log while git writes it. A repository without commits gives no rows. Every name
     /// and hash is one string for the whole read.
     /// </summary>
-    public static async Task<History> ReadAsync(GitClient git, RepositoryLocation location, IReadOnlyList<StashEntry> stashes, CancellationToken cancellationToken = default)
+    public static async Task<History> ReadAsync(GitClient git, RepositoryLocation location, IReadOnlyList<StashEntry> stashes, IEnumerable<string> tips, CancellationToken cancellationToken = default)
     {
+        // The tips come from the list of refs that the sidebar shows; a ref that git cannot read is not among them.
+        var tipList = tips.ToList();
         var includeHead = true;
-        var (commits, result) = await ReadLogAsync(git, location, includeHead, cancellationToken);
+        var (commits, result) = await ReadLogAsync(git, location, tipList, includeHead, cancellationToken);
         if (result.ExitCode != 0)
         {
             // An unborn HEAD (new repository, or a fresh orphan branch) cannot be named; the branches still can.
             var head = await git.RunAsync(location.TopFolder, GitCommands.HeadCommit, cancellationToken);
             if (head.ExitCode == 0)
             {
-                throw new GitException(result.StandardErrorText.Trim(), result.ExitCode);
+                throw new GitException(result.StandardErrorText.Trim(), result.ExitCode, "log");
             }
 
             // The rows of the failed attempt are dropped; the second pass starts from nothing.
             includeHead = false;
-            (commits, result) = await ReadLogAsync(git, location, includeHead, cancellationToken);
+            (commits, result) = await ReadLogAsync(git, location, tipList, includeHead, cancellationToken);
             if (result.ExitCode != 0)
             {
-                throw new GitException(result.StandardErrorText.Trim(), result.ExitCode);
+                throw new GitException(result.StandardErrorText.Trim(), result.ExitCode, "log");
             }
         }
 
         return new History(MergeStashes(commits, stashes), includeHead);
     }
 
-    private static async Task<(List<GraphRow> Rows, ProcessResult Result)> ReadLogAsync(GitClient git, RepositoryLocation location, bool includeHead, CancellationToken cancellationToken)
+    private static async Task<(List<GraphRow> Rows, ProcessResult Result)> ReadLogAsync(GitClient git, RepositoryLocation location, IReadOnlyList<string> tips, bool includeHead, CancellationToken cancellationToken)
     {
         var parser = new CommitStreamParser();
+
+        // Without a tip git log would read HEAD, which is not wanted here: a repository with no refs and no commit has no history.
+        if (GitCommands.LogInput(tips, includeHead) is not { } input)
+        {
+            return ([], new ProcessResult(0, [], []));
+        }
+
         var result = await git.RunStreamingAsync(
             location.TopFolder,
-            GitCommands.History(includeHead),
+            GitCommands.History(),
             async stream =>
             {
                 var chunk = new byte[ChunkSize];
@@ -57,7 +66,8 @@ public static class HistoryReader
                     parser.Feed(chunk.AsSpan(0, read));
                 }
             },
-            cancellationToken);
+            cancellationToken,
+            input: input);
         return (parser.Complete(), result);
     }
 

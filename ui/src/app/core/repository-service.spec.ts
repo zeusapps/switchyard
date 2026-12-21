@@ -54,6 +54,26 @@ describe("RepositoryService", () => {
     expect(init.body).toBe('{"path":"C:/repos/app"}');
   });
 
+  it("reads the message of a failed history read instead of the status", async () => {
+    vi.stubGlobal("fetch", answer(500, { error: "fatal: bad object origin/HEAD" }));
+
+    await expect(new RepositoryService().graphPage("a", 0, 200)).rejects.toThrow("fatal: bad object origin/HEAD");
+    await expect(new RepositoryService().references("a")).rejects.toThrow("fatal: bad object origin/HEAD");
+  });
+
+  it("sends the name of the ref to repair, and a refusal is a WriteError with the words of git", async () => {
+    const fetcher = answer(200, {});
+    vi.stubGlobal("fetch", fetcher);
+    await new RepositoryService().repairReference("a b", "refs/remotes/origin/HEAD");
+    expect(fetcher.mock.calls[0][0]).toBe("/api/repositories/a%20b/references/repair");
+    expect(fetcher.mock.calls[0][1]!.body).toBe('{"name":"refs/remotes/origin/HEAD"}');
+
+    vi.stubGlobal("fetch", answer(409, { error: "Unable to create the lock file" }));
+    const error = await new RepositoryService().repairReference("a", "refs/remotes/origin/HEAD").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(WriteError);
+    expect(error).toMatchObject({ message: "Unable to create the lock file" });
+  });
+
   it("fails with the status for any other error", async () => {
     vi.stubGlobal("fetch", answer(404, {}));
 

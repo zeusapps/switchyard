@@ -12,6 +12,7 @@ const refs = (overrides: Partial<References> = {}): References => ({
   tags: [],
   stashes: [],
   worktrees: [],
+  brokenReferences: [],
   ...overrides,
 });
 const status = { modified: 1, added: 0, deleted: 0, hasChanges: true };
