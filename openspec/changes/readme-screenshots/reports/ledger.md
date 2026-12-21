@@ -32,16 +32,23 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Build 1 | Developer | Claude Code 2.1.354 / role default | none | Tasks 1.1-1.3, 2.1 | `6757103`, `files=0` | 2026-12-21T23:45Z | 2026-12-22T00:05Z | handed off | inline handoff and the pictures | none |
-| Analysis 1 | Code analyzer | Claude Code 2.1.354 / role default | none | Final review of the change | `0b8efe3` committed, clean | 2026-12-22T00:25Z | | running | `reports/analysis-001.md` | ANALYSIS-001 to 040 |
+| Analysis 1 | Code analyzer | Claude Code 2.1.354 / role default | none | Final review of the change | `0b8efe3` committed, clean | 2026-12-22T00:25Z (clock: about 23:05Z) | 2026-12-21T23:12Z | handed off | [analysis-001](analysis-001.md); identity unchanged before and after | ANALYSIS-001 to 040 (009 to 040 unused) |
+| Build 2 | Developer | Claude Code 2.1.354 / role default | none | Fix round: ANALYSIS-001, 002, 008 | `50d3b06`, `files=13 diff=3b962c76de87` | 2026-12-21T23:12Z | | running | inline handoff | none |
 
 ## Findings
 
-Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
+Open 3 · deferred 5 · verified 0 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-
-No reports yet.
+| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.3, design 5 | warning | yes: task 1.3 requires no outside request, and the proxy only holds when the spec runs first in its process | assigned | Build 2 | pending |
+| ANALYSIS-002 | [analysis-001](analysis-001.md) | 2.1 | warning | yes: the README states that steps 1 to 8 are done, which is not true (8b, 8d, 8e open; 10 done) | assigned | Build 2 | pending |
+| ANALYSIS-008 | [analysis-001](analysis-001.md) | 1.2 | suggestion, taken with the fix round | no: the status bar shows a commit that is not in the branch (the PM squashed the picture commits); fixed by taking the pictures once after the fix commit, with no squash | assigned | Build 2 and PM | pending |
+| ANALYSIS-003 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no | deferred | unassigned | n/a |
+| ANALYSIS-004 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no | deferred | unassigned | n/a |
+| ANALYSIS-005 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no | deferred | unassigned | n/a |
+| ANALYSIS-006 | [analysis-001](analysis-001.md) | design 2 | suggestion | no: taste; the user said the pictures can change later | deferred | unassigned | n/a |
+| ANALYSIS-007 | [analysis-001](analysis-001.md) | design 2 | suggestion | no: taste, as 006 | deferred | unassigned | n/a |
 
 ## History
 
@@ -55,6 +62,10 @@ No reports yet.
 - Deviation from design decision 5, accepted by the PM: author picture lookups are on and refused at a local proxy, because with lookups off the built-in Claude mark does not show. Fixed proxy port 47831 (a known limitation).
 - The PM looked at the pictures: no path, name or address of this machine; the demo content reads well. The PM committed the code (`9bb76d7`), then took the pictures again from the committed tree (status bar without "modified") and committed them once (`0b8efe3`).
 - A stray empty folder `D:\tmp-shots` made by the developer; its removal was refused by the safety check; left for the user.
+
+### 2026-12-21T23:12Z · Correction of times
+
+- The PM wrote the times from 2026-12-21T22:31Z on without reading the clock, and they ran ahead (up to 2026-12-22T00:25Z). The clock reads 2026-12-21T23:12Z now. Those times keep their order but not their value; from here on every time is read from the clock.
 
 ## Follow-ups
 

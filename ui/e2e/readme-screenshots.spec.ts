@@ -1,5 +1,4 @@
 import type { Page } from "@playwright/test";
-import { createServer } from "node:net";
 import { join } from "node:path";
 import { test, expect } from "./app";
 import { Sandbox, createReadmeDemoRepository } from "./repository";
@@ -11,23 +10,6 @@ import { openWorkingTree } from "./writing";
 // createReadmeDemoRepository builds in a temporary folder, with a disposable data folder and the fake AI client.
 const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
 test.skip(!folder, "SWITCHYARD_SCREENSHOT_DIR is not set");
-
-// No request may leave the machine. The backend looks up author pictures on Gravatar and GitHub, so the capture points its proxy settings (which
-// .NET reads from the environment) at this listener, which counts what the backend tries to reach and refuses every connection. The page's own
-// requests are checked in the test. The port is fixed because the backend starts with the first test and reads the environment then.
-const proxyPort = 47831;
-const attempted: string[] = [];
-if (folder && process.env["TEST_WORKER_INDEX"] !== undefined) { // the worker only: the runner loads this file too
-  const proxy = createServer((socket) => {
-    socket.once("data", (data) => attempted.push(data.toString("latin1").split(/\s/)[1] ?? "?"));
-    socket.on("error", () => undefined);
-    socket.end("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n");
-  });
-  proxy.listen(proxyPort, "127.0.0.1");
-  test.afterAll(() => void proxy.close());
-  for (const name of ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY", "all_proxy"]) process.env[name] = `http://127.0.0.1:${proxyPort}`;
-  for (const name of ["NO_PROXY", "no_proxy"]) delete process.env[name];
-}
 
 const sandboxes: Sandbox[] = [];
 test.afterAll(async () => {
@@ -45,11 +27,14 @@ for (const scheme of ["light", "dark"] as const) {
     test.use({ colorScheme: scheme, viewport: { width: 1280, height: 800 }, deviceScaleFactor: Number(process.env["SWITCHYARD_SCREENSHOT_SCALE"] ?? "2") });
 
     test(`the four views`, async ({ openApp, fake }) => {
-      // Nothing may leave the machine: a request to any host but the backend is refused and counted,.
+      // Nothing may leave the machine. A request of the page to any host but the backend is refused and fails the spec. The backend fetches a picture
+      // only when the page asks at /api/avatars/lookup, so that request is answered here with "no picture" for every email but Claude's: the backend
+      // answers Claude with its built-in mark and makes no outside request for it.
       const outside: string[] = [];
       const page = await openApp(async (prepared) => {
         await prepared.route("**/*", (route) => {
           const url = new URL(route.request().url());
+          if (url.pathname === "/api/avatars/lookup" && url.searchParams.get("email") !== "noreply@anthropic.com") return route.fulfill({ json: { kind: "none" } });
           if (!["127.0.0.1", "localhost"].includes(url.hostname) && !["data:", "blob:", "about:"].includes(url.protocol)) {
             outside.push(url.href);
             return route.abort();
@@ -57,7 +42,7 @@ for (const scheme of ["light", "dark"] as const) {
           return route.continue();
         });
       });
-      // Author pictures are on, so that the built-in mark of Claude shows. The other authors have no picture, and show initials.
+      // Author pictures are on, so that the built-in mark of Claude shows. The other authors have no picture (see above), and show initials.
       const preferences = await (await page.request.get("/api/preferences")).json();
       await page.request.put("/api/preferences", { data: { ...preferences, diffLayout: "sideBySide", authorPictures: true, sidebarWidth: 220, detailsWidth: 320 } });
       fake.set({ claude: { answer: "Rank an exact title match first\n\nA note whose title is exactly the word you typed now scores 5, above a title that only starts with it or contains it." } });
@@ -111,7 +96,6 @@ for (const scheme of ["light", "dark"] as const) {
       await shot(page, "staging", scheme);
 
       expect(outside, "requests of the page to a host other than the backend").toEqual([]);
-      console.log(`proxy refused connections for: ${[...new Set(attempted)].join(", ") || "nothing"}`);
     });
   });
 }
