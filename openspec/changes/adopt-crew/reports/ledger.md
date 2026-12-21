@@ -7,10 +7,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 ## Now
 
 - Updated (UTC): 2026-12-21T18:10Z
-- Stage: Gate B: the change is committed on its branch
+- Stage: 6. Close, waiting: merged into `main` locally, not pushed
 - Target: `head=d3f2782 baseline=d3f2782 files=68 diff=f37fd618f7d0 untracked=9/533dbf73f03f` before the commit (paths `.agents .claude .codex AGENTS.md docs openspec/config.yaml`)
-- Waiting for the user: approval to push the branch and the tag `pre-crew`, and to merge into `main` after `Validate` passes
-- Next: after the merge, the user's start checks in Claude Code and Codex (design decision 6), then archive
+- Waiting for the user: one small change run under Crew; then approval to push `main` and the tag `pre-crew`
+- Next: check the user's trial change against the profile's rules (PM style, `crew:` roles, ledger, browser suite only in QA), then push, `Validate`, archive
 
 ## Current orchestrator
 
@@ -29,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-21T18:17Z | Comparison, task 2.2: every row as proposed. Switchyard rules CMP-002, 003, 004, 005, 006, 007, 009, 011, 012, 018 go in the profile with the report's text and place; the Launcher line is added to Layout. Drop CMP-001, 010, 014, 015, 016, 019. CMP-013 in Crew. CMP-008 and CMP-017 become proposals for Crew | Group 3 may start |
 | 2026-12-21T18:17Z | Outside the compared files: the gate B trial package goes in Product rules as the report words it; the overnight-approval pattern and a refresh of Crew's `docs/profile-example.md` become proposals for Crew | Group 3 writes the gate B item |
 | 2026-12-21T18:17Z | Settings as proposed: `review` `{ "groups": [], "final": ["qa", "code-analyzer"], "fixRounds": 2 }`; no `models` key (defaults); `addons` none, bug hunter to be turned on before steps 9 and 11; `platforms` Windows and macOS with the report's checks; `clients` both; `commits` `main`, `Validate`, `merge`; `skills` and `roles` empty; screenshots light and dark of each changed view | Group 3 writes the settings |
+| 2026-12-21T18:33Z | Gate B, in part: merge into `main` now, locally; no push yet. The user then runs one small change under Crew, the PM checks how it went, and the migration closes after that | The PM merges `change/adopt-crew` into `main` without `Validate` (no push, so no CI run). Push, the tag push and the archive wait |
 
 ## Runs
 
@@ -98,6 +99,10 @@ QA's report `qa-001.md` has no findings.
 - Hygiene: QA's search (`qa-001.md`) covered the target before fix-1; the PM ran the same search over the files written after it (the profile, the change folder): no hit.
 - Tasks 3.1 to 5.2 done: `crew check` "no problems"; `openspec validate adopt-crew --strict` passes; row 8f says built, merge waiting.
 
+### 2026-12-21T18:33Z · Merged locally
+
+- The user asked to merge first and to try one small change under Crew before the close. Crew's rule is to merge after `Validate` passes; the user chose otherwise for this change, which changes no product file. `Validate` runs when `main` is pushed, before the archive.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -113,5 +118,5 @@ QA's report `qa-001.md` has no findings.
 - Acceptance: satisfied: every replaced file kept with matching hashes; every comparison row decided and in place; `crew check` no problems; OpenSpec 2.4.1 skills in the project, no write in the home folder
 - Findings: 1 verified, 4 deferred (Follow-ups), 0 open
 - Gaps not verified: the start checks of design decision 6 (Claude Code and Codex, a new session after the merge), the user's
-- Commit: see History after the commit; CI: not run yet
+- Commit: `1e48e47` on `change/adopt-crew`, merged locally into `main` on the user's word; CI: not run (not pushed)
 - OpenSpec tasks: all done
