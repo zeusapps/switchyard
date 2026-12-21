@@ -28,4 +28,7 @@ public static class DataFolder
 
     /// <summary>Where the window component keeps its own files, so a test run never touches the user's profile.</summary>
     public static string WebViewFolder(string dataFolder) => Path.Combine(dataFolder, "webview");
+
+    /// <summary>Where fetched author pictures are kept, as <c>&lt;key&gt;.img</c> and <c>&lt;key&gt;.json</c>.</summary>
+    public static string AvatarsFolder(string dataFolder) => Path.Combine(dataFolder, "avatars");
 }

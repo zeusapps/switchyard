@@ -86,6 +86,8 @@
     [labelsWidth]="labelsWidth()"
     [compactDate]="compactDate()"
     [lanesWidth]="neededLanes()"
+    [pictureFor]="store.pictureFor()"
+    (pictureWanted)="store.wantPicture($event)"
     (select)="index < 0 ? selectWorkingTree() : select(index, $event)"
     (overflowHover)="overflow.set($event)"
     [flash]="flashed()"

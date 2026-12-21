@@ -10,6 +10,7 @@ export function row(index: number, overrides: Partial<GraphRow> = {}): GraphRow 
     kind: "commit",
     hash: hashOf(index),
     authorName: "Ada Example",
+    authorEmail: "ada@example.test",
     authorTime: "2026-11-02T10:00:00Z",
     subject: `Commit ${index}`,
     bodyPreview: "",

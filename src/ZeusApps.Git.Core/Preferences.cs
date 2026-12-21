@@ -80,6 +80,9 @@ public sealed record Preferences
     /// <summary>Whether an installed release checks for a newer version once a day. On by default; Check for updates works either way.</summary>
     public bool AutomaticUpdateChecks { get; init; } = true;
 
+    /// <summary>Whether the graph and the details panel show author pictures. On by default; while off, no request for a picture leaves the app.</summary>
+    public bool AuthorPictures { get; init; } = true;
+
     public int SidebarWidth { get; init; } = DefaultSidebarWidth;
 
     public int DetailsWidth { get; init; } = DefaultDetailsWidth;

@@ -17,6 +17,7 @@ import { withOverlay } from "./with-overlay";
 import { withColorThemes } from "./with-color-themes";
 import { withFileIcons } from "./with-file-icons";
 import { withPreferences } from "./with-preferences";
+import { withAuthorPictures } from "./with-author-pictures";
 import { withReferences } from "./with-references";
 import { withRefWrites } from "./with-ref-writes";
 import { withIntegration } from "./with-integration";
@@ -31,6 +32,8 @@ const CLOSING_GRACE_MS = 1500;
 // signalStore takes at most 15 features, so these two are joined in one.
 // The app info and the updates of an installed release are joined for the same reason.
 const infoAndUpdates = signalStoreFeature(withAppInfo(), withUpdates());
+// The pictures of people follow the preference that turns them off, so they are joined with the preferences.
+const preferencesAndPictures = signalStoreFeature(withPreferences(), withAuthorPictures());
 const searchAndOverlay = signalStoreFeature(withSearch(), withOverlay());
 // The same limit is why the writes (with-writes.ts) and the commit message drafts (with-drafts.ts) are joined with the changes they follow.
 const changesAndWrites = signalStoreFeature(withChanges(), withWrites(), withDrafts());
@@ -43,7 +46,7 @@ export const AppStore = signalStore(
   { providedIn: "root" },
   infoAndUpdates,
   withGitStatus(),
-  withPreferences(),
+  preferencesAndPictures,
   colorThemesAndFileIcons,
   withConnection(),
   withRepositories(),

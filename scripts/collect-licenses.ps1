@@ -5,7 +5,7 @@ Collects Switchyard's license and the license texts of everything a published fo
 
 .DESCRIPTION
 Reads the published folder's switchyard.deps.json for the NuGet packages and the runtime packs, and adds the interface's npm licenses,
-the Material Icon Theme license and the WebView2 loader license. Writes LICENSE.txt and NOTICES.txt to the output folder.
+the Material Icon Theme license, the Bootstrap Icons license (the openai icon) and the WebView2 loader license. Writes LICENSE.txt and NOTICES.txt to the output folder.
 It fails, naming the package, when a shipped package has no license text: a license file in the package, a file named by its
 nuspec, or a license expression whose text is a checked-in file in the SPDX folder.
 #>
@@ -16,6 +16,7 @@ param(
     [string]$PackagesFolder,
     [string]$SpdxFolder,
     [string]$WebView2LoaderLicense,
+    [string]$BootstrapIconsLicense,
     [string]$NpmLicenses,
     [string]$IconThemeFolder
 )
@@ -26,6 +27,7 @@ if (!$LicenseFile) { $LicenseFile = Join-Path $repository 'LICENSE' }
 if (!$PackagesFolder) { $PackagesFolder = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $HOME '.nuget/packages' } }
 if (!$SpdxFolder) { $SpdxFolder = Join-Path $repository 'third-party-licenses/spdx' }
 if (!$WebView2LoaderLicense) { $WebView2LoaderLicense = Join-Path $repository 'third-party-licenses/webview2-loader.txt' }
+if (!$BootstrapIconsLicense) { $BootstrapIconsLicense = Join-Path $repository 'third-party-licenses/bootstrap-icons.txt' }
 if (!$NpmLicenses) { $NpmLicenses = Join-Path $repository 'ui/dist/ui/3rdpartylicenses.txt' }
 if (!$IconThemeFolder) { $IconThemeFolder = Join-Path $repository 'ui/node_modules/material-icon-theme' }
 
@@ -107,6 +109,9 @@ $iconLicense = Join-Path $IconThemeFolder 'LICENSE'
 if (!(Test-Path -LiteralPath $iconLicense -PathType Leaf)) { throw 'License text missing for package material-icon-theme.' }
 $iconVersion = (Get-Content -LiteralPath (Join-Path $IconThemeFolder 'package.json') -Raw | ConvertFrom-Json).version
 Add-Section 'material-icon-theme' $iconVersion 'MIT' 'its LICENSE file' @(Read-Text $iconLicense)
+
+if (!(Test-Path -LiteralPath $BootstrapIconsLicense -PathType Leaf)) { throw 'License text missing for Bootstrap Icons (the openai icon).' }
+Add-Section 'Bootstrap Icons (the openai icon)' 'icons/openai.svg' 'MIT' 'checked in: third-party-licenses/bootstrap-icons.txt' @(Read-Text $BootstrapIconsLicense)
 
 if (!(Test-Path -LiteralPath $NpmLicenses -PathType Leaf) -or (Get-Item -LiteralPath $NpmLicenses).Length -eq 0) { throw 'License text missing for the interface packages (3rdpartylicenses.txt).' }
 $sections.Add("Interface packages (npm), as written by the interface build:`n`n" + (Read-Text $NpmLicenses))

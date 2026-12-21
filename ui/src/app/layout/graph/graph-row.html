@@ -7,9 +7,9 @@
     <svg [attr.width]="lanesWidth()" [attr.height]="rowHeight" aria-hidden="true">
       @if (wipHasHead()) {
         <path class="line" [attr.d]="'M' + wipX() + ' ' + center + 'V' + rowHeight" [attr.stroke]="dull" stroke-dasharray="3 3" />
-        <path class="line" [attr.d]="'M0 ' + center + 'H' + (wipX() - radius)" [attr.stroke]="dull" stroke-dasharray="3 3" />
+        <path class="line" [attr.d]="'M0 ' + center + 'H' + (wipX() - stashRadius)" [attr.stroke]="dull" stroke-dasharray="3 3" />
       }
-      <circle class="node-wip" [attr.cx]="wipX()" [attr.cy]="center" [attr.r]="radius - 1" [attr.stroke]="dull" />
+      <circle class="node-wip" [attr.cx]="wipX()" [attr.cy]="center" [attr.r]="stashRadius - 1" [attr.stroke]="dull" />
     </svg>
   </div>
   <div class="cell date"></div>
@@ -90,13 +90,20 @@
         <g class="node" [class.stash-node]="stash()" data-testid="node" (dblclick)="nodeDoubleClick.emit($event)" [attr.data-node]="stash() ? 'stash' : merge() ? 'merge' : 'commit'">
           <title>{{ nodeTitle() }}</title>
           @if (stash()) {
-            <circle [attr.cx]="at.x" [attr.cy]="center" [attr.r]="radius" fill="var(--surface-muted)" [attr.stroke]="dull" stroke-dasharray="3 2" />
+            <circle [attr.cx]="at.x" [attr.cy]="center" [attr.r]="stashRadius" fill="var(--surface-muted)" [attr.stroke]="dull" stroke-dasharray="3 2" />
             <svg class="stash-icon" [attr.x]="at.x - 6" [attr.y]="center - 6" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v3H2zM3 6.5v6.5h10V6.5M6.5 9.5h3" /></svg>
           } @else if (merge()) {
             <circle [attr.cx]="at.x" [attr.cy]="center" [attr.r]="mergeRadius" [attr.fill]="nodeColor()" [attr.stroke]="nodeColor()" />
           } @else {
-            <circle [attr.cx]="at.x" [attr.cy]="center" [attr.r]="radius" [attr.fill]="nodeColor()" [attr.stroke]="nodeColor()" />
-            <text [attr.fill]="initialsColor()" [attr.x]="at.x" [attr.y]="center" dy="0.35em" text-anchor="middle">{{ initialsText() }}</text>
+            @if (picture(); as shown) {
+              <clipPath [attr.id]="clipId()"><circle [attr.cx]="at.x" [attr.cy]="center" [attr.r]="radius" /></clipPath>
+              <circle [attr.cx]="at.x" [attr.cy]="center" [attr.r]="radius" [attr.fill]="shown.agent ? '#f1f3f5' : nodeColor()" />
+              <image data-testid="node-picture" [attr.href]="shown.src" [attr.x]="shown.x" [attr.y]="shown.y" [attr.width]="shown.size" [attr.height]="shown.size" preserveAspectRatio="xMidYMid slice" [attr.clip-path]="'url(#' + clipId() + ')'" />
+              <circle class="ring" data-testid="node-ring" [attr.cx]="at.x" [attr.cy]="center" [attr.r]="shown.ringRadius" fill="none" [attr.stroke]="nodeColor()" [attr.stroke-width]="ringWidth" />
+            } @else {
+              <circle [attr.cx]="at.x" [attr.cy]="center" [attr.r]="radius" [attr.fill]="nodeColor()" [attr.stroke]="nodeColor()" />
+              <text [attr.fill]="initialsColor()" [attr.x]="at.x" [attr.y]="center" dy="0.35em" text-anchor="middle">{{ initialsText() }}</text>
+            }
           }
         </g>
       }

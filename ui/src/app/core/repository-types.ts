@@ -53,6 +53,8 @@ export interface GraphRow {
   kind: "commit" | "stash";
   hash: string;
   authorName: string;
+  /** Empty for a stash row. */
+  authorEmail: string;
   authorTime: string;
   subject: string;
   bodyPreview: string;

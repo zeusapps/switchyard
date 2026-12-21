@@ -134,3 +134,13 @@ Items for [`working-tree-follow-ups`](../../openspec/changes/archive/2026-12-20-
 - [ ] A symlink and a file that is not UTF-8 (for example Latin-1 text) among the untracked files: the stash draft runs, and both are listed as added files.
 - [ ] Discard all, on the Unstaged list: it asks first, restores tracked files, deletes untracked files, and keeps the staged part and conflicted files.
 - [ ] The commit box at the narrowest panel, in light and dark: every control stays inside the box, and a long message does not push anything out.
+
+## Author pictures (step 8g)
+
+Items for [`show-author-avatars`](../../openspec/changes/archive/2026-12-21-show-author-avatars/proposal.md). Use a throwaway repository. With pictures on, the app asks Gravatar about the authors whose commits are on screen.
+
+- [ ] In the graph, a commit by `583231+octocat@users.noreply.github.com` shows GitHub's octocat picture in a 20 px circle with a ring in the lane's color, sharp on a Retina screen, in light and dark.
+- [ ] A co-author line `Co-authored-by: Claude <noreply@anthropic.com>` and one with `Codex <noreply@openai.com>` show their built-in pictures in the details panel; a person without a picture shows initials.
+- [ ] The cache folder `avatars/` appears in `~/Library/Application Support/ZeusApps.Git` (or the `--data-dir` folder), and its file names hold no email.
+- [ ] With Wi-Fi off, after a restart, cached pictures still show and nothing reports an error.
+- [ ] The command panel's "Show author initials instead of pictures" switches at once, and "Show author pictures" brings the pictures back at once without a restart.

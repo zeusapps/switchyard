@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, untracked } from "@angular/core";
 import { GraphLine, WorkingTreeStatus } from "../../core/repository-types";
 import { MenuItem } from "../../shared/menu-target";
 import type { MenuTarget } from "../../state/with-overlay";
 import { RowView } from "../../state/with-graph";
-import { ROW_CENTER, ROW_HEIGHT, MERGE_NODE_RADIUS, NODE_RADIUS, drawingOrder, initials, laneColor, lineFrom, laneX, lineColor, lineDashed, linePath, lineTo } from "./graph-geometry";
+import { ROW_CENTER, ROW_HEIGHT, MERGE_NODE_RADIUS, NODE_RADIUS, NODE_RING_WIDTH, STASH_NODE_RADIUS, drawingOrder, pictureBox, initials, type PictureFor, laneColor, lineFrom, laneX, lineColor, lineDashed, linePath, lineTo } from "./graph-geometry";
 import { DisplayLabel, visibleCount } from "./label-fit";
 
 /** The dull color of stash and uncommitted-changes lines and nodes. It is not one of the lane colors. */
@@ -55,6 +55,10 @@ export class GraphRow {
   readonly wipColumn = input(0);
   /** "through" for rows between the WIP row and the HEAD commit, "end" for the HEAD commit's row. */
   readonly wipLink = input<"through" | "end" | null>(null);
+  /** Gives the address of a person's picture, or null while pictures are off. */
+  readonly pictureFor = input<PictureFor | null>(null);
+  /** The email whose picture this row's node needs. */
+  readonly pictureWanted = output<string>();
   readonly selected = input(false);
   /** This row is the second side of the current comparison. */
   readonly comparison = input(false);
@@ -79,6 +83,8 @@ export class GraphRow {
 
   protected readonly rowHeight = ROW_HEIGHT;
   protected readonly radius = NODE_RADIUS;
+  protected readonly stashRadius = STASH_NODE_RADIUS;
+  protected readonly ringWidth = NODE_RING_WIDTH;
   protected readonly mergeRadius = MERGE_NODE_RADIUS;
   protected readonly center = ROW_CENTER;
   protected readonly dull = DULL_COLOR;
@@ -115,6 +121,30 @@ export class GraphRow {
     const layout = this.view()?.layout;
     return layout ? { x: laneX(layout.column), color: layout.color } : null;
   });
+
+  constructor() {
+    // Only a commit node that is drawn asks for its author's picture, so a long history asks about the people of the rows on screen.
+    effect(() => {
+      const email = this.pictureEmail();
+      // A new `pictureFor` runs this again when pictures are turned back on.
+      if (email && this.pictureFor()) untracked(() => this.pictureWanted.emit(email));
+    });
+  }
+
+  /** The author whose picture the node shows. A merge node, a stash node and the uncommitted-changes row have none. */
+  private readonly pictureEmail = computed(() => {
+    const row = this.view()?.row;
+    return row && row.kind === "commit" && !this.merge() ? row.authorEmail : "";
+  });
+  /** The picture to draw in the commit node, or null for initials. */
+  protected readonly picture = computed(() => {
+    const email = this.pictureEmail();
+    const src = email ? this.pictureFor()?.(email) ?? null : null;
+    const at = this.node();
+    if (!src || !at) return null;
+    return { src, ...pictureBox(at.x, this.center, src.startsWith("agent-pictures/")), agent: src.startsWith("agent-pictures/") };
+  });
+  protected readonly clipId = computed(() => `picture-${this.view()?.row.hash ?? ""}`);
 
   protected readonly stash = computed(() => this.view()?.row.kind === 'stash');
   /** A merge commit has a line to each of its parents, and every one of them leaves the node's own column. */

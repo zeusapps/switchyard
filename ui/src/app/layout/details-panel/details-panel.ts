@@ -9,6 +9,7 @@ import { Actions } from "../overlays/actions";
 import { CommitBox } from "./commit-box";
 import { FileWriteAction } from "../../core/repository-types";
 import { coAuthorsOf } from "./co-authors";
+import { PersonPicture } from "../person-picture/person-picture";
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
 
@@ -16,7 +17,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", ti
 @Component({
   selector: "app-details-panel",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FileList, CommitBox],
+  imports: [FileList, CommitBox, PersonPicture],
   templateUrl: "./details-panel.html",
   styleUrl: "./details-panel.scss",
 })

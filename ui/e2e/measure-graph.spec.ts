@@ -56,9 +56,12 @@ test.describe("measuring the graph", () => {
         const backend = await start(data);
         const context = await browser.newContext();
         try {
-          const page = await context.newPage();
-          await page.goto(backend.connectUrl);
           const origin = new URL(backend.connectUrl).origin;
+          // Sign in and turn pictures of people off before the page loads, as e2e/app.ts does, so that a run never asks Gravatar or GitHub.
+          await context.request.get(backend.connectUrl);
+          await context.request.put(`${origin}/api/preferences`, { data: { authorPictures: false } });
+          const page = await context.newPage();
+          await page.goto(`${origin}/`);
           const result: Record<string, number> = {};
 
           // Resolves with the time at which the document first satisfies the condition. Armed before the action that causes it.

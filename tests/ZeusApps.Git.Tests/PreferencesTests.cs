@@ -5,6 +5,19 @@ namespace ZeusApps.Git.Tests;
 public sealed class PreferencesTests
 {
     [Fact]
+    public void Author_pictures_are_on_by_default_survive_a_restart_and_read_as_on_from_an_old_file()
+    {
+        using var folder = new TempFolder();
+        var path = folder.File("preferences.json");
+        File.WriteAllText(path, """{"theme":"dark"}""");
+        Assert.True(new PreferencesStore(path).Current.AuthorPictures);
+
+        new PreferencesStore(path).Update(p => p with { AuthorPictures = false });
+
+        Assert.False(new PreferencesStore(path).Current.AuthorPictures);
+    }
+
+    [Fact]
     public void A_new_data_folder_gives_defaults()
     {
         using var folder = new TempFolder();

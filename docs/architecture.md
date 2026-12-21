@@ -516,6 +516,49 @@ A draft is long work, so `POST /api/repositories/{id}/drafts` (`amend`) answers 
 
 **One draft per tab.** A tab runs one draft at a time, of either kind; a second start answers 409. The interface disables both Draft buttons while one runs, with the reason "A commit message draft is running in this tab." or "A stash message draft is running in this tab.". The raccoon thinks only for a stash draft in the stash prompt; the commit box has its own colored border for a commit draft.
 
+## Author pictures (step 8g)
+
+The graph's commit nodes and the details panel show a small picture of each author and co-author. The server finds, fetches and caches the pictures. The interface never asks an outside address, so the page's `img-src 'self' data:` stays as it is.
+
+### Sources
+
+`Core/Avatars/AvatarSources` turns an email into a source. These are pure functions with no HTTP. The email is trimmed and lowercased first; an email without `@` has no source. The first rule that fits wins:
+
+1. A known agent, by exact email: Claude is `noreply@anthropic.com` and Codex is `noreply@openai.com`. The Codex identity is the trailer in Codex's own commit policy (`openai/codex`, `codex-rs/ext/git-attribution/src/world_state.rs`: `Co-authored-by: Codex <noreply@openai.com>`). A name alone never matches. The lookup names the agent, and the interface shows its built-in picture. No request is made.
+2. A GitHub noreply email with an account id, `<digits>+<name>@users.noreply.github.com`: `https://avatars.githubusercontent.com/u/<digits>?s=60&v=4`. The request holds the id, not the email.
+3. Any other email: `https://gravatar.com/avatar/<sha256 hex>?s=60&d=404`. The hash is the SHA256 of the normal form. A 404 means "no picture".
+
+No other service is asked. The older noreply form without digits (`<name>@users.noreply.github.com`) has no id, so it goes to Gravatar.
+
+### The cache
+
+The cache is `avatars/` in the data folder (`DataFolder.AvatarsFolder`). A picture is `<key>.img` with `<key>.json` beside it (content type, when it was fetched, and whether there is a picture). The key is the SHA256 hex of the normal form, so no email is in a file name, an address or a log line. Files are written under a temporary name and renamed, and the `.json` is written last, so a missing or damaged `.json` is no answer.
+
+- A picture is good for 7 days and a "no picture" answer for 1 day. After that, the old answer is still served and one fetch runs in the background (stale while revalidating).
+- A failed request (no network, the 8-second timeout, any status other than 200 and 404, a body that is not an image or is over 1 MB) stores nothing. The same email is not asked again for 10 minutes; this is kept in memory only.
+- The time comes from `TimeProvider`.
+
+### Endpoints
+
+Both are behind the session cookie, like every endpoint.
+
+- `GET /api/avatars/lookup?email=<email>` answers `{ "kind": "picture", "key": "<key>" }`, `{ "kind": "agent", "agent": "claude" | "codex" }` or `{ "kind": "none" }`. It waits for the cache or the outside request. While `AuthorPictures` is off, or without a data folder, it answers `none` and asks nothing.
+- `GET /api/avatars/<key>` answers the cached picture with its content type and `Cache-Control: private, max-age=3600`, or 404 for an unknown or malformed key.
+
+The preference `authorPictures` (on by default; an older `preferences.json` reads as on) is part of `/api/preferences`.
+
+### What leaves the app
+
+Only `gravatar.com` and `avatars.githubusercontent.com`, only for the authors that the interface asks about, and only while pictures are on. A request carries the picture's own address (the hash or the account id) and the user agent `Switchyard/<version>`. It has no cookie, no credentials and nothing about the repository. One `HttpClient` makes all of them, built from `AvatarOptions.Handler` (tests replace it, as `UpdateOptions.Handler`). At most 4 requests run at once, and the requests for one email share one task.
+
+### Known limitations
+
+- A person who adds a Gravatar later appears only after a day, when the "no picture" answer expires.
+- The older GitHub noreply form without an id goes to Gravatar and usually has no picture.
+- A failed lookup answers `none`, the same as a missing picture. The server asks again on the next lookup after 10 minutes, so how soon the person's picture appears depends on when the interface asks again.
+- Pictures are not removed from the disk when they are turned off.
+- Checked on Windows only. The code uses `Path` and `DataFolder` and nothing that is specific to Windows; a real Mac has not tried it.
+
 ## Releases and updates
 
 How a release is made, signed and checked is in [releases.md](releases.md); how a user installs and updates is in [installation.md](installation.md). This is how the code is arranged.

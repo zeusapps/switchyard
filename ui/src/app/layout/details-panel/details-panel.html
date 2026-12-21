@@ -73,13 +73,14 @@
         <h3 class="subject" data-testid="subject">{{ subject() }}</h3>
         <div class="commit-compact" data-testid="commit-compact">
           <p class="people">
+            <app-person-picture [pictureFor]="store.pictureFor()" (wanted)="store.wantPicture($event)" class="author-picture" data-testid="author-picture" [email]="item.author.email" [name]="item.author.name" [size]="20" />
             <span class="person" data-testid="compact-author">{{ item.author.name }}</span>
             <time class="when" [attr.datetime]="item.author.time">{{ formatDate(item.author.time) }}</time>
           </p>
           @if (coAuthors().length > 0) {
             <ul class="co-authors" data-testid="co-authors" aria-label="Co-authors">
               @for (person of coAuthors(); track $index) {
-                <li class="badge" data-testid="co-author" [attr.title]="person.email || null"><span class="badge-label">Co-author</span><span class="badge-name">{{ person.name }}</span></li>
+                <li class="badge" data-testid="co-author" [attr.title]="person.email || null"><span class="badge-label">Co-author</span><app-person-picture [pictureFor]="store.pictureFor()" (wanted)="store.wantPicture($event)" class="co-author-picture" data-testid="co-author-picture" [email]="person.email" [name]="person.name" [size]="16" /><span class="badge-name">{{ person.name }}</span></li>
               }
             </ul>
           }
@@ -106,6 +107,7 @@
                 @if (sameCommitter()) {
                   <dt>Author and committer</dt>
                   <dd data-testid="author">
+                    <app-person-picture [pictureFor]="store.pictureFor()" (wanted)="store.wantPicture($event)" class="author-picture" data-testid="author-picture" [email]="item.author.email" [name]="item.author.name" [size]="20" />
                     <span class="person">{{ item.author.name }}</span>{{ " " }}<span class="email">&lt;{{ item.author.email }}&gt;</span>
                     <time class="when" [attr.datetime]="item.author.time">{{ formatDate(item.author.time) }}</time>
                     @if (commitDateDiffers()) {
@@ -115,6 +117,7 @@
                 } @else {
                   <dt>Author</dt>
                   <dd data-testid="author">
+                    <app-person-picture [pictureFor]="store.pictureFor()" (wanted)="store.wantPicture($event)" class="author-picture" data-testid="author-picture" [email]="item.author.email" [name]="item.author.name" [size]="20" />
                     <span class="person">{{ item.author.name }}</span>{{ " " }}<span class="email">&lt;{{ item.author.email }}&gt;</span>
                     <time class="when" [attr.datetime]="item.author.time">{{ formatDate(item.author.time) }}</time>
                   </dd>
