@@ -21,6 +21,16 @@ Prepared by the PM on 2026-12-19, after step 7. New steps add their items here.
 - [ ] In a long list of working tree changes, the Unstaged or Staged header stays pinned at the top while scrolling, with no sliver of rows above it, also with macOS's thin overlay scrollbars and the mouse wheel over the header (step 7a).
 - [ ] All files: open a folder, switch to List and back; the folder still shows its files (step 6b).
 
+## Reading and staging (steps 4a, 5, 5a and 6)
+
+Their browser tests run in WebKit on GitHub's hosted Mac since step 8b; these items are what only a real Mac shows.
+
+- [ ] A Markdown file with a numbered list whose items have blank lines between them: insert an item in the middle and commit. The rendered diff marks only the new item (step 4a).
+- [ ] The command panel's theme page: a VS Code theme of each mode previews on hover and applies on Enter; the details panel's accents follow it (step 5).
+- [ ] The raccoon rests on his track under the sidebar, moves in a puff of steam, and stands in a question such as closing a tab, without his lantern (steps 5 and 6).
+- [ ] All files shows unchanged files beside the changed ones and opens one as read-only source (step 5a).
+- [ ] Stage and unstage a whole file, a hunk and single lines, with the mouse and with the trackpad; discard a hunk after its question; commit, then amend that commit (step 6).
+
 ## Command panel hover (step 6b)
 
 - [ ] In the command panel, type part of a branch name while branches load and keep the pointer still over the list: the mark does not jump. Moving the mouse over another entry marks it, and on the theme page it previews the theme. Try a mouse and the trackpad.
