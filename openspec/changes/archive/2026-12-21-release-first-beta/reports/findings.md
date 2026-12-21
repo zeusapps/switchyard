@@ -87,3 +87,9 @@
 | QA-201 | [QA 7](qa-007.md) | 4.4 | suggestion | Yes: `ui/test-results/flaky-specs.txt` survives from one local retry run into the next; harmless on CI's fresh checkout | deferred | Follow-up in step 8d (clear it when a run begins) | |
 
 ## Finding details and history
+
+## Close (2026-12-21)
+
+- Decision of the user: no separate 0.1.1; the user checks updates with the next real releases (task 6.6 amended). The user moved the private signing key to a place of their own; its location is not recorded, and the earlier mention of the Documents folder in task 6.4 is no longer current.
+- Task 5.3: the Mac items for this step added to `docs/roadmaps/macos-checklist.md`; the macOS build and its .NET and interface tests passed in Validate 50776467120 and in the release run 50783415631 (CI, not a trial on a real Mac).
+- Task 6.7: step 8a done in the roadmap.

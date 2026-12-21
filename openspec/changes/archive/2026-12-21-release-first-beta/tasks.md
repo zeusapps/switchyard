@@ -34,7 +34,7 @@
 
 - [x] 5.1 Run the release build, format verification, the .NET and interface suites and the full browser suite on Windows.
 - [x] 5.2 End-to-end update on Windows with the trial feed from docs/development.md ("Trying updates"): install 0.1.0 from its ZIP into a disposable folder with a disposable data folder, offer 0.1.1, install it, Restart now, then a broken 0.1.2 that falls back to 0.1.1; record screenshots of each state and look at them.
-- [ ] 5.3 Add the Mac items (the launcher project and Windows-only code must not break the macOS build and tests) to `docs/roadmaps/macos-checklist.md`; verify that the macOS build compiles in CI once Validate runs.
+- [x] 5.3 Add the Mac items (the launcher project and Windows-only code must not break the macOS build and tests) to `docs/roadmaps/macos-checklist.md`; verify that the macOS build compiles in CI once Validate runs.
 
 ## 6. Going public and the first release (PM and user)
 
@@ -43,8 +43,8 @@
 - [x] 6.3 With the user's word: push `main` and the change branch, make the repository public, and turn Validate on again; verify that Validate passes on Windows and macOS (the macOS browser tests reported, not blocking, per design decision 10).
 - [x] 6.4 The user runs `scripts/new-release-key.ps1`, creates the protected `release` environment and sets `RELEASE_SIGNING_KEY`; the PM commits the real public key and its fingerprint; verify the fingerprint in `docs/releases.md` matches the committed key.
 - [x] 6.5 With the user's word: merge into `main` after a green Validate, tag `v0.1.0`, paste the release notes; verify by downloading the four public files, checking the hash and the signature with the documented command, and checking the update feed against isolated data.
-- [ ] 6.6 The user installs 0.1.0 from GitHub on their machine; after they have used it, publish 0.1.1 with the user's word and confirm with the user that the app offered it and updated itself.
-- [ ] 6.7 Update step 8a's status and the GitHub builds section in `docs/roadmaps/v1.md` (Validate on, gate B waits for it again) with the result.
+- [x] 6.6 The user installs 0.1.0 from GitHub on their machine. Amended 2026-12-21 by the user: no separate 0.1.1; the user checks the update with the next real releases and reports if one is not offered or does not install.
+- [x] 6.7 Update step 8a's status and the GitHub builds section in `docs/roadmaps/v1.md` (Validate on, gate B waits for it again) with the result.
 
 ## Workflow follow-up
 
