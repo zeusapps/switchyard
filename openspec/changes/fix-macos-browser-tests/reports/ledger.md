@@ -35,6 +35,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 1 | Developer | Claude Code 2.1.354 / claude-sonnet-5-5 | none | Tasks 1.1-1.2 | `e803b47`, `files=0 diff=e3b0c44298fc` | 2026-12-21T22:08Z | 2026-12-21T22:31Z | handed off | inline handoff; target `head=a510a9e files=5 diff=587d1892f5fc untracked=2/ac03e9833c42` (PM re-ran it, matches) | none |
 | Diagnosis 1 | Developer | Claude Code 2.1.354 / claude-sonnet-5-5 | none | Tasks 2.1-2.2, read-only (no file writes, no test runs, beside Build 1) | `e803b47`, `macos-logs` of run 50905121727 | 2026-12-21T22:20Z | 2026-12-21T22:45Z | partial | inline handoff (7 of 8 causes found; repository unchanged) | none |
 | Build 2 | Developer | Claude Code 2.1.354 / role default | none | Tasks 3.1-3.3 (all but code-diff-view:988's product fix) and a diagnostic spec for code-diff-view:988 | `377ed32`, `files=5 diff=12ec948ffd3c untracked=0/e3b0c44298fc` | 2026-12-21T22:58Z | 2026-12-21T23:22Z | handed off | inline handoff; target `head=377ed32 files=13 diff=7af6726d5e37 untracked=1/8b0c3ad3a748` (PM re-ran it, matches; `overlays.spec.ts` had a line-ending-only change, restored by the PM) | none |
+| Build 3 | Developer | Claude Code 2.1.354 / role default | none | Tasks 3.2 and 3.4: product fix for code-diff-view:988 | `5450c40`, clean | 2026-12-22T00:20Z (clock: about 23:00Z) | 2026-12-21T23:15Z | handed off | inline handoff; target `files=13 diff=9e4a3c205776` | none |
+| Build 4 | Developer | Claude Code 2.1.354 / role default | none | Task 4.1: the Mac browser step blocks again | after Build 3's commit | 2026-12-21T23:15Z | | running | inline handoff | none |
 
 ## Findings
 
@@ -94,6 +96,20 @@ No reports yet.
 - stage-and-commit-commit:276 and commit-message-drafts:396: wait for the AI-client scan to end before measuring; `expectAligned` polls until the edges agree (it failed 1 of 5 in Edge right after a viewport change).
 - overlays:240 and :499: `user-select: none` on the tab (product, `context-menus` delta). Every other app-menu host already had it; the details panel, toolbar, status bar and merge bar open no app menu. No new browser test: neither Edge nor WebKit for Windows selects a tab name on a right click, so a test could not fail without the fix; the overlays specs stay the Mac test.
 - code-diff-view:988: `mac-diagnose-988.spec.ts` records focus, scroll and key events, for the probe only; it is never committed to the change branch.
+
+### 2026-12-22T00:18Z · Mac probe run 50918568565 (Build 2's fixes and the diagnostic spec)
+
+- 138 passed, 9 skipped, 0 failed in 6.2 min, no retry: all-files, branch-trial-fixes (both specs), code-diff-view, stage-and-commit-commit, commit-message-drafts, overlays (both specs, the tab menu fix) pass on the hosted Mac.
+- Diagnostic records for code-diff-view:988: in the long-run unified case the first ArrowDown reached the focused `div.diff-row[tabindex=-1]`, was not prevented, and the viewport did not scroll (scrollTop 0, no scroll event); the second ArrowDown scrolled. In the three other cases the first key scrolled. This confirms the developer's hypothesis B: WebKit on a Mac does not always scroll the container from a key on a focused row. A product fault a keyboard user can hit; the behavior comes from commit 03eb890 and no requirement states it, so no spec delta (the fix restores agreed behavior).
+
+### 2026-12-21T23:12Z · Correction of times
+
+- The PM wrote the times from 2026-12-21T22:31Z on without reading the clock, and they ran ahead (up to 2026-12-22T00:25Z). The clock reads 2026-12-21T23:12Z now. Those times keep their order but not their value; from here on every time is read from the clock.
+
+### 2026-12-21T23:15Z · Build 3 received (Windows)
+
+- `expandFold` in `diff-view.ts`: while the run's row holds the focus, ArrowUp/Down (40 px) and PageUp/Down (87.5% of the height), with no modifier, are handled by hand: default prevented, focus to the diff body, scroll set. Chromium's distances, so Edge users see no change. Home and End were never handled; unchanged.
+- The line-988 test now also asserts that the first ArrowDown's default is prevented and that it scrolls 39 to 41 px; without the listener it fails 4/4 in Edge. Release build, `npm test` 924, line-988 tests `--repeat-each 10` 40/40 in Edge and in WebKit for Windows, the whole spec in both. Only the Mac probe can show the Mac result.
 
 ## Follow-ups
 

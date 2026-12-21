@@ -689,8 +689,21 @@ export class DiffView {
           if (held) element.focus({ preventScroll: true });
         };
         element.addEventListener("scroll", release, { once: true });
+        // WebKit does not always scroll a container from an arrow or page key pressed on a focused row (seen on macOS). While the row holds
+        // the focus, these keys hand the focus to the diff body and scroll it by hand, by the distance Chromium uses (40 px, 87.5% of the height).
+        const keys = (event: KeyboardEvent) => {
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          const page = element.clientHeight * 0.875;
+          const delta = { ArrowUp: -40, ArrowDown: 40, PageUp: -page, PageDown: page }[event.key];
+          if (delta === undefined) return;
+          event.preventDefault();
+          element.focus({ preventScroll: true });
+          element.scrollTop += delta;
+        };
+        row.addEventListener("keydown", keys);
         row.addEventListener("blur", () => {
           row.removeAttribute("tabindex");
+          row.removeEventListener("keydown", keys);
           element.removeEventListener("scroll", release);
         }, { once: true });
         row.focus({ preventScroll: true });
