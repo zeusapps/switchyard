@@ -7,7 +7,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 ## Now
 
 - Updated (UTC): 2026-12-21T23:08Z
-- Stage: 1. Plan done (approved as part of the overnight plan); build waits for step 8b's local test runs to end
+- Stage: 2. Build: group 1 with the developer
 - Target: base `e803b47`
 - Waiting for the user: nothing until gate B
 - Next: group 1 with the developer
@@ -31,6 +31,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Build 1 | Developer | Claude Code 2.1.354 / role default | none | Tasks 1.1-1.3, 2.1 | `6757103`, `files=0` | 2026-12-21T23:45Z | | running | inline handoff and the pictures | none |
 
 ## Findings
 

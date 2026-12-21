@@ -32,7 +32,7 @@ Pictures of the main views, in light and dark, in the README, taken from the app
 
 Task 2.2 is the PM's.
 
-Review identity of every run, from the worktree root: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugin/bin/review-identity.ps1 -Baseline e803b47 -Paths ui/e2e scripts docs/images README.md docs/development.md`
+Review identity of every run, from the worktree root: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugin/bin/review-identity.ps1 -Baseline e803b47 -Paths ui/e2e scripts README.md docs/development.md docs/images` (`docs/images` once it exists)
 
 ## Writes that no specialist makes
 

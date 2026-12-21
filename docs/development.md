@@ -25,6 +25,7 @@ Run from the repository root unless it says `ui/`.
 | Smoke test of a package | `./scripts/smoke-package.ps1 -Package <the ZIP>`: extracts it into a temporary folder and starts it through its launcher |
 | Release signing key | `./scripts/new-release-key.ps1 -PrivateKeyPath <outside the repository>`, see [releases.md](releases.md#publisher-signature) |
 | Measure the graph | `./scripts/measure-graph.ps1 -Repository <disposable clone>`, and the interface probe `ui/e2e/measure-graph.spec.ts`, see [Measuring the graph](#measuring-the-graph) |
+| README pictures | `./scripts/readme-screenshots.ps1`: builds the Release app and takes the eight pictures of the README into `docs/images/readme/`, see [README pictures](#readme-pictures) |
 | Run for development | `dotnet run -c Release --project src/ZeusApps.Git.Desktop -- --data-dir <a disposable folder>` |
 
 Always pass `--data-dir` with a disposable folder when you run the app by hand or in a test. Without it the app uses your real preferences. `--no-window` runs only the server, prints its connect address when standard output is redirected, and ends when standard input closes. The app is a GUI program on Windows: start it with `Start-Process -Wait -PassThru` to get its exit code.
@@ -145,6 +146,12 @@ The browser tests run on a quarter of the logical processors (`os.availableParal
 Set `SWITCHYARD_E2E_CPU_THROTTLE` to a number above 1 to run the browser tests under load: it slows every Chromium page down by that factor (`Emulation.setCPUThrottlingRate`), so a test that only passes on a fast machine fails. A value of 6 is about the speed of the slower GitHub Windows runner. It is off by default and has no effect in WebKit. For example, in PowerShell: `$env:SWITCHYARD_E2E_CPU_THROTTLE = 6; npm run test:e2e`.
 
 Set `SWITCHYARD_BROWSER=webkit` to run the browser tests in WebKit instead of Edge on any system (on macOS it is the default). On Windows that is WebKit for Windows, a check of the engine only and not of macOS; install it once with `npx playwright install webkit` in `ui/`. For example, in PowerShell: `$env:SWITCHYARD_BROWSER = "webkit"; npx playwright test file-icons`. `SWITCHYARD_BROWSER_CHANNEL` names another installed Chromium channel in place of `msedge`.
+
+## README pictures
+
+`docs/images/readme/` holds the eight pictures of the README: the graph, a side-by-side code diff, a rendered Markdown diff and the working tree with a drafted message, each in light and dark (`<view>-<light|dark>.png`). `./scripts/readme-screenshots.ps1` builds the Release app and runs `ui/e2e/readme-screenshots.spec.ts`, which writes them only when `SWITCHYARD_SCREENSHOT_DIR` names a folder (the script sets it). They show the interface of the browser-test harness without a window frame, 1280 x 800 at device scale 2 (the script takes them again at scale 1 when the eight files total more than 4 MB), with the default themes. The spec builds the demo repository of `createReadmeDemoRepository` in `ui/e2e/repository.ts` in a temporary folder: made-up authors at `example.test`, and one commit with a `Claude <noreply@anthropic.com>` co-author, which shows the built-in mark. It uses a disposable data folder and the fake AI client, and never a real repository or the default data folder.
+
+Nothing leaves the machine during the capture. The browser may reach only the backend (any other request is refused and fails the spec), and the backend's proxy settings point at a local listener that refuses every connection, so the author picture lookups it tries (the capture turns author pictures on, so that the built-in mark shows) never reach Gravatar. The spec prints the hosts that were refused. Take the pictures again when the look of the app changes, on Windows, and read each one for paths, names and addresses before committing them.
 
 ## Continuous integration
 
