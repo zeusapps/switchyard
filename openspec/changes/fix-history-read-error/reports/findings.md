@@ -65,3 +65,10 @@ QA 2: pass with one suggestion. Full browser suite 573 passed, 0 failed; .NET 94
 - Every scenario of `damaged-repositories` has evidence in QA 1 and QA 2 (scenario map in qa-001.md, rechecks in qa-002.md and analysis-003.md). Not verified: macOS; "never on its own" during a fetch (by source and the real window, no test); the unexpected-error and unreachable-git paths through a live endpoint (server tests and source).
 - The PM looked at the developer's light notice and dark unreadable screenshots and at QA's real-window notice screenshot.
 
+## Release 0.1.1 (2026-12-21)
+
+- Validate 50835394125 on the branch (`b8da8ea`): Windows and macOS passed, the macOS browser step passed too (with retries; `macos-logs` uploaded), Windows without flaky specs.
+- With the user's "yes, go ahead": merged into `main` as `f84765d` (`--no-ff`, tree identical to `b8da8ea`), pushed with the annotated tag `v0.1.1`. Release run 50851919527: Validate on both systems and publish passed. Not a pre-release, not a draft.
+- PM check of the four public files: ZIP SHA-256 `4f39757aa4a2…ab9c35` equals the `.sha256` file and `archiveHash`; `openssl dgst -verify` with `docs/release-signing-key.pub.pem`: Verified OK; key fingerprint is the documented one; the description says version 0.1.1, commit `f84765d`, win-x64, layout 1; `releases/latest` is `v0.1.1`; release notes pasted.
+- Open: task 7.2, the user's update of the installed 0.1.0.
+
