@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-21T20:56Z
-- Stage: 5. Accept: all findings decided; commit on the change branch, then the trial package for gate B
-- Target: `head=adc9308 baseline=adc9308 files=45 diff=6f402ae1905b untracked=19/02dd8c0fbe91`
-- Waiting for the user: nothing
-- Next: gate B
+- Updated (UTC): 2026-12-21T20:57Z
+- Stage: Gate B: committed on `change/show-author-avatars`; trial package ready
+- Target: commit `7e47b9d` (equal to the reviewed identity `diff=6f402ae1905b` plus the PM records)
+- Waiting for the user: the trial, and approval to push the branch, wait for `Validate` and merge into `main`
+- Next: on approval, push, CI, merge, archive, roadmap completion note
 
 ## Current orchestrator
 
@@ -147,9 +147,10 @@ Open 0 · deferred 11 · verified 5 · dismissed 0 · duplicate 0
 
 ## Completion
 
-- Current reports: none yet
-- Acceptance: not started
-- Findings: none
-- Gaps not verified: all
-- Commit: not yet committed; CI: not run
-- OpenSpec tasks: 1.1 done; groups 2 to 4 open
+- Current reports: [qa-001](qa-001.md) and [analysis-001](analysis-001.md) (final target `diff=42bc14a00cba`), [qa-002](qa-002.md) and [analysis-002](analysis-002.md) (rechecks, target `diff=6f402ae1905b`)
+- Acceptance: satisfied on Windows. Every scenario has evidence in qa-001 and qa-002 (automated tests, manual trials in the real window). Full browser suite in Edge 578 passed, 0 failed.
+- Findings: 5 verified, 11 deferred (Follow-ups), 0 open
+- Gaps not verified: a real Gravatar picture; 80,000 commits with pictures; the real 7-day and 1-day waits (fake clock only); macOS (checklist items added). WebKit for Windows is not a Mac trial.
+- Commit: `7e47b9d` on `change/show-author-avatars`; CI: not run (not pushed). The branch also carries step 8f's six commits, which are not on GitHub yet.
+- OpenSpec tasks: 13 of 13 done
+- Trial package: `switchyard-0.1.1-win-x64.zip` (SHA-256 `cfda31969f8f5ce6d6ecd7381d69fe8a6126d2cc3a7e015d4cb59783dacb1a67`), built from `7e47b9d` outside the repository
