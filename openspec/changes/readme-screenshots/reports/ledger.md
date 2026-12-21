@@ -7,7 +7,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 ## Now
 
 - Updated (UTC): 2026-12-21T23:08Z
-- Stage: 3. Review: code analyzer running; QA follows when the machine is free
+- Stage: 5. Accept: reviews done, no open finding; merge waits for step 8b's merge into `main`, then Validate on this branch
 - Target: base `e803b47`
 - Waiting for the user: nothing until gate B
 - Next: group 1 with the developer
@@ -34,17 +34,19 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 1 | Developer | Claude Code 2.1.354 / role default | none | Tasks 1.1-1.3, 2.1 | `6757103`, `files=0` | 2026-12-21T23:45Z | 2026-12-22T00:05Z | handed off | inline handoff and the pictures | none |
 | Analysis 1 | Code analyzer | Claude Code 2.1.354 / role default | none | Final review of the change | `0b8efe3` committed, clean | 2026-12-22T00:25Z (clock: about 23:05Z) | 2026-12-21T23:12Z | handed off | [analysis-001](analysis-001.md); identity unchanged before and after | ANALYSIS-001 to 040 (009 to 040 unused) |
 | Build 2 | Developer | Claude Code 2.1.354 / role default | none | Fix round: ANALYSIS-001, 002, 008 | `50d3b06`, `files=13 diff=3b962c76de87` | 2026-12-21T23:12Z | 2026-12-21T23:15Z | handed off | inline handoff; committed as `3db0dcd`, pictures retaken from it as `6197dc5` | none |
-| QA 1 | QA | Claude Code 2.1.354 / role default | none | Final review of the change, with rechecks of ANALYSIS-001, 002, 008 and the full browser suite once | `6197dc5`, head=6197dc5 baseline=e803b47 files=13 diff=071310f5dcf8 untracked=0/e3b0c44298fc | 2026-12-21T23:15Z | | running | `reports/qa-001.md` | QA-001 to 040 |
+| QA 1 | QA | Claude Code 2.1.354 / role default | none | Final review of the change, with rechecks of ANALYSIS-001, 002, 008 and the full browser suite once | `6197dc5`, head=6197dc5 baseline=e803b47 files=13 diff=071310f5dcf8 untracked=0/e3b0c44298fc | 2026-12-21T23:15Z | 2026-12-21T23:32Z | handed off | [qa-001](qa-001.md); identity unchanged before and after | QA-001 to 040 (003 to 040 unused) |
 
 ## Findings
 
-Open 3 (awaiting verification) · deferred 5 · verified 0 · dismissed 0 · duplicate 0
+Open 0 · deferred 5 · verified 3 · dismissed 1 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.3, design 5 | warning | yes: task 1.3 requires no outside request, and the proxy only holds when the spec runs first in its process | awaiting-verification | Build 2 | pending: QA 1 |
-| ANALYSIS-002 | [analysis-001](analysis-001.md) | 2.1 | warning | yes: the README states that steps 1 to 8 are done, which is not true (8b, 8d, 8e open; 10 done) | awaiting-verification | Build 2 | pending: QA 1 |
-| ANALYSIS-008 | [analysis-001](analysis-001.md) | 1.2 | suggestion, taken with the fix round | no: the status bar shows a commit that is not in the branch (the PM squashed the picture commits); fixed by taking the pictures once after the fix commit, with no squash | awaiting-verification | Build 2 and PM | pending: QA 1 |
+| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.3, design 5 | warning | yes: task 1.3 requires no outside request, and the proxy only holds when the spec runs first in its process | verified | Build 2 | [qa-001](qa-001.md) |
+| ANALYSIS-002 | [analysis-001](analysis-001.md) | 2.1 | warning | yes: the README states that steps 1 to 8 are done, which is not true (8b, 8d, 8e open; 10 done) | verified | Build 2 | [qa-001](qa-001.md) |
+| ANALYSIS-008 | [analysis-001](analysis-001.md) | 1.2 | suggestion, taken with the fix round | no: the status bar shows a commit that is not in the branch (the PM squashed the picture commits); fixed by taking the pictures once after the fix commit, with no squash | verified | Build 2 and PM | [qa-001](qa-001.md) |
+| QA-001 | [qa-001](qa-001.md) | design 2 | suggestion | no | duplicate | n/a | duplicate of ANALYSIS-007 |
+| QA-002 | [qa-001](qa-001.md) | hygiene | suggestion | no | dismissed | n/a | drive paths `D:\Code\...` in the brief and a report carry no user name; every earlier change records them the same way. The README's truth after 8b's merge is handled by the merge order |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no | deferred | unassigned | n/a |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no | deferred | unassigned | n/a |
 | ANALYSIS-005 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no | deferred | unassigned | n/a |
@@ -67,6 +69,11 @@ Open 3 (awaiting verification) · deferred 5 · verified 0 · dismissed 0 · dup
 ### 2026-12-21T23:12Z · Correction of times
 
 - The PM wrote the times from 2026-12-21T22:31Z on without reading the clock, and they ran ahead (up to 2026-12-22T00:25Z). The clock reads 2026-12-21T23:12Z now. Those times keep their order but not their value; from here on every time is read from the clock.
+
+### 2026-12-21T23:32Z · QA 1 received (Windows, Edge)
+
+- Passed: capture into a temporary folder (8 files; 6 byte-identical to the committed ones, the 2 graph pictures the same view; status bar `3db0dcd`, in the branch's history); without the variable it skips; the README and look picture specs together (18 tests) made no outside request; README links and image paths exist; `<picture>` checked against GitHub's documentation; full browser suite in Edge 578 passed, 0 failed, 96 skipped, 0 flaky (12.6 min); the script deletes only `*.png` in its output folder; hygiene clean, PNGs without metadata.
+- ANALYSIS-001, 002 and 008 verified by QA 1. Not run: macOS, WebKit.
 
 ## Follow-ups
 
