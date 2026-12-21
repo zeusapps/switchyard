@@ -48,7 +48,7 @@ Their browser tests run in WebKit on GitHub's hosted Mac since step 8b; these it
 
 ## Release and updates (step 8a)
 
-The installed release and its updates are Windows only until step 13; a Mac runs a build from source. GitHub's Validate builds and tests the macOS side on every push (the browser tests there report without blocking until step 8b).
+The installed release and its updates are Windows only until step 13; a Mac runs a build from source. GitHub's Validate builds and tests the macOS side on every push (since step 8b its browser tests, in WebKit, block like every other check).
 
 - [ ] `scripts/build-macos-app.sh` still builds the app with the launcher project in the solution, and the app starts from Finder.
 - [ ] The status bar says "development build", and the update panel (command panel, Check for updates) says that development builds do not update, with no error and no network check.

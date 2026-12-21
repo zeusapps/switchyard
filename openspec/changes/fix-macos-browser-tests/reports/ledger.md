@@ -36,7 +36,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Diagnosis 1 | Developer | Claude Code 2.1.354 / claude-sonnet-5-5 | none | Tasks 2.1-2.2, read-only (no file writes, no test runs, beside Build 1) | `e803b47`, `macos-logs` of run 50905121727 | 2026-12-21T22:20Z | 2026-12-21T22:45Z | partial | inline handoff (7 of 8 causes found; repository unchanged) | none |
 | Build 2 | Developer | Claude Code 2.1.354 / role default | none | Tasks 3.1-3.3 (all but code-diff-view:988's product fix) and a diagnostic spec for code-diff-view:988 | `377ed32`, `files=5 diff=12ec948ffd3c untracked=0/e3b0c44298fc` | 2026-12-21T22:58Z | 2026-12-21T23:22Z | handed off | inline handoff; target `head=377ed32 files=13 diff=7af6726d5e37 untracked=1/8b0c3ad3a748` (PM re-ran it, matches; `overlays.spec.ts` had a line-ending-only change, restored by the PM) | none |
 | Build 3 | Developer | Claude Code 2.1.354 / role default | none | Tasks 3.2 and 3.4: product fix for code-diff-view:988 | `5450c40`, clean | 2026-12-22T00:20Z (clock: about 23:00Z) | 2026-12-21T23:15Z | handed off | inline handoff; target `files=13 diff=9e4a3c205776` | none |
-| Build 4 | Developer | Claude Code 2.1.354 / role default | none | Task 4.1: the Mac browser step blocks again | after Build 3's commit | 2026-12-21T23:15Z | | running | inline handoff | none |
+| Build 4 | Developer | Claude Code 2.1.354 / role default | none | Task 4.1: the Mac browser step blocks again | `4b187d9` | 2026-12-21T23:15Z | 2026-12-21T23:16Z | handed off | inline handoff; target `files=14 diff=a2ca81bcf1d8` | none |
 
 ## Findings
 
@@ -110,6 +110,11 @@ No reports yet.
 
 - `expandFold` in `diff-view.ts`: while the run's row holds the focus, ArrowUp/Down (40 px) and PageUp/Down (87.5% of the height), with no modifier, are handled by hand: default prevented, focus to the diff body, scroll set. Chromium's distances, so Edge users see no change. Home and End were never handled; unchanged.
 - The line-988 test now also asserts that the first ArrowDown's default is prevented and that it scrolls 39 to 41 px; without the listener it fails 4/4 in Edge. Release build, `npm test` 924, line-988 tests `--repeat-each 10` 40/40 in Edge and in WebKit for Windows, the whole spec in both. Only the Mac probe can show the Mac result.
+
+### 2026-12-21T23:16Z · Build 4 received; PM records
+
+- `validate.yml`: the macOS browser step has no `continue-on-error` and no exception comment; the upload condition is `failure() || hashFiles('ui/test-results/flaky-specs.txt') != ''`, as on Windows; the Mac keeps one retry until step 8d. `docs/releases.md` step 4 says the release waits for Validate as a whole, the Mac browser tests included. `release.yml` and `mac-probe.yml` have no reference to the exception. Both workflows parse; actionlint not installed; checked against GitHub's expressions documentation. When the Mac browser tests fail, the later Mac steps (smoke, window check) are skipped, as on Windows.
+- PM (tasks 5.2 and 5.3): the checklist's step 8a note now says the Mac browser tests block; the roadmap's decision of 2026-12-21 is marked as ended by step 8b; step 8d names QA-121 and QA-162.
 
 ## Follow-ups
 

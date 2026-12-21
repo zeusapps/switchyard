@@ -73,7 +73,7 @@ A copy of Switchyard that skips the bridging release rejects a later release sig
 1. The version is unpublished and `Version` in `Directory.Build.props` is it. Never reuse or move a tag.
 2. Locked restore, Release build, the .NET and interface tests, the browser tests and `./scripts/format.ps1 -Verify` pass.
 3. `./scripts/package.ps1 -AllowDirty -OutputDirectory <a temporary folder>` and `./scripts/smoke-package.ps1 -Package <that zip>` work locally.
-4. Commit and push `main`, wait for Validate to pass on Windows and macOS, then push the tag `vVERSION`. The release workflow calls Validate for the tag and publishes the validated package; its `publish` job alone gets write permission. The release waits for Validate as a whole, which until roadmap step 8b (`fix-macos-browser-tests`) does not include the macOS browser tests: that step reports its result without failing the job, so read its outcome in the run before tagging.
+4. Commit and push `main`, wait for Validate to pass on Windows and macOS, then push the tag `vVERSION`. The release workflow calls Validate for the tag and publishes the validated package; its `publish` job alone gets write permission. The release waits for Validate as a whole, the macOS browser tests included: they block the job like every other step.
 5. The workflow only generates notes with `--generate-notes`: paste the real release notes into the release.
 6. Download all four files, check the hash, the description's hash and the signature with the commands above, extract the ZIP into a temporary folder and start it with `--data-dir` set to a temporary folder, and check that an older installed copy offers the update (the first update needs a second release; publish a version that changes only the notes to prove the path).
 
