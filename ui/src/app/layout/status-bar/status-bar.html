@@ -20,6 +20,12 @@
   @if (store.activeWaiting(); as waiting) {
     <span class="waiting" role="status" [attr.title]="waiting" data-testid="sync-waiting">{{ waiting }}</span>
   }
+  @if (store.undoneUpdate(); as version) {
+    <span class="undone" role="status" [attr.title]="'Switchyard ' + version + ' did not start, so the previous version was started again.'" data-testid="update-undone">Update to {{ version }} failed and was undone</span>
+  }
+  @if (store.updateNotice(); as notice) {
+    <button type="button" class="update" [attr.title]="'Show the update'" data-testid="update-notice" (click)="store.showUpdates()">{{ notice }}</button>
+  }
   <span class="spacer"></span>
   @if (store.saveFailed()) {
     <span class="quiet" data-testid="save-failed" title="Your settings are applied but could not be saved. Switchyard will try again.">Settings not saved</span>
@@ -28,6 +34,9 @@
     <span class="version" data-testid="git-version" [class.problem]="!store.gitFound()" [attr.title]="gitText()">{{ gitText() }}</span>
   }
   @if (store.version()) {
-    <span class="version" data-testid="app-version" [attr.title]="'Version ' + store.version()">Version {{ store.version() }}</span>
+    <span class="version" data-testid="app-version" [attr.title]="versionTitle()">Version {{ store.version() }}</span>
+    @if (store.development()) {
+      <span class="version" data-testid="development-build" title="Built from a folder or source, not installed. It does not check for updates.">development build</span>
+    }
   }
 </footer>

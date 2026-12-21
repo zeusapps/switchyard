@@ -1,0 +1,27 @@
+Evidence for ANALYSIS-002 (analysis-001). Windows 11, existing Release build of the dirty tree on d144203 (test DLL newer than every
+changed source file). QA's full browser suite was running at the same time, so the machine was loaded.
+
+Command (repository root):
+  dotnet test tests/ZeusApps.Git.Tests -c Release --no-build --no-restore --filter "FullyQualifiedName~VersionLauncherTests"
+  (first run also included DistributionTests, InstalledReleaseTests, StartMenuShortcutTests, LicenseCollectionTests: 40 passed, 1 failed)
+
+Results over 8 runs: 5 failed, 3 passed. Every failure is the same test and the same assertion:
+
+  Failed ZeusApps.Git.Tests.VersionLauncherTests.A_pending_version_that_does_not_start_in_the_limit_is_stopped_and_undone
+  Expected: ["0.1.1|", "0.1.0|"]
+  Actual:   ["0.1.0|"]
+  at VersionLauncherTests.cs:line 103
+
+Run summaries:
+  run a (all new classes): Failed 1, Passed 40, Total 41
+  run b: Failed 1, Passed 9, Total 10
+  run c: Passed 10
+  run d: Passed 10
+  run 1: Failed 1, Passed 9  (same test)
+  run 2: Failed 1, Passed 9  (same test)
+  run 3: Passed 10
+  run 4: Failed 1, Passed 9  (same test)
+
+Reading: WithTimePassing advances the fake clock 10 s every 20 ms of real time, so the 60 s limit runs out after roughly 120 ms of
+real time. When the fake 0.1.1 process needs longer than that to start and append its record line, the launcher kills it first and
+only the fallback's "0.1.0|" line is recorded.

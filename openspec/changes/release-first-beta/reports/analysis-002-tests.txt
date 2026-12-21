@@ -1,0 +1,18 @@
+Analysis 2 targeted test runs (Windows, Release build current with the reviewed tree, below-normal priority, while QA's suites ran)
+
+Build check: tests/ZeusApps.Git.Tests/bin/Release/net10.0/ZeusApps.Git.Tests.dll written after the newest .cs/.csproj in src and tests.
+
+1. dotnet test -c Release --no-build --no-restore tests/ZeusApps.Git.Tests
+   --filter "FullyQualifiedName~VersionLauncherTests|FullyQualifiedName~UpdateTests|FullyQualifiedName~TrialFeedTests|FullyQualifiedName~InstalledReleaseTests|FullyQualifiedName~DistributionTests"
+   Passed!  - Failed: 0, Passed: 79, Skipped: 0, Total: 79, Duration: 13 s
+
+2. The same command with --filter "FullyQualifiedName~VersionLauncherTests", 8 runs in a row (ANALYSIS-002 recheck):
+   run 1: Passed 18/18 (7 s)
+   run 2: Passed 18/18 (7 s)
+   run 3: Passed 18/18 (7 s)
+   run 4: Passed 18/18 (7 s)
+   run 5: Passed 18/18 (7 s)
+   run 6: Passed 18/18 (7 s)
+   run 7: Passed 18/18 (7 s)
+   run 8: Passed 18/18 (8 s)
+   Analysis 1 measured 5 failures in 8 runs of the same class under the same kind of load.

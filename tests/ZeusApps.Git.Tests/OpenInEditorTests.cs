@@ -213,7 +213,9 @@ public sealed class OpenInEditorTests
     public async Task The_endpoint_records_one_call_for_an_allowed_file_and_none_for_a_refused_one()
     {
         using var repo = new GitTestRepo();
-        MakeConflicted(repo, "notes.txt", "run.bat");
+        // A type that the system would run: .bat is only a text file on macOS.
+        var runs = OperatingSystem.IsMacOS() ? "run.command" : "run.bat";
+        MakeConflicted(repo, "notes.txt", runs);
         var recorder = new Recorder();
         await using var app = await TestServer.StartAsync(gitEnvironment: repo.BaseEnvironment(), configure: options => options with { OpenInEditor = recorder.Open });
         var api = await RepositoryApi.SignInAsync(app);
@@ -222,7 +224,7 @@ public sealed class OpenInEditorTests
 
         // Both files are conflicted, so the type rule is what refuses the second.
         var (allowed, _) = await api.PostAsync(path, new { path = "notes.txt" });
-        var (denied, deniedBody) = await api.PostAsync(path, new { path = "run.bat" });
+        var (denied, deniedBody) = await api.PostAsync(path, new { path = runs });
         var (clean, cleanBody) = await api.PostAsync(path, new { path = "base.txt" });
         var (outside, _) = await api.PostAsync(path, new { path = "../elsewhere.txt" });
         var (missing, _) = await api.PostAsync(path, new { });

@@ -50,6 +50,8 @@
     <app-command-panel [initialPage]="overlay.page" />
   } @else if (overlay && overlay.kind === "draft") {
     <app-draft-settings [focus]="overlay.focus" />
+  } @else if (overlay && overlay.kind === "updates") {
+    <app-update-panel />
   }
 </dialog>
 <span hidden [cdkContextMenuTriggerFor]="context" (cdkContextMenuClosed)="menuClosed()"></span>

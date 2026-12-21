@@ -14,9 +14,10 @@ window (WebView2 on Windows, WKWebView on macOS)
 
 | Project | Holds | May depend on |
 |---|---|---|
-| `src/ZeusApps.Git.Core` | process runner, git version check, repository reading (`Repositories/`: identity, history, references, stashes, worktrees, status, search, `GraphLayout`), preferences, app name and version | nothing but .NET |
-| `src/ZeusApps.Git.Server` | local server, access rules, live hub, the open repositories (`Repositories/`: `RepositoryManager`, `RepositoryTab`, endpoints, change watching), the embedded interface | Core, ASP.NET Core |
-| `src/ZeusApps.Git.Desktop` | the `switchyard` executable: startup, shutdown, single instance, window host | Server, the window library |
+| `src/ZeusApps.Git.Core` | process runner, git version check, repository reading (`Repositories/`: identity, history, references, stashes, worktrees, status, search, `GraphLayout`), preferences, app name and version, the installed layout (`Distribution/`: release description, selection, launcher logic) | nothing but .NET |
+| `src/ZeusApps.Git.Server` | local server, access rules, live hub, the open repositories (`Repositories/`: `RepositoryManager`, `RepositoryTab`, endpoints, change watching), the update check and install (`Updates/`), the embedded interface | Core, ASP.NET Core |
+| `src/ZeusApps.Git.Desktop` | the `switchyard` executable of a version: startup, shutdown, single instance, window host, Start menu shortcut | Server, the window library |
+| `src/ZeusApps.Git.Launcher` | the `switchyard.exe` at the top of an installation: starts the selected version. No window library, no server | Core |
 | `ui/` | Angular interface and its browser tests (`ui/e2e`) | |
 | `tests/` | xUnit tests | |
 
@@ -502,6 +503,33 @@ A draft is long work, so `POST /api/repositories/{id}/drafts` (`amend`) answers 
 **Stash input.** `DraftInputBuilder.BuildStashAsync` describes the working tree against `HEAD` (staged and unstaged together) and the untracked files that are not ignored, with the same budget and listing rules as a commit draft. It never changes the repository. Git is pointed at a private copy of the index (`GIT_INDEX_FILE`) and marks the untracked files intent-to-add there (`git add -N`), so its own diff describes them like any new file. The empty blob that `add -N` writes goes to a temporary object folder (`GIT_OBJECT_DIRECTORY`), with the repository's own objects as the alternate (`GIT_ALTERNATE_OBJECT_DIRECTORIES`, quoted when the path holds the separator). The index copy and the object folder are removed afterwards, also after a failure or a cancel; git writes loose objects read-only, so the read-only attribute is cleared first. At most the first 1,000 untracked files (in git's order) are given to git; with more, the input says it is partial. Cancel ends git during every step, and the draft's two-minute limit covers reading the changes as well as the client.
 
 **One draft per tab.** A tab runs one draft at a time, of either kind; a second start answers 409. The interface disables both Draft buttons while one runs, with the reason "A commit message draft is running in this tab." or "A stash message draft is running in this tab.". The raccoon thinks only for a stash draft in the stash prompt; the commit box has its own colored border for a commit draft.
+
+## Releases and updates
+
+How a release is made, signed and checked is in [releases.md](releases.md); how a user installs and updates is in [installation.md](installation.md). This is how the code is arranged.
+
+**Layout.** An installation holds the launcher (`switchyard.exe`, a self-contained single file and a windowed program, so no console flashes), `installation.json`, `current.json` (`version`, `previous`, `pending`), `versions/<version>/` and `licenses/`, and creates `leases/` and `updates/`. The launcher is `VersionLauncher` in Core: it starts `versions/<selected>/switchyard.exe` with the same arguments, sets `SWITCHYARD_LAUNCHED_BY=1` in its environment and waits for it. `--after <pid>` as the first arguments makes it wait at most 30 seconds for that process first and is not passed on.
+
+**Selection.** `current.json` is only replaced as a whole (temporary file, then rename). Every change to it, and the move of a verified folder into `versions/`, and cleanup, run under `InstallationGate`, a machine-wide mutex named after the install folder. Selecting a version as `pending` also deletes that version's `.started` marker, in the same write. A version holds a shared lease on `leases/<version>.lock` while it runs; cleanup takes the exclusive lease before it deletes a folder, so a running version is never removed.
+
+**Readiness.** A version of an installed release writes its `.started` marker when the interface reports ready. The launcher waits up to 60 seconds (an injected clock in tests) for it. Exit or timeout first gives the fallback described in releases.md. A start that throws (a damaged program file) is the same as an early exit. A version that exits with 75 under the launcher only handed its folder to a running window: it stays pending and nothing is recorded. Without the launcher the hand-over exits with 0, so scripts see 0.
+
+**Development build or installed release.** `Installation.Detect(Environment.ProcessPath)` is non-null only when the executable sits in `versions/<v>/` beside a `release.json` of that version, two folders below an `installation.json`. Everything else is a development build: no marker, no shortcut, no update check, "development build" in the status bar. The server reports it in `/api/info`.
+
+**The update check and install** (`Server/Updates/`). `ReleaseFeed` asks `GET https://api.github.com/repos/zeusapps/switchyard/releases/latest` (8 seconds, drafts and prereleases ignored, `Retry-After` and the rate-limit headers kept), checks that the four files are at the official download address and the description's signature against the key built into the running version (`docs/release-signing-key.pub.pem`, embedded in the server assembly), and that the version is stable and newer. `ReleaseInstaller` downloads, checks the hash, extracts only `versions/<version>/` and checks every file, then `Installation.InstallStaged` moves the folder in and selects it under the gate. `UpdateManager` keeps the state, runs the check once a day (time of the last attempt and the last signed offer, with its bytes and signature so that it is verified again at load, are in `updates.json` in the data folder), and tells the interface about each change with `UpdatesChanged` over the live connection. The preference "Check automatically" is `automaticUpdateChecks` in the preferences, on by default.
+
+Endpoints, all behind the session cookie: `GET /api/updates`, `POST /api/updates/check`, `POST /api/updates/install` (202; `DELETE` cancels), `POST /api/updates/notes` (opens the notes page of the current offer in the browser) and `POST /api/updates/restart`. Restart now starts the launcher with `--after <this process> --data-dir <this data folder>` and closes the window the normal way, so preferences and tabs are saved. It answers 409 with a sentence while any tab's write queue or network operation runs. The question about a typed commit message is asked by the interface, which holds the drafts.
+
+**Tests never reach a network.** `UpdateOptions` (a property of `LocalServerOptions`) holds the repository, the public key, the HTTP handler and the launcher and window callbacks. Tests give it an in-memory handler (`FakeFeed`), a key pair made inside the run and recording callbacks. These are not settings of the user.
+
+**Interface.** `withUpdates` (joined with `withAppInfo`, because `signalStore` takes at most 15 features) holds the state; the status bar shows the notice; the update panel (`layout/update-panel`) is an overlay of the command panel's kind. "Check for updates" and "Turn automatic update checks off/on" are commands. Whether Restart now is blocked is computed from the store's own record of writes and network runs (`update-restart.ts`), and the server checks again.
+
+### Known limitations of releases and updates
+
+- The launcher never updates itself and is 74 MB untrimmed.
+- If the start marker cannot be written, a healthy new version is stopped after 60 seconds and undone.
+- Restart now when the old window does not close within 30 seconds: the launcher starts the new version anyway, which hands its folder to the old window and exits; the update stays pending until the next real start.
+- Windows only. macOS releases are step 13.
 
 ## Versions and builds
 

@@ -103,9 +103,22 @@ public sealed class ProcessRunnerTests
         while (true)
         {
             guard.ThrowIfCancellationRequested();
-            if (File.Exists(pidFile) && int.TryParse(await File.ReadAllTextAsync(pidFile, guard), out var id))
+            // The child may still be writing the file: reading it while it is open for writing fails, and a partial number does not parse.
+            try
             {
-                return id;
+                if (File.Exists(pidFile))
+                {
+                    using var stream = new FileStream(pidFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                    using var reader = new StreamReader(stream);
+                    if (int.TryParse(await reader.ReadToEndAsync(guard), out var id))
+                    {
+                        return id;
+                    }
+                }
+            }
+            catch (IOException)
+            {
+                // Still being written; try again.
             }
 
             await Task.Delay(20, guard);

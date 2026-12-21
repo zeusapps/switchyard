@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging;
+using ZeusApps.Git.Distribution;
 using ZeusApps.Git.Processes;
 using ZeusApps.Git.Server;
+using ZeusApps.Git.Server.Updates;
 
 namespace ZeusApps.Git.Desktop;
 
@@ -73,7 +75,8 @@ internal static class Program
         try
         {
             SingleInstance.HandOverAsync(pipeName, folder, WindowActivation.AllowForeground, ConnectTimeout, ExchangeTimeout).GetAwaiter().GetResult();
-            return 0;
+            // Under the launcher, the hand-over has its own code, so that a newly selected version that only handed over is not taken for one that failed to start.
+            return Environment.GetEnvironmentVariable(VersionLauncher.LaunchedVariable) == "1" ? VersionLauncher.HandedOverExitCode : 0;
         }
         catch (TimeoutException) when (!OperatingSystem.IsWindows())
         {
@@ -97,7 +100,9 @@ internal static class Program
 
     private static int Run(StartupOptions options, string dataFolder, string? folder, SingleInstance instance, ILoggerProvider logs, ILogger log)
     {
-        log.LogInformation("{App} {Version} starting", AppInfo.DisplayName, AppInfo.Version);
+        // Null for a development build: a build or source folder is not inside an installation, so it never marks, updates or adds a shortcut.
+        var release = Installation.Detect(Environment.ProcessPath);
+        log.LogInformation("{App} {Version} starting{Kind}", AppInfo.DisplayName, AppInfo.Version, release is null ? " (development build)" : "");
         var preferences = new PreferencesStore(DataFolder.PreferencesFile(dataFolder));
         if (preferences.UnreadableCopy is not null)
         {
@@ -114,10 +119,25 @@ internal static class Program
                 LogProvider = logs,
                 PickFolder = host is null ? null : cancellationToken => host.PickFolderAsync(FolderDialogTitle, cancellationToken),
                 OpenInEditor = EditorLauncher.OpenAsync,
+                Release = release,
+                DataFolder = dataFolder,
+                Updates = new UpdateOptions
+                {
+                    CloseApp = host is null ? null : host.Close,
+                    OpenPage = PageLauncher.OpenAsync,
+                    // The new start gets the same state: the tabs come from the data folder, so no folder is passed.
+                    RestartArguments = options.StartMenuDirectory is null ? ["--data-dir", dataFolder] : ["--data-dir", dataFolder, "--start-menu", options.StartMenuDirectory],
+                },
             },
             stop.Token).GetAwaiter().GetResult();
         try
         {
+            if (release is not null)
+            {
+                MarkStartedWhenReady(release, server, log);
+                StartMenuShortcut.EnsureForRelease(release, options.StartMenuDirectory, log);
+            }
+
             // The remembered tabs are restored by now, so this tab is added after them and becomes the active one.
             if (folder is not null)
             {
@@ -135,6 +155,22 @@ internal static class Program
             log.LogInformation("{App} stopped", AppInfo.DisplayName);
         }
     }
+
+    /// <summary>Tells the launcher that this version has shown its page, so that a newly selected version is kept.</summary>
+    private static void MarkStartedWhenReady(InstalledRelease release, LocalServer server, ILogger log) =>
+        _ = server.Readiness.WhenReady.ContinueWith(
+            _ =>
+            {
+                try
+                {
+                    release.Installation.MarkStarted(release.Version);
+                }
+                catch (Exception e)
+                {
+                    log.LogWarning(e, "The start marker could not be written");
+                }
+            },
+            TaskScheduler.Default);
 
     /// <summary>Another launch of the app, for this user and data folder: front the window and open the folder it brought.</summary>
     private static async Task OnOtherLaunchAsync(LocalServer server, IWindowHost? host, string? path, ILogger log)

@@ -3,6 +3,7 @@
     <Project Path="src/ZeusApps.Git.Core/ZeusApps.Git.Core.csproj" />
     <Project Path="src/ZeusApps.Git.Server/ZeusApps.Git.Server.csproj" />
     <Project Path="src/ZeusApps.Git.Desktop/ZeusApps.Git.Desktop.csproj" />
+    <Project Path="src/ZeusApps.Git.Launcher/ZeusApps.Git.Launcher.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ZeusApps.Git.Tests/ZeusApps.Git.Tests.csproj" />

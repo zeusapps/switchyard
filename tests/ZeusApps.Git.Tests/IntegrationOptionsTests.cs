@@ -79,9 +79,50 @@ public sealed class IntegrationOptionsTests
 
         Assert.True(options.Merge.Available);
         Assert.False(options.Merge.CheckedOutHere);
-        Assert.True(RepositoryPath.AreSame(linked, options.Merge.WorktreePath!));
-        Assert.True(RepositoryPath.AreSame(linked, options.FastForward.WorktreePath!));
+        // Git reports the folder with its links resolved, which differs from the spelling given to it where the temporary folder is a link (macOS).
+        var real = GitTestRepo.Real(linked);
+        Assert.True(RepositoryPath.AreSame(real, options.Merge.WorktreePath!), $"expected {real} but was {options.Merge.WorktreePath}");
+        Assert.True(RepositoryPath.AreSame(real, options.FastForward.WorktreePath!), $"expected {real} but was {options.FastForward.WorktreePath}");
         Assert.Null(options.Rebase.WorktreePath);
+    }
+
+    [Fact]
+    public async Task A_worktree_added_through_a_link_is_named_by_git_s_own_spelling_of_it()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("base");
+        repo.Run("switch", "-q", "-c", "feature");
+        repo.Commit("one");
+        repo.Run("switch", "-q", "-c", "topic");
+        var real = repo.Sibling("real-folder");
+        Directory.CreateDirectory(real);
+        var link = repo.Sibling("via");
+        if (OperatingSystem.IsWindows())
+        {
+            repo.RunProgram("cmd", "/c", "mklink", "/J", link, real);
+        }
+        else
+        {
+            Directory.CreateSymbolicLink(link, real);
+        }
+
+        try
+        {
+            var linked = Path.Combine(link, "linked");
+            repo.Run("worktree", "add", "-q", linked, "main");
+            var open = await ChangeTestSupport.OpenAsync(repo);
+
+            var options = await open.ReadIntegrationAsync("feature", "main");
+
+            var expected = GitTestRepo.Real(Path.Combine(real, "linked"));
+            Assert.True(RepositoryPath.AreSame(expected, options.Merge.WorktreePath!), $"was {options.Merge.WorktreePath}");
+            Assert.Equal(expected, GitTestRepo.Real(linked), RepositoryPath.Comparer);
+        }
+        finally
+        {
+            // Removes only the link, never what it points to, so the folder can be cleaned up afterwards.
+            Directory.Delete(link, recursive: false);
+        }
     }
 
     [Fact]

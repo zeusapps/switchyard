@@ -128,6 +128,27 @@ public sealed class DraftRunnerTests
         Assert.Empty(Directory.EnumerateFileSystemEntries(root.Path));
     }
 
+    /// <summary>Reads the number the child writes. The child may still be writing: an open file or a partial number is "not yet".</summary>
+    private static bool TryReadId(string file, out int id)
+    {
+        id = 0;
+        try
+        {
+            if (!File.Exists(file))
+            {
+                return false;
+            }
+
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var reader = new StreamReader(stream);
+            return int.TryParse(reader.ReadToEnd(), out id);
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
+
     [Fact]
     public async Task Cancelling_ends_the_process_and_everything_it_started()
     {
@@ -137,12 +158,12 @@ public sealed class DraftRunnerTests
         using var cancel = new CancellationTokenSource();
 
         var run = new DraftRunner(temporaryRoot: () => root.Path).RunAsync(client, Helper, "x", TimeSpan.FromSeconds(60), cancel.Token);
-        while (!File.Exists(pidFile) || new FileInfo(pidFile).Length == 0)
+        int childId;
+        while (!TryReadId(pidFile, out childId))
         {
             await Task.Delay(20, Guard);
         }
 
-        var childId = int.Parse(File.ReadAllText(pidFile));
         await cancel.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
 

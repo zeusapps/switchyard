@@ -1,0 +1,79 @@
+@let current = state();
+<section class="updates" data-testid="update-panel">
+  <h2 id="overlay-title">Updates</h2>
+  @if (current; as info) {
+    <p class="version" data-testid="update-current">Switchyard {{ info.current }}{{ info.installed ? "" : " (development build)" }}</p>
+    @if (!info.installed) {
+      <p data-testid="update-development">Development builds do not update.</p>
+    } @else {
+      @if (info.checkMessage; as text) {
+        <p role="status" [class.problem]="info.checkKind === 'notTrusted' || info.checkKind === 'unreachable'" data-testid="update-check-message">{{ text }}</p>
+      }
+      @if (store.updateChecking() || info.checking) {
+        <p role="status" class="quiet" data-testid="update-checking">Checking for updates…</p>
+      }
+      @if (info.offer; as offer) {
+        <div class="offer" data-testid="update-offer">
+          <h3>Version {{ offer.version }}</h3>
+          <a [href]="offer.notesUrl" [title]="offer.notesUrl" data-testid="update-notes" (click)="openNotes($event)">Release notes</a>
+        </div>
+        @switch (info.phase) {
+          @case ("downloading") {
+            <div class="progress" data-testid="update-progress">
+              <progress max="100" [value]="info.percent" aria-label="Download progress"></progress>
+              <span>Downloading… {{ info.percent }}%</span>
+            </div>
+          }
+          @case ("installing") {
+            <div class="progress" data-testid="update-progress">
+              <progress max="100" [value]="100" aria-label="Install progress"></progress>
+              <span>Checking and installing…</span>
+            </div>
+          }
+          @case ("ready") {
+            <p role="status" data-testid="update-ready">Version {{ offer.version }} is installed. Restart now to use it, or it opens at the next start.</p>
+          }
+          @default {
+            @if (info.message; as text) {
+              <p role="alert" class="problem" data-testid="update-failure">{{ text }}</p>
+            }
+          }
+        }
+      }
+      @if (store.updateRefusal(); as text) {
+        <p role="alert" class="problem" data-testid="update-refusal">{{ text }}</p>
+      }
+      @if (info.phase === "ready" && restartBlock(); as why) {
+        <p class="quiet" data-testid="update-restart-block">{{ why }}</p>
+      }
+      <label class="automatic">
+        <input type="checkbox" data-testid="update-automatic" [checked]="store.automaticUpdateChecks()" (change)="setAutomatic($event)" />
+        <span>Check for updates automatically</span>
+      </label>
+    }
+  }
+  <footer>
+    @if (current?.installed) {
+      @switch (current?.phase) {
+        @case ("downloading") {
+          <button type="button" data-testid="update-cancel" (click)="store.cancelUpdate()">Cancel</button>
+        }
+        @case ("installing") {
+          <button type="button" data-testid="update-cancel" (click)="store.cancelUpdate()">Cancel</button>
+        }
+        @case ("ready") {
+          <button type="button" data-testid="update-later" (click)="later()">At next start</button>
+          <button type="button" class="confirm" data-testid="update-restart" [disabled]="!!restartBlock()" (click)="restart()">Restart now</button>
+        }
+        @default {
+          <button type="button" data-testid="update-check" [disabled]="store.updateChecking()" (click)="store.checkForUpdates()">Check for updates</button>
+          @if (current?.offer) {
+            <button type="button" class="confirm" data-testid="update-install" (click)="store.installUpdate()">Install update</button>
+          }
+        }
+      }
+    } @else {
+      <button type="button" data-testid="update-close" (click)="later()">Close</button>
+    }
+  </footer>
+</section>

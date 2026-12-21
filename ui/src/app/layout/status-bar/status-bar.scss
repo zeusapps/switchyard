@@ -89,6 +89,29 @@ footer {
   display: none;
 }
 
+.undone {
+  min-width: 0;
+  flex: 0 10 auto;
+  color: var(--warning);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.update {
+  flex: none;
+  height: 18px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: var(--text-xs);
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover { background: var(--hover); }
+}
+
 .version,
 .quiet {
   min-width: 0;

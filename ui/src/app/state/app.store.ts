@@ -5,6 +5,7 @@ import { applyTheme } from "../core/document-theme";
 import { RepositoryService } from "../core/repository-service";
 import { ChangeTarget, RepositoryChange, TabList, WorkingTreeStatus } from "../core/repository-types";
 import { withAppInfo } from "./with-app-info";
+import { withUpdates } from "./with-updates";
 import { withConnection } from "./with-connection";
 import { withGitStatus } from "./with-git-status";
 import { ChosenFile, targetKey, withChanges } from "./with-changes";
@@ -28,6 +29,8 @@ import { withMascot } from "./with-mascot";
 const SEARCH_DELAY_MS = 250;
 const CLOSING_GRACE_MS = 1500;
 // signalStore takes at most 15 features, so these two are joined in one.
+// The app info and the updates of an installed release are joined for the same reason.
+const infoAndUpdates = signalStoreFeature(withAppInfo(), withUpdates());
 const searchAndOverlay = signalStoreFeature(withSearch(), withOverlay());
 // The same limit is why the writes (with-writes.ts) and the commit message drafts (with-drafts.ts) are joined with the changes they follow.
 const changesAndWrites = signalStoreFeature(withChanges(), withWrites(), withDrafts());
@@ -38,7 +41,7 @@ const colorThemesAndFileIcons = signalStoreFeature({ state: type<{ theme: Theme;
 
 export const AppStore = signalStore(
   { providedIn: "root" },
-  withAppInfo(),
+  infoAndUpdates,
   withGitStatus(),
   withPreferences(),
   colorThemesAndFileIcons,
@@ -300,7 +303,7 @@ export const AppStore = signalStore(
       }
       // Events that arrived while the connection was down are lost, so a running draft cannot be waited for any more.
       store.endDraftsAfterLostConnection();
-      await Promise.all([store.loadInfo(), store.checkGit(), store.savePending()]);
+      await Promise.all([store.loadInfo(), store.checkGit(), store.loadUpdates(), store.savePending()]);
     }
 
     return {
@@ -443,6 +446,7 @@ export const AppStore = signalStore(
           draftFailed: (draft) => store.applyDraftFailed(draft),
           draftCancelled: (draft) => store.applyDraftCancelled(draft),
           syncProgress: (progress) => store.applySyncProgress(progress),
+          updatesChanged: (state) => store.applyUpdates(state),
           syncFinished: (result) => {
             store.applySyncFinished(result);
             // Pull and merge or rebase may have stopped on conflicts: the bar reads the state at once. A merge that went through pulls the lever.
@@ -450,7 +454,7 @@ export const AppStore = signalStore(
             if (result.kind === "pullMerge" && result.outcome === "done" && result.id === store.activeId()) store.showMerge();
           },
         });
-        await Promise.all([store.loadInfo(), store.checkGit()]);
+        await Promise.all([store.loadInfo(), store.checkGit(), store.loadUpdates()]);
       },
     };
   }),

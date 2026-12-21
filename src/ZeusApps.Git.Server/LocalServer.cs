@@ -9,8 +9,10 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using ZeusApps.Git.Distribution;
 using ZeusApps.Git.Repositories;
 using ZeusApps.Git.Server.Repositories;
+using ZeusApps.Git.Server.Updates;
 
 namespace ZeusApps.Git.Server;
 
@@ -39,6 +41,15 @@ public sealed record LocalServerOptions(PreferencesStore Preferences, GitVersion
 
     /// <summary>How the AI clients for commit message drafts are found and run. Tests replace it with fake programs.</summary>
     public DraftOptions? Drafts { get; init; }
+
+    /// <summary>Where the running copy sits when it is an installed release. Null for a development build, which never updates.</summary>
+    public InstalledRelease? Release { get; init; }
+
+    /// <summary>The data folder, where the time of the last update check is kept. Null keeps it in memory only (tests).</summary>
+    public string? DataFolder { get; init; }
+
+    /// <summary>How updates are checked and installed. The defaults are the official feed; tests replace the feed and the key.</summary>
+    public Updates.UpdateOptions Updates { get; init; } = new();
 }
 
 /// <summary>The app's local server: loopback only, one credential set per run, and the embedded interface.</summary>
@@ -68,6 +79,9 @@ public sealed class LocalServer : IAsyncDisposable
     public Task<OpenOutcome> OpenFolderAsync(string path, CancellationToken cancellationToken = default) => Repositories.OpenFromOutsideAsync(path, cancellationToken);
 
     public ClientReadiness Readiness { get; }
+
+    /// <summary>The update state of this run. For tests of the daily check, which the background loop would otherwise drive.</summary>
+    internal UpdateManager Updates => app.Services.GetRequiredService<UpdateManager>();
 
     /// <summary>Every address the server listens on. There is exactly one, on 127.0.0.1.</summary>
     public IReadOnlyList<string> BoundAddresses { get; }
@@ -105,6 +119,7 @@ public sealed class LocalServer : IAsyncDisposable
         builder.Services.AddSingleton<RepositoryManager>();
         builder.Services.AddSingleton<DraftManager>();
         builder.Services.AddSingleton<SyncManager>();
+        builder.Services.AddSingleton<UpdateManager>();
         builder.Services.AddHostedService(services => services.GetRequiredService<SyncManager>());
         builder.Services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(3));
         builder.WebHost.ConfigureKestrel(kestrel =>
@@ -126,7 +141,10 @@ public sealed class LocalServer : IAsyncDisposable
         RefEndpoints.Map(app, repositories);
         SyncEndpoints.Map(app, repositories, app.Services.GetRequiredService<SyncManager>());
         IntegrationEndpoints.Map(app, repositories, options);
+        var updates = app.Services.GetRequiredService<UpdateManager>();
+        UpdateEndpoints.Map(app, updates);
         await app.StartAsync(cancellationToken);
+        updates.StartBackground();
         var server = new LocalServer(app, access, readiness);
         server.log.LogInformation("Local server started on {Address}", server.Address);
         return server;
@@ -239,7 +257,17 @@ public sealed class LocalServer : IAsyncDisposable
             return Results.Redirect("/");
         }).WithMetadata(new PublicEndpoint());
 
-        app.MapGet("/api/info", () => new InfoResponse(AppInfo.DisplayName, AppInfo.Version));
+        // The outcome of an update that the launcher undid is taken once at start, so that the next start does not show it again.
+        var undone = options.Release?.Installation.TakeOutcome();
+        if (undone is not null)
+        {
+            app.Services.GetRequiredService<UpdateManager>().NoteUndone(undone.Version);
+        }
+
+        var info = options.Release is null
+            ? new InfoResponse(AppInfo.DisplayName, AppInfo.Version, AppInfo.Commit, true, null)
+            : new InfoResponse(AppInfo.DisplayName, ZeusApps.Git.Server.Updates.FeedSettings.Current.Label(AppInfo.Number), AppInfo.Commit, false, undone?.Version);
+        app.MapGet("/api/info", () => info);
         app.MapGet("/api/git", async (CancellationToken cancellationToken) =>
         {
             var status = await options.Git.CheckAsync(cancellationToken);
@@ -271,7 +299,11 @@ internal sealed record PublicEndpoint;
 /// <summary>Marks an endpoint that only a browser page of this app may call: the request must carry the app's own Origin.</summary>
 internal sealed record RequiresOrigin;
 
-internal sealed record InfoResponse(string Name, string Version);
+/// <summary>
+/// <c>Version</c> is the plain number for an installed release and the build's full version for a development build. <c>UndoneUpdate</c>
+/// is the version whose start failed, so that the launcher selected the one before it.
+/// </summary>
+internal sealed record InfoResponse(string Name, string Version, string? Commit, bool Development, string? UndoneUpdate);
 
 internal sealed record GitResponse(bool Found, string? Version, string? Problem);
 
@@ -286,10 +318,11 @@ internal sealed record PreferencesResponse(
     string MarkdownView,
     string LightTheme,
     string DarkTheme,
-    bool CalmMode)
+    bool CalmMode,
+    bool AutomaticUpdateChecks)
 {
     public static PreferencesResponse From(Preferences value) =>
-        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace, value.MarkdownView, value.LightTheme, value.DarkTheme, value.CalmMode);
+        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace, value.MarkdownView, value.LightTheme, value.DarkTheme, value.CalmMode, value.AutomaticUpdateChecks);
 }
 
 /// <summary>The fields the interface may change. Fields that are left out keep their value, and the window's fields are never touched.</summary>
@@ -304,7 +337,8 @@ internal sealed record PreferencesChange(
     string? MarkdownView = null,
     string? LightTheme = null,
     string? DarkTheme = null,
-    bool? CalmMode = null)
+    bool? CalmMode = null,
+    bool? AutomaticUpdateChecks = null)
 {
     private const int MinimumWidth = 100;
     private const int MaximumWidth = 4000;
@@ -334,5 +368,6 @@ internal sealed record PreferencesChange(
         LightTheme = LightTheme ?? current.LightTheme,
         DarkTheme = DarkTheme ?? current.DarkTheme,
         CalmMode = CalmMode ?? current.CalmMode,
+        AutomaticUpdateChecks = AutomaticUpdateChecks ?? current.AutomaticUpdateChecks,
     };
 }

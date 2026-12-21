@@ -231,6 +231,11 @@ export class Actions {
       add("Appearance", "theme-" + kind, `Choose ${kind} color theme`, () => store.showCommands(kind));
     }
     actions.push(this.calmMode());
+    add("Updates", "check-updates", "Check for updates", () => {
+      store.showUpdates();
+      void store.checkForUpdates();
+    });
+    add("Updates", "automatic-updates", store.automaticUpdateChecks() ? "Turn automatic update checks off" : "Turn automatic update checks on", () => store.setAutomaticUpdateChecks(!store.automaticUpdateChecks()));
     if (this.searchable()) actions.push(this.find());
     const selection = store.activeSelection();
     if (selection) actions.push(this.hash(selection.hash));

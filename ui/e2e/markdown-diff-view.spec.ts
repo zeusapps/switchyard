@@ -1491,6 +1491,7 @@ test.describe("rendered Markdown diffs", () => {
   });
 
   test("moves through every change in both directions, however many fit in one view, and keeps the selection when scrolling settles", async ({ signedIn: page }) => {
+    test.slow(); // about 20 stops, each checked until the scroll has settled
     const filler = (from: number, count: number) => Array.from({ length: count }, (_, i) => `Unchanged filler ${from + i}.\n`);
     const change = (n: number, word: string) => [`Change ${n} says ${word}.`, ""];
     const build = (word: string) => [
@@ -1514,7 +1515,8 @@ test.describe("rendered Markdown diffs", () => {
     const previous = page.getByTestId("markdown-previous-change");
     const active = page.locator('[data-testid="markdown-passage"][aria-current="location"]');
     await expect(count).toHaveText("1 of 9");
-    // Waits until a scroll has finished moving the document.
+    // Waits until a scroll has finished moving the document: four equal readings 100 ms apart. The default intervals grow to a second,
+    // which made each of the 17 stops take about two seconds and the test about 49 s of its 60.
     const settle = async () => {
       let last = -1, steady = 0;
       await expect.poll(async () => {
@@ -1522,7 +1524,7 @@ test.describe("rendered Markdown diffs", () => {
         steady = top === last ? steady + 1 : 0;
         last = top;
         return steady;
-      }).toBeGreaterThanOrEqual(4);
+      }, { intervals: [100] }).toBeGreaterThanOrEqual(4);
     };
     const expectStop = async (n: number) => {
       await expect(count).toHaveText(`${n} of 9`);

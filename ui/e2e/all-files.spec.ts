@@ -287,9 +287,12 @@ test.describe("All files", () => {
     await selectCommit(page, "Change main");
     await showAllFiles(page);
     await expect(unchanged(page, "other.ts")).toBeVisible();
-    await page.getByTestId("file-list").focus();
-
-    // The first row is the closed docs folder.
+    // The folder of the change is listed before the root is read. Until the root's folders are there, the first row is src, and the key would act on it.
+    await expect(folder(page, "docs")).toBeVisible();
+    const list = page.getByTestId("file-list");
+    await list.focus();
+    // The first row is the closed docs folder, and the keyboard is on it.
+    await expect(list).toHaveAttribute("aria-activedescendant", "file-row-files:docs");
     await page.keyboard.press("ArrowRight");
     await expect(folder(page, "docs")).toHaveAttribute("aria-expanded", "true");
     await expect(unchanged(page, "guide.md")).toBeVisible();

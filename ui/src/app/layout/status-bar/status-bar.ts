@@ -23,6 +23,11 @@ export class StatusBar {
     if (id) void this.store.cancelSync(id);
   }
 
+  protected readonly versionTitle = computed(() => {
+    const commit = this.store.commit();
+    return commit && !this.store.development() ? `Version ${this.store.version()}, commit ${commit}` : `Version ${this.store.version()}`;
+  });
+
   protected readonly gitText = computed(() => {
     switch (this.store.gitResult()) {
       case "found":

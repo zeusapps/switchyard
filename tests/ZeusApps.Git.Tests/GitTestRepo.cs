@@ -133,9 +133,36 @@ internal sealed class GitTestRepo : IDisposable
         File.WriteAllText(full, content);
     }
 
-    /// <summary>The path as git reports it. On macOS the temporary folder is reached through a symbolic link.</summary>
-    public static string Real(string path) =>
-        OperatingSystem.IsMacOS() && !path.StartsWith("/private/", StringComparison.Ordinal) ? "/private" + path : path;
+    /// <summary>
+    /// The path as git reports it: every folder of it that is a link (on macOS the temporary folder, <c>/var</c>, is one to <c>/private/var</c>;
+    /// a junction on Windows) replaced by its target.
+    /// </summary>
+    public static string Real(string path) => Real(path, 0);
+
+    // A link's target may itself lie under links (the target of a link made inside the macOS temporary folder is written as /var/..., and /var is a link),
+    // so the target is resolved the same way, from its own root. The depth guards against links that point at each other.
+    private static string Real(string path, int depth)
+    {
+        if (depth > 40)
+        {
+            throw new IOException($"Too many nested links resolving {path}.");
+        }
+
+        var full = System.IO.Path.GetFullPath(path);
+        var root = System.IO.Path.GetPathRoot(full)!;
+        var resolved = root;
+        foreach (var part in full[root.Length..].Split(System.IO.Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+        {
+            resolved = System.IO.Path.Combine(resolved, part);
+            var info = new DirectoryInfo(resolved);
+            if (info.LinkTarget is not null && info.ResolveLinkTarget(returnFinalTarget: true) is { } target)
+            {
+                resolved = Real(target.FullName, depth + 1);
+            }
+        }
+
+        return resolved;
+    }
 
     public void Dispose()
     {
