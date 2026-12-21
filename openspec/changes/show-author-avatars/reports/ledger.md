@@ -6,8 +6,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-21T20:57Z
-- Stage: Gate B: committed on `change/show-author-avatars`; trial package ready
+- Updated (UTC): 2026-12-21T21:07Z
+- Stage: Gate B: the thinner ring is committed; push and merge wait for the user
 - Target: commit `7e47b9d` (equal to the reviewed identity `diff=6f402ae1905b` plus the PM records)
 - Waiting for the user: the trial, and approval to push the branch, wait for `Validate` and merge into `main`
 - Next: on approval, push, CI, merge, archive, roadmap completion note
@@ -27,6 +27,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-21 | Skip any service that can't turn an email into a picture; check Microsoft too | Only Gravatar and GitHub noreply ids; GitHub searches, Gmail and Microsoft skipped (they need sign-in) |
 | 2026-12-21 | Nodes 20 px; built-in pictures for Claude and Codex; go ahead with the change | Change created; step 8g placed next, before 8b |
 | 2026-12-21T19:07Z | Gate A: approved the plan (`/opsx:apply`) | Developer work on groups 2 and 3 may start |
+| 2026-12-21T21:03Z | Tried the build: "looks good"; asked for a thinner ring around the picture, without the whole checks for that change | `NODE_RING_WIDTH` 2 to 1.5 px in `tweak-1`, with the node unit tests and the `author-pictures` spec only (screenshots renewed); no full browser suite and no new review. Push and merge not yet approved |
 | 2026-12-21T19:22Z | Confirmed the four design revisions (Codex source, group 2's limits, the 10-minute rule for `none`, the author email in graph rows) | `design.md` revised; `proposal.md` impact names `RowDto`; `openspec validate --strict` passes |
 
 ## Runs
@@ -40,6 +41,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | fix-1 | developer | Claude Code 2.1.353 / sonnet (role default) | none | QA-001, ANALYSIS-001 to 004 | `diff=42bc14a00cba` | 2026-12-21T20:22Z | 2026-12-21T20:35Z | handed off | handoff | none |
 | qa-2 | qa | Claude Code 2.1.353 / sonnet (role default) | none | recheck QA-001; regression; full browser suite | `head=adc9308 baseline=adc9308 files=45 diff=6f402ae1905b untracked=19/02dd8c0fbe91` | 2026-12-21T20:35Z | 2026-12-21T20:56Z | handed off | reports/qa-002.md | QA-031-QA-050 |
 | analysis-2 | code-analyzer | Claude Code 2.1.353 / opus, effort high (role default) | none | recheck ANALYSIS-001 to 004 | `head=adc9308 baseline=adc9308 files=45 diff=6f402ae1905b untracked=19/02dd8c0fbe91` | 2026-12-21T20:35Z | 2026-12-21T20:40Z | handed off | reports/analysis-002.md | ANALYSIS-031-ANALYSIS-050 |
+| tweak-1 | developer | Claude Code 2.1.353 / sonnet (role default) | none | ring width 1.5 px (user's request at gate B) | `68d843e` | 2026-12-21T21:03Z | 2026-12-21T21:07Z | handed off | handoff, screenshots | none |
 
 ## Findings
 
@@ -129,6 +131,11 @@ Open 0 · deferred 11 · verified 5 · dismissed 0 · duplicate 0
 - Not verified: a real Gravatar picture (only Gravatar's real "no picture" answer and the fake handler), a history of 80,000 commits with pictures, the real 7-day and 1-day waits (fake clock only), macOS.
 - The design's sentence that the interface keeps the email "the way it keeps the shared author name" is inexact: the interface shares no strings (ANALYSIS-007). The cost is about 3.5 MB on git/git, under the budget; recorded here instead of reopening the plan.
 
+### 2026-12-21T21:07Z · tweak-1 (thinner ring)
+
+- `NODE_RING_WIDTH` 2 to 1.5; the ring's radius follows (9.25), so its outer edge stays at 10. Tests that pinned the old values updated. Light checks at the user's request, on Windows: interface unit tests 924 passed, `author-pictures` spec in Edge 7 of 7, format verify passed. Not run, by the user's decision: .NET tests, full browser suite, WebKit, review. Identity `head=68d843e files=3 diff=05a2db13882d`.
+- The two graph screenshots came out unchanged: the test's stand-in picture has the lane's blue as its background, so the ring does not show against it. Not a defect; the width is pinned by the unit test.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -151,6 +158,6 @@ Open 0 · deferred 11 · verified 5 · dismissed 0 · duplicate 0
 - Acceptance: satisfied on Windows. Every scenario has evidence in qa-001 and qa-002 (automated tests, manual trials in the real window). Full browser suite in Edge 578 passed, 0 failed.
 - Findings: 5 verified, 11 deferred (Follow-ups), 0 open
 - Gaps not verified: a real Gravatar picture; 80,000 commits with pictures; the real 7-day and 1-day waits (fake clock only); macOS (checklist items added). WebKit for Windows is not a Mac trial.
-- Commit: `7e47b9d` on `change/show-author-avatars`; CI: not run (not pushed). The branch also carries step 8f's six commits, which are not on GitHub yet.
+- Commit: `7e47b9d` and the ring tweak on `change/show-author-avatars`; CI: not run (not pushed). The branch also carries step 8f's six commits, which are not on GitHub yet.
 - OpenSpec tasks: 13 of 13 done
 - Trial package: `switchyard-0.1.1-win-x64.zip` (SHA-256 `cfda31969f8f5ce6d6ecd7381d69fe8a6126d2cc3a7e015d4cb59783dacb1a67`), built from `7e47b9d` outside the repository

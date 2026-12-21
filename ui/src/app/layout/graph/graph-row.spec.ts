@@ -28,7 +28,7 @@ describe("GraphRow node", () => {
     expect(element.querySelector(`clipPath#picture-${hashOf(1)} circle`)!.getAttribute("r")).toBe("10");
     const ring = element.querySelector("[data-testid=node-ring]")!;
     expect(ring.getAttribute("stroke")).toBe("var(--lane-0)");
-    expect(ring.getAttribute("stroke-width")).toBe("2");
+    expect(ring.getAttribute("stroke-width")).toBe("1.5");
     expect(element.querySelector("[data-testid=node] text")).toBeNull();
     expect(wantPicture).toHaveBeenCalledTimes(1);
     expect(wantPicture).toHaveBeenCalledWith("ada@example.test");

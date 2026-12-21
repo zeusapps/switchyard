@@ -6,7 +6,7 @@ export const LANE_WIDTH = 20;
 /** A commit node is 20 px across. */
 export const NODE_RADIUS = 10;
 /** The ring of a node with a picture, in the lane's color. */
-export const NODE_RING_WIDTH = 2;
+export const NODE_RING_WIDTH = 1.5;
 /** The built-in picture of an agent sits this far inside the node, on a neutral background. */
 export const AGENT_PICTURE_INSET = 3;
 /** The node of a stash keeps the size it had before commit nodes grew. */

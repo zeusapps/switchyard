@@ -84,7 +84,7 @@ describe("label fit", () => {
 describe("the commit node at radius 10", () => {
   it("is 20 px across, with the picture's ring inside the circle", () => {
     expect(2 * NODE_RADIUS).toBe(20);
-    expect(pictureBox(14, ROW_CENTER, false)).toEqual({ x: 4, y: ROW_CENTER - 10, size: 20, ringRadius: 9 });
+    expect(pictureBox(14, ROW_CENTER, false)).toEqual({ x: 4, y: ROW_CENTER - 10, size: 20, ringRadius: 9.25 });
   });
 
   it("keeps the merge node at 5 and fits the node in the row", () => {
@@ -93,6 +93,6 @@ describe("the commit node at radius 10", () => {
   });
 
   it("draws a built-in picture smaller than the node, on a background that fills it", () => {
-    expect(pictureBox(14, ROW_CENTER, true)).toEqual({ x: 7, y: ROW_CENTER - 7, size: 14, ringRadius: 9 });
+    expect(pictureBox(14, ROW_CENTER, true)).toEqual({ x: 7, y: ROW_CENTER - 7, size: 14, ringRadius: 9.25 });
   });
 });
