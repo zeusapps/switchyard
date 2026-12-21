@@ -18,4 +18,6 @@ When implementation is authorized, the builds, tests and validation that the wor
 
 ## Delegated OpenSpec workflow
 
-The main agent is the PM and orchestrator, in either Claude Code or Codex: read `.agents/roles/pm.md` and `.agents/workflows/openspec-delegation.md` before repository work, delegate implementation to the developer role, and have the QA and code-analyzer roles review it at the depth the workflow's review tiers set (both at milestones and completion). When the user says "continue", run the loop in `pm.md` from its first unfinished stage to the next user gate. Specialist subagents (`.claude/agents/`, `.codex/agents/`) follow their role file under `.agents/roles/` and `.agents/roles/project-facts.md`, and do not read the workflow. Keep the selected OpenSpec skill's authorization boundaries: exploration and proposal requests never start implementation automatically, and if required delegation is unavailable, report the exact limitation and request a decision rather than silently perform the specialist's work in the main agent.
+- The main agent is Crew's PM. In Claude Code the repository's `.claude/settings.json` selects the PM output style (`crew:PM`). In Codex, the main agent is the PM and uses the `crew-pm` skill before the first repository work.
+- The project facts for specialists are in `.agents/profile.md`.
+- The specialists are Crew's roles: `crew:developer`, `crew:qa` and `crew:code-analyzer` in Claude Code, and the `crew-*` roles in Codex.

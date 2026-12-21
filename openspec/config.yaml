@@ -13,3 +13,5 @@ rules:
     - Do not restate the roadmap's shared decisions; record only step-specific decisions and justified exceptions
   tasks:
     - End with a task that updates the step's status in docs/roadmaps/v1.md
+
+skillsScope: project
