@@ -106,6 +106,10 @@ These are the PM's and the user's steps, in this order, outside the code:
 
 The code can be built and reviewed before step 1, because nothing in it needs the repository to be public. Only the end-to-end release and the update against the real feed do.
 
+### 10. macOS browser tests do not block until step 8b
+
+Decided by the user on 2026-12-21. The first Validate run after the switch to public failed 9 macOS WebKit browser specs from steps 5a to 10, while Windows and every other macOS check passed. The macOS `Browser tests` step gets `continue-on-error: true` with a comment naming step 8b, so the job and Validate pass while the step's failure stays visible in the run, and the Playwright report and results are uploaded whenever that step fails. The macOS build, .NET and interface tests and the real-window checks still fail the job. `docs/releases.md` says that the release waits for Validate, which until step 8b does not include the macOS browser tests. Step 8b removes the exception. Rejected: removing the step (the failures would no longer be seen) and a separate non-blocking job (a second build of the same commit).
+
 ## Risks / Trade-offs
 
 - [SmartScreen and company policy block an unsigned download] → The install guide says how to allow it once. Updates downloaded by the app carry no download mark, so they do not ask again. The work machine stays unverified until the user tries it.
