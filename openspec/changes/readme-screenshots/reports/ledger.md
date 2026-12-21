@@ -33,17 +33,18 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Build 1 | Developer | Claude Code 2.1.354 / role default | none | Tasks 1.1-1.3, 2.1 | `6757103`, `files=0` | 2026-12-21T23:45Z | 2026-12-22T00:05Z | handed off | inline handoff and the pictures | none |
 | Analysis 1 | Code analyzer | Claude Code 2.1.354 / role default | none | Final review of the change | `0b8efe3` committed, clean | 2026-12-22T00:25Z (clock: about 23:05Z) | 2026-12-21T23:12Z | handed off | [analysis-001](analysis-001.md); identity unchanged before and after | ANALYSIS-001 to 040 (009 to 040 unused) |
-| Build 2 | Developer | Claude Code 2.1.354 / role default | none | Fix round: ANALYSIS-001, 002, 008 | `50d3b06`, `files=13 diff=3b962c76de87` | 2026-12-21T23:12Z | | running | inline handoff | none |
+| Build 2 | Developer | Claude Code 2.1.354 / role default | none | Fix round: ANALYSIS-001, 002, 008 | `50d3b06`, `files=13 diff=3b962c76de87` | 2026-12-21T23:12Z | 2026-12-21T23:15Z | handed off | inline handoff; committed as `3db0dcd`, pictures retaken from it as `6197dc5` | none |
+| QA 1 | QA | Claude Code 2.1.354 / role default | none | Final review of the change, with rechecks of ANALYSIS-001, 002, 008 and the full browser suite once | `6197dc5`, head=6197dc5 baseline=e803b47 files=13 diff=071310f5dcf8 untracked=0/e3b0c44298fc | 2026-12-21T23:15Z | | running | `reports/qa-001.md` | QA-001 to 040 |
 
 ## Findings
 
-Open 3 · deferred 5 · verified 0 · dismissed 0 · duplicate 0
+Open 3 (awaiting verification) · deferred 5 · verified 0 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.3, design 5 | warning | yes: task 1.3 requires no outside request, and the proxy only holds when the spec runs first in its process | assigned | Build 2 | pending |
-| ANALYSIS-002 | [analysis-001](analysis-001.md) | 2.1 | warning | yes: the README states that steps 1 to 8 are done, which is not true (8b, 8d, 8e open; 10 done) | assigned | Build 2 | pending |
-| ANALYSIS-008 | [analysis-001](analysis-001.md) | 1.2 | suggestion, taken with the fix round | no: the status bar shows a commit that is not in the branch (the PM squashed the picture commits); fixed by taking the pictures once after the fix commit, with no squash | assigned | Build 2 and PM | pending |
+| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.3, design 5 | warning | yes: task 1.3 requires no outside request, and the proxy only holds when the spec runs first in its process | awaiting-verification | Build 2 | pending: QA 1 |
+| ANALYSIS-002 | [analysis-001](analysis-001.md) | 2.1 | warning | yes: the README states that steps 1 to 8 are done, which is not true (8b, 8d, 8e open; 10 done) | awaiting-verification | Build 2 | pending: QA 1 |
+| ANALYSIS-008 | [analysis-001](analysis-001.md) | 1.2 | suggestion, taken with the fix round | no: the status bar shows a commit that is not in the branch (the PM squashed the picture commits); fixed by taking the pictures once after the fix commit, with no squash | awaiting-verification | Build 2 and PM | pending: QA 1 |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no | deferred | unassigned | n/a |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no | deferred | unassigned | n/a |
 | ANALYSIS-005 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no | deferred | unassigned | n/a |
