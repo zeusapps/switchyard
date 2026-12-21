@@ -236,6 +236,7 @@ export class Actions {
       void store.checkForUpdates();
     });
     add("Updates", "automatic-updates", store.automaticUpdateChecks() ? "Turn automatic update checks off" : "Turn automatic update checks on", () => store.setAutomaticUpdateChecks(!store.automaticUpdateChecks()));
+    add("Appearance", "author-pictures", store.authorPictures() ? "Show author initials instead of pictures" : "Show author pictures", () => store.showAuthorPictures(!store.authorPictures()));
     if (this.searchable()) actions.push(this.find());
     const selection = store.activeSelection();
     if (selection) actions.push(this.hash(selection.hash));

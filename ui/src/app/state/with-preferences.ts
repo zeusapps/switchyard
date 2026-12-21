@@ -25,35 +25,45 @@ export function withPreferences() {
       ignoreWhitespace: false,
       /** An installed release checks for a new version once a day. Check for updates works either way. */
       automaticUpdateChecks: true,
+      /**
+       * Pictures of people in the graph and the details panel. The author-pictures feature keeps the pictures. It stays off until the saved
+       * choice is read (on when nothing was saved), so that a person who turned pictures off never sends a request while the page starts.
+       */
+      authorPictures: false,
       /** The last save failed. The values in use stay as they are and are saved again with the next change or when the connection returns. */
       saveFailed: false,
     }),
     withMethods((store, api = inject(ApiClient)) => {
       let pending: PreferencesChange = {};
       let timer: ReturnType<typeof setTimeout> | undefined;
-      let saving = false;
+      let running: Promise<void> | undefined;
 
+      /** Saves what is waiting. A call while a save runs gets that save's promise, which ends when nothing is waiting any more (or a save failed). */
       async function flush(): Promise<void> {
         clearTimeout(timer);
         timer = undefined;
-        if (saving) return;
-        saving = true;
+        if (running) return running;
+        running = drain();
         try {
-          while (Object.keys(pending).length > 0) {
-            const change = pending;
-            pending = {};
-            try {
-              await api.savePreferences(change);
-              patchState(store, { saveFailed: false });
-            } catch (error) {
-              console.error(error);
-              pending = { ...change, ...pending };
-              patchState(store, { saveFailed: true });
-              return;
-            }
-          }
+          await running;
         } finally {
-          saving = false;
+          running = undefined;
+        }
+      }
+
+      async function drain(): Promise<void> {
+        while (Object.keys(pending).length > 0) {
+          const change = pending;
+          pending = {};
+          try {
+            await api.savePreferences(change);
+            patchState(store, { saveFailed: false });
+          } catch (error) {
+            console.error(error);
+            pending = { ...change, ...pending };
+            patchState(store, { saveFailed: true });
+            return;
+          }
         }
       }
 
@@ -82,6 +92,7 @@ export function withPreferences() {
               markdownView: saved.markdownView ?? "rendered",
               ignoreWhitespace: saved.ignoreWhitespace ?? false,
               automaticUpdateChecks: saved.automaticUpdateChecks ?? true,
+              authorPictures: saved.authorPictures ?? true,
             });
           } catch (error) {
             console.error(error);
@@ -99,6 +110,7 @@ export function withPreferences() {
         setMarkdownView: (markdownView: MarkdownView) => change({ markdownView }),
         setIgnoreWhitespace: (ignoreWhitespace: boolean) => change({ ignoreWhitespace }),
         setAutomaticUpdateChecks: (automaticUpdateChecks: boolean) => change({ automaticUpdateChecks }),
+        setAuthorPictures: (authorPictures: boolean) => change({ authorPictures }),
         /** Saves what is waiting now, for example when the page is being closed or the connection returned. */
         savePending: flush,
       };

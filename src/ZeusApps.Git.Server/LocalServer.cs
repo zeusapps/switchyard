@@ -11,6 +11,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using ZeusApps.Git.Distribution;
 using ZeusApps.Git.Repositories;
+using ZeusApps.Git.Server.Avatars;
 using ZeusApps.Git.Server.Repositories;
 using ZeusApps.Git.Server.Updates;
 
@@ -50,6 +51,9 @@ public sealed record LocalServerOptions(PreferencesStore Preferences, GitVersion
 
     /// <summary>How updates are checked and installed. The defaults are the official feed; tests replace the feed and the key.</summary>
     public Updates.UpdateOptions Updates { get; init; } = new();
+
+    /// <summary>How author pictures are fetched. Tests replace the handler, so that no picture request reaches the network.</summary>
+    public AvatarOptions Avatars { get; init; } = new();
 }
 
 /// <summary>The app's local server: loopback only, one credential set per run, and the embedded interface.</summary>
@@ -79,6 +83,9 @@ public sealed class LocalServer : IAsyncDisposable
     public Task<OpenOutcome> OpenFolderAsync(string path, CancellationToken cancellationToken = default) => Repositories.OpenFromOutsideAsync(path, cancellationToken);
 
     public ClientReadiness Readiness { get; }
+
+    /// <summary>The picture service of this run. For tests of the cache and the background fetch.</summary>
+    internal AvatarService Avatars => app.Services.GetRequiredService<AvatarService>();
 
     /// <summary>The update state of this run. For tests of the daily check, which the background loop would otherwise drive.</summary>
     internal UpdateManager Updates => app.Services.GetRequiredService<UpdateManager>();
@@ -120,6 +127,7 @@ public sealed class LocalServer : IAsyncDisposable
         builder.Services.AddSingleton<DraftManager>();
         builder.Services.AddSingleton<SyncManager>();
         builder.Services.AddSingleton<UpdateManager>();
+        builder.Services.AddSingleton<AvatarService>();
         builder.Services.AddHostedService(services => services.GetRequiredService<SyncManager>());
         builder.Services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(3));
         builder.WebHost.ConfigureKestrel(kestrel =>
@@ -144,6 +152,7 @@ public sealed class LocalServer : IAsyncDisposable
         IntegrationEndpoints.Map(app, repositories, options);
         var updates = app.Services.GetRequiredService<UpdateManager>();
         UpdateEndpoints.Map(app, updates);
+        AvatarEndpoints.Map(app, app.Services.GetRequiredService<AvatarService>());
         await app.StartAsync(cancellationToken);
         updates.StartBackground();
         var server = new LocalServer(app, access, readiness);
@@ -345,10 +354,11 @@ internal sealed record PreferencesResponse(
     string LightTheme,
     string DarkTheme,
     bool CalmMode,
-    bool AutomaticUpdateChecks)
+    bool AutomaticUpdateChecks,
+    bool AuthorPictures)
 {
     public static PreferencesResponse From(Preferences value) =>
-        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace, value.MarkdownView, value.LightTheme, value.DarkTheme, value.CalmMode, value.AutomaticUpdateChecks);
+        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace, value.MarkdownView, value.LightTheme, value.DarkTheme, value.CalmMode, value.AutomaticUpdateChecks, value.AuthorPictures);
 }
 
 /// <summary>The fields the interface may change. Fields that are left out keep their value, and the window's fields are never touched.</summary>
@@ -364,7 +374,8 @@ internal sealed record PreferencesChange(
     string? LightTheme = null,
     string? DarkTheme = null,
     bool? CalmMode = null,
-    bool? AutomaticUpdateChecks = null)
+    bool? AutomaticUpdateChecks = null,
+    bool? AuthorPictures = null)
 {
     private const int MinimumWidth = 100;
     private const int MaximumWidth = 4000;
@@ -395,5 +406,6 @@ internal sealed record PreferencesChange(
         DarkTheme = DarkTheme ?? current.DarkTheme,
         CalmMode = CalmMode ?? current.CalmMode,
         AutomaticUpdateChecks = AutomaticUpdateChecks ?? current.AutomaticUpdateChecks,
+        AuthorPictures = AuthorPictures ?? current.AuthorPictures,
     };
 }

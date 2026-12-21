@@ -3,7 +3,14 @@ import { GraphLine } from "../../core/repository-types";
 /** Fixed row height, in pixels. The virtual list needs it, and the lines of neighbouring rows meet at the row border. */
 export const ROW_HEIGHT = 26;
 export const LANE_WIDTH = 20;
-export const NODE_RADIUS = 9;
+/** A commit node is 20 px across. */
+export const NODE_RADIUS = 10;
+/** The ring of a node with a picture, in the lane's color. */
+export const NODE_RING_WIDTH = 2;
+/** The built-in picture of an agent sits this far inside the node, on a neutral background. */
+export const AGENT_PICTURE_INSET = 3;
+/** The node of a stash keeps the size it had before commit nodes grew. */
+export const STASH_NODE_RADIUS = 9;
 /** The node of a merge commit is smaller and has no initials. */
 export const MERGE_NODE_RADIUS = 5;
 /** Room left of lane 0's center and right of the last lane. */
@@ -80,6 +87,15 @@ export function drawingOrder(lines: readonly GraphLine[]): GraphLine[] {
   return [...lines].sort((a, b) => Math.abs(lineTo(b) - lineFrom(b)) - Math.abs(lineTo(a) - lineFrom(a)));
 }
 
+/**
+ * Where a node with a picture draws it: the picture's box (a square that the circle clips) and the ring on top of it. The ring lies inside
+ * the node's circle, so the node stays 20 px across. A built-in agent picture is smaller, with a neutral background around it.
+ */
+export function pictureBox(cx: number, cy: number, agent: boolean): { x: number; y: number; size: number; ringRadius: number } {
+  const inset = agent ? AGENT_PICTURE_INSET : 0;
+  return { x: cx - NODE_RADIUS + inset, y: cy - NODE_RADIUS + inset, size: 2 * (NODE_RADIUS - inset), ringRadius: NODE_RADIUS - NODE_RING_WIDTH / 2 };
+}
+
 /** The author's initials for a node: the first letters of the first and the last word, at most two. */
 export function initials(name: string): string {
   const words = name
@@ -96,3 +112,6 @@ export function initials(name: string): string {
 export function graphWidth(highestColumn: number): number {
   return GRAPH_PADDING * 2 + Math.max(0, highestColumn) * LANE_WIDTH;
 }
+
+/** Gives the address of a person's picture, or null when they show initials. */
+export type PictureFor = (email: string) => string | null;

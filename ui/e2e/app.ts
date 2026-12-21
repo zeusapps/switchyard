@@ -53,7 +53,8 @@ export async function stop(running: Running): Promise<void> {
 
 type Session = Exclude<BrowserContextOptions["storageState"], string | undefined>;
 
-const defaults = { theme: "system", lightTheme: "switchyard", darkTheme: "switchyard", calmMode: false, sidebarWidth: 280, detailsWidth: 360, labelsWidth: 220, fileListMode: "path", diffLayout: "unified", ignoreWhitespace: false, markdownView: "rendered" };
+// Pictures of people are off, so that no test asks the backend for one, and the backend never reaches an outside service. author-pictures.spec.ts turns them on and answers /api/avatars/** itself.
+const defaults = { theme: "system", lightTheme: "switchyard", darkTheme: "switchyard", calmMode: false, sidebarWidth: 280, detailsWidth: 360, labelsWidth: 220, fileListMode: "path", diffLayout: "unified", ignoreWhitespace: false, markdownView: "rendered", authorPictures: false };
 
 /** Opens the interface in a new signed-in browser context. `prepare` runs before the first page load, for example to intercept requests. */
 export type OpenApp = (prepare?: (page: Page) => Promise<void>, options?: BrowserContextOptions, settings?: { withoutEditorStub?: boolean }) => Promise<Page>;

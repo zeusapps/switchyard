@@ -1,4 +1,4 @@
-import { CORNER_RADIUS, LANE_COUNT, drawingOrder, MAX_COLUMN, ROW_HEIGHT, graphWidth, initials, laneColor, laneX, lineColor, lineDashed, lineFrom, lineTo, linePath, packLine } from "./graph-geometry";
+import { CORNER_RADIUS, LANE_COUNT, MERGE_NODE_RADIUS, NODE_RADIUS, ROW_CENTER, drawingOrder, MAX_COLUMN, ROW_HEIGHT, graphWidth, initials, laneColor, laneX, lineColor, lineDashed, lineFrom, lineTo, linePath, packLine, pictureBox } from "./graph-geometry";
 import { DisplayLabel, visibleCount } from "./label-fit";
 
 describe("graph geometry", () => {
@@ -78,5 +78,21 @@ describe("label fit", () => {
     expect(count).toBeGreaterThanOrEqual(1);
     expect(count).toBeLessThan(4);
     expect(visibleCount(labels, 10)).toBe(1);
+  });
+});
+
+describe("the commit node at radius 10", () => {
+  it("is 20 px across, with the picture's ring inside the circle", () => {
+    expect(2 * NODE_RADIUS).toBe(20);
+    expect(pictureBox(14, ROW_CENTER, false)).toEqual({ x: 4, y: ROW_CENTER - 10, size: 20, ringRadius: 9 });
+  });
+
+  it("keeps the merge node at 5 and fits the node in the row", () => {
+    expect(MERGE_NODE_RADIUS).toBe(5);
+    expect(2 * NODE_RADIUS).toBeLessThanOrEqual(ROW_HEIGHT);
+  });
+
+  it("draws a built-in picture smaller than the node, on a background that fills it", () => {
+    expect(pictureBox(14, ROW_CENTER, true)).toEqual({ x: 7, y: ROW_CENTER - 7, size: 14, ringRadius: 9 });
   });
 });

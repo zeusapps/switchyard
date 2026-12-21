@@ -24,7 +24,9 @@
             "assets": [
               { "glob": "favicon.svg", "input": "src", "output": "/" },
               { "glob": "*.svg", "input": "node_modules/material-icon-theme/icons", "output": "file-icons" },
-              { "glob": "LICENSE", "input": "node_modules/material-icon-theme", "output": "file-icons" }
+              { "glob": "LICENSE", "input": "node_modules/material-icon-theme", "output": "file-icons" },
+              { "glob": "claude.svg", "input": "node_modules/material-icon-theme/icons", "output": "agent-pictures" },
+              { "glob": "openai.svg", "input": "src/agent-pictures", "output": "agent-pictures" }
             ],
             "outputHashing": "all",
             "extractLicenses": true

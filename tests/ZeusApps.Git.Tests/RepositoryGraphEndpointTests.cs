@@ -44,6 +44,7 @@ public sealed class RepositoryGraphEndpointTests
         Assert.Equal(JsonValueKind.Null, page.GetProperty("linesAbove").ValueKind);
         var rows = page.GetProperty("rows").EnumerateArray().ToList();
         Assert.Equal(merge, rows[0].GetProperty("hash").GetString());
+        Assert.Equal("author@example.com", rows[0].GetProperty("authorEmail").GetString());
         Assert.False(rows[0].TryGetProperty("parents", out var parents)); // the graph view does not read them; the summary has them
         Assert.Equal(["main"], rows[0].GetProperty("labels").EnumerateArray().Select(l => l.GetProperty("name").GetString()));
         Assert.True(rows[0].GetProperty("labels")[0].GetProperty("isHead").GetBoolean());

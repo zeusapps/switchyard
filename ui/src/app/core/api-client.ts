@@ -64,7 +64,12 @@ export interface Preferences {
   ignoreWhitespace: boolean;
   /** Whether an installed release checks for a new version once a day. */
   automaticUpdateChecks?: boolean;
+  /** Whether pictures of people are shown. On when the backend does not say. */
+  authorPictures?: boolean;
 }
+
+/** The backend's answer for one email: a cached picture (by key), a built-in agent picture, or nothing (also after a failed request). */
+export type AvatarLookup = { kind: "picture"; key: string } | { kind: "agent"; agent: string } | { kind: "none" };
 
 /** The request body for saving: fields that are left out keep their stored value. */
 export type PreferencesChange = Partial<Preferences>;
@@ -82,6 +87,10 @@ export class ApiClient {
 
   preferences(): Promise<Preferences> {
     return requestJson<Preferences>("/api/preferences");
+  }
+
+  avatar(email: string): Promise<AvatarLookup> {
+    return requestJson<AvatarLookup>(`/api/avatars/lookup?email=${encodeURIComponent(email)}`);
   }
 
   updates(): Promise<UpdateState> {

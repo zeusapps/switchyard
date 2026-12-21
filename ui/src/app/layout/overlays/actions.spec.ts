@@ -19,12 +19,12 @@ it("offers only commands that can run with the current selection and tab", () =>
   const reason = signal<string | null>("Stage changes to draft a message.");
   const store = {
     activeId, activeSelection: selected, activeChanges: none, activeDiff: none, activeGraph: none,
-    activeComparison: none, activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => workingTree(), activeDraftRunning: () => running(), activeDraftReason: () => reason(), references: () => ({}), tabs: () => [], calmMode: () => false, automaticUpdateChecks: () => true,
+    activeComparison: none, activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => workingTree(), activeDraftRunning: () => running(), activeDraftReason: () => reason(), references: () => ({}), tabs: () => [], calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
   };
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
   const actions = TestBed.inject(Actions);
   const ids = () => actions.commands().map((action) => action.id);
-  expect(ids()).toEqual(["open", "system", "light", "dark", "theme-light", "theme-dark", "calm-mode", "check-updates", "automatic-updates", "draft-client"]);
+  expect(ids()).toEqual(["open", "system", "light", "dark", "theme-light", "theme-dark", "calm-mode", "check-updates", "automatic-updates", "author-pictures", "draft-client"]);
   activeId.set("tab");
   expect(ids()).toContain("close");
   expect(ids()).toContain("draft-instructions");
@@ -42,7 +42,7 @@ it("offers Draft only in the working tree view while it can start, Cancel while 
   const none = () => null;
   const store = {
     activeId, activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none,
-    activeWorkingTreeSelected: workingTree, activeDraftRunning: running, activeDraftReason: reason, references: () => ({}), tabs: () => [], calmMode: () => false, automaticUpdateChecks: () => true,
+    activeWorkingTreeSelected: workingTree, activeDraftRunning: running, activeDraftReason: reason, references: () => ({}), tabs: () => [], calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
     requestDraft: vi.fn(), cancelDraft: vi.fn(), showDraftSettings: vi.fn(),
   };
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
@@ -79,7 +79,7 @@ describe("integration menus", () => {
     const feature = { name: "feature", targetHash: "a".repeat(40), isHead: false, upstream: null, ahead: 0, behind: 0, upstreamGone: false };
     const store = {
       activeId: () => "tab", references: () => ({ tab: { head: { hash: "b", branch: "main" }, local: [feature], remotes: [], tags: [], stashes: [], worktrees: [], brokenReferences: [] } }), activeSelection: () => null,
-      branchMenu: () => branchMenu, calmMode: () => false, automaticUpdateChecks: () => true, activeToolbar: () => ({ buttons: { pull: { enabled: false }, push: { enabled: false } } }),
+      branchMenu: () => branchMenu, calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true, activeToolbar: () => ({ buttons: { pull: { enabled: false }, push: { enabled: false } } }),
     };
     TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: RefActions, useValue: refs }] });
     return { actions: TestBed.inject(Actions), refs };
@@ -207,7 +207,7 @@ describe("update commands", () => {
     const store = {
       activeId: none, activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none,
       activeComparison: none, activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false,
-      activeDraftReason: () => null, references: () => ({}), tabs: () => [], calmMode: () => false, automaticUpdateChecks: () => true,
+      activeDraftReason: () => null, references: () => ({}), tabs: () => [], calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
       showUpdates: vi.fn(), checkForUpdates: vi.fn(), setAutomaticUpdateChecks: vi.fn(),
     };
     TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
@@ -221,4 +221,26 @@ describe("update commands", () => {
     automatic.run();
     expect(store.setAutomaticUpdateChecks).toHaveBeenCalledWith(false);
   });
+});
+
+it("offers the author pictures switch, titled for what it does in each state", () => {
+  const authorPictures = signal(true);
+  const none = () => null;
+  const store = {
+    activeId: none, activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none,
+    activeComparison: none, activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false,
+    activeDraftReason: () => null, references: () => ({}), tabs: () => [], calmMode: () => false, automaticUpdateChecks: () => true,
+    authorPictures, showAuthorPictures: vi.fn(),
+  };
+  TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+  const actions = TestBed.inject(Actions);
+  const command = () => actions.commands().find((action) => action.id === "author-pictures")!;
+
+  expect(command().title).toBe("Show author initials instead of pictures");
+  command().run();
+  expect(store.showAuthorPictures).toHaveBeenLastCalledWith(false);
+  authorPictures.set(false);
+  expect(command().title).toBe("Show author pictures");
+  command().run();
+  expect(store.showAuthorPictures).toHaveBeenLastCalledWith(true);
 });
