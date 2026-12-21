@@ -16,10 +16,12 @@ jobs:
   windows:
     runs-on: windows-latest
     # The first run on a hosted machine (4 cores) was cancelled at 25 minutes after 346 of 644 browser tests: with the default of a quarter of
-    # the processors that is one worker. Three workers need about a third of that time; the limit leaves room for the build, the package and a slow machine.
-    timeout-minutes: 60
+    # the processors that is one worker, which needs about 47 minutes for the suite. Three workers took 16 to 25 minutes, but on 4 cores they
+    # made a different load-sensitive spec fail in each run (CI-009, CI-010), so there are two. The limit leaves room for the build, the package
+    # and a slow machine.
+    timeout-minutes: 75
     env:
-      SWITCHYARD_E2E_WORKERS: '3'
+      SWITCHYARD_E2E_WORKERS: '2'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
