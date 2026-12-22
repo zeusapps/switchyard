@@ -46,6 +46,10 @@ No review has run yet.
 
 - The plan passes `openspec validate --strict` and waits for gate A.
 
+### 2026-12-22 18:09 · Worktree
+
+- The build moved to the worktree `D:\Code\ZeusApps.Git-separate-development-builds`, because the user's running development build locks the main checkout's build output. The main checkout is back on `main`.
+
 ## Follow-ups
 
 None yet.

@@ -4,9 +4,9 @@ Every assignment names this file. Where an assignment differs from the brief, th
 
 ## Change
 
-- Change root: `D:\Code\ZeusApps.Git\openspec\changes\separate-development-builds`
+- Change root: `D:\Code\ZeusApps.Git-separate-development-builds\openspec\changes\separate-development-builds`
 - Branch: `change/separate-development-builds`
-- Worktree: none: the main checkout
+- Worktree: `D:\Code\ZeusApps.Git-separate-development-builds` (the user runs a development build from the main checkout, which locks its build output)
 - Overlay: none
 - Base commit: `9dd711b` (`main`)
 
@@ -16,7 +16,7 @@ A development build runs beside the installed Switchyard with its own data folde
 
 ## Read first
 
-- Profile: `D:\Code\ZeusApps.Git\.agents\profile.md`
+- Profile: `D:\Code\ZeusApps.Git-separate-development-builds\.agents\profile.md`
 - Skill: OpenSpec apply, `.claude/skills/openspec-apply-change/SKILL.md`
 - Planning files: `proposal.md`, `design.md`, `specs/`, `tasks.md` in the change root
 - Ledger: `reports/ledger.md` in the change root
@@ -32,7 +32,7 @@ A development build runs beside the installed Switchyard with its own data folde
 
 Tasks 2.1 to 2.3 are the reviewers' and the PM's.
 
-Review identity of every run: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugin/bin/review-identity.ps1 -Baseline 9dd711b -Paths src tests ui scripts Directory.Build.props Directory.Build.targets docs/installation.md docs/development.md docs/architecture.md docs/roadmaps/macos-checklist.md`
+Review identity of every run, from the worktree root: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugin/bin/review-identity.ps1 -Baseline 9dd711b -Paths src tests ui scripts Directory.Build.props Directory.Build.targets docs/installation.md docs/development.md docs/architecture.md docs/roadmaps/macos-checklist.md`
 
 ## Writes that no specialist makes
 
@@ -43,5 +43,6 @@ Review identity of every run: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugi
 ## Decisions every specialist needs
 
 - Every start of the app passes `--data-dir` with a disposable folder, and a package also `--start-menu`. The default folders are tested as computed paths only.
-- The user runs a development build from `src/ZeusApps.Git.Desktop/bin/Release`. While it runs, its files are locked: never stop it; report the lock to the PM.
+- Work only in the worktree. The user runs a development build from the main checkout `D:\Code\ZeusApps.Git`: never stop it, and write nothing there.
+- The worktree starts without `ui/node_modules` and without a build: restore and build in it.
 - A build is a development build unless `package.ps1` marked it as a release.
