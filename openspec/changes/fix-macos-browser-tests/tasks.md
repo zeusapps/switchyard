@@ -15,12 +15,12 @@
 - [x] 3.1 Fix each spec whose class is "test" or "timing": make it hold on both systems, or wait for the real condition (design decisions 1 and 5). Verify: each changed spec passes in Edge and in WebKit for Windows with `--repeat-each 5`. A temporary break of the behavior it guards still fails it. The probe on the hosted Mac passes it with no retry.
 - [x] 3.2 Fix each product bug in WebKit in `ui/src` (design decision 4), after the PM has added the affected capability's delta to this change. Verify: the spec that showed it passes in Edge and in WebKit for Windows, the specs of the changed views pass in both, and the probe on the hosted Mac passes them with no retry.
 - [x] 3.3 Skip on macOS only the specs that test something that cannot happen on a Mac (design decision 3), each with `test.skip` and its reason. Cover the Mac counterpart where one exists. Verify: the probe's report shows the skip with its reason. Each skip is listed in the handoff.
-- [ ] 3.4 Probe all specs of the earlier lists together on the hosted Mac with no retry. Verify: the probe run is green with no failed spec. The PM records the run ID.
+- [x] 3.4 Probe all specs of the earlier lists together on the hosted Mac with no retry. Verify: the probe run is green with no failed spec. The PM records the run ID.
 
 ## 4. Blocking again
 
 - [x] 4.1 Remove `continue-on-error` from the macOS browser step of `.github/workflows/validate.yml`. Drop the comment about step 8b, and set the upload condition so that it still uploads on failure and when there are flaky specs (design decision 7). Update `docs/releases.md` and `docs/development.md` where they say that the Mac browser tests do not block. Verify: actionlint, or a reading against GitHub's current documentation; no text in `docs/` or `.github/` still says that the Mac browser tests do not block.
-- [ ] 4.2 Two full Validate runs in a row on the change branch are green on Windows and macOS, with the blocking Mac step and no flaky Mac spec. The Windows run includes the sync stop test of task 1.2. Verify: the PM records both run IDs and their flaky-spec lists, which are empty on the Mac.
+- [x] 4.2 Two full Validate runs in a row on the change branch are green on Windows and macOS, with the blocking Mac step and no flaky Mac spec. The Windows run includes the sync stop test of task 1.2. Verify: the PM records both run IDs and their flaky-spec lists, which are empty on the Mac.
 
 ## 5. Records
 

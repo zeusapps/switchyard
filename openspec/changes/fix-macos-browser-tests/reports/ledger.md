@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-21T22:08Z
-- Stage: 3. Review: QA 1 on `010efd4`; Validate on `010efd4` and the re-run of Mac probe 3 on GitHub
-- Target: base `e803b47`, `head=a510a9e files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc`
+- Updated (UTC): 2026-12-22T07:11Z
+- Stage: 6. Close: accepted; merge into `main` with step 8c, archive, then release 0.1.2 (gate B given in advance)
+- Target: base `e803b47`, `head=c97f060 files=20 diff=dbb54b1d9219 untracked=0/e3b0c44298fc` (later commits change only this change's planning files)
 - Waiting for the user: nothing
-- Next: a probe of the fixes and of the code-diff-view:988 diagnostic spec; then group 4
+- Next: Validate on `main`, then the tag `v0.1.2`
 
 ## Current orchestrator
 
@@ -51,21 +51,21 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Findings
 
-Open 6 · deferred 6 · verified 4 · dismissed 0 · duplicate 0
+Open 0 · deferred 6 · verified 10 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | ANALYSIS-001 | [analysis-001](analysis-001.md) | 3.1 | warning | yes: `expectAligned` fails on an edge up to 0.5 px left (`Math.round` gives -0, which `toEqual` tells from 0), so the spec can flake, against task 4.2's "no flaky Mac spec" | verified | Build 5 | [qa-001](qa-001.md) |
 | ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.2 | warning | yes: the test cannot tell a prompt cancel from an operation that outlives the stop, and its comment claims it can | verified | Build 5 | [qa-001](qa-001.md) |
 | CI-001 | Validate run 50923241241, Windows | test helpers of step 8a, not this change | critical for a green Validate | yes: `VersionLauncherTests.A_pending_version_that_does_not_start_in_the_limit_is_stopped_and_undone` read the fake's `record.txt` while the fake process held it (IOException, file in use); a race in `FakeInstallation.Started()` | verified | Build 5 | [qa-001](qa-001.md) |
-| CI-002 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2 needs no flaky Mac spec; `code-diff-view.spec.ts:988` (unified) first attempt: the first ArrowDown scrolled 40 px, the second did not scroll (`Expected: > 40, Received: 40`) | awaiting-verification | Build 6 | [qa-002](qa-002.md) on Windows; pending: the next Mac Validate |
-| CI-003 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2; `branches.spec.ts:304` first attempt: after Apply on `stash@{1}`, `git status --porcelain` stayed empty for 15 s | awaiting-verification | Build 6 | [qa-002](qa-002.md) on Windows; pending: the next Mac Validate |
-| CI-004 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2; `commit-message-drafts.spec.ts:382` first attempt: `working-tree-summary` not shown 15 s after a click on the working-tree row (`writing.ts:27`) | awaiting-verification | Build 6 | [qa-002](qa-002.md) on Windows; pending: the next Mac Validate |
+| CI-002 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2 needs no flaky Mac spec; `code-diff-view.spec.ts:988` (unified) first attempt: the first ArrowDown scrolled 40 px, the second did not scroll (`Expected: > 40, Received: 40`) | verified | Build 6 | [qa-002](qa-002.md); Validate runs 50985200244 and 50990476111 on the Mac |
+| CI-003 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2; `branches.spec.ts:304` first attempt: after Apply on `stash@{1}`, `git status --porcelain` stayed empty for 15 s | verified | Build 6 | [qa-002](qa-002.md); Validate runs 50985200244 and 50990476111 on the Mac |
+| CI-004 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2; `commit-message-drafts.spec.ts:382` first attempt: `working-tree-summary` not shown 15 s after a click on the working-tree row (`writing.ts:27`) | verified | Build 6 | [qa-002](qa-002.md); Validate runs 50985200244 and 50990476111 on the Mac |
 | QA-041 | [qa-002](qa-002.md) | 3.1 | suggestion | no: after the window loses the focus, the diff body falls back to the engine's own key scrolling, as before this change | deferred | unassigned | n/a |
 | QA-042 | [qa-002](qa-002.md) | n/a | suggestion | no: the app's own `git status` (`GitClient.cs:252`) does not pass `--no-optional-locks`; for step 8d | deferred | unassigned | n/a |
-| CI-005 | Validate run 50953464936, macOS | not this change's code (avatar service) | critical for a green Validate | yes: `AvatarEndpointTests.Many_asks_for_one_person_make_one_request` recorded two identical Gravatar requests for one person on the hosted Mac (`Assert.Single`, AvatarEndpointTests.cs:269); a race in the service or the test | awaiting-verification | Build 7 | [qa-003](qa-003.md) on Windows; pending: the next Mac Validate |
-| CI-006 | Validate run 50965018398, macOS | 3.1 | warning | yes: task 4.2 needs no flaky Mac spec; `markdown-diff-view.spec.ts:78` first attempt: after Rendered was clicked, the diff closed and the page reloaded, the file opened in Source (`aria-pressed` false at line 114) | awaiting-verification | Build 8 | [qa-004](qa-004.md) on Windows; pending: the next Mac Validate |
-| CI-007 | Validate run 50978007483, macOS | 3.1 | warning | yes: task 4.2; `all-files.spec.ts:175` (the junction spec changed by this change) first attempt: the test ran out of its 60 s while waiting to click `mode-all` | awaiting-verification | Build 9 | [qa-005](qa-005.md) on Windows; pending: the next Mac Validate |
+| CI-005 | Validate run 50953464936, macOS | not this change's code (avatar service) | critical for a green Validate | yes: `AvatarEndpointTests.Many_asks_for_one_person_make_one_request` recorded two identical Gravatar requests for one person on the hosted Mac (`Assert.Single`, AvatarEndpointTests.cs:269); a race in the service or the test | verified | Build 7 | [qa-003](qa-003.md); Validate runs 50985200244 and 50990476111 on the Mac |
+| CI-006 | Validate run 50965018398, macOS | 3.1 | warning | yes: task 4.2 needs no flaky Mac spec; `markdown-diff-view.spec.ts:78` first attempt: after Rendered was clicked, the diff closed and the page reloaded, the file opened in Source (`aria-pressed` false at line 114) | verified | Build 8 | [qa-004](qa-004.md); Validate runs 50985200244 and 50990476111 on the Mac |
+| CI-007 | Validate run 50978007483, macOS | 3.1 | warning | yes: task 4.2; `all-files.spec.ts:175` (the junction spec changed by this change) first attempt: the test ran out of its 60 s while waiting to click `mode-all` | verified | Build 9 | [qa-005](qa-005.md); Validate runs 50985200244 and 50990476111 on the Mac |
 | CI-008 | Validate run 50978007483, Windows | not this change | suggestion | no: `changed-files.spec.ts:333` first attempt on Windows: the working-tree row did not show in 15 s; flaky on Windows, which the one retry kept until step 8d covers | deferred | step 8d | n/a |
 | ANALYSIS-006 | [analysis-001](analysis-001.md) | 5.2 | suggestion, PM-owned | no | verified | PM | PM: checklist section "Mac fixes found by the browser tests (step 8b)" added |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 3.2 | suggestion | no | deferred | unassigned | n/a |
@@ -245,6 +245,13 @@ Open 6 · deferred 6 · verified 4 · dismissed 0 · duplicate 0
 ### 2026-12-22T06:28Z · CI: Validate run 50985200244 (`c97f060`), clean run 1 of 2 for task 4.2
 
 - macOS: .NET 991/991; browser suite in WebKit 578 passed, 94 skipped, 0 failed, 0 flaky (22.3 min); window and smoke checks passed. Windows: .NET 991/991; 578 passed, 94 skipped, 0 flaky (22.0 min).
+
+### 2026-12-22T07:11Z · CI: Validate run 50990476111 (`739dc11`), clean run 2 of 2; task 4.2 done
+
+- macOS: .NET 991/991; browser suite in WebKit 578 passed, 94 skipped, 0 failed, 0 flaky (23.3 min); window and smoke checks passed. Windows: .NET 991/991; 578 passed, 94 skipped, 0 flaky (20.4 min).
+- Task 4.2: runs 50985200244 and 50990476111, in a row, green on both systems, flaky-spec lists empty on the Mac; the Windows runs include the sync stop test. Task 3.4: both runs ran every spec of the earlier probe lists on the hosted Mac, and none needed its retry.
+- CI-002 to CI-007 verified by these runs. No finding open.
+- PM: no question to the user is needed any more; task 4.2 met as written. Gate B given in advance (merge and release 0.1.2).
 
 ## Follow-ups
 
