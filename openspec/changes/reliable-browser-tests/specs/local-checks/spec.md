@@ -6,11 +6,15 @@ Local builds and tests leave the computer usable for the person who works on it,
 ## ADDED Requirements
 
 ### Requirement: Quiet runs
-The repository SHALL have a script that runs any build or test command quietly: at a priority below normal, on at most half of the logical processors, with two browser test workers and two build processes. The limits SHALL apply to every process that the command starts.
+The repository SHALL have a script that runs any build or test command quietly: at a priority below normal, on at most half of the logical processors, with two browser test workers and two build processes. The processor limit SHALL apply to every process that the command starts. The priority SHALL apply to every process that does not set its own.
 
 #### Scenario: Run the tests quietly
 - **WHEN** a test command runs through the script on Windows
 - **THEN** the command and the processes it starts have a priority below normal and may use at most half of the logical processors
+
+#### Scenario: A program sets its own priority
+- **WHEN** a program in a quiet run on Windows raises the priority of its own processes, as Edge does in the browser tests
+- **THEN** those processes still may use at most half of the logical processors, and the documentation names this limitation
 
 #### Scenario: Quiet run on macOS
 - **WHEN** a command runs through the script on macOS, which has no processor limit for a process

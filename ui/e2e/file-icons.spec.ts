@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { test, expect } from "./app";
+import { test, expect, scrollList } from "./app";
 import { Repo, Sandbox, git } from "./repository";
 import { iconsRepo } from "./file-icons-repository";
 
@@ -30,14 +30,18 @@ async function mode(page: Page, name: "path" | "tree" | "all") {
   await expect(page.getByTestId(`mode-${name}`)).toHaveAttribute("aria-pressed", "true");
 }
 
+/** Waits until the file list has drawn icons and each of them has arrived, so every request for the drawn rows has been made. */
+async function iconsLoaded(page: Page) {
+  const icons = page.getByTestId("file-list").locator("app-file-icon img");
+  await expect.poll(() => icons.evaluateAll((images) => images.length > 0 && images.every((image) => (image as HTMLImageElement).complete))).toBe(true);
+}
+
 /** Scrolls the virtual file list until the row is drawn, since only the rows in view exist. */
 async function reveal(page: Page, target: Locator) {
   const list = page.getByTestId("file-list");
   const height = await list.evaluate((element) => element.scrollHeight);
   for (let top = 0; top <= height && (await target.count()) === 0; top += 130) {
-    await list.evaluate((element, at) => element.scrollTo({ top: at }), top);
-    // The list draws the rows after the scroll event, which can come a moment later in WebKit.
-    await page.waitForTimeout(80);
+    await scrollList(list, top);
   }
   await expect(target).toHaveCount(1);
 }
@@ -253,11 +257,13 @@ test.describe("icons load when needed", () => {
         if (event.response.url.includes("/file-icons/") && !served.has(event.requestId) && !event.response.fromDiskCache) fromServer.push(event.response.url.slice(event.response.url.indexOf("/file-icons/") + 1));
       });
     }
+    // Nothing tells that no request will come, so the page gets a moment to make one.
     await page.waitForTimeout(500);
     expect(requests).toEqual([]);
 
     await open(page, bigRepo("icons-big", THIRTY));
     await expect(row(page, "Touch the readme")).toBeVisible();
+    // As above: the pause is the time in which a request could appear.
     await page.waitForTimeout(500);
     // A repository is open, but no file row or diff header has been drawn yet.
     expect(requests).toEqual([]);
@@ -272,18 +278,17 @@ test.describe("icons load when needed", () => {
     const list = page.getByTestId("file-list");
     const height = await list.evaluate((element) => element.scrollHeight);
     for (let top = 0; top < height; top += 3000) {
-      await list.evaluate((element, at) => element.scrollTo({ top: at }), top);
-      await page.waitForTimeout(20);
+      await scrollList(list, top);
     }
     await list.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
     await expect(unchanged(page, "f19999.xml")).toBeVisible();
     await expect(unchanged(page, "f19999.xml").locator("app-file-icon img")).toHaveAttribute("src", "file-icons/xml.svg");
-    await page.waitForTimeout(500);
+    await iconsLoaded(page);
 
     // Switching between the lists draws the rows again, and the icons seen before must come from the browser's memory.
     for (const name of ["path", "tree", "all"] as const) {
       await mode(page, name);
-      await page.waitForTimeout(300);
+      await iconsLoaded(page);
     }
     // After List or Tree and back, All files does not read its opened folders again (ANALYSIS-042, a defect of All files that a later change fixes),
     // so the folder is collapsed and expanded here to make it read its rows.
@@ -292,7 +297,7 @@ test.describe("icons load when needed", () => {
     await folder(page, "big").click();
     await list.evaluate((element) => element.scrollTo({ top: 0 }));
     await expect(unchanged(page, "f00000.ts").locator("app-file-icon img")).toHaveAttribute("src", "file-icons/typescript.svg");
-    await page.waitForTimeout(500);
+    await iconsLoaded(page);
 
     expect(requests.filter((url) => url === "file-icons/rules.json")).toHaveLength(1);
     const icons = requests.filter((url) => url !== "file-icons/rules.json");

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./app";
 import { LEE, Repo, Sandbox, createDemoRepository, createLongHistory, createSidebarRepository } from "./repository";
+import { selectWorkingTree } from "./writing";
 
 const sandbox = new Sandbox();
 test.afterAll(async () => {
@@ -113,10 +114,12 @@ test.describe("refresh on outside changes", () => {
 
     for (let file = 0; file < 40; file++) {
       writeFileSync(join(repo.path, `generated-${file}.txt`), `${file}\n`);
+      // Not a wait: the writes are spread out, so that they are a burst as a build makes one.
       await page.waitForTimeout(25);
     }
 
     await expect(page.getByTestId("wip-added")).toHaveText("40");
+    // Proves that no further read follows.
     await page.waitForTimeout(2500);
     expect(reads.status).toBeGreaterThanOrEqual(1);
     expect(reads.status).toBeLessThanOrEqual(3);
@@ -317,7 +320,7 @@ test.describe("refreshing the open working tree diff", () => {
 
     await open(page, repo.path);
     await expect(row(page, "Long file")).toBeVisible();
-    await wipRow(page).click();
+    await selectWorkingTree(page);
     await expect(fileEntry(page, "long.txt")).toBeVisible();
     await fileEntry(page, "long.txt").click();
     await expect(page.getByTestId("diff-view")).toBeVisible();
@@ -414,7 +417,7 @@ test.describe("refreshing the open working tree diff", () => {
     repo.write("change.txt", "working change\n");
     await open(page, repo.path);
     await expect(row(page, "Base file")).toBeVisible();
-    await wipRow(page).click();
+    await selectWorkingTree(page);
     await fileEntry(page, "change.txt").click();
     await expect(page.getByTestId("diff-view")).toBeVisible();
 
@@ -433,7 +436,7 @@ test.describe("refreshing the open working tree diff", () => {
     repo.write("change.txt", "working change\n");
     await open(page, repo.path);
     await expect(row(page, "Base file")).toBeVisible();
-    await wipRow(page).click();
+    await selectWorkingTree(page);
     await fileEntry(page, "change.txt").click();
     await expect(page.getByTestId("diff-view")).toBeVisible();
     await expect(page.getByTestId("diff-line").first()).toBeVisible();

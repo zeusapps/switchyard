@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "./app";
 import { Repo, Sandbox } from "./repository";
+import { selectWorkingTree } from "./writing";
 
 // Takes the review screenshots of the file lists. It writes nothing unless SWITCHYARD_SCREENSHOT_DIR names a folder, so a normal run
 // of the browser tests leaves the repository alone. Each picture is cropped to the details panel or the top of the graph.
@@ -90,9 +91,7 @@ for (const scheme of ["light", "dark"] as const) {
     test(`the groups of the working tree, with the row selected in the graph`, async ({ signedIn: page }) => {
       const repo = workingTree(scheme);
       await page.request.post("/api/repositories", { data: { path: repo.path } });
-      const wip = graph(page).locator("app-graph-row.wip");
-      await expect(wip).toBeVisible();
-      await wip.click();
+      await selectWorkingTree(page);
       await expect(page.getByTestId("file-group")).toHaveCount(3);
       await expect(page.getByTestId("conflicted-mark")).toBeVisible();
 

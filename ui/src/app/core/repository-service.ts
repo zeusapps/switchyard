@@ -65,6 +65,12 @@ export class TabNotReadyError extends Error {
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
+/**
+ * A browser refuses a `keepalive` request when the bodies of all the running ones are above 64 KiB together. Two sidebar saves can
+ * run at once, so a body above this size is sent without it.
+ */
+const KEEPALIVE_BYTES = 30 * 1024;
+
 /** The HTTP requests for repositories. Only the store's features use it. */
 @Injectable({ providedIn: "root" })
 export class RepositoryService {
@@ -135,8 +141,9 @@ export class RepositoryService {
   }
 
   saveSidebarState(id: string, state: SidebarState): Promise<SidebarState> {
-    // keepalive lets a save finish when the page reloads or the window closes.
-    return this.send<SidebarState>(`/api/repositories/${enc(id)}/sidebar-state`, "PUT", state, true);
+    // keepalive lets a save finish when the page reloads or the window closes. A very large state is saved without that promise.
+    const keepalive = new TextEncoder().encode(JSON.stringify(state)).length <= KEEPALIVE_BYTES;
+    return this.send<SidebarState>(`/api/repositories/${enc(id)}/sidebar-state`, "PUT", state, keepalive);
   }
 
   /** The files that a target changed. */

@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-22T21:10Z
-- Stage: 2 Build; Build 3 (browser specs) is running
-- Target: base `62906c7`; nothing built yet
-- Waiting for the user: BUILD-001 (Edge raises the priority of some of its processes)
-- Next: check Build 3, then group 3 (task 3.1)
+- Updated (UTC): 2026-12-22T23:00Z
+- Stage: 2 Build; Build 4 (no retry) is running
+- Target: base `62906c7`; groups 1 and 2 are committed up to "Browser tests that wait for the app instead of the clock"
+- Waiting for the user: nothing
+- Next: check Build 4, then final review, Validate runs; then prepare gate B, write the morning summary and shut down the PC if it is still night (see User decisions)
 
 ## Current orchestrator
 
@@ -25,24 +25,29 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- |
 | 2026-12-22T20:15Z | Approved the draft plan for step 8d with quiet mode ("Start the plan"): quiet mode uses at most half of the processor; the PM may push `change/reliable-browser-tests` as often as the GitHub runs need, without asking each time; merge still waits for gate B | Planning of the OpenSpec change |
 | 2026-12-22T20:18Z | Gate A: approved the plan (`/opsx:apply`), including pushes of `change/reliable-browser-tests` when a GitHub run needs one | Build may start; merge waits for gate B |
+| 2026-12-22T22:09Z | Accepted that Edge may run some of its own processes at normal or higher priority during quiet browser tests, as long as they stay within half of the processor | BUILD-001 dismissed; the requirement "Quiet runs" says so |
+| 2026-12-22T22:11Z | Full speed is allowed for the night of 2026-12-22 to 2026-12-23, until the morning | Runs may use `scripts/quiet.ps1 -Full`, still one heavy command at a time and at most 4 browser workers; quiet mode again from the morning |
+| 2026-12-22T22:12Z | Continue overnight without the user; if the work is done during the night, shut down the PC | Only before 08:00 local time on 2026-12-23, with all work committed, the branch pushed, the morning summary written and no run active. A normal shutdown that does not force programs to close (`shutdown /s /t 0`; a delay above 0 would force them). Merge still waits for gate B |
 
 ## Runs
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| BUILD-001 | Build 1 handoff | 1.1 / Quiet runs | warning | yes: the requirement names every process; Edge sets its page processes to normal and its graphics process above normal. All stay within half of the processors | awaiting-user-decision | PM | pending |
-| BUILD-002 | Build 2 handoff | 2.6 / Sidebar sections | warning | yes: a browser refuses a `keepalive` request above 64 KiB, so a sidebar with thousands of collapsed folders, which is saved today, would no longer be saved | assigned | Build 3 | pending |
-| BUILD-003 | Build 2 handoff | 1.1 / The command behaves as without the script | warning | yes, if confirmed: `quiet.ps1` failed once on an absolute `.ps1` path ("'C' is not a program"). The PM tried eight forms of call and saw no failure | assigned | Build 3 | pending |
 | Build 1 | Developer | Claude Code / role default | none | Tasks 1.1-1.2 | `62906c7`, `head=3235b92 files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc` | 2026-12-22T20:18Z | 2026-12-22T20:40Z | handed off | inline handoff; target `head=7fb356f files=2 diff=38ad6c4e60df untracked=1/00cd4c610014` (PM re-ran it, matches) | none |
 | Build 2 | Developer | Claude Code / role default | none | Tasks 2.5-2.7 | the commit "Quiet mode for local builds and tests" | 2026-12-22T20:40Z | 2026-12-22T21:10Z | handed off | inline handoff; target `head=9ea776a files=8 diff=6054b277bb79 untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
-| Build 3 | Developer | Claude Code / role default | none | Tasks 2.1-2.4, BUILD-002, BUILD-003 | the commit "Keep a collapse made right before a reload" | 2026-12-22T21:10Z | | running | inline handoff | none |
+| Build 3 | Developer | Claude Code / role default | none | Tasks 2.1-2.4, BUILD-002, BUILD-003 | the commit "Keep a collapse made right before a reload" | 2026-12-22T21:10Z | 2026-12-22T23:00Z | handed off | inline handoff; target `head=fafa304 files=37 diff=e366aeb2106d untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
+| Build 4 | Developer | Claude Code / role default | none | Task 3.1, BUILD-004 | the commit "Browser tests that wait for the app instead of the clock" | 2026-12-22T23:00Z | | running | inline handoff | none |
 
 ## Findings
 
-Open 3 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
+Open 2 · deferred 0 · verified 0 · dismissed 2 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| BUILD-004 | Build 3 handoff | 2.1 / none | warning | no: 6 picture tests, which run only with `SWITCHYARD_SCREENSHOT_DIR`, expect the button text "Commit 1 file", but the button also shows its shortcut | assigned | Build 4 | pending |
+| BUILD-002 | Build 2 handoff | 2.6 / Sidebar sections | warning | yes: a browser refuses a `keepalive` request above 64 KiB, so a sidebar with thousands of collapsed folders, which is saved today, would no longer be saved | awaiting-verification | QA | pending |
+| BUILD-001 | Build 1 handoff | 1.1 / Quiet runs | warning | yes: the requirement names every process; Edge sets its page processes to normal and its graphics process above normal. All stay within half of the processors | dismissed | PM | user decision |
+| BUILD-003 | Build 2 handoff | 1.1 / The command behaves as without the script | warning | yes, if confirmed: `quiet.ps1` failed once on an absolute `.ps1` path ("'C' is not a program"). The PM tried eight forms of call and saw no failure | dismissed | PM | PM, by the evidence of Build 3 |
 
 No review has run yet.
 
@@ -70,6 +75,21 @@ No review has run yet.
 - Task 2.7: no new test. `ReadOnlyReadingTests` already covers it; against a scratch build with optional locks on, both of its tests failed, and with the product code both pass. QA-042 of step 8b is answered: no fault.
 - Task 2.5: not reproduced. Two runs of the class under load (314 s), 17 of 17 each. By reading, no real file watcher and no race of the clock; a failed git check or the unasserted activate request is not ruled out. No change. Without a cause it stays an observation.
 - PM decision: the order of two saves when the page goes away, and a save first sent during the close, are known limitations in `design.md` (profile, "Scope of robustness": a rare path gets a limitation, not code).
+
+### 2026-12-22T22:09Z · BUILD-001 decided
+
+- BUILD-001: dismissed. The user accepted it. The requirement "Quiet runs" now holds the processor limit for every process and the priority for every process that does not set its own, with a scenario. `docs/development.md` already names the limitation.
+- Task 1.1 stays open only for BUILD-003.
+- The three BUILD findings stood in the Runs table by mistake; moved to Findings.
+
+### 2026-12-22T23:00Z · Browser specs built
+
+- Build 3, on Windows. Failures reproduced at slowdown 6, two workers, no retry, quiet mode: `markdown-diff-view` "keeps a change taller than the view" (4 of 5; `settle()` polled at the default intervals and used up the test's time) and `mascot-merge` "plays nothing when the merge is aborted" (1 of 2; a slow confirm records one more pose). Both pass 4 of 4 after the fix.
+- Not reproduced: `changed-files.spec.ts:333` (5 of 5), the mascot burst (QA-121, 5 of 5), the other two Markdown scroll tests (5 of 5). `all-files.spec.ts:175` was not run before the change; its test passes after it. QA-121 is fixed by reading: the test waits for the notice of the other tab.
+- Checks: Release build; 928 interface tests; changed specs in Edge at normal speed 533 passed, 6 failed (BUILD-004, unchanged specs); repeats at slowdown 6 with 4 workers 291 and 494 passed; changed specs in WebKit 429 passed. Not run: the full suite, .NET tests (no .NET change), macOS.
+- Pauses: 10 replaced, the others keep a reason in a comment.
+- BUILD-003: dismissed. About 20 forms of call work; the message comes only when the caller splats or indexes a path string.
+- PM reading of the diff: no assertion removed, no skip, no longer timeout. For QA to judge: the longer pose list in `mascot-merge.spec.ts`, and `iconsLoaded` in `file-icons.spec.ts`, which may be satisfied by the icons of the view before.
 
 ## Follow-ups
 

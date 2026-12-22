@@ -110,7 +110,7 @@ test.describe("collapsing", () => {
     await expect(count(section(page, "Tags"))).toHaveText("3");
     await folder(page, "local:feature").click();
     await expect(entry(page, "local", "feature/login")).toHaveCount(0);
-    // A reload aborts a save still in flight, so wait until the server holds both collapses.
+    // The reload could read the state before the saves have arrived, so wait until the server holds both collapses.
     const id = ((await (await page.request.get("/api/repositories")).json()) as { tabs: { id: string }[] }).tabs[0].id;
     await expect
       .poll(async () => {

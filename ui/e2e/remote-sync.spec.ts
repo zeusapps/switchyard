@@ -168,6 +168,7 @@ test.describe("force push", () => {
     // The commands are open and modal: the button is reached without the pointer.
     await page.getByTestId("repo-notice-force").dispatchEvent("click");
     await expect(page.getByTestId("repo-notice")).toBeVisible();
+    // Proves that the question does not appear over the open dialog.
     await page.waitForTimeout(1500);
     await expect(page.getByTestId("confirmation")).toHaveCount(0);
     await page.keyboard.press("Escape");

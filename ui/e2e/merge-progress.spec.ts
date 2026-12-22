@@ -3,15 +3,11 @@ import { expect, test } from "./app";
 import { Repo, Sandbox } from "./repository";
 import { menuItem, notice } from "./branches";
 import { barConflicted, barText, bar, conflicting, dragAndDrop, entryOf, gitMayFail, localRow, mergeInApp, open, stubEditor } from "./integration";
-import { group, press, wipRow } from "./writing";
+import { group, press, selectWorkingTree } from "./writing";
 
 const sandbox = new Sandbox();
 test.afterAll(() => sandbox.dispose());
 
-const showFiles = async (page: Page) => {
-  await wipRow(page).click();
-  await expect(page.getByTestId("working-tree-summary")).toBeVisible();
-};
 const conflictedGroup = (page: Page) => group(page, "conflicted");
 
 /** Merges `feature` into `main` in the app, which stops on the conflicts of `conflicting`. */
@@ -50,7 +46,7 @@ test.describe("a merge with conflicts", () => {
     await expect(page.getByTestId("repo-notice")).toHaveCount(0);
     await expect(page.getByTestId("operation-continue")).toBeDisabled();
     await expect(page.getByTestId("operation-abort")).toBeEnabled();
-    await showFiles(page);
+    await selectWorkingTree(page);
     await expect(conflictedGroup(page)).toBeVisible();
     await expect(page.getByTestId("conflicted-mark")).toHaveCount(2);
     await expect(entryOf(page, "shared.txt")).toBeVisible();
@@ -66,7 +62,7 @@ test.describe("a merge with conflicts", () => {
   test("opens a conflicted file in the editor from a button and from the menu, and nothing else offers it", async ({ signedIn: page }) => {
     const opened = await stubEditor(page);
     await startMerge(page, "mp-editor");
-    await showFiles(page);
+    await selectWorkingTree(page);
     const row = entryOf(page, "shared.txt");
     await row.hover();
     await expect(row.getByTestId("stage-file")).toHaveCount(0);
@@ -85,7 +81,7 @@ test.describe("a merge with conflicts", () => {
   test("a click in the empty middle of a conflicted row opens the diff and does not open the editor (QA-061)", async ({ signedIn: page }) => {
     const opened = await stubEditor(page);
     await startMerge(page, "mp-middle");
-    await showFiles(page);
+    await selectWorkingTree(page);
     const row = entryOf(page, "shared.txt");
     await row.hover();
     // The buttons take their own place at the end of the row; the free space of the path is the row's own.
@@ -99,7 +95,7 @@ test.describe("a merge with conflicts", () => {
       const page = await openApp(undefined, { colorScheme: scheme });
       const opened = await stubEditor(page);
       const repo = await startMerge(page, `mp-narrow-${scheme}`);
-      await showFiles(page);
+      await selectWorkingTree(page);
       const handle = page.getByRole("separator", { name: "Resize details panel" });
       await handle.focus();
       await page.keyboard.press("Home");
@@ -132,14 +128,14 @@ test.describe("a merge with conflicts", () => {
   test("says why a file cannot be opened when the backend refuses", async ({ signedIn: page }) => {
     await stubEditor(page, { status: 409, error: "This file type would run, not open. Open it from your editor." });
     await startMerge(page, "mp-refused");
-    await showFiles(page);
+    await selectWorkingTree(page);
     await press(entryOf(page, "shared.txt"), "open-in-editor-file");
     await expect(notice(page)).toHaveText("This file type would run, not open. Open it from your editor.");
   });
 
   test("marks an edited file resolved and the count goes down", async ({ signedIn: page }) => {
     const repo = await startMerge(page, "mp-resolve");
-    await showFiles(page);
+    await selectWorkingTree(page);
     repo.write("shared.txt", "one\nboth sides\nthree\n");
     await press(entryOf(page, "shared.txt"), "mark-resolved-file");
     await expect(barConflicted(page)).toHaveText("1 conflicted file");
@@ -151,7 +147,7 @@ test.describe("a merge with conflicts", () => {
 
   test("asks when conflict markers are left, keeps the file conflicted on cancel, and stages it anyway when confirmed", async ({ signedIn: page }) => {
     const repo = await startMerge(page, "mp-markers");
-    await showFiles(page);
+    await selectWorkingTree(page);
     await press(entryOf(page, "other.txt"), "mark-resolved-file");
     const question = page.getByTestId("confirmation");
     await expect(question).toContainText("other.txt still has conflict markers");
@@ -166,7 +162,7 @@ test.describe("a merge with conflicts", () => {
 
   test("continues with git's message and without an editor once every file is resolved, and the bar goes away", async ({ signedIn: page }) => {
     const repo = await startMerge(page, "mp-continue");
-    await showFiles(page);
+    await selectWorkingTree(page);
     repo.write("shared.txt", "one\nboth\nthree\n");
     repo.write("other.txt", "one\nboth\nthree\n");
     await press(entryOf(page, "shared.txt"), "mark-resolved-file");
@@ -183,7 +179,7 @@ test.describe("a merge with conflicts", () => {
   test("aborts after a question that says the resolutions are lost, and the branch and files are as they were", async ({ signedIn: page }) => {
     const repo = await startMerge(page, "mp-abort");
     const before = repo.git("rev-parse", "HEAD").trim();
-    await showFiles(page);
+    await selectWorkingTree(page);
     repo.write("shared.txt", "one\nboth\nthree\n");
     await press(entryOf(page, "shared.txt"), "mark-resolved-file");
     await expect(barConflicted(page)).toHaveText("1 conflicted file");
@@ -208,7 +204,7 @@ test.describe("a rebase with conflicts", () => {
     await menuItem(page, "Rebase feature onto main (feature will be checked out first)").click();
     await expect(barText(page)).toHaveText("Rebasing feature onto main · commit 1 of 2");
     await expect(barConflicted(page)).toHaveText("1 conflicted file");
-    await showFiles(page);
+    await selectWorkingTree(page);
     repo.write("a.txt", "one\nresolved a\nthree\n");
     await press(entryOf(page, "a.txt"), "mark-resolved-file");
     await expect(page.getByTestId("operation-continue")).toBeEnabled();

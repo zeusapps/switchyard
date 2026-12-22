@@ -3,14 +3,14 @@ import { expect, test } from "./app";
 import { Repo, Sandbox } from "./repository";
 import { menuItem } from "./branches";
 import { bar, conflicting, dragAndDrop, entryOf, featureAhead, localRow, mascot, mergeInApp, open, poses, recordPoses } from "./integration";
-import { press, wipRow } from "./writing";
+import { press, selectWorkingTree } from "./writing";
 
 const sandbox = new Sandbox();
 test.afterAll(() => sandbox.dispose());
 
 
 async function resolveAll(page: Page, repo: Repo): Promise<void> {
-  await wipRow(page).click();
+  await selectWorkingTree(page);
   for (const file of ["shared.txt", "other.txt"]) {
     repo.write(file, "one\nboth\nthree\n");
     await press(entryOf(page, file), "mark-resolved-file");
@@ -54,6 +54,7 @@ test.describe("the mascot during merges and conflicts", () => {
     await mergeInApp(page);
     await expect(bar(page)).toBeVisible();
     await expect(mascot(page)).toHaveAttribute("data-pose", "conflict");
+    // Proves that the pose is held, well beyond the time of a reaction.
     await page.waitForTimeout(2500);
     await expect(mascot(page)).toHaveAttribute("data-pose", "conflict");
     await resolveAll(page, repo);
@@ -75,11 +76,15 @@ test.describe("the mascot during merges and conflicts", () => {
     await mergeInApp(page);
     await expect(mascot(page)).toHaveAttribute("data-pose", "conflict");
     await page.getByTestId("operation-abort").click();
+    // He gets to the question after a move. The answer waits for him, so that the poses below do not depend on the speed.
+    await expect(page.locator("dialog [data-testid=mascot]")).toHaveAttribute("data-pose", "resting");
     await page.getByTestId("confirmation-confirm").click();
     await expect(bar(page)).toHaveCount(0);
     await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+    // Proves that no reaction follows the abort.
     await page.waitForTimeout(1500);
-    expect(await poses(page)).toEqual(["resting", "conflict", "resting"]);
+    // At rest, the conflict, at rest beside the question, the conflict until git has aborted, and at rest: no reaction.
+    expect(await poses(page)).toEqual(["resting", "conflict", "resting", "conflict", "resting"]);
   });
 
   test("holds the conflict pose still with reduced motion", async ({ openApp }) => {

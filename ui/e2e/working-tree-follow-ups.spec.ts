@@ -362,9 +362,11 @@ test.describe("pictures for review", () => {
         await page.screenshot({ path: join(folder!, `followups-stash-idle-${colorScheme}.png`) });
         await draftButton(page).click();
         await expect(prompt(page).locator(".figure")).toHaveAttribute("data-phase", "idle");
+        // For the picture: the drawing of a running draft has started.
         await page.waitForTimeout(1000);
         await page.screenshot({ path: join(folder!, `followups-stash-drafting-${colorScheme}.png`) });
         await expect(field(page)).toHaveValue("Rework the notes and add a fresh file");
+        // For the picture: the reaction to the draft has ended.
         await page.waitForTimeout(1200);
         await page.screenshot({ path: join(folder!, `followups-stash-with-draft-${colorScheme}.png`) });
         await draftButton(page).click();

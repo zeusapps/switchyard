@@ -52,6 +52,16 @@ describe("RepositoryService", () => {
     expect(fetcher.mock.calls[0][1]).toMatchObject({ method: "PUT", keepalive: true });
   });
 
+  it("saves a sidebar state that is too large for such a request without it", async () => {
+    const fetcher = answer(200, {});
+    vi.stubGlobal("fetch", fetcher);
+    const collapsedFolders = Array.from({ length: 3000 }, (_, at) => `local:feature/folder-${at}`);
+
+    await new RepositoryService().saveSidebarState("a", { collapsedSections: [], collapsedFolders });
+
+    expect(fetcher.mock.calls[0][1]).toMatchObject({ method: "PUT", keepalive: false });
+  });
+
   it("sends the path as JSON when it opens a folder", async () => {
     const fetcher = answer(200, { outcome: "opened" });
     vi.stubGlobal("fetch", fetcher);

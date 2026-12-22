@@ -104,6 +104,7 @@ for (const theme of themes) {
       await row(page, "Merge the login branch").click();
       await expect(page.getByTestId("file-entry").first()).toBeVisible();
       await page.getByTestId("details-toggle").click();
+      // For the picture: the chevron and the panels have finished moving.
       await page.waitForTimeout(400);
       await page.screenshot({ path: shot(theme.id, "graph") });
 

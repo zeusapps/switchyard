@@ -3,6 +3,7 @@ import { rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "./app";
 import { Repo, Sandbox, git } from "./repository";
+import { selectWorkingTree } from "./writing";
 
 const sandbox = new Sandbox();
 test.afterAll(async () => {
@@ -21,14 +22,6 @@ const SHORT = 7;
 
 async function open(page: Page, repo: Repo) {
   await page.request.post("/api/repositories", { data: { path: repo.path } });
-}
-
-/** Selects the uncommitted changes row. The row shows before the history arrives, and a click that lands while the first page is drawn is lost in WebKit on a Mac (the row is redrawn between the press and the release), so the click waits for the history and the selection is checked. */
-async function selectWorkingTree(page: Page) {
-  await expect(wipRow(page)).toBeVisible();
-  await expect(page.getByTestId("graph-loading")).toHaveCount(0);
-  await wipRow(page).click();
-  await expect(wipRow(page)).toHaveAttribute("aria-selected", "true");
 }
 
 async function selectCommit(page: Page, subject: string) {

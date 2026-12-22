@@ -2,7 +2,7 @@ import { unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect, focusKeys } from "./app";
 import { Sandbox } from "./repository";
-import { commitAll, entry, graph, openWorkingTree, press, wipRow } from "./writing";
+import { commitAll, entry, graph, openWorkingTree, press, wipRow, selectWorkingTree } from "./writing";
 
 const sandbox = new Sandbox();
 test.afterAll(() => sandbox.dispose());
@@ -35,7 +35,7 @@ test.describe("the commit box", () => {
     await graph(page).locator("app-graph-row .subject", { hasText: /^Start$/ }).click();
     await expect(page.getByTestId("subject")).toHaveText("Start");
     await expect(page.getByTestId("commit-box")).toHaveCount(0);
-    await wipRow(page).click();
+    await selectWorkingTree(page);
 
     await expect(summary(page)).toHaveValue("A message in progress");
     await expect(description(page)).toHaveValue("With a description");

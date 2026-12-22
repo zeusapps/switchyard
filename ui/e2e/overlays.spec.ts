@@ -158,6 +158,7 @@ test("a still pointer does not move the mark while branches arrive, and a vertic
   await expect(marked).toContainText("topic-");
   const first = await options.first().textContent();
   await expect(marked).toHaveText(first!);
+  // Proves that the resting pointer does not move the mark after the list has grown under it.
   await page.waitForTimeout(300);
   await expect(marked).toHaveText(first!);
   // A real move straight down, along one axis, moves the mark to the entry under the pointer.

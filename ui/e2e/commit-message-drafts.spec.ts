@@ -339,6 +339,7 @@ test.describe("the mascot during a draft", () => {
     await expect(summary(page)).toHaveValue("Add a greeting");
     await expect(mascot(page)).toHaveAttribute("data-pose", "ticket");
     await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+    // Proves that no other reaction follows: nothing signals that none will come.
     await page.waitForTimeout(500);
     await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
   });
@@ -352,6 +353,7 @@ test.describe("the mascot during a draft", () => {
     await expect(mascot(page)).toHaveAttribute("data-pose", "think");
     await cancelButton(page).click();
     await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+    // Proves that no reaction follows (a pose starts after up to 400 ms).
     await page.waitForTimeout(400);
     await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
 
@@ -359,6 +361,7 @@ test.describe("the mascot during a draft", () => {
     await draftButton(page).click();
     await expect(page.getByTestId("draft-error")).toBeVisible();
     await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+    // Proves that no reaction follows (a pose starts after up to 400 ms).
     await page.waitForTimeout(400);
     await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
   });
@@ -375,6 +378,7 @@ test.describe("the mascot during a draft", () => {
     await expect(mascot(page).locator("svg")).toHaveClass(/still/);
     await expect(summary(page)).toHaveValue("Add a greeting");
     await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+    // Proves that the mascot stays at rest.
     await page.waitForTimeout(300);
     await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
   });
@@ -389,6 +393,7 @@ test.describe("the mascot during a draft", () => {
     await expect(mascot(page)).toHaveAttribute("data-pose", "think");
     await expect(summary(page)).toHaveValue("Add a greeting");
     await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
+    // Proves that the mascot stays at rest.
     await page.waitForTimeout(300);
     await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
   });
@@ -540,6 +545,7 @@ test.describe("the message box after the user's trial", () => {
     await page.keyboard.down("Enter");
     await expect(page.getByTestId("confirmation")).toBeVisible();
     for (let i = 0; i < 3; i++) await page.keyboard.down("Enter");
+    // Proves that the repeated keys do not answer the question.
     await page.waitForTimeout(300);
 
     await expect(page.getByTestId("confirmation")).toBeVisible();
@@ -600,6 +606,7 @@ test.describe("the message box pictures for review", () => {
 
         await draftButton(page).click();
         await expect(page.getByTestId("commit-message")).toHaveClass(/drafting/);
+        // For the picture: the drawing of a running draft has started.
         await page.waitForTimeout(800);
         await panel.screenshot({ path: join(folder!, `dev-006-running-${scheme}.png`) });
         await cancelButton(page).click();
@@ -610,6 +617,7 @@ test.describe("the message box pictures for review", () => {
         await expect(page.getByTestId("confirmation")).toBeVisible();
         await expect(page.locator("dialog [data-testid=mascot]")).toHaveAttribute("data-place", "question");
         await expect(page.locator("dialog .figure")).toHaveAttribute("data-phase", "idle");
+        // For the picture: the dialog's drawing has finished moving.
         await page.waitForTimeout(1500);
         await page.screenshot({ path: join(folder!, `dev-006-replace-${scheme}.png`) });
         await page.getByTestId("confirmation-cancel").click();

@@ -19,15 +19,27 @@ export async function openRepo(page: Page, repo: Repo): Promise<void> {
   await page.request.post("/api/repositories", { data: { path: repo.path } });
 }
 
+/**
+ * Waits until the uncommitted changes row can be clicked. The row shows before the history arrives, and a click that lands while the
+ * first page is drawn is lost in WebKit on a Mac (the row is redrawn between the press and the release).
+ */
+export async function waitForWorkingTreeRow(page: Page): Promise<void> {
+  await expect(wipRow(page)).toBeVisible();
+  await expect(page.getByTestId("graph-loading")).toHaveCount(0);
+}
+
+/** Selects the uncommitted changes row of the repository that the page shows. */
+export async function selectWorkingTree(page: Page): Promise<void> {
+  await waitForWorkingTreeRow(page);
+  await wipRow(page).click();
+  await expect(wipRow(page)).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("working-tree-summary")).toBeVisible();
+}
+
 /** Opens the repository and selects its uncommitted changes row. */
 export async function openWorkingTree(page: Page, repo: Repo): Promise<void> {
   await openRepo(page, repo);
-  await expect(wipRow(page)).toBeVisible();
-  // The row shows before the history arrives. A click that lands while the first page is drawn is lost in WebKit on a Mac (the row
-  // is redrawn between the press and the release), so the click waits for the history.
-  await expect(page.getByTestId("graph-loading")).toHaveCount(0);
-  await wipRow(page).click();
-  await expect(page.getByTestId("working-tree-summary")).toBeVisible();
+  await selectWorkingTree(page);
 }
 
 export function commitAll(repo: Repo, message: string): void {

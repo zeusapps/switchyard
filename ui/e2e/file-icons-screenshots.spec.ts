@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
-import { test, expect } from "./app";
+import { test, expect, scrollList } from "./app";
 import { Sandbox } from "./repository";
 import { iconsRepo } from "./file-icons-repository";
 
@@ -42,6 +42,7 @@ for (const variant of variants) {
       await page.getByTestId(`mode-${mode}`).click();
       await expect(page.getByTestId(`mode-${mode}`)).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator("app-file-icon img").first()).toBeVisible();
+      // For the picture: the icons are drawn and the transitions have ended.
       await page.waitForTimeout(400);
       await page.screenshot({ path: shot(`${mode === "path" ? "list" : mode}-${variant.name}`) });
     }
@@ -50,12 +51,12 @@ for (const variant of variants) {
     const list = page.getByTestId("file-list");
     const height = await list.evaluate((element) => element.scrollHeight);
     for (let top = 0; top <= height && (await pom.count()) === 0; top += 130) {
-      await list.evaluate((element, at) => element.scrollTo({ top: at }), top);
-      await page.waitForTimeout(80);
+      await scrollList(list, top);
     }
     await pom.click();
     await expect(page.getByTestId("diff-path")).toHaveText("pom.xml");
     await expect(page.locator(".path-row app-file-icon img")).toBeVisible();
+    // For the picture: the icons are drawn and the transitions have ended.
     await page.waitForTimeout(400);
     await page.screenshot({ path: shot(`diff-header-${variant.name}`) });
   });

@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "./app";
 import { Repo, Sandbox, createDemoRepository, git } from "./repository";
+import { selectWorkingTree, waitForWorkingTreeRow } from "./writing";
 
 const sandbox = new Sandbox();
 test.afterAll(async () => {
@@ -332,11 +333,9 @@ test.describe("changed files of the working tree", () => {
 
   test("lists the unstaged and the staged changes in two groups, a partly staged file in both, untracked files marked and ignored files left out", async ({ signedIn: page }) => {
     await open(page, workingTreeRepo("files-wip"));
-    await expect(wipRow(page)).toBeVisible();
 
-    await wipRow(page).click();
+    await selectWorkingTree(page);
 
-    await expect(page.getByTestId("working-tree-summary")).toBeVisible();
     await expect(page.getByTestId("file-group")).toHaveText([/Unstaged\s*3 files/, /Staged\s*2 files/]);
     await expect(entries(page).getByTestId("file-name")).toHaveText(["brand-new.txt", "partly.txt", "unstaged.txt", "partly.txt", "staged.txt"]);
     await expect(entry(page, "brand-new.txt").getByTestId("untracked-mark")).toBeVisible();
@@ -346,7 +345,7 @@ test.describe("changed files of the working tree", () => {
 
   test("marks the chosen entry of one group only when the file is in both groups", async ({ signedIn: page }) => {
     await open(page, workingTreeRepo("files-wip-choose"));
-    await wipRow(page).click();
+    await selectWorkingTree(page);
     await expect(entry(page, "partly.txt")).toHaveCount(2);
 
     await entry(page, "partly.txt").nth(1).click();
@@ -370,7 +369,7 @@ test.describe("changed files of the working tree", () => {
     repo.write("quiet.txt", "q\nedited\n");
     await open(page, repo);
 
-    await wipRow(page).click();
+    await selectWorkingTree(page);
 
     await expect(page.getByTestId("file-group")).toHaveText([/Conflicted\s*1 file/, /Unstaged\s*1 file/]);
     await expect(entry(page, "clash.txt").getByTestId("conflicted-mark")).toBeVisible();
@@ -387,7 +386,7 @@ test.describe("the uncommitted changes row can be selected", () => {
     await open(page, repo);
 
     await expect(page.getByTestId("empty-repository")).toHaveText("This repository has no commits yet.");
-    await expect(wipRow(page)).toBeVisible();
+    await waitForWorkingTreeRow(page);
     await expect(wipRow(page).locator("path.line[stroke-dasharray]")).toHaveCount(0);
     await wipRow(page).click();
 
@@ -416,7 +415,7 @@ test.describe("the uncommitted changes row can be selected", () => {
   test("is selected by the mouse, shows the working tree in the details panel, and gives way to a commit", async ({ signedIn: page }) => {
     const repo = createDemoRepository(sandbox, "wip-select-mouse");
     await open(page, repo);
-    await expect(wipRow(page)).toBeVisible();
+    await waitForWorkingTreeRow(page);
 
     await wipRow(page).click();
 
@@ -460,8 +459,7 @@ test.describe("the uncommitted changes row can be selected", () => {
     commitAll(repo, "Start");
     repo.write("a.txt", "b\n");
     await open(page, repo);
-    await wipRow(page).click();
-    await expect(page.getByTestId("working-tree-summary")).toBeVisible();
+    await selectWorkingTree(page);
 
     commitAll(repo, "Commit from a terminal");
 

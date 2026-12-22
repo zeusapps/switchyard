@@ -53,6 +53,7 @@ test.describe("the mascot during sync", () => {
     await recordPoses(page);
     await toolbar(page, "fetch").click();
     await expect(page.getByTestId("sync-note")).toHaveText("Already up to date.");
+    // Proves that no pose follows: a network pose would start 400 ms after the click.
     await page.waitForTimeout(600);
     expect(await poses(page)).toEqual(["resting"]);
   });

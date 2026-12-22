@@ -38,6 +38,7 @@ async function open(page: Page, created: Repo): Promise<string> {
 
 async function settle(page: Page): Promise<void> {
   await expect(page.getByTestId("steam")).toHaveCount(0);
+  // For the picture: the drawing has finished moving.
   await page.waitForTimeout(150);
 }
 
@@ -109,12 +110,14 @@ for (const scheme of ["light", "dark"] as const) {
 
       await mascot(page).click();
       poses["cap-tip"] = await drawing(page);
+      // For the picture: a moment inside the animation of this pose.
       await page.waitForTimeout(450);
       await snap(page.getByTestId("mascot-home"), `${scheme}-home-cap-tip-moving`);
 
       created.write("outside.txt", "x");
       await expect(mascot(page)).toHaveAttribute("data-pose", "ear-perk");
       poses["ear-perk"] = await drawing(page);
+      // For the picture: a moment inside the animation of this pose.
       await page.waitForTimeout(250);
       await snap(page.getByTestId("mascot-home"), `${scheme}-home-ear-perk-moving`);
       await expect(mascot(page)).toHaveAttribute("data-pose", "resting");
@@ -133,13 +136,16 @@ for (const scheme of ["light", "dark"] as const) {
       await page.getByTestId("search-input").fill("nothing matches here");
       await expect(mascot(page)).toHaveAttribute("data-pose", "shrug");
       poses["shrug"] = await drawing(page);
+      // For the picture: a moment inside the animation of this pose.
       await page.waitForTimeout(350);
       await snap(page.getByTestId("mascot-home"), `${scheme}-home-shrug-moving`);
       await page.keyboard.press("Escape");
 
       await page.request.delete(`/api/repositories/${id}`);
+      // For the picture: the steam is leaving.
       await page.waitForTimeout(380);
       await snap(page.getByTestId("mascot-home"), `${scheme}-steam-leaving`);
+      // For the picture: the steam is arriving.
       await page.waitForTimeout(550);
       await snap(page, `${scheme}-steam-arriving-main`);
       await settle(page);
@@ -150,6 +156,7 @@ for (const scheme of ["light", "dark"] as const) {
       const next = repo(`reading-${scheme}`);
       await open(page, next);
       await expect(mascot(page)).toHaveAttribute("data-pose", "reading");
+      // For the picture: a moment inside the animation of this pose.
       await page.waitForTimeout(300);
       poses["reading"] = await drawing(page);
       await snap(page, `${scheme}-home-reading-window`);
