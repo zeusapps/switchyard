@@ -39,7 +39,7 @@ The package SHALL contain the license texts of everything it ships: the .NET run
 Pushing a tag `vMAJOR.MINOR.PATCH` SHALL run the full Validate checks on that commit and, only if they pass, publish a GitHub release with the exact package Validate built and checked, its SHA-256 file, its description and the description's signature. A version that already has a release SHALL NOT be published again.
 
 #### Scenario: Tag that passes
-- **WHEN** the user pushes `v0.1.0` and Validate passes on Windows and macOS (the macOS browser tests reported but not blocking until step 8b)
+- **WHEN** the user pushes `v0.1.0` and Validate passes on Windows and macOS, the macOS browser tests included
 - **THEN** release `v0.1.0` appears with the four files, and the ZIP's hash matches the SHA-256 file and the description
 
 #### Scenario: Tag that fails
@@ -65,13 +65,21 @@ The release description SHALL be signed with a private key that only the publish
 - **WHEN** someone checks a downloaded description and signature with the documented command and the published public key
 - **THEN** the check reports that the signature is valid
 
-### Requirement: Validate on every push
-Validate SHALL run on every push to any branch of the public repository, on Windows and macOS, and the Windows job SHALL also build the release package and keep it for the release job. Until roadmap step 8b, a failure of the macOS browser tests SHALL be reported in the run without failing Validate; every other macOS check SHALL still fail it.
+### Requirement: Validate on both systems
+Validate SHALL run on every push to any branch of the public repository except a Mac probe branch (`mac-probe/...`), on Windows and macOS, and the Windows job SHALL also build the release package and keep it for the release job. A failure of any check on either system, the macOS browser tests included, SHALL fail Validate. A browser spec MAY be skipped on macOS only when it tests something that cannot happen on a Mac; the skip SHALL state its reason, and the run SHALL report it as skipped.
 
 #### Scenario: Push to main
 - **WHEN** `main` is pushed
 - **THEN** Validate runs on Windows and macOS and reports its result on the commit
 
-#### Scenario: macOS browser tests fail before step 8b
+#### Scenario: Push to a Mac probe branch
+- **WHEN** a branch named `mac-probe/...` is pushed
+- **THEN** Validate does not run, and only the Mac probe runs the specs that the branch lists, with no retry
+
+#### Scenario: macOS browser test fails
 - **WHEN** a macOS browser spec fails and every other check passes
-- **THEN** Validate passes, and the run shows that the macOS browser tests failed and keeps their report
+- **THEN** Validate fails, and the run keeps the browser test report
+
+#### Scenario: Spec skipped on macOS
+- **WHEN** a spec tests something that cannot happen on a Mac, such as a directory junction
+- **THEN** the macOS run reports it as skipped with its reason, and Validate does not fail because of it

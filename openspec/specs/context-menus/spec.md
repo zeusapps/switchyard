@@ -73,3 +73,7 @@ The browser's own menu SHALL NOT appear, except in text fields and on selected t
 #### Scenario: Selected text
 - **WHEN** the user selects text in a diff and right-clicks the selection
 - **THEN** the usual menu with copy appears
+
+#### Scenario: Right click on an item's name on a Mac
+- **WHEN** the user right-clicks the name of a tab, or another item with a menu, on a Mac, where the click also selects the word under the pointer
+- **THEN** the item's own menu appears, not the browser's menu for selected text
