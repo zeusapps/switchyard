@@ -23,9 +23,18 @@ async function open(page: Page, repo: Repo) {
   await page.request.post("/api/repositories", { data: { path: repo.path } });
 }
 
+/** Selects the uncommitted changes row. The row shows before the history arrives, and a click that lands while the first page is drawn is lost in WebKit on a Mac (the row is redrawn between the press and the release), so the click waits for the history and the selection is checked. */
+async function selectWorkingTree(page: Page) {
+  await expect(wipRow(page)).toBeVisible();
+  await expect(page.getByTestId("graph-loading")).toHaveCount(0);
+  await wipRow(page).click();
+  await expect(wipRow(page)).toHaveAttribute("aria-selected", "true");
+}
+
 async function selectCommit(page: Page, subject: string) {
   const selected = row(page, subject);
   await expect(selected).toBeVisible();
+  await expect(page.getByTestId("graph-loading")).toHaveCount(0);
   await selected.click();
   await expect(page.getByTestId("subject")).toHaveText(subject);
 }
@@ -153,8 +162,7 @@ test.describe("All files", () => {
     repo.write("build/out.o", "object\n");
     repo.write("untracked.txt", "new\n");
     await open(page, repo);
-    await expect(wipRow(page)).toBeVisible();
-    await wipRow(page).click();
+    await selectWorkingTree(page);
 
     await showAllFiles(page);
 
@@ -182,8 +190,7 @@ test.describe("All files", () => {
     symlinkSync(outside, link, "junction");
     try {
       await open(page, repo);
-      await expect(wipRow(page)).toBeVisible();
-      await wipRow(page).click();
+      await selectWorkingTree(page);
 
       await showAllFiles(page);
 
@@ -213,7 +220,7 @@ test.describe("All files", () => {
     repo.write("only-staged.txt", "s\n");
     repo.git("add", "only-staged.txt");
     await open(page, repo);
-    await wipRow(page).click();
+    await selectWorkingTree(page);
 
     await showAllFiles(page);
 
@@ -585,7 +592,7 @@ test.describe("reading an unchanged file", () => {
     repo.write("staged-new.txt", "staged\n");
     repo.git("add", "staged-new.txt");
     await open(page, repo);
-    await wipRow(page).click();
+    await selectWorkingTree(page);
     await showAllFiles(page);
     await unchanged(page, "notes.txt").click();
     await expect(page.getByTestId("diff-line")).toHaveText(["first", "second"]);
