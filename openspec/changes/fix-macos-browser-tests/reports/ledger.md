@@ -202,6 +202,10 @@ Open 4 · deferred 5 · verified 4 · dismissed 0 · duplicate 0
 
 - CI-005: cause confirmed and fix correct; no requirement of the avatar spec made worse (stale refresh, cancellation, the preference and the back-off unchanged). Avatar tests (44) ten times; a race probe (a delay after the cache read for all calls but the first): 44/44 with the fix, two tests fail without it; file restored, `cmp` equal; .NET 991/991. No new findings.
 
+### 2026-12-22T03:39Z · CI: Validate run 50958740635 (`456e06c`), clean run 1 of 2 for task 4.2
+
+- macOS: .NET 991/991; browser suite in WebKit 578 passed, 94 skipped, 0 failed, 0 flaky (23.9 min); window and smoke checks passed. Windows: .NET 991/991; browser suite 578 passed, 94 skipped, 0 flaky (26.9 min).
+
 ## Follow-ups
 
 | ID | What | Moved to |
