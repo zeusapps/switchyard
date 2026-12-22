@@ -32,6 +32,31 @@ Always pass `--data-dir` with a disposable folder when you run the app by hand o
 
 `dotnet restore --locked-mode` together with `-r` fails (NU1004), which is why `build.ps1` restores first and then publishes with `--no-restore`.
 
+## Quiet runs
+
+Put `./scripts/quiet.ps1` before a build or test command to keep the computer usable while it runs, from the repository root or any other folder:
+
+```
+./scripts/quiet.ps1 dotnet test -c Release --no-build --no-restore
+../scripts/quiet.ps1 npm run test:e2e          # in ui/
+```
+
+GitHub does not use it. The command's arguments, output and exit code stay as without the script, except for `-m:2` below.
+
+What a quiet run limits, for the command and every process that it starts:
+
+- **Priority** below normal. Known limitation: Edge sets the priority of some of its own processes. In a browser test run its page processes are at normal and its graphics process above normal, within the processor limit.
+- **Processors** (Windows only): half of the logical processors, rounded down, at least one (the highest numbered ones).
+- **Browser tests**: two workers (`SWITCHYARD_E2E_WORKERS=2`, unless you set it).
+- **Build processes**: `-m:2` for `dotnet build`, `test`, `publish`, `pack`, `msbuild` and `restore`, unless you give `-m` yourself. `dotnet run` would pass it to the app, so it does not get it. A `dotnet` command inside a script or an `npm` command does not get it either; the processor limit still holds for it.
+- **No build server stays behind**: `MSBUILDDISABLENODEREUSE=1`, `DOTNET_CLI_USE_MSBUILD_SERVER=0`, `UseSharedCompilation=false` and `UseRazorBuildServer=false`. A build is slower for it. Servers that are already running are left alone.
+
+On **macOS** a process has no processor limit, so a quiet run there only lowers the priority (`nice -n 10`) and sets the worker and process limits.
+
+**One quiet run at a time** works for a user, across all checkouts and worktrees. A second one names the command, folder and start time of the running one, waits, and starts when it ends. The lock is a file in the temporary folder (`switchyard-quiet.lock`) that the running script holds open; the system releases it however the script ends, so a file left behind does not block. A quiet run started from inside a quiet run starts at once, under the same limits. Known limitation: if only the script's process is ended from outside, the processes that it started may still work while the next run starts.
+
+**Full speed**, for an idle computer: `./scripts/quiet.ps1 -Full <command>` runs at normal priority on all processors, without the other limits and without waiting. `-Full` goes before the command. Inside a quiet run it also takes the limits off for its command, except that on macOS the priority stays low (a process cannot raise its own again).
+
 ## Measuring the graph
 
 `scripts/measure-graph.ps1` measures the speed targets of the commit graph (see "Speed of the graph" in [architecture.md](architecture.md)). It needs the Release build (`dotnet build -c Release --no-restore`) and runs on Windows and macOS.
