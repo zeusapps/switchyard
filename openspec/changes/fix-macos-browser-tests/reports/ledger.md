@@ -46,10 +46,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 3 | QA | Claude Code / role default | none | Recheck of CI-005 | `456e06c`, `files=19 diff=5bf406f99da4 untracked=0/e3b0c44298fc` | 2026-12-22T03:05Z | 2026-12-22T03:05Z | handed off | [qa-003](qa-003.md); identity unchanged before and after | QA-061 to 080 (all unused) |
 | Build 8 | Developer | Claude Code / role default | none | Fix round: CI-006 | `572a030`, `files=19 diff=5bf406f99da4` | 2026-12-22T04:19Z | 2026-12-22T04:30Z | handed off | inline handoff; target `files=20 diff=714aa1808236` | none |
 | QA 4 | QA | Claude Code / role default | none | Recheck of CI-006 | `d78adaa`, `files=20 diff=714aa1808236 untracked=0/e3b0c44298fc` | 2026-12-22T04:39Z | 2026-12-22T04:39Z | handed off | [qa-004](qa-004.md); identity unchanged before and after | QA-081 to 100 (all unused) |
+| Build 9 | Developer | Claude Code / role default | none | Fix round: CI-007 | `3bab161`, `files=20 diff=714aa1808236` | 2026-12-22T05:49Z | | running | inline handoff | none |
 
 ## Findings
 
-Open 5 · deferred 5 · verified 4 · dismissed 0 · duplicate 0
+Open 6 · deferred 6 · verified 4 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -63,6 +64,8 @@ Open 5 · deferred 5 · verified 4 · dismissed 0 · duplicate 0
 | QA-042 | [qa-002](qa-002.md) | n/a | suggestion | no: the app's own `git status` (`GitClient.cs:252`) does not pass `--no-optional-locks`; for step 8d | deferred | unassigned | n/a |
 | CI-005 | Validate run 50953464936, macOS | not this change's code (avatar service) | critical for a green Validate | yes: `AvatarEndpointTests.Many_asks_for_one_person_make_one_request` recorded two identical Gravatar requests for one person on the hosted Mac (`Assert.Single`, AvatarEndpointTests.cs:269); a race in the service or the test | awaiting-verification | Build 7 | [qa-003](qa-003.md) on Windows; pending: the next Mac Validate |
 | CI-006 | Validate run 50965018398, macOS | 3.1 | warning | yes: task 4.2 needs no flaky Mac spec; `markdown-diff-view.spec.ts:78` first attempt: after Rendered was clicked, the diff closed and the page reloaded, the file opened in Source (`aria-pressed` false at line 114) | awaiting-verification | Build 8 | [qa-004](qa-004.md) on Windows; pending: the next Mac Validate |
+| CI-007 | Validate run 50978007483, macOS | 3.1 | warning | yes: task 4.2; `all-files.spec.ts:175` (the junction spec changed by this change) first attempt: the test ran out of its 60 s while waiting to click `mode-all` | assigned | Build 9 | pending |
+| CI-008 | Validate run 50978007483, Windows | not this change | suggestion | no: `changed-files.spec.ts:333` first attempt on Windows: the working-tree row did not show in 15 s; flaky on Windows, which the one retry kept until step 8d covers | deferred | step 8d | n/a |
 | ANALYSIS-006 | [analysis-001](analysis-001.md) | 5.2 | suggestion, PM-owned | no | verified | PM | PM: checklist section "Mac fixes found by the browser tests (step 8b)" added |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 3.2 | suggestion | no | deferred | unassigned | n/a |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no: the two Tab presses passed on the hosted Mac in probes 1 and 2 | deferred | unassigned | n/a |
@@ -224,6 +227,11 @@ Open 5 · deferred 5 · verified 4 · dismissed 0 · duplicate 0
 ### 2026-12-22T05:07Z · CI: Validate run 50972481393 (`d78adaa`), clean run 1 of 2 for task 4.2
 
 - macOS: .NET 991/991; browser suite in WebKit 578 passed, 94 skipped, 0 failed, 0 flaky (21.4 min); window and smoke checks passed. Windows: .NET 991/991; 578 passed, 94 skipped, 0 flaky (20.3 min).
+
+### 2026-12-22T05:49Z · CI: Validate run 50978007483 (`3bab161`), would-be clean run 2
+
+- Green on both systems. macOS: .NET 991/991; browser suite 577 passed, 94 skipped, 1 flaky (CI-007, `all-files.spec.ts:175`). Windows: .NET 991/991; 577 passed, 1 flaky (CI-008, `changed-files.spec.ts:333`, not this change, deferred to step 8d). CI-002 to CI-006 passed on the Mac (CI-006 in two runs).
+- Since run 50947921663, every second run has shown one new Mac spec that fails once in about 670 (CI-003, 004, 006, 007), most of them races older than this change. Task 4.2 asks for two runs with none. PM: a fix round for CI-007, which is in a spec this change edited, and a question to the user whether task 4.2 may count a run whose only Mac retries have a finding fixed or passed to step 8d (which owns flaky specs and the one retry).
 
 ## Follow-ups
 
