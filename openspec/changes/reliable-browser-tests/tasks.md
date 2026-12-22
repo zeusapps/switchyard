@@ -18,7 +18,7 @@
 
 ## 3. No retry
 
-- [ ] 3.1 Remove the retry from Validate and the Playwright configuration, remove the flaky-spec reporter, and correct `docs/development.md`
+- [x] 3.1 Remove the retry from Validate and the Playwright configuration, remove the flaky-spec reporter, and correct `docs/development.md`
 
 ## 4. Acceptance
 

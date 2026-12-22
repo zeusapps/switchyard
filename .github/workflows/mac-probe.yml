@@ -1,5 +1,5 @@
 name: Mac probe
-# Runs only the browser specs that ui/e2e/mac-probe.txt lists, in WebKit on the hosted Mac, with no retry. Validate does not run for these branches.
+# Runs only the browser specs that ui/e2e/mac-probe.txt lists, in WebKit on the hosted Mac. Validate does not run for these branches.
 # See "Mac probe" in docs/development.md.
 on:
   push:
@@ -69,7 +69,6 @@ jobs:
       - name: Install WebKit for the browser tests
         working-directory: ui
         run: npx playwright install webkit
-      # SWITCHYARD_E2E_RETRIES stays unset: a spec that needs a retry fails here.
       - name: Browser tests of the listed specs
         working-directory: ui
         shell: bash

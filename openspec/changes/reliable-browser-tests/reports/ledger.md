@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-22T23:00Z
-- Stage: 2 Build; Build 4 (no retry) is running
-- Target: base `62906c7`; groups 1 and 2 are committed up to "Browser tests that wait for the app instead of the clock"
+- Updated (UTC): 2026-12-22T23:05Z
+- Stage: 3 Review; qa-001 and analysis-001 are running
+- Target: base `62906c7`; the commit "Browser specs run once in Validate", all groups built
 - Waiting for the user: nothing
-- Next: check Build 4, then final review, Validate runs; then prepare gate B, write the morning summary and shut down the PC if it is still night (see User decisions)
+- Next: triage the final reviews and the first Validate run, fix, then the three Validate runs; then prepare gate B, write the morning summary and shut down the PC if it is still night (see User decisions)
 
 ## Current orchestrator
 
@@ -36,7 +36,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 1 | Developer | Claude Code / role default | none | Tasks 1.1-1.2 | `62906c7`, `head=3235b92 files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc` | 2026-12-22T20:18Z | 2026-12-22T20:40Z | handed off | inline handoff; target `head=7fb356f files=2 diff=38ad6c4e60df untracked=1/00cd4c610014` (PM re-ran it, matches) | none |
 | Build 2 | Developer | Claude Code / role default | none | Tasks 2.5-2.7 | the commit "Quiet mode for local builds and tests" | 2026-12-22T20:40Z | 2026-12-22T21:10Z | handed off | inline handoff; target `head=9ea776a files=8 diff=6054b277bb79 untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
 | Build 3 | Developer | Claude Code / role default | none | Tasks 2.1-2.4, BUILD-002, BUILD-003 | the commit "Keep a collapse made right before a reload" | 2026-12-22T21:10Z | 2026-12-22T23:00Z | handed off | inline handoff; target `head=fafa304 files=37 diff=e366aeb2106d untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
-| Build 4 | Developer | Claude Code / role default | none | Task 3.1, BUILD-004 | the commit "Browser tests that wait for the app instead of the clock" | 2026-12-22T23:00Z | | running | inline handoff | none |
+| Build 4 | Developer | Claude Code / role default | none | Task 3.1, BUILD-004 | the commit "Browser tests that wait for the app instead of the clock" | 2026-12-22T23:00Z | 2026-12-22T23:05Z | handed off | inline handoff; target `head=7cc25ea files=43 diff=2a620d4f89c8 untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
+| qa-001 | QA | Claude Code / role default | none | Final review of the whole change, task 4.1; full suites | the commit "Browser specs run once in Validate" | 2026-12-22T23:05Z | | running | `reports/qa-001.md`, `evidence/qa-001/` | QA-001 to QA-030 |
+| analysis-001 | Code analyzer | Claude Code / role default | none | Final review of the whole change | the commit "Browser specs run once in Validate" | 2026-12-22T23:05Z | | running | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-030 |
 
 ## Findings
 
@@ -44,7 +46,7 @@ Open 2 · deferred 0 · verified 0 · dismissed 2 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| BUILD-004 | Build 3 handoff | 2.1 / none | warning | no: 6 picture tests, which run only with `SWITCHYARD_SCREENSHOT_DIR`, expect the button text "Commit 1 file", but the button also shows its shortcut | assigned | Build 4 | pending |
+| BUILD-004 | Build 3 handoff | 2.1 / none | warning | no: 6 picture tests, which run only with `SWITCHYARD_SCREENSHOT_DIR`, expect the button text "Commit 1 file", but the button also shows its shortcut | awaiting-verification | QA | pending |
 | BUILD-002 | Build 2 handoff | 2.6 / Sidebar sections | warning | yes: a browser refuses a `keepalive` request above 64 KiB, so a sidebar with thousands of collapsed folders, which is saved today, would no longer be saved | awaiting-verification | QA | pending |
 | BUILD-001 | Build 1 handoff | 1.1 / Quiet runs | warning | yes: the requirement names every process; Edge sets its page processes to normal and its graphics process above normal. All stay within half of the processors | dismissed | PM | user decision |
 | BUILD-003 | Build 2 handoff | 1.1 / The command behaves as without the script | warning | yes, if confirmed: `quiet.ps1` failed once on an absolute `.ps1` path ("'C' is not a program"). The PM tried eight forms of call and saw no failure | dismissed | PM | PM, by the evidence of Build 3 |
@@ -90,6 +92,11 @@ No review has run yet.
 - Pauses: 10 replaced, the others keep a reason in a comment.
 - BUILD-003: dismissed. About 20 forms of call work; the message comes only when the caller splats or indexes a path string.
 - PM reading of the diff: no assertion removed, no skip, no longer timeout. For QA to judge: the longer pose list in `mascot-merge.spec.ts`, and `iconsLoaded` in `file-icons.spec.ts`, which may be satisfied by the icons of the view before.
+
+### 2026-12-22T23:05Z · Retry removed
+
+- Build 4, on Windows: both workflow files parse; Release build; Playwright loads 676 tests in 55 files; a temporary failing spec ran once with `SWITCHYARD_E2E_RETRIES=1` set; both picture specs 10 of 10 (BUILD-004); format. Not run: the full suite, WebKit, macOS.
+- `README.md` still lists step 8d as planned; the PM changes it when the step closes.
 
 ## Follow-ups
 
