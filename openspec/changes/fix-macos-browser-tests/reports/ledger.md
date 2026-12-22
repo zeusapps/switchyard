@@ -181,6 +181,11 @@ Open 3 · deferred 5 · verified 4 · dismissed 0 · duplicate 0
 - Causes of CI-002, CI-003 and CI-004 supported by the Mac traces (CI-002 and CI-004 probable, CI-003 shown by the 409 text); fixes sound, nothing hidden. Windows: `npm test` 924; the three spec files in Edge and in WebKit for Windows, 80 passed, 3 skipped each; a key trial outside the repository, 3 runs per engine.
 - The three stay awaiting verification until Validate's macOS job runs them (task 4.2). QA-041 and QA-042 deferred.
 
+### 2026-12-22T02:23Z · CI: Validate run 50947921663 (`c616225`), first clean run for task 4.2
+
+- macOS (first attempt got a machine): .NET 991/991; browser suite in WebKit 578 passed, 94 skipped, 0 failed, 0 flaky (22.7 min); window and smoke checks passed. Windows: .NET 991/991; browser suite 578 passed, 94 skipped, 0 flaky (25.0 min).
+- CI-002, CI-003 and CI-004 passed on the hosted Mac without a retry (run 1 of 2). They stay awaiting verification until run 2.
+
 ## Follow-ups
 
 | ID | What | Moved to |
