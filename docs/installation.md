@@ -16,7 +16,9 @@ The release is not signed with a code-signing certificate. Windows SmartScreen m
 
 ## Your data
 
-Preferences, open tabs and logs are in `%LOCALAPPDATA%\ZeusApps.Git`, not in the install folder. Every version, and a development build, uses the same folder, so tabs and settings carry over when you update or move to another copy.
+Preferences, open tabs and logs are in `%LOCALAPPDATA%\ZeusApps.Git`, not in the install folder. Every installed release uses this folder, so tabs and settings carry over when you update or extract a release somewhere else.
+
+A development build uses a folder of its own, `%LOCALAPPDATA%\ZeusApps.Git.Development` (on a Mac, `~/Library/Application Support/ZeusApps.Git.Development`), which starts empty. It never reads or changes the installed release's folder. `--data-dir <folder>` chooses another folder for any copy.
 
 ## Updates
 
@@ -40,13 +42,20 @@ If the launcher itself cannot start anything, it shows a message and writes `lau
 If you have been running a folder from `scripts/build.ps1` or the build output:
 
 1. Close that Switchyard.
-2. Extract the release ZIP into the install folder and start it. The data folder is shared, so your tabs and preferences are there.
-3. To go back, close the release and start the old folder again.
+2. Extract the release ZIP into the install folder and start it.
+3. To go back, start the old folder again.
+
+A build folder made before development builds had their own data folder used the installed release's folder, so the tabs and preferences you had are still there for the release. A newer development build starts with its own, empty folder.
 
 ## Development builds and trial packages
 
-A build from `scripts/build.ps1` (the folder or its zip) and a build or source folder say "development build" in the status bar. A development build never checks for updates and says "Development builds do not update." when you choose Check for updates. It adds no Start menu shortcut. Starting it from a folder that is not an installation is what makes it one.
+Only a package made by `scripts/package.ps1` without `-AllowDirty` and `-TrialFeed`, running from its installation, is a release. Every other copy is a development build: a build or source folder, a folder from `scripts/build.ps1`, the Mac app built from source, a package made with `-AllowDirty` and a trial-feed package.
 
-A package from `scripts/package.ps1 -AllowDirty` is a real installation layout made before a commit, for trying the installer. It behaves like an installed release, including the shortcut and the update check, so use it only with `--data-dir` set to a disposable folder (and `--start-menu` set to a disposable folder to keep the shortcut out of your Start menu).
+A development build:
 
-A trial package, a development build and an installed release use the same data folder unless `--data-dir` says otherwise, and the app allows one running window per data folder: starting a second copy hands its folder to the running window. Close the installed Switchyard before you try another copy with the same data folder.
+- has the window title "Switchyard (development build)" and the icon with a violet badge, and says "development build" in the status bar;
+- uses its own data folder (see "Your data"), so it runs beside the installed Switchyard, each with its own window, tabs and settings;
+- never checks for updates, and says "Development builds do not update." when you choose Check for updates. The one exception is a trial-feed package, which looks for updates at its own feed only;
+- adds no shortcut to your Start menu. A package writes one into the folder given with `--start-menu`.
+
+All development builds share one data folder, and the app allows one running window per data folder: starting a second development build hands its folder to the window that runs. Pass `--data-dir` with a disposable folder to try two at once, or to keep a trial away from your development data.

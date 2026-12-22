@@ -36,7 +36,7 @@
   @if (store.version()) {
     <span class="version" data-testid="app-version" [attr.title]="versionTitle()">Version {{ store.version() }}</span>
     @if (store.development()) {
-      <span class="version" data-testid="development-build" title="Built from a folder or source, not installed. It does not check for updates.">development build</span>
+      <span class="version" data-testid="development-build" title="Not a release: built from source, or a package for a trial.">development build</span>
     }
   }
 </footer>

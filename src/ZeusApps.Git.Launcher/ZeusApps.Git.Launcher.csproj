@@ -4,7 +4,8 @@
     <RootNamespace>ZeusApps.Git.Launcher</RootNamespace>
     <!-- A GUI program, so that no console window flashes. It is published as one self-contained file, see scripts/package.ps1. -->
     <OutputType>WinExe</OutputType>
-    <ApplicationIcon>../ZeusApps.Git.Desktop/Assets/switchyard.ico</ApplicationIcon>
+    <ApplicationIcon>../ZeusApps.Git.Desktop/Assets/switchyard-dev.ico</ApplicationIcon>
+    <ApplicationIcon Condition="'$(SwitchyardRelease)' == 'true'">../ZeusApps.Git.Desktop/Assets/switchyard.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>

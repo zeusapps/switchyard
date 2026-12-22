@@ -3,10 +3,12 @@ import { errorMessage, requestJson, send } from "./http";
 
 export interface AppInfo {
   name: string;
-  /** The plain number for an installed release, and the build's full version ("0.1.0 (58dc2e5)") for a development build. */
+  /** The window's title, which names a development build. */
+  title: string;
+  /** The plain number for a copy that updates, and the build's full version ("0.1.0 (58dc2e5)") for every other. */
   version: string;
   commit?: string | null;
-  /** True for a build or source folder, which never updates. */
+  /** True for every copy that is not an installed release: a build or source folder and the trial packages. */
   development?: boolean;
   /** The version whose start failed, so that the launcher went back to the one before it. Set once per start. */
   undoneUpdate?: string | null;

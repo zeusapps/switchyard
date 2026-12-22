@@ -8,4 +8,12 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RuntimeIdentifiers>win-x64;osx-arm64</RuntimeIdentifiers>
   </PropertyGroup>
+  <!--
+    The mark of a release: scripts/package.ps1 passes SwitchyardRelease=true. Without it every build is a development build, with its own
+    data folder, title and icon. The metadata is on every project, so that switching the property in one output folder recompiles and the
+    program files get the other icon.
+  -->
+  <ItemGroup Condition="'$(SwitchyardRelease)' == 'true'">
+    <AssemblyMetadata Include="SwitchyardRelease" Value="true" />
+  </ItemGroup>
 </Project>

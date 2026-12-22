@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using ZeusApps.Git.Desktop;
 using ZeusApps.Git.Distribution;
 
@@ -49,6 +50,27 @@ public sealed class InstalledReleaseTests
         Assert.Null(Installation.Detect(Path.Combine(folder, ReleaseContract.ExecutableName)));
     }
 
+    [Theory]
+    [InlineData(true, false, true, false, true)] // marked and installed: a release
+    [InlineData(true, false, false, true, false)] // marked, not installed
+    [InlineData(false, false, true, true, false)] // installed, not marked: a package made with -AllowDirty
+    [InlineData(false, true, true, true, true)] // a trial feed package
+    public void The_kind_of_a_copy_follows_the_release_mark_and_the_installation(bool marked, bool trialFeed, bool installed, bool development, bool updates)
+    {
+        using var install = new FakeInstallation();
+        var installation = installed ? new InstalledRelease(install.Open(), "0.1.0") : null;
+
+        var copy = RunningCopy.Of(marked, trialFeed, installation);
+
+        Assert.Equal(development, copy.IsDevelopment);
+        Assert.Equal(updates ? installation : null, copy.Updatable);
+        // The start marker depends on the installation alone.
+        Assert.Same(installation, copy.Installation);
+    }
+
+    [Fact]
+    public void This_build_is_not_marked_as_a_release() => Assert.False(AppInfo.IsMarkedRelease);
+
     [Fact]
     public async Task The_server_reports_an_installed_release_by_its_number_and_a_development_build_as_one()
     {
@@ -56,16 +78,18 @@ public sealed class InstalledReleaseTests
         var folder = install.AddVersion("0.1.0", "exit");
         var release = Installation.Detect(Path.Combine(folder, ReleaseContract.ExecutableName))!;
 
-        await using (var installed = await TestServer.StartAsync(configure: options => options with { Release = release }))
+        await using (var installed = await TestServer.StartAsync(configure: options => options with { Release = release, Development = false }))
         {
             var info = await installed.GetJsonAsync("/api/info");
             Assert.Equal(AppInfo.Number, info.GetProperty("version").GetString());
+            Assert.Equal("Switchyard", info.GetProperty("title").GetString());
             Assert.False(info.GetProperty("development").GetBoolean());
         }
 
         await using var development = await TestServer.StartAsync();
         var developmentInfo = await development.GetJsonAsync("/api/info");
         Assert.Equal(AppInfo.Version, developmentInfo.GetProperty("version").GetString());
+        Assert.Equal("Switchyard (development build)", developmentInfo.GetProperty("title").GetString());
         Assert.True(developmentInfo.GetProperty("development").GetBoolean());
     }
 
@@ -136,6 +160,42 @@ public sealed class StartMenuShortcutTests
     }
 
     [Fact]
+    public void A_development_package_adds_a_shortcut_only_into_a_folder_it_was_given()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using var install = new FakeInstallation();
+        using var menu = new TempFolder();
+        var installed = new InstalledRelease(install.Open(), "0.1.0");
+        var users = menu.File("users");
+
+        StartMenuShortcut.EnsureForInstallation(installed, development: true, folderOverride: null, NullLogger.Instance, users);
+        Assert.False(Directory.Exists(users));
+
+        StartMenuShortcut.EnsureForInstallation(installed, development: true, menu.File("given"), NullLogger.Instance, users);
+        Assert.True(File.Exists(menu.File("given/Switchyard.lnk")));
+    }
+
+    [Fact]
+    public void A_release_adds_its_shortcut_to_the_users_start_menu()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using var install = new FakeInstallation();
+        using var menu = new TempFolder();
+
+        StartMenuShortcut.EnsureForInstallation(new InstalledRelease(install.Open(), "0.1.0"), development: false, folderOverride: null, NullLogger.Instance, menu.Path);
+
+        Assert.True(File.Exists(menu.File("Switchyard.lnk")));
+    }
+
+    [Fact]
     public void The_shell_writes_a_shortcut_file_on_windows()
     {
         if (!OperatingSystem.IsWindows())
@@ -163,6 +223,23 @@ public sealed class StartMenuShortcutTests
     public void The_start_menu_folder_can_be_given_on_the_command_line()
     {
         Assert.Equal("menu", StartupOptions.Parse(["--start-menu", "menu"]).StartMenuDirectory);
+    }
+}
+
+public sealed class WindowIdentityTests
+{
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Only_a_release_lets_the_window_library_register_it_for_notifications(bool development, bool registers)
+    {
+        // The setting acts on Windows only, and no native window is made here.
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        Assert.Equal(registers, PhotinoWindowHost.NewWindow(development).NotificationsEnabled);
     }
 }
 

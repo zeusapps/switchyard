@@ -36,7 +36,7 @@ The pictures come from Windows, on a made-up demo repository. `./scripts/readme-
 
 ## Status
 
-Version 0.1 is released for Windows: an installable ZIP on [the releases page](https://github.com/zeusapps/switchyard/releases) that updates itself from inside the app ([installation](docs/installation.md)). Of the [version 1 roadmap](docs/roadmaps/v1.md), steps 1 to 8 are done (the window, graph and sidebar; reviewing code and Markdown changes; look, themes and file icons; staging and committing; drafted commit messages; fetch, pull, push, branches, tags and stashes), and so are 8a (the first release), 8a1, 8b (the macOS browser tests), 8c (these pictures), 8f, 8g (author pictures) and 10 (merging, rebasing and drag and drop). Still planned: 8d and 8e (reliable browser tests, separate development builds), worktree management (9), keyboard operation (10a), conflict resolution (11), comments on changes (12) and a macOS app for other Macs (13).
+Version 0.1 is released for Windows: an installable ZIP on [the releases page](https://github.com/zeusapps/switchyard/releases) that updates itself from inside the app ([installation](docs/installation.md)). Of the [version 1 roadmap](docs/roadmaps/v1.md), steps 1 to 8 are done (the window, graph and sidebar; reviewing code and Markdown changes; look, themes and file icons; staging and committing; drafted commit messages; fetch, pull, push, branches, tags and stashes), and so are 8a (the first release), 8a1, 8b (the macOS browser tests), 8c (these pictures), 8e (separate development builds), 8f, 8g (author pictures) and 10 (merging, rebasing and drag and drop). Still planned: 8d (reliable browser tests), worktree management (9), keyboard operation (10a), conflict resolution (11), comments on changes (12) and a macOS app for other Macs (13).
 
 Windows is the daily platform. macOS was tried by hand on a real Mac (Apple silicon) with Claude Code on 2026-12-19, and several Mac checks are still open. The macOS build and the browser tests, in WebKit, run on GitHub's hosted Mac for every push. Codex has not been tried on a Mac.
 
@@ -60,7 +60,7 @@ To make a folder you can copy to another Windows machine (no .NET or Node.js nee
 ./scripts/build.ps1
 ```
 
-The folder and zip appear under `artifacts/`. `./scripts/package.ps1` makes the installable release for the version in `Directory.Build.props` (a clean working tree is required) under `artifacts/releases/`: a ZIP with the launcher, `versions/<version>/` and the licenses, its SHA-256 file and the release description. The window needs the WebView2 runtime, which comes with Windows 11. Without `--data-dir`, preferences and logs go to `ZeusApps.Git` under your local application data (`~/Library/Application Support/ZeusApps.Git` on macOS).
+The folder and zip appear under `artifacts/`. `./scripts/package.ps1` makes the installable release for the version in `Directory.Build.props` (a clean working tree is required) under `artifacts/releases/`: a ZIP with the launcher, `versions/<version>/` and the licenses, its SHA-256 file and the release description. The window needs the WebView2 runtime, which comes with Windows 11. Without `--data-dir`, a release (a package made by `package.ps1` without `-AllowDirty` or a trial feed, running from its installation) keeps preferences and logs in `ZeusApps.Git` under your local application data. Every other copy, such as `dotnet run` or the `build.ps1` folder, is a development build and uses `ZeusApps.Git.Development` there (`~/Library/Application Support/ZeusApps.Git.Development` on macOS).
 
 ## macOS
 

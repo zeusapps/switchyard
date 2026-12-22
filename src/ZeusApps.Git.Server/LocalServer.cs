@@ -43,8 +43,14 @@ public sealed record LocalServerOptions(PreferencesStore Preferences, GitVersion
     /// <summary>How the AI clients for commit message drafts are found and run. Tests replace it with fake programs.</summary>
     public DraftOptions? Drafts { get; init; }
 
-    /// <summary>Where the running copy sits when it is an installed release. Null for a development build, which never updates.</summary>
+    /// <summary>
+    /// The installation the running copy may update: that of an installed release or of a trial-feed package. Null for every other copy,
+    /// which never updates.
+    /// </summary>
     public InstalledRelease? Release { get; init; }
+
+    /// <summary>Whether the running copy is a development build, which the title and the status bar say. True unless the caller knows it is a release.</summary>
+    public bool Development { get; init; } = true;
 
     /// <summary>The data folder, where the time of the last update check is kept. Null keeps it in memory only (tests).</summary>
     public string? DataFolder { get; init; }
@@ -299,9 +305,8 @@ public sealed class LocalServer : IAsyncDisposable
             app.Services.GetRequiredService<UpdateManager>().NoteUndone(undone.Version);
         }
 
-        var info = options.Release is null
-            ? new InfoResponse(AppInfo.DisplayName, AppInfo.Version, AppInfo.Commit, true, null)
-            : new InfoResponse(AppInfo.DisplayName, ZeusApps.Git.Server.Updates.FeedSettings.Current.Label(AppInfo.Number), AppInfo.Commit, false, undone?.Version);
+        var version = options.Release is null ? AppInfo.Version : ZeusApps.Git.Server.Updates.FeedSettings.Current.Label(AppInfo.Number);
+        var info = new InfoResponse(AppInfo.DisplayName, AppInfo.Title(options.Development), version, AppInfo.Commit, options.Development, undone?.Version);
         app.MapGet("/api/info", () => info);
         app.MapGet("/api/git", async (CancellationToken cancellationToken) =>
         {
@@ -335,10 +340,10 @@ internal sealed record PublicEndpoint;
 internal sealed record RequiresOrigin;
 
 /// <summary>
-/// <c>Version</c> is the plain number for an installed release and the build's full version for a development build. <c>UndoneUpdate</c>
-/// is the version whose start failed, so that the launcher selected the one before it.
+/// <c>Title</c> is the window's title, for the page. <c>Version</c> is the plain number for a copy that updates and the build's full
+/// version for every other. <c>UndoneUpdate</c> is the version whose start failed, so that the launcher selected the one before it.
 /// </summary>
-internal sealed record InfoResponse(string Name, string Version, string? Commit, bool Development, string? UndoneUpdate);
+internal sealed record InfoResponse(string Name, string Title, string Version, string? Commit, bool Development, string? UndoneUpdate);
 
 internal sealed record GitResponse(bool Found, string? Version, string? Problem);
 

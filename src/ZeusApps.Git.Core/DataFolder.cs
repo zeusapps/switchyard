@@ -2,21 +2,29 @@ namespace ZeusApps.Git;
 
 public static class DataFolder
 {
-    /// <summary>The default data folder: ZeusApps.Git under local application data, or Application Support on macOS.</summary>
-    public static string DefaultPath(HostPlatform platform, string localApplicationData, string home) => platform switch
+    /// <summary>
+    /// The default data folder: ZeusApps.Git for a release and ZeusApps.Git.Development for a development build, under local application
+    /// data, or Application Support on macOS.
+    /// </summary>
+    public static string DefaultPath(HostPlatform platform, string localApplicationData, string home, bool development)
     {
-        HostPlatform.MacOS => Path.Combine(home, "Library", "Application Support", AppInfo.DataFolderName),
-        _ => Path.Combine(localApplicationData, AppInfo.DataFolderName),
-    };
+        var name = development ? AppInfo.DataFolderName + ".Development" : AppInfo.DataFolderName;
+        return platform switch
+        {
+            HostPlatform.MacOS => Path.Combine(home, "Library", "Application Support", name),
+            _ => Path.Combine(localApplicationData, name),
+        };
+    }
 
-    /// <summary>The folder given with --data-dir, or the default one. The folder is created.</summary>
-    public static string Resolve(string? requested)
+    /// <summary>The folder given with --data-dir, or the default one of this kind of build. The folder is created.</summary>
+    public static string Resolve(string? requested, bool development)
     {
         var path = string.IsNullOrWhiteSpace(requested)
             ? DefaultPath(
                 GitSearchEnvironment.CurrentPlatform(),
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                development)
             : Path.GetFullPath(requested);
         Directory.CreateDirectory(path);
         return path;

@@ -2,7 +2,7 @@
 
 ## Product
 
-Switchyard is a desktop git client for one user, who uses it every day on Windows. A tester checks it on a Mac. Its roadmap, `docs/roadmaps/v1.md`, owns the step order and the shared product decisions.
+Switchyard is a desktop git client for one user, who uses it every day on Windows. It must keep working on macOS, but nobody regularly tries it on a real Mac. Its roadmap, `docs/roadmaps/v1.md`, owns the step order and the shared product decisions.
 
 ## Commands
 
@@ -39,7 +39,7 @@ Run from the repository root.
 
 ## Scope of robustness
 
-Switchyard has one main user on Windows, and later one tester on macOS. Rate findings and fixes by their effect on that use, and prefer the simplest fix.
+Switchyard has one user, on Windows. Help on a real Mac is occasional and not promised, so no step waits for it. Rate findings and fixes by their effect on that use, and prefer the simplest fix.
 
 What always matters:
 
@@ -70,7 +70,7 @@ What is not supported, so add no code for it and raise no findings about it:
 ## Safety
 
 - Never run the app or a test against the user's repositories. Read-only git commands on this repository are fine.
-- Never use the default data folder (`ZeusApps.Git` under the user's local application data); always pass `--data-dir` with a disposable location.
+- Never use a default data folder (`ZeusApps.Git` and `ZeusApps.Git.Development` under the user's local application data); always pass `--data-dir` with a disposable location.
 - Never change global or system git configuration, credentials, or settings in the user profile (`~/.claude`, `~/.codex`).
 - Stop only processes you started. Never stop a running Switchyard window, Bell Tower, WorkLog or agent session of the user.
 - Never call a real AI provider in an automated test; use a fake client executable.

@@ -23,7 +23,7 @@ window (WebView2 on Windows, WKWebView on macOS)
 
 All projects target `net10.0`, so that Windows-only calls cannot slip in. Only Desktop references the window library, behind `IWindowHost`. The window host is replaceable: it opens a window, shows native dialogs and loads an address, and holds no product logic. The library is Photino, pinned to an exact version (`Photino.NET` 4.0.16). The trial below was made with InfiniFrame, which Photino replaces because InfiniFrame never starts the macOS event loop. The library's own log is switched off, because it prints the connect address, and its defaults for certificate errors and browser permissions are switched off too.
 
-The display name, Switchyard, is defined once in `AppInfo` and sent to the interface. The executable is `switchyard`; namespaces and the data folder stay `ZeusApps.Git`.
+The display name, Switchyard, is defined once in `AppInfo` and sent to the interface. The executable is `switchyard`; namespaces and the release's data folder stay `ZeusApps.Git`.
 
 ## Connecting the window
 
@@ -35,7 +35,7 @@ Every endpoint needs that cookie unless it is marked `PublicEndpoint`. Only the 
 
 ## Data
 
-Preferences are one JSON file in the data folder (`ZeusApps.Git` under local application data, or `--data-dir`), with the logs and the webview's files. The interface saves them through the server, because the port, and so the browser's own storage, changes at every start. Unknown fields written by a newer build are kept. Known limitation: on macOS the webview keeps its own data (cookies, cache, local storage) in the user's Library folder, not in the data folder, so deleting the data folder does not clear it.
+Preferences are one JSON file in the data folder (under local application data, `ZeusApps.Git` for a release and `ZeusApps.Git.Development` for a development build, or `--data-dir`), with the logs and the webview's files. The interface saves them through the server, because the port, and so the browser's own storage, changes at every start. Unknown fields written by a newer build are kept. Known limitation: on macOS the webview keeps its own data (cookies, cache, local storage) in the user's Library folder, not in the data folder, so deleting the data folder does not clear it.
 
 ## Repositories
 
@@ -136,6 +136,10 @@ An endless animation costs far more than the same gesture started by a timer. Th
 ### App icon
 
 The raccoon is the program file's icon (`ApplicationIcon`, from `src/ZeusApps.Git.Desktop/Assets/switchyard.ico`, which holds the 16, 24, 32, 48, 64 and 256 pixel images), the window's and the taskbar's, the page's and the one beside the name in the top bar (`ui/src/favicon.svg`, the simplified drawing, hidden from screen readers). The window library takes its icon from a file, so the build copies the `.ico` next to the program, also when publishing, and `PhotinoWindowHost` passes it only on Windows: the library has no window icon on macOS. There the host sets the Dock icon itself from `switchyard.png`, once the window exists, through the Objective-C runtime (`ObjectiveCRuntime`, the shared native calls); a missing file or a failed call leaves the default icon and is logged, and the window is still placed. The local app bundle gets an `.icns` made from the same drawing by `scripts/build-macos-app.sh`; packaging waits for step 13.
+
+A development build has the same drawing with a badge: a violet disc (`#7C3AED`) with a white ring in the bottom right corner, about 42% of the width, with a white "D" from 48 pixels up (`switchyard-dev.ico` with the same six sizes, and `switchyard-dev.png`). `ApplicationIcon` of the app and the launcher is the badged one unless the build has `SwitchyardRelease=true`. Both files ship with every build, and the window host picks the window's and the Dock's by the kind of the running copy. The Mac bundle uses the badged drawing, because it is built from source. The icon inside the page is the same for every kind.
+
+On Windows the window library by default registers the app for toast notifications when it creates the window: the title becomes the process's application user model ID, and a shortcut of that name in the user's Start menu is created or given that ID. The taskbar then takes the button's icon from that shortcut. A development build turns this off (`PhotinoWindowHost.NewWindow`), so it writes nothing there and shows its window's icon; a release keeps it, with the ID "Switchyard".
 
 **macOS menu bar.** Photino builds one menu when it starts, from the process name (so its last item reads "Quit switchyard"), with no About, Hide or Edit menu. Once the window exists, `MacMenu` replaces it through the Objective-C runtime with an app menu (About, Hide, Hide Others, Show All, Quit, all naming Switchyard) and an Edit menu (Undo, Redo, Cut, Copy, Paste, Select All) whose items have no target, so the first responder, the focused text box, handles them. A failure is logged and leaves Photino's menu.
 
@@ -569,7 +573,17 @@ How a release is made, signed and checked is in [releases.md](releases.md); how 
 
 **Readiness.** A version of an installed release writes its `.started` marker when the interface reports ready. The launcher waits up to 60 seconds (an injected clock in tests) for it. Exit or timeout first gives the fallback described in releases.md. A start that throws (a damaged program file) is the same as an early exit. A version that exits with 75 under the launcher only handed its folder to a running window: it stays pending and nothing is recorded. Without the launcher the hand-over exits with 0, so scripts see 0.
 
-**Development build or installed release.** `Installation.Detect(Environment.ProcessPath)` is non-null only when the executable sits in `versions/<v>/` beside a `release.json` of that version, two folders below an `installation.json`. Everything else is a development build: no marker, no shortcut, no update check, "development build" in the status bar. The server reports it in `/api/info`.
+**Development build or release.** `scripts/package.ps1` marks a release at build time (`SwitchyardRelease=true`, not with `-AllowDirty`, `-TrialFeed` or `-TrialKey`), and `Directory.Build.props` puts the mark into the metadata of every assembly (`AppInfo.IsMarkedRelease`). `Installation.Detect(Environment.ProcessPath)` is non-null only when the executable sits in `versions/<v>/` beside a `release.json` of that version, two folders below an `installation.json`. `RunningCopy` (Core) combines the two: a copy is a release only with both, and every other copy is a development build.
+
+| | Release | Development build | Trial-feed package |
+| --- | --- | --- | --- |
+| Default data folder | `ZeusApps.Git` | `ZeusApps.Git.Development` | `ZeusApps.Git.Development` |
+| Title and icon | plain | marked | marked |
+| Update checks | official feed | none | its own feed |
+| Shortcut in the user's Start menu | first start | none | none |
+| Start marker for the launcher | yes | yes, in an installation | yes |
+
+The start marker depends on the installation alone, because the launcher needs it from every version it starts. The server gets the installation (`LocalServerOptions.Release`) only for a release and a trial-feed package, and reports `development` and the title in `/api/info`.
 
 **The update check and install** (`Server/Updates/`). `ReleaseFeed` asks `GET https://api.github.com/repos/zeusapps/switchyard/releases/latest` (8 seconds, drafts and prereleases ignored, `Retry-After` and the rate-limit headers kept), checks that the four files are at the official download address and the description's signature against the key built into the running version (`docs/release-signing-key.pub.pem`, embedded in the server assembly), and that the version is stable and newer. `ReleaseInstaller` downloads, checks the hash, extracts only `versions/<version>/` and checks every file, then `Installation.InstallStaged` moves the folder in and selects it under the gate. `UpdateManager` keeps the state, runs the check once a day (time of the last attempt and the last signed offer, with its bytes and signature so that it is verified again at load, are in `updates.json` in the data folder), and tells the interface about each change with `UpdatesChanged` over the live connection. The preference "Check automatically" is `automaticUpdateChecks` in the preferences, on by default.
 

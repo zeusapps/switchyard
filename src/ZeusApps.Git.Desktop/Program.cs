@@ -26,8 +26,10 @@ internal static class Program
 
         try
         {
+            var copy = RunningCopy.Of(AppInfo.IsMarkedRelease, FeedSettings.Current.IsTrial, Installation.Detect(Environment.ProcessPath));
+
             // A data folder that cannot be created ends here, with the same message and exit code as any other startup failure.
-            var dataFolder = DataFolder.Resolve(options.DataDirectory);
+            var dataFolder = DataFolder.Resolve(options.DataDirectory, copy.IsDevelopment);
             var folder = options.Folder is null ? null : Path.GetFullPath(options.Folder);
 
             // Before the log is opened and the server starts: a second copy only hands its folder over and leaves no trace in the first copy's files.
@@ -43,7 +45,7 @@ internal static class Program
                 var log = loggers.CreateLogger("Startup");
                 try
                 {
-                    return Run(options, dataFolder, folder, instance!, logs, log);
+                    return Run(options, copy, dataFolder, folder, instance!, logs, log);
                 }
                 catch (Exception e)
                 {
@@ -98,11 +100,10 @@ internal static class Program
         }
     }
 
-    private static int Run(StartupOptions options, string dataFolder, string? folder, SingleInstance instance, ILoggerProvider logs, ILogger log)
+    private static int Run(StartupOptions options, RunningCopy copy, string dataFolder, string? folder, SingleInstance instance, ILoggerProvider logs, ILogger log)
     {
-        // Null for a development build: a build or source folder is not inside an installation, so it never marks, updates or adds a shortcut.
-        var release = Installation.Detect(Environment.ProcessPath);
-        log.LogInformation("{App} {Version} starting{Kind}", AppInfo.DisplayName, AppInfo.Version, release is null ? " (development build)" : "");
+        // The package smoke test reads the kind from this line.
+        log.LogInformation("{App} {Version} starting{Kind}", AppInfo.DisplayName, AppInfo.Version, copy.IsDevelopment ? " (development build)" : "");
         var preferences = new PreferencesStore(DataFolder.PreferencesFile(dataFolder));
         if (preferences.UnreadableCopy is not null)
         {
@@ -110,7 +111,7 @@ internal static class Program
         }
 
         // The host exists before the server, so that the server's folder dialog callback can reach it. Without a window there is no callback.
-        IWindowHost? host = options.NoWindow ? null : new PhotinoWindowHost(preferences, DataFolder.WebViewFolder(dataFolder), log);
+        IWindowHost? host = options.NoWindow ? null : new PhotinoWindowHost(preferences, DataFolder.WebViewFolder(dataFolder), copy.IsDevelopment, log);
         var git = new GitVersionCheck(new GitLocator(), new ProcessRunner());
         using var stop = new CancellationTokenSource();
         var server = LocalServer.StartAsync(
@@ -119,7 +120,8 @@ internal static class Program
                 LogProvider = logs,
                 PickFolder = host is null ? null : cancellationToken => host.PickFolderAsync(FolderDialogTitle, cancellationToken),
                 OpenInEditor = EditorLauncher.OpenAsync,
-                Release = release,
+                Release = copy.Updatable,
+                Development = copy.IsDevelopment,
                 DataFolder = dataFolder,
                 Updates = new UpdateOptions
                 {
@@ -132,10 +134,11 @@ internal static class Program
             stop.Token).GetAwaiter().GetResult();
         try
         {
-            if (release is not null)
+            // Every version that runs from an installation marks its start, whatever its kind: the launcher needs the marker.
+            if (copy.Installation is { } installed)
             {
-                MarkStartedWhenReady(release, server, log);
-                StartMenuShortcut.EnsureForRelease(release, options.StartMenuDirectory, log);
+                MarkStartedWhenReady(installed, server, log);
+                StartMenuShortcut.EnsureForInstallation(installed, copy.IsDevelopment, options.StartMenuDirectory, log);
             }
 
             // The remembered tabs are restored by now, so this tab is added after them and becomes the active one.

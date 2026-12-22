@@ -4,7 +4,9 @@
     <RootNamespace>ZeusApps.Git.Desktop</RootNamespace>
     <!-- A GUI program on Windows, so that no console window appears. It still writes to redirected output. -->
     <!-- The icon of the program file in Explorer. The window gets its own, see PhotinoWindowHost. -->
-    <ApplicationIcon>Assets/switchyard.ico</ApplicationIcon>
+    <!-- Without the release mark (see Directory.Build.props) the program file gets the badged icon. -->
+    <ApplicationIcon>Assets/switchyard-dev.ico</ApplicationIcon>
+    <ApplicationIcon Condition="'$(SwitchyardRelease)' == 'true'">Assets/switchyard.ico</ApplicationIcon>
     <OutputType>Exe</OutputType>
     <OutputType Condition="$([MSBuild]::IsOSPlatform('Windows')) And !$(RuntimeIdentifier.StartsWith('osx'))">WinExe</OutputType>
   </PropertyGroup>
@@ -12,6 +14,8 @@
     <!-- Next to the program, because the window library reads its icon from a file. Publishing copies it as well. -->
     <Content Include="Assets/switchyard.ico" Link="switchyard.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets/switchyard.png" Link="switchyard.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets/switchyard-dev.ico" Link="switchyard-dev.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets/switchyard-dev.png" Link="switchyard-dev.png" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Photino.NET" Version="[4.0.16]" />
     <ProjectReference Include="../ZeusApps.Git.Server/ZeusApps.Git.Server.csproj" />
     <InternalsVisibleTo Include="ZeusApps.Git.Tests" />
