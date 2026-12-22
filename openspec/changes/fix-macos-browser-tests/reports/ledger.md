@@ -41,19 +41,22 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 5 | Developer | Claude Code 2.1.354 / role default | none | Fix round: ANALYSIS-001, ANALYSIS-002 (option A), CI-001 (added by message) | `222f5d3`, `files=14 diff=a2ca81bcf1d8` | 2026-12-21T23:26Z | 2026-12-21T23:45Z | handed off | inline handoff; target `files=16 diff=24071fe0bb1c` | none |
 | QA 1 | QA | Claude Code 2.1.354 / role default | none | Final review of the change with rechecks of ANALYSIS-001, 002 and CI-001; the full browser suite once | `010efd4`, `files=16 diff=24071fe0bb1c untracked=0/e3b0c44298fc` | 2026-12-21T23:46Z | 2026-12-22T00:12Z | handed off | [qa-001](qa-001.md); identity unchanged before and after | QA-001 to 040 (all unused) |
 | Build 6 | Developer | Claude Code 2.1.354 / role default | none | Fix round: CI-002, CI-003, CI-004 (Mac flaky specs) | `ca970af`, `files=16 diff=24071fe0bb1c` | 2026-12-22T01:29Z | 2026-12-22T01:48Z | handed off | inline handoff; target `files=18 diff=6c280f42f501` | none |
+| QA 2 | QA | Claude Code / role default | none | Recheck of CI-002, CI-003, CI-004 | `c616225`, `files=18 diff=6c280f42f501 untracked=0/e3b0c44298fc` | 2026-12-22T01:57Z | 2026-12-22T01:57Z | handed off | [qa-002](qa-002.md); identity unchanged before and after | QA-041 to 060 (043 to 060 unused) |
 
 ## Findings
 
-Open 3 · deferred 3 · verified 4 · dismissed 0 · duplicate 0
+Open 3 · deferred 5 · verified 4 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | ANALYSIS-001 | [analysis-001](analysis-001.md) | 3.1 | warning | yes: `expectAligned` fails on an edge up to 0.5 px left (`Math.round` gives -0, which `toEqual` tells from 0), so the spec can flake, against task 4.2's "no flaky Mac spec" | verified | Build 5 | [qa-001](qa-001.md) |
 | ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.2 | warning | yes: the test cannot tell a prompt cancel from an operation that outlives the stop, and its comment claims it can | verified | Build 5 | [qa-001](qa-001.md) |
 | CI-001 | Validate run 50923241241, Windows | test helpers of step 8a, not this change | critical for a green Validate | yes: `VersionLauncherTests.A_pending_version_that_does_not_start_in_the_limit_is_stopped_and_undone` read the fake's `record.txt` while the fake process held it (IOException, file in use); a race in `FakeInstallation.Started()` | verified | Build 5 | [qa-001](qa-001.md) |
-| CI-002 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2 needs no flaky Mac spec; `code-diff-view.spec.ts:988` (unified) first attempt: the first ArrowDown scrolled 40 px, the second did not scroll (`Expected: > 40, Received: 40`) | awaiting-verification | Build 6 | pending: QA 2 and the next Mac Validate |
-| CI-003 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2; `branches.spec.ts:304` first attempt: after Apply on `stash@{1}`, `git status --porcelain` stayed empty for 15 s | awaiting-verification | Build 6 | pending: QA 2 and the next Mac Validate |
-| CI-004 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2; `commit-message-drafts.spec.ts:382` first attempt: `working-tree-summary` not shown 15 s after a click on the working-tree row (`writing.ts:27`) | awaiting-verification | Build 6 | pending: QA 2 and the next Mac Validate |
+| CI-002 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2 needs no flaky Mac spec; `code-diff-view.spec.ts:988` (unified) first attempt: the first ArrowDown scrolled 40 px, the second did not scroll (`Expected: > 40, Received: 40`) | awaiting-verification | Build 6 | [qa-002](qa-002.md) on Windows; pending: the next Mac Validate |
+| CI-003 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2; `branches.spec.ts:304` first attempt: after Apply on `stash@{1}`, `git status --porcelain` stayed empty for 15 s | awaiting-verification | Build 6 | [qa-002](qa-002.md) on Windows; pending: the next Mac Validate |
+| CI-004 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2; `commit-message-drafts.spec.ts:382` first attempt: `working-tree-summary` not shown 15 s after a click on the working-tree row (`writing.ts:27`) | awaiting-verification | Build 6 | [qa-002](qa-002.md) on Windows; pending: the next Mac Validate |
+| QA-041 | [qa-002](qa-002.md) | 3.1 | suggestion | no: after the window loses the focus, the diff body falls back to the engine's own key scrolling, as before this change | deferred | unassigned | n/a |
+| QA-042 | [qa-002](qa-002.md) | n/a | suggestion | no: the app's own `git status` (`GitClient.cs:252`) does not pass `--no-optional-locks`; for step 8d | deferred | unassigned | n/a |
 | ANALYSIS-006 | [analysis-001](analysis-001.md) | 5.2 | suggestion, PM-owned | no | verified | PM | PM: checklist section "Mac fixes found by the browser tests (step 8b)" added |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 3.2 | suggestion | no | deferred | unassigned | n/a |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no: the two Tab presses passed on the hosted Mac in probes 1 and 2 | deferred | unassigned | n/a |
@@ -172,6 +175,11 @@ Open 3 · deferred 3 · verified 4 · dismissed 0 · duplicate 0
 - CI-003, spec (`branches.spec.ts:314`): from the trace, Apply was sent and answered 409 "Unable to create .git/index.lock": the spec's own `git status` poll took the index lock during the apply. The poll now runs `git --no-optional-locks status`. Not a product bug.
 - CI-004, spec helper (`writing.ts`): from the trace, the history arrived during the click and the row was redrawn between press and release, so the selection never happened. The helper waits for the history before the click. Probable cause, not proven. About 85 other specs click the working-tree row directly; left as they are (observation for step 8d).
 - Windows: `npm test` 924; the three specs ten times each in Edge and WebKit for Windows, no failure; their full files once in both. None of the three failed on Windows before the fix, so the Mac run is the proof.
+
+### 2026-12-22T01:57Z · QA 2 received (Windows)
+
+- Causes of CI-002, CI-003 and CI-004 supported by the Mac traces (CI-002 and CI-004 probable, CI-003 shown by the 409 text); fixes sound, nothing hidden. Windows: `npm test` 924; the three spec files in Edge and in WebKit for Windows, 80 passed, 3 skipped each; a key trial outside the repository, 3 runs per engine.
+- The three stay awaiting verification until Validate's macOS job runs them (task 4.2). QA-041 and QA-042 deferred.
 
 ## Follow-ups
 
