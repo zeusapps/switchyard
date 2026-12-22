@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-21T23:08Z
-- Stage: 5. Accept: reviews done, no open finding; merge waits for step 8b's merge into `main`, then Validate on this branch
-- Target: base `e803b47`
-- Waiting for the user: nothing until gate B
-- Next: group 1 with the developer
+- Updated (UTC): 2026-12-22T07:12Z
+- Stage: 6. Close: merged into `main` after step 8b, archived; released in 0.1.2 (gate B given in advance)
+- Target: base `e803b47`, `head=abb3d72 files=13 diff=071310f5dcf8 untracked=0/e3b0c44298fc`
+- Waiting for the user: nothing
+- Next: nothing; the user may change the pictures or the text later
 
 ## Current orchestrator
 
@@ -74,6 +74,10 @@ Open 0 · deferred 5 · verified 3 · dismissed 1 · duplicate 1
 
 - Passed: capture into a temporary folder (8 files; 6 byte-identical to the committed ones, the 2 graph pictures the same view; status bar `3db0dcd`, in the branch's history); without the variable it skips; the README and look picture specs together (18 tests) made no outside request; README links and image paths exist; `<picture>` checked against GitHub's documentation; full browser suite in Edge 578 passed, 0 failed, 96 skipped, 0 flaky (12.6 min); the script deletes only `*.png` in its output folder; hygiene clean, PNGs without metadata.
 - ANALYSIS-001, 002 and 008 verified by QA 1. Not run: macOS, WebKit.
+
+### 2026-12-22T07:12Z · Closed
+
+- Step 8b met its completion criteria (two clean Validate runs on both systems); this branch merged into `main` after it with no conflict, task 2.2 done (roadmap row and completion note). The merged `main` is validated on both systems before the tag `v0.1.2`.
 
 ## Follow-ups
 

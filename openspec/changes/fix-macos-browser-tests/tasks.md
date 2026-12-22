@@ -26,7 +26,7 @@
 
 - [x] 5.1 Profile (ANALYSIS-002 of step 8f, design decision 8): the macOS checks in `.agents/profile.md` name the checks that really run, and the profile says that their evidence comes from Validate on a hosted Mac. Verify: each named macOS check matches a step of Validate's macOS job.
 - [x] 5.2 macOS checklist: add the open Mac items of steps 8, 10 and 8g that are not on it yet, and each Mac-only skip from task 3.3. Change the step 8a note that the browser tests report without blocking. Verify: every step whose completion note says "The macOS check is open" has its items on the checklist.
-- [ ] 5.3 Roadmap: mark the user's decision of 2026-12-21 (Mac browser tests report without blocking) as ended by step 8b. Name QA-121 and QA-162 under step 8d, and set step 8b's status in `docs/roadmaps/v1.md`. Verify: `docs/roadmaps/v1.md` shows step 8b done with the date, and step 8d names both findings.
+- [x] 5.3 Roadmap: mark the user's decision of 2026-12-21 (Mac browser tests report without blocking) as ended by step 8b. Name QA-121 and QA-162 under step 8d, and set step 8b's status in `docs/roadmaps/v1.md`. Verify: `docs/roadmaps/v1.md` shows step 8b done with the date, and step 8d names both findings.
 
 ## Workflow follow-up
 
