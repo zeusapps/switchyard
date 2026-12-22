@@ -221,6 +221,10 @@ Open 5 · deferred 5 · verified 4 · dismissed 0 · duplicate 0
 
 - CI-006: cause confirmed in the trace (the Rendered save aborted by the reload, which read the old value); the wait proves the save, because the store sends only the changed keys and no earlier save carries them; a closing window keeps the choice (`pagehide` flush, keepalive). The test ten times in Edge and in WebKit for Windows, the whole file once in Edge. No new findings.
 
+### 2026-12-22T05:07Z · CI: Validate run 50972481393 (`d78adaa`), clean run 1 of 2 for task 4.2
+
+- macOS: .NET 991/991; browser suite in WebKit 578 passed, 94 skipped, 0 failed, 0 flaky (21.4 min); window and smoke checks passed. Windows: .NET 991/991; 578 passed, 94 skipped, 0 flaky (20.3 min).
+
 ## Follow-ups
 
 | ID | What | Moved to |
