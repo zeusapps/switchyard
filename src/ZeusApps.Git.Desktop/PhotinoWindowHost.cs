@@ -23,7 +23,7 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
 
         // Without a window there are no screens to ask, so the first placement is only an estimate that is corrected once the window exists.
         var estimate = WindowPlacementRules.Resolve(saved, [], physicalPixels);
-        var created = new PhotinoWindow()
+        var created = NewWindow(development)
             // The library's own log lines would print the connect address, which holds the token.
             .SetLogVerbosity(0)
             .SetTitle(AppInfo.Title(development))
@@ -63,6 +63,15 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
         window = null;
         log.LogInformation("Window closed");
     }
+
+    /// <summary>
+    /// The window before its settings. By default the library registers the app for toast notifications when it creates the window:
+    /// on Windows it takes the title as the process's application user model ID and creates or changes a shortcut of that name in the
+    /// user's Start menu, and the taskbar then shows that shortcut's icon. The app sends no notifications, so a development build turns
+    /// this off and the taskbar shows its window's badged icon. A release keeps it: its ID connects the window with the launcher's
+    /// shortcut and pinned button. It must be set before the native window exists.
+    /// </summary>
+    internal static PhotinoWindow NewWindow(bool development) => new PhotinoWindow().SetNotificationsEnabled(!development);
 
     // The library takes the icon as a file and sets it when it creates the window. A missing file leaves the default icon.
     [SupportedOSPlatform("windows")]

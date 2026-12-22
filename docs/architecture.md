@@ -139,6 +139,8 @@ The raccoon is the program file's icon (`ApplicationIcon`, from `src/ZeusApps.Gi
 
 A development build has the same drawing with a badge: a violet disc (`#7C3AED`) with a white ring in the bottom right corner, about 42% of the width, with a white "D" from 48 pixels up (`switchyard-dev.ico` with the same six sizes, and `switchyard-dev.png`). `ApplicationIcon` of the app and the launcher is the badged one unless the build has `SwitchyardRelease=true`. Both files ship with every build, and the window host picks the window's and the Dock's by the kind of the running copy. The Mac bundle uses the badged drawing, because it is built from source. The icon inside the page is the same for every kind.
 
+On Windows the window library by default registers the app for toast notifications when it creates the window: the title becomes the process's application user model ID, and a shortcut of that name in the user's Start menu is created or given that ID. The taskbar then takes the button's icon from that shortcut. A development build turns this off (`PhotinoWindowHost.NewWindow`), so it writes nothing there and shows its window's icon; a release keeps it, with the ID "Switchyard".
+
 **macOS menu bar.** Photino builds one menu when it starts, from the process name (so its last item reads "Quit switchyard"), with no About, Hide or Edit menu. Once the window exists, `MacMenu` replaces it through the Objective-C runtime with an app menu (About, Hide, Hide Others, Show All, Quit, all naming Switchyard) and an Edit menu (Undo, Redo, Cut, Copy, Paste, Select All) whose items have no target, so the first responder, the focused text box, handles them. A failure is logged and leaves Photino's menu.
 
 

@@ -28,7 +28,7 @@ A development build runs beside the installed Switchyard with its own data folde
 
 | Group | Code area | Task IDs | Permitted paths |
 | --- | --- | --- | --- |
-| 1 | Build identity, startup, icons, packaging | 1.1-1.7 | `src/`, `tests/`, `ui/src`, `ui/e2e/release-status.spec.ts`, `scripts/`, `Directory.Build.props`, `Directory.Build.targets`, `docs/installation.md`, `docs/development.md`, `docs/architecture.md`, `docs/roadmaps/macos-checklist.md`; since fix round 1 also `README.md`, `docs/releases.md` |
+| 1 | Build identity, startup, icons, packaging | 1.1-1.8 | `src/`, `tests/`, `ui/src`, `ui/e2e/release-status.spec.ts`, `scripts/`, `Directory.Build.props`, `Directory.Build.targets`, `docs/installation.md`, `docs/development.md`, `docs/architecture.md`, `docs/roadmaps/macos-checklist.md`; since fix round 1 also `README.md`, `docs/releases.md` |
 
 Tasks 2.1 to 2.3 are the reviewers' and the PM's.
 

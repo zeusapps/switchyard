@@ -57,6 +57,13 @@ The title comes from one place in Core: the display name, plus " (development bu
 
 `smoke-package.ps1` takes the kind it expects, release by default, and compares it with the kind that the app writes in its first log line. Validate runs it with the default, so a release without the mark fails before it can be published.
 
+### 6. No toast registration for a development build
+
+The window library registers the app for toast notifications when it creates the window: it sets the process's application user model ID from the title, and creates or changes a shortcut of that name in the user's Start menu. Windows then takes the taskbar icon from that shortcut. Found in the user's trial, where an older shortcut named "Switchyard (development build)" exists.
+
+- The app shows no notifications, so a development build turns this registration off. Without an ID of its own, Windows identifies the window by its program file and shows the window's icon.
+- A release keeps the registration unchanged: its ID "Switchyard" connects the window, which runs from `versions/<version>/`, with the shortcut and a pinned button that point at the launcher.
+
 ## Risks / Trade-offs
 
 - [A published release without the mark would open an empty folder and never update] → the check in decision 5 blocks it in Validate and in the release job's package.

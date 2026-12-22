@@ -226,6 +226,23 @@ public sealed class StartMenuShortcutTests
     }
 }
 
+public sealed class WindowIdentityTests
+{
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Only_a_release_lets_the_window_library_register_it_for_notifications(bool development, bool registers)
+    {
+        // The setting acts on Windows only, and no native window is made here.
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        Assert.Equal(registers, PhotinoWindowHost.NewWindow(development).NotificationsEnabled);
+    }
+}
+
 public sealed class PageLauncherTests
 {
     [Fact]
