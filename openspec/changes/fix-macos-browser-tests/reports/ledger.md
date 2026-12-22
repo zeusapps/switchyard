@@ -44,10 +44,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 2 | QA | Claude Code / role default | none | Recheck of CI-002, CI-003, CI-004 | `c616225`, `files=18 diff=6c280f42f501 untracked=0/e3b0c44298fc` | 2026-12-22T01:57Z | 2026-12-22T01:57Z | handed off | [qa-002](qa-002.md); identity unchanged before and after | QA-041 to 060 (043 to 060 unused) |
 | Build 7 | Developer | Claude Code / role default | none | Fix round: CI-005 | `0f1ea36`, `files=18 diff=6c280f42f501` | 2026-12-22T02:47Z | 2026-12-22T02:58Z | handed off | inline handoff; target `files=19 diff=5bf406f99da4` | none |
 | QA 3 | QA | Claude Code / role default | none | Recheck of CI-005 | `456e06c`, `files=19 diff=5bf406f99da4 untracked=0/e3b0c44298fc` | 2026-12-22T03:05Z | 2026-12-22T03:05Z | handed off | [qa-003](qa-003.md); identity unchanged before and after | QA-061 to 080 (all unused) |
+| Build 8 | Developer | Claude Code / role default | none | Fix round: CI-006 | `572a030`, `files=19 diff=5bf406f99da4` | 2026-12-22T04:19Z | 2026-12-22T04:30Z | handed off | inline handoff; target `files=20 diff=714aa1808236` | none |
 
 ## Findings
 
-Open 4 · deferred 5 · verified 4 · dismissed 0 · duplicate 0
+Open 5 · deferred 5 · verified 4 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -60,6 +61,7 @@ Open 4 · deferred 5 · verified 4 · dismissed 0 · duplicate 0
 | QA-041 | [qa-002](qa-002.md) | 3.1 | suggestion | no: after the window loses the focus, the diff body falls back to the engine's own key scrolling, as before this change | deferred | unassigned | n/a |
 | QA-042 | [qa-002](qa-002.md) | n/a | suggestion | no: the app's own `git status` (`GitClient.cs:252`) does not pass `--no-optional-locks`; for step 8d | deferred | unassigned | n/a |
 | CI-005 | Validate run 50953464936, macOS | not this change's code (avatar service) | critical for a green Validate | yes: `AvatarEndpointTests.Many_asks_for_one_person_make_one_request` recorded two identical Gravatar requests for one person on the hosted Mac (`Assert.Single`, AvatarEndpointTests.cs:269); a race in the service or the test | awaiting-verification | Build 7 | [qa-003](qa-003.md) on Windows; pending: the next Mac Validate |
+| CI-006 | Validate run 50965018398, macOS | 3.1 | warning | yes: task 4.2 needs no flaky Mac spec; `markdown-diff-view.spec.ts:78` first attempt: after Rendered was clicked, the diff closed and the page reloaded, the file opened in Source (`aria-pressed` false at line 114) | awaiting-verification | Build 8 | pending: QA 4 and the next Mac Validate |
 | ANALYSIS-006 | [analysis-001](analysis-001.md) | 5.2 | suggestion, PM-owned | no | verified | PM | PM: checklist section "Mac fixes found by the browser tests (step 8b)" added |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 3.2 | suggestion | no | deferred | unassigned | n/a |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no: the two Tab presses passed on the hosted Mac in probes 1 and 2 | deferred | unassigned | n/a |
@@ -205,6 +207,14 @@ Open 4 · deferred 5 · verified 4 · dismissed 0 · duplicate 0
 ### 2026-12-22T03:39Z · CI: Validate run 50958740635 (`456e06c`), clean run 1 of 2 for task 4.2
 
 - macOS: .NET 991/991; browser suite in WebKit 578 passed, 94 skipped, 0 failed, 0 flaky (23.9 min); window and smoke checks passed. Windows: .NET 991/991; browser suite 578 passed, 94 skipped, 0 flaky (26.9 min).
+
+### 2026-12-22T04:19Z · CI: Validate run 50965018398 (`572a030`), would-be clean run 2
+
+- Green on both systems. macOS: .NET 991/991; browser suite 577 passed, 94 skipped, 0 failed, 1 flaky (CI-006, `markdown-diff-view.spec.ts:78`, not seen before). Windows: .NET 991/991; 578 passed, 0 flaky. CI-002 to CI-005 passed on the Mac again (2 runs). Not a clean run for task 4.2; the count starts again after CI-006.
+
+### 2026-12-22T04:30Z · Build 8 received (Windows)
+
+- CI-006, spec only: from the Mac trace, the save of the Rendered choice (`PUT /api/preferences`, after the store's 300 ms debounce) was cut off by `page.reload()` and the reloaded page read the old choice. In the app, a closing window flushes the save on `pagehide` with a keepalive request, and nothing reads the choice before the next start, so a user does not lose it. The spec now waits for the save of each choice before it reloads (both reloads). Windows: the test ten times in Edge and in WebKit for Windows, the whole file once in both.
 
 ## Follow-ups
 
