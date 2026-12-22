@@ -36,3 +36,4 @@
 - Three passing runs do not prove that a rare failure is gone. Without the retry it will be visible, and it is then a finding.
 - Quiet runs take longer. `-Full` is there for an idle computer.
 - With slowdown 6 a heavy test may reach its time limit without a race. Such a test may get a longer limit, with the measured time in the handoff.
+- Known limitation of decision 8: when the page goes away while one save runs and a newer one waits, both are on their way at once, and the backend could apply the older one last. It needs two choices and the close within one local request. A save that is first sent while the window closes may also not arrive, because the backend stops with the window; a save sent at the click does arrive. No sequence number and no change of the shutdown for this.

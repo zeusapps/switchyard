@@ -57,6 +57,50 @@ describe("withReferences read failures", () => {
 });
 
 describe("withReferences sidebar state", () => {
+  /** A service whose saves end only when the test ends them. */
+  function heldSaves() {
+    const sent: { id: string; sections: string[]; end: (error?: Error) => void }[] = [];
+    const store = setup({
+      saveSidebarState: (id, state) =>
+        new Promise((resolve, reject) => sent.push({ id, sections: state.collapsedSections, end: (error) => (error ? reject(error) : resolve(state)) })),
+    });
+    const states = () => sent.map((save) => `${save.id}:${save.sections.join("+")}`);
+    return { store, sent, states };
+  }
+
+  it("keeps only the newest state behind a running save, for each repository, also after a failed save", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { store, sent, states } = heldSaves();
+
+    store.toggleSection("a", "tags");
+    store.toggleSection("a", "stashes");
+    store.toggleSection("a", "remotes");
+    store.toggleSection("b", "tags");
+    expect(states()).toEqual(["a:tags", "b:tags"]);
+    sent[0].end(new Error("500"));
+
+    await vi.waitFor(() => expect(states()).toEqual(["a:tags", "b:tags", "a:tags+stashes+remotes"]));
+  });
+
+  it("sends what waits at once on a flush, and again after the running save for a page that stays", async () => {
+    const { store, sent, states } = heldSaves();
+    store.toggleSection("a", "tags");
+    store.toggleSection("a", "stashes");
+    store.toggleSection("b", "tags");
+    store.toggleSection("b", "stashes");
+
+    store.flushSidebarStates();
+    store.flushSidebarStates(); // hidden, then closed: nothing is sent twice by the flush
+
+    expect(states()).toEqual(["a:tags", "b:tags", "a:tags+stashes", "b:tags+stashes"]);
+    // The running save ends first, so the older state may still be the last to arrive: the newest one goes again, after both.
+    sent[0].end();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(states()).toHaveLength(4);
+    sent[2].end();
+    await vi.waitFor(() => expect(states().slice(4)).toEqual(["a:tags+stashes"]));
+  });
+
   it("reads what is collapsed once, and saves each change in order", async () => {
     const saved: unknown[] = [];
     const sidebarState = vi.fn(async () => ({ collapsedSections: ["tags"], collapsedFolders: [] }));

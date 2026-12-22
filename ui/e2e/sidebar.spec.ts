@@ -137,6 +137,33 @@ test.describe("collapsing", () => {
   });
 });
 
+test.describe("collapsing right before a reload", () => {
+  test("two sections that were collapsed while the first save still ran are both collapsed afterwards", async ({ signedIn: page }) => {
+    // The first save never ends and never reaches the server, so the second change still waits for it when the page reloads.
+    await page.addInitScript(() => {
+      const send = window.fetch.bind(window);
+      let held = false;
+      window.fetch = (input, init) => {
+        if (held || init?.method !== "PUT" || !String(input).endsWith("/sidebar-state")) return send(input, init);
+        held = true;
+        return new Promise<Response>(() => undefined);
+      };
+    });
+    await page.reload();
+    await openSidebarRepo(page, "sb-quick-reload");
+    await section(page, "Tags").click();
+    await section(page, "Stashes").click();
+    await expect(section(page, "Stashes")).toHaveAttribute("aria-expanded", "false");
+
+    await page.reload();
+    await expect(section(page, "Tags")).toBeVisible();
+
+    // The first save carried the first section alone, so both can only come from the second one.
+    await expect(section(page, "Tags")).toHaveAttribute("aria-expanded", "false");
+    await expect(section(page, "Stashes")).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
 test.describe("the sidebar filter", () => {
   test("keeps entries whose names contain the text, ignoring case, opens what has matches, and restores the layout when cleared", async ({ signedIn: page }) => {
     await openSidebarRepo(page, "sb-filter");

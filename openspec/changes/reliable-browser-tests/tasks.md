@@ -12,9 +12,9 @@
 - [ ] 2.2 Use one shared helper for opening the working tree in all specs that select its row
 - [ ] 2.3 Fix the mascot burst spec (QA-121), the slow `settle()` waits (QA-162), and the failures found in 2.1
 - [ ] 2.4 Review every `waitForTimeout`: replace the guesses, and give the reason for each that stays
-- [ ] 2.5 Investigate `RepositoryRefreshTests.A_burst_of_events_gives_one_check_and_one_notice` with repeated runs under load; fix the cause, or report that none was found
+- [x] 2.5 Investigate `RepositoryRefreshTests.A_burst_of_events_gives_one_check_and_one_notice` with repeated runs under load; fix the cause, or report that none was found
 - [ ] 2.6 Keep a collapse that is made right before a reload or close (CI-012), with a unit test for the order and the flush, and a browser test for the reload
-- [ ] 2.7 Show with a test in a disposable repository that the app's `git status` leaves the index file unchanged (QA-042); fix it only if the test fails
+- [x] 2.7 Show with a test in a disposable repository that the app's `git status` leaves the index file unchanged (QA-042); fix it only if the test fails
 
 ## 3. No retry
 

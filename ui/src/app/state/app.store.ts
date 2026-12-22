@@ -573,7 +573,10 @@ export const AppStore = signalStore(
       addEventListener("focus", foreground);
       document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && foreground());
       // A change that is still waiting for its save goes out when the window is hidden or closed.
-      const flush = () => void store.savePending();
+      const flush = () => {
+        void store.savePending();
+        store.flushSidebarStates();
+      };
       addEventListener("pagehide", flush);
       document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flush());
     },

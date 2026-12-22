@@ -135,7 +135,8 @@ export class RepositoryService {
   }
 
   saveSidebarState(id: string, state: SidebarState): Promise<SidebarState> {
-    return this.send<SidebarState>(`/api/repositories/${enc(id)}/sidebar-state`, "PUT", state);
+    // keepalive lets a save finish when the page reloads or the window closes.
+    return this.send<SidebarState>(`/api/repositories/${enc(id)}/sidebar-state`, "PUT", state, true);
   }
 
   /** The files that a target changed. */
@@ -298,9 +299,10 @@ export class RepositoryService {
     return requestJson<T>(path, { signal });
   }
 
-  private send<T>(path: string, method: string, body?: unknown): Promise<T> {
+  private send<T>(path: string, method: string, body?: unknown, keepalive?: boolean): Promise<T> {
     return requestJson<T>(path, {
       method,
+      keepalive,
       headers: body === undefined ? undefined : JSON_HEADERS,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
