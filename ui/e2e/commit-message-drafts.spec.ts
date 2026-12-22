@@ -14,10 +14,12 @@ const draftButton = (page: Page) => page.getByTestId("draft-button");
 const cancelButton = (page: Page) => page.getByTestId("draft-cancel");
 /** The bordered message box lines up with the card above it: the same left and right edges. */
 async function expectAligned(page: Page): Promise<void> {
-  const card = (await page.getByTestId("working-tree-summary").boundingBox())!;
-  const box = (await page.getByTestId("commit-message").boundingBox())!;
-  expect(box.x).toBeCloseTo(card.x, 0);
-  expect(box.x + box.width).toBeCloseTo(card.x + card.width, 0);
+  // After a resize the panels settle over a few frames, so the edges are read until they agree.
+  await expect.poll(async () => {
+    const card = (await page.getByTestId("working-tree-summary").boundingBox())!;
+    const box = (await page.getByTestId("commit-message").boundingBox())!;
+    return [Math.round(box.x - card.x) || 0, Math.round(box.x + box.width - (card.x + card.width)) || 0];
+  }).toEqual([0, 0]);
 }
 
 const mascot = (page: Page) => page.getByRole("button", { name: "Raccoon switchman" });
@@ -402,6 +404,8 @@ test.describe("the message box after the user's trial", () => {
     await expect(box.getByTestId("commit-description")).toBeVisible();
     await expect(box.getByTestId("draft-button")).toBeVisible();
     await expect(box.getByTestId("commit-button")).toBeVisible();
+    // The scan for the AI clients adds a hint line while it runs; the box is measured once Draft is available.
+    await expect(draftButton(page)).toBeEnabled();
     // The fields have no border of their own besides the split line above the description.
     await expect(summary(page)).toHaveCSS("border-top-width", "0px");
     await expect(description(page)).toHaveCSS("border-top-width", "1px");

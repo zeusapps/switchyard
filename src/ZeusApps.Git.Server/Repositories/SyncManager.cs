@@ -229,7 +229,6 @@ public sealed class SyncManager : IHostedService, IDisposable
         }
 
         var message = outcome.Message is null ? null : UrlRedactor.Redact(outcome.Message);
-        Remove(repository, operation);
         if (outcome.Kind == SyncOutcomeKind.Failed)
         {
             log.LogWarning("Sync {OperationId} ({Kind}) failed: {Message}", operation.Id, kind, message);
@@ -238,6 +237,7 @@ public sealed class SyncManager : IHostedService, IDisposable
         {
             log.LogInformation("Sync {OperationId} ({Kind}) ended: {Outcome}", operation.Id, kind, OutcomeName(outcome.Kind));
         }
+        Remove(repository, operation);
 
         messages.Writer.TryWrite((FinishedMessage, new SyncFinishedDto(tab.Id, operation.Id, kind, OutcomeName(outcome.Kind), message, outcome.RemoteBranch, outcome.RemoteHash, outcome.LostCount, outcome.LostSubjects, outcome.Conflicted)));
         messages.Writer.Complete();

@@ -13,6 +13,12 @@ export const executable = process.env["SWITCHYARD_EXECUTABLE"]
 /** The modifier of the app's Ctrl (Windows) or Cmd (macOS) shortcuts, for events that tests dispatch themselves; key presses use `ControlOrMeta`. */
 export const shortcutModifier = process.platform === "darwin" ? { metaKey: true } : { ctrlKey: true };
 
+/**
+ * The keys that move the focus to the next and the previous control, buttons included. WebKit on macOS skips buttons with Tab (the system setting
+ * "Use keyboard navigation to move focus between controls" is off by default); Option+Tab reaches them. Elsewhere, also in WebKit for Windows, Tab does.
+ */
+export const focusKeys = process.platform === "darwin" ? { next: "Alt+Tab", previous: "Alt+Shift+Tab" } : { next: "Tab", previous: "Shift+Tab" };
+
 /** The version of the app under test, from the one place that sets it, so that a version bump does not break the specs. */
 export const buildVersion = /<Version>([^<]+)<\/Version>/.exec(readFileSync(resolve(__dirname, "../../Directory.Build.props"), "utf8"))![1];
 

@@ -21,6 +21,16 @@ Prepared by the PM on 2026-12-19, after step 7. New steps add their items here.
 - [ ] In a long list of working tree changes, the Unstaged or Staged header stays pinned at the top while scrolling, with no sliver of rows above it, also with macOS's thin overlay scrollbars and the mouse wheel over the header (step 7a).
 - [ ] All files: open a folder, switch to List and back; the folder still shows its files (step 6b).
 
+## Reading and staging (steps 4a, 5, 5a and 6)
+
+Their browser tests run in WebKit on GitHub's hosted Mac since step 8b; these items are what only a real Mac shows.
+
+- [ ] A Markdown file with a numbered list whose items have blank lines between them: insert an item in the middle and commit. The rendered diff marks only the new item (step 4a).
+- [ ] The command panel's theme page: a VS Code theme of each mode previews on hover and applies on Enter; the details panel's accents follow it (step 5).
+- [ ] The raccoon rests on his track under the sidebar, moves in a puff of steam, and stands in a question such as closing a tab, without his lantern (steps 5 and 6).
+- [ ] All files shows unchanged files beside the changed ones and opens one as read-only source (step 5a).
+- [ ] Stage and unstage a whole file, a hunk and single lines, with the mouse and with the trackpad; discard a hunk after its question; commit, then amend that commit (step 6).
+
 ## Command panel hover (step 6b)
 
 - [ ] In the command panel, type part of a branch name while branches load and keep the pointer still over the list: the mark does not jump. Moving the mouse over another entry marks it, and on the theme page it previews the theme. Try a mouse and the trackpad.
@@ -38,7 +48,7 @@ Prepared by the PM on 2026-12-19, after step 7. New steps add their items here.
 
 ## Release and updates (step 8a)
 
-The installed release and its updates are Windows only until step 13; a Mac runs a build from source. GitHub's Validate builds and tests the macOS side on every push (the browser tests there report without blocking until step 8b).
+The installed release and its updates are Windows only until step 13; a Mac runs a build from source. GitHub's Validate builds and tests the macOS side on every push (since step 8b its browser tests, in WebKit, block like every other check).
 
 - [ ] `scripts/build-macos-app.sh` still builds the app with the launcher project in the solution, and the app starts from Finder.
 - [ ] The status bar says "development build", and the update panel (command panel, Check for updates) says that development builds do not update, with no error and no network check.
@@ -144,3 +154,11 @@ Items for [`show-author-avatars`](../../openspec/changes/archive/2026-12-21-show
 - [ ] The cache folder `avatars/` appears in `~/Library/Application Support/ZeusApps.Git` (or the `--data-dir` folder), and its file names hold no email.
 - [ ] With Wi-Fi off, after a restart, cached pictures still show and nothing reports an error.
 - [ ] The command panel's "Show author initials instead of pictures" switches at once, and "Show author pictures" brings the pictures back at once without a restart.
+
+## Mac fixes found by the browser tests (step 8b)
+
+Items for [`fix-macos-browser-tests`](../../openspec/changes/fix-macos-browser-tests/proposal.md). The hosted Mac's WebKit showed two bugs that are fixed; these items check them in the real window (WKWebView).
+
+- [ ] Right-click the name of a tab, with a mouse and with a two-finger click on the trackpad: the tab's own menu opens, and the name is not selected.
+- [ ] Open a long diff, use Show all on a run of hidden lines with the keyboard (focus the button, press Enter), then press the Down arrow once: the diff scrolls by about one line. Page Down scrolls by about a page. Try both the unified and the side-by-side layout.
+- [ ] In System Settings, Keyboard, with "Keyboard navigation" on and off: Tab, and Option+Tab, reach the buttons of the commit box and of a run of hidden lines as the setting says.

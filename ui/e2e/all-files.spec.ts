@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { rmdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "./app";
 import { Repo, Sandbox, git } from "./repository";
@@ -23,9 +23,18 @@ async function open(page: Page, repo: Repo) {
   await page.request.post("/api/repositories", { data: { path: repo.path } });
 }
 
+/** Selects the uncommitted changes row. The row shows before the history arrives, and a click that lands while the first page is drawn is lost in WebKit on a Mac (the row is redrawn between the press and the release), so the click waits for the history and the selection is checked. */
+async function selectWorkingTree(page: Page) {
+  await expect(wipRow(page)).toBeVisible();
+  await expect(page.getByTestId("graph-loading")).toHaveCount(0);
+  await wipRow(page).click();
+  await expect(wipRow(page)).toHaveAttribute("aria-selected", "true");
+}
+
 async function selectCommit(page: Page, subject: string) {
   const selected = row(page, subject);
   await expect(selected).toBeVisible();
+  await expect(page.getByTestId("graph-loading")).toHaveCount(0);
   await selected.click();
   await expect(page.getByTestId("subject")).toHaveText(subject);
 }
@@ -153,8 +162,7 @@ test.describe("All files", () => {
     repo.write("build/out.o", "object\n");
     repo.write("untracked.txt", "new\n");
     await open(page, repo);
-    await expect(wipRow(page)).toBeVisible();
-    await wipRow(page).click();
+    await selectWorkingTree(page);
 
     await showAllFiles(page);
 
@@ -182,19 +190,26 @@ test.describe("All files", () => {
     symlinkSync(outside, link, "junction");
     try {
       await open(page, repo);
-      await expect(wipRow(page)).toBeVisible();
-      await wipRow(page).click();
+      await selectWorkingTree(page);
 
       await showAllFiles(page);
 
       await expect(unchanged(page, "a.txt")).toBeVisible();
-      await expect(folder(page, "junc")).toHaveCount(1);
-      await expect(unchanged(page, "junc")).toHaveCount(0);
-      await expect(entry(page, "junc")).toHaveCount(0);
+      if (process.platform === "win32") {
+        await expect(folder(page, "junc")).toHaveCount(1);
+        await expect(unchanged(page, "junc")).toHaveCount(0);
+        await expect(entry(page, "junc")).toHaveCount(0);
+      } else {
+        // Git reports a symbolic link as a file, so the link is one file entry and never a folder.
+        await expect(folder(page, "junc")).toHaveCount(0);
+        await expect(entry(page, "junc")).toHaveCount(1);
+      }
+      await expect(page.getByText("TOP SECRET OUTSIDE CONTENT")).toHaveCount(0);
       await expect(page.getByTestId("file-entry-unchanged").filter({ hasText: "junc" })).toHaveCount(0);
+      await expect(page.getByTestId("file-entry-unchanged").filter({ hasText: "secret.txt" })).toHaveCount(0);
     } finally {
-      // Removes only the link, never what it points to.
-      rmdirSync(link);
+      // Removes only the link, never what it points to (a junction on Windows, a symbolic link elsewhere).
+      unlinkSync(link);
     }
   });
 
@@ -205,7 +220,7 @@ test.describe("All files", () => {
     repo.write("only-staged.txt", "s\n");
     repo.git("add", "only-staged.txt");
     await open(page, repo);
-    await wipRow(page).click();
+    await selectWorkingTree(page);
 
     await showAllFiles(page);
 
@@ -577,7 +592,7 @@ test.describe("reading an unchanged file", () => {
     repo.write("staged-new.txt", "staged\n");
     repo.git("add", "staged-new.txt");
     await open(page, repo);
-    await wipRow(page).click();
+    await selectWorkingTree(page);
     await showAllFiles(page);
     await unchanged(page, "notes.txt").click();
     await expect(page.getByTestId("diff-line")).toHaveText(["first", "second"]);

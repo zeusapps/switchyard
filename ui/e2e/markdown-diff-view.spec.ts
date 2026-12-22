@@ -68,6 +68,11 @@ function whitespaceOnlyRepo(name: string) {
   return repo;
 }
 
+/** Starts to watch for the save of a view choice, so a reload cannot overtake the request that stores it. */
+function choiceSaved(page: Page, key: string) {
+  return page.waitForResponse((response) => response.request().method() === "PUT" && response.url().endsWith("/api/preferences") && response.request().postData()?.includes(`"${key}"`) === true);
+}
+
 async function selectChange(page: Page, subject = "Update documents") {
   const selected = row(page, subject);
   await expect(selected).toBeVisible();
@@ -94,11 +99,15 @@ test.describe("rendered Markdown diffs", () => {
     await page.getByTestId("previous-file").click();
     await expect(page.getByTestId("diff-path")).toHaveText("README.md");
 
+    const sourceSaved = choiceSaved(page, "markdownView");
     await page.getByTestId("markdown-source").click();
     await expect(page.getByTestId("diff-viewport")).toBeVisible();
     await expect(page.getByTestId("diff-line").filter({ hasText: "# Release notes" })).toBeVisible();
+    const layoutSaved = choiceSaved(page, "diffLayout");
     await page.getByTestId("layout-side-by-side").click();
+    const whitespaceSaved = choiceSaved(page, "ignoreWhitespace");
     await page.getByTestId("ignore-whitespace").check();
+    await Promise.all([sourceSaved, layoutSaved, whitespaceSaved]);
     await page.getByTestId("close-diff").click();
     await page.reload();
     await selectChange(page);
@@ -106,7 +115,9 @@ test.describe("rendered Markdown diffs", () => {
     await expect(page.getByTestId("markdown-source")).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByTestId("diff-view")).toHaveAttribute("data-layout", "sideBySide");
     await expect(page.getByTestId("ignore-whitespace")).toBeChecked();
+    const renderedSaved = choiceSaved(page, "markdownView");
     await page.getByTestId("markdown-rendered").click();
+    await renderedSaved;
     await page.getByTestId("close-diff").click();
     await page.reload();
     await selectChange(page);

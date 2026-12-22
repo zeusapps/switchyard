@@ -139,9 +139,12 @@ test.describe("the response to a checkout (TRIAL-006)", () => {
     await menuItem(page, "Check out beta").click();
     await expect(page.getByTestId("sync-note")).toHaveText("Checked out beta");
     expect(repo.git("branch", "--show-current").trim()).toBe("beta");
+    // "Second commit" holds main, so it would check main out. "Beyond" has a commit above it on beta and no branch of its own.
     repo.commit("Beyond", { file: "beyond.txt" });
+    repo.commit("Top", { file: "top.txt" });
+    await expect(graphRow(page, "Top")).toBeVisible();
     await expect(graphRow(page, "Beyond")).toBeVisible();
-    await graphRow(page, "Second commit").getByTestId("node").dblclick();
+    await graphRow(page, "Beyond").getByTestId("node").dblclick();
     await expect(page.getByRole("menu")).toHaveCount(0);
     expect(repo.git("branch", "--show-current").trim()).toBe("beta");
   });
@@ -270,7 +273,9 @@ test.describe("the push to a branch of another name, Build 11", () => {
     await expectPushLooks(page);
     const alternate = (await page.getByTestId("confirmation-alternate").boundingBox())!;
     const confirm = (await page.getByTestId("confirmation-confirm").boundingBox())!;
-    expect(confirm.x).toBeGreaterThan(alternate.x);
+    // The footer may wrap (a wider font): Push to origin/feature/x reads after Push to origin/develop, on a later row or to the right on the same row.
+    const sameRow = Math.abs(confirm.y - alternate.y) < alternate.height / 2;
+    expect(confirm.y > alternate.y + alternate.height / 2 || (sameRow && confirm.x > alternate.x)).toBe(true);
     await page.getByTestId("confirmation-confirm").click();
     await expect.poll(() => git(remoteOf(repo), ["rev-parse", "feature/x"]).trim()).toBe(repo.git("rev-parse", "HEAD").trim());
   });

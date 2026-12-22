@@ -311,7 +311,7 @@ test.describe("stashes", () => {
     await expect(sidebarRow(page, "stash", "stash@{1}")).toBeVisible();
     await sidebarRow(page, "stash", "stash@{1}").click({ button: "right" });
     await menuItem(page, "Apply").click();
-    await expect.poll(() => repo.git("status", "--porcelain")).toContain("notes.txt");
+    await expect.poll(() => repo.git("--no-optional-locks", "status", "--porcelain")).toContain("notes.txt");
     await expect(sidebarRow(page, "stash", "stash@{1}")).toBeVisible();
     await sidebarRow(page, "stash", "stash@{0}").click({ button: "right" });
     await menuItem(page, "Drop").click();

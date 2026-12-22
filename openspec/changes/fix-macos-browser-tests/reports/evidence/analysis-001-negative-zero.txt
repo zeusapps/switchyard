@@ -1,0 +1,19 @@
+Analysis 1 evidence: Playwright's expect treats -0 and 0 as different in toEqual.
+
+Check: a Node script outside the repository loaded `expect` from ui/node_modules/@playwright/test (Playwright 1.64.1)
+and ran the comparison that `expectAligned` in ui/e2e/commit-message-drafts.spec.ts:16-23 makes.
+
+Script body:
+  for (const [a, b] of [[[Math.round(-0.3), 0], [0, 0]], [[Math.round(0.3), 0], [0, 0]]]) {
+    try { expect(a).toEqual(b); console.log(..., "pass"); } catch { console.log(..., "FAIL"); }
+  }
+
+Output (2026-12-21, Windows):
+  ["-0",0] toEqual [0,0]: FAIL
+  [0,0] toEqual [0,0]: pass
+
+npx playwright --version -> Version 1.64.1
+
+Meaning: Math.round(x) is -0 for x in [-0.5, 0). When the message box's left or right edge is up to half a pixel
+left of the card's edge, the polled value is -0, the poll never matches [0, 0], and the spec fails after the expect
+timeout. The removed check, toBeCloseTo(card, 0), accepted |difference| < 0.5 on both sides.

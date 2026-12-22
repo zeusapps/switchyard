@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test, expect } from "./app";
+import { test, expect, focusKeys } from "./app";
 import { Repo, Sandbox, git } from "./repository";
 
 const sandbox = new Sandbox();
@@ -854,8 +854,8 @@ test.describe("the code diff view", () => {
     const focusIsInBody = () => page.evaluate(() => document.activeElement?.closest("[data-testid='diff-viewport']") !== null);
     const first = page.getByTestId("diff-fold").first().getByRole("button", { name: /^Show more above/ });
     await first.focus();
-    await page.keyboard.press("Shift+Tab");
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(focusKeys.previous);
+    await page.keyboard.press(focusKeys.next);
     const ring = await first.evaluate((element) => {
       const row = element.closest<HTMLElement>(".diff-row")!.getBoundingClientRect();
       const box = element.getBoundingClientRect();
@@ -1012,12 +1012,21 @@ test.describe("the code diff view", () => {
         await expect(page.getByTestId(testid!)).toHaveCount(0);
         await expect.poll(() => page.evaluate(() => document.activeElement?.closest(".diff-row") != null)).toBe(true);
         // The keys scroll the diff on every press, as they do with the focus in the diff body.
+        // The first key does not depend on the engine's default scrolling from a row (WebKit on a Mac skips it): the product scrolls by hand and prevents the default.
+        await page.evaluate(() => {
+          (window as unknown as { __keyPrevented: boolean[] }).__keyPrevented = [];
+          document.addEventListener("keydown", (event) => (window as unknown as { __keyPrevented: boolean[] }).__keyPrevented.push(event.defaultPrevented), { once: true });
+        });
         let previous = start;
         for (const key of ["ArrowDown", "ArrowDown", "PageDown", "PageDown"]) {
           await page.keyboard.press(key);
           await expect.poll(() => viewport.evaluate((element) => element.scrollTop), { message: `${key}` }).toBeGreaterThan(previous);
           await page.waitForTimeout(200);
           previous = await viewport.evaluate((element) => element.scrollTop);
+          if (key === "ArrowDown" && previous - start <= 41) {
+            expect(await page.evaluate(() => (window as unknown as { __keyPrevented: boolean[] }).__keyPrevented)).toEqual([true]);
+            expect(previous - start).toBeGreaterThanOrEqual(39);
+          }
         }
       });
     }

@@ -1,6 +1,6 @@
 import { unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test, expect } from "./app";
+import { test, expect, focusKeys } from "./app";
 import { Sandbox } from "./repository";
 import { commitAll, entry, graph, openWorkingTree, press, wipRow } from "./writing";
 
@@ -260,7 +260,7 @@ test.describe("the commit box keeps the keyboard and its size", () => {
     await summary(page).fill("Change a");
     await expect(commitButton(page)).toBeEnabled();
     await summary(page).focus();
-    for (let step = 0; step < 6 && !(await commitButton(page).evaluate((button) => button === document.activeElement)); step++) await page.keyboard.press("Tab");
+    for (let step = 0; step < 6 && !(await commitButton(page).evaluate((button) => button === document.activeElement)); step++) await page.keyboard.press(focusKeys.next);
     await expect(commitButton(page)).toBeFocused();
 
     await page.keyboard.press("Enter");
@@ -282,6 +282,8 @@ test.describe("the commit box keeps the keyboard and its size", () => {
     await openWorkingTree(page, repo);
     const box = page.getByTestId("commit-box");
     await expect(page.getByTestId("commit-reason")).toBeVisible();
+    // The scan for the AI clients adds a second hint line while it runs; the box is measured once that line has settled.
+    await expect(page.getByTestId("draft-reason")).not.toHaveText("Looking for the AI clients.");
     const before = (await box.boundingBox())!;
 
     await summary(page).fill("A");

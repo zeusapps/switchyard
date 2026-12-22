@@ -1,0 +1,3 @@
+# Specs that the Mac probe runs (.github/workflows/mac-probe.yml), one path per line, relative to ui/ (for example e2e/overlays.spec.ts).
+# Blank lines and lines that start with # are ignored. The probe fails when no spec is listed.
+# Push a branch named mac-probe/<change> that lists the specs. Delete the branch when the change closes. See docs/development.md.
