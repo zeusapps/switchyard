@@ -1,6 +1,6 @@
 # macOS checklist
 
-A short check of the parts of Switchyard that behave differently on a Mac. The tester builds from source on their own Mac with `docs/development.md`, runs the app from Finder (not only from a terminal), and reports each item as passed, failed (with what happened) or not tried, with the macOS version and the Mac's chip. No AI client account details belong in the report. Use a throwaway repository for the AI drafts: a draft sends the staged changes to the client's provider.
+A short check of the parts of Switchyard that behave differently on a Mac. Nobody is assigned to it, and no step waits for it: it lists what has not been tried on a real Mac, for whoever offers to try. That person builds from source on their own Mac with `docs/development.md`, runs the app from Finder (not only from a terminal), and reports each item as passed, failed (with what happened) or not tried, with the macOS version and the Mac's chip. No AI client account details belong in the report. Use a throwaway repository for the AI drafts: a draft sends the staged changes to the client's provider.
 
 Prepared by the PM on 2026-12-19, after step 7. New steps add their items here.
 
