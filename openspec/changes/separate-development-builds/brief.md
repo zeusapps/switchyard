@@ -28,11 +28,11 @@ A development build runs beside the installed Switchyard with its own data folde
 
 | Group | Code area | Task IDs | Permitted paths |
 | --- | --- | --- | --- |
-| 1 | Build identity, startup, icons, packaging | 1.1-1.7 | `src/`, `tests/`, `ui/src`, `ui/e2e/release-status.spec.ts`, `scripts/`, `Directory.Build.props`, `Directory.Build.targets`, `docs/installation.md`, `docs/development.md`, `docs/architecture.md`, `docs/roadmaps/macos-checklist.md` |
+| 1 | Build identity, startup, icons, packaging | 1.1-1.7 | `src/`, `tests/`, `ui/src`, `ui/e2e/release-status.spec.ts`, `scripts/`, `Directory.Build.props`, `Directory.Build.targets`, `docs/installation.md`, `docs/development.md`, `docs/architecture.md`, `docs/roadmaps/macos-checklist.md`; since fix round 1 also `README.md`, `docs/releases.md` |
 
 Tasks 2.1 to 2.3 are the reviewers' and the PM's.
 
-Review identity of every run, from the worktree root: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugin/bin/review-identity.ps1 -Baseline 9dd711b -Paths src tests ui scripts Directory.Build.props Directory.Build.targets docs/installation.md docs/development.md docs/architecture.md docs/roadmaps/macos-checklist.md`
+Review identity of every run, from the worktree root: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugin/bin/review-identity.ps1 -Baseline 9dd711b -Paths src tests ui scripts Directory.Build.props Directory.Build.targets README.md docs/installation.md docs/development.md docs/architecture.md docs/releases.md docs/roadmaps/macos-checklist.md`
 
 ## Writes that no specialist makes
 

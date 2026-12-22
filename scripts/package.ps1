@@ -8,6 +8,9 @@ The ZIP holds the installation: switchyard.exe (the launcher), installation.json
 release.json) and licenses/. The description beside the ZIP holds the version, the commit, every file of the version with its size and
 SHA-256, and the SHA-256 of the ZIP. Needs no .NET runtime, Node.js or administrator rights on the machine that runs the result.
 
+Only a package made without -AllowDirty, -TrialFeed and -TrialKey is a release (the MSBuild property SwitchyardRelease). Every other
+package is a development build, with its own data folder, title and icon.
+
 The script refuses a version that is not MAJOR.MINOR.PATCH or differs from Directory.Build.props, and a working tree with uncommitted
 changes. -AllowDirty is for trial packages made before the change is committed; the commit in the description then ends in "-modified".
 -TrialFeed and -TrialKey make a TRIAL package for trying updates by hand (docs/development.md, "Trying updates"): the app is built to look for
@@ -68,6 +71,8 @@ try {
     $commit = (git --no-optional-locks rev-parse --short=7 HEAD).Trim()
     if ($LASTEXITCODE -ne 0 -or $commit -notmatch '^[0-9a-f]{7,40}$') { throw 'Could not determine the commit.' }
     if ($changes) { $commit += '-modified' }
+    # Marks the app and the launcher as a release. -AllowDirty makes no release, also on a clean tree.
+    if (!$AllowDirty -and !$TrialFeed) { $properties += '-p:SwitchyardRelease=true' }
 
     $name = "switchyard-$Version-$runtime"
     $package = [IO.Path]::GetFullPath((Join-Path $OutputDirectory $name))
@@ -120,7 +125,7 @@ try {
         }
     } finally { $archive.Dispose() }
 
-    Write-Host "Version: $Version ($commit)$(if ($TrialFeed) { " TRIAL PACKAGE for the feed $TrialFeed, never to be released" })"
+    Write-Host "Version: $Version ($commit)$(if ($TrialFeed) { " TRIAL PACKAGE for the feed $TrialFeed, never to be released" } elseif ($AllowDirty) { ' DEVELOPMENT BUILD, not a release' })"
     Write-Host "Package: $zip ($([math]::Round((Get-Item $zip).Length / 1MB, 1)) MB)"
     Write-Host "SHA-256: $archiveHash"
     Write-Host "Files:   $($files.Count) listed in $package.release.json"

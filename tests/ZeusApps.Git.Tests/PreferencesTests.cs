@@ -207,14 +207,27 @@ public sealed class PreferencesTests
         Assert.False(File.Exists(second.File("preferences.json")));
     }
 
-    [Fact]
-    public void The_default_data_folder_is_ZeusApps_Git_under_the_platform_application_data()
+    [Theory]
+    [InlineData(false, "ZeusApps.Git")]
+    [InlineData(true, "ZeusApps.Git.Development")]
+    public void The_default_data_folder_is_named_by_the_kind_of_build_under_the_platform_application_data(bool development, string name)
     {
         Assert.Equal(
-            Path.Combine("local", "ZeusApps.Git"),
-            DataFolder.DefaultPath(HostPlatform.Windows, "local", "home"));
+            Path.Combine("local", name),
+            DataFolder.DefaultPath(HostPlatform.Windows, "local", "home", development));
         Assert.Equal(
-            Path.Combine("home", "Library", "Application Support", "ZeusApps.Git"),
-            DataFolder.DefaultPath(HostPlatform.MacOS, "local", "home"));
+            Path.Combine("home", "Library", "Application Support", name),
+            DataFolder.DefaultPath(HostPlatform.MacOS, "local", "home", development));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_chosen_data_folder_takes_the_place_of_the_default_one(bool development)
+    {
+        using var folder = new TempFolder();
+
+        Assert.Equal(folder.File("chosen"), DataFolder.Resolve(folder.File("chosen"), development));
+        Assert.True(Directory.Exists(folder.File("chosen")));
     }
 }

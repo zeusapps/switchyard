@@ -70,7 +70,7 @@ What is not supported, so add no code for it and raise no findings about it:
 ## Safety
 
 - Never run the app or a test against the user's repositories. Read-only git commands on this repository are fine.
-- Never use the default data folder (`ZeusApps.Git` under the user's local application data); always pass `--data-dir` with a disposable location.
+- Never use a default data folder (`ZeusApps.Git` and `ZeusApps.Git.Development` under the user's local application data); always pass `--data-dir` with a disposable location.
 - Never change global or system git configuration, credentials, or settings in the user profile (`~/.claude`, `~/.codex`).
 - Stop only processes you started. Never stop a running Switchyard window, Bell Tower, WorkLog or agent session of the user.
 - Never call a real AI provider in an automated test; use a fake client executable.

@@ -6,8 +6,10 @@ using Photino.NET;
 namespace ZeusApps.Git.Desktop;
 
 /// <summary>The window, made with Photino. It remembers the window's size, position and state in the preferences.</summary>
-public sealed class PhotinoWindowHost(PreferencesStore preferences, string webViewFolder, ILogger log) : IWindowHost
+public sealed class PhotinoWindowHost(PreferencesStore preferences, string webViewFolder, bool development, ILogger log) : IWindowHost
 {
+    // A development build has its own drawing, with a badge. Both ship with every build.
+    private readonly string iconName = development ? "switchyard-dev" : "switchyard";
     private readonly NormalBoundsTracker tracker = new();
     private volatile PhotinoWindow? window;
 
@@ -24,7 +26,7 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
         var created = new PhotinoWindow()
             // The library's own log lines would print the connect address, which holds the token.
             .SetLogVerbosity(0)
-            .SetTitle(AppInfo.DisplayName)
+            .SetTitle(AppInfo.Title(development))
             .SetTemporaryFilesPath(webViewFolder)
             // The page of this app needs neither; a page opened from repository content must not get them either.
             .SetIgnoreCertificateErrorsEnabled(false)
@@ -64,9 +66,9 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
 
     // The library takes the icon as a file and sets it when it creates the window. A missing file leaves the default icon.
     [SupportedOSPlatform("windows")]
-    private static void ApplyWindowsIcon(PhotinoWindow window)
+    private void ApplyWindowsIcon(PhotinoWindow window)
     {
-        var icon = Path.Combine(AppContext.BaseDirectory, "switchyard.ico");
+        var icon = Path.Combine(AppContext.BaseDirectory, iconName + ".ico");
         if (File.Exists(icon))
         {
             window.SetIconFile(icon);
@@ -78,7 +80,7 @@ public sealed class PhotinoWindowHost(PreferencesStore preferences, string webVi
     [SupportedOSPlatform("macos")]
     private void ApplyMacIcon()
     {
-        var icon = Path.Combine(AppContext.BaseDirectory, "switchyard.png");
+        var icon = Path.Combine(AppContext.BaseDirectory, iconName + ".png");
         if (!File.Exists(icon))
         {
             return;

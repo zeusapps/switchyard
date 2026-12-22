@@ -53,6 +53,14 @@ The installed release and its updates are Windows only until step 13; a Mac runs
 - [ ] `scripts/build-macos-app.sh` still builds the app with the launcher project in the solution, and the app starts from Finder.
 - [ ] The status bar says "development build", and the update panel (command panel, Check for updates) says that development builds do not update, with no error and no network check.
 
+## Development builds (step 8e)
+
+A Mac runs a build from source, so it is a development build.
+
+- [ ] The window title reads "Switchyard (development build)".
+- [ ] The Dock shows the raccoon with a violet badge, for the app from `scripts/build-macos-app.sh` also in Finder and in `/Applications` (the bundle keeps the name Switchyard). The Finder may keep the old icon for a while.
+- [ ] Without `--data-dir`, the app creates and uses `~/Library/Application Support/ZeusApps.Git.Development`, and leaves `~/Library/Application Support/ZeusApps.Git` unchanged. The tabs and settings of an earlier build from source are not carried over.
+
 ## Testing on macOS, 2026-12-19
 
 macOS 26.7.3, Apple M3, zsh. Build `695c387` (`main` at `9393bb8` with PR #1), made with `scripts/build-macos-app.sh` and started from `/Applications`. Git is `/usr/bin/git` 2.54.0. Claude Code is installed twice, with npm (`/usr/local/bin/claude`) and with Homebrew (`/opt/homebrew/bin/claude`); started from Finder, Switchyard ran the Homebrew one. Codex not installed; no nvm. Pointer checks used a synthesized pointer, not a physical mouse or trackpad.
@@ -151,7 +159,7 @@ Items for [`show-author-avatars`](../../openspec/changes/archive/2026-12-21-show
 
 - [ ] In the graph, a commit by `583231+octocat@users.noreply.github.com` shows GitHub's octocat picture in a 20 px circle with a ring in the lane's color, sharp on a Retina screen, in light and dark.
 - [ ] A co-author line `Co-authored-by: Claude <noreply@anthropic.com>` and one with `Codex <noreply@openai.com>` show their built-in pictures in the details panel; a person without a picture shows initials.
-- [ ] The cache folder `avatars/` appears in `~/Library/Application Support/ZeusApps.Git` (or the `--data-dir` folder), and its file names hold no email.
+- [ ] The cache folder `avatars/` appears in `~/Library/Application Support/ZeusApps.Git.Development` (or the `--data-dir` folder), and its file names hold no email.
 - [ ] With Wi-Fi off, after a restart, cached pictures still show and nothing reports an error.
 - [ ] The command panel's "Show author initials instead of pictures" switches at once, and "Show author pictures" brings the pictures back at once without a restart.
 

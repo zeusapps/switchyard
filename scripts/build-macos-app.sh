@@ -2,6 +2,7 @@
 # macOS only: builds a self-contained Switchyard.app under artifacts/ (ignored by Git), and with --install copies it to /Applications.
 #
 # A local bundle for one Mac until step 13 of the roadmap packages the app properly: ad-hoc signed, not notarized, no updates.
+# It is a development build, with its own data folder, title and badged icon; the bundle keeps the name Switchyard.
 # Rebuild it after pulling changes. It is a shell script, not PowerShell like the others, so that it runs on a Mac without PowerShell 7.
 # Needs the .NET SDK from global.json and Node.js 24 (checked as in the README). The result needs neither.
 # Like build.ps1: a locked restore, then a publish without a restore of its own (--locked-mode with a runtime identifier fails with NU1004).
@@ -34,7 +35,7 @@ artifacts="$repository/artifacts"
 bundle="$artifacts/Switchyard.app"
 runtime="osx-arm64"
 installed="/Applications/Switchyard.app"
-icon="$repository/src/ZeusApps.Git.Desktop/Assets/switchyard.png"
+icon="$repository/src/ZeusApps.Git.Desktop/Assets/switchyard-dev.png"
 
 # The SDK installed by dotnet-install.sh and the keg-only Homebrew node@24 are not on PATH by default.
 if [[ -x "$HOME/.dotnet/dotnet" ]]; then

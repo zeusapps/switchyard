@@ -11,7 +11,10 @@ public sealed record StartupOptions
     /// <summary>Open the real window, wait until the interface reports that it is ready, close the window and return 0, or 1 after 30 seconds.</summary>
     public bool SmokeTest { get; init; }
 
-    /// <summary>The folder for the Start menu shortcut of an installed release, instead of the user's. Tests and trials use it.</summary>
+    /// <summary>
+    /// The folder for the Start menu shortcut of a packaged build, instead of the user's. Tests and trials use it. A development build
+    /// adds a shortcut only when it is given.
+    /// </summary>
     public string? StartMenuDirectory { get; init; }
 
     /// <summary>The folder given as the one positional argument, as typed. Program resolves it against the current folder.</summary>

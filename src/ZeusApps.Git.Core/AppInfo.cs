@@ -11,6 +11,17 @@ public static class AppInfo
     /// <summary>Folder name under the user's application data, and the namespace root.</summary>
     public const string DataFolderName = "ZeusApps.Git";
 
+    /// <summary>The assembly metadata that the packaging command adds to a release (<c>SwitchyardRelease</c>, see Directory.Build.props).</summary>
+    private const string ReleaseMark = "SwitchyardRelease";
+
+    /// <summary>True only when the packaging command built this as a release. A build that nobody marked is a development build.</summary>
+    public static bool IsMarkedRelease { get; } = typeof(AppInfo).Assembly
+        .GetCustomAttributes<AssemblyMetadataAttribute>()
+        .Any(attribute => attribute is { Key: ReleaseMark, Value: "true" });
+
+    /// <summary>The title of the window and of the page, so that a development build is told apart from the installed release.</summary>
+    public static string Title(bool development) => development ? DisplayName + " (development build)" : DisplayName;
+
     /// <summary>The version as built: "0.1.0 (58dc2e5)", with ", modified" for a tree with uncommitted changes.</summary>
     public static string Version { get; } = ReadVersion();
 

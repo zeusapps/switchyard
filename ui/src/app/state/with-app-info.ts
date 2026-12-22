@@ -20,7 +20,7 @@ export function withAppInfo() {
             undoneUpdate: info.undoneUpdate ?? null,
             infoStatus: "ready",
           });
-          document.title = info.name;
+          document.title = info.title;
         } catch (error) {
           console.error(error);
           patchState(store, { infoStatus: "failed" });

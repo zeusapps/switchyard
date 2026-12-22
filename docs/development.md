@@ -20,15 +20,15 @@ Run from the repository root unless it says `ui/`.
 | Format | `./scripts/format.ps1`, and `./scripts/format.ps1 -Verify` to only check |
 | Self-contained Windows build | `./scripts/build.ps1`: a folder and a zip under `artifacts/` |
 | macOS app | `./scripts/build-macos-app.sh [--install]`: `Switchyard.app` under `artifacts/`, copied to `/Applications` with `--install` (a shell script, so no PowerShell is needed on the Mac) |
-| Release package | `./scripts/package.ps1 [-Version x.y.z] [-OutputDirectory <folder>] [-AllowDirty]`: the installable ZIP, its `.sha256` and its description under `artifacts/releases/`; it refuses a dirty tree (`-AllowDirty` is for trial packages) and a version that differs from `Directory.Build.props`; see [releases.md](releases.md) |
+| Release package | `./scripts/package.ps1 [-Version x.y.z] [-OutputDirectory <folder>] [-AllowDirty]`: the installable ZIP (only without `-AllowDirty` and `-TrialFeed` is it a release, see "Kinds of build"), its `.sha256` and its description under `artifacts/releases/`; it refuses a dirty tree (`-AllowDirty` is for trial packages) and a version that differs from `Directory.Build.props`; see [releases.md](releases.md) |
 | Smoke test | `./scripts/smoke-test.ps1 -Executable <path to switchyard>`: opens the real window and returns 0 when the interface connects |
-| Smoke test of a package | `./scripts/smoke-package.ps1 -Package <the ZIP>`: extracts it into a temporary folder and starts it through its launcher |
+| Smoke test of a package | `./scripts/smoke-package.ps1 -Package <the ZIP> [-ExpectedKind development]`: extracts it into a temporary folder, starts it through its launcher and checks that it ran as the expected kind (`release` by default) |
 | Release signing key | `./scripts/new-release-key.ps1 -PrivateKeyPath <outside the repository>`, see [releases.md](releases.md#publisher-signature) |
 | Measure the graph | `./scripts/measure-graph.ps1 -Repository <disposable clone>`, and the interface probe `ui/e2e/measure-graph.spec.ts`, see [Measuring the graph](#measuring-the-graph) |
 | README pictures | `./scripts/readme-screenshots.ps1`: builds the Release app and takes the eight pictures of the README into `docs/images/readme/`, see [README pictures](#readme-pictures) |
 | Run for development | `dotnet run -c Release --project src/ZeusApps.Git.Desktop -- --data-dir <a disposable folder>` |
 
-Always pass `--data-dir` with a disposable folder when you run the app by hand or in a test. Without it the app uses your real preferences. `--no-window` runs only the server, prints its connect address when standard output is redirected, and ends when standard input closes. The app is a GUI program on Windows: start it with `Start-Process -Wait -PassThru` to get its exit code.
+Always pass `--data-dir` with a disposable folder when you run the app by hand or in a test. Without it a release uses your real preferences, and a development build uses the data folder that all your development builds share (see "Kinds of build"). `--no-window` runs only the server, prints its connect address when standard output is redirected, and ends when standard input closes. The app is a GUI program on Windows: start it with `Start-Process -Wait -PassThru` to get its exit code.
 
 `dotnet restore --locked-mode` together with `-r` fails (NU1004), which is why `build.ps1` restores first and then publishes with `--no-restore`.
 
@@ -82,11 +82,15 @@ The script creates all commits inside its own repository under the system tempor
 
 `Version` in `Directory.Build.props` is the version number. The app and the build folder add the commit, and "modified" when the working tree is not clean. This works in any `dotnet build`, and falls back to the plain number outside a git checkout. A release is published from a tag `vVERSION` that equals it ([releases.md](releases.md)).
 
+## Kinds of build
+
+A build is a development build unless `scripts/package.ps1` marked it as a release (the MSBuild property `SwitchyardRelease`, set only without `-AllowDirty`, `-TrialFeed` and `-TrialKey`). A marked build is a release only when it runs from an installation. A development build has its own data folder (`ZeusApps.Git.Development`), the title "Switchyard (development build)" and the badged icon (`switchyard-dev.ico` and `.png`). A package made with `-AllowDirty` or for a trial feed is a development build: smoke-test it with `./scripts/smoke-package.ps1 -Package <the ZIP> -ExpectedKind development`. Windows caches program-file icons, so Explorer may keep showing the old icon of a rebuilt program; the window and the taskbar take theirs from the running app.
+
 ## Trying updates
 
 Automated tests use a feed that answers from memory (`FakeFeed` in the .NET tests); none of them reaches a network. To see an update happen in real windows, build a **trial package**: the app is built to look for updates at a feed on this computer and to trust a throwaway key. A release build has no setting for this; only `scripts/package.ps1 -TrialFeed <http://127.0.0.1:PORT> -TrialKey <public key PEM>` (the MSBuild properties `SwitchyardTrialFeed` and `SwitchyardTrialKey`) compiles it in, and it accepts only a plain `http` loopback address (`127.0.0.1`, `localhost`, `[::1]`) with a port. Such a build says "trial feed" next to its version in the status bar, its description says `trialFeed`, and neither `Validate` nor `Release` will publish it (`scripts/assert-release-description.ps1` reads the description, not the switches). A trial package needs `-OutputDirectory`, so it never lands among the real ones.
 
-A trial package may take `-Version` other than the one in `Directory.Build.props` (the script passes `-p:Version=...` to the build); this is allowed only together with a trial feed, so that one tree builds 0.1.0, 0.1.1 and 0.1.2 without editing any file. Every step below uses temporary folders, never the default data folder, `%LOCALAPPDATA%\Programs` or the real Start menu, and never touches a Switchyard that you are using. Close the installed app before starting a trial package: the second start hands over to a running window with the same data folder.
+A trial package may take `-Version` other than the one in `Directory.Build.props` (the script passes `-p:Version=...` to the build); this is allowed only together with a trial feed, so that one tree builds 0.1.0, 0.1.1 and 0.1.2 without editing any file. Every step below uses temporary folders, never the default data folder, `%LOCALAPPDATA%\Programs` or the real Start menu, and never touches a Switchyard that you are using. A trial package is a development build, so without `--data-dir` it would use the development data folder, not the installed app's.
 
 ~~~powershell
 $t = Join-Path ([IO.Path]::GetTempPath()) "switchyard-trial-$([guid]::NewGuid().ToString('N'))"; New-Item -ItemType Directory $t | Out-Null
@@ -105,7 +109,7 @@ Expand-Archive "$t/pkg/switchyard-0.1.0-win-x64.zip" "$t/install"
 & "$t/install/switchyard.exe" --data-dir "$t/data" --start-menu "$t/menu"
 ~~~
 
-In the window (it opens without a repository; to open one, start `$t/install/switchyard.exe` a second time with the folder and the same `--data-dir`, which hands the folder to the running window, or use Open repository): the status bar says `Version 0.1.0 (trial feed)`, and within a moment the update panel offers 0.1.1 (the first check runs at once). Then:
+In the window (it opens without a repository; to open one, start `$t/install/switchyard.exe` a second time with the folder and the same `--data-dir`, which hands the folder to the running window, or use Open repository): the status bar says `Version 0.1.0 (trial feed)` and "development build", and within a moment the update panel offers 0.1.1 (the first check runs at once). Then:
 
 1. **Offer and install.** Click "Update 0.1.1 available" in the status bar, then "Install update". The download is too fast to see on loopback (about a second); the panel goes to "ready" at once; `$t/install/versions/0.1.1/` exists and `current.json` names 0.1.1 as `version` and 0.1.0 as `previous`, with `pending` set.
 2. **At next start (Later).** Choose "At next start" and keep working; nothing restarts. Close the window and start `$t/install/switchyard.exe` again with the same arguments: it starts 0.1.1, because the selection was already written.

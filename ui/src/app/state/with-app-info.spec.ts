@@ -5,24 +5,25 @@ import { withAppInfo } from "./with-app-info";
 
 const Store = signalStore({ providedIn: "root" }, withAppInfo());
 
-function setup(info: () => Promise<{ name: string; version: string; commit?: string; development?: boolean; undoneUpdate?: string }>) {
+function setup(info: () => Promise<{ name: string; title: string; version: string; commit?: string; development?: boolean; undoneUpdate?: string }>) {
   TestBed.configureTestingModule({ providers: [{ provide: ApiClient, useValue: { info } }] });
   return TestBed.inject(Store);
 }
 
 describe("withAppInfo", () => {
-  it("loads the name and version", async () => {
-    const store = setup(async () => ({ name: "Switchyard", version: "1.2.3 (abc1234)" }));
+  it("loads the name and version, and titles the page as the server says", async () => {
+    const store = setup(async () => ({ name: "Switchyard", title: "Switchyard (development build)", version: "1.2.3 (abc1234)" }));
 
     await store.loadInfo();
 
     expect(store.name()).toBe("Switchyard");
+    expect(document.title).toBe("Switchyard (development build)");
     expect(store.version()).toBe("1.2.3 (abc1234)");
     expect(store.infoStatus()).toBe("ready");
   });
 
   it("keeps the commit, the development flag and an undone update", async () => {
-    const store = setup(async () => ({ name: "Switchyard", version: "0.1.0", commit: "abc1234", development: true, undoneUpdate: "0.1.1" }));
+    const store = setup(async () => ({ name: "Switchyard", title: "Switchyard", version: "0.1.0", commit: "abc1234", development: true, undoneUpdate: "0.1.1" }));
 
     await store.loadInfo();
 

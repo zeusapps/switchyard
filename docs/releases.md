@@ -4,7 +4,7 @@ Switchyard is distributed from [zeusapps/switchyard](https://github.com/zeusapps
 
 ## The package
 
-`./scripts/package.ps1` builds it under `artifacts/releases/` (ignored by Git): `switchyard-VERSION-win-x64.zip`, `.zip.sha256` and `.release.json`. It refuses a version that is not `MAJOR.MINOR.PATCH` or differs from `Directory.Build.props`, and a working tree with uncommitted changes. `-AllowDirty` makes a trial package before a commit; its commit then ends in `-modified`, and it is never published. The workflow never passes it.
+`./scripts/package.ps1` builds it under `artifacts/releases/` (ignored by Git): `switchyard-VERSION-win-x64.zip`, `.zip.sha256` and `.release.json`. It refuses a version that is not `MAJOR.MINOR.PATCH` or differs from `Directory.Build.props`, and a working tree with uncommitted changes. `-AllowDirty` makes a trial package, for example before a commit. It is a development build, also from a clean tree, and is never published; with uncommitted changes its commit ends in `-modified`. The workflow never passes it.
 
 The ZIP is an installation, ready to extract:
 
@@ -72,7 +72,7 @@ A copy of Switchyard that skips the bridging release rejects a later release sig
 
 1. The version is unpublished and `Version` in `Directory.Build.props` is it. Never reuse or move a tag.
 2. Locked restore, Release build, the .NET and interface tests, the browser tests and `./scripts/format.ps1 -Verify` pass.
-3. `./scripts/package.ps1 -AllowDirty -OutputDirectory <a temporary folder>` and `./scripts/smoke-package.ps1 -Package <that zip>` work locally.
+3. `./scripts/package.ps1 -AllowDirty -OutputDirectory <a temporary folder>` and `./scripts/smoke-package.ps1 -Package <that zip> -ExpectedKind development` work locally.
 4. Commit and push `main`, wait for Validate to pass on Windows and macOS, then push the tag `vVERSION`. The release workflow calls Validate for the tag and publishes the validated package; its `publish` job alone gets write permission. The release waits for Validate as a whole, the macOS browser tests included: they block the job like every other step.
 5. The workflow only generates notes with `--generate-notes`: paste the real release notes into the release.
 6. Download all four files, check the hash, the description's hash and the signature with the commands above, extract the ZIP into a temporary folder and start it with `--data-dir` set to a temporary folder, and check that an older installed copy offers the update (the first update needs a second release; publish a version that changes only the notes to prove the path).

@@ -25,7 +25,8 @@ export class StatusBar {
 
   protected readonly versionTitle = computed(() => {
     const commit = this.store.commit();
-    return commit && !this.store.development() ? `Version ${this.store.version()}, commit ${commit}` : `Version ${this.store.version()}`;
+    // The full version of a development build already holds the commit; a plain or trial-feed number does not.
+    return commit && !this.store.version().includes(commit) ? `Version ${this.store.version()}, commit ${commit}` : `Version ${this.store.version()}`;
   });
 
   protected readonly gitText = computed(() => {
