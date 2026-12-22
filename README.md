@@ -1,10 +1,44 @@
 # Switchyard
 
-A small desktop git client for personal use: a commit graph, drag-and-drop merges, and review of code and rendered Markdown changes. It runs as a native window on Windows and macOS, with an Angular interface and a C# backend, and uses the git that is installed on the computer.
+A small desktop git client for personal use. It shows a commit graph with author pictures and a sidebar of branches, remotes, worktrees, stashes and tags; reviews code and rendered Markdown changes; stages by file, hunk and line and commits, with messages that Claude Code or Codex can draft from the staged diff; fetches, pulls and pushes; and manages branches, tags and stashes, with merges and rebases by drag and drop. It has light and dark looks and VS Code color themes. It runs as a native window on Windows and macOS, with an Angular interface and a C# backend, and uses the git that is installed on the computer.
+
+## Pictures
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/graph-dark.png">
+  <img alt="The commit graph with branches, tags and a merge, and the details of a commit with a Claude co-author" src="docs/images/readme/graph-light.png">
+</picture>
+
+The graph, with the sidebar and the details of a commit.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/diff-code-dark.png">
+  <img alt="A side-by-side diff of a TypeScript file with syntax highlighting" src="docs/images/readme/diff-code-light.png">
+</picture>
+
+A side-by-side code diff.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/diff-markdown-dark.png">
+  <img alt="A rendered Markdown diff with added, changed and removed passages marked" src="docs/images/readme/diff-markdown-light.png">
+</picture>
+
+A rendered Markdown diff, with added, changed and removed passages marked.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/staging-dark.png">
+  <img alt="The working tree with a file staged in part and a drafted commit message" src="docs/images/readme/staging-light.png">
+</picture>
+
+Staging and committing, with a drafted message.
+
+The pictures come from Windows, on a made-up demo repository. `./scripts/readme-screenshots.ps1` takes them again.
 
 ## Status
 
-Steps 1 to 7 of the [version 1 roadmap](docs/roadmaps/v1.md) are done, with small steps between them: the window, the private local server and the git check; opening repositories in tabs with a commit graph and a sidebar of branches, remotes, worktrees, stashes and tags; reviewing code and rendered Markdown changes; look, themes and file icons; staging by file, hunk and line, committing and amending; and drafting commit messages with Claude Code or Codex. Windows is the daily platform. macOS was tried by hand on a real Mac (Apple silicon) with Claude Code on 2026-12-19, and its follow-up is step 7b; Codex has not been tried on a Mac. Merging, drag and drop, comments and packaging come later.
+Version 0.1 is released for Windows: an installable ZIP on [the releases page](https://github.com/zeusapps/switchyard/releases) that updates itself from inside the app ([installation](docs/installation.md)). Of the [version 1 roadmap](docs/roadmaps/v1.md), steps 1 to 8 are done (the window, graph and sidebar; reviewing code and Markdown changes; look, themes and file icons; staging and committing; drafted commit messages; fetch, pull, push, branches, tags and stashes), and so are 8a (the first release), 8a1, 8b (the macOS browser tests), 8c (these pictures), 8f, 8g (author pictures) and 10 (merging, rebasing and drag and drop). Still planned: 8d and 8e (reliable browser tests, separate development builds), worktree management (9), keyboard operation (10a), conflict resolution (11), comments on changes (12) and a macOS app for other Macs (13).
+
+Windows is the daily platform. macOS was tried by hand on a real Mac (Apple silicon) with Claude Code on 2026-12-19, and several Mac checks are still open. The macOS build and the browser tests, in WebKit, run on GitHub's hosted Mac for every push. Codex has not been tried on a Mac.
 
 ## SSH keys
 
@@ -42,7 +76,7 @@ To get an app you can start from Launchpad, Spotlight or the Dock:
 ./scripts/build-macos-app.sh --install
 ```
 
-It builds a self-contained `Switchyard.app` under `artifacts/` and, with `--install`, copies it to `/Applications` (quit Switchyard first; the script stops before building if it is running). Only Apple silicon is built until step 13. Without `--install` it only builds. Run it again after pulling changes: the app does not update itself. The bundle is ad-hoc signed for the Mac that built it and is not notarized; packaging for other Macs is step 13 of the roadmap.
+It builds a self-contained `Switchyard.app` under `artifacts/` and, with `--install`, copies it to `/Applications` (quit Switchyard first; the script stops before building if it is running). Only Apple silicon is built until step 13. Without `--install` it only builds. Run it again after pulling changes: the Mac app does not update itself. The bundle is ad-hoc signed for the Mac that built it and is not notarized; packaging for other Macs is step 13 of the roadmap.
 
 ## License
 

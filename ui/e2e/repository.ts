@@ -98,6 +98,15 @@ export class Repo {
     return this.git("rev-parse", "HEAD").trim();
   }
 
+  /** Writes the given files and commits them all, as `author`, an hour after the previous commit. For pictures: the files hold real text. */
+  commitFiles(subject: string, files: Record<string, string>, options: { author?: Person; body?: string } = {}): string {
+    for (const [file, text] of Object.entries(files)) this.write(file, text);
+    this.git("add", "--all");
+    const message = options.body ? `${subject}\n\n${options.body}` : subject;
+    git(this.path, ["commit", "--quiet", "--message", message], this.identity(options.author ?? ADA));
+    return this.git("rev-parse", "HEAD").trim();
+  }
+
   merge(branch: string, message: string): void {
     git(this.path, ["merge", "--no-ff", "--quiet", "--message", message, branch], this.identity(ADA));
   }
@@ -312,4 +321,200 @@ export function loseObject(repo: Repo, hash: string): () => void {
   chmodSync(object, 0o666);
   rmSync(object);
   return () => writeFileSync(object, saved);
+}
+
+const lines = (...text: string[]): string => text.join("\n") + "\n";
+
+/** The first search of the picture repository: a title match with no ranking. The lines are short, so that a side-by-side diff shows them whole. */
+const searchBefore = lines(
+  'import { Note } from "./notes";',
+  "",
+  "export interface Hit {",
+  "  note: Note;",
+  "  score: number;",
+  "}",
+  "",
+  "/** Finds notes by title. */",
+  "export function find(notes: Note[], q: string): Hit[] {",
+  "  const words = split(q);",
+  "  if (words.length === 0) {",
+  "    return [];",
+  "  }",
+  "  const hits: Hit[] = [];",
+  "  for (const note of notes) {",
+  "    const title = note.title.toLowerCase();",
+  "    if (words.every((w) => title.includes(w))) {",
+  "      hits.push({ note, score: 1 });",
+  "    }",
+  "  }",
+  "  return hits;",
+  "}",
+  "",
+  "function split(q: string): string[] {",
+  '  return q.toLowerCase().split(" ").filter(Boolean);',
+  "}",
+);
+
+/** The search after the commit with a co-author: tags count, and the best match comes first. */
+const searchAfter = lines(
+  'import { Note } from "./notes";',
+  'import { tagsOf } from "./tags";',
+  "",
+  "export interface Hit {",
+  "  note: Note;",
+  "  score: number;",
+  "  tags: string[];",
+  "}",
+  "",
+  "/** Finds notes by title or tag. */",
+  "export function find(notes: Note[], q: string): Hit[] {",
+  "  const words = split(q);",
+  "  if (words.length === 0) {",
+  "    return [];",
+  "  }",
+  "  const hits: Hit[] = [];",
+  "  for (const note of notes) {",
+  "    const title = note.title.toLowerCase();",
+  "    const tags = tagsOf(note);",
+  "    const hit = words.every((w) =>",
+  "      title.includes(w) || tags.includes(w));",
+  "    if (hit) {",
+  "      const score = scoreOf(title, words);",
+  "      hits.push({ note, score, tags });",
+  "    }",
+  "  }",
+  "  return hits.sort((a, b) => b.score - a.score);",
+  "}",
+  "",
+  "function scoreOf(title: string, words: string[]) {",
+  "  let score = 0;",
+  "  for (const w of words) {",
+  "    if (title.startsWith(w)) score += 3;",
+  "    else if (title.includes(w)) score += 1;",
+  "  }",
+  "  return score;",
+  "}",
+  "",
+  "function split(q: string): string[] {",
+  '  return q.toLowerCase().split(" ").filter(Boolean);',
+  "}",
+);
+
+const searchDocBefore = lines(
+  "# Searching notes",
+  "",
+  "Type in the search box to find a note.",
+  "",
+  "## How it works",
+  "",
+  "The search looks at the **title** of every note. A note matches when its title contains every word you typed.",
+  "",
+  "## Limits",
+  "",
+  "- Only titles are searched.",
+  "- Results are shown in the order the notes were written.",
+  "- A query is cut after 10 words.",
+  "",
+  "## Example",
+  "",
+  "Typing `trip plan` finds *Trip plan for June* and *Plan the trip budget*.",
+);
+
+const searchDocAfter = lines(
+  "# Searching notes",
+  "",
+  "Type in the search box to find a note.",
+  "",
+  "## How it works",
+  "",
+  "The search looks at the **title** and the **tags** of every note. A note matches when every word you typed is in its title, or starts one of its tags.",
+  "",
+  "## Ranking",
+  "",
+  "The best match comes first: a title that starts with your word counts more than a title that only contains it, and each matching tag adds one point.",
+  "",
+  "## Limits",
+  "",
+  "- A query is cut after 10 words.",
+  "",
+  "## Example",
+  "",
+  "Typing `trip plan` finds *Trip plan for June* and *Plan the trip budget*.",
+);
+
+/**
+ * The repository of the README pictures: a small notes application with merged and open branches, tags, a remote, a stash, a commit
+ * with a Claude co-author, and a working tree with a file that is staged in part. Every author lives at example.test.
+ */
+export function createReadmeDemoRepository(sandbox: Sandbox, name = "demo-app"): Repo {
+  const repo = sandbox.create(name);
+  repo.commitFiles("Start the project", {
+    "package.json": lines("{", '  "name": "demo-app",', '  "version": "0.1.0",', '  "scripts": { "build": "tsc", "test": "vitest run" }', "}"),
+    "README.md": lines("# Demo app", "", "A small notes application."),
+    "src/app.ts": lines('import { listNotes } from "./notes";', "", "export function start(): void {", "  console.log(`${listNotes().length} notes`);", "}"),
+    "docs/getting-started.md": lines("# Getting started", "", "Run `npm run build`, then open the app."),
+  }, { body: "A first outline of the application and its folders." });
+  repo.git("tag", "v0.1.0");
+  const notes = lines(
+    "export interface Note {",
+    "  id: number;",
+    "  title: string;",
+    "  text: string;",
+    "}",
+    "",
+    "const notes: Note[] = [];",
+    "",
+    "export function listNotes(): Note[] {",
+    "  return notes;",
+    "}",
+    "",
+    "export function addNote(title: string, text: string): Note {",
+    "  const note = { id: notes.length + 1, title, text };",
+    "  notes.push(note);",
+    "  return note;",
+    "}",
+  );
+  repo.commitFiles("Add the notes list", { "src/notes.ts": notes }, { author: SAM, body: "Notes live in memory for now." });
+  repo.git("branch", "feature/dark-mode");
+  repo.git("switch", "--quiet", "feature/dark-mode");
+  repo.commitFiles("Add a dark theme to the toolbar", { "src/theme.ts": lines('export type Theme = "light" | "dark";', "", "export function toggle(theme: Theme): Theme {", '  return theme === "light" ? "dark" : "light";', "}") }, { author: LEE });
+  repo.git("switch", "--quiet", "main");
+  repo.commitFiles("Add tags to notes", { "src/tags.ts": lines('import { Note } from "./notes";', "", "export function tagsOf(note: Note): string[] {", "  return [...note.text.matchAll(/#(\\w+)/g)].map((match) => match[1]);", "}") });
+  repo.git("switch", "--quiet", "feature/dark-mode");
+  repo.commitFiles("Remember the chosen theme", { "src/theme.ts": lines('export type Theme = "light" | "dark";', "", "export function toggle(theme: Theme): Theme {", '  return theme === "light" ? "dark" : "light";', "}", "", "export function remembered(): Theme {", '  return localStorage.getItem("theme") === "dark" ? "dark" : "light";', "}") }, { author: LEE });
+  repo.git("switch", "--quiet", "main");
+  repo.merge("feature/dark-mode", "Merge the dark mode branch");
+  repo.git("tag", "-a", "v0.2.0", "-m", "Version 0.2.0");
+  repo.git("branch", "feature/search");
+  repo.git("switch", "--quiet", "feature/search");
+  repo.commitFiles("Start the search", { "src/search.ts": searchBefore, "docs/search.md": searchDocBefore }, { author: SAM });
+  repo.commitFiles("Search notes by title and tag", { "src/search.ts": searchAfter, "docs/search.md": searchDocAfter }, {
+    body: [
+      "Search the tags as well as the titles, and put the best match first.",
+      "",
+      "Co-Authored-By: Claude <noreply@anthropic.com>",
+    ].join("\n"),
+  });
+  repo.git("switch", "--quiet", "main");
+  repo.commitFiles("Fix the error for a note with an empty title", { "src/notes.ts": notes.replace("const note = { id: notes.length + 1, title, text };", "const note = { id: notes.length + 1, title: title || \"Untitled\", text };") }, { author: LEE, body: "A note with no title made the list throw." });
+  repo.git("switch", "--quiet", "-c", "feature/export");
+  repo.commitFiles("Export notes as Markdown", { "src/export.ts": lines('import { listNotes } from "./notes";', "", "export function toMarkdown(): string {", "  return listNotes().map((note) => `## ${note.title}\\n\\n${note.text}`).join(\"\\n\\n\");", "}") }, { author: SAM });
+  repo.git("switch", "--quiet", "main");
+  repo.merge("feature/search", "Merge the search branch");
+  repo.git("tag", "-a", "v0.3.0", "-m", "Version 0.3.0");
+  repo.commitFiles("Describe the search in the guide", { "docs/getting-started.md": lines("# Getting started", "", "Run `npm run build`, then open the app.", "", "Press `/` to search your notes by title or tag.") });
+  repo.withRemote(`${name}-origin.git`, "main", "feature/export");
+  repo.git("branch", "--delete", "feature/search");
+
+  // A stash, then the working tree: search.ts is staged in one place and changed again in another.
+  repo.write("src/theme.ts", lines('export type Theme = "light" | "dark";', "", "export const softDark = \"#1c1f26\";"));
+  repo.stash("Try a softer dark palette");
+  const exact = (text: string) => text.replace("    if (title.startsWith(w)) score += 3;", "    if (title === w) score += 5;\n    else if (title.startsWith(w)) score += 3;");
+  repo.write("src/search.ts", exact(searchAfter));
+  repo.write("docs/search.md", searchDocAfter.replace("each matching tag adds one point.", "each matching tag adds one point. A title that is exactly your word comes before all of them."));
+  repo.git("add", "src/search.ts", "docs/search.md");
+  repo.write("src/search.ts", exact(searchAfter).replace("if (words.length === 0) {", "if (words.length === 0 || words.length > 10) {"));
+  repo.write("src/notes.ts", notes.replace("export function listNotes(): Note[] {\n  return notes;", "export function listNotes(): Note[] {\n  return [...notes];"));
+  repo.write("src/export.ts", lines('import { listNotes } from "./notes";', "", "export function toMarkdown(): string {", "  return listNotes().map((note) => note.title).join(\"\\n\");", "}"));
+  return repo;
 }
