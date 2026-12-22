@@ -242,6 +242,10 @@ Open 6 · deferred 6 · verified 4 · dismissed 0 · duplicate 0
 
 - CI-007: cause supported by the Mac screenshot and trace (no hang, no read outside the folder; the lost click probable), the helper matches `openWorkingTree` and checks the row's real `aria-selected`; the junction test still proves what it claims. The test ten times in Edge and WebKit for Windows; the whole file once in Edge. No new findings.
 
+### 2026-12-22T06:28Z · CI: Validate run 50985200244 (`c97f060`), clean run 1 of 2 for task 4.2
+
+- macOS: .NET 991/991; browser suite in WebKit 578 passed, 94 skipped, 0 failed, 0 flaky (22.3 min); window and smoke checks passed. Windows: .NET 991/991; 578 passed, 94 skipped, 0 flaky (22.0 min).
+
 ## Follow-ups
 
 | ID | What | Moved to |
