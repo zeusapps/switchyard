@@ -23,6 +23,9 @@ export async function openRepo(page: Page, repo: Repo): Promise<void> {
 export async function openWorkingTree(page: Page, repo: Repo): Promise<void> {
   await openRepo(page, repo);
   await expect(wipRow(page)).toBeVisible();
+  // The row shows before the history arrives. A click that lands while the first page is drawn is lost in WebKit on a Mac (the row
+  // is redrawn between the press and the release), so the click waits for the history.
+  await expect(page.getByTestId("graph-loading")).toHaveCount(0);
   await wipRow(page).click();
   await expect(page.getByTestId("working-tree-summary")).toBeVisible();
 }

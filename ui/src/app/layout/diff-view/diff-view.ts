@@ -696,8 +696,14 @@ export class DiffView {
           const page = element.clientHeight * 0.875;
           const delta = { ArrowUp: -40, ArrowDown: 40, PageUp: -page, PageDown: page }[event.key];
           if (delta === undefined) return;
+          if (event.target !== row && event.target !== element) return;
           event.preventDefault();
-          element.focus({ preventScroll: true });
+          if (event.target === row) {
+            element.focus({ preventScroll: true });
+            // The diff body keeps the keys by hand until it loses the focus: the next key must not wait for the engine to scroll a focused container.
+            element.addEventListener("keydown", keys);
+            element.addEventListener("blur", () => element.removeEventListener("keydown", keys), { once: true });
+          }
           element.scrollTop += delta;
         };
         row.addEventListener("keydown", keys);

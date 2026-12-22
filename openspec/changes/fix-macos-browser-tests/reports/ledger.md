@@ -40,7 +40,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Analysis 1 | Code analyzer | Claude Code 2.1.354 / role default | none | Final review of the change | `222f5d3`, head=222f5d3 baseline=e803b47 files=14 diff=a2ca81bcf1d8 untracked=0/e3b0c44298fc | 2026-12-21T23:17Z | 2026-12-21T23:26Z | handed off | [analysis-001](analysis-001.md); identity unchanged before and after | ANALYSIS-001 to 040 (007 to 040 unused) |
 | Build 5 | Developer | Claude Code 2.1.354 / role default | none | Fix round: ANALYSIS-001, ANALYSIS-002 (option A), CI-001 (added by message) | `222f5d3`, `files=14 diff=a2ca81bcf1d8` | 2026-12-21T23:26Z | 2026-12-21T23:45Z | handed off | inline handoff; target `files=16 diff=24071fe0bb1c` | none |
 | QA 1 | QA | Claude Code 2.1.354 / role default | none | Final review of the change with rechecks of ANALYSIS-001, 002 and CI-001; the full browser suite once | `010efd4`, `files=16 diff=24071fe0bb1c untracked=0/e3b0c44298fc` | 2026-12-21T23:46Z | 2026-12-22T00:12Z | handed off | [qa-001](qa-001.md); identity unchanged before and after | QA-001 to 040 (all unused) |
-| Build 6 | Developer | Claude Code 2.1.354 / role default | none | Fix round: CI-002, CI-003, CI-004 (Mac flaky specs) | `ca970af`, `files=16 diff=24071fe0bb1c` | 2026-12-22T01:29Z | | running | inline handoff | none |
+| Build 6 | Developer | Claude Code 2.1.354 / role default | none | Fix round: CI-002, CI-003, CI-004 (Mac flaky specs) | `ca970af`, `files=16 diff=24071fe0bb1c` | 2026-12-22T01:29Z | 2026-12-22T01:48Z | handed off | inline handoff; target `files=18 diff=6c280f42f501` | none |
 
 ## Findings
 
@@ -51,9 +51,9 @@ Open 3 · deferred 3 · verified 4 · dismissed 0 · duplicate 0
 | ANALYSIS-001 | [analysis-001](analysis-001.md) | 3.1 | warning | yes: `expectAligned` fails on an edge up to 0.5 px left (`Math.round` gives -0, which `toEqual` tells from 0), so the spec can flake, against task 4.2's "no flaky Mac spec" | verified | Build 5 | [qa-001](qa-001.md) |
 | ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.2 | warning | yes: the test cannot tell a prompt cancel from an operation that outlives the stop, and its comment claims it can | verified | Build 5 | [qa-001](qa-001.md) |
 | CI-001 | Validate run 50923241241, Windows | test helpers of step 8a, not this change | critical for a green Validate | yes: `VersionLauncherTests.A_pending_version_that_does_not_start_in_the_limit_is_stopped_and_undone` read the fake's `record.txt` while the fake process held it (IOException, file in use); a race in `FakeInstallation.Started()` | verified | Build 5 | [qa-001](qa-001.md) |
-| CI-002 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2 needs no flaky Mac spec; `code-diff-view.spec.ts:988` (unified) first attempt: the first ArrowDown scrolled 40 px, the second did not scroll (`Expected: > 40, Received: 40`) | assigned | Build 6 | pending |
-| CI-003 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2; `branches.spec.ts:304` first attempt: after Apply on `stash@{1}`, `git status --porcelain` stayed empty for 15 s | assigned | Build 6 | pending |
-| CI-004 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2; `commit-message-drafts.spec.ts:382` first attempt: `working-tree-summary` not shown 15 s after a click on the working-tree row (`writing.ts:27`) | assigned | Build 6 | pending |
+| CI-002 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2 needs no flaky Mac spec; `code-diff-view.spec.ts:988` (unified) first attempt: the first ArrowDown scrolled 40 px, the second did not scroll (`Expected: > 40, Received: 40`) | awaiting-verification | Build 6 | pending: QA 2 and the next Mac Validate |
+| CI-003 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2; `branches.spec.ts:304` first attempt: after Apply on `stash@{1}`, `git status --porcelain` stayed empty for 15 s | awaiting-verification | Build 6 | pending: QA 2 and the next Mac Validate |
+| CI-004 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2; `commit-message-drafts.spec.ts:382` first attempt: `working-tree-summary` not shown 15 s after a click on the working-tree row (`writing.ts:27`) | awaiting-verification | Build 6 | pending: QA 2 and the next Mac Validate |
 | ANALYSIS-006 | [analysis-001](analysis-001.md) | 5.2 | suggestion, PM-owned | no | verified | PM | PM: checklist section "Mac fixes found by the browser tests (step 8b)" added |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 3.2 | suggestion | no | deferred | unassigned | n/a |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no: the two Tab presses passed on the hosted Mac in probes 1 and 2 | deferred | unassigned | n/a |
@@ -165,6 +165,13 @@ Open 3 · deferred 3 · verified 4 · dismissed 0 · duplicate 0
 
 - After two attempts without a machine, the macOS job ran: Release build, .NET tests, interface tests, the browser suite in WebKit (575 passed, 94 skipped, 0 failed, 3 flaky, 24.2 min), the window and smoke checks: passed. The run is green on both systems.
 - Not enough for task 4.2 (two green runs with no flaky Mac spec): CI-002 (`code-diff-view.spec.ts:988` unified, the second ArrowDown after the first one moved the focus), CI-003 (`branches.spec.ts:304`, stash apply), CI-004 (`commit-message-drafts.spec.ts:382`, the working tree did not open). The Mac logs artifact holds the traces of the first attempts.
+
+### 2026-12-22T01:48Z · Build 6 received (Windows)
+
+- CI-002, product (`diff-view.ts`): from the Mac trace, the first ArrowDown went through the row's handler, which moved the focus to the diff body; the second relied on WebKit's own key scrolling of a focused container, which the hosted Mac did not do. The diff body now keeps the same handler until it loses the focus; keys on other elements inside it are left alone.
+- CI-003, spec (`branches.spec.ts:314`): from the trace, Apply was sent and answered 409 "Unable to create .git/index.lock": the spec's own `git status` poll took the index lock during the apply. The poll now runs `git --no-optional-locks status`. Not a product bug.
+- CI-004, spec helper (`writing.ts`): from the trace, the history arrived during the click and the row was redrawn between press and release, so the selection never happened. The helper waits for the history before the click. Probable cause, not proven. About 85 other specs click the working-tree row directly; left as they are (observation for step 8d).
+- Windows: `npm test` 924; the three specs ten times each in Edge and WebKit for Windows, no failure; their full files once in both. None of the three failed on Windows before the fix, so the Mac run is the proof.
 
 ## Follow-ups
 
