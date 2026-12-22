@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-22T20:15Z
-- Stage: Gate A
+- Updated (UTC): 2026-12-22T20:18Z
+- Stage: 2 Build; Build 1 (quiet mode) is running
 - Target: base `62906c7`; nothing built yet
-- Waiting for the user: approval of the plan
-- Next: group 1, quiet mode
+- Waiting for the user: nothing
+- Next: check the handoff of Build 1, update the profile, then group 2
 
 ## Current orchestrator
 
@@ -24,11 +24,13 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Date (UTC) | Decision | Effect |
 | --- | --- | --- |
 | 2026-12-22T20:15Z | Approved the draft plan for step 8d with quiet mode ("Start the plan"): quiet mode uses at most half of the processor; the PM may push `change/reliable-browser-tests` as often as the GitHub runs need, without asking each time; merge still waits for gate B | Planning of the OpenSpec change |
+| 2026-12-22T20:18Z | Gate A: approved the plan (`/opsx:apply`), including pushes of `change/reliable-browser-tests` when a GitHub run needs one | Build may start; merge waits for gate B |
 
 ## Runs
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Build 1 | Developer | Claude Code / role default | none | Tasks 1.1-1.2 | `62906c7`, `head=3235b92 files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc` | 2026-12-22T20:18Z | | running | inline handoff | none |
 
 ## Findings
 
@@ -53,4 +55,4 @@ No review has run yet.
 
 ## Completion
 
-Not complete: waiting at gate A.
+Not complete: building.
