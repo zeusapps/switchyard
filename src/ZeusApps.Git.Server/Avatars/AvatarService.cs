@@ -78,7 +78,7 @@ internal sealed class AvatarService : IDisposable
                 return AvatarLookup.None;
             }
 
-            entry = await Fetch(remote).WaitAsync(cancellationToken);
+            entry = await Fetch(remote, recheck: true).WaitAsync(cancellationToken);
         }
         else if (time.GetUtcNow() - entry.FetchedAt >= (entry.HasPicture ? PictureLife : NoPictureLife) && !IsBackingOff(remote.Key))
         {
@@ -108,13 +108,28 @@ internal sealed class AvatarService : IDisposable
 
     /// <summary>
     /// One fetch per key: everyone who asks while it runs gets the same task. The dictionary may call its factory twice in a race, so the
-    /// factory only makes a Lazy; the fetch starts when the Lazy of the winning entry is read, and only once.
+    /// factory only makes a Lazy; the fetch starts when the Lazy of the winning entry is read, and only once. A caller that saw no cache
+    /// entry may reach this after an earlier fetch stored its answer and left the list, so with <paramref name="recheck"/> the fetch first
+    /// looks at the cache (and the back-off) again. The answer is stored before the fetch leaves the list, so one of the two always shows it.
     /// </summary>
-    private Task<AvatarEntry?> Fetch(AvatarSource.Remote remote) =>
+    private Task<AvatarEntry?> Fetch(AvatarSource.Remote remote, bool recheck = false) =>
         inFlight.GetOrAdd(remote.Key, _ => new Lazy<Task<AvatarEntry?>>(() => Task.Run(async () =>
         {
             try
             {
+                if (recheck)
+                {
+                    if (cache!.Read(remote.Key) is { } stored)
+                    {
+                        return stored;
+                    }
+
+                    if (IsBackingOff(remote.Key))
+                    {
+                        return null;
+                    }
+                }
+
                 return await FetchCoreAsync(remote);
             }
             finally

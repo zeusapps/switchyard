@@ -42,10 +42,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 1 | QA | Claude Code 2.1.354 / role default | none | Final review of the change with rechecks of ANALYSIS-001, 002 and CI-001; the full browser suite once | `010efd4`, `files=16 diff=24071fe0bb1c untracked=0/e3b0c44298fc` | 2026-12-21T23:46Z | 2026-12-22T00:12Z | handed off | [qa-001](qa-001.md); identity unchanged before and after | QA-001 to 040 (all unused) |
 | Build 6 | Developer | Claude Code 2.1.354 / role default | none | Fix round: CI-002, CI-003, CI-004 (Mac flaky specs) | `ca970af`, `files=16 diff=24071fe0bb1c` | 2026-12-22T01:29Z | 2026-12-22T01:48Z | handed off | inline handoff; target `files=18 diff=6c280f42f501` | none |
 | QA 2 | QA | Claude Code / role default | none | Recheck of CI-002, CI-003, CI-004 | `c616225`, `files=18 diff=6c280f42f501 untracked=0/e3b0c44298fc` | 2026-12-22T01:57Z | 2026-12-22T01:57Z | handed off | [qa-002](qa-002.md); identity unchanged before and after | QA-041 to 060 (043 to 060 unused) |
+| Build 7 | Developer | Claude Code / role default | none | Fix round: CI-005 | `0f1ea36`, `files=18 diff=6c280f42f501` | 2026-12-22T02:47Z | 2026-12-22T02:58Z | handed off | inline handoff; target `files=19 diff=5bf406f99da4` | none |
 
 ## Findings
 
-Open 3 · deferred 5 · verified 4 · dismissed 0 · duplicate 0
+Open 4 · deferred 5 · verified 4 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -57,6 +58,7 @@ Open 3 · deferred 5 · verified 4 · dismissed 0 · duplicate 0
 | CI-004 | Validate run 50928288425, macOS | 3.1 | warning | yes: task 4.2; `commit-message-drafts.spec.ts:382` first attempt: `working-tree-summary` not shown 15 s after a click on the working-tree row (`writing.ts:27`) | awaiting-verification | Build 6 | [qa-002](qa-002.md) on Windows; pending: the next Mac Validate |
 | QA-041 | [qa-002](qa-002.md) | 3.1 | suggestion | no: after the window loses the focus, the diff body falls back to the engine's own key scrolling, as before this change | deferred | unassigned | n/a |
 | QA-042 | [qa-002](qa-002.md) | n/a | suggestion | no: the app's own `git status` (`GitClient.cs:252`) does not pass `--no-optional-locks`; for step 8d | deferred | unassigned | n/a |
+| CI-005 | Validate run 50953464936, macOS | not this change's code (avatar service) | critical for a green Validate | yes: `AvatarEndpointTests.Many_asks_for_one_person_make_one_request` recorded two identical Gravatar requests for one person on the hosted Mac (`Assert.Single`, AvatarEndpointTests.cs:269); a race in the service or the test | awaiting-verification | Build 7 | pending: QA 3 and the next Mac Validate |
 | ANALYSIS-006 | [analysis-001](analysis-001.md) | 5.2 | suggestion, PM-owned | no | verified | PM | PM: checklist section "Mac fixes found by the browser tests (step 8b)" added |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 3.2 | suggestion | no | deferred | unassigned | n/a |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no: the two Tab presses passed on the hosted Mac in probes 1 and 2 | deferred | unassigned | n/a |
@@ -185,6 +187,15 @@ Open 3 · deferred 5 · verified 4 · dismissed 0 · duplicate 0
 
 - macOS (first attempt got a machine): .NET 991/991; browser suite in WebKit 578 passed, 94 skipped, 0 failed, 0 flaky (22.7 min); window and smoke checks passed. Windows: .NET 991/991; browser suite 578 passed, 94 skipped, 0 flaky (25.0 min).
 - CI-002, CI-003 and CI-004 passed on the hosted Mac without a retry (run 1 of 2). They stay awaiting verification until run 2.
+
+### 2026-12-22T02:47Z · CI: Validate run 50953464936 (`0f1ea36`), second run for task 4.2
+
+- Windows: passed in full (.NET 991/991, browser suite 578 passed, 94 skipped, 0 flaky). macOS: .NET tests 990 passed, 1 failed (CI-005), so the browser steps did not run. The count of clean runs for task 4.2 starts again after the fix.
+
+### 2026-12-22T02:58Z · Build 7 received (Windows)
+
+- CI-005 is a product bug: `AvatarService.LookupAsync` read the cache, found nothing, and then asked for a fetch; an earlier fetch for the same person could store its answer and leave the in-flight list in between, so the late lookup started a second outside request. A lookup for a missing entry now reads the cache and the back-off again inside the one fetch per person, before it asks the network. Proven with a temporary delay after the cache read: the old code made 3 requests, the new one 1 (all 44 avatar tests passed); the file restored byte for byte.
+- Windows: Release build; `AvatarEndpointTests` 30 times under a CPU load, no failure; .NET 991/991; format. The refresh of a stale entry keeps the same kind of gap; outside the one-request rule for a first lookup, noted for step 8d.
 
 ## Follow-ups
 
