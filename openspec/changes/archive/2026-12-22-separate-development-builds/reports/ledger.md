@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-22 19:12
-- Stage: 6 Close; Validate on the branch
+- Updated (UTC): 2026-12-22 19:56
+- Stage: closed
 - Target: `head=08d8663 baseline=9dd711b files=30 diff=711ffe3a3e32 untracked=0/e3b0c44298fc`
 - Waiting for the user: nothing
-- Next: merge and archive after a green Validate
+- Next: none; Validate on `main` reports on macOS when GitHub has a free Mac
 
 ## Current orchestrator
 
@@ -29,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-22 18:08 | Gate A: the plan is approved, and the build may start | Tasks 1.1 to 2.2; push and merge wait for gate B |
 | 2026-12-22 18:53 | Trial at gate B: the builds run side by side, but the taskbar icon has no badge. No approval to push or merge | The change goes back to stage 2 |
 | 2026-12-22 19:12 | Gate B: the second trial passed (the badge shows beside the installed 0.1.2). Push the branch, merge it into `main` once Validate passes, archive, and push `main` | Stage 6; no release |
+| 2026-12-22 19:56 | Skip macOS for now: merge without the macOS result of Validate | The Windows job is enough for this merge; macOS stays unverified |
 
 ## Runs
 
@@ -115,6 +116,10 @@ Open 0 · deferred 2 · verified 5 · dismissed 0 · duplicate 0
 - qa-3 saw the badge in the picture of the real taskbar button while the older shortcut exists, and both Start menu shortcuts stayed identical. analysis-3 found nothing. The PM looked at the picture.
 - Tasks 1.8, 2.1 and 2.2 are done: the button without the badge for a release is in the picture that the user sent from the first trial, where the older build has the release's icon.
 
+### 2026-12-22 19:43 · Validate, first attempt
+
+- Validate 51145734128 on `9ce5013`: the Windows job passed (1003 .NET tests, 924 interface tests, 579 browser tests, and the package smoke test, in which the package from the committed clean tree ran as a release). The macOS job never started: GitHub reported "The job was not acquired by Runner of type hosted even after multiple attempts". No check failed, so only the macOS job was started again.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -129,6 +134,6 @@ Open 0 · deferred 2 · verified 5 · dismissed 0 · duplicate 0
 - Current reports: [qa-001](qa-001.md) and [analysis-001](analysis-001.md) for the code; [qa-002](qa-002.md) and [analysis-002](analysis-002.md) for the documents; [qa-003](qa-003.md) and [analysis-003](analysis-003.md) for the fix of USER-001
 - Acceptance: every scenario has evidence on Windows
 - Findings: 5 verified, 2 deferred, none open
-- Gaps not verified: macOS (Validate after a push; no real Mac); a trial-feed update in a real window; a package from a committed clean tree (Validate)
-- Commit: on `change/separate-development-builds`, not pushed; CI not run
+- Gaps not verified: macOS (no check of this change ran there; merged without it by the user's decision); a trial-feed update in a real window
+- Commit: `9ce5013` on `change/separate-development-builds`; Validate 51145734128: Windows passed, macOS never started (no hosted Mac was free) and its second attempt was cancelled
 - OpenSpec tasks: all done

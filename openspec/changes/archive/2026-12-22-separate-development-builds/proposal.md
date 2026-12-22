@@ -4,7 +4,7 @@
 
 An installed Switchyard and a development build share one data folder, so they share tabs and settings, and only one of them can have a window. Starting the installed app while a development build runs only brings the development build forward, which never offers updates. Nothing in the title or the taskbar tells the two apart. The user met this in daily use on 2026-12-22.
 
-This is step 8e of the [roadmap](../../../docs/roadmaps/v1.md).
+This is step 8e of the [roadmap](../../../../docs/roadmaps/v1.md).
 
 ## What Changes
 
