@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-22 19:04
-- Stage: Gate B
+- Updated (UTC): 2026-12-22 19:12
+- Stage: 6 Close; Validate on the branch
 - Target: `head=08d8663 baseline=9dd711b files=30 diff=711ffe3a3e32 untracked=0/e3b0c44298fc`
-- Waiting for the user: the second trial, and approval to push and merge
-- Next: push the branch, wait for Validate, merge, archive
+- Waiting for the user: nothing
+- Next: merge and archive after a green Validate
 
 ## Current orchestrator
 
@@ -28,6 +28,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-22 | Create the branch, commit the notes and write the plan | Planning only; the build waits for gate A |
 | 2026-12-22 18:08 | Gate A: the plan is approved, and the build may start | Tasks 1.1 to 2.2; push and merge wait for gate B |
 | 2026-12-22 18:53 | Trial at gate B: the builds run side by side, but the taskbar icon has no badge. No approval to push or merge | The change goes back to stage 2 |
+| 2026-12-22 19:12 | Gate B: the second trial passed (the badge shows beside the installed 0.1.2). Push the branch, merge it into `main` once Validate passes, archive, and push `main` | Stage 6; no release |
 
 ## Runs
 
