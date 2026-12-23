@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, statSync } from "node:fs";
+import { mkdirSync, readdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { test, expect, executable, shortcutModifier, start, stop, type Running } from "./app";
 import { Sandbox, createDemoRepository, git, removeFolder } from "./repository";
 
@@ -412,5 +412,267 @@ test.describe("the open button in the tab bar", () => {
         }
       });
     }
+  }
+});
+
+/**
+ * A project with worktrees beside it, in a folder of its own so that every test can call it `Project`. The repository is the test's
+ * own: only its worktrees are ever removed.
+ */
+function project(name: string, ...worktrees: string[]) {
+  const repo = simple("Project", "Start the project", name);
+  const paths = worktrees.map((worktree) => {
+    const path = join(repo.path, "..", "Project-worktrees", worktree);
+    repo.git("worktree", "add", "--quiet", "-b", worktree, path);
+    return path;
+  });
+  return { repo, paths };
+}
+
+async function openAll(page: Page, ...paths: string[]): Promise<void> {
+  const before = await tabs(page).count();
+  for (const path of paths) await page.request.post("/api/repositories", { data: { path } });
+  await expect(tabs(page)).toHaveCount(before + paths.length);
+}
+
+const labels = (page: Page) => tabs(page).locator(".label");
+const group = (page: Page) => page.getByTestId("tab-group");
+const groupName = (page: Page) => page.getByTestId("tab-group-name");
+const tabNamed = (page: Page, name: string) => tabs(page).filter({ has: page.locator(".label", { hasText: name }) });
+const selectedTab = (page: Page) => page.getByRole("tab", { selected: true });
+
+/** Drags by the mouse from the middle of `from` to the point `to`, a share of the width of `target`. */
+async function drag(page: Page, from: Locator, target: Locator, to: number): Promise<void> {
+  const start = (await from.boundingBox())!;
+  const end = (await target.boundingBox())!;
+  const x = start.x + Math.min(start.width / 2, 30);
+  const y = start.y + start.height / 2;
+  const goal = end.x + end.width * to;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let step = 1; step <= 20; step++) await page.mouse.move(x + ((goal - x) * step) / 20, y);
+  await page.mouse.up();
+  // The drop is over when no element follows the pointer any more.
+  await expect(page.locator(".cdk-drag-preview")).toHaveCount(0);
+}
+
+/** Whether the whole element lies inside the visible part of the tab bar. */
+async function inView(page: Page, element: Locator): Promise<boolean> {
+  const view = (await page.getByTestId("tab-list").boundingBox())!;
+  const box = (await element.boundingBox())!;
+  return box.x >= view.x - 0.5 && box.x + box.width <= view.x + view.width + 0.5;
+}
+
+test.describe("worktree tabs", () => {
+  test("the worktrees of a project form a group with its name, short names and a mark for changes", async ({ signedIn: page }) => {
+    const { repo, paths } = project("grouped", "Project-fix", "ABC-101");
+    await openAll(page, repo.path);
+    await expect(labels(page)).toHaveText(["Project"]); // only the main worktree: a plain tab
+    await expect(group(page)).toHaveCount(0);
+
+    const other = simple("Unrelated");
+    await openAll(page, other.path, ...paths);
+
+    await expect(group(page)).toHaveCount(1);
+    await expect(group(page)).toHaveAccessibleName("Project");
+    await expect(groupName(page)).toHaveText("Project");
+    await expect(group(page).locator(".label")).toHaveText(["Main", "fix", "ABC-101"]);
+    await expect(labels(page)).toHaveText(["Main", "fix", "ABC-101", "Unrelated"]);
+    await expect(tabNamed(page, "ABC-101")).toHaveAttribute("title", paths[1]);
+    await expect(page.getByTestId("tab-changes")).toHaveCount(0);
+
+    // The project name is not a tab and takes no focus.
+    await expect(page.getByRole("tab")).toHaveCount(4);
+    await expect(groupName(page)).not.toHaveAttribute("tabindex");
+
+    // Another program changes a worktree whose tab is not active.
+    await expect(selectedTab(page)).toContainText("ABC-101");
+    writeFileSync(join(paths[0], "new-one.txt"), "one\n");
+    writeFileSync(join(paths[0], "new-two.txt"), "two\n");
+    const mark = tabNamed(page, "fix").getByTestId("tab-changes");
+    await expect(mark).toHaveAccessibleName("2 changed files");
+    await expect(mark).toHaveAttribute("title", "2 changed files");
+    await expect(tabNamed(page, "fix").getByRole("tab")).toHaveAccessibleName(/2 changed files/);
+    await expect(selectedTab(page)).toContainText("ABC-101");
+    await expect(page.getByTestId("tab-changes")).toHaveCount(1);
+
+    git(paths[0], ["clean", "--force", "--quiet"]);
+    await expect(page.getByTestId("tab-changes")).toHaveCount(0);
+
+    // Questions and commands name the project with the worktree. The middle button and the menu work as on any tab.
+    await tabNamed(page, "fix").click({ button: "middle" });
+    await expect(page.getByRole("heading", { name: "Close fix of Project?" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await tabNamed(page, "Main").click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Close tab", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Close Main of Project?" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+p");
+    await page.getByRole("combobox").fill("Project");
+    await expect(page.getByRole("option", { name: "Close tab ABC-101 of Project" })).toBeVisible();
+    await expect(page.getByRole("option", { name: "Main of Project" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Close fix of Project" }).click();
+    await page.getByTestId("confirm-close").click();
+    await expect(labels(page)).toHaveText(["Main", "ABC-101", "Unrelated"]);
+  });
+
+  test("a tab moves inside its group and Main stays first; a group moves as one, with the mouse", async ({ signedIn: page }) => {
+    const { repo, paths } = project("mouse", "one", "two");
+    const other = simple("Plain");
+    await openAll(page, repo.path, ...paths, other.path);
+    await expect(labels(page)).toHaveText(["Main", "one", "two", "Plain"]);
+
+    await drag(page, tabNamed(page, "two"), tabNamed(page, "one"), 0.2);
+    await expect.poll(() => order(page)).toEqual(["Project", "two", "one", "Plain"]);
+    await expect(labels(page)).toHaveText(["Main", "two", "one", "Plain"]);
+
+    // Past Main and past the edge of the group: the tab stops behind Main.
+    await drag(page, tabNamed(page, "one"), groupName(page), 0);
+    await expect.poll(() => order(page)).toEqual(["Project", "one", "two", "Plain"]);
+    await drag(page, tabNamed(page, "one"), tabNamed(page, "Plain"), 0.9);
+    await expect.poll(() => order(page)).toEqual(["Project", "two", "one", "Plain"]);
+
+    // Main does not move by itself.
+    await drag(page, tabNamed(page, "Main"), tabNamed(page, "one"), 0.8);
+    await expect(labels(page)).toHaveText(["Main", "two", "one", "Plain"]);
+
+    // The project name moves the group past a plain tab, and a plain tab passes the whole group without landing in it.
+    await drag(page, groupName(page), tabNamed(page, "Plain"), 0.9);
+    await expect.poll(() => order(page)).toEqual(["Plain", "Project", "two", "one"]);
+    await expect(labels(page)).toHaveText(["Plain", "Main", "two", "one"]);
+    await drag(page, tabNamed(page, "Plain"), group(page), 0.95);
+    await expect.poll(() => order(page)).toEqual(["Project", "two", "one", "Plain"]);
+    await expect(group(page).locator(".label")).toHaveText(["Main", "two", "one"]);
+  });
+
+  test("the keyboard moves a tab inside its group, then the whole group, and Ctrl+Tab follows the visible order", async ({ signedIn: page }) => {
+    const { repo, paths } = project("keys", "one", "two");
+    const before = simple("Before");
+    const after = simple("After");
+    await openAll(page, before.path, repo.path, ...paths, after.path);
+    await tabNamed(page, "one").getByRole("tab").click();
+    await expect(selectedTab(page)).toContainText("one");
+    const move = async (key: "PageUp" | "PageDown", expected: string[]) => {
+      await page.keyboard.press(`Control+Shift+${key}`);
+      await expect(labels(page)).toHaveText(expected);
+    };
+
+    await move("PageDown", ["Before", "Main", "two", "one", "After"]);
+    await move("PageDown", ["Before", "After", "Main", "two", "one"]);
+    await move("PageUp", ["Before", "After", "Main", "one", "two"]);
+    await move("PageUp", ["Before", "Main", "one", "two", "After"]);
+    await tabNamed(page, "Main").getByRole("tab").click();
+    await expect(selectedTab(page)).toContainText("Main");
+    await move("PageUp", ["Main", "one", "two", "Before", "After"]);
+    await move("PageDown", ["Before", "Main", "one", "two", "After"]);
+
+    for (const name of ["one", "two", "After", "Before", "Main"]) {
+      await page.keyboard.press("Control+Tab");
+      await expect(selectedTab(page)).toContainText(name);
+    }
+  });
+
+  test("with more tabs than fit, the bar scrolls with the wheel and the active tab comes into view", async ({ openApp }) => {
+    const page = await openApp(undefined, { viewport: { width: 900, height: 600 } });
+    const { repo, paths } = project("overflow", "ABC-101", "ABC-102", "ABC-103", "ABC-104");
+    const others = ["first-plain-repository", "second-plain-repository"].map((name) => simple(name));
+    await openAll(page, ...others.map((other) => other.path), repo.path, ...paths);
+    const list = page.getByTestId("tab-list");
+    const scrolled = () => list.evaluate((element) => element.scrollLeft);
+    const active = page.locator('[data-testid="tab"].active');
+
+    await expect(selectedTab(page)).toContainText("ABC-104");
+    await expect.poll(() => inView(page, active)).toBe(true); // the tab that was just opened
+    expect(await inView(page, tabs(page).first())).toBe(false);
+    // No tab is squeezed below a readable width.
+    for (const tab of await tabs(page).all()) expect((await tab.boundingBox())!.width).toBeGreaterThanOrEqual(90);
+
+    await page.keyboard.press("Control+Tab");
+    await expect(selectedTab(page)).toContainText("first-plain-repository");
+    await expect.poll(() => inView(page, active)).toBe(true);
+    await page.keyboard.press("Control+Shift+Tab");
+    await expect(selectedTab(page)).toContainText("ABC-104");
+    await expect.poll(() => inView(page, active)).toBe(true);
+
+    const end = await scrolled();
+    await list.hover();
+    await page.mouse.wheel(0, -3000);
+    await expect.poll(scrolled).toBe(0);
+    await page.mouse.wheel(0, 200);
+    await expect.poll(scrolled).toBeGreaterThan(0);
+    await page.mouse.wheel(0, 3000);
+    await expect.poll(scrolled).toBeGreaterThanOrEqual(end);
+
+    await page.setViewportSize({ width: 800, height: 600 });
+    await expect.poll(() => inView(page, active)).toBe(true);
+    await page.setViewportSize({ width: 720, height: 600 });
+    await expect.poll(() => inView(page, active)).toBe(true);
+  });
+
+  test("a removed worktree says so and leads to the main worktree", async ({ signedIn: page }) => {
+    const { repo, paths } = project("removed", "gone", "halfway");
+    await openAll(page, ...paths);
+    await expect(groupName(page)).toHaveText("Project");
+
+    await tabNamed(page, "gone").getByRole("tab").click();
+    await expect(subjects(page).first()).toHaveText("Start the project");
+    repo.git("worktree", "remove", "--force", paths[0]);
+    const message = page.getByTestId("tab-removed");
+    await expect(message).toContainText("The worktree was removed");
+    await expect(message).toContainText(paths[0]);
+    await expect(page.getByTestId("removed-files")).toHaveText("No files are left in its folder.");
+    await expect(tabNamed(page, "gone")).toHaveAttribute("data-state", "removed");
+    await expect(page.getByTestId("close-tab")).toBeVisible();
+    await expect(tabs(page)).toHaveCount(2); // nothing closes by itself
+
+    await page.getByTestId("open-main").click();
+    await expect(labels(page)).toHaveText(["Main", "halfway"]);
+    await expect(selectedTab(page)).toContainText("Main");
+
+    // A removal that stopped halfway: the files are there, the folder is no worktree any more. The command panel leads on too.
+    await tabNamed(page, "halfway").getByRole("tab").click();
+    await expect(subjects(page).first()).toHaveText("Start the project");
+    unlinkSync(join(paths[1], ".git"));
+    await page.request.post(`/api/repositories/${await activeId(page)}/check`);
+    await expect(page.getByTestId("removed-files")).toHaveText("The folder is no longer a worktree, and files are left in it.");
+    await page.keyboard.press("ControlOrMeta+p");
+    await page.getByRole("combobox").fill("Open main");
+    await page.getByRole("option", { name: "Open main worktree" }).click();
+    await expect(labels(page)).toHaveText(["Project"]);
+    await expect(selectedTab(page)).toContainText("Project");
+    await expect(group(page)).toHaveCount(0);
+  });
+});
+
+async function activeId(page: Page): Promise<string> {
+  return ((await (await page.request.get("/api/repositories")).json()) as { activeId: string }).activeId;
+}
+
+test.describe("pictures of the worktree tabs", () => {
+  const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+  for (const theme of ["light", "dark"] as const) {
+    test(`a group, a mark and the removed message in the ${theme} theme`, async ({ openApp }) => {
+      test.skip(!folder, "SWITCHYARD_SCREENSHOT_DIR is not set");
+      const page = await openApp(undefined, { colorScheme: theme });
+      const { repo, paths } = project(`pictures-${theme}`, "ABC-101", "ABC-117");
+      const other = simple("Another-app", "Start the other app", `pictures-${theme}`);
+      await openAll(page, repo.path, ...paths, other.path);
+      await page.getByTestId(`theme-${theme}`).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      writeFileSync(join(paths[0], "new.txt"), "new\n");
+      writeFileSync(join(repo.path, "notes.txt"), "changed\n");
+      await tabNamed(page, "ABC-117").getByRole("tab").click();
+      await expect(page.getByTestId("tab-changes")).toHaveCount(2);
+      await expect(subjects(page).first()).toHaveText("Start the project");
+      await page.mouse.move(700, 600);
+      await page.screenshot({ path: `${folder}/step9-group-${theme}.png`, clip: { x: 0, y: 0, width: 1440, height: 90 } });
+
+      repo.git("worktree", "remove", "--force", paths[1]);
+      await expect(page.getByTestId("tab-removed")).toBeVisible();
+      // The temporary folder holds the account name, which does not belong in a picture.
+      await page.getByTestId("tab-removed").locator(".path").evaluate((element) => (element.textContent = element.textContent!.replace(/^.*(?=.Project-worktrees)/, "...")));
+      await page.screenshot({ path: `${folder}/step9-removed-${theme}.png` });
+    });
   }
 });

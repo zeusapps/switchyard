@@ -224,8 +224,11 @@ export const AppStore = signalStore(
           store.dropReferences(tab.id);
         }
       }
+      const before = store.activeTab();
       store.applyTabs(list);
-      loadActive();
+      // A list that changes only names, order or marks reads nothing: a part that is still being read would be read a second time.
+      const after = store.activeTab();
+      if (after?.id !== before?.id || after?.state !== before?.state) loadActive();
     }
 
     function stopSearch(id: string): void {

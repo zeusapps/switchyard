@@ -10,7 +10,7 @@ import { withMascot } from "./with-mascot";
 import type { OpenMessage } from "./with-repositories";
 import type { SearchState } from "./with-search";
 
-const tab: RepositoryTab = { id: "a", state: "ready", path: "demo", name: "demo", parentName: "", message: null, refreshError: null };
+const tab: RepositoryTab = { id: "a", state: "ready", path: "demo", name: "demo", parentName: "", message: null, refreshError: null, group: null, groupName: null, shortName: "demo", isMain: true, changedFiles: null, filesLeft: false, canOpenMain: false };
 const graph: GraphData = {
   version: 1, rowCount: 1, columnCount: 1, headRow: 0, headColumn: 0, head: { hash: "a", branch: "main" },
   pages: {}, status: "ready", error: null,

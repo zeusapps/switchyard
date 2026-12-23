@@ -3,6 +3,7 @@ import { bundledThemesInfo } from "shiki/themes";
 import type { DiffLayout, MarkdownView } from "../../core/api-client";
 import type { FileWriteAction, IntegrationAction, IntegrationOptions, References, Stash, Worktree } from "../../core/repository-types";
 import type { ThemeKind } from "../../core/themes/theme-mapping";
+import { tabName } from "../../core/tab-name";
 import { isMac } from "../../shared/platform";
 import { AppStore } from "../../state/app.store";
 import { rowAt } from "../../state/with-graph";
@@ -94,8 +95,8 @@ export class Actions {
     };
   }
 
-  private close(id: string): Action {
-    return { id: "close", title: "Close tab", group: "Repository", shortcut: `${modifier()}+W`, run: () => this.store.askClose(id) };
+  private close(id: string, title = "Close tab"): Action {
+    return { id: "close", title, group: "Repository", shortcut: `${modifier()}+W`, run: () => this.store.askClose(id) };
   }
 
   private hash(hash: string): Action {
@@ -219,7 +220,12 @@ export class Actions {
     const actions: Action[] = [];
     const add = (group: string, id: string, title: string, run: () => void, shortcut?: string) => actions.push({ group, id, title, run, shortcut });
     add("Repository", "open", "Open repository", () => store.openWithDialog(), `${modifier()}+O`);
-    if (id) actions.push(this.close(id));
+    if (id) {
+      // The command panel names the project and the worktree of a tab of a group.
+      const active = store.tabs().find((tab) => tab.id === id);
+      if (active?.state === "removed" && active.canOpenMain) add("Repository", "open-main", "Open main worktree", () => void store.openMain(id));
+      actions.push(this.close(id, active?.group ? `Close tab ${tabName(active)}` : undefined));
+    }
     if (store.tabs().length > 1) {
       add("Repository", "next", "Next tab", () => store.activateNeighbor(1), "Ctrl+Tab");
       add("Repository", "previous", "Previous tab", () => store.activateNeighbor(-1), "Ctrl+Shift+Tab");
@@ -305,8 +311,8 @@ export class Actions {
       }
     }
     for (const tab of store.tabs()) {
-      const duplicate = store.tabs().some((other) => other.id !== tab.id && other.name.toLowerCase() === tab.name.toLowerCase());
-      add("Tab", tab.id, duplicate ? `${tab.name} · ${tab.parentName}` : tab.name, () => store.activate(tab.id));
+      const duplicate = !tab.group && store.tabs().some((other) => !other.group && other.id !== tab.id && other.name.toLowerCase() === tab.name.toLowerCase());
+      add("Tab", tab.id, duplicate ? `${tab.name} · ${tab.parentName}` : tabName(tab), () => store.activate(tab.id));
     }
     if (!id) return actions;
     const refs = store.references()[id];

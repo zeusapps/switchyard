@@ -1,6 +1,6 @@
 /** The shapes the backend sends for repositories. They follow src/ZeusApps.Git.Server/Repositories/RepositoryEndpoints.cs. */
 
-export type TabState = "ready" | "missing" | "error";
+export type TabState = "ready" | "missing" | "error" | "removed";
 
 export interface RepositoryTab {
   id: string;
@@ -10,6 +10,20 @@ export interface RepositoryTab {
   state: TabState;
   message: string | null;
   refreshError: string | null;
+  /** The key of the group of worktrees that the tab stands in, or null for a plain tab. The list arrives grouped, with Main first. */
+  group: string | null;
+  /** The project name of the group, or null for a plain tab. */
+  groupName: string | null;
+  /** The name of the tab inside its group; the folder name for a plain tab. */
+  shortName: string;
+  /** The main worktree of its repository. */
+  isMain: boolean;
+  /** The number of files with uncommitted changes, or null while it is not known. */
+  changedFiles: number | null;
+  /** Set for a removed worktree whose folder still has files. */
+  filesLeft: boolean;
+  /** Set for a removed worktree whose main worktree can be opened. */
+  canOpenMain: boolean;
 }
 
 export interface TabList {

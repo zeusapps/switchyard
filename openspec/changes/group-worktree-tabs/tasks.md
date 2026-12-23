@@ -10,11 +10,11 @@
 
 ## 2. Interface: tab bar and messages
 
-- [ ] 2.1 Groups in the tab bar: project name, short names, mark with its text, light and dark; unit tests and `repository-tabs.spec.ts`
-- [ ] 2.2 Move a tab inside its group and a whole group, with the mouse and the keyboard; browser tests in Edge and WebKit
-- [ ] 2.3 Scroll the bar and bring the active tab into view; browser test with more tabs than fit
-- [ ] 2.4 Message for a removed worktree with Open main worktree and Close tab, and a command panel entry for the first; browser test that removes a worktree with git
-- [ ] 2.5 Project and worktree name in the close question and in the command panel; unit tests
+- [x] 2.1 Groups in the tab bar: project name, short names, mark with its text, light and dark; unit tests and `repository-tabs.spec.ts`
+- [x] 2.2 Move a tab inside its group and a whole group, with the mouse and the keyboard; browser tests in Edge and WebKit
+- [x] 2.3 Scroll the bar and bring the active tab into view; browser test with more tabs than fit
+- [x] 2.4 Message for a removed worktree with Open main worktree and Close tab, and a command panel entry for the first; browser test that removes a worktree with git
+- [x] 2.5 Project and worktree name in the close question and in the command panel; unit tests
 
 ## 3. Interface: sidebar and checkout
 

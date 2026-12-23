@@ -239,7 +239,7 @@ test.describe("jumping from the sidebar", () => {
 
     await expect(tabs(page)).toHaveCount(2);
     await expect(tabs(page).nth(1)).toHaveClass(/active/);
-    await expect(tabs(page).nth(1)).toContainText("sb-open-worktree-review");
+    await expect(tabs(page).nth(1).locator(".label")).toHaveText("review"); // the two worktrees form a group
     // the new tab's sidebar marks its own worktree as the one it shows
     await expect(page.locator('[data-testid="sidebar-row"][data-kind="worktree"]', { hasText: "sb-open-worktree-review" })).toHaveAttribute("aria-current", "true");
 
@@ -269,7 +269,7 @@ test.describe("jumping from the sidebar", () => {
     await review.click();
     await expect(tabs(page)).toHaveCount(2);
     await expect(tabs(page).nth(1)).toHaveClass(/active/);
-    await expect(tabs(page).nth(1)).toContainText("sb-reopen-worktree-review");
+    await expect(tabs(page).nth(1).locator(".label")).toHaveText("review");
   });
 });
 

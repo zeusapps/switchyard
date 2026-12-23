@@ -1,6 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import { signal } from "@angular/core";
 import { AppStore } from "../../state/app.store";
+import { tab } from "../../state/fake-repository-service";
 import { Actions, matches } from "./actions";
 import { RefActions } from "./ref-actions";
 
@@ -243,4 +244,25 @@ it("offers the author pictures switch, titled for what it does in each state", (
   expect(command().title).toBe("Show author pictures");
   command().run();
   expect(store.showAuthorPictures).toHaveBeenLastCalledWith(true);
+});
+
+it("names the project and the worktree of a tab of a group, and offers Open main worktree only for a removed worktree that has one", () => {
+  const removed = tab("one", { name: "Project-ABC-101", group: "g", groupName: "Project", shortName: "ABC-101", isMain: false, state: "removed", canOpenMain: true });
+  const tabs = signal([tab("main", { name: "Project", group: "g", groupName: "Project", shortName: "Main" }), removed]);
+  const none = () => null;
+  const store = {
+    activeId: () => "one", tabs, activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none,
+    activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: () => "no", references: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
+    openMain: vi.fn(),
+  };
+  TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+  const actions = TestBed.inject(Actions);
+  const titles = () => actions.commands().filter((action) => ["Repository", "Tab"].includes(action.group)).map((action) => action.title);
+
+  expect(titles()).toEqual(expect.arrayContaining(["Open main worktree", "Close tab ABC-101 of Project", "Main of Project", "ABC-101 of Project"]));
+  actions.commands().find((action) => action.id === "open-main")!.run();
+  expect(store.openMain).toHaveBeenCalledWith("one");
+
+  tabs.set([{ ...removed, canOpenMain: false }]);
+  expect(titles()).not.toContain("Open main worktree");
 });

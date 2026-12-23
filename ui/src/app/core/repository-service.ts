@@ -96,6 +96,11 @@ export class RepositoryService {
     return this.send<TabList>(`/api/repositories/${enc(id)}`, "DELETE");
   }
 
+  /** For a removed worktree's tab: opens the main worktree and closes this tab. A refusal keeps the tab. */
+  openMain(id: string): Promise<OpenResponse> {
+    return this.send<OpenResponse>(`/api/repositories/${enc(id)}/open-main`, "POST");
+  }
+
   reorder(ids: string[]): Promise<TabList> {
     return this.send<TabList>("/api/repositories/order", "PUT", { ids });
   }

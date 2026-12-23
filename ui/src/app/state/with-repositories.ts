@@ -2,6 +2,7 @@ import { computed, inject } from "@angular/core";
 import { patchState, signalStoreFeature, withComputed, withMethods, withState } from "@ngrx/signals";
 import { LiveConnection } from "../core/live-connection";
 import { DialogUnavailableError, RepositoryService } from "../core/repository-service";
+import { movedByStep } from "./tab-order";
 import { OpenFailure, OpenResponse, RepositoryTab, TabList } from "../core/repository-types";
 
 /** What the user is told when a folder could not be opened. */
@@ -77,6 +78,15 @@ export function withRepositories() {
           patchState(store, { openMessage: null });
         },
 
+        /** Opens the main worktree of a removed worktree's tab, which closes that tab. A refusal is shown and the tab stays. Never throws. */
+        async openMain(id: string): Promise<void> {
+          try {
+            report(await service.openMain(id));
+          } catch (error) {
+            console.error(error);
+          }
+        },
+
         activate: (id: string) => (id === store.activeId() ? Promise.resolve() : request(() => service.activate(id))),
         close: (id: string) => request(() => service.close(id)),
         /** Shows the new order at once, so that a dragged tab does not jump back, and then asks the backend, whose list wins. */
@@ -94,14 +104,10 @@ export function withRepositories() {
           await request(() => service.activate(tabs[(current + step + tabs.length) % tabs.length].id));
         },
 
-        /** Moves the active tab one place left (-1) or right (1). */
+        /** Moves the active tab one place left (-1) or right (1) inside its group; at the edge of the group, the whole group moves. */
         async moveActive(step: 1 | -1): Promise<void> {
-          const ids = store.tabs().map((tab) => tab.id);
-          const from = ids.indexOf(store.activeId() ?? "");
-          const to = from + step;
-          if (from < 0 || to < 0 || to >= ids.length) return;
-          [ids[from], ids[to]] = [ids[to], ids[from]];
-          await request(() => service.reorder(ids));
+          const ids = movedByStep(store.tabs(), store.activeId(), step);
+          if (ids) await request(() => service.reorder(ids));
         },
       };
     }),

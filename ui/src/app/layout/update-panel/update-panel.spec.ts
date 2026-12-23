@@ -20,7 +20,7 @@ const state = (change: Partial<UpdateState> = {}): UpdateState => ({
   ...change,
 });
 
-const tab = (id: string, name: string): RepositoryTab => ({ id, name, path: `/x/${name}`, parentName: "x", state: "ready", message: null, refreshError: null });
+const tab = (id: string, name: string): RepositoryTab => ({ id, name, path: `/x/${name}`, parentName: "x", state: "ready", message: null, refreshError: null, group: null, groupName: null, shortName: name, isMain: true, changedFiles: null, filesLeft: false, canOpenMain: false });
 
 function setup(initial: UpdateState | null, extra: { drafts?: Record<string, { summary: string; description: string }>; syncRuns?: Record<string, { kind: string }> } = {}) {
   const store = {

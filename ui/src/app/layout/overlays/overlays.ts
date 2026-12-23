@@ -1,5 +1,6 @@
 import { CdkContextMenuTrigger, CdkMenu, CdkMenuItem } from "@angular/cdk/menu";
 import { ChangeDetectionStrategy, Component, Directive, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, untracked, viewChild } from "@angular/core";
+import { tabName } from "../../core/tab-name";
 import { AppStore } from "../../state/app.store";
 import { Actions, Action } from "./actions";
 import { CommandPanel } from "../command-panel/command-panel";
@@ -29,6 +30,7 @@ class FocusMenu {
 export class Overlays {
   protected readonly store = inject(AppStore);
   protected readonly actions = inject(Actions);
+  protected readonly tabName = tabName;
   private readonly refActions = inject(RefActions);
   private readonly trigger = viewChild.required(CdkContextMenuTrigger);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog");

@@ -172,6 +172,20 @@ describe("AppStore and a tab that is not ready", () => {
   });
 });
 
+describe("AppStore and a new tab list", () => {
+  it("reads nothing again for a list that changes only a mark while the first reads still run", () => {
+    const references = vi.fn(() => new Promise<never>(() => undefined));
+    const status = vi.fn(() => new Promise<never>(() => undefined));
+    const { store } = connected({ references, status });
+    store.applyTabList(tabs("a"));
+
+    store.applyTabList({ ...tabs("a"), tabs: [{ ...tabs("a").tabs[0], changedFiles: 3 }] });
+
+    expect(references).toHaveBeenCalledOnce();
+    expect(status).toHaveBeenCalledOnce();
+  });
+});
+
 describe("AppStore and change notices", () => {
   it("ignores a notice for a repository that is not open", async () => {
     const graphPage = vi.fn(async (_id: string, start: number, count: number) => page(start, count, 3));
