@@ -42,7 +42,7 @@ for (const scheme of ["light", "dark"] as const) {
       await page.getByTestId("choice-clear").click();
       await page.getByTestId("commit-summary").fill("Rework the lexer");
       await page.getByTestId("commit-description").fill("The lexer keeps its tokens in a list.");
-      await expect(page.getByTestId("commit-button")).toHaveText("Commit 1 file");
+      await expect(page.getByTestId("commit-button")).toHaveText(/^\s*Commit 1 file( \S+)?\s*$/); // the shortcut after it differs by system
       await panel.screenshot({ path: join(folder!, `dev-003-commit-box-${scheme}.png`) });
     });
 

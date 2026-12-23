@@ -32,6 +32,31 @@ Always pass `--data-dir` with a disposable folder when you run the app by hand o
 
 `dotnet restore --locked-mode` together with `-r` fails (NU1004), which is why `build.ps1` restores first and then publishes with `--no-restore`.
 
+## Quiet runs
+
+Put `./scripts/quiet.ps1` before a build or test command to keep the computer usable while it runs, from the repository root or any other folder:
+
+```
+./scripts/quiet.ps1 dotnet test -c Release --no-build --no-restore
+../scripts/quiet.ps1 npm run test:e2e          # in ui/
+```
+
+GitHub does not use it. The command's arguments, output and exit code stay as without the script, except for `-low:true` and `-m:2` below.
+
+What a quiet run limits, for the command and every process that it starts:
+
+- **Priority** below normal. `dotnet build`, `test`, `publish`, `pack`, `msbuild` and `restore` also get `-low:true`, unless you give `-low` or `-lowPriority` yourself: without it an MSBuild worker process raises itself to normal priority, and the test processes and their `git` inherit that. A `dotnet` command inside a script or an `npm` command does not get the switch, so its build and test processes can run at normal priority. Known limitation: Edge sets the priority of some of its own processes. In a browser test run its page processes are at normal and its graphics process above normal, within the processor limit.
+- **Processors** (Windows only): half of the logical processors, rounded down, at least one (the highest numbered ones).
+- **Browser tests**: two workers (`SWITCHYARD_E2E_WORKERS=2`, unless you set it).
+- **Build processes**: `-m:2` for `dotnet build`, `test`, `publish`, `pack`, `msbuild` and `restore`, unless you give `-m` yourself. `dotnet run` would pass these switches to the app, so it gets neither `-m:2` nor `-low:true`. A `dotnet` command inside a script or an `npm` command does not get `-m:2` either; the processor limit still holds for it.
+- **No build server stays behind**: `MSBUILDDISABLENODEREUSE=1`, `DOTNET_CLI_USE_MSBUILD_SERVER=0`, `UseSharedCompilation=false` and `UseRazorBuildServer=false`. A build is slower for it. Servers that are already running are left alone.
+
+On **macOS** a process has no processor limit, so a quiet run there only lowers the priority (`nice -n 10`) and sets the worker and process limits.
+
+**One quiet run at a time** works for a user, across all checkouts and worktrees. A second one names the command, folder and start time of the running one, waits, and starts when it ends. The lock is a file in the temporary folder (`switchyard-quiet.lock`) that the running script holds open; the system releases it however the script ends, so a file left behind does not block. A quiet run started from inside a quiet run starts at once, under the same limits. Known limitation: if only the script's process is ended from outside, the processes that it started may still work while the next run starts.
+
+**Full speed**, for an idle computer: `./scripts/quiet.ps1 -Full <command>` runs at normal priority on all processors, without the other limits and without waiting. `-Full` goes before the command. Inside a quiet run it also takes the limits off for its command, except that on macOS the priority stays low (a process cannot raise its own again).
+
 ## Measuring the graph
 
 `scripts/measure-graph.ps1` measures the speed targets of the commit graph (see "Speed of the graph" in [architecture.md](architecture.md)). It needs the Release build (`dotnet build -c Release --no-restore`) and runs on Windows and macOS.
@@ -159,15 +184,15 @@ Nothing leaves the machine during the capture. The browser may reach only the ba
 
 ## Continuous integration
 
-`.github/workflows/validate.yml` runs on every push to any branch except a `mac-probe/**` branch (see "Mac probe" below), on Windows and macOS: locked restore, build, .NET and interface tests, browser tests and the smoke test. Only Windows checks the formatting. The first runs passed on both systems, and the macOS window check ran without being refused. Windows also runs `build.ps1` and smoke-tests the built folder (the folder directly under `artifacts/`, not `artifacts/releases/`, whose top is the launcher), then runs `package.ps1` without `-AllowDirty` (for a tag `vX.Y.Z`, for version X.Y.Z; otherwise for `Directory.Build.props`), smoke-tests the package through its launcher with `smoke-package.ps1`, and uploads it as the `windows-release` artifact. The workflow also runs when `release.yml` calls it (`workflow_call`); `release.yml` publishes that package for a tag `v*` ([releases.md](releases.md)). macOS also runs `scripts/macos-window-check.ps1` (window on the screen, and one key press that the page must report). Logs and Playwright output are uploaded when a job fails. Until roadmap step 8d (`reliable-browser-tests`) the browser test step has one retry, set only there by `SWITCHYARD_E2E_RETRIES=1` (the default and the local and QA runs are 0): a spec that fails and then passes is listed under "Flaky browser specs" in the job summary by `ui/e2e/flaky-reporter.ts`, and the report and results are uploaded even though the job passes; a spec that fails twice fails the job. Step 8d removes the variable.
+`.github/workflows/validate.yml` runs on every push to any branch except a `mac-probe/**` branch (see "Mac probe" below), on Windows and macOS: locked restore, build, .NET and interface tests, browser tests and the smoke test. Only Windows checks the formatting. The first runs passed on both systems, and the macOS window check ran without being refused. Windows also runs `build.ps1` and smoke-tests the built folder (the folder directly under `artifacts/`, not `artifacts/releases/`, whose top is the launcher), then runs `package.ps1` without `-AllowDirty` (for a tag `vX.Y.Z`, for version X.Y.Z; otherwise for `Directory.Build.props`), smoke-tests the package through its launcher with `smoke-package.ps1`, and uploads it as the `windows-release` artifact. The workflow also runs when `release.yml` calls it (`workflow_call`); `release.yml` publishes that package for a tag `v*` ([releases.md](releases.md)). macOS also runs `scripts/macos-window-check.ps1` (window on the screen, and one key press that the page must report). Logs and Playwright output are uploaded when a job fails. Each browser spec runs once, so a spec that fails fails its job.
 
 ### Mac probe
 
-A Mac probe runs a few browser specs in WebKit on the hosted Mac in about a quarter of the time of a full Validate, and with no retry, so a spec that depends on timing fails instead of passing on a second try. Use it to check a fix for a Mac failure before the merge. `workflow_dispatch` cannot do this, because it starts only workflows that exist on the default branch.
+A Mac probe runs a few browser specs in WebKit on the hosted Mac in about a quarter of the time of a full Validate. Use it to check a fix for a Mac failure before the merge. `workflow_dispatch` cannot do this, because it starts only workflows that exist on the default branch.
 
 To start one:
 
 1. List the specs in `ui/e2e/mac-probe.txt`, one path relative to `ui/` per line (for example `e2e/overlays.spec.ts`). Blank lines and lines that start with `#` are ignored.
 2. Push a branch named `mac-probe/<change>` that has the list. Validate does not run for such a branch; `.github/workflows/mac-probe.yml` does.
 
-The workflow fails with a message when the list is missing, has no spec, or names a file that does not exist. Its build and WebKit install are the same as in Validate's macOS job, with 2 workers and `SWITCHYARD_E2E_RETRIES` unset (no retry). It uploads the Playwright report and `ui/test-results` as `mac-probe-logs`, also when the specs pass. A green probe proves the hosted Mac only, not a real Mac. Delete a probe branch on GitHub when its change closes.
+The workflow fails with a message when the list is missing, has no spec, or names a file that does not exist. Its build and WebKit install are the same as in Validate's macOS job, with 2 workers. It uploads the Playwright report and `ui/test-results` as `mac-probe-logs`, also when the specs pass. A green probe proves the hosted Mac only, not a real Mac. Delete a probe branch on GitHub when its change closes.

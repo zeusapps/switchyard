@@ -23,6 +23,7 @@ function staged(name: string): Repo {
 
 /** The folder paths that the page shows are hidden, because a sandbox folder lies below the home folder of whoever runs this. */
 async function snap(page: Page, theme: string, name: string): Promise<void> {
+  // For the picture: the transitions have ended.
   await page.waitForTimeout(250);
   await page.screenshot({ path: join(folder!, `${prefix}-${name}-${theme}.png`), mask: [page.locator(".path")] });
 }

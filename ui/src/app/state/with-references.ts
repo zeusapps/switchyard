@@ -7,6 +7,15 @@ import { errorText } from "./notice";
 
 const NOTHING_COLLAPSED: SidebarState = { collapsedSections: [], collapsedFolders: [] };
 
+/** The saves of one repository while one of them runs. */
+interface Saves {
+  /** The newest state that waits behind the running save. */
+  next?: SidebarState;
+  /** The state that a flush already sent beside the running save, and the end of the requests sent that way. */
+  sentEarly?: SidebarState;
+  early?: Promise<unknown>;
+}
+
 /** Branches, remotes, tags, stashes and worktrees of each open repository, the sidebar's filter, and what is collapsed. */
 export function withReferences() {
   return signalStoreFeature(
@@ -26,8 +35,24 @@ export function withReferences() {
         reads.set(id, read);
         return read;
       };
-      /** Saves go one after the other, so that an older state never arrives after a newer one. */
-      const saves = new Map<string, Promise<void>>();
+      /**
+       * Saves go one after the other, so that an older state never arrives after a newer one. Only the newest state waits behind a
+       * running save. A flush sends it at once, because a page that goes away never gets to the end of the running one.
+       */
+      const saves = new Map<string, Saves>();
+      const send = (id: string, state: SidebarState): Promise<unknown> => service.saveSidebarState(id, state).catch((error) => console.error(error));
+
+      async function save(id: string, first: SidebarState): Promise<void> {
+        const own: Saves = {};
+        saves.set(id, own);
+        // A page that stays (it was only hidden) sends a flushed state once more here, after the older requests have ended.
+        for (let state: SidebarState | undefined = first; state; state = own.next) {
+          own.next = undefined;
+          await send(id, state);
+          await own.early;
+        }
+        saves.delete(id);
+      }
 
       async function loadSidebarState(id: string): Promise<void> {
         try {
@@ -42,14 +67,9 @@ export function withReferences() {
       function change(id: string, update: (state: SidebarState) => SidebarState): void {
         const state = update(store.sidebarStates()[id] ?? NOTHING_COLLAPSED);
         patchState(store, { sidebarStates: put(store.sidebarStates(), id, state) });
-        const previous = saves.get(id) ?? Promise.resolve();
-        saves.set(
-          id,
-          previous.then(() => service.saveSidebarState(id, state)).then(
-            () => undefined,
-            (error) => console.error(error),
-          ),
-        );
+        const running = saves.get(id);
+        if (running) running.next = state;
+        else void save(id, state);
       }
 
       const toggled = (list: string[], key: string) => (list.includes(key) ? list.filter((entry) => entry !== key) : [...list, key]);
@@ -73,6 +93,14 @@ export function withReferences() {
         setReferenceFilter: (text: string) => patchState(store, { referenceFilter: text }),
         toggleSection: (id: string, key: string) => change(id, (state) => ({ ...state, collapsedSections: toggled(state.collapsedSections, key) })),
         toggleFolder: (id: string, key: string) => change(id, (state) => ({ ...state, collapsedFolders: toggled(state.collapsedFolders, key) })),
+        /** Sends every state that still waits, when the page is being hidden or closed. */
+        flushSidebarStates(): void {
+          for (const [id, own] of saves) {
+            if (!own.next || own.next === own.sentEarly) continue;
+            own.sentEarly = own.next;
+            own.early = Promise.all([own.early, send(id, own.next)]);
+          }
+        },
         dropReferences(id: string): void {
           next(id);
           patchState(store, { references: drop(store.references(), id), referenceErrors: drop(store.referenceErrors(), id) });
@@ -80,7 +108,6 @@ export function withReferences() {
         /** Forgets everything about a repository whose tab closed. */
         forgetReferences(id: string): void {
           next(id);
-          saves.delete(id);
           patchState(store, { references: drop(store.references(), id), referenceErrors: drop(store.referenceErrors(), id), sidebarStates: drop(store.sidebarStates(), id) });
         },
       };

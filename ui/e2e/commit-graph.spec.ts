@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { join } from "node:path";
 import { test, expect } from "./app";
 import { ADA, LEE, SAM, Sandbox, createDemoRepository, git, createGraphShapes, createLongHistory, shallowClone } from "./repository";
+import { selectWorkingTree } from "./writing";
 
 const sandbox = new Sandbox();
 test.afterAll(async () => {
@@ -855,7 +856,7 @@ test.describe("the details of a commit", () => {
     expect(await page.getByTestId("full-hash").innerText()).toBe(await page.getByTestId("hash").getAttribute("data-hash"));
     await expect(page.getByTestId("copy-hash")).toBeVisible();
 
-    await graph(page).locator("app-graph-row.wip").click();
+    await selectWorkingTree(page);
     await expect(page.getByTestId("working-tree-summary")).toContainText("Uncommitted changes");
     await expect(page.getByTestId("changes")).toBeVisible();
 

@@ -1,0 +1,14 @@
+without:
+["-m:","2","a b","c|d&e","","--","-x","-p:","Name=1","-c","Release"]
+quiet  :
+["-m:2","a b","c|d&e","","--","-x","-p:Name=1","-c","Release"]
+full   :
+["-m:2","a b","c|d&e","","--","-x","-p:Name=1","-c","Release"]
+bash-style (pwsh -File):
+["-m:","2","a b","c|d&e","-x","-p:","Name=1","-c","Release"]
+npx    :
+Version 1.64.1
+exit=0
+bad    :
+quiet: 'no-such-program-qa' is not a program or a script.
+exit=1

@@ -1,4 +1,4 @@
-import { test as base, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
+import { expect, test as base, type Browser, type BrowserContext, type BrowserContextOptions, type Locator, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,6 +21,30 @@ export const focusKeys = process.platform === "darwin" ? { next: "Alt+Tab", prev
 
 /** The version of the app under test, from the one place that sets it, so that a version bump does not break the specs. */
 export const buildVersion = /<Version>([^<]+)<\/Version>/.exec(readFileSync(resolve(__dirname, "../../Directory.Build.props"), "utf8"))![1];
+
+/** Waits until a scroll has finished, which is four equal readings 100 ms apart, and returns where it rests. */
+export async function scrollSettled(scroller: Locator): Promise<number> {
+  let last = -1;
+  let steady = 0;
+  await expect.poll(async () => {
+    const top = await scroller.evaluate((element) => element.scrollTop);
+    steady = top === last ? steady + 1 : 0;
+    last = top;
+    return steady;
+  }, { intervals: [100] }).toBeGreaterThanOrEqual(4);
+  return last;
+}
+
+/** Scrolls a virtual list and waits until it has drawn the rows of the new place; it draws them after the scroll event. */
+export async function scrollList(list: Locator, top: number): Promise<void> {
+  await list.evaluate((element, at) => element.scrollTo({ top: at }), top);
+  await expect.poll(() => list.evaluate((element) => {
+    const view = element.getBoundingClientRect();
+    const drawn = element.querySelector(".cdk-virtual-scroll-content-wrapper")!.getBoundingClientRect();
+    const height = Math.min(element.clientHeight, element.scrollHeight - element.scrollTop);
+    return drawn.top <= view.top + 2 && drawn.bottom >= view.top + height - 2;
+  }), { intervals: [20, 50, 100] }).toBe(true);
+}
 
 export interface Running {
   child: ChildProcess;

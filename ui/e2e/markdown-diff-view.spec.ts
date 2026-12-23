@@ -1,8 +1,9 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "@playwright/test";
-import { test, expect } from "./app";
+import type { Page, Request } from "@playwright/test";
+import { test, expect, scrollSettled } from "./app";
 import { Repo, Sandbox } from "./repository";
+import { selectWorkingTree } from "./writing";
 
 const sandbox = new Sandbox();
 test.afterAll(async () => sandbox.dispose());
@@ -513,7 +514,7 @@ test.describe("rendered Markdown diffs", () => {
     repo.git("add", "README.md");
     repo.write("README.md", "Staged paragraph.\n\nLater outside paragraph.\n");
     await open(page, repo);
-    await graph(page).locator("app-graph-row.wip").click();
+    await selectWorkingTree(page);
     await expect(entry(page, "README.md")).toHaveCount(2);
 
     await entry(page, "README.md").nth(0).click();
@@ -809,12 +810,15 @@ test.describe("rendered Markdown diffs", () => {
     });
     await open(page, repo);
     await selectChange(page, "Update stale-response fixtures");
+    const isReadme = (request: Request) => request.url().includes("/changes/diff?") && new URL(request.url()).searchParams.get("path") === "README.md";
+    const readmeEnded = Promise.race(["requestfinished" as const, "requestfailed" as const].map((event) => page.waitForEvent(event as "requestfinished", isReadme)));
     await entry(page, "README.md").click();
     await expect(page.getByTestId("diff-loading")).toBeVisible();
     await page.getByTestId("next-file").click();
     await expect(page.getByTestId("diff-path")).toHaveText("middle.ts");
     await expect(page.getByTestId("diff-line").filter({ hasText: "export const value = 2" })).toBeVisible();
-    await page.waitForTimeout(1_100);
+    // The held answer has arrived, or the page gave the request up: either way nothing more comes for README.md.
+    await readmeEnded;
     await expect(page.getByTestId("diff-path")).toHaveText("middle.ts");
     await expect(page.getByTestId("markdown-document")).toHaveCount(0);
   });
@@ -851,8 +855,8 @@ test.describe("rendered Markdown diffs", () => {
     await expect(page.getByTestId("diff-path")).toHaveText("middle.ts");
     await page.getByTestId("next-file").click();
     await expect(page.getByTestId("diff-path")).toHaveText("second.md");
+    // The worker answers in the order it is asked, and README.md was held back first: its late turn is over once this shows.
     await expect(page.getByTestId("markdown-document")).toContainText("After guide.");
-    await page.waitForTimeout(1_100);
     await expect(page.getByTestId("diff-path")).toHaveText("second.md");
     await expect(page.getByTestId("markdown-document")).toContainText("After guide.");
   });
@@ -1526,17 +1530,7 @@ test.describe("rendered Markdown diffs", () => {
     const previous = page.getByTestId("markdown-previous-change");
     const active = page.locator('[data-testid="markdown-passage"][aria-current="location"]');
     await expect(count).toHaveText("1 of 9");
-    // Waits until a scroll has finished moving the document: four equal readings 100 ms apart. The default intervals grow to a second,
-    // which made each of the 17 stops take about two seconds and the test about 49 s of its 60.
-    const settle = async () => {
-      let last = -1, steady = 0;
-      await expect.poll(async () => {
-        const top = await document.evaluate((element) => element.scrollTop);
-        steady = top === last ? steady + 1 : 0;
-        last = top;
-        return steady;
-      }, { intervals: [100] }).toBeGreaterThanOrEqual(4);
-    };
+    const settle = () => scrollSettled(document);
     const expectStop = async (n: number) => {
       await expect(count).toHaveText(`${n} of 9`);
       await expect(active).toHaveCount(1);
@@ -1589,11 +1583,7 @@ test.describe("rendered Markdown diffs", () => {
     const active = page.locator('[data-testid="markdown-passage"][aria-current="location"]');
     await expect(count).toHaveText("1 of 4");
     const top = () => document.evaluate((element) => element.scrollTop);
-    const settle = async () => {
-      let last = -1, steady = 0;
-      await expect.poll(async () => { const now = await top(); steady = now === last ? steady + 1 : 0; last = now; return steady; }).toBeGreaterThanOrEqual(4);
-      return last;
-    };
+    const settle = () => scrollSettled(document);
     await settle();
     // Scrolling a little keeps the first change while part of it is still in view.
     await document.hover();
@@ -1650,10 +1640,7 @@ test.describe("rendered Markdown diffs", () => {
     const previous = page.getByTestId("markdown-previous-change");
     const total = Number((await count.textContent())!.split(" of ")[1]);
     expect(total).toBeGreaterThanOrEqual(5);
-    const settle = async () => {
-      let last = -1, steady = 0;
-      await expect.poll(async () => { const now = await document.evaluate((element) => element.scrollTop); steady = now === last ? steady + 1 : 0; last = now; return steady; }).toBeGreaterThanOrEqual(4);
-    };
+    const settle = () => scrollSettled(document);
     // Every stop is visited once, forward and back, and its outlined passage stays in view and selected once scrolling settles.
     for (let n = 1; n <= total; n++) {
       if (n > 1) await next.click();

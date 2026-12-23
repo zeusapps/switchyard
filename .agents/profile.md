@@ -8,6 +8,8 @@ Switchyard is a desktop git client for one user, who uses it every day on Window
 
 Run from the repository root.
 
+Run every build and test command below through `./scripts/quiet.ps1 <command>` (from `ui/`: `../scripts/quiet.ps1`), because the user works on the same computer. It lowers the priority, leaves half of the processors free and lets one heavy run work at a time; a second one waits, so do not end it. Use `-Full` only when the user or the assignment says so. See "Quiet runs" in `docs/development.md`.
+
 - Restore: `dotnet restore --locked-mode`, and `npm ci` in `ui/`
 - Build: `dotnet build -c Release --no-restore` (also builds the interface)
 - Tests: `dotnet test -c Release --no-build --no-restore`

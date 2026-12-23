@@ -1,8 +1,9 @@
 import type { Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test, expect, focusKeys } from "./app";
+import { test, expect, focusKeys, scrollSettled } from "./app";
 import { Repo, Sandbox, git } from "./repository";
+import { selectWorkingTree } from "./writing";
 
 const sandbox = new Sandbox();
 test.afterAll(async () => {
@@ -14,7 +15,6 @@ const row = (page: Page, subject: string) => graph(page).locator("app-graph-row"
 const entries = (page: Page) => page.getByTestId("file-entry");
 const entry = (page: Page, name: string) => entries(page).filter({ has: page.getByTestId("file-name").getByText(name, { exact: true }) });
 const folder = (page: Page, name: string) => page.getByTestId("file-folder").filter({ hasText: name });
-const wipRow = (page: Page) => graph(page).locator("app-graph-row.wip");
 
 async function open(page: Page, repo: Repo) {
   await page.request.post("/api/repositories", { data: { path: repo.path } });
@@ -214,8 +214,7 @@ test.describe("the code diff view", () => {
 
     await page.getByTestId("close-diff").click();
     repo.write("untracked.txt", "outside the commit\n");
-    await expect(wipRow(page)).toBeVisible();
-    await wipRow(page).click();
+    await selectWorkingTree(page);
     await entry(page, "untracked.txt").click();
     await expect(page.getByTestId("diff-status").locator(".badge")).toHaveAttribute("aria-label", "Added, untracked");
     await expect(page.getByTestId("diff-status")).toContainText("untracked");
@@ -233,7 +232,7 @@ test.describe("the code diff view", () => {
     commitAll(repo, "Main edit");
     try { repo.merge("feature", "Merge feature"); } catch { /* The merge conflict is the fixture. */ }
     await open(page, repo);
-    await wipRow(page).click();
+    await selectWorkingTree(page);
     await expect(entry(page, "conflict.txt").getByTestId("conflicted-mark")).toBeVisible();
     await entry(page, "conflict.txt").getByTestId("file-name").click();
     await expect(page.getByTestId("diff-status").locator(".badge")).toHaveAttribute("aria-label", "Modified, conflicted");
@@ -249,7 +248,7 @@ test.describe("the code diff view", () => {
     repo.git("add", "partly.ts");
     repo.write("partly.ts", "export const total = 3;\n");
     await open(page, repo);
-    await wipRow(page).click();
+    await selectWorkingTree(page);
     await expect(entry(page, "partly.ts")).toHaveCount(2);
 
     await entry(page, "partly.ts").nth(0).click();
@@ -914,14 +913,14 @@ test.describe("the code diff view", () => {
         return { testid: active?.dataset["testid"] ?? null, inRow: row !== null && row !== undefined, top: row?.getBoundingClientRect().top ?? null, scroll: document.querySelector("[data-testid='diff-viewport']")!.scrollTop };
       });
       // The landing is settled when two reads 100 ms apart agree; the focus may still move once after the first row holds it.
-      let landed = await place();
+      let last: Awaited<ReturnType<typeof place>> | undefined;
       await expect.poll(async () => {
         const again = await place();
-        const settled = again.inRow && again.testid === landed.testid && again.top === landed.top;
-        landed = again;
-        if (!settled) await page.waitForTimeout(100);
+        const settled = again.inRow && again.testid === last?.testid && again.top === last?.top;
+        last = again;
         return settled;
-      }).toBe(true);
+      }, { intervals: [100] }).toBe(true);
+      const landed = last!;
       // Next run's button when it is drawn (always in unified); otherwise a row at the run's place, never a control above it.
       const branch = landed.testid?.startsWith("fold-") ? "button" : "row";
       test.info().annotations.push({ type: `branch-${layout}`, description: branch });
@@ -1021,8 +1020,7 @@ test.describe("the code diff view", () => {
         for (const key of ["ArrowDown", "ArrowDown", "PageDown", "PageDown"]) {
           await page.keyboard.press(key);
           await expect.poll(() => viewport.evaluate((element) => element.scrollTop), { message: `${key}` }).toBeGreaterThan(previous);
-          await page.waitForTimeout(200);
-          previous = await viewport.evaluate((element) => element.scrollTop);
+          previous = await scrollSettled(viewport);
           if (key === "ArrowDown" && previous - start <= 41) {
             expect(await page.evaluate(() => (window as unknown as { __keyPrevented: boolean[] }).__keyPrevented)).toEqual([true]);
             expect(previous - start).toBeGreaterThanOrEqual(39);

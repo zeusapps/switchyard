@@ -156,6 +156,7 @@ for (const scheme of ["light", "dark"] as const) {
       await row(page, "Split the search into parts that each have one job and can be tested on their own").click();
       await expect(page.getByTestId("file-entry").first()).toBeVisible();
       await page.getByTestId("details-toggle").click();
+      // For the picture: the chevron has finished turning.
       await page.waitForTimeout(400);
       await page.screenshot({ path: shot("small-details", scheme) });
     });

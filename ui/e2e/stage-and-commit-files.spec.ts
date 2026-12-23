@@ -269,6 +269,7 @@ test.describe("one write at a time", () => {
     await expect(message).toContainText("Could not stage (unstaged changes):");
     await expect(entry(page, "unstaged", "a.txt")).toBeVisible();
     unlinkSync(lock);
+    // Proves that the write is not tried again by itself.
     await page.waitForTimeout(600);
     expect(repo.git("diff", "--cached", "--name-only").trim()).toBe("");
     await expect(message).toBeVisible();
@@ -287,6 +288,7 @@ test.describe("one write at a time", () => {
 
     await press(entry(page, "unstaged", "a.txt"), "stage-file");
     await expect(entry(page, "staged", "a.txt")).toBeVisible();
+    // Proves that the watcher's look at the app's own write brings no notice.
     await page.waitForTimeout(1500);
     await expect(notice).toHaveText("");
 
@@ -377,6 +379,7 @@ test.describe("the file list across refreshes", () => {
     });
     await press(entry(page, "unstaged", "a.txt"), "stage-file");
     await expect(entry(page, "staged", "a.txt")).toBeVisible();
+    // Proves that no second read of the lists follows.
     await page.waitForTimeout(1500);
 
     // The unstaged and the staged list, once each.

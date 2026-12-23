@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { deflateSync } from "node:zlib";
 import { test, expect } from "./app";
 import { Repo, Sandbox } from "./repository";
+import { selectWorkingTree } from "./writing";
 
 const sandbox = new Sandbox();
 test.afterAll(async () => sandbox.dispose());
@@ -193,9 +194,7 @@ test.describe("raster image previews", () => {
     commitAll(repo, "Add image");
     writeBytes(repo, "working.png", pngAfter);
     await open(page, repo);
-    const working = page.locator("app-graph-row.wip");
-    await expect(working).toBeVisible();
-    await working.click();
+    await selectWorkingTree(page);
     await file(page, "working.png").click();
     await expect(page.getByTestId("preview-image-after")).toHaveAttribute("src", `data:image/png;base64,${pngAfter.toString("base64")}`);
 

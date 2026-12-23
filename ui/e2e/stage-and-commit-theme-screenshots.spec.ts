@@ -43,7 +43,7 @@ for (const { id, kind } of themes) {
     await page.getByTestId("choice-clear").click();
     await page.getByTestId("commit-summary").fill("Rework the lexer");
     await page.getByTestId("commit-description").fill("The lexer keeps its tokens in a list.");
-    await expect(page.getByTestId("commit-button")).toHaveText("Commit 1 file");
+    await expect(page.getByTestId("commit-button")).toHaveText(/^\s*Commit 1 file( \S+)?\s*$/); // the shortcut after it differs by system
     await page.locator("app-details-panel").screenshot({ path: join(folder!, `dev-017-commit-box-${id}.png`) });
 
     await press(entry(page, "unstaged", "parser.ts"), "discard-file");

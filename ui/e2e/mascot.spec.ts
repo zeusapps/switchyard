@@ -82,6 +82,25 @@ function foreground(page: Page, active: boolean): Promise<void> {
   return page.evaluate((detail) => window.dispatchEvent(new CustomEvent("test-foreground", { detail })), active).then(() => undefined);
 }
 
+/** Keeps every change notice of the live connection, after the page's own handlers have run for it. */
+async function recordChangeNotices(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const notices: string[] = [];
+    (window as unknown as { __changes: string[] }).__changes = notices;
+    window.WebSocket = class extends WebSocket {
+      constructor(...args: ConstructorParameters<typeof WebSocket>) {
+        super(...args);
+        this.addEventListener("message", ({ data }) => {
+          const changes = String(data).split("\u001e").filter((message) => message.includes('"RepositoryChanged"'));
+          setTimeout(() => notices.push(...changes));
+        });
+      }
+    };
+  });
+}
+
+const changeNotices = (page: Page): Promise<string[]> => page.evaluate(() => [...(window as unknown as { __changes: string[] }).__changes]);
+
 const home = "app-sidebar";
 const lantern = (page: Page) => page.getByTestId("lantern");
 
@@ -333,9 +352,12 @@ test("keeps graph focus on cap tip and pauses the art until the window returns",
 });
 
 test("announces one burst of five files, waits on blur and ignores an inactive tab", async ({ openApp }) => {
-  const page = await openApp(prepareFocus);
+  const page = await openApp(async (prepared) => {
+    await prepareFocus(prepared);
+    await recordChangeNotices(prepared);
+  });
   const other = fixture("other-tab");
-  await open(page, other);
+  const otherId = await open(page, other);
   await expect(graph(page).locator("app-graph-row").first()).toBeVisible();
   const repo = fixture("outside-edits");
   const id = await open(page, repo);
@@ -368,7 +390,10 @@ test("announces one burst of five files, waits on blur and ignores an inactive t
   // The earlier notice is still shown, and the second burst joins it.
   await expect(notice(page)).toHaveText("Changed outside Switchyard · history changed · branches, tags or other references changed");
   const current = await notice(page).innerText();
+  const noticed = (await changeNotices(page)).length;
   other.commit("Commit on the inactive tab");
+  // Without this wait the assertions below could pass before the page has heard of the change.
+  await expect.poll(async () => (await changeNotices(page)).slice(noticed).some((message) => message.includes(otherId))).toBe(true);
   await foreground(page, false);
   await foreground(page, true);
   await page.request.post(`/api/repositories/${id}/check`);

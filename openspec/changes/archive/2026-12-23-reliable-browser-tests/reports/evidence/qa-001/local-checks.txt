@@ -1,0 +1,27 @@
+session before Normal FFFFFF workers=[]
+--- quiet
+  quiet BelowNormal FFF000 workers=[2]
+--- exit code
+  exit=3
+--- full
+  full Normal FFFFFF workers=[]
+--- nested
+  nested BelowNormal FFF000 workers=[2]
+  nested exit=0
+  nested-full Normal FFFFFF workers=[]
+--- args
+  [-m]
+  [2]
+  [a b]
+  [c|d&e]
+  [-x]
+  [-c]
+  [Release]
+session after Normal FFFFFF workers=[]
+--- kill the holder
+  waiter ended before the kill: False
+  kill at 00:10:20
+  waiter ended within 15 s: True
+quiet: waiting for another quiet run: pwsh -NoProfile -c "Start-Sleep 40", in <main checkout>, since 00:10:15 (process <id>)
+  after-kill BelowNormal FFF000 workers=[2]
+  child of the killed script still works (documented limitation); stopping it

@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "./app";
 import { Repo, Sandbox } from "./repository";
+import { selectWorkingTree } from "./writing";
 
 const sandbox = new Sandbox();
 test.afterAll(async () => {
@@ -12,7 +13,6 @@ test.afterAll(async () => {
 // The review screenshots are taken only when SWITCHYARD_SCREENSHOT_DIR names a folder.
 const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
 
-const wipRow = (page: Page) => page.getByTestId("graph").locator("app-graph-row.wip");
 const list = (page: Page) => page.getByTestId("file-list");
 const sticky = (page: Page) => page.getByTestId("file-group-sticky");
 
@@ -31,8 +31,7 @@ function longTree(name: string): Repo {
 
 async function openWorkingTree(page: Page, repo: Repo, mode: "path" | "tree") {
   await page.request.post("/api/repositories", { data: { path: repo.path } });
-  await expect(wipRow(page)).toBeVisible();
-  await wipRow(page).click();
+  await selectWorkingTree(page);
   await expect(page.getByTestId("file-group").first()).toContainText("Unstaged");
   if (mode === "tree") await page.getByTestId("mode-tree").click();
   await expect(list(page)).toBeVisible();

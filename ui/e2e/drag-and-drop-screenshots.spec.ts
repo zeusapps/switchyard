@@ -4,7 +4,7 @@ import { expect, test } from "./app";
 import { Sandbox } from "./repository";
 import { menuItem } from "./branches";
 import { bar, conflicting, diverged, dragAndDrop, dragOver, entryOf, featureAhead, localRow, mascot, open, startDrag } from "./integration";
-import { press, wipRow } from "./writing";
+import { press, selectWorkingTree } from "./writing";
 
 // Takes the review pictures of step 10: a drag in progress, the drop menu, the rebase question, the bar with conflicts, and the mascot's
 // merge, conflict and green signal, in both themes. It writes nothing unless SWITCHYARD_SCREENSHOT_DIR names a folder.
@@ -47,7 +47,7 @@ for (const kind of ["light", "dark"] as const) {
     await menuItem(page, "Merge feature into main").click();
     await expect(bar(page)).toBeVisible();
     await expect(mascot(page)).toHaveAttribute("data-pose", "conflict");
-    await wipRow(page).click();
+    await selectWorkingTree(page);
     await expect(page.getByTestId("conflicted-mark")).toHaveCount(2);
     await entryOf(page, "shared.txt").hover();
     await shot("bar-and-conflicts");
@@ -76,6 +76,7 @@ for (const kind of ["light", "dark"] as const) {
     await dragAndDrop(page, localRow(page, "feature"), localRow(page, "main"));
     await menuItem(page, "Merge feature into main").click();
     await expect(mascot(page)).toHaveAttribute("data-pose", "merge");
+    // For the picture: the middle of the lever's animation.
     await page.waitForTimeout(450);
     await mascot(page).screenshot({ path: join(folder!, `step10-mascot-merge-${kind}.png`) });
     void repo;

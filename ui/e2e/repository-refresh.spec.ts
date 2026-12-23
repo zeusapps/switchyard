@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./app";
 import { LEE, Repo, Sandbox, createDemoRepository, createLongHistory, createSidebarRepository } from "./repository";
+import { selectWorkingTree, wipRow } from "./writing";
 
 const sandbox = new Sandbox();
 test.afterAll(async () => {
@@ -11,7 +12,6 @@ test.afterAll(async () => {
 
 const graph = (page: Page) => page.getByTestId("graph");
 const row = (page: Page, subject: string) => graph(page).locator("app-graph-row", { has: page.locator(".subject", { hasText: new RegExp(`^${subject}$`) }) });
-const wipRow = (page: Page) => graph(page).locator("app-graph-row.wip");
 const selected = (page: Page) => graph(page).locator("app-graph-row.selected");
 const entry = (page: Page, kind: string, name: string) => page.locator(`[data-testid="sidebar-row"][data-kind="${kind}"][data-name="${name}"]`);
 const fileEntry = (page: Page, name: string) => page.getByTestId("file-entry").filter({ has: page.getByTestId("file-name").getByText(name, { exact: true }) });
@@ -113,10 +113,12 @@ test.describe("refresh on outside changes", () => {
 
     for (let file = 0; file < 40; file++) {
       writeFileSync(join(repo.path, `generated-${file}.txt`), `${file}\n`);
+      // Not a wait: the writes are spread out, so that they are a burst as a build makes one.
       await page.waitForTimeout(25);
     }
 
     await expect(page.getByTestId("wip-added")).toHaveText("40");
+    // Proves that no further read follows.
     await page.waitForTimeout(2500);
     expect(reads.status).toBeGreaterThanOrEqual(1);
     expect(reads.status).toBeLessThanOrEqual(3);
@@ -317,7 +319,7 @@ test.describe("refreshing the open working tree diff", () => {
 
     await open(page, repo.path);
     await expect(row(page, "Long file")).toBeVisible();
-    await wipRow(page).click();
+    await selectWorkingTree(page);
     await expect(fileEntry(page, "long.txt")).toBeVisible();
     await fileEntry(page, "long.txt").click();
     await expect(page.getByTestId("diff-view")).toBeVisible();
@@ -414,7 +416,7 @@ test.describe("refreshing the open working tree diff", () => {
     repo.write("change.txt", "working change\n");
     await open(page, repo.path);
     await expect(row(page, "Base file")).toBeVisible();
-    await wipRow(page).click();
+    await selectWorkingTree(page);
     await fileEntry(page, "change.txt").click();
     await expect(page.getByTestId("diff-view")).toBeVisible();
 
@@ -433,7 +435,7 @@ test.describe("refreshing the open working tree diff", () => {
     repo.write("change.txt", "working change\n");
     await open(page, repo.path);
     await expect(row(page, "Base file")).toBeVisible();
-    await wipRow(page).click();
+    await selectWorkingTree(page);
     await fileEntry(page, "change.txt").click();
     await expect(page.getByTestId("diff-view")).toBeVisible();
     await expect(page.getByTestId("diff-line").first()).toBeVisible();
