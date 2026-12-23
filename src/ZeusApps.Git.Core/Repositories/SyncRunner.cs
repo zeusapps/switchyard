@@ -294,7 +294,7 @@ internal static partial class SyncRunner
             SyncKind.Fetch => await FetchAsync(git, location, OnSegment, cancellationToken),
             SyncKind.Pull when request.Branch is not null => await PullBranchAsync(git, location, plan, OnSegment, beforeMove, cancellationToken),
             SyncKind.Pull => await PullAsync(git, location, plan, OnSegment, cancellationToken),
-            SyncKind.UpdateAll => await UpdateAllAsync(git, location, OnSegment, beforeMove, cancellationToken),
+            SyncKind.UpdateAll => await UpdateAllAsync(git, location, OnSegment, progress, beforeMove, cancellationToken),
             SyncKind.PullMerge or SyncKind.PullRebase => await PullIntegrateAsync(git, location, plan, OnSegment, cancellationToken),
             SyncKind.Push or SyncKind.ForcePush => await PushAsync(git, location, plan, request, OnSegment, cancellationToken),
             SyncKind.PrepareForcePush => await PrepareForcePushAsync(git, location, plan, OnSegment, cancellationToken),
@@ -457,7 +457,7 @@ internal static partial class SyncRunner
     /// a reason, are one that has diverged, whose upstream has another name, that another worktree has, or that cannot be moved.
     /// One failure does not stop the others. A cancel ends the fetch, and no branch has moved then.
     /// </summary>
-    private static async Task<SyncOutcome> UpdateAllAsync(GitClient git, RepositoryLocation location, Action<string> onSegment, Func<string, Task>? beforeMove, CancellationToken cancellationToken)
+    private static async Task<SyncOutcome> UpdateAllAsync(GitClient git, RepositoryLocation location, Action<string> onSegment, Action<SyncProgressInfo>? progress, Func<string, Task>? beforeMove, CancellationToken cancellationToken)
     {
         var fetch = await git.RunNetworkAsync(location.TopFolder, ["fetch", "--all", "--prune", "--progress"], onSegment, cancellationToken);
         if (fetch.ExitCode != 0)
@@ -468,8 +468,11 @@ internal static partial class SyncRunner
         List<string> updated = [];
         List<LeftOutBranch> leftOut = [];
         var references = await ReferenceReader.ReadAsync(git, location, CancellationToken.None);
-        foreach (var reference in references.References.Where(reference => reference is { Kind: ReferenceKind.LocalBranch, IsSymbolic: false, Behind: > 0 }))
+        var behind = references.References.Where(reference => reference is { Kind: ReferenceKind.LocalBranch, IsSymbolic: false, Behind: > 0 }).ToList();
+        foreach (var (index, reference) in behind.Index())
         {
+            // The moves are local, so git reports nothing; without a step the interface takes the silence for a wait on a sign-in.
+            progress?.Invoke(new SyncProgressInfo("Updating branches", index * 100 / behind.Count));
             var branch = reference.Name;
             void LeaveOut(string reason, string message, string? worktree = null) => leftOut.Add(new LeftOutBranch(branch, reason, UrlRedactor.Redact(message), worktree));
             try

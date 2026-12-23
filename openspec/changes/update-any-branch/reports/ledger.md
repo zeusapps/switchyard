@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T22:02Z
-- Stage: 2. Build: fix round 1
+- Updated (UTC): 2026-12-23T22:17Z
+- Stage: 3. Recheck of fix round 1
 - Target: base `bd593f1`
 - Waiting for the user: nothing
-- Next: recheck of the fixes, trial package, gate B
+- Next: trial package, gate B
 
 ## Current orchestrator
 
@@ -37,7 +37,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 2 | Developer | Claude Code / role default | none | Tasks 2.1-2.3 and the interface part of 3.1 | the commit "Any branch can be pulled and pushed without a checkout: server" | 2026-12-23T20:31Z | 2026-12-23T21:14Z | handed off | inline handoff; target `head=5bbf1fe files=33 diff=aa889bcc6208 untracked=2/337f88cba782` (PM re-ran it, matches) | none |
 | qa-001 | QA | Claude Code / role default | none | Final review of the whole change, with the full browser suite in Edge | the commit "Any branch can be pulled and pushed without a checkout: interface" | 2026-12-23T21:14Z | 2026-12-23T22:02Z | completed: changes needed | `reports/qa-001.md` | QA-001 to QA-030 |
 | analysis-001 | Code analyzer | Claude Code / role default | none | Final review of the whole change | the commit "Any branch can be pulled and pushed without a checkout: interface" | 2026-12-23T21:14Z | 2026-12-23T22:02Z | completed | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-030 |
-| Build 3 | Developer | Claude Code / role default | none | Fix round 1: ANALYSIS-001, 002, 003 (progress only), 008 | the commit "Step 8h: final reviews triaged" | 2026-12-23T22:02Z |  | running |  | none |
+| Build 3 | Developer | Claude Code / role default | none | Fix round 1: ANALYSIS-001, 002, 003 (progress only), 008 | the commit "Step 8h: final reviews triaged" | 2026-12-23T22:02Z | 2026-12-23T22:17Z | handed off | inline handoff; target `head=7bc9914 files=34 diff=096e292e57e7 untracked=0/e3b0c44298fc` | none |
+| analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001, 002, 003 (progress only), 008 | the commit "Pull keeps a commit made meanwhile whatever the fetch settings say" | 2026-12-23T22:17Z |  | running | `reports/analysis-002.md` | ANALYSIS-009 to ANALYSIS-020 |
 
 ## Findings
 
@@ -45,10 +46,10 @@ Open 4 · deferred 5 · verified 1 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.1, 1.2, 1.4 | warning | yes: with one git setting off, a commit made meanwhile could leave the branch | open | Build 3 | pending |
-| ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no, taken in: an option without effect | open | Build 3 | pending |
-| ANALYSIS-003 | [analysis-001](analysis-001.md) | 1.2, 2.2 | suggestion | no, progress for each branch taken in; the saved processes are deferred | open | Build 3 | pending |
-| ANALYSIS-008 | [analysis-001](analysis-001.md) | 2.1, 2.2 | suggestion | no, taken in: progress messages rebuild the command list | open | Build 3 | pending |
+| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.1, 1.2, 1.4 | warning | yes: with one git setting off, a commit made meanwhile could leave the branch | fixed | Build 3 | pending |
+| ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no, taken in: an option without effect | fixed | Build 3 | pending |
+| ANALYSIS-003 | [analysis-001](analysis-001.md) | 1.2, 2.2 | suggestion | no, progress for each branch taken in; the saved processes are deferred | fixed | Build 3 | pending |
+| ANALYSIS-008 | [analysis-001](analysis-001.md) | 2.1, 2.2 | suggestion | no, taken in: progress messages rebuild the command list | fixed | Build 3 | pending |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no: plain Pull and named Pull are two routes; plain Pull can fast-forward a branch that an agent switched to during the fetch, as before this change | deferred | unassigned | pending |
 | ANALYSIS-005 | [analysis-001](analysis-001.md) | 1.2, 2.2 | suggestion | no: reasons are worded in two places | deferred | unassigned | pending |
 | ANALYSIS-006 | [analysis-001](analysis-001.md) | 1.2 | suggestion | no: a test hook that Update all does not need | deferred | unassigned | pending |
@@ -80,6 +81,10 @@ Open 4 · deferred 5 · verified 1 · dismissed 0 · duplicate 0
 - qa-001, on Windows: Release build; 1066 .NET tests; 966 interface tests; format; the full browser suite in Edge 609 passed, 112 skipped; ten specs in WebKit 155 passed, 14 skipped. No probe lost a commit or uncommitted work. Not tried: macOS, a real network remote, a screen reader.
 - analysis-001: one warning, seven suggestions.
 - QA-001: the PM reworded the sentence and rewrote the three local commits after the base, which were never pushed. Only the roadmap differs. Earlier target summaries name the old commits: `102d0d5` is now `e7b70a2`, `5bbf1fe` is `dffa391`, `b65bcf7` is `6370ebf`.
+
+### 2026-12-23T22:17Z · Fix round 1 built
+
+- Build 3, on Windows: Release build with 0 warnings; 1066 .NET tests; 966 interface tests; format; three specs in Edge 49 passed, 6 skipped. The test for ANALYSIS-001 failed before the fix and passes after it.
 
 ## Follow-ups
 

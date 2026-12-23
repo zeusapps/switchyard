@@ -95,7 +95,7 @@
                     <span class="badge ahead" data-testid="ahead" [attr.aria-label]="row.branch!.ahead + ' ahead'">↑{{ row.branch!.ahead }}</span>
                   }
                   @if (row.branch!.behind > 0) {
-                    <button type="button" class="badge behind" data-testid="behind" tabindex="-1" [attr.aria-label]="row.branch!.behind + ' behind'" [attr.aria-disabled]="store.activeSync() ? 'true' : null" [title]="behindHint(row)" (mousedown)="$event.preventDefault()" (click)="pullCount(row, $event)" (dblclick)="$event.stopPropagation()">↓{{ row.branch!.behind }}</button>
+                    <button type="button" class="badge behind" data-testid="behind" tabindex="-1" [attr.aria-label]="row.branch!.behind + ' behind'" [attr.aria-disabled]="store.activeRunKind() ? 'true' : null" [title]="behindHint(row)" (mousedown)="$event.preventDefault()" (click)="pullCount(row, $event)" (dblclick)="$event.stopPropagation()">↓{{ row.branch!.behind }}</button>
                   }
                 }
               }

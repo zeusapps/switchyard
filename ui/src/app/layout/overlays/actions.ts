@@ -524,7 +524,7 @@ export class Actions {
    * command panel offer. `where` names the other worktree whose files a Pull changes. While network work runs there are none.
    */
   private branchUpdates(refs: References, branch: LocalBranch): { id: string; verb: string; where: string; run: () => void }[] {
-    if (this.store.activeSync()) return [];
+    if (this.store.activeRunKind()) return [];
     const holder = refs.worktrees.find((tree) => !tree.isCurrent && tree.branch === branch.name);
     const updates: { id: string; verb: string; where: string; run: () => void }[] = [];
     if (branch.upstream && !branch.upstreamGone) {

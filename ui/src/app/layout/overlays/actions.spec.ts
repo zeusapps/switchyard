@@ -80,7 +80,7 @@ describe("integration menus", () => {
     const feature = { name: "feature", targetHash: "a".repeat(40), isHead: false, upstream: null, ahead: 0, behind: 0, upstreamGone: false };
     const store = {
       activeId: () => "tab", references: () => ({ tab: { head: { hash: "b", branch: "main" }, local: [feature], remotes: [], tags: [], stashes: [], worktrees: [], brokenReferences: [] } }), activeSelection: () => null,
-      branchMenu: () => branchMenu, activeSync: () => null, calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true, activeToolbar: () => ({ buttons: { pull: { enabled: false }, push: { enabled: false } } }),
+      branchMenu: () => branchMenu, activeRunKind: () => null, calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true, activeToolbar: () => ({ buttons: { pull: { enabled: false }, push: { enabled: false } } }),
     };
     TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: RefActions, useValue: refs }] });
     return { actions: TestBed.inject(Actions), refs };
@@ -282,7 +282,7 @@ it("asks about a branch that another worktree holds from the command panel, the 
     activeId: () => "tab", tabs: () => [], references: () => ({ tab: refs }), askConfirmation: vi.fn(), checkoutBranch: vi.fn(), checkoutRemoteBranch: vi.fn(),
     activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none, branchMenu: none,
     activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: () => "no", calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
-    activeSync: () => null, activeToolbar: () => ({ buttons: { fetch: off, updateAll: off, pull: off, push: off, branch: off, stash: off, pop: off } }),
+    activeRunKind: () => null, activeToolbar: () => ({ buttons: { fetch: off, updateAll: off, pull: off, push: off, branch: off, stash: off, pop: off } }),
   };
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
   const actions = TestBed.inject(Actions);
@@ -399,7 +399,7 @@ describe("updating a branch that is not checked out", () => {
     const off = { enabled: false };
     const none = () => null;
     const store = {
-      activeId: () => "tab", tabs: () => [], references: () => ({ tab: references }), activeSelection: none, branchMenu: none, activeSync: () => running, activeChanges: none, activeDiff: none,
+      activeId: () => "tab", tabs: () => [], references: () => ({ tab: references }), activeSelection: none, branchMenu: none, activeRunKind: () => running, activeChanges: none, activeDiff: none,
       activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: () => "no",
       calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
       activeToolbar: () => ({ buttons: { fetch: off, pull: off, updateAll: { enabled: !running }, push: off, branch: off, stash: off, pop: off } }),

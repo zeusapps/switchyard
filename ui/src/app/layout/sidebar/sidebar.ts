@@ -84,12 +84,12 @@ export class Sidebar {
   protected pullCount(row: SidebarRow, event: MouseEvent): void {
     event.stopPropagation();
     // The second click of a double-click pulls nothing more, also when the first pull is already over.
-    if (event.detail > 1 || this.store.activeSync()) return;
+    if (event.detail > 1 || this.store.activeRunKind()) return;
     this.refActions.pull(row.title);
   }
 
   protected behindHint(row: SidebarRow): string {
-    if (this.store.activeSync()) return "Another network operation is running in this repository.";
+    if (this.store.activeRunKind()) return "Another network operation is running in this repository.";
     const count = row.branch!.behind;
     const holder = this.references()?.worktrees.find((tree) => !tree.isCurrent && tree.branch === row.title);
     return `Pull ${row.title}${holder ? ` in worktree ${holder.name}` : ""}: ${count} ${count === 1 ? "commit" : "commits"} behind`;

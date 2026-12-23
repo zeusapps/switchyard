@@ -154,6 +154,8 @@ public sealed class SyncBranchTests
     {
         using var world = new World("feature");
         world.Advance("feature");
+        // With this off, git's fetch takes every update for a fast-forward unless the command asks for the check.
+        world.Repo.Run("config", "fetch.showForcedUpdates", "false");
         var worktree = inAnotherWorktree ? world.AddWorktree("feature") : null;
         var open = await world.OpenAsync();
         var meanwhile = string.Empty;
@@ -319,13 +321,16 @@ public sealed class SyncBranchTests
         var a = world.Advance("feature/a");
         var b = world.Advance("feature/b");
 
-        var outcome = await UpdateAllAsync(world);
+        List<SyncProgressInfo> steps = [];
+
+        var outcome = await (await world.OpenAsync()).SyncAsync(new SyncRequest(SyncKind.UpdateAll), steps.Add, CancellationToken.None);
         var again = await UpdateAllAsync(world);
 
         Assert.Equal(SyncOutcomeKind.Done, outcome.Kind);
         Assert.Equal(["feature/a", "feature/b", "main"], outcome.Updated);
         Assert.Empty(outcome.LeftOut!);
         Assert.Equal("Updated 3 branches.", outcome.Message);
+        Assert.Equal([0, 33, 66], steps.Where(step => step.Phase == "Updating branches").Select(step => step.Percent!.Value));
         Assert.Equal((main, a, b), (world.Tip("main"), world.Tip("feature/a"), world.Tip("feature/b")));
         Assert.Equal(string.Empty, world.Repo.Run("status", "--porcelain"));
         Assert.Equal(SyncOutcomeKind.UpToDate, again.Kind);
