@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T20:04Z
-- Stage: 6. Close
+- Updated (UTC): 2026-12-23T22:14Z
+- Stage: closed
 - Target: base `be0992e`; the commit "A single tab can have a color"
 - Waiting for the user: nothing
-- Next: checks on GitHub, archive, merge
+- Next: nothing
 
 ## Current orchestrator
 
@@ -194,6 +194,11 @@ Open 0 · deferred 21 · verified 5 · dismissed 0 · duplicate 0
 - analysis-005: no warning. A worktree that is open without its Main is shown as a group, so it gets a color by itself; the user was told.
 - All four suggestions are deferred: none changes what the user sees.
 
+### 2026-12-23T22:14Z · Checks passed, archived and merged
+
+- Validate 51426197150 on `ad2f17e`: Windows passed in attempt 1. The macOS job got no hosted machine in four attempts and passed in attempt 5: 1036 .NET, 958 interface and 597 browser tests. Later commits hold records, specs, the roadmap, the checklist and `README.md` only.
+- Archived with its specs synced, then merged into `main`.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -201,4 +206,9 @@ Open 0 · deferred 21 · verified 5 · dismissed 0 · duplicate 0
 
 ## Completion
 
-Not complete: building.
+- Current reports: [qa-005](qa-005.md) and [analysis-005](analysis-005.md); earlier ones cover the earlier groups
+- Acceptance: every scenario has evidence on Windows; the user tried the step twice and accepted the last additions
+- Findings: 5 verified, 21 deferred, none open; the roadmap names the ones that later steps take over
+- Gaps not verified: a real Mac, a screen reader
+- Commit: `ad2f17e` on `change/group-worktree-tabs`; Validate 51426197150 passed on both systems
+- OpenSpec tasks: all done
