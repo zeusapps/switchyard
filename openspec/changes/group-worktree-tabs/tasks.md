@@ -35,4 +35,12 @@
 - [x] 5.3 Interface: the group's menu with the eight colors, the question for several tabs, and the command panel entries; unit tests and browser tests in Edge and WebKit
 - [x] 5.4 Update `docs/architecture.md`; QA and code analysis of the addition
 - [x] 5.5 PM: new trial package and trial script; the Mac items for color and menu
-- [ ] 5.6 Interface: the check mark sits in the center of its color box (asked for after the second trial); a browser test measures it
+- [x] 5.6 Interface: the check mark sits in the center of its color box (asked for after the second trial); a browser test measures it
+- [x] 5.7 Interface: the border of the selected tab in a group has the group's color (asked for after the second trial); a browser test checks it, also after a color change
+
+## 6. Colors for single tabs (added after the second trial)
+
+- [ ] 6.1 Server: every tab of a repository with a remembered color reports it, the color can be removed, and a new group avoids the colors of single tabs; tests for the scenarios of "Color of a single tab"
+- [ ] 6.2 Interface: the color on a single tab, the eight colors and No color in its menu and in the command panel; unit tests and browser tests in Edge and WebKit; pictures in light, dark and two VS Code themes
+- [ ] 6.3 Update `docs/architecture.md`; QA and code analysis of the addition
+- [ ] 6.4 PM: third trial package and trial script; the Mac items

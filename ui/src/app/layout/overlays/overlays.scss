@@ -70,7 +70,8 @@ dialog:has(app-command-panel) { margin: min(12vh, 104px) auto auto; }
 
 .menu button.swatch {
   display: grid;
-  place-items: center;
+  // Overrides the start alignment of the menu's buttons, which would keep the column of the check mark at the left.
+  place-content: center;
   flex: none;
   width: 20px;
   height: 20px;

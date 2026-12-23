@@ -9,6 +9,7 @@ Agents do most of the user's work in worktrees, several for one project. Today t
 - Tabs of one repository form a visual group: the project name, then Main, then each worktree by its short name, such as a ticket ID.
 - A group stays together, moves as a whole, and is remembered.
 - Each project's group has its own color, which the user can change and the app remembers.
+- A tab outside a group shows its project's color when the project has one. Any other such tab gets a color only when the user chooses it.
 - The project name has a menu for the whole group: color, open all worktrees, fetch, copy the path, and close several tabs at once.
 - A mark on a tab and on a worktree in the sidebar shows uncommitted changes.
 - A tab whose worktree was removed says so and offers to open the main worktree or to close the tab.
@@ -36,7 +37,7 @@ Agents do most of the user's work in worktrees, several for one project. Today t
 ## Impact
 
 - Server: the tab list and its order, the tab state, one new read for the worktrees' changes
-- Server: requests to set a group's color, to open a repository's worktrees and to close several tabs
+- Server: requests to set or remove a project's color, to open a repository's worktrees and to close several tabs
 - Preferences: two new optional entries; older preferences stay valid, and an older build ignores them
 - Interface: tab bar, main view, sidebar, checkout actions, context menu, close question, command panel
 - No new dependency

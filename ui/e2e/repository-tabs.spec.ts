@@ -674,11 +674,29 @@ test.describe("the color and the menu of a group", () => {
       probe.remove();
       return result;
     });
+  /** The colors of a tab's left, top and right border. */
+  const bordersOf = (tab: Locator) =>
+    tab.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [style.borderLeftColor, style.borderTopColor, style.borderRightColor];
+    });
+  /** A color property of the theme, as the browser computes it, three times: one for each border. */
+  const thrice = async (page: Page, property: string) => {
+    const color = await page.evaluate((name) => {
+      const probe = document.body.appendChild(document.createElement("i"));
+      probe.style.color = `var(${name})`;
+      const result = getComputedStyle(probe).color;
+      probe.remove();
+      return result;
+    }, property);
+    return [color, color, color];
+  };
 
   test("two projects have different colors, and a chosen one is shown at once and stays", async ({ signedIn: page }) => {
     const first = project("colors-first", "one");
     const second = project("colors-second", "two");
-    await openAll(page, first.repo.path, ...first.paths, ...second.paths);
+    const plain = simple("Plain");
+    await openAll(page, plain.path, first.repo.path, ...first.paths, ...second.paths);
     await expect(group(page)).toHaveCount(2);
     const numbers = () => group(page).evaluateAll((elements) => elements.map((element) => element.getAttribute("data-color")));
     const [before, other] = await numbers();
@@ -693,10 +711,24 @@ test.describe("the color and the menu of a group", () => {
     await expect(page.getByRole("menuitemradio")).toHaveCount(8);
     await expect(page.getByRole("menuitemradio", { checked: true })).toHaveCount(1);
     await expect(page.getByRole("menuitemradio", { checked: true }).locator("svg")).toHaveCount(1);
+    // The check mark sits in the center of its color box, both ways.
+    const offset = await page.getByRole("menuitemradio", { checked: true }).evaluate((box) => {
+      const outer = box.getBoundingClientRect();
+      const mark = box.querySelector("path")!.getBoundingClientRect();
+      return { x: mark.x + mark.width / 2 - outer.x - outer.width / 2, y: mark.y + mark.height / 2 - outer.y - outer.height / 2 };
+    });
+    expect(Math.abs(offset.x), `horizontal offset ${offset.x}`).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(offset.y), `vertical offset ${offset.y}`).toBeLessThanOrEqual(0.5);
     await expect(selectedTab(page)).toContainText("two");
     await page.getByRole("menuitemradio", { name: "Teal" }).click();
     await expect(page.getByRole("menu")).toHaveCount(0);
     await expect(firstGroup).toHaveAttribute("data-color", "6");
+    // The selected tab of a group has its border in the group's color; another tab of the group has none that can be seen.
+    await tabNamed(page, "one").getByRole("tab").click();
+    await expect.poll(() => bordersOf(tabNamed(page, "one"))).toEqual(await thrice(page, "--lane-6"));
+    expect(await bordersOf(firstGroup.getByTestId("tab").first())).toEqual(Array(3).fill("rgba(0, 0, 0, 0)"));
+    await tabNamed(page, "two").getByRole("tab").click();
+    await expect(selectedTab(page)).toContainText("two");
     await page.reload();
     await expect(firstGroup).toHaveAttribute("data-color", "6");
 
@@ -709,6 +741,11 @@ test.describe("the color and the menu of a group", () => {
     await expect(page.getByRole("option", { name: "Color of Project: Teal" })).toContainText("Current");
     await page.getByRole("option", { name: "Color of Project: Pink" }).click();
     await expect(firstGroup).toHaveAttribute("data-color", "5");
+    await expect.poll(() => bordersOf(tabNamed(page, "one"))).toEqual(await thrice(page, "--lane-5"));
+
+    // A tab outside a group keeps the theme's quiet border.
+    await tabNamed(page, "Plain").getByRole("tab").click();
+    await expect.poll(() => bordersOf(tabNamed(page, "Plain"))).toEqual(await thrice(page, "--border"));
   });
 
   test("the name and the line of a group have the theme's colors, also after a change of the theme", async ({ signedIn: page }) => {

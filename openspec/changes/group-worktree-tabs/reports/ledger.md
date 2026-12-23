@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T18:24Z
-- Stage: 2. Build: one small style fix from the second trial
-- Target: base `be0992e`; the commit "Project names keep their color in light themes"
+- Updated (UTC): 2026-12-23T18:37Z
+- Stage: 2. Build: group 6, colors for single tabs
+- Target: base `be0992e`; the commit "The selected tab of a group has the group's color"
 - Waiting for the user: nothing
-- Next: check the fix, then ask for gate B
+- Next: review group 6, then a third trial and gate B
 
 ## Current orchestrator
 
@@ -27,6 +27,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23T11:32Z | Gate A: approved the plan with the four choices listed under "Planned" in the History | Build may start; push and merge wait for gate B |
 | 2026-12-23T15:57Z | Approved the addition of group colors and the group menu, as proposed | Tasks 5.1-5.5; push and merge wait for the second trial |
 | 2026-12-23T18:24Z | Second trial: liked the result; asked for the check mark in the center of the color box. Push and merge were not approved yet | Task 5.6 |
+| 2026-12-23T18:30Z | Asked for the group's color on the border of the worktree tab, because the grey is too close to the group's background. The PM reads this as the selected tab, the only one with a visible border | Task 5.7, added to Build 8 |
+| 2026-12-23T18:40Z | Approved colors for tabs outside a group: a project keeps the color it has, and any other single tab gets one only by an explicit choice | Group 6; push and merge wait for the third trial |
 
 ## Runs
 
@@ -46,7 +48,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-004 | QA | Claude Code / role default | none | Task group 5, and the full browser suite | the commit "Each project's group has a color and a menu" | 2026-12-23T16:23Z | 2026-12-23T17:06Z | completed: pass | `reports/qa-004.md`, `reports/evidence/qa-004/`, `screenshots/qa-004-*` | QA-051 to QA-070 |
 | analysis-003 | Code analyzer | Claude Code / role default | none | Task group 5 | the commit "Each project's group has a color and a menu" | 2026-12-23T16:23Z | 2026-12-23T17:06Z | completed | `reports/analysis-003.md` | ANALYSIS-051 to ANALYSIS-070 |
 | Build 7 | Developer | Claude Code / role default | none | Fixes: ANALYSIS-051, ANALYSIS-052 | the commit "Step 9: review of group colors and menu triaged" | 2026-12-23T17:06Z | 2026-12-23T17:19Z | handed off | inline handoff; target `head=96ee8d0 files=71 diff=60bbafb495a4 untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
-| Build 8 | Developer | Claude Code / role default | none | Task 5.6 | the commit "Step 9: second trial result" | 2026-12-23T18:24Z |  | running |  | none |
+| Build 8 | Developer | Claude Code / role default | none | Tasks 5.6, 5.7 | the commit "Step 9: second trial result" | 2026-12-23T18:24Z | 2026-12-23T18:36Z | handed off | inline handoff; target `head=2527aa7 files=71 diff=c58bf991ce8e untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
+| Build 9 | Developer | Claude Code / role default | none | Tasks 6.1, 6.2 and the docs part of 6.3 | the commit "The selected tab of a group has the group's color" | 2026-12-23T18:37Z |  | running |  | none |
 | analysis-004 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-051 and ANALYSIS-052 | the commit "Project names keep their color in light themes" | 2026-12-23T17:19Z | 2026-12-23T17:24Z | completed | `reports/analysis-004.md` | ANALYSIS-071 to ANALYSIS-075 |
 
 ## Findings
@@ -167,6 +170,9 @@ Open 0 · deferred 17 · verified 5 · dismissed 0 · duplicate 0
 
 - analysis-004: both fixes verified; the names are readable in Switchyard's two themes and all 65 VS Code themes.
 - The last full browser run (594 passed) was before these two fixes. After them the .NET and interface tests and two browser specs ran in full. The checks on GitHub run everything again after the push.
+
+- Build 8, on Windows: Release build; `repository-tabs` and `color-themes` in Edge 50 passed, in WebKit 44 passed with 6 picture tests skipped; 954 interface tests; format. Both new checks fail without their fix. The PM looked at the enlarged pictures: the check mark is centered, the border is the group's color in dark and light.
+- The new border is easier to see than the grey one in both own themes, but in light it stays below 3:1 for all eight colors (yellow is lowest, 1.63:1; grey was 1.26:1). It is the same color as the line on top, as asked. The user judges it in the third trial.
 
 ## Follow-ups
 

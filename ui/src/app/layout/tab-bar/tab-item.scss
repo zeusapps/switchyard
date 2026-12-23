@@ -22,7 +22,8 @@
 
 :host(.active) {
   background: var(--page);
-  border-color: var(--border);
+  // In a group, the group's color: its frame sets the property, and a grey border is hard to see on the frame's background.
+  border-color: var(--group-color, var(--border));
   color: var(--ink);
   height: 31px;
   margin-bottom: -1px;

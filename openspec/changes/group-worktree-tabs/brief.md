@@ -32,6 +32,7 @@ The user sees the worktrees of a project as one group of tabs, sees which have c
 | 2 | Tab bar and messages | 2.1-2.5 | `ui/src/`, `ui/e2e/`, `docs/architecture.md` |
 | 3 | Sidebar and checkout | 3.1-3.2, 4.1 | `ui/src/`, `ui/e2e/`, `docs/architecture.md` |
 | 5 | Group colors and group menu | 5.1-5.4 | `src/ZeusApps.Git.Core/`, `src/ZeusApps.Git.Server/`, `tests/`, `ui/src/`, `ui/e2e/`, `docs/architecture.md` |
+| 6 | Colors for single tabs | 6.1-6.3 | `src/ZeusApps.Git.Core/`, `src/ZeusApps.Git.Server/`, `tests/`, `ui/src/`, `ui/e2e/`, `docs/architecture.md` |
 
 Review identity of every run, from the worktree root: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugin/bin/review-identity.ps1 -Baseline be0992e -Paths src tests ui/src ui/e2e docs/architecture.md`
 

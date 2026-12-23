@@ -108,7 +108,7 @@ When the tabs do not fit in the bar, the user SHALL be able to scroll them, and 
 - **THEN** the bar scrolls until that tab is fully visible
 
 ### Requirement: Group color
-Each group SHALL have a color of its own on its project name and its frame, one of eight colors of the current color theme. A project that gets its first group SHALL take a color that no other open group uses while one is free. The user SHALL be able to choose another. The color SHALL be remembered for the repository, also between runs and after its tabs were closed. The project name SHALL stay readable in every color theme.
+Each group SHALL have a color of its own on its project name, its frame and the border of its selected tab, one of eight colors of the current color theme. A project that gets its first group SHALL take a color that no other open group or single tab uses while one is free. The user SHALL be able to choose another. The color SHALL be remembered for the repository, also between runs and after its tabs were closed. The project name SHALL stay readable in every color theme.
 
 #### Scenario: Two projects
 - **WHEN** worktrees of two projects are opened for the first time
@@ -117,6 +117,10 @@ Each group SHALL have a color of its own on its project name and its frame, one 
 #### Scenario: Choose a color
 - **WHEN** the user chooses another color in the group's menu
 - **THEN** the group shows it at once, and has it after a restart
+
+#### Scenario: Selected tab in a group
+- **WHEN** a tab inside a group is selected
+- **THEN** its border has the group's color, and a selected tab without a color keeps the ordinary border
 
 #### Scenario: Closed and opened again
 - **WHEN** all tabs of a project are closed and one of its worktrees is opened later
@@ -129,6 +133,40 @@ Each group SHALL have a color of its own on its project name and its frame, one 
 #### Scenario: Another color theme
 - **WHEN** the user switches the color theme
 - **THEN** each group keeps its place in the eight colors and shows the color of the new theme
+
+### Requirement: Color of a single tab
+A tab outside a group SHALL show the remembered color of its repository, and SHALL have no color when none is remembered. The app SHALL NOT choose a color for it. The tab's context menu and the command panel SHALL offer the eight colors and No color. A chosen color SHALL be remembered for the repository, and No color SHALL remove it.
+
+#### Scenario: Repository opened alone
+- **WHEN** a repository without a remembered color is opened and forms no group
+- **THEN** its tab has no color, also after a restart
+
+#### Scenario: Choose a color for a single tab
+- **WHEN** the user chooses a color in the tab's menu
+- **THEN** the tab shows it at once, and has it after a restart
+
+#### Scenario: No color
+- **WHEN** the user chooses No color for a single tab that has one
+- **THEN** the tab looks like any tab without a color, also after a restart
+
+### Requirement: One color for a project
+A project SHALL have one remembered color, whether its tabs form a group or not.
+
+#### Scenario: A group shrinks to one tab
+- **WHEN** all tabs of a group but one are closed
+- **THEN** the tab that is left shows the color of the group
+
+#### Scenario: A single tab becomes a group
+- **WHEN** a second worktree of a repository whose tab has a color is opened
+- **THEN** the group has that color
+
+#### Scenario: A group forms after No color
+- **WHEN** a repository without a remembered color forms a group
+- **THEN** the group gets a color as any new group does
+
+#### Scenario: Folder without a known repository
+- **WHEN** a single tab's folder is missing and its repository is not known
+- **THEN** the tab's menu offers no colors
 
 ### Requirement: Group menu
 A right click on the project name, or a Ctrl+click on macOS, SHALL open a menu for the group: choose its color, open all worktrees, fetch, copy the path of the main worktree, and close the group. It SHALL offer to close the removed worktrees when there are any, and to close all but Main when Main and another tab are open. The command panel SHALL offer the same for the group of the active tab and SHALL name the project.
