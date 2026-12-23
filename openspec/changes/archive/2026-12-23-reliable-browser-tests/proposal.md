@@ -4,7 +4,7 @@
 
 Some browser tests wait for a moment instead of for a result. They pass on a fast, idle computer and fail on a slow or busy one, so GitHub gives each failed spec a second try, which can hide a real fault. Full local runs also take so much of the user's computer that it is hard to work beside them.
 
-This is step 8d of the [roadmap](../../../docs/roadmaps/v1.md). The user asked for reliable tests on 2026-12-21, and for quiet local runs on 2026-12-22.
+This is step 8d of the [roadmap](../../../../docs/roadmaps/v1.md). The user asked for reliable tests on 2026-12-21, and for quiet local runs on 2026-12-22.
 
 ## What Changes
 

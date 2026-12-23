@@ -6,7 +6,7 @@ Lists a repository's branches, remotes, worktrees, stashes and tags next to the 
 ## Requirements
 
 ### Requirement: Sidebar sections
-The sidebar SHALL show the active repository's local branches, remotes with their branches, worktrees, stashes and tags, each in its own section. Each section SHALL show how many entries it holds and SHALL be collapsible. Branch names with slashes SHALL be grouped into collapsible folders. Collapsed sections and folders SHALL be remembered per repository.
+The sidebar SHALL show the active repository's local branches, remotes with their branches, worktrees, stashes and tags, each in its own section. Each section SHALL show how many entries it holds and SHALL be collapsible. Branch names with slashes SHALL be grouped into collapsible folders. Collapsed sections and folders SHALL be remembered per repository. The last state that the user chose SHALL be kept also when the page reloads or the window closes right after the choice.
 
 #### Scenario: Local branches
 - **WHEN** the repository has local branches
@@ -35,6 +35,14 @@ The sidebar SHALL show the active repository's local branches, remotes with thei
 #### Scenario: Empty section
 - **WHEN** a section has no entries
 - **THEN** it shows a count of zero and no error
+
+#### Scenario: Reload right after a collapse
+- **WHEN** the user collapses a section and the page reloads or the window closes before the save was answered
+- **THEN** the section is collapsed when the repository is shown again
+
+#### Scenario: Several quick changes before a reload
+- **WHEN** the user collapses two sections quickly and the page reloads while the first save is still running
+- **THEN** both sections are collapsed when the repository is shown again
 
 ### Requirement: Jumping from the sidebar
 Choosing a branch, tag or stash in the sidebar SHALL select its row in the graph. Choosing a worktree SHALL open it in a tab.

@@ -23,10 +23,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 | Date (UTC) | Decision | Effect |
 | --- | --- | --- |
-| 2026-12-21T22:00Z | Approved the draft plan for step 8b ("Start the plan") with the recommended answers: A, the PM may push `change/fix-macos-browser-tests` as often as the Mac runs need, without asking each time (merge still waits for gate B); B, Mac-only skips only for what cannot happen on a Mac, with a reason; C, the Windows sync stop test that turned `main` red is fixed in this step; D, QA-121 and QA-162 move to step 8d | Planning of the OpenSpec change |
-| 2026-12-21T22:07Z | Gate A: approved the change ("go ahead"), including pushing and later deleting the probe branch `mac-probe/fix-macos-browser-tests` without asking each time | Build may start; pushes of the change branch and the probe branch are allowed; merge waits for gate B |
-| 2026-12-21T22:55Z | Approved the overnight plan ("okay, so mac build and images"): step 8b to gate B, and step 8c (README pictures) planned and built in its own worktree with the PM's choices recorded, stopping at its gate B with nothing pushed; step 8e not planned tonight. Asked for a release after both | Group 3 starts; a release waits for the user's approval of both merges and of the tag |
-| 2026-12-21T23:30Z | Gate B given in advance: "you have my approval to fix and the release it", with version 0.1.2 ("0.1.2 - we don't deliver anything valuable") | Merge into `main` once the change's completion criteria hold and Validate is green; then release 0.1.2 from a green `main` |
+| 2026-12-21T22:00Z | Approved the draft plan for step 8b with the recommended answers: A, the PM may push `change/fix-macos-browser-tests` as often as the Mac runs need, without asking each time (merge still waits for gate B); B, Mac-only skips only for what cannot happen on a Mac, with a reason; C, the Windows sync stop test that turned `main` red is fixed in this step; D, QA-121 and QA-162 move to step 8d | Planning of the OpenSpec change |
+| 2026-12-21T22:07Z | Gate A: approved the change, including pushing and later deleting the probe branch `mac-probe/fix-macos-browser-tests` without asking each time | Build may start; pushes of the change branch and the probe branch are allowed; merge waits for gate B |
+| 2026-12-21T22:55Z | Approved the overnight plan: step 8b to gate B, and step 8c (README pictures) planned and built in its own worktree with the PM's choices recorded, stopping at its gate B with nothing pushed; step 8e not planned tonight. Asked for a release after both | Group 3 starts; a release waits for the user's approval of both merges and of the tag |
+| 2026-12-21T23:30Z | Gate B given in advance: the PM may fix what is left and then release, with version 0.1.2, because the release brings no large feature | Merge into `main` once the change's completion criteria hold and Validate is green; then release 0.1.2 from a green `main` |
 
 ## Runs
 

@@ -3,7 +3,7 @@
 ## Decisions
 
 - 2026-12-21: the user reported that the installed 0.1.0 cannot show the history of one of their repositories (graph request 500, sidebar stays on "Reading the repository", nothing in the log). Diagnosis by the developer, checked by the PM: that repository's `refs/remotes/origin/HEAD` is 30 NUL bytes, last modified at 08:05 that day; `git log --branches --remotes --tags HEAD` exits 128 with `fatal: bad object origin/HEAD`, while `for-each-ref` only warns. The 500 is not logged because the endpoint wrapper returns the `GitException` without a logger.
-- 2026-12-21: the user decided to leave that repository as it is and to test the fix through the 0.1.1 update ("two birds with one stone"); the plan, with the three levels (keep working, notice, Repair for a remote HEAD only), was approved with "Start the plan" (gate A).
+- 2026-12-21: the user decided to leave that repository as it is and to test the fix through the 0.1.1 update; the plan, with the three levels (keep working, notice, Repair for a remote HEAD only), was approved (gate A).
 
 ## Build 1 (developer, 2026-12-21)
 
@@ -68,11 +68,11 @@ QA 2: pass with one suggestion. Full browser suite 573 passed, 0 failed; .NET 94
 ## Release 0.1.1 (2026-12-21)
 
 - Validate 50835394125 on the branch (`b8da8ea`): Windows and macOS passed, the macOS browser step passed too (with retries; `macos-logs` uploaded), Windows without flaky specs.
-- With the user's "yes, go ahead": merged into `main` as `f84765d` (`--no-ff`, tree identical to `b8da8ea`), pushed with the annotated tag `v0.1.1`. Release run 50851919527: Validate on both systems and publish passed. Not a pre-release, not a draft.
+- With the user's approval: merged into `main` as `f84765d` (`--no-ff`, tree identical to `b8da8ea`), pushed with the annotated tag `v0.1.1`. Release run 50851919527: Validate on both systems and publish passed. Not a pre-release, not a draft.
 - PM check of the four public files: ZIP SHA-256 `4f39757aa4a2…ab9c35` equals the `.sha256` file and `archiveHash`; `openssl dgst -verify` with `docs/release-signing-key.pub.pem`: Verified OK; key fingerprint is the documented one; the description says version 0.1.1, commit `f84765d`, win-x64, layout 1; `releases/latest` is `v0.1.1`; release notes pasted.
 - Open: task 7.2, the user's update of the installed 0.1.0.
 
 ## The user's update (2026-12-21, task 7.2 and gate B)
 
-- The user: "update worked good. after update the issue has been resolved." The installed copy's log shows Check for updates (asked) answered Available at 18:54:29, 0.1.1 installed and selected at 18:54:42, the restart into it, and `Switchyard 0.1.1 (f84765d) starting` at 18:54:46; `current.json` names 0.1.1 with 0.1.0 as `previous`. This is also the first update of a real installation, which proves the 0.1.0 update path on the user's machine.
+- The user reported that the update worked and that it resolved the problem. The installed copy's log shows Check for updates (asked) answered Available at 18:54:29, 0.1.1 installed and selected at 18:54:42, the restart into it, and `Switchyard 0.1.1 (f84765d) starting` at 18:54:46; `current.json` names 0.1.1 with 0.1.0 as `previous`. This is also the first update of a real installation, which proves the 0.1.0 update path on the user's machine.
 

@@ -6,18 +6,18 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T02:41Z
-- Stage: Gate B; everything is built, reviewed and accepted by the PM
+- Updated (UTC): 2026-12-23T08:37Z
+- Stage: 6. Close; gate B approved, archived, being merged into `main`
 - Target: base `62906c7`; the commit "Quiet builds keep their nodes at low priority"
-- Waiting for the user: gate B (trial: collapse and close a real window, collapse in normal use, quiet mode while using the PC; then the merge); whether the quotes in two archived changes on `main` are paraphrased
-- Next: after gate B: task 4.3 (roadmap and `README.md`), archive, merge to `main`, push, Validate on `main`, remove the worktree and `artifacts/trial-8d`
+- Waiting for the user: nothing
+- Next: Validate on `main`
 
 ## Current orchestrator
 
 - Client / version: Claude Code
-- Session identity: Claude Code main session of 2026-12-22 (PM)
-- Since (UTC): 2026-12-22T20:15Z
-- Previous owner: none
+- Session identity: Claude Code main session of 2026-12-23 (PM)
+- Since (UTC): 2026-12-23T08:37Z
+- Previous owner: Claude Code main session of 2026-12-22 (PM)
 
 ## User decisions
 
@@ -28,6 +28,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-22T22:09Z | Accepted that Edge may run some of its own processes at normal or higher priority during quiet browser tests, as long as they stay within half of the processor | BUILD-001 dismissed; the requirement "Quiet runs" says so |
 | 2026-12-22T22:11Z | Full speed is allowed for the night of 2026-12-22 to 2026-12-23, until the morning | Runs may use `scripts/quiet.ps1 -Full`, still one heavy command at a time and at most 4 browser workers; quiet mode again from the morning |
 | 2026-12-22T22:12Z | Continue overnight without the user; if the work is done during the night, shut down the PC | Only before 08:00 local time on 2026-12-23, with all work committed, the branch pushed, the morning summary written and no run active. A normal shutdown that does not force programs to close (`shutdown /s /t 0`; a delay above 0 would force them). Merge still waits for gate B |
+| 2026-12-23T08:37Z | Gate B: the trial passed; merge step 8d into `main`, push and archive | The change closes |
+| 2026-12-23T08:37Z | Merge the branch `change/crew-visible-checks` (agent instructions only) in the same push, although its macOS job never got a machine | Merged with this change |
+| 2026-12-23T08:37Z | Paraphrase the quotes of the user in the records of steps 8a1 and 8b | Done in this change |
 
 ## Runs
 
@@ -146,6 +149,12 @@ Open 0 · deferred 0 · verified 7 · dismissed 5 · duplicate 0
 - With the two earlier passes on `4c08bd7`: five Windows runs and three macOS runs without a retry, none with a failed test.
 - The trial is prepared in `artifacts/trial-8d` of the worktree (own data folder, throwaway repository). Started once without a window: exit code 0. A real window is part of the user's trial.
 
+### 2026-12-23T08:37Z · Gate B and closing
+
+- The user ran the prepared trial on Windows and passed it. No results per step were reported.
+- Validate 51230508193 on `6f19c75`, the last commit before this one: passed on Windows and macOS. Later commits hold records, specs, the roadmap and `README.md` only.
+- Redaction: quotes of the user were paraphrased in `2026-12-21-fix-history-read-error/reports/findings.md` (3 lines) and `2026-12-22-fix-macos-browser-tests/reports/ledger.md` (4 lines). The old text stays in the Git history.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -153,4 +162,9 @@ Open 0 · deferred 0 · verified 7 · dismissed 5 · duplicate 0
 
 ## Completion
 
-Not complete: building.
+- Current reports: [qa-001](qa-001.md), [qa-002](qa-002.md) and [analysis-001](analysis-001.md)
+- Acceptance: every scenario has evidence on Windows; the macOS limits of quiet mode are documented and not tried
+- Findings: 7 verified, 5 dismissed, none open or deferred
+- Gaps not verified: a real Mac, quiet mode on macOS, Ctrl+C on the quiet script by an agent
+- Commit: `6f19c75` on `change/reliable-browser-tests`; Validate 51230508193 passed on both systems
+- OpenSpec tasks: all done

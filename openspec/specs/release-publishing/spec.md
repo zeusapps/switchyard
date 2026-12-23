@@ -83,3 +83,10 @@ Validate SHALL run on every push to any branch of the public repository except a
 #### Scenario: Spec skipped on macOS
 - **WHEN** a spec tests something that cannot happen on a Mac, such as a directory junction
 - **THEN** the macOS run reports it as skipped with its reason, and Validate does not fail because of it
+
+### Requirement: Browser specs run once
+Validate SHALL run each browser spec once on each system, with no retry.
+
+#### Scenario: Browser spec fails once
+- **WHEN** a browser spec fails on either system
+- **THEN** it is not run again, Validate fails, and the run keeps the browser test report
