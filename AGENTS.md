@@ -12,10 +12,6 @@ Everything else in the product is independent of AI clients, and parity review d
 
 Windows is the daily platform and macOS must keep working. Code outside the window host and the platform adapters runs on both. A check that ran on only one system says which one, and a CI result does not count as a trial on a real Mac.
 
-## Required checks are authorized
-
-When implementation is authorized, the builds, tests and validation that the workflow requires are included. Run them without asking, and pass this on in specialist assignments. If a check is blocked, report the concrete limitation and continue independent work. Never disguise or bypass a required approval.
-
 ## Delegated OpenSpec workflow
 
 - The main agent is Crew's PM. In Claude Code the repository's `.claude/settings.json` selects the PM output style (`crew:PM`). In Codex, the main agent is the PM and uses the `crew-pm` skill before the first repository work.

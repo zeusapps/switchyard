@@ -15,8 +15,13 @@ Run every build and test command below through `./scripts/quiet.ps1 <command>` (
 - Tests: `dotnet test -c Release --no-build --no-restore`
 - Interface tests, in `ui/`. The developer runs them when `ui/` changes:
   - Unit tests: `npm test`
-  - Browser tests: the specs that the assignment names, `npx playwright test <spec files>`. The assignment names every spec of a view whose shared styles the change touches. The developer names the specs it ran.
-- Full browser suite, in `ui/`: `npm run test:e2e`. It runs once per review target, in QA. No other run asks for it. Reason: the user's decision of 2026-12-19; the suite takes about 8 to 10 minutes.
+- Slow suite, in `ui/`: the full browser suite, `npm run test:e2e`. It runs with no window.
+  - Run by: QA, once per review target. No other run asks for it.
+  - Reason: the user's decision of 2026-12-19; the suite takes about 8 to 10 minutes.
+  - Single tests: `npx playwright test <spec files>`, the specs that the assignment names. The assignment names every spec of a view whose shared styles the change touches. The developer names the specs it ran.
+- Visible checks, on the built app. They open the real window by design, so they cannot be headless. Needed when the window host, the startup or the packaging changes:
+  - Smoke test: `./scripts/smoke-test.ps1 -Executable <path>`
+  - Window check: start the built app with `--data-dir` and a disposable folder, on a repository that the check created. Label it a manual trial in the real window.
 - Format (developer): `./scripts/format.ps1`. On a tree with unrelated pending edits, run `dotnet format ZeusApps.Git.slnx --no-restore --include <your changed files>` instead.
 - Format (reviewers): only `./scripts/format.ps1 -Verify`, or the `dotnet format` command above with `--verify-no-changes`. Report a failure outside your target as unrelated; do not fix it.
 
@@ -65,7 +70,7 @@ What is not supported, so add no code for it and raise no findings about it:
   - No wall-clock budgets: inject a clock or time provider. A timeout that only stops a hung test is fine.
   - A review does not request tests for suggestions. A new test needs an acceptance criterion, and a gap in test coverage alone is not a reason for a fix round.
 - Systems: a check that ran on one system says which one. A CI run on a hosted Mac, and a browser test in WebKit for Windows, do not count as a trial on a real Mac. The macOS checks in "Settings and extensions" are the steps of Validate's macOS job, so their evidence is a Validate run (or a Mac probe run for named specs, see `docs/development.md`); a real Mac is tried only through `docs/roadmaps/macos-checklist.md`.
-- Functional checks for QA, on Windows: the .NET tests, the interface unit tests and the full browser suite in Edge (see "Commands"). The specs of the changed views also run in WebKit for Windows (`SWITCHYARD_BROWSER=webkit`) when the change touches `ui/`. Run the smoke test (`./scripts/smoke-test.ps1 -Executable <path>`) when the window host, the startup or the packaging changes. The browser tests use the real backend with no window. A check in the real window starts the built app with `--data-dir` and a disposable folder, on a repository that the check created. Label it a manual trial in the real window. An AI feature uses the fake client executables. A live draft with Claude Code and Codex runs only on a repository that the check created, and only when the acceptance names it.
+- Functional checks for QA, on Windows: the .NET tests and the interface unit tests. "Commands" holds the slow suite, which runs in Edge, and the visible checks. The specs of the changed views also run in WebKit for Windows (`SWITCHYARD_BROWSER=webkit`) when the change touches `ui/`. The browser tests use the real backend with no window. An AI feature uses the fake client executables. A live draft with Claude Code and Codex runs only on a repository that the check created, and only when the acceptance names it.
 - Residue patterns: `TODO(review)`, `FIXME`, `manual test:`, `lorem ipsum`
 - Screenshots: each changed view or state of the interface, in light and dark, from the browser tests against the real backend, with a disposable data folder and a repository that the test created. Never of the user's screen or repositories. None for a change with no change in `ui/`.
 
@@ -86,7 +91,7 @@ What is not supported, so add no code for it and raise no findings about it:
 {
   "addons": [],
   "platforms": [
-    { "name": "Windows", "checks": ["restore", "build", ".NET tests", "interface tests", "full browser suite", "smoke test", "format check"] },
+    { "name": "Windows", "checks": ["restore", "build", ".NET tests", "interface tests", "slow suite", "smoke test", "format check"] },
     { "name": "macOS", "checks": ["restore", "build", ".NET tests", "interface unit tests", "browser tests in WebKit", "smoke test", "window check", "second launch"] }
   ],
   "clients": ["claude-code", "codex"],
