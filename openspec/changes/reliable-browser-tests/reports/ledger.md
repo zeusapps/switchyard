@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-22T23:05Z
-- Stage: 3 Review; qa-001 and analysis-001 are running
+- Updated (UTC): 2026-12-23T00:21Z
+- Stage: 4 Triage; Build 5 (fix round 1) is running
 - Target: base `62906c7`; the commit "Browser specs run once in Validate", all groups built
 - Waiting for the user: nothing
-- Next: triage the final reviews and the first Validate run, fix, then the three Validate runs; then prepare gate B, write the morning summary and shut down the PC if it is still night (see User decisions)
+- Next: check Build 5, QA recheck of its diff, push, three Validate runs on the final code; then prepare gate B, write the morning summary and shut down the PC if it is still night (see User decisions)
 
 ## Current orchestrator
 
@@ -23,7 +23,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 | Date (UTC) | Decision | Effect |
 | --- | --- | --- |
-| 2026-12-22T20:15Z | Approved the draft plan for step 8d with quiet mode ("Start the plan"): quiet mode uses at most half of the processor; the PM may push `change/reliable-browser-tests` as often as the GitHub runs need, without asking each time; merge still waits for gate B | Planning of the OpenSpec change |
+| 2026-12-22T20:15Z | Approved the draft plan for step 8d with quiet mode: quiet mode uses at most half of the processor; the PM may push `change/reliable-browser-tests` as often as the GitHub runs need, without asking each time; merge still waits for gate B | Planning of the OpenSpec change |
 | 2026-12-22T20:18Z | Gate A: approved the plan (`/opsx:apply`), including pushes of `change/reliable-browser-tests` when a GitHub run needs one | Build may start; merge waits for gate B |
 | 2026-12-22T22:09Z | Accepted that Edge may run some of its own processes at normal or higher priority during quiet browser tests, as long as they stay within half of the processor | BUILD-001 dismissed; the requirement "Quiet runs" says so |
 | 2026-12-22T22:11Z | Full speed is allowed for the night of 2026-12-22 to 2026-12-23, until the morning | Runs may use `scripts/quiet.ps1 -Full`, still one heavy command at a time and at most 4 browser workers; quiet mode again from the morning |
@@ -37,19 +37,28 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 2 | Developer | Claude Code / role default | none | Tasks 2.5-2.7 | the commit "Quiet mode for local builds and tests" | 2026-12-22T20:40Z | 2026-12-22T21:10Z | handed off | inline handoff; target `head=9ea776a files=8 diff=6054b277bb79 untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
 | Build 3 | Developer | Claude Code / role default | none | Tasks 2.1-2.4, BUILD-002, BUILD-003 | the commit "Keep a collapse made right before a reload" | 2026-12-22T21:10Z | 2026-12-22T23:00Z | handed off | inline handoff; target `head=fafa304 files=37 diff=e366aeb2106d untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
 | Build 4 | Developer | Claude Code / role default | none | Task 3.1, BUILD-004 | the commit "Browser tests that wait for the app instead of the clock" | 2026-12-22T23:00Z | 2026-12-22T23:05Z | handed off | inline handoff; target `head=7cc25ea files=43 diff=2a620d4f89c8 untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
-| qa-001 | QA | Claude Code / role default | none | Final review of the whole change, task 4.1; full suites | the commit "Browser specs run once in Validate" | 2026-12-22T23:05Z | | running | `reports/qa-001.md`, `evidence/qa-001/` | QA-001 to QA-030 |
-| analysis-001 | Code analyzer | Claude Code / role default | none | Final review of the whole change | the commit "Browser specs run once in Validate" | 2026-12-22T23:05Z | | running | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-030 |
+| qa-001 | QA | Claude Code / role default | none | Final review of the whole change, task 4.1; full suites | the commit "Browser specs run once in Validate" | 2026-12-22T23:05Z | 2026-12-23T00:21Z | completed: changes needed | `reports/qa-001.md`, `evidence/qa-001/` | QA-001 to QA-030 |
+| analysis-001 | Code analyzer | Claude Code / role default | none | Final review of the whole change | the commit "Browser specs run once in Validate" | 2026-12-22T23:05Z | 2026-12-22T23:10Z | completed | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-030 |
+| Build 5 | Developer | Claude Code / role default | none | Fix round 1: QA-001, QA-004, ANALYSIS-001 | the commit "Step 8d: final reviews triaged" | 2026-12-23T00:21Z | | running | inline handoff | none |
 
 ## Findings
 
-Open 2 · deferred 0 · verified 0 · dismissed 2 · duplicate 0
+Open 5 · deferred 0 · verified 2 · dismissed 5 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| BUILD-004 | Build 3 handoff | 2.1 / none | warning | no: 6 picture tests, which run only with `SWITCHYARD_SCREENSHOT_DIR`, expect the button text "Commit 1 file", but the button also shows its shortcut | awaiting-verification | QA | pending |
-| BUILD-002 | Build 2 handoff | 2.6 / Sidebar sections | warning | yes: a browser refuses a `keepalive` request above 64 KiB, so a sidebar with thousands of collapsed folders, which is saved today, would no longer be saved | awaiting-verification | QA | pending |
+| QA-001 | qa-001 | 1.1 / Quiet runs | warning | yes: in a quiet `dotnet test` a build node of MSBuild sets itself to normal priority, and the tests and git under it inherit that; the processor limit holds | assigned | Build 5 | pending |
+| QA-002 | qa-001 | none / hygiene | critical | yes: a record of the PM quoted the user | awaiting-verification | QA | pending |
+| QA-003 | qa-001 | 2.6 / Sidebar sections | suggestion | no: `design.md` did not name the limitation for states above 30 KiB | awaiting-verification | QA | pending |
+| QA-004 | qa-001 | 2.4 / none | suggestion | no: `iconsLoaded` may return before the rows of All files are drawn; the test still proves its point | assigned | Build 5 | pending |
+| ANALYSIS-001 | analysis-001 | 2.2 / none | suggestion | no: three `wipRow` helpers are unused now and three more repeat the shared one | assigned | Build 5 | pending |
+| BUILD-002 | Build 2 handoff | 2.6 / Sidebar sections | warning | yes: a browser refuses a `keepalive` request above 64 KiB, so a sidebar with thousands of collapsed folders, which is saved today, would no longer be saved | verified | PM | qa-001 |
+| BUILD-004 | Build 3 handoff | 2.1 / none | warning | no: 6 picture tests, which run only with `SWITCHYARD_SCREENSHOT_DIR`, expect the button text "Commit 1 file", but the button also shows its shortcut | verified | PM | qa-001 |
 | BUILD-001 | Build 1 handoff | 1.1 / Quiet runs | warning | yes: the requirement names every process; Edge sets its page processes to normal and its graphics process above normal. All stay within half of the processors | dismissed | PM | user decision |
 | BUILD-003 | Build 2 handoff | 1.1 / The command behaves as without the script | warning | yes, if confirmed: `quiet.ps1` failed once on an absolute `.ps1` path ("'C' is not a program"). The PM tried eight forms of call and saw no failure | dismissed | PM | PM, by the evidence of Build 3 |
+| ANALYSIS-002 | analysis-001 | 1.1 / The command behaves as without the script | suggestion | no: a refusal of `--` in place of restoring it would save about 25 lines | dismissed | PM | PM |
+| ANALYSIS-003 | analysis-001 | 1.1 / Full speed | suggestion | no: `-Full` inside a quiet run is not used by any script | dismissed | PM | PM |
+| ANALYSIS-004 | analysis-001 | 2.6 / Sidebar sections | suggestion | no: two fields of the save order protect only rare cases | dismissed | PM | PM |
 
 No review has run yet.
 
@@ -97,6 +106,24 @@ No review has run yet.
 
 - Build 4, on Windows: both workflow files parse; Release build; Playwright loads 676 tests in 55 files; a temporary failing spec ran once with `SWITCHYARD_E2E_RETRIES=1` set; both picture specs 10 of 10 (BUILD-004); format. Not run: the full suite, WebKit, macOS.
 - `README.md` still lists step 8d as planned; the PM changes it when the step closes.
+
+### 2026-12-22T23:10Z · Code analysis triaged
+
+- analysis-001 found nothing blocking. ANALYSIS-001 goes with the next fix, so that it does not cost a round of its own.
+- ANALYSIS-002: dismissed. The code works, and the refusal would weaken the requirement that arguments pass unchanged.
+- ANALYSIS-003: dismissed. It is about 8 lines, documented and tried by Build 1.
+- ANALYSIS-004: dismissed. It would add a known limitation to save about 10 lines.
+
+### 2026-12-22T23:49Z · Validate without a retry, first run
+
+- Validate 51193564521, attempt 1, on `4c08bd7`: passed on Windows and macOS, each 1003 .NET tests, 928 interface tests, 580 browser tests (96 skipped). Attempt 2 was started on the same commit after this pass, for more evidence; it counts for task 4.2 only if the code does not change any more.
+
+### 2026-12-23T00:21Z · Final reviews triaged
+
+- qa-001, on Windows, no retry: 1003 .NET tests in quiet mode; 928 interface tests; format; the full browser suite in Edge at normal speed (10.8 min), in Edge at slowdown 6 (21.9 min) and in WebKit (13.5 min), each 580 passed and 96 skipped; the 19 changed specs with their pictures 277 passed. Not verified: a real window close, macOS, Ctrl+C.
+- QA-001: fix with `-low:true`, which QA tried once.
+- QA-002: fixed by the PM in the User decisions table, redacted in place. The text stays in an earlier commit of this branch on GitHub. It holds no private data, so the PM recommends no rewrite of the history; the user hears of it at gate B.
+- QA-003: fixed by the PM in `design.md`.
 
 ## Follow-ups
 
