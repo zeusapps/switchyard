@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T14:19Z
-- Stage: 3. Recheck of fix round 1 (analysis-002 and qa-002 running)
+- Updated (UTC): 2026-12-23T15:18Z
+- Stage: 2. Build of the test fix for QA-031 (Build 5 running)
 - Target: base `be0992e`; the commit "Marks at the start read each worktree once and never wait for a page"
 - Waiting for the user: nothing
-- Next: verify the two findings, then the trial package and gate B
+- Next: QA repeats the corrected test (qa-003), then the trial package and gate B
 
 ## Current orchestrator
 
@@ -36,17 +36,17 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-001 | QA | Claude Code / role default | none | Final review of the whole change, task 4.2; full suites | the commit "The sidebar marks worktrees and checkout offers the one that holds a branch" | 2026-12-23T12:53Z | 2026-12-23T13:51Z | completed: pass | `reports/qa-001.md`, `reports/evidence/qa-001/`, `screenshots/qa-001-*` | QA-001 to QA-030 |
 | analysis-001 | Code analyzer | Claude Code / role default | none | Final review of the whole change | the commit "The sidebar marks worktrees and checkout offers the one that holds a branch" | 2026-12-23T12:53Z | 2026-12-23T13:04Z | completed | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-030 |
 | Build 4 | Developer | Claude Code / role default | none | Fix round 1: ANALYSIS-001, ANALYSIS-002 | the commit "Step 9: final reviews triaged" | 2026-12-23T13:51Z | 2026-12-23T14:19Z | handed off | inline handoff; target `head=9c88750 files=61 diff=563a90c356c4 untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
-| analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001 and ANALYSIS-002 | the commit "Marks at the start read each worktree once and never wait for a page" | 2026-12-23T14:19Z | | running | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-040 |
-| qa-002 | QA | Claude Code / role default | none | Regression of fix round 1 | the commit "Marks at the start read each worktree once and never wait for a page" | 2026-12-23T14:19Z | | running | `reports/qa-002.md`, `reports/evidence/qa-002/` | QA-031 to QA-040 |
+| analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001 and ANALYSIS-002 | the commit "Marks at the start read each worktree once and never wait for a page" | 2026-12-23T14:19Z | 2026-12-23T15:18Z | completed | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-040 |
+| qa-002 | QA | Claude Code / role default | none | Regression of fix round 1 | the commit "Marks at the start read each worktree once and never wait for a page" | 2026-12-23T14:19Z | 2026-12-23T15:18Z | completed: changes needed | `reports/qa-002.md`, `reports/evidence/qa-002/` | QA-031 to QA-040 |
+| Build 5 | Developer | Claude Code / role default | none | Test fix: QA-031 | the commit "Step 9: recheck of fix round 1" | 2026-12-23T15:18Z | | running | inline handoff | none |
 
 ## Findings
 
-Open 2 · deferred 9 · verified 0 · dismissed 0 · duplicate 0
+Open 1 · deferred 9 · verified 2 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.4, 1.5 | warning | yes: at the start the sidebar read runs `git status` again for every open tab, against "one tab at a time" of design decision 5 | awaiting-verification | analysis-002 | pending |
-| ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.4 / Mark for uncommitted changes | warning | yes: a reload late in the first read leaves the other tabs without a mark until the user switches tabs, against the scenario "After a start" | awaiting-verification | analysis-002 | pending |
+| QA-031 | [qa-002](qa-002.md) | 2.4, 4.2 | warning | yes: the browser test for a removed worktree fails at random, because `git worktree remove` in the test meets the app's own reads; the full browser suite must pass without a retry | assigned | Build 5 | pending |
 | QA-001 | [qa-001](qa-001.md) | 1.3 / Removed worktree | suggestion | no: a worktree created again at the same path opens in a background tab only when the window gets the focus with that tab active | deferred | unassigned | pending |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no: a new read after a tab closes would replace the kept number and end that limitation | deferred | unassigned | pending |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no: the sidebar finds a tab in two ways; `samePath` covers a difference that does not occur | deferred | unassigned | pending |
@@ -56,6 +56,8 @@ Open 2 · deferred 9 · verified 0 · dismissed 0 · duplicate 0
 | ANALYSIS-008 | [analysis-001](analysis-001.md) | 1.3 | suggestion | no: three methods repeat how a tab stops being ready | deferred | unassigned | pending |
 | ANALYSIS-009 | [analysis-001](analysis-001.md) | 2.4 | suggestion | no: `open-main` answers a tab that is not removed with an error that the interface does not show | deferred | unassigned | pending |
 | ANALYSIS-010 | [analysis-001](analysis-001.md) | 2.2, 2.5, 3.2 | suggestion | no: some behaviors are tested in two layers | deferred | unassigned | pending |
+| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.4, 1.5 | warning | yes: at the start the sidebar read runs `git status` again for every open tab, against "one tab at a time" of design decision 5 | verified | PM | [analysis-002](analysis-002.md) |
+| ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.4 / Mark for uncommitted changes | warning | yes: a reload late in the first read leaves the other tabs without a mark until the user switches tabs, against the scenario "After a start" | verified | PM | [analysis-002](analysis-002.md) |
 
 ## History
 
@@ -101,6 +103,12 @@ Open 2 · deferred 9 · verified 0 · dismissed 0 · duplicate 0
 - Build 4, on Windows: Release build; 1028 .NET tests, and the 4 affected classes three more times; format; `repository-tabs`, `sidebar` and `repository-refresh` in Edge 59 passed, 8 picture specs skipped. The full proposal of ANALYSIS-002 is in, not the smaller fix.
 - Changed behavior: the server reads the history of the active tab after an open or a start also when no page asks for it.
 - No test covers a failed read and a closed tab in the worker; qa-002 probes both.
+
+### 2026-12-23T15:18Z · Fix round 1 verified, one test to correct
+
+- analysis-002: both fixes verified. 17 `git status` runs after a start with 15 tabs, 31 before; 22 starts in which the other tabs always got their number.
+- qa-002, on Windows: Release build, 1028 .NET tests, format; three specs in WebKit 59 passed, 8 skipped; probes and hygiene. The full browser suite in Edge had 587 passed, 1 failed, 102 skipped: QA-031.
+- QA-031: the test is corrected, not the app. The same moment exists outside the tests: a removal by the user or an agent can fail with "Permission denied" while the app reads that worktree. Git then forgets the worktree and leaves an empty folder; no file is lost. It is older than this change for a worktree with a tab. New is the short read of worktrees without a tab, after the sidebar is read and when the window returns. The user hears of it at gate B, and step 9a takes it into its plan.
 
 ## Follow-ups
 
