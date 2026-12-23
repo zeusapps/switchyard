@@ -2,7 +2,7 @@
 
 ## Why
 
-Agents do most of the user's work in worktrees, several for one project. Today their tabs look like unrelated repositories, nothing shows which worktree has uncommitted changes, and an open tab whose worktree was removed shows a general error. This change delivers step 9 of the [roadmap](../../../docs/roadmaps/v1.md).
+Agents do most of the user's work in worktrees, several for one project. Today their tabs look like unrelated repositories, nothing shows which worktree has uncommitted changes, and an open tab whose worktree was removed shows a general error. This change delivers step 9 of the [roadmap](../../../../docs/roadmaps/v1.md).
 
 ## What Changes
 

@@ -173,7 +173,7 @@ Items for [`fix-macos-browser-tests`](../../openspec/changes/fix-macos-browser-t
 
 ## Worktree tabs (step 9)
 
-Items for [`group-worktree-tabs`](../../openspec/changes/group-worktree-tabs/proposal.md). Use a throwaway repository with two or three worktrees in `Project-worktrees`.
+Items for [`group-worktree-tabs`](../../openspec/changes/archive/2026-12-23-group-worktree-tabs/proposal.md). Use a throwaway repository with two or three worktrees in `Project-worktrees`.
 
 - [ ] Open the main folder and two worktrees: the tabs stand in one group with the project name, Main first, and each worktree shows its folder name. After a restart the group is the same.
 - [ ] Drag a worktree tab inside its group, then drag the group by its name past another tab, with a trackpad and with a mouse: the group stays together and Main stays first.
