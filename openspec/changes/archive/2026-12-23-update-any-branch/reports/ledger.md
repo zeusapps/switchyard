@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T22:33Z
+- Updated (UTC): 2026-12-23T23:58Z
 - Stage: 6. Close: archived, waiting for the checks
 - Target: base `bd593f1`
 - Waiting for the user: nothing
-- Next: merge into `main` after the checks
+- Next: the checks run again; then the user decides on the merge
 
 ## Current orchestrator
 
@@ -96,6 +96,12 @@ Open 0 · deferred 5 · verified 5 · dismissed 0 · duplicate 0
 ### 2026-12-23T22:33Z · Gate B, archived
 
 - `main` merged into the branch; it brought only the closing record of step 9. Specs synced into the main specs, change archived.
+
+### 2026-12-23T23:58Z · First run of the checks, one test fixed
+
+- Validate 51454256392 on `79093f6`: Windows passed (1066 .NET, 966 interface, 609 browser tests). macOS failed in one .NET test, so its browser tests did not run.
+- The fault is in the test: it compared the temporary folder's path with the real path that git reports, and on macOS that folder is reached through a link. The product passes git's path on. Fix 2 changes one line of the test; on Windows 38 tests of the two classes and the format pass. The same trap was looked for in the other tests of this change and not found.
+- By the user's plan for the night, a failed check is fixed on the branch and the merge waits for the user.
 
 ## Follow-ups
 
