@@ -80,6 +80,13 @@ header {
   user-select: none;
 }
 
+// The width of the field follows the name's, so that the group does not jump far.
+.project-field {
+  align-self: center;
+  width: 130px;
+  margin: 0 var(--space-1);
+}
+
 .members {
   display: flex;
   align-items: flex-end;

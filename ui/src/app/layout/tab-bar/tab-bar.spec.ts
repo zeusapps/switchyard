@@ -12,7 +12,7 @@ function setup(tabs: RepositoryTab[]) {
   // jsdom has no ResizeObserver.
   vi.stubGlobal("ResizeObserver", class { observe = () => undefined; disconnect = () => undefined; });
   const store = {
-    tabs: signal(tabs), activeId: signal(tabs[0]?.id ?? null), name: () => "Switchyard", theme: () => "system", shownKind: () => "dark", overlay: () => null,
+    tabs: signal(tabs), activeId: signal(tabs[0]?.id ?? null), name: () => "Switchyard", theme: () => "system", shownKind: () => "dark", overlay: () => null, renaming: () => null,
   };
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
   const fixture = TestBed.createComponent(TabBar);
