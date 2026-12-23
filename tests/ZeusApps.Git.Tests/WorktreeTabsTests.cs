@@ -40,6 +40,15 @@ public sealed class WorktreeTabsTests
 
         public RepositoryTab Tab(string id) => App.Server.Repositories.Find(id)!;
 
+        /// <summary>Opens a folder and waits for the tab's own first read, so that no git runs in it when the test removes it.</summary>
+        public async Task<string> OpenAndReadAsync(string folder)
+        {
+            var id = await Api.OpenAsync(folder);
+            await Tab(id).GetSnapshotAsync(CancellationToken.None);
+            await Tab(id).WhenIdleAsync();
+            return id;
+        }
+
         public async Task<JsonElement[]> TabsAsync() =>
             [.. (await Api.GetAsync("/api/repositories")).Body.GetProperty("tabs").EnumerateArray()];
 
@@ -187,7 +196,7 @@ public sealed class WorktreeTabsTests
         using var repo = NewRepo();
         var linked = AddWorktree(repo, "linked", Path.Combine(repo.Path, "trees", "linked"));
         await using var fixture = await Fixture.StartAsync(repo);
-        var id = await fixture.Api.OpenAsync(linked);
+        var id = await fixture.OpenAndReadAsync(linked);
         File.Delete(Path.Combine(linked, ".git"));
         var before = repo.Run("status", "--porcelain", "--untracked-files=all");
 
@@ -207,8 +216,8 @@ public sealed class WorktreeTabsTests
         string preferences;
         await using (var first = await Fixture.StartAsync(repo))
         {
-            await first.Api.OpenAsync(repo.Path);
-            await first.Api.OpenAsync(linked);
+            await first.OpenAndReadAsync(repo.Path);
+            await first.OpenAndReadAsync(linked);
             preferences = File.ReadAllText(first.App.PreferencesFile);
         }
 
@@ -236,7 +245,7 @@ public sealed class WorktreeTabsTests
         using var other = NewRepo();
         var linked = AddWorktree(repo, "linked");
         await using var fixture = await Fixture.StartAsync(repo);
-        var id = await fixture.Api.OpenAsync(linked);
+        var id = await fixture.OpenAndReadAsync(linked);
         await fixture.Api.OpenAsync(other.Path);
 
         var (early, _) = await fixture.Api.PostAsync($"/api/repositories/{id}/open-main");
@@ -260,7 +269,7 @@ public sealed class WorktreeTabsTests
         using var repo = NewRepo();
         var linked = AddWorktree(repo, "linked");
         await using var fixture = await Fixture.StartAsync(repo);
-        var id = await fixture.Api.OpenAsync(linked);
+        var id = await fixture.OpenAndReadAsync(linked);
 
         // Without the main repository the worktree's .git file leads nowhere.
         Directory.Move(Path.Combine(repo.Path, ".git"), repo.Sibling("moved"));
@@ -275,7 +284,7 @@ public sealed class WorktreeTabsTests
     }
 
     [Fact]
-    public async Task After_the_start_each_tab_gets_its_number_after_the_active_one_and_the_list_is_pushed_only_when_a_number_changes()
+    public async Task After_the_start_each_tab_gets_its_number_unasked_and_the_list_is_pushed_only_when_a_number_changes()
     {
         using var repo = NewRepo();
         var linked = AddWorktree(repo, "linked");
@@ -283,15 +292,16 @@ public sealed class WorktreeTabsTests
         File.WriteAllText(Path.Combine(linked, "file.txt"), "edited\n");
         File.WriteAllText(Path.Combine(linked, "new.txt"), "new\n");
         await using var fixture = await Fixture.StartAsync(repo, JsonSerializer.Serialize(new { openRepositories = new[] { repo.Path, linked, clean } }));
-        var tabs = await fixture.PushedAsync(_ => true);
+        var tabs = await fixture.PushedAsync(pushed => pushed.All(tab => Changed(tab) is not null));
         var ids = tabs.Select(tab => Text(tab, "id")).ToArray();
-        Assert.All(tabs, tab => Assert.Null(Changed(tab)));
-        Assert.All(ids, id => Assert.Equal(0, fixture.Tab(id).ChecksRun));
-
-        await fixture.Api.GetAsync($"/api/repositories/{ids[0]}/graph");
-        tabs = await fixture.PushedAsync(pushed => pushed.All(tab => Changed(tab) is not null));
 
         Assert.Equal([0, 2, 0], tabs.Select(tab => Changed(tab)!.Value));
+        foreach (var tabId in ids)
+        {
+            await fixture.Tab(tabId).WhenIdleAsync();
+        }
+
+        await fixture.Live.DrainAsync();
 
         // Another edit of a file that is already counted changes no number.
         File.WriteAllText(Path.Combine(linked, "file.txt"), "edited again, and longer\n");
@@ -307,16 +317,14 @@ public sealed class WorktreeTabsTests
     }
 
     [Fact]
-    public async Task A_tab_that_was_opened_and_not_shown_gets_its_number_after_the_active_one_is_read()
+    public async Task A_tab_that_was_opened_and_not_shown_gets_its_number_unasked()
     {
         using var repo = NewRepo();
         var linked = AddWorktree(repo, "linked");
         File.WriteAllText(Path.Combine(linked, "new.txt"), "new\n");
         await using var fixture = await Fixture.StartAsync(repo);
         var linkedId = await fixture.Api.OpenAsync(linked);
-        var mainId = await fixture.Api.OpenAsync(repo.Path);
-
-        await fixture.Api.GetAsync($"/api/repositories/{mainId}/graph");
+        await fixture.Api.OpenAsync(repo.Path);
 
         var tabs = await fixture.PushedAsync(pushed => pushed.Length == 2 && pushed.All(tab => Changed(tab) is not null));
         Assert.Equal(1, Changed(tabs.Single(tab => Text(tab, "id") == linkedId)));
@@ -341,6 +349,8 @@ public sealed class WorktreeTabsTests
         File.Delete(Path.Combine(leftover, ".git"));
         await using var fixture = await Fixture.StartAsync(repo);
         var id = await fixture.Api.OpenAsync(repo.Path);
+        // The tab's own first read is over, so its number is there.
+        await fixture.PushedAsync(pushed => pushed.Length == 1 && Changed(pushed[0]) is not null);
         var index = Path.Combine(repo.Path, ".git", "worktrees", "linked", "index");
         var before = File.ReadAllBytes(index);
 
@@ -351,7 +361,17 @@ public sealed class WorktreeTabsTests
         Assert.Equal(1, counts["linked"]);
         Assert.Null(counts["gone"]);
         Assert.Null(counts["leftover"]);
-        Assert.NotNull(counts["repo"]);
+        Assert.Equal(fixture.Tab(id).ChangedFiles, counts["repo"]);
         Assert.Equal(before, File.ReadAllBytes(index));
+
+        // A worktree with a tab answers with the tab's number, also when the tab has none: its changed folder is not read.
+        var linkedId = await fixture.Api.OpenAsync(linked);
+        await fixture.PushedAsync(pushed => pushed.Length == 2 && pushed.All(tab => Changed(tab) is not null));
+        await fixture.Tab(linkedId).WhenIdleAsync();
+        fixture.Tab(linkedId).MarkError("unknown");
+
+        (_, body) = await fixture.Api.GetAsync($"/api/repositories/{id}/worktrees/changes");
+
+        Assert.Null(Changed(body.GetProperty("worktrees").EnumerateArray().Single(entry => Path.GetFileName(Text(entry, "path")) == "linked")));
     }
 }

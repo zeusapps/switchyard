@@ -93,12 +93,6 @@ internal sealed class RepositoryTab : IDisposable
     /// <summary>The number of files with uncommitted changes, or null while it is unknown.</summary>
     public int? ChangedFiles { get; private set; }
 
-    /// <summary>True once the first read of the history has ended.</summary>
-    public bool Loaded { get; private set; }
-
-    /// <summary>Raised when the first read of the history ends.</summary>
-    internal Action? LoadEnded { get; set; }
-
     /// <summary>How many times the settled changes were checked. For tests.</summary>
     public int ChecksRun { get; private set; }
 
@@ -114,7 +108,6 @@ internal sealed class RepositoryTab : IDisposable
         Home = home;
         Removed = null;
         ChangedFiles = null;
-        Loaded = false;
         repository.AfterWrite = () => CheckCoreAsync(ownWrite: true);
         Repository = repository;
         Path = repository.Location.TopFolder;
@@ -226,16 +219,15 @@ internal sealed class RepositoryTab : IDisposable
             {
                 counted = Count(first.Status);
             }
+
+            // A check that ran during the read had no baseline and adopted its own result, which the line above replaced with the older one.
+            // Checking once more compares against the read's baseline, so what changed meanwhile is reported. Nothing is sent when nothing did.
+            // Queued before the lock is released, so a request that shared this read finds the check queued.
+            _ = EnqueueAsync();
         }
         finally
         {
             loading.Release();
-            // A cancelled read says nothing about the tab; a failed one has ended.
-            if (!cancellationToken.IsCancellationRequested)
-            {
-                Loaded = true;
-                LoadEnded?.Invoke();
-            }
         }
 
         if (counted)
@@ -243,10 +235,14 @@ internal sealed class RepositoryTab : IDisposable
             await TabsChanged();
         }
 
-        // A check that ran during the read had no baseline and adopted its own result, which the line above replaced with the older one.
-        // Checking once more compares against the read's baseline, so what changed meanwhile is reported. Nothing is sent when nothing did.
-        _ = EnqueueAsync();
         return snapshot;
+    }
+
+    /// <summary>The first read of the history when no request asked for it. Closing the tab ends it.</summary>
+    internal async Task ReadUnlessClosedAsync(CancellationToken cancellationToken)
+    {
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, stopped.Token);
+        await GetSnapshotAsync(either.Token);
     }
 
     private void StartWatching(RepositoryLocation location)

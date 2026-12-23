@@ -71,7 +71,6 @@ public sealed class RepositoryManager : IDisposable
     private OpenFailedDto? unconfirmedFailure;
     private readonly Channel<RepositoryTab> unmarked = Channel.CreateUnbounded<RepositoryTab>();
     private readonly CancellationTokenSource stopped = new();
-    private TaskCompletionSource moved = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public RepositoryManager(LocalServerOptions options, IHubContext<AppHub> hub, ILogger<RepositoryManager> log)
     {
@@ -458,8 +457,8 @@ public sealed class RepositoryManager : IDisposable
     private readonly SemaphoreSlim worktreeReads = new(4, 4);
 
     /// <summary>
-    /// The number of changed files of each worktree of the tab's repository. A worktree with a tab has the tab's number. Null when
-    /// it cannot be known: a missing or removed folder, or git failed there.
+    /// The number of changed files of each worktree of the tab's repository. A worktree with a tab has the tab's number, and no git
+    /// runs for it. Null when the number is not known: the tab has none yet, a missing or removed folder, or git failed there.
     /// </summary>
     internal async Task<IReadOnlyList<WorktreeChangesDto>> ReadWorktreeChangesAsync(RepositoryTab tab, CancellationToken cancellationToken)
     {
@@ -468,9 +467,9 @@ public sealed class RepositoryManager : IDisposable
         var open = Tabs;
         return await Task.WhenAll(worktrees.Where(entry => !entry.Bare).Select(async entry =>
         {
-            if (open.FirstOrDefault(other => RepositoryPath.AreSame(other.Path, entry.Path))?.ChangedFiles is { } known)
+            if (open.FirstOrDefault(other => RepositoryPath.AreSame(other.Path, entry.Path)) is { } shown)
             {
-                return new WorktreeChangesDto(entry.Path, known);
+                return new WorktreeChangesDto(entry.Path, shown.ChangedFiles);
             }
 
             await worktreeReads.WaitAsync(cancellationToken);
@@ -511,42 +510,37 @@ public sealed class RepositoryManager : IDisposable
 
     /// <summary>
     /// Gives each ready tab whose number of changed files is unknown one check, one tab at a time, so that tabs that were never
-    /// shown get their mark. The active tab is read first.
+    /// shown get their mark. The history of the active tab is read first; a request for it shares that read.
     /// </summary>
     private async Task MarkTabsAsync()
     {
         try
         {
+            // One attempt for each opened repository, so a history that cannot be read is not tried again before every tab.
+            OpenRepository? tried = null;
             await foreach (var tab in unmarked.Reader.ReadAllAsync(stopped.Token))
             {
-                while (true)
+                RepositoryTab? active;
+                lock (gate)
                 {
-                    var next = Volatile.Read(ref moved).Task;
-                    RepositoryTab? active;
-                    lock (gate)
-                    {
-                        active = tabs.FirstOrDefault(other => other.Id == activeId);
-                    }
+                    active = tabs.FirstOrDefault(other => other.Id == activeId);
+                }
 
-                    if (active is not { State: TabState.Ready, Loaded: false })
+                if (active is { State: TabState.Ready, Repository: { } repository } && repository != tried)
+                {
+                    tried = repository;
+                    await MarkAsync(active, async () =>
                     {
-                        break;
-                    }
-
-                    await next.WaitAsync(stopped.Token);
+                        if (!await active.EndIfRemovedAsync())
+                        {
+                            await active.ReadUnlessClosedAsync(stopped.Token);
+                        }
+                    });
                 }
 
                 if (tab is { State: TabState.Ready, ChangedFiles: null })
                 {
-                    try
-                    {
-                        await tab.EnqueueAsync();
-                    }
-                    catch (Exception e) when (e is not OperationCanceledException)
-                    {
-                        // The other tabs still get their marks.
-                        GitFailureLog.Unreachable(log, tab.Id, e);
-                    }
+                    await MarkAsync(tab, tab.EnqueueAsync);
                 }
             }
         }
@@ -556,8 +550,21 @@ public sealed class RepositoryManager : IDisposable
         }
     }
 
-    /// <summary>The active tab, or what is known of it, may be another one now.</summary>
-    private void Moved() => Interlocked.Exchange(ref moved, new(TaskCreationOptions.RunContinuationsAsynchronously)).TrySetResult();
+    /// <summary>One tab's part of the marks. When it fails, or the tab is closed meanwhile, the other tabs still get theirs.</summary>
+    private async Task MarkAsync(RepositoryTab tab, Func<Task> read)
+    {
+        try
+        {
+            await read();
+        }
+        catch (Exception e) when (!stopped.IsCancellationRequested)
+        {
+            if (e is not OperationCanceledException)
+            {
+                GitFailureLog.Unreachable(log, tab.Id, e);
+            }
+        }
+    }
 
     /// <summary>The main worktree is the first that git lists; a main worktree's own tab needs no git call.</summary>
     private async Task<TabRepository?> ReadHomeAsync(OpenRepository repository, CancellationToken cancellationToken)
@@ -592,7 +599,6 @@ public sealed class RepositoryManager : IDisposable
     private RepositoryTab NewTab(string path) =>
         new(path, PublishAsync, ChangedWithoutSaveAsync, log)
         {
-            LoadEnded = Moved,
             ChangeSources = options.ChangeSources ?? (location => new FileSystemChangeSource(location)),
             Time = options.TimeProvider,
         };
@@ -636,11 +642,7 @@ public sealed class RepositoryManager : IDisposable
         options.Preferences.Update(current => current with { OpenRepositories = paths, ActiveRepository = active, TabRepositories = repositories });
     }
 
-    private Task ChangedWithoutSaveAsync()
-    {
-        Moved();
-        return hub.Clients.All.SendAsync(TabsMessage, List());
-    }
+    private Task ChangedWithoutSaveAsync() => hub.Clients.All.SendAsync(TabsMessage, List());
 
     private Task PublishAsync(RepositoryTab tab, IReadOnlyList<string> parts, RepositoryChangeSummary summary) =>
         hub.Clients.All.SendAsync(ChangedMessage, new RepositoryChangedDto(tab.Id, tab.Repository?.Snapshot?.Version ?? 0, parts, summary));

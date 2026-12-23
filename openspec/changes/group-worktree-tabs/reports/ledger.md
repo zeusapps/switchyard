@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T13:51Z
-- Stage: 2. Build of fix round 1 (Build 4 running)
-- Target: base `be0992e`; the commit "The sidebar marks worktrees and checkout offers the one that holds a branch"
+- Updated (UTC): 2026-12-23T14:19Z
+- Stage: 3. Recheck of fix round 1 (analysis-002 and qa-002 running)
+- Target: base `be0992e`; the commit "Marks at the start read each worktree once and never wait for a page"
 - Waiting for the user: nothing
-- Next: recheck of ANALYSIS-001 and ANALYSIS-002, then the trial package
+- Next: verify the two findings, then the trial package and gate B
 
 ## Current orchestrator
 
@@ -35,7 +35,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 3 | Developer | Claude Code / role default | none | Tasks 3.1, 3.2, 4.1 | the commit "The tab bar shows worktrees in groups" | 2026-12-23T12:35Z | 2026-12-23T12:53Z | handed off | inline handoff; target `head=cf2d4ae files=60 diff=241d3c398249 untracked=3/1547c38efd88` (PM re-ran it, matches) | none |
 | qa-001 | QA | Claude Code / role default | none | Final review of the whole change, task 4.2; full suites | the commit "The sidebar marks worktrees and checkout offers the one that holds a branch" | 2026-12-23T12:53Z | 2026-12-23T13:51Z | completed: pass | `reports/qa-001.md`, `reports/evidence/qa-001/`, `screenshots/qa-001-*` | QA-001 to QA-030 |
 | analysis-001 | Code analyzer | Claude Code / role default | none | Final review of the whole change | the commit "The sidebar marks worktrees and checkout offers the one that holds a branch" | 2026-12-23T12:53Z | 2026-12-23T13:04Z | completed | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-030 |
-| Build 4 | Developer | Claude Code / role default | none | Fix round 1: ANALYSIS-001, ANALYSIS-002 | the commit "Step 9: final reviews triaged" | 2026-12-23T13:51Z | | running | inline handoff | none |
+| Build 4 | Developer | Claude Code / role default | none | Fix round 1: ANALYSIS-001, ANALYSIS-002 | the commit "Step 9: final reviews triaged" | 2026-12-23T13:51Z | 2026-12-23T14:19Z | handed off | inline handoff; target `head=9c88750 files=61 diff=563a90c356c4 untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
+| analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001 and ANALYSIS-002 | the commit "Marks at the start read each worktree once and never wait for a page" | 2026-12-23T14:19Z | | running | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-040 |
+| qa-002 | QA | Claude Code / role default | none | Regression of fix round 1 | the commit "Marks at the start read each worktree once and never wait for a page" | 2026-12-23T14:19Z | | running | `reports/qa-002.md`, `reports/evidence/qa-002/` | QA-031 to QA-040 |
 
 ## Findings
 
@@ -43,8 +45,8 @@ Open 2 · deferred 9 · verified 0 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.4, 1.5 | warning | yes: at the start the sidebar read runs `git status` again for every open tab, against "one tab at a time" of design decision 5 | assigned | Build 4 | pending |
-| ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.4 / Mark for uncommitted changes | warning | yes: a reload late in the first read leaves the other tabs without a mark until the user switches tabs, against the scenario "After a start" | assigned | Build 4 | pending |
+| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.4, 1.5 | warning | yes: at the start the sidebar read runs `git status` again for every open tab, against "one tab at a time" of design decision 5 | awaiting-verification | analysis-002 | pending |
+| ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.4 / Mark for uncommitted changes | warning | yes: a reload late in the first read leaves the other tabs without a mark until the user switches tabs, against the scenario "After a start" | awaiting-verification | analysis-002 | pending |
 | QA-001 | [qa-001](qa-001.md) | 1.3 / Removed worktree | suggestion | no: a worktree created again at the same path opens in a background tab only when the window gets the focus with that tab active | deferred | unassigned | pending |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no: a new read after a tab closes would replace the kept number and end that limitation | deferred | unassigned | pending |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no: the sidebar finds a tab in two ways; `samePath` covers a difference that does not occur | deferred | unassigned | pending |
@@ -93,6 +95,12 @@ Open 2 · deferred 9 · verified 0 · dismissed 0 · duplicate 0
 - qa-001, on Windows, no retry: Release build; 1028 .NET tests; 947 interface tests; the full browser suite in Edge 588 passed, 102 skipped; seven specs in WebKit 133 passed, 18 skipped; format; probes. Not run: macOS, a real window. The released 0.1.2 program was not started; its preference reader kept the new entry.
 - QA-001 is deferred: a rare path that the next focus of the window corrects.
 - Fix round 1 takes the proposals of the analysis for ANALYSIS-001 and ANALYSIS-002. The worker for the marks reads the active tab itself, which removes the endless wait and code.
+
+### 2026-12-23T14:19Z · Fix round 1 built
+
+- Build 4, on Windows: Release build; 1028 .NET tests, and the 4 affected classes three more times; format; `repository-tabs`, `sidebar` and `repository-refresh` in Edge 59 passed, 8 picture specs skipped. The full proposal of ANALYSIS-002 is in, not the smaller fix.
+- Changed behavior: the server reads the history of the active tab after an open or a start also when no page asks for it.
+- No test covers a failed read and a closed tab in the worker; qa-002 probes both.
 
 ## Follow-ups
 
