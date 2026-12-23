@@ -35,3 +35,4 @@
 - [x] 5.3 Interface: the group's menu with the eight colors, the question for several tabs, and the command panel entries; unit tests and browser tests in Edge and WebKit
 - [x] 5.4 Update `docs/architecture.md`; QA and code analysis of the addition
 - [x] 5.5 PM: new trial package and trial script; the Mac items for color and menu
+- [ ] 5.6 Interface: the check mark sits in the center of its color box (asked for after the second trial); a browser test measures it

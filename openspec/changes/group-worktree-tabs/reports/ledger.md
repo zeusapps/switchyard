@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T17:24Z
-- Stage: 5. Accept: second trial package and gate B
+- Updated (UTC): 2026-12-23T18:24Z
+- Stage: 2. Build: one small style fix from the second trial
 - Target: base `be0992e`; the commit "Project names keep their color in light themes"
 - Waiting for the user: nothing
-- Next: the user tries the second package and decides at gate B
+- Next: check the fix, then ask for gate B
 
 ## Current orchestrator
 
@@ -26,6 +26,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23T11:30Z | Agreed to the split of step 9 and its order, and to writing it into the roadmap | Planning of this change |
 | 2026-12-23T11:32Z | Gate A: approved the plan with the four choices listed under "Planned" in the History | Build may start; push and merge wait for gate B |
 | 2026-12-23T15:57Z | Approved the addition of group colors and the group menu, as proposed | Tasks 5.1-5.5; push and merge wait for the second trial |
+| 2026-12-23T18:24Z | Second trial: liked the result; asked for the check mark in the center of the color box. Push and merge were not approved yet | Task 5.6 |
 
 ## Runs
 
@@ -45,6 +46,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-004 | QA | Claude Code / role default | none | Task group 5, and the full browser suite | the commit "Each project's group has a color and a menu" | 2026-12-23T16:23Z | 2026-12-23T17:06Z | completed: pass | `reports/qa-004.md`, `reports/evidence/qa-004/`, `screenshots/qa-004-*` | QA-051 to QA-070 |
 | analysis-003 | Code analyzer | Claude Code / role default | none | Task group 5 | the commit "Each project's group has a color and a menu" | 2026-12-23T16:23Z | 2026-12-23T17:06Z | completed | `reports/analysis-003.md` | ANALYSIS-051 to ANALYSIS-070 |
 | Build 7 | Developer | Claude Code / role default | none | Fixes: ANALYSIS-051, ANALYSIS-052 | the commit "Step 9: review of group colors and menu triaged" | 2026-12-23T17:06Z | 2026-12-23T17:19Z | handed off | inline handoff; target `head=96ee8d0 files=71 diff=60bbafb495a4 untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
+| Build 8 | Developer | Claude Code / role default | none | Task 5.6 | the commit "Step 9: second trial result" | 2026-12-23T18:24Z |  | running |  | none |
 | analysis-004 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-051 and ANALYSIS-052 | the commit "Project names keep their color in light themes" | 2026-12-23T17:19Z | 2026-12-23T17:24Z | completed | `reports/analysis-004.md` | ANALYSIS-071 to ANALYSIS-075 |
 
 ## Findings
