@@ -509,4 +509,21 @@ public sealed class WorktreeTabsTests
         Assert.Equal(0, unopened.GetProperty("count").GetInt32());
         Assert.True(Directory.Exists(one));
     }
+
+    [Fact]
+    public async Task Open_all_worktrees_adds_no_tab_when_the_group_is_closed_before_the_tabs_are_added()
+    {
+        using var repo = NewRepo();
+        var shown = AddWorktree(repo, "shown");
+        AddWorktree(repo, "one");
+        await using var fixture = await Fixture.StartAsync(repo);
+        var shownId = await fixture.OpenAndReadAsync(shown);
+        // The request found its tab, and the user closed the group after that.
+        var found = fixture.Tab(shownId);
+        await fixture.Api.DeleteAsync($"/api/repositories/{shownId}");
+
+        await fixture.App.Server.Repositories.OpenWorktreesAsync(found, CancellationToken.None);
+
+        Assert.Empty(await fixture.TabsAsync());
+    }
 }

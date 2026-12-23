@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T17:06Z
-- Stage: 2. Build of the fixes for task group 5 (Build 7 running)
-- Target: base `be0992e`; the commit "Each project's group has a color and a menu"
+- Updated (UTC): 2026-12-23T17:19Z
+- Stage: 3. Recheck of the fixes (analysis-004 running)
+- Target: base `be0992e`; the commit "Project names keep their color in light themes"
 - Waiting for the user: nothing
-- Next: recheck of ANALYSIS-051 and ANALYSIS-052, then the second trial package and gate B
+- Next: the second trial package and gate B
 
 ## Current orchestrator
 
@@ -44,7 +44,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 6 | Developer | Claude Code / role default | none | Tasks 5.1-5.3 and the docs part of 5.4 | the commit "Step 9: plan of group colors and the group menu" | 2026-12-23T15:57Z | 2026-12-23T16:23Z | handed off | inline handoff; target `head=a6fde59 files=71 diff=a27bbcd58ee7 untracked=1/b3a26b3b56de` (PM re-ran it, matches) | none |
 | qa-004 | QA | Claude Code / role default | none | Task group 5, and the full browser suite | the commit "Each project's group has a color and a menu" | 2026-12-23T16:23Z | 2026-12-23T17:06Z | completed: pass | `reports/qa-004.md`, `reports/evidence/qa-004/`, `screenshots/qa-004-*` | QA-051 to QA-070 |
 | analysis-003 | Code analyzer | Claude Code / role default | none | Task group 5 | the commit "Each project's group has a color and a menu" | 2026-12-23T16:23Z | 2026-12-23T17:06Z | completed | `reports/analysis-003.md` | ANALYSIS-051 to ANALYSIS-070 |
-| Build 7 | Developer | Claude Code / role default | none | Fixes: ANALYSIS-051, ANALYSIS-052 | the commit "Step 9: review of group colors and menu triaged" | 2026-12-23T17:06Z | | running | inline handoff | none |
+| Build 7 | Developer | Claude Code / role default | none | Fixes: ANALYSIS-051, ANALYSIS-052 | the commit "Step 9: review of group colors and menu triaged" | 2026-12-23T17:06Z | 2026-12-23T17:19Z | handed off | inline handoff; target `head=96ee8d0 files=71 diff=60bbafb495a4 untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
+| analysis-004 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-051 and ANALYSIS-052 | the commit "Project names keep their color in light themes" | 2026-12-23T17:19Z | | running | `reports/analysis-004.md` | ANALYSIS-071 to ANALYSIS-075 |
 
 ## Findings
 
@@ -52,8 +53,8 @@ Open 2 · deferred 17 · verified 3 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-051 | [analysis-003](analysis-003.md) | 5.1 / Close several tabs | warning | yes: a group that is closed while Open all worktrees runs comes back, and no tab is active | assigned | Build 7 | pending |
-| ANALYSIS-052 | [analysis-003](analysis-003.md) | 5.2 / Group color | suggestion | yes, by a product decision: in light themes the names are so grey that the projects are hard to tell apart, which is the purpose of the addition | assigned | Build 7 | pending |
+| ANALYSIS-051 | [analysis-003](analysis-003.md) | 5.1 / Close several tabs | warning | yes: a group that is closed while Open all worktrees runs comes back, and no tab is active | awaiting-verification | analysis-004 | pending |
+| ANALYSIS-052 | [analysis-003](analysis-003.md) | 5.2 / Group color | suggestion | yes, by a product decision: in light themes the names are so grey that the projects are hard to tell apart, which is the purpose of the addition | awaiting-verification | analysis-004 | pending |
 | QA-051 | [qa-004](qa-004.md) | 5.3 | suggestion | no: the color name is cut off in the command panel for a project name of about 70 characters | deferred | unassigned | pending |
 | QA-052 | [qa-004](qa-004.md) | 5.3 | suggestion | no: Left and Right do not move in the row of colors; Up and Down do | deferred | unassigned | pending |
 | QA-053 | [qa-004](qa-004.md) | 5.1 | suggestion | no: an empty key in `groupColors`, possible only by a hand edit, stops the start | deferred | unassigned | pending |
@@ -155,6 +156,10 @@ Open 2 · deferred 17 · verified 3 · dismissed 0 · duplicate 0
 - qa-004, on Windows, no retry: Release build; 1032 .NET tests; 954 interface tests; the full browser suite in Edge 594 passed, 106 skipped; four specs in WebKit 75 passed, 10 skipped; probes that the menu changes no worktree and no file. Not run: macOS, a real window.
 - analysis-003: a start with 15 tabs runs as many git processes as before the group colors.
 - ANALYSIS-052 is a suggestion that the PM takes in: the user asked for colors that tell the projects apart. Design decision 9 has the new rule.
+
+### 2026-12-23T17:19Z · Fixes for task group 5 built
+
+- Build 7, on Windows: Release build; 1033 .NET tests; 954 interface tests; format; `repository-tabs` and `color-themes` in Edge 44 passed, 6 picture tests skipped; the 4 picture tests of the colors passed. The new test for ANALYSIS-051 fails without the fix.
 
 ## Follow-ups
 

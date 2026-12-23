@@ -487,6 +487,12 @@ public sealed class RepositoryManager : IDisposable
             var added = new List<RepositoryTab>();
             lock (gate)
             {
+                // The group can be closed while the worktrees are read. It must not come back.
+                if (!tabs.Any(tab => SameRepository(tab, home)))
+                {
+                    return;
+                }
+
                 foreach (var repository in found.Where(repository => !tabs.Any(tab => RepositoryPath.AreSame(tab.Path, repository.Location.TopFolder))))
                 {
                     var tab = NewTab(repository.Location.TopFolder);
