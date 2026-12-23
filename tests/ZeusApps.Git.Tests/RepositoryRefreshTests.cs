@@ -43,7 +43,7 @@ public sealed class RepositoryRefreshTests
 
             // The first read queues one check against its own baseline. It has to end before the test changes the repository.
             await Tab(id).WhenIdleAsync();
-            await Live.NextAsync("RepositoriesChanged");
+            await Live.DrainAsync();
             return id;
         }
 
@@ -64,11 +64,10 @@ public sealed class RepositoryRefreshTests
             }
         }
 
-        /// <summary>The change notices that were sent so far. A tab-list message sent after them marks the end.</summary>
-        public async Task<List<JsonElement>> NoticesAsync(string sentinelTabId)
+        /// <summary>The change notices that were sent so far.</summary>
+        public async Task<List<JsonElement>> NoticesAsync()
         {
-            await Api.PostAsync($"/api/repositories/{sentinelTabId}/activate");
-            var seen = await Live.ReadThroughAsync("RepositoriesChanged");
+            var seen = await Live.DrainAsync();
             return [.. seen.Where(message => message.Target == "RepositoryChanged").Select(message => message.Argument)];
         }
 
@@ -106,7 +105,7 @@ public sealed class RepositoryRefreshTests
         fixture.SourceOf(repo).Raise(Git(repo, "refs", "heads", "main"));
         await fixture.SettleAsync(id);
 
-        var notice = Assert.Single(await fixture.NoticesAsync(id));
+        var notice = Assert.Single(await fixture.NoticesAsync());
         Assert.Equal(id, notice.GetProperty("id").GetString());
         Assert.Equal(2, notice.GetProperty("version").GetInt64());
         Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar, ChangeParts.Status], Parts(notice));
@@ -126,7 +125,7 @@ public sealed class RepositoryRefreshTests
         fixture.SourceOf(repo).Raise(Git(repo, "refs", "heads", "topic"));
         await fixture.SettleAsync(id);
 
-        Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar], Parts(Assert.Single(await fixture.NoticesAsync(id))));
+        Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar], Parts(Assert.Single(await fixture.NoticesAsync())));
     }
 
     [Fact]
@@ -141,7 +140,7 @@ public sealed class RepositoryRefreshTests
         fixture.SourceOf(repo).Raise(Path.Combine(repo.Path, "file.txt"));
         await fixture.SettleAsync(id);
 
-        var notice = Assert.Single(await fixture.NoticesAsync(id));
+        var notice = Assert.Single(await fixture.NoticesAsync());
         Assert.Equal([ChangeParts.Status], Parts(notice));
         Assert.Equal(1, notice.GetProperty("version").GetInt64());
         var (_, status) = await fixture.Api.GetAsync($"/api/repositories/{id}/status");
@@ -168,7 +167,7 @@ public sealed class RepositoryRefreshTests
         file.Refresh();
         Assert.NotEqual(before, after);
         Assert.Equal(attributes, (file.Length, file.LastWriteTimeUtc));
-        Assert.Equal([ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync(id))));
+        Assert.Equal([ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync())));
         var (_, status) = await fixture.Api.GetAsync($"/api/repositories/{id}/status");
         Assert.Equal(1, status.GetProperty("modified").GetInt32());
     }
@@ -187,7 +186,7 @@ public sealed class RepositoryRefreshTests
         fixture.SourceOf(repo).Raise(Path.Combine(repo.Path, "build.log"));
         await fixture.SettleAsync(id);
 
-        Assert.Empty(await fixture.NoticesAsync(id));
+        Assert.Empty(await fixture.NoticesAsync());
         Assert.Equal(1, fixture.ChecksSinceLoad(id));
     }
 
@@ -220,7 +219,7 @@ public sealed class RepositoryRefreshTests
         fixture.SourceOf(repo).Raise(Path.Combine(repo.Path, "Cargo.lock"));
         await fixture.SettleAsync(id);
 
-        Assert.Equal([ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync(id))));
+        Assert.Equal([ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync())));
     }
 
     [Fact]
@@ -242,7 +241,7 @@ public sealed class RepositoryRefreshTests
         await fixture.SettleAsync(id);
 
         Assert.Equal(1, fixture.ChecksSinceLoad(id));
-        Assert.Equal([ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync(id))));
+        Assert.Equal([ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync())));
     }
 
     [Fact]
@@ -282,7 +281,7 @@ public sealed class RepositoryRefreshTests
         var linkedId = await fixture.Api.OpenAsync(linked);
         await fixture.Api.GetAsync($"/api/repositories/{linkedId}/graph");
         await fixture.Tab(linkedId).WhenIdleAsync();
-        await fixture.Live.NextAsync("RepositoriesChanged");
+        await fixture.Live.DrainAsync();
 
         File.WriteAllText(Path.Combine(linked, "from-linked.txt"), "x\n");
         repo.RunIn(linked, "add", "from-linked.txt");
@@ -291,7 +290,7 @@ public sealed class RepositoryRefreshTests
         fixture.Sources.For(linked).Raise(Git(repo, "refs", "heads", "feature"));
         await fixture.SettleAsync(mainId, linkedId);
 
-        var notices = await fixture.NoticesAsync(mainId);
+        var notices = await fixture.NoticesAsync();
         Assert.Equal(new[] { mainId, linkedId }.Order(), notices.Select(n => n.GetProperty("id").GetString()!).Order());
         Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar], Parts(notices.Single(notice => notice.GetProperty("id").GetString() == mainId)));
         Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar, ChangeParts.Status], Parts(notices.Single(notice => notice.GetProperty("id").GetString() == linkedId)));
@@ -361,7 +360,7 @@ public sealed class RepositoryRefreshTests
         repo.Commit("two");
         fixture.SourceOf(repo).Raise(null);
         await fixture.SettleAsync(id);
-        Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar, ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync(id))));
+        Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar, ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync())));
 
         repo.Commit("three");
         var (status, check) = await fixture.Api.PostAsync($"/api/repositories/{id}/check");
@@ -408,7 +407,7 @@ public sealed class RepositoryRefreshTests
         await fixture.SettleAsync(id);
 
         Assert.Equal(statusBefore, repo.Run("status", "--porcelain=v2"));
-        Assert.Equal([ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync(id))));
+        Assert.Equal([ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync())));
     }
 
     [Fact]
@@ -427,7 +426,7 @@ public sealed class RepositoryRefreshTests
         fixture.SourceOf(repo).Raise(file);
         await fixture.SettleAsync(id);
 
-        Assert.Equal([ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync(id))));
+        Assert.Equal([ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync())));
     }
 
     [Fact]
@@ -449,7 +448,7 @@ public sealed class RepositoryRefreshTests
         fixture.SourceOf(repo).Raise(log);
         await fixture.SettleAsync(id);
 
-        Assert.Empty(await fixture.NoticesAsync(id));
+        Assert.Empty(await fixture.NoticesAsync());
         Assert.Equal(1, fixture.ChecksSinceLoad(id));
     }
 }

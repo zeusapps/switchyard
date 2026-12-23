@@ -1,0 +1,68 @@
+// QA-005 probe: the real backend without a window, disposable data folders and repositories, headless browser.
+// Run: node probe.cjs <worktree root> <output folder>
+const { spawn, execFileSync } = require("node:child_process");
+const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), readline = require("node:readline");
+const worktree = process.argv[2], out = process.argv[3];
+const pw = require(path.join(worktree, "ui/node_modules/@playwright/test"));
+const webkit = process.env.SWITCHYARD_BROWSER === "webkit";
+const exe = path.join(worktree, "src/ZeusApps.Git.Desktop/bin/Release/net10.0/switchyard.exe");
+const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "switchyard-qa005-")));
+const gitConfig = path.join(root, "gitconfig");
+fs.writeFileSync(gitConfig, "[user]\n name = Ada Example\n email = ada@example.test\n[core]\n autocrlf = false\n");
+const env = { ...process.env, GIT_CONFIG_GLOBAL: gitConfig, GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0" };
+const git = (cwd, ...a) => execFileSync("git", a, { cwd, env, encoding: "utf8", windowsHide: true });
+const repo = (...p) => { const d = path.join(root, ...p); fs.mkdirSync(d, { recursive: true }); git(d, "init", "-q", "-b", "main"); fs.writeFileSync(path.join(d, "a.txt"), "a\n"); git(d, "add", "."); git(d, "commit", "-qm", "Start " + p.at(-1)); return d; };
+const worktreeAdd = (r, name) => { const d = path.join(path.dirname(r), name); git(r, "worktree", "add", "-q", "-b", "b-" + name, d); return d; };
+const log = (...a) => console.log(...a.map((v) => typeof v === "string" ? v.split(root).join("<tmp>").split(root.replace(/\\/g, "\\\\")).join("<tmp>") : JSON.stringify(v)));
+
+async function start(data) {
+  const child = spawn(exe, ["--no-window", "--data-dir", data], { stdio: ["pipe", "pipe", "ignore"], windowsHide: true, env });
+  const url = await new Promise((ok, fail) => { readline.createInterface({ input: child.stdout }).once("line", ok); child.once("exit", (c) => fail(new Error("exit " + c))); });
+  const context = await browser.newContext({ viewport: { width: 1200, height: 700 }, baseURL: new URL(url).origin });
+  const page = await context.newPage();
+  await page.goto(url);
+  return { page, context, data, stop: async () => { await context.close(); const ended = new Promise((ok) => child.once("exit", ok)); child.stdin.end(); await ended; } };
+}
+const prefs = (data) => { const f = fs.readdirSync(data).find((n) => /pref|settings/i.test(n) && n.endsWith(".json")); return JSON.parse(fs.readFileSync(path.join(data, f), "utf8")); };
+const colors = (data) => { const c = prefs(data).groupColors; return c === undefined || c === null ? c ?? "absent" : Object.fromEntries(Object.entries(c).map(([k, v]) => [path.relative(root, k), v])); };
+const list = async (app) => (await (await app.page.request.get("/api/repositories")).json()).tabs;
+const summary = async (app) => (await list(app)).map((t) => `${t.name}|${t.group ? "group" : "single"}|${t.state}|color=${t.groupColor}|main=${t.mainPath ? "known" : "null"}`);
+const open = async (app, p) => (await (await app.page.request.post("/api/repositories", { data: { path: p } })).json()).id;
+const put = async (app, id, body) => { const r = await app.page.request.put(`/api/repositories/${id}/group-color`, { data: body }); return `${r.status()} ${(await r.text()).slice(0, 90).replace(/\{"activeId.*/, "(tab list)")}`; };
+let browser;
+
+(async () => {
+  browser = webkit ? await pw.webkit.launch() : await pw.chromium.launch({ channel: "msedge" });
+  fs.mkdirSync(out, { recursive: true });
+
+  const one = repo("g", "Project"); const side = worktreeAdd(one, "Project-side"); const solo = repo("s", "A-rather-plain-repository");
+  const data = fs.mkdtempSync(path.join(root, "data-"));
+  const app = await start(data); const page = app.page;
+  await open(app, one); await open(app, side); await open(app, solo);
+  await page.reload(); await page.getByTestId("tab").first().waitFor();
+  const radios = async () => (await page.getByRole("menuitemradio").evaluateAll((e) => e.map((x) => x.getAttribute("aria-label"))));
+  await page.getByTestId("tab-group-name").click({ button: "right" }); await page.getByRole("menu").waitFor();
+  log("group menu radios:", await radios());
+  await page.keyboard.press("Escape");
+  await page.getByTestId("tab").filter({ hasText: "side" }).getByRole("tab").click(); await page.waitForTimeout(500);
+  await page.keyboard.press("Control+p"); await page.getByRole("combobox").fill("Color of"); await page.waitForTimeout(300);
+  log("group palette:", (await page.getByRole("option").allInnerTexts()).filter((x) => x.includes("Color of")).map((x) => x.replace(/\s+/g, " ")));
+  await page.keyboard.press("Escape");
+  await page.getByRole("combobox").waitFor({ state: "detached" });
+  // Keyboard menu on a tab of the group: no colors.
+  await page.getByTestId("tab").filter({ hasText: "side" }).getByRole("tab").focus(); await page.keyboard.press("Shift+F10"); await page.getByRole("menu").waitFor();
+  log("group member menu radios:", await radios()); await page.keyboard.press("Escape");
+  // Global shortcut and text focus: Enter and Escape in the filter do not change a color.
+  await page.getByTestId("sidebar-filter").focus(); await page.keyboard.type("abc"); await page.keyboard.press("Escape"); await page.keyboard.press("Enter");
+  log("colors after keys in the filter:", colors(data));
+  // Nine single tabs and one group: all eight colors chosen, the next group takes one that no group has.
+  const many = [];
+  for (let i = 0; i < 8; i++) { const r = repo("m" + i, "R" + i); many.push(r); const id = await open(app, r); await put(app, id, { color: i }); }
+  const other = repo("o", "Other"); const otherSide = worktreeAdd(other, "Other-side"); await open(app, other); await open(app, otherSide);
+  log("all colors on single tabs, one group of color 0, new group:", (await summary(app)).filter((x) => x.startsWith("Main") || x.startsWith("side") || x.startsWith("Other")));
+  // Many remembered colors.
+  for (const t of (await list(app)).filter((t) => !t.group)) await app.page.request.delete("/api/repositories/" + t.id);
+  log("entries kept after close:", Object.keys(colors(data)).length);
+  await app.stop(); await browser.close();
+  fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+})().catch(async (e) => { console.log("FAILED", String(e.message).split(root).join("<tmp>")); await browser?.close(); process.exit(1); });

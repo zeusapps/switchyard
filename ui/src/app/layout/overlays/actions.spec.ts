@@ -1,6 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import { signal } from "@angular/core";
 import { AppStore } from "../../state/app.store";
+import { tab } from "../../state/fake-repository-service";
 import { Actions, matches } from "./actions";
 import { RefActions } from "./ref-actions";
 
@@ -243,4 +244,143 @@ it("offers the author pictures switch, titled for what it does in each state", (
   expect(command().title).toBe("Show author pictures");
   command().run();
   expect(store.showAuthorPictures).toHaveBeenLastCalledWith(true);
+});
+
+it("names the project and the worktree of a tab of a group, and offers Open main worktree only for a removed worktree that has one", () => {
+  const removed = tab("one", { name: "Project-ABC-101", group: "g", groupName: "Project", shortName: "ABC-101", isMain: false, state: "removed", canOpenMain: true });
+  const tabs = signal([tab("main", { name: "Project", group: "g", groupName: "Project", shortName: "Main" }), removed]);
+  const none = () => null;
+  const store = {
+    activeId: () => "one", tabs, activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none,
+    activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: () => "no", references: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
+    openMain: vi.fn(), unopened: none, syncRuns: () => ({}),
+  };
+  TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+  const actions = TestBed.inject(Actions);
+  const titles = () => actions.commands().filter((action) => ["Repository", "Tab"].includes(action.group)).map((action) => action.title);
+
+  expect(titles()).toEqual(expect.arrayContaining(["Open main worktree", "Close tab ABC-101 of Project", "Main of Project", "ABC-101 of Project"]));
+  actions.commands().find((action) => action.id === "open-main")!.run();
+  expect(store.openMain).toHaveBeenCalledWith("one");
+
+  tabs.set([{ ...removed, canOpenMain: false }]);
+  expect(titles()).not.toContain("Open main worktree");
+});
+
+it("asks about a branch that another worktree holds from the command panel, the menus and the list of a commit's branches", () => {
+  const held = { name: "held", targetHash: "a".repeat(40), isHead: false, upstream: "origin/held", ahead: 0, behind: 0, upstreamGone: false };
+  const refs = {
+    head: { hash: "b", branch: "main" }, local: [held], tags: [], stashes: [], brokenReferences: [],
+    remotes: [{ name: "origin", branches: [{ name: "held", fullName: "origin/held", targetHash: held.targetHash }] }],
+    worktrees: [{ path: "C:/work/app-held", name: "app-held", head: held.targetHash, branch: "held", missing: false, isCurrent: false, tabId: null }],
+  };
+  const none = () => null;
+  const off = { enabled: false };
+  const store = {
+    activeId: () => "tab", tabs: () => [], references: () => ({ tab: refs }), askConfirmation: vi.fn(), checkoutBranch: vi.fn(), checkoutRemoteBranch: vi.fn(),
+    activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none, branchMenu: none,
+    activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: () => "no", calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
+    activeToolbar: () => ({ buttons: { fetch: off, pull: off, push: off, branch: off, stash: off, pop: off } }),
+  };
+  TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+  const actions = TestBed.inject(Actions);
+  const routes = [
+    ...actions.commands().filter((action) => action.group === "Check out"),
+    actions.menu({ kind: "reference", row: { kind: "local", title: "held", hash: held.targetHash } }).find((action) => action.id === "checkout")!,
+    actions.menu({ kind: "reference", row: { kind: "remote-branch", title: "origin/held", hash: held.targetHash } }).find((action) => action.id === "checkout")!,
+    ...actions.menu({ kind: "branches", hash: held.targetHash, names: ["held"] }),
+  ];
+  expect(routes.map((action) => action.title)).toEqual(["Check out held", "Check out origin/held", "Check out", "Check out", "Check out held"]);
+
+  for (const route of routes) route.run();
+
+  expect(store.askConfirmation).toHaveBeenCalledTimes(routes.length);
+  expect(store.checkoutBranch).not.toHaveBeenCalled();
+  expect(store.checkoutRemoteBranch).not.toHaveBeenCalled();
+});
+
+describe("the menu of a group", () => {
+  const member = (id: string, overrides: Parameters<typeof tab>[1] = {}) =>
+    tab(id, { group: "g", groupName: "Project", isMain: false, groupColor: 2, mainPath: "C:/repos/Project", ...overrides });
+  const setup = (tabs: ReturnType<typeof tab>[], activeId = "other", unopened: number | null = 1) => {
+    const store = {
+      tabs: () => tabs, activeId: () => activeId, unopened: () => (unopened === null ? null : { group: "g", count: unopened }),
+      syncRuns: () => ({}), setGroupColor: vi.fn(), openWorktrees: vi.fn(), fetchGroup: vi.fn(), closeTabs: vi.fn(), askConfirmation: vi.fn(),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+    const menu = () => TestBed.inject(Actions).menu({ kind: "group", key: "g" });
+    const choose = (id: string) => menu().find((action) => action.id === id)!.run();
+    return { store, menu, choose };
+  };
+  const titles = (actions: { title: string; disabled?: boolean }[]) => actions.map((action) => (action.disabled ? `(${action.title})` : action.title));
+
+  it("has its entries in order, with the two that close some tabs only when there are such tabs", () => {
+    const { menu } = setup([member("main", { isMain: true }), member("one"), member("gone", { state: "removed" })]);
+    expect(titles(menu())).toEqual(["Color", "Open all worktrees", "Fetch", "Copy project path", "Close removed worktrees", "Close all but Main", "Close group"]);
+    const colors = menu()[0].choices!;
+    expect(colors.map((color) => color.title)).toEqual(["Blue", "Orange", "Green", "Purple", "Yellow", "Pink", "Teal", "Indigo"]);
+    expect(colors.map((color) => color.current)).toEqual([false, false, true, false, false, false, false, false]);
+  });
+
+  it("disables Open all worktrees when none is left and Fetch when no tab can be read, and has no Close all but Main without Main", () => {
+    const { menu } = setup([member("gone", { state: "removed" })], "other", 0);
+    expect(titles(menu())).toEqual(["Color", "(Open all worktrees)", "(Fetch)", "Copy project path", "Close removed worktrees", "Close group"]);
+  });
+
+  it("fetches in the active tab of the project, else in its first ready one", () => {
+    const active = setup([member("main", { isMain: true }), member("one")], "one");
+    active.choose("group-fetch");
+    expect(active.store.fetchGroup).toHaveBeenCalledWith("one", "Project");
+    TestBed.resetTestingModule();
+    const other = setup([member("gone", { state: "removed" }), member("one"), tab("other")]);
+    other.choose("group-fetch");
+    expect(other.store.fetchGroup).toHaveBeenCalledWith("one", "Project");
+  });
+
+  it("asks one question that names the project and the number of tabs, and closes removed worktrees without one", () => {
+    const { store, choose } = setup([member("main", { isMain: true }), member("one"), member("gone", { state: "removed" }), tab("other")]);
+    choose("close-removed");
+    expect(store.closeTabs).toHaveBeenLastCalledWith(["gone"]);
+    expect(store.askConfirmation).not.toHaveBeenCalled();
+
+    choose("close-group");
+    choose("close-others");
+    expect(store.askConfirmation.mock.calls.map(([question]) => question.title)).toEqual(["Close 3 tabs of Project?", "Close 2 tabs of Project?"]);
+    expect(store.closeTabs).toHaveBeenCalledTimes(1);
+    store.askConfirmation.mock.calls[1][0].run();
+    expect(store.closeTabs).toHaveBeenLastCalledWith(["one", "gone"]);
+  });
+});
+
+describe("the color of a single tab", () => {
+  const setup = (only: ReturnType<typeof tab>) => {
+    const store = { tabs: () => [only], activeId: () => only.id, setGroupColor: vi.fn(), askClose: vi.fn() };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+    const menu = () => TestBed.inject(Actions).menu({ kind: "tab", tab: only });
+    return { store, menu };
+  };
+  const titles = (actions: readonly { title: string }[]) => actions.map((action) => action.title);
+
+  it("offers the eight colors and No color above the other entries, and marks the choice in use", () => {
+    const { store, menu } = setup(tab("one", { mainPath: "C:/repos/one", groupColor: 3 }));
+    expect(titles(menu())).toEqual(["Color", "Close tab", "Copy full path"]);
+    const choices = menu()[0].choices!;
+    expect(titles(choices)).toEqual(["Blue", "Orange", "Green", "Purple", "Yellow", "Pink", "Teal", "Indigo", "No color"]);
+    expect(choices.map((choice) => choice.current)).toEqual([false, false, false, true, false, false, false, false, false]);
+
+    choices[0].run();
+    choices[8].run();
+    expect(store.setGroupColor.mock.calls).toEqual([["one", 0], ["one", null]]);
+  });
+
+  it("marks No color on a tab without a color", () => {
+    const { menu } = setup(tab("one", { mainPath: "C:/repos/one" }));
+    expect(menu()[0].choices!.filter((choice) => choice.current).map((choice) => choice.title)).toEqual(["No color"]);
+  });
+
+  it("offers no colors when the repository is not known, and none in the menu of a tab of a group", () => {
+    expect(titles(setup(tab("gone", { state: "missing" })).menu())).toEqual(["Close tab", "Copy full path"]);
+    TestBed.resetTestingModule();
+    expect(titles(setup(tab("one", { group: "g", mainPath: "C:/repos/one", groupColor: 1 })).menu())).toEqual(["Close tab", "Copy full path"]);
+  });
 });

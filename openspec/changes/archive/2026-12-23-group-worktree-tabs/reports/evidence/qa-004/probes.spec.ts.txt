@@ -1,0 +1,282 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { test, expect, start, stop } from "../e2e/app";
+import { Sandbox, git, removeFolder } from "../e2e/repository";
+
+const sandbox = new Sandbox();
+test.afterAll(async () => { await sandbox.dispose(); });
+const log = (...a: unknown[]) => console.log("PROBE", ...a.map((x) => JSON.stringify(x)));
+const tabs = (p: Page) => p.getByTestId("tab");
+const labels = (p: Page) => tabs(p).locator(".label");
+const groupName = (p: Page) => p.getByTestId("tab-group-name");
+const selected = (p: Page) => p.getByRole("tab", { selected: true });
+const item = (p: Page, name: string) => p.getByRole("menuitem", { name, exact: true });
+const api = async (p: Page) => (await (await p.request.get("/api/repositories")).json()) as { activeId: string; tabs: any[] };
+const open = async (p: Page, ...paths: string[]) => { for (const path of paths) await p.request.post("/api/repositories", { data: { path } }); };
+const menu = async (p: Page, name: string) => { await groupName(p).filter({ hasText: name }).click({ button: "right" }); await expect(p.getByRole("menu")).toBeVisible(); };
+const menuState = (p: Page) => p.getByRole("menu").getByRole("menuitem").evaluateAll((els) => els.map((e) => `${e.textContent!.trim()}${e.getAttribute("aria-disabled") === "true" ? " (off)" : ""}`));
+
+function project(folder: string, name: string, ...worktrees: string[]) {
+  const repo = sandbox.create(join(folder, name));
+  repo.commit("Start");
+  const paths = worktrees.map((w) => { const path = join(repo.path, "..", `${name}-worktrees`, w); repo.git("worktree", "add", "--quiet", "-b", w, path); return path; });
+  return { repo, paths };
+}
+/** Every file below the root with size and write time, the index included. */
+function listing(root: string): string[] {
+  const out: string[] = [];
+  const walk = (dir: string) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const full = join(dir, e.name); if (e.isDirectory()) { out.push(full + "\\"); walk(full); } else { const s = statSync(full); out.push(`${full} ${s.size} ${s.mtimeMs}`); } } };
+  walk(root);
+  return out.filter((l) => !l.includes(".git-test-config")).sort();
+}
+const gitState = (main: string, paths: string[]) => [git(main, ["worktree", "list", "--porcelain"]), ...paths.map((p) => git(p, ["--no-optional-locks", "status", "--porcelain=v2", "--branch"]))];
+
+test("disk: open all and close by menu change nothing", async ({ signedIn: page }) => {
+  const { repo, paths } = project("disk", "Project", "one", "two", "lockedthere", "lockedgone", "gone");
+  repo.git("worktree", "lock", paths[2]);
+  repo.git("worktree", "lock", paths[3]);
+  writeFileSync(join(paths[0], "dirty.txt"), "uncommitted");
+  writeFileSync(join(paths[1], "notes.txt"), "changed");
+  await removeFolder(paths[3]); await removeFolder(paths[4]);
+  await open(page, paths[0]);
+  await expect(tabs(page)).toHaveCount(1);
+  const all = [repo.path, paths[0], paths[1], paths[2]];
+  const gitBefore = gitState(repo.path, all);
+  await page.waitForTimeout(1500);
+  const before = listing(join(repo.path, ".."));
+  await menu(page, "Project");
+  await expect(item(page, "Open all worktrees")).toBeEnabled();
+  await item(page, "Open all worktrees").click();
+  await expect(tabs(page)).toHaveCount(4);
+  log("labels after open all (locked present, locked gone, gone)", await labels(page).allTextContents());
+  await menu(page, "Project");
+  log("menu", await menuState(page));
+  await item(page, "Close all but Main").click();
+  await page.getByTestId("confirmation-confirm").click();
+  await expect(tabs(page)).toHaveCount(1);
+  await open(page, paths[0], paths[1]);
+  await menu(page, "Project");
+  await item(page, "Close group").click();
+  await page.getByTestId("confirmation-confirm").click();
+  await expect(tabs(page)).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  const after = listing(join(repo.path, ".."));
+  log("disk removed", before.filter((l) => !after.includes(l)));
+  log("disk added", after.filter((l) => !before.includes(l)));
+  expect(gitState(repo.path, all)).toEqual(gitBefore);
+  log("git worktree list and status equal before and after", true);
+});
+
+test("bare main repository", async ({ signedIn: page }) => {
+  const seed = sandbox.create("seed"); seed.commit("Start");
+  const root = sandbox.folder("bare");
+  const bare = join(root, "Store.git");
+  git(root, ["clone", "--quiet", "--bare", seed.path, bare]);
+  const paths = ["a", "b", "c"].map((w) => { const path = join(root, "wt", w); git(bare, ["worktree", "add", "--quiet", "-b", w, path]); return path; });
+  await open(page, paths[0]);
+  await expect(groupName(page)).toHaveText("Store");
+  await menu(page, "Store");
+  await expect(item(page, "Open all worktrees")).toBeEnabled();
+  log("bare menu one tab", await menuState(page));
+  await item(page, "Open all worktrees").click();
+  await expect(tabs(page)).toHaveCount(3);
+  await menu(page, "Store");
+  log("bare menu all open", await menuState(page));
+  const list = await api(page);
+  log("bare labels, mainPath equals bare", await labels(page).allTextContents(), list.tabs.every((t) => t.mainPath.toLowerCase() === bare.toLowerCase()), list.tabs.map((t) => t.groupColor));
+});
+
+test("all tabs of the group removed", async ({ signedIn: page }) => {
+  const { repo, paths } = project("allgone", "Project", "one", "two", "three");
+  await open(page, paths[0], paths[1]);
+  await expect(tabs(page)).toHaveCount(2);
+  await removeFolder(paths[0]); await removeFolder(paths[1]);
+  for (const t of (await api(page)).tabs) await page.request.post(`/api/repositories/${t.id}/check`);
+  await expect(page.locator('[data-testid="tab"][data-state="removed"]')).toHaveCount(2);
+  log("color kept", await page.getByTestId("tab-group").getAttribute("data-color"));
+  await menu(page, "Project");
+  await expect(item(page, "Open all worktrees")).toBeEnabled();
+  log("all removed menu", await menuState(page));
+  await item(page, "Open all worktrees").click();
+  await expect(tabs(page)).toHaveCount(4);
+  log("after open all", await labels(page).allTextContents());
+  await menu(page, "Project");
+  log("menu", await menuState(page));
+  await item(page, "Close removed worktrees").click();
+  await expect(tabs(page)).toHaveCount(2);
+  log("after close removed", await labels(page).allTextContents(), await selected(page).textContent());
+  expect(existsSync(paths[2])).toBe(true);
+});
+
+test("a tab closes or a worktree goes while the menu or the question is open", async ({ signedIn: page }) => {
+  const { repo, paths } = project("race", "Project", "one", "two", "three");
+  await open(page, repo.path, paths[0], paths[1]);
+  await expect(tabs(page)).toHaveCount(3);
+  await menu(page, "Project");
+  await expect(item(page, "Open all worktrees")).toBeEnabled();
+  // another worktree tab appears and one disappears with the menu open
+  let list = await api(page);
+  await page.request.delete(`/api/repositories/${list.tabs[1].id}`);
+  await expect(tabs(page)).toHaveCount(2);
+  log("menu still open after a member closed", await page.getByRole("menu").count(), await menuState(page).catch(() => []));
+  await removeFolder(paths[1]);
+  for (const t of (await api(page)).tabs) await page.request.post(`/api/repositories/${t.id}/check`);
+  await page.waitForTimeout(500);
+  log("menu after a worktree was removed", await page.getByRole("menu").count(), await menuState(page).catch(() => []));
+  await page.keyboard.press("Escape");
+  // question open while a member closes and another opens
+  await open(page, paths[0]);
+  await menu(page, "Project");
+  await item(page, "Close group").click();
+  log("question", await page.getByTestId("confirmation").textContent());
+  list = await api(page);
+  await page.request.delete(`/api/repositories/${list.tabs[1].id}`);
+  await open(page, paths[2]);
+  log("question after change", await page.getByTestId("confirmation").textContent(), await labels(page).allTextContents());
+  await page.getByTestId("confirmation-confirm").click();
+  await page.waitForTimeout(800);
+  log("tabs after confirm", await labels(page).allTextContents(), await page.getByTestId("open-message").count(), await page.getByTestId("repo-notice").count());
+  // question open while every tab of it closes
+  await open(page, repo.path, paths[0]);
+  await menu(page, "Project");
+  await item(page, "Close group").click();
+  for (const t of (await api(page)).tabs) await page.request.delete(`/api/repositories/${t.id}`);
+  await expect(tabs(page)).toHaveCount(0);
+  await page.waitForTimeout(500);
+  const count = await page.getByTestId("confirmation").count();
+  log("question left after all its tabs are gone", count, count ? await page.getByTestId("confirmation").textContent() : "");
+  if (count) await page.getByTestId("confirmation-confirm").click();
+  await expect(page.getByTestId("confirmation")).toHaveCount(0);
+  for (const p of paths.filter((p) => p !== paths[1])) expect(existsSync(join(p, ".git"))).toBe(true);
+});
+
+test("fetch out of view: success is silent, two failures both said, a tab closed meanwhile", async ({ signedIn: page }) => {
+  const { repo, paths } = project("fetch", "Project", "one");
+  repo.withRemote("remote.git", "main");
+  const other = sandbox.create("Elsewhere"); other.commit("x");
+  await open(page, repo.path, ...paths, other.path);
+  await expect(selected(page)).toContainText("Elsewhere");
+  let done = 0;
+  page.on("response", (r) => { if (r.url().endsWith("/sync") && r.request().method() === "POST") done++; });
+  await menu(page, "Project"); await item(page, "Fetch").click();
+  await expect.poll(() => done).toBe(1);
+  await page.waitForTimeout(3000);
+  log("message after good fetch", await page.getByTestId("open-message").count());
+  repo.git("remote", "set-url", "origin", join(repo.path, "..", "nope.git"));
+  for (const round of [1, 2]) {
+    await menu(page, "Project"); await item(page, "Fetch").click();
+    await expect(page.getByTestId("open-message")).toContainText("Fetch of Project failed:");
+    log("failure", round, await page.getByTestId("open-message").textContent());
+    await page.getByTestId("open-message").getByRole("button", { name: "Dismiss" }).click();
+  }
+  // viewing the tab that fetched keeps the notice there
+  const list = await api(page);
+  await tabs(page).filter({ hasText: "Main" }).getByRole("tab").click();
+  log("notice in the source tab", await page.getByTestId("repo-notice").count());
+  // the active one of the group is the source
+  await tabs(page).filter({ hasText: "one" }).getByRole("tab").click();
+  await menu(page, "Project"); await item(page, "Fetch").click();
+  await expect(page.getByTestId("repo-notice")).toBeVisible();
+  log("in view: open-message count", await page.getByTestId("open-message").count());
+});
+
+test("right click and right drag on the project name", async ({ signedIn: page }) => {
+  const { repo, paths } = project("drag", "Project", "one");
+  const other = sandbox.create("Plain"); other.commit("x");
+  await open(page, repo.path, ...paths, other.path);
+  await expect(tabs(page)).toHaveCount(3);
+  const box = (await groupName(page).boundingBox())!;
+  const shape = async () => { const l = await api(page); return { active: l.activeId, ids: l.tabs.map((t) => t.id) }; };
+  const before = await shape();
+  await page.mouse.move(box.x + 10, box.y + 10);
+  await page.mouse.down({ button: "right" });
+  for (let i = 1; i <= 20; i++) await page.mouse.move(box.x + 10 + i * 30, box.y + 10);
+  log("drag preview during right drag", await page.locator(".cdk-drag-preview").count());
+  await page.mouse.up({ button: "right" });
+  const after = await shape();
+  log("order and active unchanged", JSON.stringify(before) === JSON.stringify(after), await labels(page).allTextContents(), await page.getByRole("menu").count());
+  await page.keyboard.press("Escape");
+  // a left drag still moves the group
+  await page.mouse.move(box.x + 10, box.y + 10); await page.mouse.down();
+  const end = (await tabs(page).last().boundingBox())!;
+  for (let i = 1; i <= 20; i++) await page.mouse.move(box.x + 10 + ((end.x + end.width - box.x) * i) / 20, box.y + 10);
+  await page.mouse.up();
+  await expect(labels(page)).toHaveText(["Plain", "Main", "one"]);
+  log("left drag moves the group", true);
+});
+
+test("keyboard in the color row", async ({ signedIn: page }) => {
+  const { repo, paths } = project("keys", "Project", "one");
+  await open(page, repo.path, ...paths);
+  await expect(page.getByTestId("graph").locator(".subject").first()).toHaveText("Start");
+  await page.getByTestId("graph").focus();
+  const focus = () => page.evaluate(() => { const e = document.activeElement as HTMLElement; return `${e.getAttribute("role") ?? e.tagName} ${e.getAttribute("aria-label") ?? e.getAttribute("data-testid") ?? e.textContent?.trim().slice(0, 30)}${e.getAttribute("aria-checked") === "true" ? " [checked]" : ""}`; });
+  const color = () => page.getByTestId("tab-group").getAttribute("data-color");
+  await menu(page, "Project");
+  log("focus at open", await focus());
+  for (const key of ["ArrowDown", "ArrowDown", "ArrowUp", "ArrowRight", "ArrowRight", "ArrowLeft", "End", "Home", "Tab"]) {
+    await page.keyboard.press(key);
+    log("after", key, await focus(), await page.getByRole("menu").count());
+  }
+  await page.keyboard.press("Escape");
+  log("after Escape", await page.getByRole("menu").count(), await focus());
+  await menu(page, "Project");
+  await page.keyboard.press("ArrowDown"); await page.keyboard.press("ArrowDown"); await page.keyboard.press("ArrowDown");
+  log("before Enter", await focus(), "color", await color());
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(500);
+  log("after Enter", await page.getByRole("menu").count(), "color", await color(), await focus());
+  await menu(page, "Project");
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(500);
+  log("after Space", await page.getByRole("menu").count(), "color", await color(), await focus());
+  // question: Escape and focus back
+  await menu(page, "Project");
+  await item(page, "Close group").click();
+  log("question focus", await focus());
+  await page.keyboard.press("Escape");
+  log("after Escape in question", await focus(), await tabs(page).count());
+});
+
+test("the API rejects invalid input", async ({ signedIn: page }) => {
+  const { repo, paths } = project("api", "Project", "one");
+  await open(page, repo.path, ...paths);
+  const id = (await api(page)).tabs[0].id;
+  const out: unknown[] = [];
+  const put = async (path: string, data: unknown) => (await page.request.put(path, { data: data as any, headers: { "content-type": "application/json" } })).status();
+  for (const body of ['{"color":-1}', '{"color":8}', '{"color":"3"}', '{"color":1.5}', '{"color":null}', "{}", "", "nonsense"]) out.push([body, await put(`/api/repositories/${id}/group-color`, body)]);
+  log("color", out);
+  log("unknown ids", await put("/api/repositories/nope/group-color", { color: 1 }), (await page.request.get("/api/repositories/nope/worktrees/unopened")).status(), (await page.request.post("/api/repositories/nope/worktrees/open")).status());
+  const close = async (data: unknown) => (await page.request.post("/api/repositories/close", { data: data as any })).status();
+  log("close", await close({}), await close({ ids: null }), await close({ ids: [] }), await close({ ids: [null, "nope"] }), (await api(page)).tabs.length);
+});
+
+async function withPreferences(preferences: object | string, use: (data: string, running: Awaited<ReturnType<typeof start>>) => Promise<void>) {
+  const data = mkdtempSync(join(tmpdir(), "switchyard-qa004-"));
+  writeFileSync(join(data, "preferences.json"), typeof preferences === "string" ? preferences : JSON.stringify(preferences));
+  const running = await start(data);
+  try { await use(data, running); } finally { await stop(running); await removeFolder(data); }
+}
+
+for (const [name, groupColors] of [
+  ["invalid values", "VALUES"], ["not an object", "red"], ["null", null], ["array", [1]], ["before this change", undefined], ["empty key", { "": 1 }], ["relative key", { "x": 2 }],
+] as const) {
+  test(`preferences: ${name}`, async ({ browser }) => {
+    const { repo, paths } = project(`pref-${name.replaceAll(" ", "-")}`, "Project", "one");
+    const colors = groupColors === "VALUES" ? { [join(repo.path, ".git")]: -3, a: 8, b: "1", c: 2.5, d: null, e: { x: 1 }, [join(repo.path, "..", "kept", ".git")]: 7 } : groupColors;
+    await withPreferences({ theme: "dark", openRepositories: [repo.path, paths[0]], activeRepository: repo.path, groupColors: colors }, async (data, running) => {
+      const context = await browser.newContext({ baseURL: new URL(running.connectUrl).origin });
+      const page = await context.newPage();
+      await page.goto(running.connectUrl);
+      await page.waitForTimeout(1500);
+      const response = await page.request.get("/api/repositories");
+      const body = response.ok() ? await response.json() : await response.text();
+      const saved = JSON.parse(readFileSync(join(data, "preferences.json"), "utf8"));
+      log(name, response.status(), typeof body === "string" ? body.slice(0, 200) : body.tabs.map((t: any) => [t.shortName, t.state, t.groupColor]), "theme", saved.theme, "saved colors", Object.values(saved.groupColors ?? {}), "copies", readdirSync(data).filter((f) => f.includes("unreadable")).length);
+      await context.close();
+    });
+  });
+}

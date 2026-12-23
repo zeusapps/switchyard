@@ -1,0 +1,29 @@
+Windows. One quiet run each, --retries=0. Exit codes and times:
+restore exit=0 2026-12-23T15:20:14
+build exit=0 2026-12-23T15:20:54
+dotnet-test exit=0 2026-12-23T15:25:05
+format exit=0 2026-12-23T15:30:23
+e2e-edge exit=1 2026-12-23T15:59:52
+e2e-webkit exit=0 2026-12-23T16:04:28
+
+dotnet build -c Release:
+    0 Warning(s)
+    0 Error(s)
+dotnet test -c Release:
+Passed!  - Failed:     0, Passed:  1028, Skipped:     0, Total:  1028, Duration: 4 m 6 s
+test:e2e (Edge):
+  1 failed
+  102 skipped
+  587 passed (28.7m)
+error: failed to delete '<temp>/removed/Project-worktrees/gone': Permission denied
+WebKit for Windows (repository-tabs, sidebar, repository-refresh):
+  8 skipped
+  59 passed (4.5m)
+
+The removed-worktree test alone, --repeat-each=30, same quiet limits, Edge:
+  reviewed build (21de829):
+  5 failed
+  25 passed (3.2m)
+  build of 9c88750 (git archive copy, same interface output):
+  9 failed
+  21 passed (2.7m)

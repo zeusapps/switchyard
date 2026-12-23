@@ -70,6 +70,19 @@
             <button type="button" data-testid="close-tab" (click)="close(tab.id)">Close tab</button>
           </section>
         }
+        @case ("removed") {
+          <section class="problem" data-testid="tab-removed">
+            <h1>The worktree was removed</h1>
+            <p data-testid="removed-files">{{ tab.filesLeft ? "The folder is no longer a worktree, and files are left in it." : "No files are left in its folder." }}</p>
+            <p class="path">{{ tab.path }}</p>
+            <div class="choices">
+              @if (tab.canOpenMain) {
+                <button type="button" class="primary" data-testid="open-main" (click)="openMain(tab.id)">Open main worktree</button>
+              }
+              <button type="button" data-testid="close-tab" (click)="close(tab.id)">Close tab</button>
+            </div>
+          </section>
+        }
         @default {
           <section class="problem" data-testid="tab-error">
             <h1>This repository cannot be opened</h1>

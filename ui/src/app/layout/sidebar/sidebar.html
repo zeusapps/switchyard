@@ -104,6 +104,9 @@
                 @if (row.worktree!.isCurrent) {
                   <svg class="check" viewBox="0 0 16 16" role="img" aria-label="shown in this tab"><path d="M3 8.5l3.2 3L13 4.5" /></svg>
                 }
+                @if (changeCounts().get(row.worktree!.path); as changed) {
+                  <app-changes-mark data-testid="worktree-changes" [count]="changed" />
+                }
                 <span class="detail">{{ row.worktree!.branch ?? (row.worktree!.head ? row.worktree!.head!.slice(0, 7) : "") }}</span>
                 @if (row.worktree!.missing) {
                   <span class="badge missing-badge" data-testid="worktree-missing">missing</span>

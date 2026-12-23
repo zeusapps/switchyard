@@ -6,6 +6,8 @@ import type { ChosenFile } from "./with-changes";
 export type MenuTarget =
   | { kind: "mascot" }
   | { kind: "tab"; tab: RepositoryTab }
+  /** The menu of a group of worktrees, by the group's key: its entries follow the tabs as they are now. */
+  | { kind: "group"; key: string }
   | { kind: "commit"; row: GraphRow }
   | { kind: "reference"; row: ReferenceRow }
   /** The menu where a branch was dropped on another (step 10): its entries come from what the backend said the two may do. */

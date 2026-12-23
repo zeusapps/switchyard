@@ -67,6 +67,10 @@ export class MainView {
     void this.store.openWithDialog();
   }
 
+  protected openMain(id: string): void {
+    void this.store.openMain(id);
+  }
+
   protected close(id: string): void {
     void this.store.close(id);
   }

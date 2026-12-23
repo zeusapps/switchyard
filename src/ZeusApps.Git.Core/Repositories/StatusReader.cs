@@ -8,7 +8,10 @@ public sealed record StatusCounts(int Modified, int Added, int Deleted)
     /// <summary>The files with unresolved conflicts. They are also counted as modified.</summary>
     public int Conflicted { get; init; }
 
-    public bool HasChanges => Modified + Added + Deleted > 0;
+    /// <summary>How many files have changes.</summary>
+    public int Total => Modified + Added + Deleted;
+
+    public bool HasChanges => Total > 0;
 }
 
 /// <summary>

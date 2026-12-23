@@ -337,6 +337,10 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     public Task<StatusCounts> ReadStatusAsync(CancellationToken cancellationToken = default) =>
         StatusReader.ReadAsync(git, Location, cancellationToken);
 
+    /// <summary>The number of changed files of one worktree of this repository, without git's optional locks. A read.</summary>
+    public async Task<int> ReadChangedFilesAsync(string worktree, CancellationToken cancellationToken = default) =>
+        (await StatusReader.ReadAsync(git, Location with { TopFolder = worktree }, cancellationToken)).Total;
+
     public Task<CommitSummary> ReadSummaryAsync(string hash, CancellationToken cancellationToken = default) =>
         CommitSummaryReader.ReadAsync(git, Location, hash, cancellationToken);
 

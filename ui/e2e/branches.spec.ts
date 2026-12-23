@@ -1,3 +1,6 @@
+import type { Locator, Page } from "@playwright/test";
+import { rmSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "./app";
 import { Sandbox } from "./repository";
 import { command, commandTitles, graphLabel, menuItem, notice, openPlain, openWithRemote, prompt, sidebarRow, toolbar, typeName } from "./branches";
@@ -355,4 +358,92 @@ test.describe("the command panel", () => {
     expect(titles).not.toContain("Pop the newest stash");
     expect(titles).not.toContain("Check out main");
   });
+});
+
+test.describe("a branch that another worktree holds", () => {
+  const question = (page: Page) => page.getByTestId("confirmation");
+
+  /** `main` here; `held` in the worktree `<name>-wt`, and `gone` in one whose folder was deleted. */
+  const heldElsewhere = (page: Page, name: string) =>
+    openWithRemote(page, sandbox, name, (r) => {
+      r.git("switch", "--quiet", "-c", "held");
+      r.commit("Held work", { file: "held.txt" });
+      r.git("push", "--quiet", "--set-upstream", "origin", "held");
+      r.git("switch", "--quiet", "main");
+      r.git("worktree", "add", "--quiet", `../${name}-wt`, "held");
+      r.git("worktree", "add", "--quiet", "-b", "gone", `../${name}-gone`);
+      rmSync(join(r.path, "..", `${name}-gone`), { recursive: true, force: true });
+    });
+
+  test("is offered in its worktree from every way to check out, and nothing changes here", async ({ signedIn: page }) => {
+    const repo = await heldElsewhere(page, "co-held");
+    const sent: string[] = [];
+    page.on("request", (request) => void (request.url().includes("/branches/checkout") && sent.push(request.url())));
+    const fromMenu = async (row: Locator) => {
+      await row.click({ button: "right" });
+      await menuItem(page, "Check out").click();
+    };
+    const routes: [string, () => Promise<void>][] = [
+      ["double-click in the sidebar", () => sidebarRow(page, "local", "held").dblclick()],
+      ["double-click on the remote branch", () => sidebarRow(page, "remote-branch", "origin/held").dblclick()],
+      ["the label in the graph", () => graphLabel(page, "held").dblclick()],
+      ["the commit's dot", () => page.getByTestId("graph").locator("app-graph-row").filter({ hasText: "Held work" }).getByTestId("node").dblclick()],
+      ["the menu of the branch", () => fromMenu(sidebarRow(page, "local", "held"))],
+      ["the menu of the remote branch", () => fromMenu(sidebarRow(page, "remote-branch", "origin/held"))],
+      ["the command panel", () => command(page, "Check out held")],
+      ["the command panel, remote branch", () => command(page, "Check out origin/held")],
+    ];
+
+    for (const [route, checkOut] of routes) {
+      await checkOut();
+      await expect(question(page), route).toContainText("held is checked out in another worktree");
+      await expect(question(page), route).toContainText("co-held-wt");
+      await page.getByTestId("confirmation-cancel").click();
+      await expect(question(page), route).toBeHidden();
+    }
+    await expect(page.getByTestId("tab")).toHaveCount(1);
+
+    await sidebarRow(page, "local", "held").dblclick();
+    await expect(page.getByTestId("confirmation-confirm")).toHaveText("Open worktree");
+    await page.getByTestId("confirmation-confirm").click();
+    await expect(page.getByTestId("tab")).toHaveCount(2);
+    await expect(page.getByRole("tab", { selected: true })).toContainText("wt");
+    await expect(sidebarRow(page, "local", "held")).toHaveAttribute("aria-current", "true");
+
+    // Its tab is open now: the question leads to it again.
+    await page.getByRole("tab", { name: "Main" }).click();
+    await expect(sidebarRow(page, "local", "main")).toHaveAttribute("aria-current", "true");
+    await sidebarRow(page, "local", "held").dblclick();
+    await page.getByTestId("confirmation-confirm").click();
+    await expect(page.getByRole("tab", { selected: true })).toContainText("wt");
+    await expect(page.getByTestId("tab")).toHaveCount(2);
+
+    expect(sent).toEqual([]);
+    expect(repo.git("branch", "--show-current").trim()).toBe("main");
+  });
+
+  test("shows git's refusal when the worktree's folder is missing", async ({ signedIn: page }) => {
+    const repo = await heldElsewhere(page, "co-gone");
+    await expect(page.locator('[data-testid="sidebar-row"][data-kind="worktree"]', { hasText: "co-gone-gone" }).getByTestId("worktree-missing")).toBeVisible();
+
+    await sidebarRow(page, "local", "gone").dblclick();
+
+    await expect(notice(page)).toContainText(/already (used by worktree|checked out)/);
+    await expect(question(page)).toBeHidden();
+    expect(repo.git("branch", "--show-current").trim()).toBe("main");
+  });
+
+  const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+  for (const theme of ["light", "dark"] as const) {
+    test(`pictures of the question in the ${theme} theme`, async ({ openApp }) => {
+      test.skip(!folder, "SWITCHYARD_SCREENSHOT_DIR is not set");
+      const page = await openApp(undefined, { colorScheme: theme });
+      await heldElsewhere(page, `app-held-${theme}`);
+      await page.getByTestId(`theme-${theme}`).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await sidebarRow(page, "local", "held").dblclick();
+      await expect(question(page)).toBeVisible();
+      await page.screenshot({ path: `${folder}/step9-held-branch-${theme}.png` });
+    });
+  }
 });

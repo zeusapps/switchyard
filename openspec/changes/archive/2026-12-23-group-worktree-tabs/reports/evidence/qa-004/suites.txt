@@ -1,0 +1,23 @@
+Suites, Windows, through scripts/quiet.ps1, no retry.
+== build
+    0 Warning(s)
+    0 Error(s)
+exit 0
+== dotnet test
+Passed!  - Failed:     0, Passed:  1032, Skipped:     0, Total:  1032, Duration: 3 m 29 s - ZeusApps.Git.Tests.dll (net10.0)
+exit 0
+== format
+exit 0
+== unit
+ Test Files  68 passed (68)
+      Tests  954 passed (954)
+exit 0
+== e2e edge
+  106 skipped
+  594 passed (22.9m)
+exit 0
+== e2e webkit
+  10 skipped
+  75 passed (4.7m)
+exit 0
+== done

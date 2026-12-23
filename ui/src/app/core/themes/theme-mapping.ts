@@ -1,5 +1,5 @@
 import { BLACK, Constraint, WHITE, blend, contrast, correctColor, distance, fromHsl, luminance, mix, parseColor, toHsl, toHex } from "./color";
-import { LANE_CONTRAST, LANE_ON, TEXT_CONTRAST, TEXT_ON, TextProperty } from "./color-pairs";
+import { LANE_CONTRAST, LANE_ON, LANE_TEXT_ON, TEXT_CONTRAST, TEXT_ON, TextProperty } from "./color-pairs";
 
 /** The parts of a VS Code theme that the mapping reads. The themes of the highlighter have this shape. */
 export interface ThemeSource {
@@ -138,6 +138,7 @@ export function mapTheme(theme: ThemeSource, kind: ThemeKind): MappedColors {
     const lane = correctColor(base, rows);
     lanes[`lane-${index}`] = lane;
     lanes[`lane-ink-${index}`] = contrast(BLACK, lane) > contrast(WHITE, lane) ? BLACK : WHITE;
+    lanes[`lane-text-${index}`] = correctColor(lane, LANE_TEXT_ON.map((property): Constraint => ({ background: background[property], min: TEXT_CONTRAST })));
   });
 
   const result: Record<string, string> = {

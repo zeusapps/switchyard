@@ -1,8 +1,10 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import { bundledThemesInfo } from "shiki/themes";
 import type { DiffLayout, MarkdownView } from "../../core/api-client";
-import type { FileWriteAction, IntegrationAction, IntegrationOptions, References, Stash, Worktree } from "../../core/repository-types";
+import type { FileWriteAction, IntegrationAction, IntegrationOptions, References, RepositoryTab, Stash } from "../../core/repository-types";
 import type { ThemeKind } from "../../core/themes/theme-mapping";
+import { GROUP_COLORS } from "../../core/group-colors";
+import { tabName } from "../../core/tab-name";
 import { isMac } from "../../shared/platform";
 import { AppStore } from "../../state/app.store";
 import { rowAt } from "../../state/with-graph";
@@ -27,6 +29,12 @@ export interface Action {
   shortcut?: string;
   /** A menu entry that says something and cannot be chosen. */
   disabled?: boolean;
+  /** Marked as the choice in use, in the command panel. */
+  current?: boolean;
+  /** The entry is a row of these choices, of which one is marked: the menu shows them side by side. */
+  choices?: readonly Action[];
+  /** For a color choice: the number of its lane color, or null for No color. */
+  swatch?: number | null;
   run: () => void;
 }
 
@@ -94,8 +102,91 @@ export class Actions {
     };
   }
 
-  private close(id: string): Action {
-    return { id: "close", title: "Close tab", group: "Repository", shortcut: `${modifier()}+W`, run: () => this.store.askClose(id) };
+  private close(id: string, title = "Close tab"): Action {
+    return { id: "close", title, group: "Repository", shortcut: `${modifier()}+W`, run: () => this.store.askClose(id) };
+  }
+
+  /**
+   * What can be done with a group of worktrees, for its menu and for the command panel, in the menu's order. An entry that cannot run
+   * now is disabled; the two that close some tabs are there only when such tabs are.
+   */
+  private group(key: string): Action[] {
+    const store = this.store;
+    const members = store.tabs().filter((tab) => tab.group === key);
+    if (members.length === 0) return [];
+    const first = members[0];
+    const project = first.groupName ?? "";
+    const main = members.find((tab) => tab.isMain);
+    const removed = members.filter((tab) => tab.state === "removed");
+    // Fetch runs in one tab of the project, the active one when it can.
+    const ready = members.filter((tab) => tab.state === "ready");
+    const source = ready.find((tab) => tab.id === store.activeId()) ?? ready[0];
+    const unopened = store.unopened();
+    const entry = (id: string, title: string, run: () => void, disabled = false): Action => ({ id, title, group: "Group", disabled, run });
+    const actions: Action[] = [
+      { ...entry("group-color", "Color", () => undefined), choices: this.colorChoices(first, "Group") },
+      entry("open-worktrees", "Open all worktrees", () => void store.openWorktrees(first.id), !(unopened?.group === key && unopened.count > 0)),
+      entry("group-fetch", "Fetch", () => source && void store.fetchGroup(source.id, project), !source || members.some((tab) => !!store.syncRuns()[tab.id])),
+      { ...this.copy("group-path", "Copy project path", first.mainPath ?? ""), group: "Group" },
+    ];
+    if (removed.length > 0) actions.push(entry("close-removed", "Close removed worktrees", () => void store.closeTabs(removed.map((tab) => tab.id))));
+    if (main && members.length > 1) {
+      actions.push(entry("close-others", "Close all but Main", () => this.askCloseTabs(members.filter((tab) => tab !== main).map((tab) => tab.id), project, "Main stays open.")));
+    }
+    actions.push(entry("close-group", "Close group", () => this.askCloseTabs(members.map((tab) => tab.id), project)));
+    return actions;
+  }
+
+  /** The colors of the tab's repository, one of them current. */
+  private colorChoices(tab: RepositoryTab, group: string): Action[] {
+    return GROUP_COLORS.map((name, color): Action => ({
+      id: `group-color-${color}`, title: name, group, swatch: color, current: tab.groupColor === color,
+      run: () => void this.store.setGroupColor(tab.id, color),
+    }));
+  }
+
+  /** The color choice of a single tab, with No color. A tab of a group has its color from the group, and an unknown repository has none. */
+  private tabColors(tab: RepositoryTab): Action[] {
+    if (tab.group || tab.mainPath === null) return [];
+    const none: Action = {
+      id: "group-color-none", title: "No color", group: "Repository", swatch: null, current: tab.groupColor === null,
+      run: () => void this.store.setGroupColor(tab.id, null),
+    };
+    return [{ id: "tab-color", title: "Color", group: "Repository", run: () => undefined, choices: [...this.colorChoices(tab, "Repository"), none] }];
+  }
+
+  /** A row of choices as entries of the command panel, one by one, with the name of what they color. */
+  private colorCommands(row: Action, name: string): Action[] {
+    return row.choices!.map((color) => ({ ...color, title: `Color of ${name}: ${color.title}` }));
+  }
+
+  private askCloseTabs(ids: string[], project: string, stays?: string): void {
+    this.store.askConfirmation({
+      title: `Close ${plural(ids.length, "tab")} of ${project}?`,
+      lines: [...(stays ? [stays] : []), "The worktrees and their files will not change."],
+      items: [],
+      confirm: ids.length === 1 ? "Close tab" : "Close tabs",
+      // As the question for one tab: nothing is lost, so Enter closes.
+      defaultConfirm: true,
+      run: () => void this.store.closeTabs(ids),
+    });
+  }
+
+  /** The group's entries of the command panel, each with the project's name: the colors one by one, and only what can run. */
+  private groupCommands(key: string, project: string): Action[] {
+    const titles: Record<string, string> = {
+      "open-worktrees": `Open all worktrees of ${project}`,
+      "group-fetch": `Fetch ${project}`,
+      "group-path": `Copy project path of ${project}`,
+      "close-removed": `Close removed worktrees of ${project}`,
+      "close-others": `Close all tabs of ${project} but Main`,
+      "close-group": `Close group ${project}`,
+    };
+    return this.group(key).flatMap((action) =>
+      action.choices
+        ? this.colorCommands(action, project)
+        : action.disabled ? [] : [{ ...action, title: titles[action.id] }],
+    );
   }
 
   private hash(hash: string): Action {
@@ -191,11 +282,6 @@ export class Actions {
     void this.store.jumpTo(id, hash);
   }
 
-  private worktree(tree: Worktree): void {
-    if (tree.tabId && this.store.tabs().some((tab) => tab.id === tree.tabId)) void this.store.activate(tree.tabId);
-    else void this.store.openPath(tree.path);
-  }
-
   find(text = ""): Action {
     return {
       id: text ? "find-query" : "find", group: "Search", title: text ? `Find commits for “${text}”` : "Find commits", shortcut: text ? undefined : `${modifier()}+F`,
@@ -219,7 +305,12 @@ export class Actions {
     const actions: Action[] = [];
     const add = (group: string, id: string, title: string, run: () => void, shortcut?: string) => actions.push({ group, id, title, run, shortcut });
     add("Repository", "open", "Open repository", () => store.openWithDialog(), `${modifier()}+O`);
-    if (id) actions.push(this.close(id));
+    if (id) {
+      // The command panel names the project and the worktree of a tab of a group.
+      const active = store.tabs().find((tab) => tab.id === id);
+      if (active?.state === "removed" && active.canOpenMain) add("Repository", "open-main", "Open main worktree", () => void store.openMain(id));
+      actions.push(this.close(id, active?.group ? `Close tab ${tabName(active)}` : undefined));
+    }
     if (store.tabs().length > 1) {
       add("Repository", "next", "Next tab", () => store.activateNeighbor(1), "Ctrl+Tab");
       add("Repository", "previous", "Previous tab", () => store.activateNeighbor(-1), "Ctrl+Shift+Tab");
@@ -305,9 +396,12 @@ export class Actions {
       }
     }
     for (const tab of store.tabs()) {
-      const duplicate = store.tabs().some((other) => other.id !== tab.id && other.name.toLowerCase() === tab.name.toLowerCase());
-      add("Tab", tab.id, duplicate ? `${tab.name} · ${tab.parentName}` : tab.name, () => store.activate(tab.id));
+      const duplicate = !tab.group && store.tabs().some((other) => !other.group && other.id !== tab.id && other.name.toLowerCase() === tab.name.toLowerCase());
+      add("Tab", tab.id, duplicate ? `${tab.name} · ${tab.parentName}` : tabName(tab), () => store.activate(tab.id));
     }
+    const current = store.tabs().find((tab) => tab.id === id);
+    if (current?.group) actions.push(...this.groupCommands(current.group, current.groupName ?? ""));
+    else if (current) actions.push(...this.tabColors(current).flatMap((row) => this.colorCommands(row, tabName(current))));
     if (!id) return actions;
     const refs = store.references()[id];
     if (!refs) return actions;
@@ -317,7 +411,7 @@ export class Actions {
     for (const tag of refs.tags) place("Tag", tag.name, tag.targetHash);
     for (const stash of refs.stashes) place("Stash", `${stash.name} ${stash.message}`, stash.hash);
     for (const tree of refs.worktrees) {
-      if (!tree.missing && !tree.isCurrent) add("Worktree", tree.path, tree.name, () => this.worktree(tree));
+      if (!tree.missing && !tree.isCurrent) add("Worktree", tree.path, tree.name, () => void this.store.showWorktree(tree));
     }
     this.addGitActions(id, refs, add);
     return actions;
@@ -449,13 +543,9 @@ export class Actions {
         entries.push(item(action, choice.checkedOutHere || !choice.branch ? title : `${title} (${choice.branch} will be checked out first)`, () => void this.refs.integrate(options, action)));
       }
     }
-    for (const holder of holders.values()) entries.push(item(`open-${holder.path}`, `Open worktree ${holder.name}`, () => this.openHolder(holder)));
+    for (const holder of holders.values()) entries.push(item(`open-${holder.path}`, `Open worktree ${holder.name}`, () => void this.store.showWorktree(holder)));
     if (entries.length === 0) entries.push({ ...item("together", `${options.source} and ${options.target} are already together`, () => undefined), disabled: true });
     return entries;
-  }
-
-  private openHolder(holder: { path: string; tabId: string | null }): void {
-    this.worktree({ path: holder.path, tabId: holder.tabId } as Worktree);
   }
 
   private stashEntries(stash: Stash, item: (id: string, title: string, run: () => void) => Action): Action[] {
@@ -476,7 +566,12 @@ export class Actions {
     const id = this.store.activeId();
     const item = (id: string, title: string, run: () => void): Action => ({ id, title, run, group: "Menu" });
     if (target.kind === "mascot") return [this.calmMode()];
-    if (target.kind === "tab") return [this.close(target.tab.id), this.copy("path", "Copy full path", target.tab.path)];
+    if (target.kind === "group") return this.group(target.key);
+    if (target.kind === "tab") {
+      // The menu was opened with the tab as it was then; its color can have changed since.
+      const tab = this.store.tabs().find((candidate) => candidate.id === target.tab.id) ?? target.tab;
+      return [...this.tabColors(tab), this.close(tab.id), this.copy("path", "Copy full path", tab.path)];
+    }
     if (!id) return [];
     if (target.kind === "branches") {
       const refs = this.store.references()[id];
@@ -513,7 +608,7 @@ export class Actions {
     if (target.kind === "reference" && target.row.worktree) {
       const tree = target.row.worktree;
       const actions = [this.copy("path", "Copy full path", tree.path)];
-      if (!tree.missing && !tree.isCurrent) actions.unshift(item("open", "Open worktree", () => this.worktree(tree)));
+      if (!tree.missing && !tree.isCurrent) actions.unshift(item("open", "Open worktree", () => void this.store.showWorktree(tree)));
       return actions;
     }
     const hash = target.row.hash;

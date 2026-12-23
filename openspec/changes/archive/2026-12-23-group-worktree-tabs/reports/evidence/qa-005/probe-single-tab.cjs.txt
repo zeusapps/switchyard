@@ -1,0 +1,178 @@
+// QA-005 probe: the real backend without a window, disposable data folders and repositories, headless browser.
+// Run: node probe.cjs <worktree root> <output folder>
+const { spawn, execFileSync } = require("node:child_process");
+const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), readline = require("node:readline");
+const worktree = process.argv[2], out = process.argv[3];
+const pw = require(path.join(worktree, "ui/node_modules/@playwright/test"));
+const webkit = process.env.SWITCHYARD_BROWSER === "webkit";
+const exe = path.join(worktree, "src/ZeusApps.Git.Desktop/bin/Release/net10.0/switchyard.exe");
+const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "switchyard-qa005-")));
+const gitConfig = path.join(root, "gitconfig");
+fs.writeFileSync(gitConfig, "[user]\n name = Ada Example\n email = ada@example.test\n[core]\n autocrlf = false\n");
+const env = { ...process.env, GIT_CONFIG_GLOBAL: gitConfig, GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0" };
+const git = (cwd, ...a) => execFileSync("git", a, { cwd, env, encoding: "utf8", windowsHide: true });
+const repo = (...p) => { const d = path.join(root, ...p); fs.mkdirSync(d, { recursive: true }); git(d, "init", "-q", "-b", "main"); fs.writeFileSync(path.join(d, "a.txt"), "a\n"); git(d, "add", "."); git(d, "commit", "-qm", "Start " + p.at(-1)); return d; };
+const worktreeAdd = (r, name) => { const d = path.join(path.dirname(r), name); git(r, "worktree", "add", "-q", "-b", "b-" + name, d); return d; };
+const log = (...a) => console.log(...a.map((v) => typeof v === "string" ? v.split(root).join("<tmp>").split(root.replace(/\\/g, "\\\\")).join("<tmp>") : JSON.stringify(v)));
+
+async function start(data) {
+  const child = spawn(exe, ["--no-window", "--data-dir", data], { stdio: ["pipe", "pipe", "ignore"], windowsHide: true, env });
+  const url = await new Promise((ok, fail) => { readline.createInterface({ input: child.stdout }).once("line", ok); child.once("exit", (c) => fail(new Error("exit " + c))); });
+  const context = await browser.newContext({ viewport: { width: 1200, height: 700 }, baseURL: new URL(url).origin });
+  const page = await context.newPage();
+  await page.goto(url);
+  return { page, context, data, stop: async () => { await context.close(); const ended = new Promise((ok) => child.once("exit", ok)); child.stdin.end(); await ended; } };
+}
+const prefs = (data) => { const f = fs.readdirSync(data).find((n) => /pref|settings/i.test(n) && n.endsWith(".json")); return JSON.parse(fs.readFileSync(path.join(data, f), "utf8")); };
+const colors = (data) => { const c = prefs(data).groupColors; return c === undefined || c === null ? c ?? "absent" : Object.fromEntries(Object.entries(c).map(([k, v]) => [path.relative(root, k), v])); };
+const list = async (app) => (await (await app.page.request.get("/api/repositories")).json()).tabs;
+const summary = async (app) => (await list(app)).map((t) => `${t.name}|${t.group ? "group" : "single"}|${t.state}|color=${t.groupColor}|main=${t.mainPath ? "known" : "null"}`);
+const open = async (app, p) => (await (await app.page.request.post("/api/repositories", { data: { path: p } })).json()).id;
+const put = async (app, id, body) => { const r = await app.page.request.put(`/api/repositories/${id}/group-color`, { data: body }); return `${r.status()} ${(await r.text()).slice(0, 90).replace(/\{"activeId.*/, "(tab list)")}`; };
+let browser;
+
+(async () => {
+  browser = webkit ? await pw.webkit.launch() : await pw.chromium.launch({ channel: "msedge" });
+  fs.mkdirSync(out, { recursive: true });
+
+  // A. Old preferences (format of the base: open tabs only), single repositories, no color may be written.
+  const one = repo("one", "Project"), two = repo("two", "Project"), lone = repo("lone", "Lone");
+  const loneLinked = worktreeAdd(lone, "Lone-side");
+  const gone = path.join(root, "nowhere");
+  const dataA = fs.mkdtempSync(path.join(root, "data-a-"));
+  let app = await start(dataA);
+  await open(app, one); await app.stop();
+  const file = fs.readdirSync(dataA).find((n) => /pref|settings/i.test(n) && n.endsWith(".json"));
+  log("preferences file:", file);
+  fs.writeFileSync(path.join(dataA, file), JSON.stringify({ openRepositories: [one, two, gone], activeRepository: one }));
+  app = await start(dataA);
+  log("A1 old prefs start:", await summary(app), "colors:", colors(dataA));
+  const ids = (await list(app)).map((t) => t.id);
+  await app.page.request.put("/api/repositories/order", { data: { ids: [...ids].reverse() } });
+  await app.page.request.post("/api/repositories/close", { data: { ids: [ids[1]] } });
+  await open(app, two);
+  await app.page.request.delete(`/api/repositories/${ids[0]}`);
+  await open(app, one);
+  log("A2 after reorder, close, open:", await summary(app), "colors:", colors(dataA));
+  await app.stop();
+  app = await start(dataA);
+  log("A3 restart:", await summary(app), "colors:", colors(dataA));
+
+  // E/F. Endpoint values and the folder of no known repository.
+  const tabsNow = await list(app);
+  const t = (name) => tabsNow.find((x) => x.path === name);
+  const goneTab = tabsNow.find((x) => x.name === "nowhere"), oneTab = t(one);
+  log("F unknown repository PUT:", await put(app, goneTab.id, { color: 1 }), "| null:", await put(app, goneTab.id, { color: null }));
+  log("E unknown id:", await put(app, "0000", { color: 1 }));
+  for (const body of [{ color: -1 }, { color: 8 }, { color: "3" }, { color: 1.5 }]) log("E invalid", body, await put(app, oneTab.id, body));
+  log("E set 4:", await put(app, oneTab.id, { color: 4 }));
+  log("E empty body {}:", await put(app, oneTab.id, {}), "colors:", colors(dataA));
+
+  // C. Two clones with the same folder name; screen-reader names; keyboard.
+  const page = app.page;
+  await page.reload();
+  const tabEls = page.getByTestId("tab");
+  await tabEls.first().waitFor();
+  const oneEl = page.locator(`[data-testid="tab"][title="${one.replace(/\\/g, "\\\\")}"]`);
+  const twoEl = page.locator(`[data-testid="tab"][title="${two.replace(/\\/g, "\\\\")}"]`);
+  await oneEl.getByRole("tab").click();
+  await page.waitForTimeout(800);
+  await oneEl.getByRole("tab").focus();
+  await page.keyboard.press("Shift+F10");
+  await page.getByRole("menu").waitFor();
+  const focused = () => page.evaluate(() => `${document.activeElement?.getAttribute("role")} "${document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent?.trim()}" checked=${document.activeElement?.getAttribute("aria-checked")}`);
+  log("K focus on open:", await focused());
+  log("K aria snapshot of the menu:\n" + await page.getByRole("menu").ariaSnapshot());
+  const steps = [];
+  for (let i = 0; i < 12; i++) { await page.keyboard.press("ArrowDown"); steps.push((await focused()).split(" checked")[0]); }
+  log("K ArrowDown x12:", steps);
+  for (let i = 0; i < 20 && !(await focused()).includes("Green"); i++) await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.getByRole("menu").waitFor({ state: "detached" });
+  await page.waitForTimeout(400);
+  log("K Enter on Green:", await summary(app), "colors:", colors(dataA), "focus back:", await focused());
+  log("C the other clone has data-color:", await twoEl.getAttribute("data-color"));
+  await page.keyboard.press("Shift+F10");
+  await page.getByRole("menu").waitFor();
+  for (let i = 0; i < 20 && !(await focused()).includes("No color"); i++) await page.keyboard.press("ArrowDown");
+  await page.screenshot({ path: path.join(out, `menu-nocolor-focus${webkit ? "-webkit" : ""}.png`), clip: { x: 0, y: 0, width: 700, height: 180 } });
+  log("K focus:", await focused());
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(400);
+  log("K Space on No color:", await oneEl.getAttribute("data-color"), "colors:", colors(dataA), "focus:", await focused());
+  await oneEl.getByRole("tab").focus();
+  await page.keyboard.press("Shift+F10");
+  await page.getByRole("menu").waitFor();
+  await page.keyboard.press("Escape");
+  log("K Escape: menus", await page.getByRole("menu").count(), "tabs", await tabEls.count(), "colors:", colors(dataA));
+
+  // Command panel for the clones and for the unknown folder.
+  const options = async () => { await page.keyboard.press("Control+p"); await page.getByRole("combobox").fill("Color of"); await page.waitForTimeout(300); const o = await page.getByRole("option").allInnerTexts(); await page.keyboard.press("Escape"); await page.waitForTimeout(200); return o.map((x) => x.replace(/\s+/g, " ")); };
+  log("C palette on a clone:", await options());
+  const goneEl = page.locator('[data-testid="tab"][data-state="missing"]');
+  await goneEl.getByRole("tab").click();
+  await page.waitForTimeout(300);
+  log("F palette on unknown folder:", await options());
+  await goneEl.click({ button: "right" });
+  await page.getByRole("menu").waitFor();
+  log("F menu on unknown folder:", await page.getByRole("menuitem").allInnerTexts(), "radios", await page.getByRole("menuitemradio").count());
+  await page.keyboard.press("Escape");
+
+  // G. The bar's scroll after a menu, without any color.
+  await oneEl.getByRole("tab").click();
+  await page.waitForTimeout(800);
+  const metrics = () => page.evaluate(() => { const l = document.querySelector('[data-testid="tab-list"]'), n = l.parentElement; const a = document.querySelector('[data-testid="tab"].active').getBoundingClientRect(); return { listScrollTop: l.scrollTop, listScroll: l.scrollHeight, listClient: l.clientHeight, navScrollTop: n.scrollTop, activeY: a.y, activeH: a.height, headerBottom: document.querySelector("header").getBoundingClientRect().bottom }; });
+  const clip = { x: 0, y: 0, width: 600, height: 44 };
+  const shot = async (name) => { await page.mouse.move(900, 500); await page.waitForTimeout(300); return page.screenshot({ path: path.join(out, name), clip }); };
+  await page.reload(); await tabEls.first().waitFor(); await page.waitForTimeout(800);
+  log("G before:", await metrics());
+  const before = await shot("scroll-before.png");
+  await oneEl.click({ button: "right" }); await page.getByRole("menu").waitFor(); await page.keyboard.press("Escape"); await page.waitForTimeout(400);
+  log("G after right click + Escape:", await metrics());
+  const after = await shot("scroll-after.png");
+  log("G pictures equal:", before.equals(after));
+  await oneEl.getByRole("tab").click(); await page.waitForTimeout(300);
+  log("G after a click on the tab:", await metrics());
+  // The same steps with the styles of the base: the list does not clip or scroll there.
+  await page.reload(); await tabEls.first().waitFor(); await page.waitForTimeout(800);
+  await page.addStyleTag({ content: '[data-testid="tab-list"]{overflow:visible !important;padding:0 !important}' });
+  log("G base styles before:", await metrics());
+  await oneEl.click({ button: "right" }); await page.getByRole("menu").waitFor(); await page.keyboard.press("Escape"); await page.waitForTimeout(400);
+  log("G base styles after:", await metrics());
+
+  await app.stop();
+
+  // B. A single linked worktree without Main, then only Main.
+  const dataB = fs.mkdtempSync(path.join(root, "data-b-"));
+  app = await start(dataB);
+  const side = await open(app, loneLinked);
+  log("B linked only:", await summary(app), "colors:", colors(dataB));
+  log("B none for a group:", await put(app, side, { color: null }), "colors:", colors(dataB));
+  await app.page.request.delete(`/api/repositories/${side}`);
+  const main = await open(app, lone);
+  log("B linked closed, main opened:", await summary(app));
+  log("B none for the single:", await put(app, main, { color: null }), "colors:", colors(dataB));
+  await app.stop();
+  app = await start(dataB);
+  log("B restart:", await summary(app), "colors:", colors(dataB));
+
+  // F2. A remembered single tab whose folder is missing keeps its repository and its color.
+  const solo = repo("solo", "Solo");
+  const soloId = await open(app, solo);
+  await put(app, soloId, { color: 6 });
+  await app.stop();
+  fs.renameSync(solo, solo + "-moved");
+  app = await start(dataB);
+  log("F2 missing single with a remembered repository:", await summary(app), "colors:", colors(dataB));
+  await app.page.reload();
+  const soloEl = app.page.locator('[data-testid="tab"][data-state="missing"]');
+  await soloEl.click({ button: "right" });
+  await app.page.getByRole("menu").waitFor();
+  log("F2 radios in its menu:", await app.page.getByRole("menuitemradio").count());
+  await app.page.getByRole("menuitemradio", { name: "No color" }).click();
+  await app.page.waitForTimeout(400);
+  log("F2 after No color:", await summary(app), "colors:", colors(dataB));
+  await app.stop();
+  await browser.close();
+  fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+})().catch(async (e) => { console.log("FAILED", String(e.message).split(root).join("<tmp>")); await browser?.close(); process.exit(1); });

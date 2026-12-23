@@ -10,6 +10,13 @@ internal sealed record OpenRequest(string? Path);
 
 internal sealed record OrderRequest(string[]? Ids);
 
+internal sealed record CloseTabsRequest(string[]? Ids);
+
+internal sealed record GroupColorRequest(int? Color);
+
+/// <summary>How many worktrees of the repository have no tab and can have one.</summary>
+internal sealed record UnopenedWorktreesResponse(int Count);
+
 internal sealed record OpenResponse(string Outcome, string? Id, string? Refusal, string? Message);
 
 /// <summary>A branch or tag label. A local label has Upstream when its upstream branch is at the same commit; that remote label is then left out. OtherUpstream is the upstream's name when it is a branch of another name than the local one (a push would go there).</summary>
@@ -86,6 +93,11 @@ internal sealed record CheckDto(IReadOnlyList<string> Parts);
 
 internal sealed record RepairRequest(string? Name);
 
+/// <summary>The number of changed files of one worktree, by the path that the sidebar shows. Null when it cannot be known.</summary>
+internal sealed record WorktreeChangesDto(string Path, int? ChangedFiles);
+
+internal sealed record WorktreeChangesResponse(IReadOnlyList<WorktreeChangesDto> Worktrees);
+
 /// <summary>
 /// The repository endpoints. Every one needs the session cookie, because only the connect exchange and the interface files are
 /// marked public. Reads take the request's cancellation token, so a request that ends stops its git process.
@@ -129,9 +141,68 @@ internal static class RepositoryEndpoints
         app.MapDelete("/api/repositories/{id}", async (string id) =>
             await manager.CloseAsync(id) ? Results.Ok(manager.List()) : Results.NotFound());
 
+        // Several tabs as one change. It closes tabs only: no worktree and no file is touched.
+        app.MapPost("/api/repositories/close", async (CloseTabsRequest request) =>
+        {
+            if (request.Ids is null)
+            {
+                return Results.BadRequest(new { error = "A list of tab IDs is needed." });
+            }
+
+            await manager.CloseAsync(request.Ids);
+            return Results.Ok(manager.List());
+        });
+
+        // A null color removes the repository's color.
+        app.MapPut("/api/repositories/{id}/group-color", async (string id, GroupColorRequest request) =>
+        {
+            if (request.Color is < 0 or >= Preferences.GroupColorCount)
+            {
+                return Results.BadRequest(new { error = "A color from 0 to 7, or null for no color, is needed." });
+            }
+
+            return await manager.SetGroupColorAsync(id, request.Color) switch
+            {
+                SetColorOutcome.Changed => Results.Ok(manager.List()),
+                SetColorOutcome.GroupNeedsColor => Results.Conflict(new { error = "A group of tabs always has a color." }),
+                _ => Results.NotFound(),
+            };
+        });
+
+        // For a group's menu. The tab names the repository and need not be ready itself.
+        app.MapGet("/api/repositories/{id}/worktrees/unopened", async (string id, CancellationToken cancellationToken) =>
+            manager.Find(id) is { } tab
+                ? await Guarded(manager, id, async () => Results.Ok(new UnopenedWorktreesResponse((await manager.ReadUnopenedWorktreesAsync(tab, cancellationToken)).Count)))
+                : Results.NotFound());
+
+        app.MapPost("/api/repositories/{id}/worktrees/open", async (string id, CancellationToken cancellationToken) =>
+            manager.Find(id) is { } tab
+                ? await Guarded(manager, id, async () =>
+                {
+                    await manager.OpenWorktreesAsync(tab, cancellationToken);
+                    return Results.Ok(manager.List());
+                })
+                : Results.NotFound());
+
         // For the window coming back to the foreground. A tab that is missing or in error is tried again.
         app.MapPost("/api/repositories/{id}/check", async (string id, CancellationToken cancellationToken) =>
             await manager.CheckNowAsync(id, cancellationToken) is { } parts ? Results.Ok(new CheckDto(parts)) : Results.NotFound());
+
+        // For a removed worktree's tab: opens the main worktree and closes this tab. 409 for a tab whose worktree is there.
+        app.MapPost("/api/repositories/{id}/open-main", async (string id, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                return await manager.OpenMainAsync(id, cancellationToken) is { } outcome ? Results.Ok(ToResponse(outcome)) : Results.NotFound();
+            }
+            catch (WriteRefusedException e)
+            {
+                return Results.Json(new { error = e.Message }, statusCode: StatusCodes.Status409Conflict);
+            }
+        });
+
+        app.MapGet("/api/repositories/{id}/worktrees/changes", (string id, CancellationToken cancellationToken) =>
+            WithTab(manager, id, async tab => Results.Ok(new WorktreeChangesResponse(await manager.ReadWorktreeChangesAsync(tab, cancellationToken)))));
 
         app.MapGet("/api/repositories/{id}/graph", (string id, int? start, int? count, long? version, CancellationToken cancellationToken) =>
             WithSnapshot(manager, id, version, cancellationToken, (tab, snapshot) => Results.Ok(Page(snapshot, start ?? 0, count ?? DefaultPageSize)), start is < 0 || count is < 0));
@@ -264,14 +335,22 @@ internal static class RepositoryEndpoints
             return Results.NotFound();
         }
 
+        // Before any git call: in what is left of a removed worktree git would work on a repository above the folder.
+        await tab.EndIfRemovedAsync();
         if (tab.State != TabState.Ready)
         {
             return Results.Json(new { error = tab.Message, state = tab.State.ToString().ToLowerInvariant() }, statusCode: StatusCodes.Status409Conflict);
         }
 
+        return await Guarded(manager, id, () => read(tab));
+    }
+
+    /// <summary>Answers 500 with git's message when the read fails.</summary>
+    private static async Task<IResult> Guarded(RepositoryManager manager, string id, Func<Task<IResult>> read)
+    {
         try
         {
-            return await read(tab);
+            return await read();
         }
         catch (GitException e)
         {

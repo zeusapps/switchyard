@@ -1,6 +1,6 @@
 import { bundledThemesInfo } from "shiki/themes";
 import { codeColor, contrast, perceptual, distance, parseColor, toHsl } from "./color";
-import { ALL_PROPERTIES, LANE_CONTRAST, LANE_COUNT, LANE_ON, TEXT_CONTRAST, TEXT_ON } from "./color-pairs";
+import { ALL_PROPERTIES, LANE_CONTRAST, LANE_COUNT, LANE_ON, LANE_TEXT_ON, TEXT_CONTRAST, TEXT_ON } from "./color-pairs";
 import { MappedColors, ThemeSource, mapTheme } from "./theme-mapping";
 
 const bare = (type: "light" | "dark"): ThemeSource => ({ type, colors: { "editor.background": type === "dark" ? "#101010" : "#fafafa", "editor.foreground": type === "dark" ? "#c0c0c0" : "#303030" } });
@@ -97,6 +97,14 @@ describe("every theme of the installed package", () => {
     Object.entries(TEXT_ON).flatMap(([text, backgrounds]) =>
       backgrounds.filter((background) => contrast(colors[text], colors[background]) < TEXT_CONTRAST).map((background) => `${text} on ${background} ${contrast(colors[text], colors[background]).toFixed(2)}`)),
   ));
+
+  it("has a readable text form of each lane color for the project name, on the frame of a group", failures((_id, colors) => {
+    const found: string[] = [];
+    for (let lane = 0; lane < LANE_COUNT; lane++) {
+      for (const background of LANE_TEXT_ON) if (contrast(colors[`lane-text-${lane}`], colors[background]) < TEXT_CONTRAST) found.push(`lane-text-${lane} on ${background}`);
+    }
+    return found;
+  }));
 
   it("keeps the eight lane colors at 3:1 on the rows of the graph, and different from each other", failures((_id, colors) => {
     const found: string[] = [];

@@ -1,0 +1,70 @@
+== probe.log
+
+Running 9 tests using 1 worker
+
+removed text: The folder is no longer a worktree, and files are left in it.
+main tab: The folder is gone
+
+The folder no longer exists.
+
+%TEMP%\switchyard-e2e-repos-UWvXtk\maingone\Project
+
+Close tab
+tabs: [["Main","missing",false],["one","removed",false],["two","removed",false]]
+  ✓  1 e2e\zz-qa001.spec.ts:33:5 › main worktree gone too: only Close tab is offered (5.9s)
+sidebar worktrees: [
+  'Project\nf',
+  'project_x\nd',
+  'Project-fix\na',
+  'Project.git',
+  'Project.y\ne',
+  'Project2\nb',
+  'Projectile\nc'
+]
+  ✓  2 e2e\zz-qa001.spec.ts:52:5 › bare main repository, a worktree outside the pattern, and names cut only at a separator (8.5s)
+after click: removed message shown: 1
+tab state: removed
+after second click: 1
+after foreground on it: removed message shown: 0
+  ✓  3 e2e\zz-qa001.spec.ts:85:5 › a background removed tab after its worktree is created again (13.2s)
+counts: [["Main",0],["T-0",7],["T-1",7],["T-2",7],["T-3",7],["T-4",7],["T-5",0],["T-6",0],["T-7",0],["T-8",0],["T-9",0]]
+during: pushed lists 28 changes 24 requests 92
+quiet 8s: new lists 0 new changes 0 new requests 0 []
+  ✓  4 e2e\zz-qa001.spec.ts:108:5 › an agent-like burst: marks converge and the traffic stops (37.6s)
+sidebar rows while failing: 0
+recovered after reconnect
+  ✓  5 e2e\zz-qa001.spec.ts:141:5 › after a lost connection and a failed first read nothing stays empty (5.8s)
+start: 1 A:Main A:a1 A:a2 A:a3 A:a4 2 3 B:Main B:b1 B:b2 B:b3 4 5 6
+scrollLeft 181
+after a3 before a2: 1 A:Main A:a1 A:a3 A:a2 A:a4 2 3 B:Main B:b1 B:b2 B:b3 4 5 6
+after plain 6 held at left edge: 6 1 A:Main A:a1 A:a3 A:a2 A:a4 2 3 B:Main B:b1 B:b2 B:b3 4 5 scrollLeft 0
+after group A held at right edge: 6 1 2 3 B:Main B:b1 B:b2 B:b3 4 5 A:Main A:a1 A:a3 A:a2 A:a4
+after b1 held at right edge: 6 1 2 3 B:Main B:b2 B:b3 B:b1 4 5 A:Main A:a1 A:a3 A:a2 A:a4
+after keyboard: 6 2 3 B:Main B:b2 B:b3 B:b1 4 5 A:Main A:a1 A:a3 A:a2 A:a4 1
+  ✓  6 e2e\zz-qa001.spec.ts:166:5 › about 15 tabs: drag in and between places while the bar is scrolled (40.0s)
+  ✓  7 e2e\zz-qa001.spec.ts:231:7 › look in the VS Code theme solarized-light (5.6s)
+  ✓  8 e2e\zz-qa001.spec.ts:231:7 › look in the VS Code theme dracula (4.2s)
+[ 'fake-clients', 'gitconfig-for-tests', 'logs', 'preferences.json' ]
+  ✓  9 e2e\zz-qa001.spec.ts:247:5 › keep a preferences file of this build (3.0s)
+
+  9 passed (2.2m)
+== probeb.log
+
+Running 1 test using 1 worker
+
+.git file: gitdir: ../../Project/.git/worktrees/one
+relative worktree: ["ready","Project"]
+open-main unknown 404 
+changes unknown 404 
+open-main ready tab 409 {"error":"The worktree of this tab was not removed."}
+changes removed tab 409 {"error":"The worktree was removed.","state":"removed"}
+graph removed tab 409 {"error":"The worktree was removed.","state":"removed"}
+open-main 200 {"outcome":"opened","id":"ca8da35d760641a2bb837de2e217787d","refusal":null,"message":null}
+open-main again 404 
+  ✓  1 e2e\zz-qa001b.spec.ts:11:5 › new endpoints refuse unknown and stale IDs; a worktree with relative paths (2.6s)
+
+  1 passed (9.6s)
+== old.log (v0.1.2 PreferencesStore on a file of this build)
+unreadable: no; tabs: 3
+tabRepositories kept: True
+15

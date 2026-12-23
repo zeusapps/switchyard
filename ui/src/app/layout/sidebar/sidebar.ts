@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from "@angular/core";
 import { SidebarState } from "../../core/repository-types";
+import { samePath } from "../../core/same-path";
+import { ChangesMark } from "../../shared/changes-mark/changes-mark";
 import { MenuItem } from "../../shared/menu-target";
 import { Mascot } from "../mascot/mascot";
 import { AppStore } from "../../state/app.store";
@@ -13,7 +15,7 @@ const NOTHING_COLLAPSED: SidebarState = { collapsedSections: [], collapsedFolder
 @Component({
   selector: "app-sidebar",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuItem, Mascot],
+  imports: [ChangesMark, MenuItem, Mascot],
   templateUrl: "./sidebar.html",
   styleUrl: "./sidebar.scss",
 })
@@ -28,6 +30,19 @@ export class Sidebar {
     const id = this.store.activeId();
     if (!references || !id) return [];
     return buildTree(references, this.store.referenceFilter(), this.store.sidebarStates()[id] ?? NOTHING_COLLAPSED);
+  });
+
+  /** The number of changed files of each worktree, by path: its tab's live number, or else what was read for the sidebar. */
+  protected readonly changeCounts = computed(() => {
+    const read = this.store.worktreeChanges()[this.store.activeId() ?? ""];
+    const tabs = this.store.tabs();
+    return new Map(
+      (this.references()?.worktrees ?? []).map((worktree) => {
+        // The tab id is as old as the sidebar's read; a tab opened since then is found by its folder.
+        const tab = tabs.find((candidate) => candidate.id === worktree.tabId) ?? tabs.find((candidate) => samePath(candidate.path, worktree.path));
+        return [worktree.path, tab ? tab.changedFiles : read?.[worktree.path]];
+      }),
+    );
   });
 
   /** The row that the keyboard is on, by key. */
@@ -80,9 +95,7 @@ export class Sidebar {
     } else if (row.kind === "worktree") {
       const worktree = row.worktree!;
       if (worktree.missing || worktree.isCurrent) return;
-      // The tab id was read when the repository's references were; the tab may have been closed since then.
-      if (worktree.tabId && this.store.tabs().some((tab) => tab.id === worktree.tabId)) void this.store.activate(worktree.tabId);
-      else void this.store.openPath(worktree.path);
+      void this.store.showWorktree(worktree);
     } else if (row.hash) {
       const compareModifier = isMac() ? event?.metaKey : event?.ctrlKey;
       if (compareModifier) void this.store.compareHash(id, row.hash);

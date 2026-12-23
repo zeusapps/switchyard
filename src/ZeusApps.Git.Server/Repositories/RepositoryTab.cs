@@ -13,7 +13,13 @@ public enum TabState
 
     /// <summary>Git refused to open it. <see cref="RepositoryTab.Message"/> is git's own message.</summary>
     Error,
+
+    /// <summary>A linked worktree that was removed: its folder, or the folder's <c>.git</c> file, is gone.</summary>
+    Removed,
 }
+
+/// <summary>What is left of a removed worktree: files in its folder, and a main worktree that can be opened.</summary>
+internal sealed record RemovedWorktree(bool FilesLeft, bool CanOpenMain);
 
 /// <summary>The parts of a tab that a change notice says have to be read again.</summary>
 public static class ChangeParts
@@ -37,6 +43,8 @@ internal sealed record RepositoryChangeSummary(bool HistoryChanged, int? Changed
 /// <summary>One open repository: its state, its snapshot and its watcher (decisions 1, 3 and 6).</summary>
 internal sealed class RepositoryTab : IDisposable
 {
+    public const string RemovedMessage = "The worktree was removed.";
+
     private static readonly TimeSpan Quiet = TimeSpan.FromMilliseconds(300);
     private static readonly TimeSpan Longest = TimeSpan.FromSeconds(2);
 
@@ -74,6 +82,17 @@ internal sealed class RepositoryTab : IDisposable
 
     public OpenRepository? Repository { get; private set; }
 
+    /// <summary>The repository that the tab belongs to, kept while the tab cannot be read. Null while it is unknown.</summary>
+    public TabRepository? Home { get; private set; }
+
+    public TabPlace Place => new(Path, Home);
+
+    /// <summary>Set while <see cref="State"/> is <see cref="TabState.Removed"/>.</summary>
+    public RemovedWorktree? Removed { get; private set; }
+
+    /// <summary>The number of files with uncommitted changes, or null while it is unknown.</summary>
+    public int? ChangedFiles { get; private set; }
+
     /// <summary>How many times the settled changes were checked. For tests.</summary>
     public int ChecksRun { get; private set; }
 
@@ -83,9 +102,12 @@ internal sealed class RepositoryTab : IDisposable
 
     internal TimeProvider Time { get; set; } = TimeProvider.System;
 
-    public void MarkReady(OpenRepository repository)
+    public void MarkReady(OpenRepository repository, TabRepository? home = null)
     {
         StopWatching();
+        Home = home;
+        Removed = null;
+        ChangedFiles = null;
         repository.AfterWrite = () => CheckCoreAsync(ownWrite: true);
         Repository = repository;
         Path = repository.Location.TopFolder;
@@ -96,10 +118,14 @@ internal sealed class RepositoryTab : IDisposable
         StartWatching(repository.Location);
     }
 
+    /// <summary>The remembered repository of a tab that is not ready.</summary>
+    public void Remember(TabRepository? home) => Home = home;
+
     public void MarkMissing(string message)
     {
         StopWatching();
         Repository = null;
+        ChangedFiles = null;
         State = TabState.Missing;
         Message = message;
         RefreshError = null;
@@ -109,9 +135,62 @@ internal sealed class RepositoryTab : IDisposable
     {
         StopWatching();
         Repository = null;
+        ChangedFiles = null;
         State = TabState.Error;
         Message = message;
         RefreshError = null;
+    }
+
+    /// <summary>
+    /// Turns the tab into the removed state when its linked worktree was removed, and says whether it was. The tab list is pushed
+    /// when the state or what is left of the worktree changed.
+    /// </summary>
+    public async Task<bool> EndIfRemovedAsync()
+    {
+        if (Home is not { } home || !Place.IsLinked || !WorktreeReader.IsRemoved(Path))
+        {
+            return false;
+        }
+
+        var left = new RemovedWorktree(HasFiles(Path), WorktreeReader.HasGitEntry(home.MainWorktree));
+        if (State != TabState.Removed || Removed != left)
+        {
+            StopWatching();
+            Repository = null;
+            ChangedFiles = null;
+            RefreshError = null;
+            Removed = left;
+            Message = RemovedMessage;
+            State = TabState.Removed;
+            await TabsChanged();
+        }
+
+        return true;
+    }
+
+    private static bool HasFiles(string folder)
+    {
+        try
+        {
+            return Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // A folder that cannot be listed is still there.
+            return Directory.Exists(folder);
+        }
+    }
+
+    /// <summary>Stores the number of changed files and says whether it is another one.</summary>
+    private bool Count(StatusCounts status)
+    {
+        if (ChangedFiles == status.Total)
+        {
+            return false;
+        }
+
+        ChangedFiles = status.Total;
+        return true;
     }
 
     /// <summary>The snapshot, read on first use. A cancelled request leaves nothing half done.</summary>
@@ -124,6 +203,7 @@ internal sealed class RepositoryTab : IDisposable
         }
 
         RepositorySnapshot snapshot;
+        var counted = false;
         await loading.WaitAsync(cancellationToken);
         try
         {
@@ -135,16 +215,34 @@ internal sealed class RepositoryTab : IDisposable
             // References and stashes are read before the log starts, so a change that happens while the history is read shows up as a difference later.
             (snapshot, var first) = await repository.ReadAsync(null, cancellationToken);
             baseline = first;
+            if (Repository == repository)
+            {
+                counted = Count(first.Status);
+            }
+
+            // A check that ran during the read had no baseline and adopted its own result, which the line above replaced with the older one.
+            // Checking once more compares against the read's baseline, so what changed meanwhile is reported. Nothing is sent when nothing did.
+            // Queued before the lock is released, so a request that shared this read finds the check queued.
+            _ = EnqueueAsync();
         }
         finally
         {
             loading.Release();
         }
 
-        // A check that ran during the read had no baseline and adopted its own result, which the line above replaced with the older one.
-        // Checking once more compares against the read's baseline, so what changed meanwhile is reported. Nothing is sent when nothing did.
-        _ = EnqueueAsync();
+        if (counted)
+        {
+            await TabsChanged();
+        }
+
         return snapshot;
+    }
+
+    /// <summary>The first read of the history when no request asked for it. Closing the tab ends it.</summary>
+    internal async Task ReadUnlessClosedAsync(CancellationToken cancellationToken)
+    {
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, stopped.Token);
+        await GetSnapshotAsync(either.Token);
     }
 
     private void StartWatching(RepositoryLocation location)
@@ -250,6 +348,11 @@ internal sealed class RepositoryTab : IDisposable
         }
 
         ChecksRun++;
+        if (await EndIfRemovedAsync())
+        {
+            return [];
+        }
+
         if (!Directory.Exists(repository.Location.TopFolder))
         {
             MarkMissing("The folder no longer exists.");
@@ -260,10 +363,22 @@ internal sealed class RepositoryTab : IDisposable
         try
         {
             var check = await repository.CheckAsync(stopped.Token);
+            // Removed while git ran: what it read may come from a repository above the folder.
+            if (await EndIfRemovedAsync())
+            {
+                return [];
+            }
+
+            var counted = Count(check.Status);
             if (baseline is null)
             {
-                // Nothing has been shown yet, so there is nothing to bring up to date.
+                // Nothing has been shown yet, so there is nothing to bring up to date but the tab's mark.
                 baseline = check;
+                if (counted)
+                {
+                    await TabsChanged();
+                }
+
                 return [];
             }
 
@@ -303,7 +418,7 @@ internal sealed class RepositoryTab : IDisposable
                 await publish(this, parts, new(historyChanged, statusChanged ? counts.Modified + counts.Added + counts.Deleted : null, ownWrite));
             }
 
-            if (recovered)
+            if (recovered || counted)
             {
                 await TabsChanged();
             }
@@ -312,6 +427,11 @@ internal sealed class RepositoryTab : IDisposable
         }
         catch (Exception e) when (e is GitException or System.ComponentModel.Win32Exception or IOException)
         {
+            if (await EndIfRemovedAsync())
+            {
+                return [];
+            }
+
             // The last good snapshot stays. The baseline stays too, so the next change tries again.
             if (e is GitException failure)
             {

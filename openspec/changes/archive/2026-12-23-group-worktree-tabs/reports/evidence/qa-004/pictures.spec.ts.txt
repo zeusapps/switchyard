@@ -1,0 +1,51 @@
+import { join } from "node:path";
+import { test, expect } from "../e2e/app";
+import { Sandbox } from "../e2e/repository";
+
+const out = process.env["QA_PICS"]!;
+const sandbox = new Sandbox();
+test.afterAll(async () => { await sandbox.dispose(); });
+const themes = [
+  { name: "light", data: { theme: "light" } },
+  { name: "dark", data: { theme: "dark" } },
+  { name: "solarized-light", data: { theme: "light", lightTheme: "solarized-light" } },
+  { name: "dracula", data: { theme: "dark", darkTheme: "dracula" } },
+];
+function project(folder: string, name: string) {
+  const repo = sandbox.create(join(folder, name));
+  repo.commit("Start");
+  const path = join(repo.path, "..", `${name}-worktrees`, "x");
+  repo.git("worktree", "add", "--quiet", "-b", "x", path);
+  return path;
+}
+for (const theme of themes) {
+  test(`eight colors and a long name in ${theme.name}`, async ({ openApp }) => {
+    const page = await openApp();
+    await page.context().request.put("/api/preferences", { data: theme.data });
+    const names = ["Blue", "Orange", "Green", "Purple", "Yellow", "Pink", "Teal", "Indigo"];
+    const paths = names.map((n, i) => project(`${theme.name}-${i}`, `P${i}`));
+    for (const path of paths) await page.request.post("/api/repositories", { data: { path } });
+    const list = (await (await page.request.get("/api/repositories")).json()) as { tabs: { id: string; groupName: string }[] };
+    // Colors in order of the names, whatever an earlier test of this backend left.
+    for (const [i, t] of list.tabs.entries()) await page.request.put(`/api/repositories/${t.id}/group-color`, { data: { color: i } });
+    await page.reload();
+    await expect(page.getByTestId("tab-group")).toHaveCount(8);
+    await page.getByTestId("tab-list").evaluate((e) => (e.scrollLeft = 0));
+    await page.screenshot({ path: `${out}/eight-${theme.name}.png`, clip: { x: 0, y: 0, width: 1440, height: 46 } });
+    for (const t of list.tabs) await page.request.delete(`/api/repositories/${t.id}`);
+
+    const long = project(`${theme.name}-long`, "An-unusually-long-project-folder-name-for-the-group-menu-and-question");
+    await page.request.post("/api/repositories", { data: { path: long } });
+    await expect(page.getByTestId("tab-group-name")).toBeVisible();
+    await page.getByTestId("tab-group-name").click({ button: "right" });
+    await expect(page.getByRole("menuitem", { name: "Open all worktrees" })).toBeEnabled();
+    await page.screenshot({ path: `${out}/long-menu-${theme.name}.png`, clip: { x: 0, y: 0, width: 620, height: 260 } });
+    await page.getByRole("menuitem", { name: "Close group" }).click();
+    await page.screenshot({ path: `${out}/long-question-${theme.name}.png` });
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+p");
+    await page.getByRole("combobox").fill("An-unusually");
+    await page.screenshot({ path: `${out}/long-panel-${theme.name}.png` });
+    await page.keyboard.press("Escape");
+  });
+}

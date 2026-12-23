@@ -52,7 +52,7 @@ The app SHALL accept one folder as a command-line argument and open it as a tab,
 - **THEN** the app starts normally and says why the folder could not be opened
 
 ### Requirement: Repository tabs
-Each open repository SHALL have one tab labelled with its folder name and showing its full path on hover. The user SHALL be able to switch, close and reorder tabs with the mouse and the keyboard. Two tabs with the same folder name SHALL be told apart by their parent folder. Closing a tab SHALL ask for confirmation first, with a question that names the tab. The button that a tab offers when its repository cannot be shown SHALL close it without a question.
+Each open working tree SHALL have one tab with its folder name, or its short name in a group, and its full path on hover. The user SHALL switch, close and reorder tabs with the mouse and the keyboard. Tabs outside a group with the same folder name SHALL also show their parent folder. Closing a tab SHALL ask first, naming the tab. The button that a tab offers when its repository cannot be shown SHALL close it without a question.
 
 #### Scenario: Switch
 - **WHEN** the user clicks a tab, or presses Ctrl+Tab or Ctrl+Shift+Tab
@@ -78,8 +78,16 @@ Each open repository SHALL have one tab labelled with its folder name and showin
 - **WHEN** the user drags a tab to another place, or presses Ctrl+Shift+Page Up or Ctrl+Shift+Page Down
 - **THEN** the tab moves there, or one place left or right, and the new order is remembered
 
+#### Scenario: Reorder inside a group
+- **WHEN** the user moves a tab of a group with the mouse or the keyboard
+- **THEN** it changes places only with the other worktrees of its group, and Main stays first
+
+#### Scenario: Move past the edge of a group
+- **WHEN** the active tab cannot move further inside its group and the user presses the same shortcut again
+- **THEN** the whole group moves one place past the next tab or group
+
 #### Scenario: Same folder names
-- **WHEN** two open working trees have folders with the same name
+- **WHEN** two open working trees of different repositories have folders with the same name and neither is in a group
 - **THEN** each tab label also shows its parent folder
 
 ### Requirement: Remembered tabs

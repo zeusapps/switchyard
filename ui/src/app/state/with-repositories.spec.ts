@@ -125,4 +125,14 @@ describe("withRepositories", () => {
 
     expect(reorder).toHaveBeenCalledWith(["b", "a", "c"]);
   });
+
+  it("opens the main worktree of a removed one and shows why when that is refused", async () => {
+    const openMain = vi.fn(async () => ({ outcome: "refused", id: null, refusal: "folderMissing", message: "The folder does not exist." }) as const);
+    const { store } = setup({ openMain });
+
+    await store.openMain("a");
+
+    expect(openMain).toHaveBeenCalledWith("a");
+    expect(store.openMessage()?.text).toBe("The folder does not exist.");
+  });
 });

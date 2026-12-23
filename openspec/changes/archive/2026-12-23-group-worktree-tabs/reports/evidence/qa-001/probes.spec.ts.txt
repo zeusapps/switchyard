@@ -1,0 +1,254 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./app";
+import { Sandbox, git, removeFolder } from "./repository";
+
+const sandbox = new Sandbox();
+test.afterAll(async () => {
+  await sandbox.dispose();
+});
+
+const tabs = (page: Page) => page.getByTestId("tab");
+const labels = (page: Page) => tabs(page).locator(".label");
+const tabNamed = (page: Page, name: string) => tabs(page).filter({ has: page.locator(".label", { hasText: new RegExp(`^${name}$`) }) });
+const open = async (page: Page, ...paths: string[]) => {
+  for (const path of paths) expect((await page.request.post("/api/repositories", { data: { path } })).ok()).toBe(true);
+};
+type Tab = { id: string; shortName: string; groupName: string | null; state: string; isMain: boolean; canOpenMain: boolean; filesLeft: boolean; changedFiles: number | null; path: string; message: string | null };
+const list = async (page: Page) => ((await (await page.request.get("/api/repositories")).json()) as { activeId: string; tabs: Tab[] });
+const foreground = (page: Page) => page.evaluate(() => void window.dispatchEvent(new Event("focus")));
+
+function project(folder: string, ...worktrees: string[]) {
+  const repo = sandbox.create(join(folder, "Project"));
+  repo.commit("Start the project");
+  const paths = worktrees.map((name, i) => {
+    const path = join(repo.path, "..", "Project-worktrees", name);
+    repo.git("worktree", "add", "--quiet", "-b", `b${i}`, path);
+    return path;
+  });
+  return { repo, paths };
+}
+
+test("main worktree gone too: only Close tab is offered", async ({ signedIn: page }) => {
+  const { repo, paths } = project("maingone", "one", "two");
+  await open(page, repo.path, ...paths);
+  await expect(tabNamed(page, "two")).toBeVisible();
+  await expect(page.getByTestId("graph")).toBeVisible();
+  await removeFolder(repo.path);
+  await foreground(page);
+  await expect(page.getByTestId("tab-removed")).toBeVisible();
+  await expect(page.getByTestId("open-main")).toHaveCount(0);
+  await expect(page.getByTestId("close-tab")).toBeVisible();
+  console.log("removed text:", await page.getByTestId("removed-files").innerText());
+  await tabNamed(page, "Main").getByRole("tab").click();
+  await page.waitForTimeout(1500);
+  await foreground(page);
+  await expect(page.locator("main h1")).toBeVisible();
+  console.log("main tab:", await page.locator("main section").first().innerText());
+  console.log("tabs:", JSON.stringify((await list(page)).tabs.map((t) => [t.shortName, t.state, t.canOpenMain])));
+});
+
+test("bare main repository, a worktree outside the pattern, and names cut only at a separator", async ({ signedIn: page }) => {
+  const source = sandbox.create("bare-source");
+  source.commit("Start the project");
+  git(sandbox.root, ["clone", "--quiet", "--bare", source.path, join(sandbox.root, "bare", "Project.git")]);
+  const bare = join(sandbox.root, "bare", "Project.git");
+  const add = (folder: string, branch: string) => {
+    const path = join(sandbox.root, folder);
+    git(bare, ["worktree", "add", "--quiet", "-b", branch, path]);
+    return path;
+  };
+  const paths = [
+    add("bare/trees/Project-fix", "a"),
+    add("bare/trees/Project2", "b"),
+    add("bare/trees/Projectile", "c"),
+    add("far/away/project_x", "d"),
+    add("bare/trees/Project.y", "e"),
+    add("bare/trees/Project", "f"),
+  ];
+  await open(page, ...paths);
+  await expect(page.getByTestId("tab-group-name")).toHaveText("Project");
+  await expect(labels(page)).toHaveText(["fix", "Project2", "Projectile", "x", "y", "Project"]);
+  expect((await list(page)).tabs.every((t) => !t.isMain)).toBe(true);
+  // Main-less group: the first member can move.
+  await tabNamed(page, "fix").getByRole("tab").click();
+  await page.keyboard.press("Control+Shift+PageDown");
+  await expect(labels(page)).toHaveText(["Project2", "fix", "Projectile", "x", "y", "Project"]);
+  await expect(page.locator('[data-testid="sidebar-row"][data-kind="worktree"]').first()).toBeVisible();
+  console.log("sidebar worktrees:", await page.locator('[data-testid="sidebar-row"][data-kind="worktree"]').allInnerTexts());
+  git(bare, ["worktree", "remove", "--force", paths[0]]);
+  await expect(page.getByTestId("tab-removed")).toBeVisible();
+  await expect(page.getByTestId("open-main")).toHaveCount(0);
+});
+
+test("a background removed tab after its worktree is created again", async ({ signedIn: page }) => {
+  const { repo, paths } = project("recreate", "one", "two");
+  await open(page, repo.path, ...paths);
+  await tabNamed(page, "one").getByRole("tab").click();
+  await expect(page.getByTestId("graph")).toBeVisible();
+  repo.git("worktree", "remove", "--force", paths[0]);
+  await expect(page.getByTestId("tab-removed")).toBeVisible();
+  await tabNamed(page, "two").getByRole("tab").click();
+  repo.git("worktree", "add", "--quiet", paths[0], "b0");
+  await foreground(page);
+  await page.waitForTimeout(1500);
+  await tabNamed(page, "one").getByRole("tab").click();
+  await page.waitForTimeout(3000);
+  console.log("after click: removed message shown:", await page.getByTestId("tab-removed").count());
+  console.log("tab state:", (await list(page)).tabs.find((t) => t.shortName === "one")!.state);
+  await page.locator('[data-testid="tab"].active').getByRole("tab").click();
+  await page.waitForTimeout(500);
+  console.log("after second click:", await page.getByTestId("tab-removed").count());
+  await foreground(page);
+  await page.waitForTimeout(3000);
+  console.log("after foreground on it: removed message shown:", await page.getByTestId("tab-removed").count());
+});
+
+test("an agent-like burst: marks converge and the traffic stops", async ({ openApp }) => {
+  let pushedTabs = 0;
+  let pushedChanges = 0;
+  const requests: string[] = [];
+  const page = await openApp(async (p) => {
+    p.on("websocket", (ws) => ws.on("framereceived", (frame) => {
+      const text = String(frame.payload);
+      pushedTabs += text.split("\"RepositoriesChanged\"").length - 1;
+      pushedChanges += text.split("\"RepositoryChanged\"").length - 1;
+    }));
+    p.on("request", (r) => void (r.url().includes("/api/") && requests.push(r.url().replace(/^.*\/api/, ""))));
+  });
+  const names = Array.from({ length: 10 }, (_, i) => `T-${i}`);
+  const { repo, paths } = project("burst", ...names);
+  await open(page, repo.path, ...paths);
+  await expect(tabs(page)).toHaveCount(11);
+  await page.waitForTimeout(4000);
+  for (let round = 0; round < 60; round++) {
+    for (let i = 0; i < 5; i++) writeFileSync(join(paths[i], `f${round % 7}.txt`), `${round}\n`);
+    await page.waitForTimeout(100);
+  }
+  git(paths[1], ["add", "--all"]);
+  git(paths[1], ["clean", "--force", "--quiet"]);
+  await page.waitForTimeout(6000);
+  const counts = (await list(page)).tabs.map((t) => [t.shortName, t.changedFiles]);
+  console.log("counts:", JSON.stringify(counts));
+  console.log("during: pushed lists", pushedTabs, "changes", pushedChanges, "requests", requests.length);
+  const before = [pushedTabs, pushedChanges, requests.length];
+  await page.waitForTimeout(8000);
+  console.log("quiet 8s: new lists", pushedTabs - before[0], "new changes", pushedChanges - before[1], "new requests", requests.length - before[2], requests.slice(before[2]));
+  expect(pushedTabs - before[0]).toBe(0);
+});
+
+test("after a lost connection and a failed first read nothing stays empty", async ({ openApp }) => {
+  let failReferences = true;
+  let failGraph = true;
+  const sockets: { close: () => Promise<void> }[] = [];
+  const page = await openApp(async (p) => {
+    await p.routeWebSocket(/.*/, (ws) => {
+      ws.connectToServer();
+      sockets.push(ws);
+    });
+    await p.route(/\/references$/, (route) => (failReferences ? route.fulfill({ status: 500, json: { error: "probe" } }) : route.continue()));
+    await p.route(/\/graph\?/, (route) => (failGraph ? route.fulfill({ status: 500, json: { error: "probe" } }) : route.continue()));
+  });
+  const { repo, paths } = project("lost", "one");
+  await open(page, repo.path, ...paths);
+  await expect(tabs(page)).toHaveCount(2);
+  await page.waitForTimeout(2000);
+  console.log("sidebar rows while failing:", await page.getByTestId("sidebar-row").count());
+  failReferences = false;
+  failGraph = false;
+  for (const socket of sockets.splice(0)) await socket.close();
+  await expect(page.getByTestId("graph").locator(".subject").first()).toHaveText("Start the project", { timeout: 30_000 });
+  await expect.poll(() => page.getByTestId("sidebar-row").count()).toBeGreaterThan(0);
+  console.log("recovered after reconnect");
+});
+
+test("about 15 tabs: drag in and between places while the bar is scrolled", async ({ openApp }) => {
+  const page = await openApp(undefined, { viewport: { width: 900, height: 600 } });
+  const a = project("many-a", "a1", "a2", "a3", "a4");
+  const b = project("many-b", "b1", "b2", "b3");
+  const plain = [1, 2, 3, 4, 5, 6].map((n) => {
+    const r = sandbox.create(`plain-repository-${n}`);
+    r.commit("x");
+    return r.path;
+  });
+  await open(page, plain[0], a.repo.path, ...a.paths, plain[1], plain[2], b.repo.path, ...b.paths, ...plain.slice(3));
+  await expect(tabs(page)).toHaveCount(15);
+  const bar = page.getByTestId("tab-list");
+  const order = async () => (await list(page)).tabs.map((t) => (t.groupName ? `${t.path.includes("many-a") ? "A" : "B"}:${t.shortName}` : t.shortName.slice(-1))).join(" ");
+  const start = await order();
+  console.log("start:", start);
+  const hold = async (from: { x: number; y: number }, to: { x: number; y: number }, waitMs = 0) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 10, from.y, { steps: 3 });
+    await page.mouse.move(to.x, to.y, { steps: 15 });
+    if (waitMs) {
+      for (let i = 0; i < waitMs / 100; i++) {
+        await page.mouse.move(to.x + (i % 2), to.y);
+        await page.waitForTimeout(100);
+      }
+    }
+    await page.mouse.up();
+    await page.waitForTimeout(800);
+  };
+  const mid = async (locator: ReturnType<typeof tabNamed>, at = 0.5) => {
+    const box = (await locator.boundingBox())!;
+    return { x: box.x + box.width * at, y: box.y + box.height / 2 };
+  };
+  // Inside a group, scrolled to the middle of the bar.
+  await tabNamed(page, "a2").evaluate((e) => e.scrollIntoView({ inline: "center" }));
+  console.log("scrollLeft", await bar.evaluate((e) => e.scrollLeft));
+  await hold(await mid(tabNamed(page, "a3")), await mid(tabNamed(page, "a2"), 0.2));
+  console.log("after a3 before a2:", await order());
+  // A plain tab from the far end to the start, holding at the left edge so that the bar scrolls.
+  await bar.evaluate((e) => (e.scrollLeft = e.scrollWidth));
+  const box = (await bar.boundingBox())!;
+  await hold(await mid(tabNamed(page, "plain-repository-6")), { x: box.x + 5, y: box.y + box.height - 15 }, 4000);
+  console.log("after plain 6 held at left edge:", await order(), "scrollLeft", await bar.evaluate((e) => e.scrollLeft));
+  // A group by its name to the right edge.
+  await bar.evaluate((e) => (e.scrollLeft = 0));
+  await page.getByTestId("tab-group-name").first().evaluate((e) => e.scrollIntoView({ inline: "start" }));
+  await hold(await mid(page.getByTestId("tab-group-name").first()), { x: box.x + box.width - 5, y: box.y + box.height - 15 }, 4000);
+  console.log("after group A held at right edge:", await order());
+  // A tab of a group, held at the right edge: it must stay in its group.
+  await tabNamed(page, "b1").evaluate((e) => e.scrollIntoView({ inline: "center" }));
+  await hold(await mid(tabNamed(page, "b1")), { x: box.x + box.width - 5, y: box.y + box.height - 15 }, 3000);
+  console.log("after b1 held at right edge:", await order());
+  // Keyboard: move the active tab across the whole bar and keep it in view.
+  await tabNamed(page, "plain-repository-1").getByRole("tab").click();
+  for (let i = 0; i < 9; i++) {
+    await page.keyboard.press("Control+Shift+PageDown");
+    await page.waitForTimeout(250);
+    const view = (await bar.boundingBox())!;
+    const item = (await page.locator('[data-testid="tab"].active').boundingBox())!;
+    expect(item.x >= view.x - 1 && item.x + item.width <= view.x + view.width + 1, `in view after step ${i}`).toBe(true);
+  }
+  console.log("after keyboard:", await order());
+});
+
+for (const [mode, theme] of [["light", "solarized-light"], ["dark", "dracula"]] as const) {
+  test(`look in the VS Code theme ${theme}`, async ({ openApp }) => {
+    const page = await openApp(undefined, { colorScheme: mode });
+    const { repo, paths } = project(`vs-${mode}`, "ABC-101", "ABC-117");
+    await open(page, repo.path, ...paths);
+    await page.request.put("/api/preferences", { data: { theme: mode, ...(mode === "light" ? { lightTheme: theme } : { darkTheme: theme }) } });
+    await page.reload();
+    writeFileSync(join(paths[0], "new.txt"), "new\n");
+    await foreground(page);
+    await tabNamed(page, "ABC-117").getByRole("tab").click();
+    await expect(page.getByTestId("tab-changes")).toHaveCount(1);
+    await expect(page.getByTestId("worktree-changes")).toHaveCount(1);
+    await page.mouse.move(700, 600);
+    await page.screenshot({ path: `${process.env["SWITCHYARD_SCREENSHOT_DIR"]}/qa-001-vscode-${theme}.png`, clip: { x: 0, y: 0, width: 900, height: 520 } });
+  });
+}
+
+test("keep a preferences file of this build", async ({ signedIn: page, backend }) => {
+  const { repo, paths } = project("prefs", "one", "two");
+  await open(page, repo.path, ...paths);
+  await expect(tabs(page)).toHaveCount(3);
+  const { copyFileSync, readdirSync } = await import("node:fs");
+  console.log(readdirSync(backend.dataDirectory));
+  copyFileSync(join(backend.dataDirectory, "preferences.json"), join(process.env["SWITCHYARD_SCREENSHOT_DIR"]!, "new-preferences.json"));
+});

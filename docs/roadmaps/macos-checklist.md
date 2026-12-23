@@ -170,3 +170,17 @@ Items for [`fix-macos-browser-tests`](../../openspec/changes/fix-macos-browser-t
 - [ ] Right-click the name of a tab, with a mouse and with a two-finger click on the trackpad: the tab's own menu opens, and the name is not selected.
 - [ ] Open a long diff, use Show all on a run of hidden lines with the keyboard (focus the button, press Enter), then press the Down arrow once: the diff scrolls by about one line. Page Down scrolls by about a page. Try both the unified and the side-by-side layout.
 - [ ] In System Settings, Keyboard, with "Keyboard navigation" on and off: Tab, and Option+Tab, reach the buttons of the commit box and of a run of hidden lines as the setting says.
+
+## Worktree tabs (step 9)
+
+Items for [`group-worktree-tabs`](../../openspec/changes/archive/2026-12-23-group-worktree-tabs/proposal.md). Use a throwaway repository with two or three worktrees in `Project-worktrees`.
+
+- [ ] Open the main folder and two worktrees: the tabs stand in one group with the project name, Main first, and each worktree shows its folder name. After a restart the group is the same.
+- [ ] Drag a worktree tab inside its group, then drag the group by its name past another tab, with a trackpad and with a mouse: the group stays together and Main stays first.
+- [ ] Change a file in a worktree whose tab is in the background: its tab and its sidebar entry get the mark for uncommitted changes. In the sidebar, a worktree without a tab shows its mark after the window returns to the foreground.
+- [ ] Remove the worktree of an open tab in a terminal (`git worktree remove`): the tab says that the worktree was removed and leads to the main worktree.
+- [ ] Check out a branch that another worktree holds: the app offers to open that worktree, and Enter opens it.
+- [ ] A repository under a path with a symbolic link (for example under `/tmp`): the worktrees still form one group, and the sidebar finds the open tabs.
+- [ ] Two projects with worktrees have different colors on the name and the top line. Right-click a project name, with a two-finger click and with Ctrl+click: the group's menu opens, no drag starts, and the active tab stays. Another color shows at once and is there after a restart.
+- [ ] Open all worktrees, Close all but Main and Close group from that menu: the tabs change as named, the last two ask first, and `git worktree list` is the same before and after.
+- [ ] Right-click a single tab, also with a two-finger click: it has the eight colors and No color. A chosen color shows as a line at the top, and as the whole border while the tab is selected. It is there after a restart, and No color removes it.

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
 import { AppStore } from "../../state/app.store";
+import { tabName } from "../../core/tab-name";
 import { restartBlock, tabsWithTypedMessage } from "../../state/update-restart";
 
 /**
@@ -36,7 +37,7 @@ export class UpdatePanel {
       void this.store.restartNow();
       return;
     }
-    const names = typed.map((tab) => tab.name);
+    const names = typed.map(tabName);
     this.store.dismissOverlay();
     this.store.askConfirmation({
       title: names.length === 1 ? `Restart and lose the commit message in ${names[0]}?` : "Restart and lose the typed commit messages?",

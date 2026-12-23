@@ -1,0 +1,25 @@
+Running 5 tests using 1 worker
+
+P1 no page: marks [1,1,1,0] log runs [["p1-bad",128]]
+P1 message: The history could not be read. error: Could not read 4f9184193cd853faf0818866c540d57fb0706875 fatal: revision walk setup failed Try again
+P1 recovered: rows 1 marks [1,1,1,0] log runs 3
+  ok  1 e2e\zz-qa002-probes.spec.ts:100:5 > P1 the active tab's history cannot be read at the start (15.3s)
+P1b marks [null,1,1] state ready refreshError fatal: .git/index: index file smaller than expected log runs 1 status runs p1b-bad,p1b-bad,p1b-b,p1b-c
+P1b recovered marks [1,1,1] graph 200
+  ok  2 e2e\zz-qa002-probes.spec.ts:123:5 > P1b the active tab's history and status both fail at the start (12.2s)
+P2 during the read: marks [null,null,null]
+P2 other marks after close: 1451 ms
+P2 git log processes left: 0 log runs [cwd, exit] [["p2-big",null],["p2-b",0]]
+  ok  3 e2e\zz-qa002-probes.spec.ts:141:5 > P2 the active tab is closed while its history is read (25.0s)
+P3 reloads during the first read: 5 most log processes at once: 1 marks now [1,1,1]
+P3 all marks after 9130 ms
+P3 log runs [cwd, exit] [["p3-big",0]] status by folder ["p3-big","p3-big","p3-big","p3-big","p3-big","p3-big","p3-b","p3-big","p3-c","p3-big"]
+  ok  4 e2e\zz-qa002-probes.spec.ts:159:5 > P3 the page is reloaded during the first read (31.5s)
+P4 marks with no page after 805 ms
+P4 before the page: {"log":["p4-Project"],"status":["p4-Project","one","p4-Project","two","p4-clean"]}
+P4 after the page: {"log":["p4-Project"],"status":["p4-Project","one","p4-Project","two","p4-clean","p4-Project"]}
+P4 tabs: Main | one | two | p4-clean tab marks 3 sidebar marks 3
+P4 after commit and agent edit: [0,1,2,0]
+  ok  5 e2e\zz-qa002-probes.spec.ts:185:5 > P4 a start with no page for a while, then a page (23.9s)
+
+  5 passed (1.8m)
