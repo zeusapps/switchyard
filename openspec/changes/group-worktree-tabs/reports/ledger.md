@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T15:44Z
-- Stage: 5. Accept: trial package and gate B
+- Updated (UTC): 2026-12-23T15:54Z
+- Stage: 1. Plan of an addition: group colors and a group menu; waits for the user's approval
 - Target: base `be0992e`; the commit "The removed-worktree test does not depend on the app's reads"
 - Waiting for the user: nothing
-- Next: the user tries the package and decides at gate B
+- Next: after the approval, add it to the specs, the design and the tasks, then build, review and a second trial
 
 ## Current orchestrator
 
@@ -123,6 +123,11 @@ Open 0 · deferred 9 · verified 3 · dismissed 0 · duplicate 0
 ### 2026-12-23T15:44Z · Trial package ready
 
 - A development package of `0cfaf64` with its own data folder and a throwaway project with three worktrees, in the temporary folder. A start without a window opened the four folders one after the other and kept them as one group beside the other project. The real window was not opened; that is the user's trial.
+
+### 2026-12-23T15:54Z · Trial, and an addition
+
+- The user liked the result of the trial. No push, merge or archive was approved.
+- The user wants a different color for each project's group, if possible one that can be changed, and a context menu on the group with Close group and other useful entries. The PM proposes it as an addition to this change, before the push.
 
 ## Follow-ups
 
