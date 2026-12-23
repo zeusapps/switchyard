@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T15:18Z
-- Stage: 2. Build of the test fix for QA-031 (Build 5 running)
-- Target: base `be0992e`; the commit "Marks at the start read each worktree once and never wait for a page"
+- Updated (UTC): 2026-12-23T15:27Z
+- Stage: 3. Recheck of QA-031 (qa-003 running)
+- Target: base `be0992e`; the commit "The removed-worktree test does not depend on the app's reads"
 - Waiting for the user: nothing
-- Next: QA repeats the corrected test (qa-003), then the trial package and gate B
+- Next: trial package and gate B
 
 ## Current orchestrator
 
@@ -38,7 +38,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 4 | Developer | Claude Code / role default | none | Fix round 1: ANALYSIS-001, ANALYSIS-002 | the commit "Step 9: final reviews triaged" | 2026-12-23T13:51Z | 2026-12-23T14:19Z | handed off | inline handoff; target `head=9c88750 files=61 diff=563a90c356c4 untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
 | analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001 and ANALYSIS-002 | the commit "Marks at the start read each worktree once and never wait for a page" | 2026-12-23T14:19Z | 2026-12-23T15:18Z | completed | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-040 |
 | qa-002 | QA | Claude Code / role default | none | Regression of fix round 1 | the commit "Marks at the start read each worktree once and never wait for a page" | 2026-12-23T14:19Z | 2026-12-23T15:18Z | completed: changes needed | `reports/qa-002.md`, `reports/evidence/qa-002/` | QA-031 to QA-040 |
-| Build 5 | Developer | Claude Code / role default | none | Test fix: QA-031 | the commit "Step 9: recheck of fix round 1" | 2026-12-23T15:18Z | | running | inline handoff | none |
+| Build 5 | Developer | Claude Code / role default | none | Test fix: QA-031 | the commit "Step 9: recheck of fix round 1" | 2026-12-23T15:18Z | 2026-12-23T15:27Z | handed off | inline handoff; target `head=35ef627 files=61 diff=759cbb23b3e1 untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
+| qa-003 | QA | Claude Code / role default | none | Recheck of QA-031 | the commit "The removed-worktree test does not depend on the app's reads" | 2026-12-23T15:27Z | | running | `reports/qa-003.md` | QA-041 to QA-045 |
 
 ## Findings
 
@@ -46,7 +47,7 @@ Open 1 · deferred 9 · verified 2 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-031 | [qa-002](qa-002.md) | 2.4, 4.2 | warning | yes: the browser test for a removed worktree fails at random, because `git worktree remove` in the test meets the app's own reads; the full browser suite must pass without a retry | assigned | Build 5 | pending |
+| QA-031 | [qa-002](qa-002.md) | 2.4, 4.2 | warning | yes: the browser test for a removed worktree fails at random, because `git worktree remove` in the test meets the app's own reads; the full browser suite must pass without a retry | awaiting-verification | qa-003 | pending |
 | QA-001 | [qa-001](qa-001.md) | 1.3 / Removed worktree | suggestion | no: a worktree created again at the same path opens in a background tab only when the window gets the focus with that tab active | deferred | unassigned | pending |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no: a new read after a tab closes would replace the kept number and end that limitation | deferred | unassigned | pending |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no: the sidebar finds a tab in two ways; `samePath` covers a difference that does not occur | deferred | unassigned | pending |
@@ -109,6 +110,10 @@ Open 1 · deferred 9 · verified 2 · dismissed 0 · duplicate 0
 - analysis-002: both fixes verified. 17 `git status` runs after a start with 15 tabs, 31 before; 22 starts in which the other tabs always got their number.
 - qa-002, on Windows: Release build, 1028 .NET tests, format; three specs in WebKit 59 passed, 8 skipped; probes and hygiene. The full browser suite in Edge had 587 passed, 1 failed, 102 skipped: QA-031.
 - QA-031: the test is corrected, not the app. The same moment exists outside the tests: a removal by the user or an agent can fail with "Permission denied" while the app reads that worktree. Git then forgets the worktree and leaves an empty folder; no file is lost. It is older than this change for a worktree with a tab. New is the short read of worktrees without a tab, after the sidebar is read and when the window returns. The user hears of it at gate B, and step 9a takes it into its plan.
+
+### 2026-12-23T15:27Z · Test for QA-031 corrected
+
+- Build 5, on Windows, no retry: the test alone 30 of 30 in Edge and 10 of 10 in WebKit; the whole `repository-tabs.spec.ts` with its picture tests 27 of 27 in Edge. Only that spec changed.
 
 ## Follow-ups
 

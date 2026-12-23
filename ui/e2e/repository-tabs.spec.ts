@@ -617,7 +617,9 @@ test.describe("worktree tabs", () => {
 
     await tabNamed(page, "gone").getByRole("tab").click();
     await expect(subjects(page).first()).toHaveText("Start the project");
-    repo.git("worktree", "remove", "--force", paths[0]);
+    // Not "git worktree remove": it fails when one of the app's own git reads holds a file of the worktree at that moment.
+    await removeFolder(paths[0]);
+    repo.git("worktree", "prune");
     const message = page.getByTestId("tab-removed");
     await expect(message).toContainText("The worktree was removed");
     await expect(message).toContainText(paths[0]);
@@ -668,7 +670,8 @@ test.describe("pictures of the worktree tabs", () => {
       await page.mouse.move(700, 600);
       await page.screenshot({ path: `${folder}/step9-group-${theme}.png`, clip: { x: 0, y: 0, width: 1440, height: 90 } });
 
-      repo.git("worktree", "remove", "--force", paths[1]);
+      await removeFolder(paths[1]);
+      repo.git("worktree", "prune");
       await expect(page.getByTestId("tab-removed")).toBeVisible();
       // The temporary folder holds the account name, which does not belong in a picture.
       await page.getByTestId("tab-removed").locator(".path").evaluate((element) => (element.textContent = element.textContent!.replace(/^.*(?=.Project-worktrees)/, "...")));
