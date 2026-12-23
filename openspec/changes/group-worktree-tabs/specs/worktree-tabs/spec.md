@@ -1,0 +1,108 @@
+# Spec Delta
+
+## Purpose
+Shows the open worktrees of one repository as one group of tabs, so that the user can see and switch between the places where agents work.
+
+## ADDED Requirements
+
+### Requirement: Grouped tabs
+Open tabs that belong to the same repository SHALL form one visual group. The group SHALL begin with the project name, which is the folder name of the main worktree. Belonging SHALL be decided by the repository, not by folder names. A repository whose only open tab is its main worktree SHALL keep a plain tab with no group.
+
+#### Scenario: Main worktree and two others
+- **WHEN** the main worktree `Project` and the worktrees `Project-worktrees/ABC-101` and `Project-worktrees/ABC-117` are open
+- **THEN** one group shows `Project`, then the tabs `Main`, `ABC-101` and `ABC-117`
+
+#### Scenario: Worktree without the main one
+- **WHEN** only the worktree `Project-worktrees/ABC-101` is open
+- **THEN** it is shown in a group named `Project`
+
+#### Scenario: Only the main worktree
+- **WHEN** the main worktree is the only open tab of its repository
+- **THEN** it is a plain tab with its folder name
+
+#### Scenario: Unrelated repositories
+- **WHEN** two separate clones in folders with similar names are open
+- **THEN** they are not grouped
+
+### Requirement: Short names
+In a group the main worktree SHALL be named `Main`. Another worktree SHALL be named by its folder, without a leading project name and the separator after it. When two names in a group are the same, ignoring case, those tabs SHALL show their full folder names, and their parent folders when these are the same too. Hovering SHALL show the full path. Questions and command panel entries that name a tab of a group SHALL name the project too.
+
+#### Scenario: Project name in the folder
+- **WHEN** the worktree folder of `Project` is named `Project-fix`
+- **THEN** its tab is named `fix`
+
+#### Scenario: Folder without the project name
+- **WHEN** the worktree folder is named `ABC-101`
+- **THEN** its tab is named `ABC-101`
+
+#### Scenario: Same short names
+- **WHEN** the group holds worktrees in the folders `Project-fix` and `fix`
+- **THEN** their tabs show `Project-fix` and `fix`
+
+#### Scenario: Close question
+- **WHEN** the user closes the tab `ABC-101` of the group `Project`
+- **THEN** the question names both `Project` and `ABC-101`
+
+### Requirement: Group order
+The tabs of a group SHALL stay next to each other, with Main first. A worktree that is opened SHALL be placed at the end of its group. The user SHALL be able to move the whole group. The order SHALL be remembered between runs.
+
+#### Scenario: Open another worktree
+- **WHEN** the user opens a worktree of a repository whose group is followed by other tabs
+- **THEN** its tab appears at the end of that group and becomes active
+
+#### Scenario: Move a group
+- **WHEN** the user drags the project name of a group past another tab or group
+- **THEN** all tabs of the group move together
+
+#### Scenario: Tabs from an older version
+- **WHEN** the app starts with remembered tabs of one repository that are apart from each other
+- **THEN** they are shown together at the place of the first one
+
+### Requirement: Mark for uncommitted changes
+A tab whose working tree has uncommitted changes, untracked files included, SHALL carry a mark that does not depend on color alone, with the number of changed files on hover and for a screen reader. The mark SHALL follow changes made outside the app, also for tabs that are not active and were not shown since the start.
+
+#### Scenario: An agent edits files
+- **WHEN** a program changes a file in the worktree of a tab that is not active
+- **THEN** that tab gets the mark within a few seconds, and the active tab does not change
+
+#### Scenario: Changes committed
+- **WHEN** all changes of that worktree are committed
+- **THEN** the mark goes away
+
+#### Scenario: After a start
+- **WHEN** the app starts with several remembered tabs
+- **THEN** each tab whose worktree has changes gets its mark without being opened
+
+### Requirement: Removed worktree
+A tab whose worktree was removed SHALL say that the worktree was removed and SHALL offer to open the main worktree, which also closes this tab, or to close the tab. A worktree counts as removed when its folder is gone, or when the folder is left but is no longer a worktree. This SHALL hold also when it was removed while the app was closed. The app SHALL NOT close the tab by itself.
+
+#### Scenario: Removed while open
+- **WHEN** the worktree of an open tab is removed outside the app
+- **THEN** the tab says that the worktree was removed, names its path, and offers Open main worktree and Close tab
+
+#### Scenario: Open the main worktree
+- **WHEN** the user chooses Open main worktree
+- **THEN** the main worktree's tab becomes active, opened if needed, and the tab of the removed worktree closes without a question
+
+#### Scenario: Files left behind
+- **WHEN** a removal stopped halfway, so that the folder still has files but is no longer a worktree
+- **THEN** the tab shows the same message and says that files are left in the folder
+
+#### Scenario: Removed while the app was closed
+- **WHEN** the app starts with a remembered worktree tab whose worktree was removed meanwhile
+- **THEN** the tab shows the same message in its group
+
+#### Scenario: Main worktree gone too
+- **WHEN** the main worktree's folder does not exist either
+- **THEN** only Close tab is offered
+
+#### Scenario: Folder of a plain repository gone
+- **WHEN** the folder of a main worktree no longer exists
+- **THEN** the tab says that the folder is gone, as before
+
+### Requirement: Many tabs
+When the tabs do not fit in the bar, the user SHALL be able to scroll them, and the active tab SHALL be brought into view whenever it changes.
+
+#### Scenario: Switch to a tab out of view
+- **WHEN** the user switches with the keyboard to a tab that is outside the visible part of the bar
+- **THEN** the bar scrolls until that tab is fully visible
