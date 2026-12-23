@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T19:42Z
-- Stage: 5. Accept: third trial package and gate B
+- Updated (UTC): 2026-12-23T20:04Z
+- Stage: 6. Close
 - Target: base `be0992e`; the commit "A single tab can have a color"
 - Waiting for the user: nothing
-- Next: the user tries the third package and decides at gate B
+- Next: checks on GitHub, archive, merge
 
 ## Current orchestrator
 
@@ -29,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23T18:24Z | Second trial: liked the result; asked for the check mark in the center of the color box. Push and merge were not approved yet | Task 5.6 |
 | 2026-12-23T18:30Z | Asked for the group's color on the border of the worktree tab, because the grey is too close to the group's background. The PM reads this as the selected tab, the only one with a visible border | Task 5.7, added to Build 8 |
 | 2026-12-23T18:40Z | Approved colors for tabs outside a group: a project keeps the color it has, and any other single tab gets one only by an explicit choice | Group 6; push and merge wait for the third trial |
+| 2026-12-23T20:04Z | Gate B: accepted the step and asked to close it: push the branch, merge into `main`, push `main`, archive. No choice was changed; a release was not part of it | Stage 6 |
 
 ## Runs
 
