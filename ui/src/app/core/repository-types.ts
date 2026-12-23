@@ -392,13 +392,14 @@ export interface LostCommits {
 }
 
 /** The network work of step 8. */
-export type SyncKind = "fetch" | "pull" | "pullMerge" | "pullRebase" | "push" | "forcePush" | "pushTag" | "deleteRemoteBranch" | "prepareForcePush";
+export type SyncKind = "fetch" | "updateAll" | "pull" | "pullMerge" | "pullRebase" | "push" | "forcePush" | "pushTag" | "deleteRemoteBranch" | "prepareForcePush";
 
 /** What to start. The fields that a kind needs follow src/ZeusApps.Git.Server/Repositories/SyncEndpoints.cs. */
 export interface SyncStart {
   kind: SyncKind;
   remote?: string;
   tag?: string;
+  /** For `pull`, `push`, `prepareForcePush` and `forcePush`: a local branch other than the checked-out one, with its `hash` and `upstream`. */
   branch?: string;
   hash?: string;
   lease?: string;
@@ -428,6 +429,14 @@ export interface SyncProgress {
 
 export type SyncOutcome = "done" | "upToDate" | "diverged" | "rejected" | "conflicts" | "failed" | "cancelled";
 
+/** A branch that is behind and that Update all branches did not move. `worktree` is the folder that holds it, for `otherWorktree`. */
+export interface LeftOutBranch {
+  branch: string;
+  reason: "diverged" | "otherWorktree" | "otherUpstream" | "inProgress" | "failed";
+  message: string;
+  worktree: string | null;
+}
+
 /** Exactly one of these ends each operation. `remoteBranch` and `remoteHash` belong to a rejected push. */
 export interface SyncFinished {
   id: string;
@@ -442,6 +451,11 @@ export interface SyncFinished {
   lostSubjects?: string[] | null;
   /** For the outcome `conflicts` of Pull and merge or Pull and rebase: the number of conflicted files. */
   conflicted?: number | null;
+  /** The local branch that the request named, or null for the checked-out one. */
+  branch?: string | null;
+  /** For `updateAll`, when its fetch went through: the branches that moved, and the ones that are behind and did not. */
+  updated?: string[] | null;
+  leftOut?: LeftOutBranch[] | null;
 }
 
 /** What the drop menu and the integration entries of the branch menus may offer (step 10, decision 2). */

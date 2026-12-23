@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import { bundledThemesInfo } from "shiki/themes";
 import type { DiffLayout, MarkdownView } from "../../core/api-client";
-import type { FileWriteAction, IntegrationAction, IntegrationOptions, References, RepositoryTab, Stash } from "../../core/repository-types";
+import type { FileWriteAction, IntegrationAction, IntegrationOptions, LocalBranch, References, RepositoryTab, Stash } from "../../core/repository-types";
 import type { ThemeKind } from "../../core/themes/theme-mapping";
 import { GROUP_COLORS } from "../../core/group-colors";
 import { tabName } from "../../core/tab-name";
@@ -427,6 +427,11 @@ export class Actions {
       add("Sync", "pull-rebase", "Pull and rebase", () => this.refs.pullRebase());
     }
     if (buttons.push.enabled) add("Sync", "push", "Push", () => this.refs.push());
+    if (buttons.updateAll.enabled) add("Sync", "update-all", "Update all branches", () => this.refs.updateAll());
+    for (const branch of refs.local) {
+      if (branch.isHead) continue;
+      for (const update of this.branchUpdates(refs, branch)) add("Sync", `${update.id}-${branch.name}`, `${update.verb} ${branch.name}${update.where}`, update.run);
+    }
     const selected = this.store.activeSelection();
     const selectedRow = selected ? rowAt(this.store.activeGraph(), selected.index)?.row : undefined;
     const commit = selected && selectedRow?.kind === "commit" ? selected.hash : refs.head.hash;
@@ -479,7 +484,10 @@ export class Actions {
         if (!branch) return [];
         const buttons = this.store.activeToolbar().buttons;
         const entries: Action[] = [];
-        if (!branch.isHead) entries.push(item("checkout", "Check out", () => this.refs.checkout("local", name, hash)));
+        if (!branch.isHead) {
+          entries.push(item("checkout", "Check out", () => this.refs.checkout("local", name, hash)));
+          entries.push(...this.branchUpdates(refs, branch).map((update) => item(update.id, update.verb + update.where, update.run)));
+        }
         entries.push(item("create-branch", "Create branch here", () => this.refs.createBranch(hash)), item("rename", "Rename", () => this.refs.renameBranch(branch)));
         if (branch.isHead) {
           if (buttons.pull.enabled) entries.push(item("pull", "Pull", () => this.refs.pull()));
@@ -512,6 +520,22 @@ export class Actions {
   }
 
   /**
+   * Check out and pull, Pull and Push of a branch that is not checked out here, as far as each can run now: what its menu and the
+   * command panel offer. `where` names the other worktree whose files a Pull changes. While network work runs there are none.
+   */
+  private branchUpdates(refs: References, branch: LocalBranch): { id: string; verb: string; where: string; run: () => void }[] {
+    if (this.store.activeSync()) return [];
+    const holder = refs.worktrees.find((tree) => !tree.isCurrent && tree.branch === branch.name);
+    const updates: { id: string; verb: string; where: string; run: () => void }[] = [];
+    if (branch.upstream && !branch.upstreamGone) {
+      if (!holder) updates.push({ id: "checkout-pull", verb: "Check out and pull", where: "", run: () => void this.refs.checkoutAndPull(branch.name, branch.targetHash) });
+      updates.push({ id: "pull", verb: "Pull", where: holder ? ` in worktree ${holder.name}` : "", run: () => this.refs.pull(branch.name) });
+    }
+    if (refs.remotes.length > 0) updates.push({ id: "push", verb: "Push", where: "", run: () => this.refs.push(branch.name) });
+    return updates;
+  }
+
+  /**
    * The entries of a branch's menu that bring it together with the checked-out branch: merge it in, rebase the checked-out branch onto
    * it, fast-forward the checked-out branch to it. Each is there when the backend said it can run, so they appear a moment after the menu.
    */
@@ -540,7 +564,7 @@ export class Actions {
         entries.push({ ...item(action, `${title}: ${choice.branch} is checked out in worktree ${holder.name}`, () => undefined), disabled: true });
         holders.set(holder.path, holder);
       } else {
-        entries.push(item(action, choice.checkedOutHere || !choice.branch ? title : `${title} (${choice.branch} will be checked out first)`, () => void this.refs.integrate(options, action)));
+        entries.push(item(action, action === "fastForward" || choice.checkedOutHere || !choice.branch ? title : `${title} (${choice.branch} will be checked out first)`, () => void this.refs.integrate(options, action)));
       }
     }
     for (const holder of holders.values()) entries.push(item(`open-${holder.path}`, `Open worktree ${holder.name}`, () => void this.store.showWorktree(holder)));
@@ -580,6 +604,7 @@ export class Actions {
         .map((name) => item(`checkout-${name}`, `Check out ${name}`, () => this.refs.checkout("local", name, target.hash)));
     }
     if (target.kind === "stash-button") return [item("stash-message", "Stash with a message…", () => this.refs.stashWithMessage())];
+    if (target.kind === "pull-button") return [item("update-all", "Update all branches", () => this.refs.updateAll())];
     if (target.kind === "drop") return this.dropEntries(target.options, item);
     if (target.kind === "file") {
       const file = target.file;

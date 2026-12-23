@@ -14,7 +14,8 @@ export type MenuTarget =
   | { kind: "drop"; options: IntegrationOptions }
   /** The local branches of one commit, from a double-click on its dot: the menu lists them to check one out. */
   | { kind: "branches"; hash: string; names: string[] }
-  /** The menu of the Stash button in the toolbar. */
+  /** The menus beside the Pull and the Stash buttons in the toolbar. */
+  | { kind: "pull-button" }
   | { kind: "stash-button" }
   | { kind: "file"; file: ChosenFile; /** The entries that were chosen together with it, for the write actions. */ files?: ChosenFile[] };
 

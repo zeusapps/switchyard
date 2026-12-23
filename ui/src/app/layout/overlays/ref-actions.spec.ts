@@ -173,3 +173,39 @@ describe("the prompt of a stash with a message", () => {
     expect(prompt.name?.optional).toBe(true);
   });
 });
+
+describe("network work for a branch that is not checked out", () => {
+  const refs = {
+    local: [branch("main", { isHead: true, upstream: "origin/main" }), branch("feature", { upstream: "origin/feature" }), branch("fresh")],
+    remotes: [{ name: "origin", branches: [] }], worktrees: [],
+  };
+  const feature = { branch: "feature", hash: "h", upstream: "origin/feature" };
+
+  it("names the branch with what was shown of it in Pull, Push, the check before a force push and the force push", () => {
+    const { store, actions } = setup(refs);
+    actions.pull("feature");
+    expect(store.startSync).toHaveBeenLastCalledWith("tab", { kind: "pull", ...feature });
+    actions.pull("main");
+    expect(store.startSync).toHaveBeenLastCalledWith("tab", { kind: "pull" });
+    actions.push("feature");
+    expect(store.startSync).toHaveBeenLastCalledWith("tab", { kind: "push", ...feature });
+    actions.push("fresh");
+    expect(store.startSync).toHaveBeenLastCalledWith("tab", { kind: "push", branch: "fresh", hash: "h", upstream: "" });
+    actions.prepareForcePush("origin/feature", false, "feature");
+    expect(store.startSync).toHaveBeenLastCalledWith("tab", { kind: "prepareForcePush", ...feature });
+    actions.askForcePush({ remoteBranch: "origin/feature", remoteHash: "r", lostCount: 0, lostSubjects: [], newBranch: false, named: feature });
+    const question = store.askConfirmation.mock.calls[0][0];
+    expect(question.title).toBe("Force push feature to origin/feature?");
+    question.run();
+    expect(store.startSync).toHaveBeenLastCalledWith("tab", { kind: "forcePush", ...feature, lease: "r", target: "origin/feature" });
+  });
+
+  it("checks out and then pulls, and pulls nothing when the checkout fails", async () => {
+    const { store, actions } = setup(refs);
+    store.checkoutBranch.mockResolvedValueOnce(false);
+    await actions.checkoutAndPull("feature", "h");
+    expect(store.startSync).not.toHaveBeenCalled();
+    await actions.checkoutAndPull("feature", "h");
+    expect(store.startSync).toHaveBeenCalledExactlyOnceWith("tab", { kind: "pull" });
+  });
+});

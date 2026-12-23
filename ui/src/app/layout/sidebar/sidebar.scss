@@ -176,6 +176,28 @@ aside {
   font-size: var(--text-xs);
   color: var(--text-secondary);
 
+  // The count is a button that pulls; it stays out of the Tab order, and the keyboard has the branch's menu.
+  &.behind {
+    border: 0;
+    font-family: inherit;
+    line-height: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--accent-bg);
+      color: var(--accent);
+    }
+
+    &[aria-disabled="true"] {
+      cursor: default;
+
+      &:hover {
+        background: var(--surface-muted);
+        color: var(--text-secondary);
+      }
+    }
+  }
+
   &.other {
     display: inline-flex;
     align-items: center;

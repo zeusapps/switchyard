@@ -9,13 +9,13 @@
 
 ## 2. Interface
 
-- [ ] 2.1 Branch menu and command panel: Pull, Push, Check out and pull; notices and questions name the branch and offer Check out; unit tests
-- [ ] 2.2 The behind count as a button; the menu beside Pull with Update all branches and its result; the wording of the drop menu; unit tests
-- [ ] 2.3 Browser tests of the new routes in Edge and WebKit; pictures of the branch menu, the toolbar menu and the result notice in light and dark
+- [x] 2.1 Branch menu and command panel: Pull, Push, Check out and pull; notices and questions name the branch and offer Check out; unit tests
+- [x] 2.2 The behind count as a button; the menu beside Pull with Update all branches and its result; the wording of the drop menu; unit tests
+- [x] 2.3 Browser tests of the new routes in Edge and WebKit; pictures of the branch menu, the toolbar menu and the result notice in light and dark
 
 ## 3. Acceptance
 
-- [ ] 3.1 Update `docs/architecture.md`
+- [x] 3.1 Update `docs/architecture.md`
 - [ ] 3.2 QA and code analysis of the finished change, with the full browser suite once
 - [ ] 3.3 PM: trial package and trial script; Mac items on `docs/roadmaps/macos-checklist.md`
 - [ ] 3.4 PM: update the status and the notes of step 8h in `docs/roadmaps/v1.md`

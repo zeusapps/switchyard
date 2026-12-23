@@ -1,7 +1,7 @@
 import { inject } from "@angular/core";
 import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/signals";
 import { SyncService } from "../core/sync-service";
-import type { SyncFinished, SyncKind, SyncProgress, SyncStart } from "../core/repository-types";
+import type { LeftOutBranch, SyncFinished, SyncKind, SyncProgress, SyncStart } from "../core/repository-types";
 import { drop, put } from "./keyed";
 import { errorText } from "./notice";
 
@@ -31,10 +31,15 @@ export interface SyncRun {
  */
 export type RepoNotice =
   | { kind: "message"; text: string }
-  /** A pull that found the branch diverged: the notice offers Pull and merge, and Pull and rebase (step 10). */
-  | { kind: "diverged"; text: string }
+  /**
+   * A pull that found the branch diverged. For the checked-out branch the notice offers Pull and merge, and Pull and rebase (step
+   * 10); for another one (`branch`), Check out, or the worktree that holds it.
+   */
+  | { kind: "diverged"; text: string; branch?: string }
+  /** The branches that Update all branches left behind. */
+  | { kind: "leftOut"; text: string; leftOut: LeftOutBranch[] }
   /** `newBranch`: the push was to a new branch of the local name, so a force push (and its check) goes to that branch too, and Pull is not offered. */
-  | { kind: "rejected"; text: string; remoteBranch: string | null; remoteHash: string | null; newBranch?: boolean };
+  | { kind: "rejected"; text: string; remoteBranch: string | null; remoteHash: string | null; newBranch?: boolean; branch?: string };
 
 /** What the check before a force push found: the question lists these. `remoteHash` is the lease. */
 export interface PreparedForcePush {
@@ -44,6 +49,8 @@ export interface PreparedForcePush {
   lostSubjects: string[];
   /** The force push goes to the branch of the local name that a rejected push to a new branch was meant for. */
   newBranch: boolean;
+  /** The named branch that was checked, as it was then: the force push sends the same, so a branch that changed is refused. */
+  named?: Pick<SyncStart, "branch" | "hash" | "upstream">;
 }
 
 /** A short word on the status bar after an operation that went well or was cancelled. */
@@ -59,6 +66,7 @@ const conflictsText = (count: number | null | undefined): string =>
 
 const doing: Record<SyncKind, string> = {
   fetch: "Fetching",
+  updateAll: "Updating all branches",
   pull: "Pulling",
   pullMerge: "Pulling and merging",
   pullRebase: "Pulling and rebasing",
@@ -72,6 +80,7 @@ const doing: Record<SyncKind, string> = {
 /** The words of a write that waits for this operation: "Waiting for push…". */
 const waitsFor: Record<SyncKind, string> = {
   fetch: "fetch",
+  updateAll: "the update of all branches",
   pull: "pull",
   pullMerge: "pull",
   pullRebase: "pull",
@@ -89,6 +98,12 @@ export function progressText(run: Pick<SyncRun, "kind" | "phase" | "percent">): 
   if (!run.phase) return `${doing[run.kind]}…`;
   return run.percent === null ? `${doing[run.kind]}: ${run.phase}` : `${doing[run.kind]}: ${run.phase} ${run.percent}%`;
 }
+
+/** The kinds that can name a local branch. */
+const NAMES_A_BRANCH: readonly SyncKind[] = ["pull", "push", "forcePush", "prepareForcePush"];
+
+/** Words about an operation on a named branch name it, unless they already do (`The branch 'x' …`). */
+const naming = (branch: string | null | undefined, text: string): string => (branch && !text.includes(`'${branch}'`) ? `${branch}: ${text}` : text);
 
 /** Whether the operation is a push, whatever it pushes. */
 export const isPush = (kind: SyncKind): boolean => kind === "push" || kind === "forcePush" || kind === "pushTag";
@@ -110,8 +125,8 @@ export function withSync() {
     withMethods((store, service = inject(SyncService)) => {
       const quietTimers = new Map<string, ReturnType<typeof setTimeout>>();
       const noteTimers = new Map<string, ReturnType<typeof setTimeout>>();
-      /** The tabs whose running push goes to a new branch of the local name; a rejection then says so in its notice. */
-      const newBranchPushes = new Set<string>();
+      /** What each tab's running operation was started with: a rejection and the check before a force push need more than the end says. */
+      const requests = new Map<string, SyncStart>();
 
       function setRun(id: string, run: SyncRun | null): void {
         patchState(store, { syncRuns: run ? put(store.syncRuns(), id, run) : drop(store.syncRuns(), id) });
@@ -215,9 +230,8 @@ export function withSync() {
           if (store.syncRuns()[id]) return false;
           // The check before a force push leaves the rejected notice: the user may cancel the question and still has Pull.
           if (request.kind !== "prepareForcePush") setNotice(id, null);
-          // The choice comes from the request that starts the work, never from the notice, which the user can clear meanwhile.
-          if (request.newBranch) newBranchPushes.add(id);
-          else newBranchPushes.delete(id);
+          // The choices come from the request that starts the work, never from the notice, which the user can clear meanwhile.
+          requests.set(id, request);
           setNote(id, null);
           begin(id, request.kind, null);
           try {
@@ -234,7 +248,7 @@ export function withSync() {
             console.error(error);
             stopQuiet(id);
             setRun(id, null);
-            setNotice(id, { kind: "message", text: errorText(error) });
+            setNotice(id, { kind: "message", text: naming(NAMES_A_BRANCH.includes(request.kind) ? request.branch : null, errorText(error)) });
             // Another tab of the same repository started it: this tab gets no messages, so it asks.
             if (/already running/i.test(errorText(error))) void readSync(id);
             return false;
@@ -270,7 +284,7 @@ export function withSync() {
             setRun(id, null);
             if (result.outcome === "done" || result.outcome === "upToDate" || result.outcome === "cancelled" || result.outcome === "conflicts") {
               const other = result.message?.trim() ?? "";
-              setNote(id, { kind: result.kind, text: other || (result.outcome === "cancelled" ? "Cancelled." : result.outcome === "conflicts" ? conflictsText(result.conflicted) : result.outcome === "done" ? "Done." : "Already up to date.") });
+              setNote(id, { kind: result.kind, text: naming(result.branch, other || (result.outcome === "cancelled" ? "Cancelled." : result.outcome === "conflicts" ? conflictsText(result.conflicted) : result.outcome === "done" ? "Done." : "Already up to date.")) });
             }
           }
           const run = store.syncRuns()[result.id];
@@ -278,6 +292,9 @@ export function withSync() {
           stopQuiet(result.id);
           setRun(result.id, null);
           const text = result.message?.trim() ?? "";
+          const request = requests.get(result.id);
+          const named = result.branch ? { branch: result.branch } : {};
+          const say = (fallback: string) => naming(result.branch, text || fallback);
           if (result.kind === "prepareForcePush" && result.outcome === "done") {
             // The rejected notice stays until the user acts on it or dismisses it (cancelling the question keeps it).
             patchState(store, {
@@ -286,7 +303,8 @@ export function withSync() {
                 remoteHash: result.remoteHash,
                 lostCount: result.lostCount ?? 0,
                 lostSubjects: result.lostSubjects ?? [],
-                newBranch: newBranchPushes.has(result.id),
+                newBranch: request?.newBranch === true,
+                ...(request?.branch ? { named: { branch: request.branch, hash: request.hash, upstream: request.upstream } } : {}),
               }),
             });
             return;
@@ -294,11 +312,11 @@ export function withSync() {
           switch (result.outcome) {
             case "done":
             case "upToDate":
-              setNotice(result.id, null);
-              setNote(result.id, { kind: result.kind, text: text || (result.outcome === "done" ? "Done." : "Already up to date.") });
+              setNotice(result.id, result.leftOut?.length ? { kind: "leftOut", text: "Not updated:", leftOut: result.leftOut } : null);
+              setNote(result.id, { kind: result.kind, text: say(result.outcome === "done" ? "Done." : "Already up to date.") });
               break;
             case "cancelled":
-              setNote(result.id, { kind: result.kind, text: text || "Cancelled." });
+              setNote(result.id, { kind: result.kind, text: say("Cancelled.") });
               break;
             case "conflicts":
               // The merge or rebase is in progress: the bar above the graph carries it from here, so this is only a word on the status bar.
@@ -306,19 +324,20 @@ export function withSync() {
               setNote(result.id, { kind: result.kind, text: text || conflictsText(result.conflicted) });
               break;
             case "diverged":
-              setNotice(result.id, { kind: "diverged", text: text || "The branch has diverged." });
+              setNotice(result.id, { kind: "diverged", text: say("The branch has diverged."), ...named });
               break;
             case "rejected":
               setNotice(result.id, {
                 kind: "rejected",
-                text: text || "The remote rejected the push.",
+                text: say("The remote rejected the push."),
                 remoteBranch: result.remoteBranch,
                 remoteHash: result.remoteHash,
-                ...(newBranchPushes.has(result.id) ? { newBranch: true } : {}),
+                ...(request?.newBranch ? { newBranch: true } : {}),
+                ...named,
               });
               break;
             default:
-              setNotice(result.id, { kind: "message", text: text || "The operation failed." });
+              setNotice(result.id, { kind: "message", text: say("The operation failed.") });
           }
         },
 
@@ -332,7 +351,7 @@ export function withSync() {
           stopQuiet(id);
           clearTimeout(noteTimers.get(id));
           noteTimers.delete(id);
-          newBranchPushes.delete(id);
+          requests.delete(id);
           patchState(store, { syncRuns: drop(store.syncRuns(), id), syncNotes: drop(store.syncNotes(), id), notices: drop(store.notices(), id), preparedForcePush: drop(store.preparedForcePush(), id) });
         },
       };

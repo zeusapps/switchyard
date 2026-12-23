@@ -70,6 +70,13 @@ describe("toolbarState", () => {
     expect(toolbarState({ references: refs(), status, running: null, writing: ["stash"] }).buttons.stash.working).toBe(true);
   });
 
+  it("keeps Update all branches with a detached HEAD, and off without a remote, without a commit and while the network works", () => {
+    expect(state(refs({ head: { hash: "a".repeat(40), branch: null } })).buttons.updateAll.enabled).toBe(true);
+    expect(state(refs({ remotes: [] })).buttons.updateAll.enabled).toBe(false);
+    expect(state(refs({ head: { hash: null, branch: "main" }, local: [] })).buttons.updateAll.enabled).toBe(false);
+    expect(state(refs(), { running: "fetch" }).buttons.updateAll.enabled).toBe(false);
+  });
+
   it("is off while the references are read", () => {
     expect(state(undefined).buttons.fetch.enabled).toBe(false);
   });
