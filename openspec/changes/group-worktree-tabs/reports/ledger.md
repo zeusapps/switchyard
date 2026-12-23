@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T19:02Z
-- Stage: 3. Review of group 6, colors for single tabs
+- Updated (UTC): 2026-12-23T19:42Z
+- Stage: 5. Accept: third trial package and gate B
 - Target: base `be0992e`; the commit "A single tab can have a color"
 - Waiting for the user: nothing
-- Next: triage the reviews, then a third trial and gate B
+- Next: the user tries the third package and decides at gate B
 
 ## Current orchestrator
 
@@ -50,16 +50,20 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 7 | Developer | Claude Code / role default | none | Fixes: ANALYSIS-051, ANALYSIS-052 | the commit "Step 9: review of group colors and menu triaged" | 2026-12-23T17:06Z | 2026-12-23T17:19Z | handed off | inline handoff; target `head=96ee8d0 files=71 diff=60bbafb495a4 untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
 | Build 8 | Developer | Claude Code / role default | none | Tasks 5.6, 5.7 | the commit "Step 9: second trial result" | 2026-12-23T18:24Z | 2026-12-23T18:36Z | handed off | inline handoff; target `head=2527aa7 files=71 diff=c58bf991ce8e untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
 | Build 9 | Developer | Claude Code / role default | none | Tasks 6.1, 6.2 and the docs part of 6.3 | the commit "The selected tab of a group has the group's color" | 2026-12-23T18:37Z | 2026-12-23T19:02Z | handed off | inline handoff; target `head=8795ce7 files=71 diff=4466e6bc236a untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
-| qa-005 | QA | Claude Code / role default | none | Tasks 5.6, 5.7 and group 6, and the full browser suite in Edge | the commit "A single tab can have a color" | 2026-12-23T19:02Z |  | running | `reports/qa-005.md` | QA-071 to QA-090 |
-| analysis-005 | Code analyzer | Claude Code / role default | none | Tasks 5.6, 5.7 and group 6 | the commit "A single tab can have a color" | 2026-12-23T19:02Z |  | running | `reports/analysis-005.md` | ANALYSIS-071 to ANALYSIS-090 |
+| qa-005 | QA | Claude Code / role default | none | Tasks 5.6, 5.7 and group 6, and the full browser suite in Edge | the commit "A single tab can have a color" | 2026-12-23T19:02Z | 2026-12-23T19:42Z | completed: pass | `reports/qa-005.md` | QA-071 to QA-090 |
+| analysis-005 | Code analyzer | Claude Code / role default | none | Tasks 5.6, 5.7 and group 6 | the commit "A single tab can have a color" | 2026-12-23T19:02Z | 2026-12-23T19:42Z | completed | `reports/analysis-005.md` | ANALYSIS-071 to ANALYSIS-090 |
 | analysis-004 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-051 and ANALYSIS-052 | the commit "Project names keep their color in light themes" | 2026-12-23T17:19Z | 2026-12-23T17:24Z | completed | `reports/analysis-004.md` | ANALYSIS-071 to ANALYSIS-075 |
 
 ## Findings
 
-Open 0 · deferred 17 · verified 5 · dismissed 0 · duplicate 0
+Open 0 · deferred 21 · verified 5 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| QA-071 | [qa-005](qa-005.md) | 6.1 | suggestion | no: a color request without the color field removes the color; only the interface sends it, always with the field | deferred | unassigned | pending |
+| ANALYSIS-071 | [analysis-005](analysis-005.md) | 6.1 | suggestion | no: the refusal of no color for a group guards a request that the interface never sends, about 20 lines | deferred | unassigned | pending |
+| ANALYSIS-072 | [analysis-005](analysis-005.md) | 6.1 | suggestion | no: the colors of single tabs matter in the choice only when all eight are in use, about 9 lines | deferred | unassigned | pending |
+| ANALYSIS-073 | [analysis-005](analysis-005.md) | 6.2 | suggestion | no: the row of colors is built in two places, about 7 lines | deferred | unassigned | pending |
 | QA-051 | [qa-004](qa-004.md) | 5.3 | suggestion | no: the color name is cut off in the command panel for a project name of about 70 characters | deferred | unassigned | pending |
 | QA-052 | [qa-004](qa-004.md) | 5.3 | suggestion | no: Left and Right do not move in the row of colors; Up and Down do | deferred | unassigned | pending |
 | QA-053 | [qa-004](qa-004.md) | 5.1 | suggestion | no: an empty key in `groupColors`, possible only by a hand edit, stops the start | deferred | unassigned | pending |
@@ -173,10 +177,21 @@ Open 0 · deferred 17 · verified 5 · dismissed 0 · duplicate 0
 - analysis-004: both fixes verified; the names are readable in Switchyard's two themes and all 65 VS Code themes.
 - The last full browser run (594 passed) was before these two fixes. After them the .NET and interface tests and two browser specs ran in full. The checks on GitHub run everything again after the push.
 
+### 2026-12-23T18:36Z · Second trial and two style fixes
+
 - Build 8, on Windows: Release build; `repository-tabs` and `color-themes` in Edge 50 passed, in WebKit 44 passed with 6 picture tests skipped; 954 interface tests; format. Both new checks fail without their fix. The PM looked at the enlarged pictures: the check mark is centered, the border is the group's color in dark and light.
 - The new border is easier to see than the grey one in both own themes, but in light it stays below 3:1 for all eight colors (yellow is lowest, 1.63:1; grey was 1.26:1). It is the same color as the line on top, as asked. The user judges it in the third trial.
 
+### 2026-12-23T19:02Z · Task group 6 built
+
 - Build 9, on Windows: Release build; 1036 .NET tests; 958 interface tests; format; `repository-tabs`, `color-themes` and `overlays` 65 passed in Edge and 65 in WebKit, 12 picture tests skipped in each. The PM looked at the pictures of the single tabs and their menu. Seen by the developer and not fixed: opening and leaving a tab's menu can scroll the bar by 1 px, also without a color.
+
+### 2026-12-23T19:42Z · Reviews of task group 6 done
+
+- qa-005, on Windows, no retry: Release build; 1036 .NET tests; 958 interface tests; the full browser suite in Edge 597 passed, 110 skipped; three specs in WebKit 65 passed, 12 skipped; format; probes that no path writes a color for a repository that never was a group. Not run: macOS, a real window, a screen reader.
+- The scroll of the bar by 1 px is hard to see and, by reading, older than this change. No finding.
+- analysis-005: no warning. A worktree that is open without its Main is shown as a group, so it gets a color by itself; the user was told.
+- All four suggestions are deferred: none changes what the user sees.
 
 ## Follow-ups
 

@@ -42,5 +42,5 @@
 
 - [x] 6.1 Server: every tab of a repository with a remembered color reports it, the color can be removed, and a new group avoids the colors of single tabs; tests for the scenarios of "Color of a single tab"
 - [x] 6.2 Interface: the color on a single tab, the eight colors and No color in its menu and in the command panel; unit tests and browser tests in Edge and WebKit; pictures in light, dark and two VS Code themes
-- [ ] 6.3 Update `docs/architecture.md`; QA and code analysis of the addition
-- [ ] 6.4 PM: third trial package and trial script; the Mac items
+- [x] 6.3 Update `docs/architecture.md`; QA and code analysis of the addition
+- [x] 6.4 PM: third trial package and trial script; the Mac items

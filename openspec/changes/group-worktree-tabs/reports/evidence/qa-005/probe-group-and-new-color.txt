@@ -1,0 +1,6 @@
+group menu radios: ["Blue","Orange","Green","Purple","Yellow","Pink","Teal","Indigo"]
+group palette: ["Group Color of Project: Blue Current","Group Color of Project: Orange","Group Color of Project: Green","Group Color of Project: Purple","Group Color of Project: Yellow","Group Color of Project: Pink","Group Color of Project: Teal","Group Color of Project: Indigo","Search Find commits for “Color of”"]
+group member menu radios: []
+colors after keys in the filter: {"g\\Project\\.git":0}
+all colors on single tabs, one group of color 0, new group: ["Other|group|ready|color=1|main=known","Other-side|group|ready|color=1|main=known"]
+entries kept after close: 10
