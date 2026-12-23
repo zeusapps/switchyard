@@ -1,0 +1,68 @@
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test, expect, start, stop } from "./app";
+import { Sandbox, removeFolder } from "./repository";
+
+// Temporary probe of QA run qa-002: which of the app's git processes runs while a worktree removal fails.
+const sandbox = new Sandbox();
+test.afterAll(async () => { await sandbox.dispose(); });
+test.setTimeout(400_000);
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+for (const wait of [0, 3000]) {
+  test(`remove ${wait} ms after the tab is shown`, async ({ browser }) => {
+    const data = mkdtempSync(join(tmpdir(), "switchyard-qa002-"));
+    const trace = join(data, "git.trace");
+    process.env["GIT_TRACE2_EVENT"] = trace.replaceAll("\\", "/");
+    const running = await start(data);
+    delete process.env["GIT_TRACE2_EVENT"];
+    const context = await browser.newContext({ baseURL: new URL(running.connectUrl).origin });
+    const page = await context.newPage();
+    await page.goto(running.connectUrl);
+    let failed = 0;
+    const notes: string[] = [];
+    const rounds = 20;
+    for (let i = 0; i < rounds; i++) {
+      const repo = sandbox.create(join(`w${wait}-${i}`, "Project"));
+      repo.commit("Start the project");
+      const paths = ["gone", "other"].map((name) => {
+        const path = join(repo.path, "..", "Project-worktrees", name);
+        repo.git("worktree", "add", "--quiet", "-b", name, path);
+        return path;
+      });
+      for (const path of paths) await page.request.post("/api/repositories", { data: { path } });
+      await page.getByTestId("tab").filter({ hasText: "gone" }).getByRole("tab").click();
+      await expect(page.locator("app-graph-row").first()).toBeVisible();
+      await sleep(wait);
+      const from = new Date().toISOString();
+      try {
+        repo.git("worktree", "remove", "--force", paths[0]);
+      } catch {
+        failed++;
+        const to = new Date().toISOString();
+        await sleep(1500);
+        const by = new Map<string, { cmd: string; start: string; end: string; tree: string }>();
+        for (const line of readFileSync(trace, "utf8").split("\n").filter(Boolean)) {
+          let e: any;
+          try { e = JSON.parse(line); } catch { continue; }
+          if (e.event === "start") by.set(e.sid, { cmd: e.argv.slice(1).filter((a: string) => !a.startsWith("-c") && !a.includes("=")).join(" ").slice(0, 60), start: e.time, end: "", tree: "" });
+          const c = by.get(e.sid);
+          if (c && e.event === "def_repo") c.tree = String(e.worktree);
+          if (c && e.event === "exit") c.end = e.time;
+        }
+        const overlapping = [...by.values()].filter((c) => c.tree.endsWith(`w${wait}-${i}/Project-worktrees/gone`) && c.start <= to && (c.end === "" || c.end >= from));
+        const left = existsSync(paths[0]) ? readdirSync(paths[0]) : null;
+        const tabs = ((await (await page.request.get("/api/repositories")).json()) as { tabs: { shortName: string; state: string; filesLeft: boolean }[] }).tabs;
+        notes.push(`round ${i}: app git in the folder during the removal: [${overlapping.map((c) => c.cmd).join(" | ")}]; left in folder ${JSON.stringify(left)}; tab ${JSON.stringify(tabs.filter((t) => t.shortName === "gone").map((t) => [t.state, t.filesLeft]))}`);
+      }
+      const open = (await (await page.request.get("/api/repositories")).json()) as { tabs: { id: string }[] };
+      for (const tab of open.tabs) await page.request.delete(`/api/repositories/${tab.id}`);
+    }
+    console.log(`wait ${wait}: ${failed} of ${rounds} removals failed`);
+    for (const note of notes) console.log(note);
+    await context.close();
+    await stop(running);
+    await removeFolder(data);
+  });
+}

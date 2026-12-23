@@ -37,8 +37,12 @@ Double-clicking a local branch in the sidebar or its label in the graph, or choo
 - **THEN** git's message names the file, the branch stays as it was, and the file keeps its changes
 
 #### Scenario: Branch in another worktree
-- **WHEN** the branch is checked out in another worktree
-- **THEN** checking it out is refused with git's message, which names that worktree
+- **WHEN** the user checks out a branch that is checked out in another worktree
+- **THEN** a question names the branch and that worktree and offers Open worktree and Cancel, and nothing is checked out here
+
+#### Scenario: Worktree with a missing folder
+- **WHEN** the worktree that holds the branch has no folder any more
+- **THEN** checking the branch out is refused with git's message, and opening is not offered
 
 ### Requirement: Check out a remote branch
 Checking out a remote branch SHALL check out the local branch that tracks it when one exists, and SHALL otherwise create a local branch of the same name that tracks it and check that out. When a local branch of that name exists but tracks something else, the app SHALL say so and SHALL change nothing.
@@ -50,6 +54,10 @@ Checking out a remote branch SHALL check out the local branch that tracks it whe
 #### Scenario: Existing tracking branch
 - **WHEN** a local `feature` already tracks `origin/feature`
 - **THEN** the local `feature` is checked out and no branch is created
+
+#### Scenario: Tracking branch in another worktree
+- **WHEN** the local branch that tracks the remote branch is checked out in another worktree
+- **THEN** the app offers to open that worktree, as for a local branch
 
 ### Requirement: Rename a branch
 The context menu of a local branch SHALL offer Rename, with a prompt that starts with the current name and refuses names as for creating. Renaming SHALL keep the branch's upstream setting and SHALL NOT rename anything on a remote.
@@ -107,3 +115,14 @@ A double-click on a commit dot SHALL check out its only local branch, or offer a
 #### Scenario: Double-click a branch's dot
 - **WHEN** the user double-clicks the dot of a commit that only `alpha` points at
 - **THEN** `alpha` is checked out, the status bar says "Checked out alpha", and its label lights up briefly
+
+### Requirement: Branch held by another worktree
+When the user checks out a branch that another worktree holds, from any route, the app SHALL name that worktree, SHALL offer to open it in its tab, and SHALL change nothing here.
+
+#### Scenario: Open the worktree
+- **WHEN** the question is shown and the user chooses Open worktree
+- **THEN** that worktree's tab becomes active, opened if needed, and the first worktree keeps its branch
+
+#### Scenario: From the command panel
+- **WHEN** the user checks out such a branch from the command panel
+- **THEN** the same question is shown

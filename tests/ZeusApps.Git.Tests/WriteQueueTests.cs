@@ -286,7 +286,7 @@ public sealed class WriteQueueTests
             var id = await Api.OpenAsync(path);
             await Api.GetAsync($"/api/repositories/{id}/graph");
             await Tab(id).WhenIdleAsync();
-            await Live.NextAsync("RepositoriesChanged");
+            await Live.DrainAsync();
             return id;
         }
 
@@ -298,11 +298,10 @@ public sealed class WriteQueueTests
             await Tab(id).WhenIdleAsync();
         }
 
-        /// <summary>The change notices sent so far; a tab-list message sent after them marks the end.</summary>
-        public async Task<List<JsonElement>> NoticesAsync(string id)
+        /// <summary>The change notices sent so far.</summary>
+        public async Task<List<JsonElement>> NoticesAsync()
         {
-            await Api.PostAsync($"/api/repositories/{id}/activate");
-            var seen = await Live.ReadThroughAsync("RepositoriesChanged");
+            var seen = await Live.DrainAsync();
             return [.. seen.Where(message => message.Target == "RepositoryChanged").Select(message => message.Argument)];
         }
 
@@ -346,7 +345,7 @@ public sealed class WriteQueueTests
         await write;
         await tab.WhenIdleAsync();
 
-        var notice = Assert.Single(await fixture.NoticesAsync(id));
+        var notice = Assert.Single(await fixture.NoticesAsync());
         Assert.True(Own(notice));
         Assert.Contains(ChangeParts.Graph, notice.GetProperty("parts").EnumerateArray().Select(e => e.GetString()));
         Assert.Equal(checksBefore + 2, tab.ChecksRun);
@@ -366,7 +365,7 @@ public sealed class WriteQueueTests
         await fixture.SettleAsync(id);
 
         Assert.Equal(System.Net.HttpStatusCode.NoContent, status);
-        var notice = Assert.Single(await fixture.NoticesAsync(id));
+        var notice = Assert.Single(await fixture.NoticesAsync());
         Assert.True(Own(notice));
         var (_, staged) = await fixture.Api.GetAsync($"/api/repositories/{id}/changes?kind=staged");
         Assert.Equal(["fresh.txt"], staged.GetProperty("files").EnumerateArray().Select(f => f.GetProperty("path").GetString()));
@@ -384,7 +383,7 @@ public sealed class WriteQueueTests
         fixture.Sources.For(repo.Path).Raise(Path.Combine(GitTestRepo.Real(repo.Path), ".git", "refs", "heads", "main"));
         await fixture.SettleAsync(id);
 
-        var notice = Assert.Single(await fixture.NoticesAsync(id));
+        var notice = Assert.Single(await fixture.NoticesAsync());
         Assert.False(Own(notice));
     }
 

@@ -282,19 +282,43 @@ export class RefActions {
     });
   }
 
-  /** Checks out a local branch, or a remote branch (`origin/feature`) as a local branch that tracks it. */
+  /**
+   * Checks out a local branch, or a remote branch (`origin/feature`) as a local branch that tracks it. Every way to check out comes
+   * here. A branch that another worktree holds is not sent: the question offers that worktree instead.
+   */
   checkout(kind: "local" | "remote-branch", name: string, hash: string): void {
     const id = this.store.activeId();
     if (!id) return;
+    const refs = this.references()?.refs;
     if (kind === "local") {
-      const branch = this.references()?.refs.local.find((candidate) => candidate.name === name);
-      if (branch?.isHead) return;
+      if (refs?.local.find((candidate) => candidate.name === name)?.isHead) return;
+      if (refs && this.askHeld(refs, name)) return;
       void this.store.checkoutBranch(id, name, hash);
     } else {
       // The sidebar lists each remote branch with its own name there (`feature/x` for `origin/feature/x`).
-      const local = this.references()?.refs.remotes.flatMap((remote) => remote.branches).find((candidate) => candidate.fullName === name)?.name ?? name;
+      const local = refs?.remotes.flatMap((remote) => remote.branches).find((candidate) => candidate.fullName === name)?.name ?? name;
+      // The backend checks out the local branch of that name only when it tracks this remote branch, and refuses otherwise.
+      if (refs?.local.some((candidate) => candidate.name === local && candidate.upstream === name) && this.askHeld(refs, local)) return;
       void this.store.checkoutRemoteBranch(id, name, hash, local);
     }
+  }
+
+  /**
+   * Asks whether to open the worktree that holds a branch, and answers whether there is one. A worktree without its folder cannot be
+   * opened, so then git's own refusal is shown.
+   */
+  private askHeld(refs: References, branch: string): boolean {
+    const holder = refs.worktrees.find((tree) => !tree.isCurrent && !tree.missing && tree.branch === branch);
+    if (!holder) return false;
+    this.store.askConfirmation({
+      title: `${branch} is checked out in another worktree`,
+      lines: [`The worktree ${holder.name} has ${branch} checked out. Nothing changes here.`],
+      items: [],
+      confirm: "Open worktree",
+      defaultConfirm: true,
+      run: () => void this.store.showWorktree(holder),
+    });
+    return true;
   }
 
   renameBranch(branch: LocalBranch): void {

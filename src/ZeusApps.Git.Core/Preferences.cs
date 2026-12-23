@@ -59,6 +59,9 @@ public sealed record SidebarState(IReadOnlyList<string> CollapsedSections, IRead
     public static SidebarState Empty { get; } = new([], []);
 }
 
+/// <summary>The repository of an open tab: git's common folder, and the folder of the main worktree (the common folder itself for a bare repository).</summary>
+public sealed record TabRepository(string CommonFolder, string MainWorktree);
+
 public sealed record Preferences
 {
     public const int DefaultLabelsWidth = 220;
@@ -108,6 +111,18 @@ public sealed record Preferences
     /// <summary>The top folder of the active tab, or null.</summary>
     public string? ActiveRepository { get; init; }
 
+    /// <summary>The repository of each open tab, by its top folder, so that a worktree removed while the app was closed keeps its group and its message.</summary>
+    public Dictionary<string, TabRepository>? TabRepositories { get; init; }
+
+    /// <summary>
+    /// The color of each repository that has one, for its group of tabs or its single tab, by git's common folder: a number below
+    /// <see cref="GroupColorCount"/>, which names one of the lane colors of the color theme. Entries stay when the tabs are closed.
+    /// </summary>
+    [JsonConverter(typeof(GroupColorsConverter))]
+    public Dictionary<string, int>? GroupColors { get; init; }
+
+    public const int GroupColorCount = 8;
+
     /// <summary>Sidebar state by repository top folder. Null until one is saved.</summary>
     public Dictionary<string, SidebarState>? SidebarStates { get; init; }
 
@@ -125,6 +140,41 @@ public sealed record Preferences
     /// <summary>Settings written by a newer build. They are kept so that an older build does not drop them.</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
+}
+
+/// <summary>Leaves out the group colors that are not a color number, while keeping the others and every other preference.</summary>
+internal sealed class GroupColorsConverter : JsonConverter<Dictionary<string, int>>
+{
+    public override Dictionary<string, int>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        using var value = JsonDocument.ParseValue(ref reader);
+        if (value.RootElement.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var colors = new Dictionary<string, int>();
+        foreach (var entry in value.RootElement.EnumerateObject())
+        {
+            if (entry.Value.ValueKind == JsonValueKind.Number && entry.Value.TryGetInt32(out var color) && color is >= 0 and < Preferences.GroupColorCount)
+            {
+                colors[entry.Name] = color;
+            }
+        }
+
+        return colors;
+    }
+
+    public override void Write(Utf8JsonWriter writer, Dictionary<string, int> value, JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        foreach (var (folder, color) in value)
+        {
+            writer.WriteNumber(folder, color);
+        }
+
+        writer.WriteEndObject();
+    }
 }
 
 /// <summary>Ignores an invalid calm mode value while retaining the other saved preferences.</summary>

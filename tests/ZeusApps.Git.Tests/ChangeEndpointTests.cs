@@ -233,11 +233,16 @@ public sealed class ChangeEndpointTests
         using var repo = new GitTestRepo();
         repo.Commit("one", "slow.txt", content: "one\n");
         var beat = Path.GetFullPath(Path.Combine(repo.Path, "..", "beat"));
+        // No watcher, and the filter comes after the tab's own reads: only the request below may run it.
+        var sources = new FakeChangeSources();
+        await using var app = await TestServer.StartAsync(gitEnvironment: repo.BaseEnvironment(), configure: options => options with { ChangeSources = sources.Factory });
+        var api = await RepositoryApi.SignInAsync(app);
+        var id = await api.OpenAsync(repo.Path);
+        await api.GetAsync($"/api/repositories/{id}/graph");
+        await app.Server.Repositories.Find(id)!.WhenIdleAsync();
         repo.WriteFile(".gitattributes", "slow.txt filter=slow\n");
         repo.Run("config", "filter.slow.clean", $"while :; do echo x >> \"{beat.Replace('\\', '/')}\"; sleep 0.2; done");
         repo.WriteFile("slow.txt", "two\n");
-        var (app, api, id) = await OpenAsync(repo);
-        await using var _ = app;
         using var cancel = new CancellationTokenSource();
         using var request = new HttpRequestMessage(HttpMethod.Get, Changes(id, "kind=unstaged"));
         request.Headers.Add("Cookie", api.Cookie);

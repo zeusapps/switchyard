@@ -1,16 +1,19 @@
-import { CdkDragDrop, DragDropModule, moveItemInArray } from "@angular/cdk/drag-drop";
+import { CdkDrag, CdkDragDrop, CdkDropList, DragDropModule } from "@angular/cdk/drag-drop";
+import { CdkScrollable } from "@angular/cdk/scrolling";
 import { DOCUMENT } from "@angular/common";
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, inject, untracked, viewChild } from "@angular/core";
 import { isMac, openShortcutText, shortcutLetter } from "../../shared/platform";
 import { ThemePicker } from "../../shared/theme-picker/theme-picker";
 import { MenuItem } from "../../shared/menu-target";
 import { AppStore } from "../../state/app.store";
+import { BarItem, barItems, movedInGroup, movedItem } from "../../state/tab-order";
+import { TabItem } from "./tab-item";
 
 /** The top bar: the app name, the repository tabs, the open button and the theme choice. Also takes the tab shortcuts. */
 @Component({
   selector: "app-tab-bar",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuItem, ThemePicker, DragDropModule],
+  imports: [MenuItem, TabItem, ThemePicker, DragDropModule, CdkScrollable],
   templateUrl: "./tab-bar.html",
   styleUrl: "./tab-bar.scss",
 })
@@ -18,19 +21,64 @@ export class TabBar {
   protected readonly store = inject(AppStore);
   protected readonly commandsShortcut = isMac() ? "Cmd+P" : "Ctrl+P";
   protected readonly shortcut = openShortcutText();
+  protected readonly items = computed(() => barItems(this.store.tabs()));
+  private readonly list = viewChild.required<ElementRef<HTMLElement>>("list");
+  /** What can move the active tab out of view: another active tab, and another order or other names of the tabs. */
+  private readonly layout = computed(() =>
+    [this.store.activeId(), ...this.store.tabs().map((tab) => `${tab.id} ${tab.groupName ?? ""} ${tab.shortName} ${tab.state}`)].join("\n"),
+  );
 
   constructor() {
     // In the capture phase, so that no element inside the window can take the key first, wherever the focus is.
     const root = inject(DOCUMENT);
     const listener = (event: KeyboardEvent) => this.key(event);
     root.addEventListener("keydown", listener, true);
-    inject(DestroyRef).onDestroy(() => root.removeEventListener("keydown", listener, true));
+    const destroyed = inject(DestroyRef);
+    destroyed.onDestroy(() => root.removeEventListener("keydown", listener, true));
+
+    afterRenderEffect(() => {
+      this.layout();
+      untracked(() => this.reveal());
+    });
+    // A narrower window makes the bar narrower, which can cut off the active tab.
+    afterNextRender(() => {
+      const observer = new ResizeObserver(() => this.reveal());
+      observer.observe(this.list().nativeElement);
+      destroyed.onDestroy(() => observer.disconnect());
+    });
   }
 
-  /** Tabs whose folder name another tab shares also show their parent folder. */
+  /** Scrolls the bar until the active tab is fully visible. The first tab of a group brings the project name with it when both fit. */
+  private reveal(): void {
+    const list = this.list().nativeElement;
+    const tab = list.querySelector("app-tab.active");
+    if (!tab) return;
+    const view = list.getBoundingClientRect();
+    const box = tab.getBoundingClientRect();
+    let left = box.left;
+    if (!tab.previousElementSibling) {
+      const group = tab.closest(".group")?.getBoundingClientRect();
+      if (group && box.right - group.left <= view.width) left = group.left;
+    }
+    if (left < view.left) list.scrollLeft -= Math.ceil(view.left - left);
+    else if (box.right > view.right) list.scrollLeft += Math.ceil(box.right - view.right);
+  }
+
+  /** The wheel scrolls the bar sideways, which has no scrollbar. A sideways gesture scrolls it by itself. */
+  protected wheel(event: WheelEvent): void {
+    const list = this.list().nativeElement;
+    if (list.scrollWidth <= list.clientWidth || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    event.preventDefault();
+    list.scrollLeft += event.deltaY;
+  }
+
+  /** Main is the first tab of its group and nothing sorts before it. */
+  protected readonly keepMainFirst = (index: number, _drag: CdkDrag, list: CdkDropList<BarItem>) => index > 0 || !list.data.tabs[0].isMain;
+
+  /** Plain tabs whose folder name another plain tab shares also show their parent folder. A group tells its tabs apart by itself. */
   protected readonly duplicates = computed(() => {
     const counts = new Map<string, number>();
-    for (const tab of this.store.tabs()) {
+    for (const tab of this.store.tabs().filter((candidate) => !candidate.group)) {
       const key = tab.name.toLowerCase();
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
@@ -53,18 +101,16 @@ export class TabBar {
     this.store.askClose(id);
   }
 
+  /** A group or a plain tab was dropped at another place of the bar. */
   protected dropped(event: CdkDragDrop<unknown>): void {
-    if (event.previousIndex === event.currentIndex) return;
-    const ids = this.store.tabs().map((tab) => tab.id);
-    moveItemInArray(ids, event.previousIndex, event.currentIndex);
-    void this.store.reorder(ids);
+    const ids = movedItem(this.store.tabs(), event.previousIndex, event.currentIndex);
+    if (ids) void this.store.reorder(ids);
   }
 
-  /** The middle button closes a tab. */
-  protected auxClick(event: MouseEvent, id: string): void {
-    if (event.button !== 1) return;
-    event.preventDefault();
-    this.close(id);
+  /** A tab was dropped at another place of its group. */
+  protected droppedInGroup(key: string, event: CdkDragDrop<BarItem>): void {
+    const ids = movedInGroup(this.store.tabs(), key, event.previousIndex, event.currentIndex);
+    if (ids) void this.store.reorder(ids);
   }
 
   protected key(event: KeyboardEvent): void {

@@ -1,0 +1,15 @@
+wait 0: 9 of 20 removals failed
+round 0: app git in the folder during the removal: []; left in folder []; tab [["removed",false]]
+round 2: app git in the folder during the removal: [status -z]; left in folder []; tab [["removed",false]]
+round 3: app git in the folder during the removal: [symbolic-ref -q HEAD]; left in folder []; tab [["removed",false]]
+round 7: app git in the folder during the removal: []; left in folder []; tab [["removed",false]]
+round 12: app git in the folder during the removal: []; left in folder []; tab [["removed",false]]
+round 13: app git in the folder during the removal: [worktree list --porcelain -z | symbolic-ref -q HEAD | for-each-ref refs/heads refs/remotes refs/tags | rev-parse --verify -q HEAD^{commit} | worktree list --porcelain -z]; left in folder []; tab [["removed",false]]
+round 14: app git in the folder during the removal: [status -z]; left in folder []; tab [["removed",false]]
+round 17: app git in the folder during the removal: []; left in folder []; tab [["removed",false]]
+round 18: app git in the folder during the removal: [for-each-ref refs/heads refs/remotes refs/tags | symbolic-ref -q HEAD]; left in folder []; tab [["removed",false]]
+  ok  1 e2e\zz-qa002-lock.spec.ts:14:7 > remove 0 ms after the tab is shown (1.3m)
+wait 3000: 0 of 20 removals failed
+  ok  2 e2e\zz-qa002-lock.spec.ts:14:7 > remove 3000 ms after the tab is shown (2.0m)
+
+  2 passed (3.3m)

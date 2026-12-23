@@ -207,6 +207,7 @@ export const AppStore = signalStore(
         if (!open.has(tab.id)) {
           store.forgetGraph(tab.id);
           store.forgetReferences(tab.id);
+          store.keepWorktreeChanges(tab.path, tab.changedFiles);
           stopSearch(tab.id);
           store.clearChanges(tab.id);
           store.forgetWrites(tab.id);
@@ -224,8 +225,23 @@ export const AppStore = signalStore(
           store.dropReferences(tab.id);
         }
       }
+      const before = store.activeTab();
       store.applyTabs(list);
-      loadActive();
+      // A list that changes only names, order or marks reads nothing: a part that is still being read would be read a second time.
+      const after = store.activeTab();
+      if (after?.id !== before?.id || after?.state !== before?.state) loadActive();
+    }
+
+    /** The fetches that a group's menu started, by tab, with the project's name. */
+    const groupFetches = new Map<string, string>();
+
+    /** A group's fetch can run in a tab that is not in view, so its failure is also shown above the tab that is. */
+    function reportGroupFetch(id: string): void {
+      const project = groupFetches.get(id);
+      if (project === undefined || store.syncRuns()[id]) return;
+      groupFetches.delete(id);
+      const notice = store.notices()[id];
+      if (notice && id !== store.activeId()) store.showMessage(`Fetch of ${project} failed: ${notice.text}`);
     }
 
     function stopSearch(id: string): void {
@@ -381,10 +397,14 @@ export const AppStore = signalStore(
         void store.loadReferences(id);
       },
 
-      /** The window came back to the foreground: the backend looks at the active repository again. Its changes arrive as notices. */
+      /**
+       * The window came back to the foreground: the backend looks at the active repository again. Its changes arrive as notices. The
+       * worktrees without a tab have no watcher, so their marks are read again too.
+       */
       async checkActive(): Promise<void> {
         const id = store.activeId();
         if (!id) return;
+        void store.loadWorktreeChanges(id);
         try {
           await service.check(id);
         } catch (error) {
@@ -425,6 +445,14 @@ export const AppStore = signalStore(
 
       closeSearch: stopSearch,
 
+      /** Fetch all remotes of a project, in one of its tabs, which need not be the active one. */
+      async fetchGroup(id: string, project: string): Promise<void> {
+        if (store.syncRuns()[id]) return;
+        groupFetches.set(id, project);
+        // A refusal is over at once.
+        if (!(await store.startSync(id, { kind: "fetch" }))) reportGroupFetch(id);
+      },
+
       /** Jumps to a branch, tag or stash of the sidebar. */
       jumpTo: (id: string, hash: string) => store.goToHash(id, hash),
 
@@ -464,6 +492,7 @@ export const AppStore = signalStore(
           updatesChanged: (state) => store.applyUpdates(state),
           syncFinished: (result) => {
             store.applySyncFinished(result);
+            reportGroupFetch(result.id);
             // Pull and merge or rebase may have stopped on conflicts: the bar reads the state at once. A merge that went through pulls the lever.
             if (result.kind === "pullMerge" || result.kind === "pullRebase") void store.loadOperation(result.id);
             if (result.kind === "pullMerge" && result.outcome === "done" && result.id === store.activeId()) store.showMerge();

@@ -20,7 +20,7 @@
       @if (!page()) { <span class="group">{{ entry.group }}</span> }
       <span class="title">{{ entry.title }}</span>
       @if (entry.shortcut) { <kbd>{{ entry.shortcut }}</kbd> }
-      @if (current() === entry.id) { <strong>Current</strong> }
+      @if (current() === entry.id || entry.current) { <strong>Current</strong> }
     </div>
   } @empty {
     <p>No matches</p>

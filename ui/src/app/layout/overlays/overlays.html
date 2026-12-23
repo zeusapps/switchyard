@@ -4,7 +4,7 @@
     <section class="question">
       <div class="body">
         <div class="text">
-          <h2 id="overlay-title">Close {{ closing.name }}?</h2>
+          <h2 id="overlay-title">Close {{ tabName(closing) }}?</h2>
           <p class="path">{{ closing.path }}</p>
           <p>The repository itself will not change.</p>
         </div>
@@ -58,7 +58,24 @@
 <ng-template #context>
   <div cdkMenu appFocusMenu class="menu" aria-label="Actions" (keydown)="menuKey($event)">
     @for (action of entries(); track action.id) {
-      <button type="button" cdkMenuItem [cdkMenuItemDisabled]="!!action.disabled" [attr.data-testid]="action.disabled ? 'menu-note' : null" (cdkMenuItemTriggered)="execute(action)">{{ action.title }}</button>
+      @if (action.choices) {
+        <div class="colors">
+          <span aria-hidden="true">{{ action.title }}</span>
+          <div cdkMenuGroup class="swatches" [attr.aria-label]="action.title">
+            @for (choice of action.choices; track choice.id) {
+              <button type="button" cdkMenuItemRadio class="swatch" [class.none]="choice.swatch === null" [cdkMenuItemChecked]="!!choice.current" [style.background]="choice.swatch === null ? null : 'var(--lane-' + choice.swatch + ')'" [style.color]="choice.swatch === null ? null : 'var(--lane-ink-' + choice.swatch + ', #0f1d26)'" [attr.aria-label]="choice.title" [title]="choice.title" (cdkMenuItemTriggered)="execute(choice)">
+                @if (choice.current) {
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>
+                } @else if (choice.swatch === null) {
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3" /></svg>
+                }
+              </button>
+            }
+          </div>
+        </div>
+      } @else {
+        <button type="button" cdkMenuItem [cdkMenuItemDisabled]="!!action.disabled" [attr.data-testid]="action.disabled ? 'menu-note' : null" (cdkMenuItemTriggered)="execute(action)">{{ action.title }}</button>
+      }
     }
   </div>
 </ng-template>

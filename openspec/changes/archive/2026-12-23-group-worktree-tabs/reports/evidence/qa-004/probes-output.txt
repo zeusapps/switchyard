@@ -1,0 +1,71 @@
+Probes, Windows, Edge. First run (probe.log): probes 1 to 8 passed; the seven preferences probes failed on a mistake of the probe (no base URL).
+The result of 'order and active unchanged: false' of the first run compared fields that fill in over time; the second run compares IDs and the active tab.
+
+== run 1
+PROBE "labels after open all (locked present, locked gone, gone)" ["Main","one","lockedthere","two"]
+PROBE "menu" ["Open all worktrees (off)","Fetch","Copy project path","Close all but Main","Close group"]
+PROBE "disk removed" []
+PROBE "disk added" []
+PROBE "git worktree list and status equal before and after" true
+PROBE "bare menu one tab" ["Open all worktrees","Fetch","Copy project path","Close group"]
+PROBE "bare menu all open" ["Open all worktrees (off)","Fetch","Copy project path","Close group"]
+PROBE "bare labels, mainPath equals bare" ["a","b","c"] true [0,0,0]
+PROBE "color kept" "0"
+PROBE "all removed menu" ["Open all worktrees","Fetch (off)","Copy project path","Close removed worktrees","Close group"]
+PROBE "after open all" ["Main","one","two","three"]
+PROBE "menu" ["Open all worktrees (off)","Fetch","Copy project path","Close removed worktrees","Close all but Main","Close group"]
+PROBE "after close removed" ["Main","three"] "Main"
+PROBE "menu still open after a member closed" 1 ["Open all worktrees","Fetch","Copy project path","Close all but Main","Close group"]
+PROBE "menu after a worktree was removed" 1 ["Open all worktrees","Fetch","Copy project path","Close removed worktrees","Close all but Main","Close group"]
+PROBE "question" "Close 3 tabs of Project?The worktrees and their files will not change.CancelClose tabs"
+PROBE "question after change" "Close 3 tabs of Project?The worktrees and their files will not change.CancelClose tabs" ["Main","one","three"]
+PROBE "tabs after confirm" ["three"] 0 0
+PROBE "question left after all its tabs are gone" 1 "Close 3 tabs of Project?The worktrees and their files will not change.CancelClose tabs"
+PROBE "message after good fetch" 0
+PROBE "failure" 1 "Fetch of Project failed: fatal: '%USERPROFILE%\\AppData\\Local\\Temp\\switchyard-e2e-repos-XdaqGw\\fetch\\nope.git' does not appear to be a git repository\nfatal: Could not read from remote repository.\nPlease make sure you have the correct access rights\nand the repository exists.Dismiss"
+PROBE "failure" 2 "Fetch of Project failed: fatal: '%USERPROFILE%\\AppData\\Local\\Temp\\switchyard-e2e-repos-XdaqGw\\fetch\\nope.git' does not appear to be a git repository\nfatal: Could not read from remote repository.\nPlease make sure you have the correct access rights\nand the repository exists.Dismiss"
+PROBE "notice in the source tab" 1
+PROBE "in view: open-message count" 0
+PROBE "drag preview during right drag" 0
+PROBE "order and active unchanged" false ["Main","one","Plain"] 0
+PROBE "left drag moves the group" true
+PROBE "focus at open" "menuitemradio Blue [checked]"
+PROBE "after" "ArrowDown" "menuitemradio Orange" 1
+PROBE "after" "ArrowDown" "menuitemradio Green" 1
+PROBE "after" "ArrowUp" "menuitemradio Orange" 1
+PROBE "after" "ArrowRight" "menuitemradio Orange" 1
+PROBE "after" "ArrowRight" "menuitemradio Orange" 1
+PROBE "after" "ArrowLeft" "menuitemradio Orange" 1
+PROBE "after" "End" "menuitem Close group" 1
+PROBE "after" "Home" "menuitemradio Blue [checked]" 1
+PROBE "after" "Tab" "menuitemradio Blue [checked]" 1
+PROBE "after Escape" 0 "BODY SwitchyardProjectMainone Comma"
+PROBE "before Enter" "menuitemradio Purple" "color" "0"
+PROBE "after Enter" 0 "color" "3" "BODY SwitchyardProjectMainone Comma"
+PROBE "after Space" 0 "color" "0" "BODY SwitchyardProjectMainone Comma"
+PROBE "question focus" "BUTTON Close tabs"
+PROBE "after Escape in question" "BODY SwitchyardProjectMainone Comma" 2
+PROBE "color" [["{\"color\":-1}",400],["{\"color\":8}",400],["{\"color\":\"3\"}",200],["{\"color\":1.5}",400],["{\"color\":null}",400],["{}",400],["",400],["nonsense",400]]
+PROBE "unknown ids" 404 404 404
+PROBE "close" 400 400 200 200 2
+
+== run 2 (right drag, preferences)
+PROBE "drag preview during right drag" 0
+PROBE "order and active unchanged" true ["Main","one","Plain"] 0
+PROBE "left drag moves the group" true
+PROBE "invalid values" 200 [["Main","ready",0],["one","ready",0]] "theme" "dark" "saved colors" [7,0] "copies" 0
+PROBE "not an object" 200 [["Main","ready",0],["one","ready",0]] "theme" "dark" "saved colors" [0] "copies" 0
+PROBE "null" 200 [["Main","ready",0],["one","ready",0]] "theme" "dark" "saved colors" [0] "copies" 0
+PROBE "array" 200 [["Main","ready",0],["one","ready",0]] "theme" "dark" "saved colors" [0] "copies" 0
+PROBE "before this change" 200 [["Main","ready",0],["one","ready",0]] "theme" "dark" "saved colors" [0] "copies" 0
+Switchyard could not start: The path is empty. (Parameter 'path')
+PROBE "relative key" 200 [["Main","ready",0],["one","ready",0]] "theme" "dark" "saved colors" [2,0] "copies" 0
+    Error: switchyard ended with code 2 before printing its address
+  7 passed (51.9s)
+
+== older reader: Core of be0992e loads a file with groupColors, then saves
+unreadableCopy=False open=1 unknownKeys=groupColors
+    "C:\\x\\one"
+  "groupColors": {
+    "C:\\x\\.git": 5,
+    "C:\\y\\.git": "red"

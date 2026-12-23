@@ -1,4 +1,5 @@
 import type { RepositoryTab, SyncKind } from "../core/repository-types";
+import { tabName } from "../core/tab-name";
 
 /** Why Restart now is unavailable while the app writes to a repository, in the words of the screen; null when nothing is written. */
 export function restartBlock(input: {
@@ -14,7 +15,7 @@ export function restartBlock(input: {
       return `Wait for the ${word} to finish, then restart.`;
     }
     if ((input.writes[tab.id]?.pending.length ?? 0) > 0 || (input.refWrites[tab.id]?.length ?? 0) > 0) {
-      return `Wait for the operation in ${tab.name} to finish, then restart.`;
+      return `Wait for the operation in ${tabName(tab)} to finish, then restart.`;
     }
   }
   return null;

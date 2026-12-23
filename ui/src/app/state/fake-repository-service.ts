@@ -1,5 +1,5 @@
 import { RepositoryService } from "../core/repository-service";
-import { ChangeList, ChangedFile, CommitSummary, GraphLayout, GraphPage, GraphRow, OpenResponse, OperationInfo, TabList, WorkingTreeStatus } from "../core/repository-types";
+import { ChangeList, ChangedFile, CommitSummary, GraphLayout, GraphPage, GraphRow, OpenResponse, OperationInfo, RepositoryTab, TabList, WorkingTreeStatus } from "../core/repository-types";
 import { packLine } from "../layout/graph/graph-geometry";
 
 /** What the unit tests use in place of the backend. Each method can be replaced to change an answer or to fail. */
@@ -57,10 +57,17 @@ export function summaryOf(hash: string, overrides: Partial<CommitSummary> = {}):
   return { kind: "commit", hash, parents: [], author: signature, committer: signature, message: "Subject\n\nBody", stashName: null, ...overrides };
 }
 
+export function tab(id: string, overrides: Partial<RepositoryTab> = {}): RepositoryTab {
+  return {
+    id, path: `C:/repos/${id}`, name: id, parentName: "repos", state: "ready", message: null, refreshError: null,
+    group: null, groupName: null, shortName: id, isMain: true, changedFiles: null, filesLeft: false, canOpenMain: false, groupColor: null, mainPath: null, ...overrides,
+  };
+}
+
 export function tabs(...ids: string[]): TabList {
   return {
     activeId: ids[0] ?? null,
-    tabs: ids.map((id) => ({ id, path: `C:/repos/${id}`, name: id, parentName: "repos", state: "ready" as const, message: null, refreshError: null })),
+    tabs: ids.map((id) => tab(id)),
   };
 }
 
@@ -108,12 +115,18 @@ export function fakeService(overrides: Partial<FakeService> = {}): FakeService {
     openDialog: async () => opened,
     activate: async () => tabs(),
     close: async () => tabs(),
+    openMain: async () => opened,
+    closeTabs: async () => tabs(),
+    setGroupColor: async () => tabs(),
+    unopenedWorktrees: async () => 0,
+    openWorktrees: async () => tabs(),
     reorder: async () => tabs(),
     graphPage: async (_id, start, count) => page(start, count, 450),
     lookup: async () => null,
     summary: async (_id, hash) => summaryOf(hash),
     status: async () => noChanges,
     references: fail("references"),
+    worktreeChanges: async () => ({ worktrees: [] }),
     repairReference: async () => undefined,
     search: fail("search"),
     sidebarState: async () => ({ collapsedSections: [], collapsedFolders: [] }),

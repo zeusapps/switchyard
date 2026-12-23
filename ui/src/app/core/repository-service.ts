@@ -23,6 +23,7 @@ import {
   SidebarState,
   TabList,
   WorkingTreeStatus,
+  WorktreeChanges,
 } from "./repository-types";
 
 /** The history changed since the page was asked for. The version and row count are the current ones. */
@@ -96,6 +97,31 @@ export class RepositoryService {
     return this.send<TabList>(`/api/repositories/${enc(id)}`, "DELETE");
   }
 
+  /** For a removed worktree's tab: opens the main worktree and closes this tab. A refusal keeps the tab. */
+  openMain(id: string): Promise<OpenResponse> {
+    return this.send<OpenResponse>(`/api/repositories/${enc(id)}/open-main`, "POST");
+  }
+
+  /** Closes several tabs as one change. Only tabs: worktrees and files stay. */
+  closeTabs(ids: string[]): Promise<TabList> {
+    return this.send<TabList>("/api/repositories/close", "POST", { ids });
+  }
+
+  /** Another color (0 to 7) for the tab's repository, or null to forget it, which is refused for a group. */
+  setGroupColor(id: string, color: number | null): Promise<TabList> {
+    return this.send<TabList>(`/api/repositories/${enc(id)}/group-color`, "PUT", { color });
+  }
+
+  /** How many worktrees of the tab's repository have no tab and can have one. */
+  async unopenedWorktrees(id: string): Promise<number> {
+    return (await this.get<{ count: number }>(`/api/repositories/${enc(id)}/worktrees/unopened`)).count;
+  }
+
+  /** Opens a tab for each of those worktrees. The active tab stays. */
+  openWorktrees(id: string): Promise<TabList> {
+    return this.send<TabList>(`/api/repositories/${enc(id)}/worktrees/open`, "POST");
+  }
+
   reorder(ids: string[]): Promise<TabList> {
     return this.send<TabList>("/api/repositories/order", "PUT", { ids });
   }
@@ -125,6 +151,10 @@ export class RepositoryService {
 
   references(id: string): Promise<References> {
     return this.get<References>(`/api/repositories/${enc(id)}/references`);
+  }
+
+  worktreeChanges(id: string): Promise<WorktreeChanges> {
+    return this.get<WorktreeChanges>(`/api/repositories/${enc(id)}/worktrees/changes`);
   }
 
   /** Repairs a broken `refs/remotes/<remote>/HEAD`. A refusal or a failure of git throws a WriteError with the message. */

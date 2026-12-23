@@ -1,0 +1,217 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { request as playwrightRequest, type APIRequestContext } from "@playwright/test";
+import { test, expect, start, stop, type Running } from "./app";
+import { Sandbox, git, removeFolder } from "./repository";
+
+// Temporary probes of QA run qa-002. Own backend per test, disposable data folder, git traced with trace2.
+const sandbox = new Sandbox();
+test.afterAll(async () => { await sandbox.dispose(); });
+test.setTimeout(240_000);
+
+type Tab = { id: string; path: string; shortName: string; state: string; changedFiles: number | null; refreshError: string | null };
+const list = async (api: APIRequestContext) => (await (await api.get("/api/repositories")).json()) as { activeId: string; tabs: Tab[] };
+const marks = async (api: APIRequestContext) => (await list(api)).tabs.map((t) => t.changedFiles);
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+const t0 = () => { const s = Date.now(); return () => `${Date.now() - s} ms`; };
+
+async function signIn(running: Running) {
+  const api = await playwrightRequest.newContext({ baseURL: new URL(running.connectUrl).origin });
+  await api.get(running.connectUrl);
+  return api;
+}
+
+/** Remembers the tabs in a first run, the first one active, and returns the data folder for the next start. */
+async function remember(paths: string[]) {
+  const data = mkdtempSync(join(tmpdir(), "switchyard-qa002-"));
+  const running = await start(data);
+  const api = await signIn(running);
+  for (const path of paths) expect((await api.post("/api/repositories", { data: { path } })).ok()).toBe(true);
+  await expect.poll(async () => (await marks(api)).every((m) => m !== null), { timeout: 120_000 }).toBe(true);
+  const first = (await list(api)).tabs.find((t) => t.path.toLowerCase() === paths[0].toLowerCase())!;
+  await api.post(`/api/repositories/${first.id}/activate`);
+  expect((await list(api)).activeId).toBe(first.id);
+  await api.dispose();
+  await stop(running);
+  return data;
+}
+
+async function traced(data: string, name: string) {
+  const file = join(data, `${name}.trace`);
+  process.env["GIT_TRACE2_EVENT"] = file.replaceAll("\\", "/");
+  const running = await start(data);
+  delete process.env["GIT_TRACE2_EVENT"];
+  const commands = () => {
+    if (!existsSync(file)) return [] as { cmd: string; cwd: string; sid: string; exit: number | null }[];
+    const by = new Map<string, { cmd: string; cwd: string; sid: string; exit: number | null }>();
+    for (const line of readFileSync(file, "utf8").split("\n").filter(Boolean)) {
+      let e: any;
+      try { e = JSON.parse(line); } catch { continue; }
+      if (e.event === "start") by.set(e.sid, { cmd: e.argv.slice(1).join(" "), cwd: "", sid: e.sid, exit: null });
+      const c = by.get(e.sid);
+      if (c && e.event === "def_repo") c.cwd = String(e.worktree).split("/").slice(-1)[0];
+      if (c && e.event === "exit") c.exit = e.code;
+    }
+    return [...by.values()];
+  };
+  const count = (verb: string) => commands().filter((c) => new RegExp(`(^| )${verb}( |$)`).test(c.cmd));
+  return { running, commands, count };
+}
+
+function gitLogProcesses(backend: number) {
+  const out = execFileSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command",
+    `Get-CimInstance Win32_Process -Filter "Name='git.exe' AND ParentProcessId=${backend}" | ForEach-Object CommandLine`], { encoding: "utf8", windowsHide: true });
+  return out.split("\n").filter((l) => /\slog\s/.test(l)).length;
+}
+
+function small(name: string, dirty = true) {
+  const repo = sandbox.create(name);
+  repo.commit("Start the project");
+  if (dirty) repo.write("new.txt", "new\n");
+  return repo;
+}
+
+/** A project whose history git cannot read (a parent commit object is moved away), while status works. */
+function broken(name: string) {
+  const repo = small(name, false);
+  const first = repo.git("rev-parse", "HEAD").trim();
+  repo.write("a.txt", "a\n");
+  repo.git("add", "a.txt");
+  repo.git("commit", "--quiet", "-m", "Second");
+  repo.write("new.txt", "new\n");
+  const object = join(repo.path, ".git", "objects", first.slice(0, 2), first.slice(2));
+  return { repo, hide: () => renameSync(object, `${object}.hidden`), restore: () => renameSync(`${object}.hidden`, object) };
+}
+
+function big(name: string, commits: number) {
+  const repo = sandbox.create(name);
+  const parts: string[] = [];
+  for (let i = 1; i <= commits; i++) {
+    const message = `Commit ${i}`;
+    parts.push(`commit refs/heads/main\ncommitter Ada Example <ada@example.test> ${1_700_000_000 + i} +0000\ndata ${message.length}\n${message}\n`);
+  }
+  git(repo.path, ["fast-import", "--quiet"], {}, parts.join(""));
+  writeFileSync(join(repo.path, "new.txt"), "new\n");
+  return repo;
+}
+
+test("P1 the active tab's history cannot be read at the start", async ({ browser }) => {
+  const bad = broken("p1-bad");
+  const paths = [bad.repo.path, small("p1-b").path, small("p1-c").path, small("p1-clean", false).path];
+  const data = await remember(paths);
+  bad.hide();
+  const { running, count } = await traced(data, "p1");
+  const api = await signIn(running);
+  await expect.poll(() => marks(api), { timeout: 30_000 }).toEqual([1, 1, 1, 0]);
+  await sleep(2000);
+  console.log("P1 no page: marks", JSON.stringify(await marks(api)), "log runs", JSON.stringify(count("log").map((c) => [c.cwd, c.exit])));
+  const context = await browser.newContext({ baseURL: new URL(running.connectUrl).origin, storageState: await api.storageState() });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(page.getByTestId("graph-failed")).toBeVisible();
+  console.log("P1 message:", (await page.getByTestId("graph-failed").innerText()).replace(/\s+/g, " "));
+  bad.restore();
+  await page.getByTestId("graph-failed").getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByTestId("graph-failed")).toHaveCount(0);
+  await expect(page.locator("app-graph-row").first()).toBeVisible();
+  console.log("P1 recovered: rows", await page.locator("app-graph-row").count(), "marks", JSON.stringify(await marks(api)), "log runs", count("log").length);
+  await context.close(); await api.dispose(); await stop(running); await removeFolder(data);
+});
+
+test("P1b the active tab's history and status both fail at the start", async () => {
+  const bad = small("p1b-bad");
+  const data = await remember([bad.path, small("p1b-b").path, small("p1b-c").path]);
+  writeFileSync(join(bad.path, ".git", "index"), "not an index");
+  const { running, count } = await traced(data, "p1b");
+  const api = await signIn(running);
+  await expect.poll(() => marks(api), { timeout: 30_000 }).toEqual([null, 1, 1]);
+  await sleep(3000);
+  const active = (await list(api)).tabs[0];
+  console.log("P1b marks", JSON.stringify(await marks(api)), "state", active.state, "refreshError", active.refreshError, "log runs", count("log").length, "status runs", count("status").map((c) => c.cwd).join(","));
+  rmSync(join(bad.path, ".git", "index"));
+  bad.git("reset", "--quiet");
+  await api.post(`/api/repositories/${active.id}/check`);
+  await expect.poll(() => marks(api), { timeout: 15_000 }).toEqual([1, 1, 1]);
+  console.log("P1b recovered marks", JSON.stringify(await marks(api)), "graph", (await api.get(`/api/repositories/${active.id}/graph`)).status());
+  await api.dispose(); await stop(running); await removeFolder(data);
+});
+
+test("P2 the active tab is closed while its history is read", async () => {
+  const huge = big("p2-big", 400_000);
+  const data = await remember([huge.path, small("p2-b").path, small("p2-c").path]);
+  const { running, count } = await traced(data, "p2");
+  const api = await signIn(running);
+  await expect.poll(() => gitLogProcesses(running.child.pid!), { timeout: 20_000, intervals: [50] }).toBe(1);
+  const before = await list(api);
+  console.log("P2 during the read: marks", JSON.stringify(before.tabs.map((t) => t.changedFiles)));
+  const since = t0();
+  expect((await api.delete(`/api/repositories/${before.tabs[0].id}`)).ok()).toBe(true);
+  await expect.poll(() => marks(api), { timeout: 20_000, intervals: [50] }).toEqual([1, 1]);
+  console.log("P2 other marks after close:", since());
+  await sleep(1500);
+  console.log("P2 git log processes left:", gitLogProcesses(running.child.pid!), "log runs [cwd, exit]", JSON.stringify(count("log").map((c) => [c.cwd, c.exit])));
+  expect((await api.get("/api/repositories")).ok()).toBe(true);
+  await api.dispose(); await stop(running); await removeFolder(data);
+});
+
+test("P3 the page is reloaded during the first read", async ({ browser }) => {
+  const huge = big("p3-big", 400_000);
+  const data = await remember([huge.path, small("p3-b").path, small("p3-c").path]);
+  const { running, count } = await traced(data, "p3");
+  const api = await signIn(running);
+  const context = await browser.newContext({ baseURL: new URL(running.connectUrl).origin, storageState: await api.storageState() });
+  const page = await context.newPage();
+  const since = t0();
+  await page.goto("/");
+  let reloads = 0;
+  let most = 0;
+  for (let i = 0; i < 6 && (await marks(api))[0] === null; i++) {
+    most = Math.max(most, gitLogProcesses(running.child.pid!));
+    await page.reload();
+    reloads++;
+  }
+  console.log("P3 reloads during the first read:", reloads, "most log processes at once:", most, "marks now", JSON.stringify(await marks(api)));
+  await expect.poll(() => marks(api), { timeout: 90_000 }).toEqual([1, 1, 1]);
+  console.log("P3 all marks after", since());
+  await expect(page.locator("app-graph-row").first()).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId("tab").locator("app-changes-mark")).toHaveCount(3).catch(async () => console.log("P3 tab html", await page.getByTestId("tab").first().innerHTML()));
+  await sleep(2000);
+  console.log("P3 log runs [cwd, exit]", JSON.stringify(count("log").map((c) => [c.cwd, c.exit])), "status by folder", JSON.stringify(count("status").map((c) => c.cwd)));
+  await context.close(); await api.dispose(); await stop(running); await removeFolder(data);
+});
+
+test("P4 a start with no page for a while, then a page", async ({ browser }) => {
+  const main = small("p4-Project");
+  const worktrees = ["one", "two"].map((name) => {
+    const path = join(main.path, "..", "p4-Project-worktrees", name);
+    main.git("worktree", "add", "--quiet", "-b", name, path);
+    writeFileSync(join(path, `${name}.txt`), "x\n");
+    return path;
+  });
+  const data = await remember([main.path, ...worktrees, small("p4-clean", false).path]);
+  const { running, count } = await traced(data, "p4");
+  const since = t0();
+  const api = await signIn(running);
+  await expect.poll(() => marks(api), { timeout: 30_000, intervals: [50] }).toEqual([1, 1, 1, 0]);
+  console.log("P4 marks with no page after", since());
+  await sleep(8000);
+  const summary = () => JSON.stringify({ log: count("log").map((c) => c.cwd), status: count("status").map((c) => c.cwd) });
+  console.log("P4 before the page:", summary());
+  const context = await browser.newContext({ baseURL: new URL(running.connectUrl).origin, storageState: await api.storageState() });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(page.locator("app-graph-row").first()).toBeVisible();
+  await expect(page.locator('[data-testid="sidebar-row"][data-kind="worktree"]').first()).toBeVisible();
+  await sleep(3000);
+  console.log("P4 after the page:", summary());
+  console.log("P4 tabs:", (await page.getByTestId("tab").allInnerTexts()).join(" | ").replace(/\n/g, " "), "tab marks", await page.getByTestId("tab").locator("app-changes-mark").count(), "sidebar marks", await page.locator('[data-testid="sidebar-row"][data-kind="worktree"] app-changes-mark').count());
+  main.git("add", "new.txt");
+  main.git("commit", "--quiet", "-m", "Done");
+  await expect.poll(() => marks(api), { timeout: 15_000 }).toEqual([0, 1, 1, 0]);
+  writeFileSync(join(worktrees[1], "agent.txt"), "y\n");
+  await expect.poll(() => marks(api), { timeout: 15_000 }).toEqual([0, 1, 2, 0]);
+  console.log("P4 after commit and agent edit:", JSON.stringify(await marks(api)));
+  await context.close(); await api.dispose(); await stop(running); await removeFolder(data);
+});

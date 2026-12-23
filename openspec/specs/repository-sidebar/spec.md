@@ -22,7 +22,11 @@ The sidebar SHALL show the active repository's local branches, remotes with thei
 
 #### Scenario: Worktrees
 - **WHEN** the repository has more than one worktree
-- **THEN** the sidebar lists each worktree with its folder name and checked-out branch or commit, shows its full path on hover, and marks the one this tab shows
+- **THEN** the sidebar lists each worktree with its folder name and checked-out branch or commit, shows its full path on hover, marks the one this tab shows, and marks each one that has uncommitted changes
+
+#### Scenario: Changes in a worktree without a tab
+- **WHEN** files change in a worktree that is not open in a tab
+- **THEN** its mark is right again at the latest when the window comes back to the foreground or the sidebar is read again
 
 #### Scenario: Stashes
 - **WHEN** the repository has stashes

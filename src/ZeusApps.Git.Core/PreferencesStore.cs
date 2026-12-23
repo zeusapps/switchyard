@@ -91,6 +91,10 @@ public sealed class PreferencesStore
         MarkdownView = MarkdownViews.IsValid(value.MarkdownView) ? value.MarkdownView : MarkdownViews.Rendered,
         OpenRepositories = value.OpenRepositories ?? [],
         DraftInstructions = value.DraftInstructions ?? string.Empty,
+        // An entry without two full paths says nothing about its tab.
+        TabRepositories = value.TabRepositories?
+            .Where(pair => Path.IsPathFullyQualified(pair.Value?.CommonFolder ?? string.Empty) && Path.IsPathFullyQualified(pair.Value?.MainWorktree ?? string.Empty))
+            .ToDictionary(pair => pair.Key, pair => pair.Value),
         Window = value.Window is { Width: > 0, Height: > 0 } ? value.Window : null,
     };
 

@@ -166,7 +166,7 @@ test.describe("the drop menu", () => {
     await items.nth(1).click({ force: true });
     await expect(dropMenu(page)).toBeVisible();
     await menuItem(page, "Open worktree dm-worktree-wt").click();
-    await expect(page.getByRole("tab", { name: /dm-worktree-wt/ })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "wt", exact: true })).toBeVisible();
     expect(repo.git("rev-parse", "main", "feature", "release")).toBe(before);
   });
 

@@ -2,6 +2,7 @@ import { computed, inject } from "@angular/core";
 import { patchState, signalStoreFeature, withComputed, withMethods, withState } from "@ngrx/signals";
 import { LiveConnection } from "../core/live-connection";
 import { DialogUnavailableError, RepositoryService } from "../core/repository-service";
+import { movedByStep } from "./tab-order";
 import { OpenFailure, OpenResponse, RepositoryTab, TabList } from "../core/repository-types";
 
 /** What the user is told when a folder could not be opened. */
@@ -20,6 +21,8 @@ export function withRepositories() {
       /** The first tab list has arrived, so "no repository open" is true and not just early. */
       tabsKnown: false,
       openMessage: null as OpenMessage | null,
+      /** How many worktrees of a group have no tab, read while the group's menu or the command panel is open; null until then. */
+      unopened: null as { group: string; count: number } | null,
     }),
     withComputed((store) => ({
       activeTab: computed(() => store.tabs().find((tab) => tab.id === store.activeId()) ?? null),
@@ -44,6 +47,19 @@ export function withRepositories() {
         }
       }
 
+      async function openPath(path: string): Promise<void> {
+        try {
+          report(await service.openPath(path));
+        } catch (error) {
+          console.error(error);
+        }
+      }
+
+      /** The group whose unopened worktrees are being read. */
+      let wanted: string | null = null;
+
+      const activate = (id: string) => (id === store.activeId() ? Promise.resolve() : request(() => service.activate(id)));
+
       return {
         /** The list of open repositories, as the live connection pushes it. */
         applyTabs: apply,
@@ -59,13 +75,7 @@ export function withRepositories() {
         },
 
         /** Opens a folder by path. Never throws. */
-        async openPath(path: string): Promise<void> {
-          try {
-            report(await service.openPath(path));
-          } catch (error) {
-            console.error(error);
-          }
-        },
+        openPath,
 
         /** A folder from the command line or a second launch could not be opened. It is shown, and the backend is told. */
         showOpenFailure(failure: OpenFailure): void {
@@ -73,11 +83,51 @@ export function withRepositories() {
           void live.confirmOpenFailed(failure.path);
         },
 
+        /** A message about a repository that is not in view, above whatever tab is. */
+        showMessage(text: string): void {
+          patchState(store, { openMessage: { text } });
+        },
+
+        /** Reads how many worktrees the group of this key could open. A late answer for another group is dropped. Never throws. */
+        async loadUnopened(group: string): Promise<void> {
+          const member = store.tabs().find((tab) => tab.group === group);
+          wanted = group;
+          if (!member) return;
+          try {
+            const count = await service.unopenedWorktrees(member.id);
+            if (wanted === group) patchState(store, { unopened: { group, count } });
+          } catch (error) {
+            console.error(error);
+          }
+        },
+        clearUnopened(): void {
+          wanted = null;
+          if (store.unopened()) patchState(store, { unopened: null });
+        },
+
+        openWorktrees: (id: string) => request(() => service.openWorktrees(id)),
+        closeTabs: (ids: string[]) => request(() => service.closeTabs(ids)),
+        setGroupColor: (id: string, color: number | null) => request(() => service.setGroupColor(id, color)),
+
         dismissOpenMessage(): void {
           patchState(store, { openMessage: null });
         },
 
-        activate: (id: string) => (id === store.activeId() ? Promise.resolve() : request(() => service.activate(id))),
+        /** Opens the main worktree of a removed worktree's tab, which closes that tab. A refusal is shown and the tab stays. Never throws. */
+        async openMain(id: string): Promise<void> {
+          try {
+            report(await service.openMain(id));
+          } catch (error) {
+            console.error(error);
+          }
+        },
+
+        activate,
+        /**
+         * Makes the tab of a worktree active, or opens it. `tabId` was read with the sidebar or with a menu, and that tab may have
+         * closed since then. Never throws.
+         */
+        showWorktree: ({ path, tabId }: { path: string; tabId: string | null }) => (tabId && store.tabs().some((tab) => tab.id === tabId) ? activate(tabId) : openPath(path)),
         close: (id: string) => request(() => service.close(id)),
         /** Shows the new order at once, so that a dragged tab does not jump back, and then asks the backend, whose list wins. */
         reorder(ids: string[]): Promise<void> {
@@ -94,14 +144,10 @@ export function withRepositories() {
           await request(() => service.activate(tabs[(current + step + tabs.length) % tabs.length].id));
         },
 
-        /** Moves the active tab one place left (-1) or right (1). */
+        /** Moves the active tab one place left (-1) or right (1) inside its group; at the edge of the group, the whole group moves. */
         async moveActive(step: 1 | -1): Promise<void> {
-          const ids = store.tabs().map((tab) => tab.id);
-          const from = ids.indexOf(store.activeId() ?? "");
-          const to = from + step;
-          if (from < 0 || to < 0 || to >= ids.length) return;
-          [ids[from], ids[to]] = [ids[to], ids[from]];
-          await request(() => service.reorder(ids));
+          const ids = movedByStep(store.tabs(), store.activeId(), step);
+          if (ids) await request(() => service.reorder(ids));
         },
       };
     }),

@@ -1,11 +1,11 @@
 // Reads the real token file, so a color change that makes text hard to read fails here.
 // @ts-expect-error The unit test builder loads this as text; the project has no module declaration for it.
 import tokenSource from "./_tokens.scss" with { loader: "text" };
-import { contrast } from "../app/core/themes/color";
+import { contrast, correctColor } from "../app/core/themes/color";
 import lightTheme from "@shikijs/themes/github-light";
 import darkTheme from "@shikijs/themes/github-dark";
 import { contrastSafeColor, shikiThemeColorReplacements } from "../app/core/highlight-contrast";
-import { LANE_COUNT, TEXT_CONTRAST, TEXT_ON } from "../app/core/themes/color-pairs";
+import { LANE_COUNT, LANE_TEXT_ON, TEXT_CONTRAST, TEXT_ON } from "../app/core/themes/color-pairs";
 import { BASE_LANES } from "../app/core/themes/theme-mapping";
 // @ts-expect-error The unit test builder loads this as text; the project has no module declaration for it.
 import diffViewSource from "../app/layout/diff-view/diff-view.scss" with { loader: "text" };
@@ -26,6 +26,14 @@ describe.each(["dark", "light"])("%s theme", (name) => {
 
   it("has the eight lane colors that the graph reads, the same as before and the same in both modes", () => {
     expect(Array.from({ length: LANE_COUNT }, (_, lane) => colors[`lane-${lane}`])).toEqual([...BASE_LANES]);
+  });
+
+  it("has a readable text form of each lane color, for the project name of a group", () => {
+    const backgrounds = LANE_TEXT_ON.map((property) => colors[property]);
+    for (let lane = 0; lane < LANE_COUNT; lane++) {
+      expect(colors[`lane-text-${lane}`]).toBe(correctColor(colors[`lane-${lane}`], backgrounds.map((background) => ({ background, min: TEXT_CONTRAST }))));
+      for (const background of backgrounds) expect(contrast(colors[`lane-text-${lane}`], background)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+    }
   });
 
   it("has a dark shadow with transparency, so that it can be seen on the light theme too", () => {

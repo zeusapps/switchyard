@@ -1,0 +1,51 @@
+preferences file: preferences.json
+A1 old prefs start: ["Project|single|ready|color=null|main=known","Project|single|ready|color=null|main=known","nowhere|single|missing|color=null|main=null"] colors: absent
+A2 after reorder, close, open: ["nowhere|single|missing|color=null|main=null","Project|single|ready|color=null|main=known","Project|single|ready|color=null|main=known"] colors: absent
+A3 restart: ["nowhere|single|missing|color=null|main=null","Project|single|ready|color=null|main=known","Project|single|ready|color=null|main=known"] colors: absent
+F unknown repository PUT: 404  | null: 404 
+E unknown id: 404 
+E invalid {"color":-1} 400 {"error":"A color from 0 to 7, or null for no color, is needed."}
+E invalid {"color":8} 400 {"error":"A color from 0 to 7, or null for no color, is needed."}
+E invalid {"color":"3"} 200 (tab list)
+E invalid {"color":1.5} 400 
+E set 4: 200 (tab list)
+E empty body {}: 200 (tab list) colors: {}
+K focus on open: menuitemradio "Blue" checked=false
+K aria snapshot of the menu:
+- menu "Actions":
+  - group "Color":
+    - menuitemradio "Blue"
+    - menuitemradio "Orange"
+    - menuitemradio "Green"
+    - menuitemradio "Purple"
+    - menuitemradio "Yellow"
+    - menuitemradio "Pink"
+    - menuitemradio "Teal"
+    - menuitemradio "Indigo"
+    - menuitemradio "No color" [checked]
+  - menuitem "Close tab"
+  - menuitem "Copy full path"
+K ArrowDown x12: ["menuitemradio \"Orange\"","menuitemradio \"Green\"","menuitemradio \"Purple\"","menuitemradio \"Yellow\"","menuitemradio \"Pink\"","menuitemradio \"Teal\"","menuitemradio \"Indigo\"","menuitemradio \"No color\"","menuitem \"Close tab\"","menuitem \"Copy full path\"","menuitemradio \"Blue\"","menuitemradio \"Orange\""]
+K Enter on Green: ["nowhere|single|missing|color=null|main=null","Project|single|ready|color=null|main=known","Project|single|ready|color=2|main=known"] colors: {"one\\Project\\.git":2} focus back: tab "Projectone" checked=null
+C the other clone has data-color: null
+K focus: menuitemradio "No color" checked=false
+K Space on No color: null colors: {} focus: tab "Projectone" checked=null
+K Escape: menus 0 tabs 3 colors: {}
+C palette on a clone: ["main AE Dec 23, 08:39 PM Start Project","Repository Color of Project: Blue","Repository Color of Project: Orange","Repository Color of Project: Green","Repository Color of Project: Purple","Repository Color of Project: Yellow","Repository Color of Project: Pink","Repository Color of Project: Teal","Repository Color of Project: Indigo","Repository Color of Project: No color Current","Search Find commits for “Color of”"]
+F palette on unknown folder: []
+F menu on unknown folder: ["Close tab","Copy full path"] radios 0
+G before: {"listScrollTop":0,"listScroll":38,"listClient":37,"navScrollTop":0,"activeY":7,"activeH":31,"headerBottom":38}
+G after right click + Escape: {"listScrollTop":1,"listScroll":38,"listClient":37,"navScrollTop":0,"activeY":6,"activeH":31,"headerBottom":38}
+G pictures equal: false
+G after a click on the tab: {"listScrollTop":1,"listScroll":38,"listClient":37,"navScrollTop":0,"activeY":6,"activeH":31,"headerBottom":38}
+G base styles before: {"listScrollTop":0,"listScroll":38,"listClient":37,"navScrollTop":0,"activeY":7,"activeH":31,"headerBottom":38}
+G base styles after: {"listScrollTop":0,"listScroll":38,"listClient":37,"navScrollTop":1,"activeY":6,"activeH":31,"headerBottom":38}
+B linked only: ["Lone-side|group|ready|color=0|main=known"] colors: {"lone\\Lone\\.git":0}
+B none for a group: 409 {"error":"A group of tabs always has a color."} colors: {"lone\\Lone\\.git":0}
+B linked closed, main opened: ["Lone|single|ready|color=0|main=known"]
+B none for the single: 200 (tab list) colors: {}
+B restart: ["Lone|single|ready|color=null|main=known"] colors: {}
+F2 missing single with a remembered repository: ["Lone|single|ready|color=null|main=known","Solo|single|missing|color=6|main=known"] colors: {"solo\\Solo\\.git":6}
+F2 radios in its menu: 9
+F2 after No color: ["Lone|single|ready|color=null|main=known","Solo|single|missing|color=null|main=known"] colors: {}
+

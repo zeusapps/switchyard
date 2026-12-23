@@ -15,6 +15,7 @@ function setup(refs: unknown, files: string[] | null = []) {
     checkoutBranch: vi.fn(async () => true),
     checkoutRemoteBranch: vi.fn(async () => true),
     createBranch: vi.fn(async () => true),
+    showWorktree: vi.fn(),
   };
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
   return { store, actions: TestBed.inject(RefActions) };
@@ -69,6 +70,45 @@ describe("the force push after a rejected push", () => {
     expect(question.title).toBe("Force push to origin/feature/x?");
     question.run();
     expect(store.startSync).toHaveBeenLastCalledWith("tab", { kind: "forcePush", lease: "r", target: "origin/feature/x", newBranch: true });
+  });
+});
+
+describe("checking out a branch that another worktree holds", () => {
+  const holder = { path: "C:/work/app-held", name: "app-held", head: "h", branch: "held", missing: false, isCurrent: false, tabId: null };
+  const refs = (tree: object = {}, upstream = "origin/held") => ({
+    local: [branch("main", { isHead: true }), branch("held", { upstream }), branch("free")],
+    remotes: [{ name: "origin", branches: [{ name: "held", fullName: "origin/held", targetHash: "h" }] }],
+    worktrees: [{ path: "C:/work/app", name: "app", head: "h", branch: "main", missing: false, isCurrent: true, tabId: "tab" }, { ...holder, ...tree }],
+  });
+
+  it.each([["local", "held"], ["remote-branch", "origin/held"]] as const)("asks instead of checking out a %s named %s, and opens that worktree", (kind, name) => {
+    const { store, actions } = setup(refs());
+    actions.checkout(kind, name, "h");
+    expect(store.checkoutBranch).not.toHaveBeenCalled();
+    expect(store.checkoutRemoteBranch).not.toHaveBeenCalled();
+    const question = store.askConfirmation.mock.calls[0][0];
+    expect(question.title).toBe("held is checked out in another worktree");
+    expect(question.lines[0]).toContain("app-held");
+    expect(question.confirm).toBe("Open worktree");
+    expect(store.showWorktree).not.toHaveBeenCalled();
+    question.run();
+    expect(store.showWorktree).toHaveBeenCalledWith(holder);
+  });
+
+  it("leaves git to answer when the worktree's folder is missing", () => {
+    const { store, actions } = setup(refs({ missing: true }));
+    actions.checkout("local", "held", "h");
+    expect(store.askConfirmation).not.toHaveBeenCalled();
+    expect(store.checkoutBranch).toHaveBeenCalledWith("tab", "held", "h");
+  });
+
+  it("checks out a branch that no worktree holds, and leaves a local branch that tracks something else to the backend", () => {
+    const { store, actions } = setup(refs({}, "origin/other"));
+    actions.checkout("local", "free", "h");
+    actions.checkout("remote-branch", "origin/held", "h");
+    expect(store.askConfirmation).not.toHaveBeenCalled();
+    expect(store.checkoutBranch).toHaveBeenCalledWith("tab", "free", "h");
+    expect(store.checkoutRemoteBranch).toHaveBeenCalledWith("tab", "origin/held", "h", "held");
   });
 });
 

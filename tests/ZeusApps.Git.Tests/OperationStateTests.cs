@@ -204,7 +204,7 @@ public sealed class OperationStateTests
             var id = await api.OpenAsync(repo.Path);
             await api.GetAsync($"/api/repositories/{id}/graph");
             await fixture.Tab(id).WhenIdleAsync();
-            await live.NextAsync("RepositoriesChanged");
+            await live.DrainAsync();
             fixture.Sources = sources;
             return (fixture, id);
         }
@@ -222,8 +222,7 @@ public sealed class OperationStateTests
 
             App.Time.Advance(TimeSpan.FromMilliseconds(300));
             await Tab(id).WhenIdleAsync();
-            await Api.PostAsync($"/api/repositories/{id}/activate");
-            var seen = await Live.ReadThroughAsync("RepositoriesChanged");
+            var seen = await Live.DrainAsync();
             var notice = seen.Where(message => message.Target == "RepositoryChanged").Select(message => message.Argument).LastOrDefault();
             return notice.ValueKind == JsonValueKind.Undefined ? [] : [.. notice.GetProperty("parts").EnumerateArray().Select(part => part.GetString()!)];
         }

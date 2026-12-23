@@ -532,7 +532,9 @@ test("menus on sidebar items, stashes, tabs and worktrees use their own names an
   await copied(join(sandbox.root, "menu-demo-spike"));
   await right(trees.filter({ hasText: "menu-demo-review" }));
   await item(page, "Open worktree").click();
-  await expect(page.getByRole("tab", { selected: true })).toContainText("menu-demo-review");
+  // The second worktree of a repository forms a group with the first one, which names it without the project name.
+  await expect(page.getByTestId("tab-group")).toHaveAccessibleName("menu-demo");
+  await expect(page.getByRole("tab", { selected: true })).toContainText("review");
 });
 
 test("the native menu remains for editing and for a selection under the pointer only", async ({ signedIn: page }) => {
