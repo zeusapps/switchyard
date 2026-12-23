@@ -6,7 +6,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T15:43Z
+- Updated (UTC): 2026-12-23T15:44Z
 - Stage: 5. Accept: trial package and gate B
 - Target: base `be0992e`; the commit "The removed-worktree test does not depend on the app's reads"
 - Waiting for the user: nothing
@@ -119,6 +119,10 @@ Open 0 · deferred 9 · verified 3 · dismissed 0 · duplicate 0
 
 - qa-003, on Windows, no retry: the corrected test 30 of 30 in Edge, the whole spec 27 of 27. QA-031 is verified.
 - No single full browser run was green on this exact target. The last full run had 587 passed and only QA-031 failed; since then only that spec changed.
+
+### 2026-12-23T15:44Z · Trial package ready
+
+- A development package of `0cfaf64` with its own data folder and a throwaway project with three worktrees, in the temporary folder. A start without a window opened the four folders one after the other and kept them as one group beside the other project. The real window was not opened; that is the user's trial.
 
 ## Follow-ups
 
