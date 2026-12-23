@@ -22,6 +22,6 @@
 
 ## 4. Acceptance
 
-- [ ] 4.1 QA and code analysis of the finished change, with the full browser suite once at normal page speed and once with slowdown 6, both through the quiet script
+- [x] 4.1 QA and code analysis of the finished change, with the full browser suite once at normal page speed and once with slowdown 6, both through the quiet script
 - [ ] 4.2 PM: three Validate runs in a row whose Windows job passes on the final code, and one green macOS job or the user's decision
 - [ ] 4.3 PM: update the status and the notes of step 8d in `docs/roadmaps/v1.md`

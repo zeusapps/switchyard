@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T00:55Z
-- Stage: 3 Review; qa-002 (recheck of fix round 1) and the first Validate run on the final code are running
+- Updated (UTC): 2026-12-23T01:06Z
+- Stage: 5 Accept; reviews are done, three Validate runs on `ea5ca62` are being collected
 - Target: base `62906c7`; the commit "Quiet builds keep their nodes at low priority"
 - Waiting for the user: nothing
-- Next: triage qa-002, three Validate runs on the final code; then prepare gate B, write the morning summary and shut down the PC if it is still night (see User decisions)
+- Next: three Validate runs on the final code; then prepare gate B, write the morning summary and shut down the PC if it is still night (see User decisions)
 
 ## Current orchestrator
 
@@ -40,19 +40,19 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-001 | QA | Claude Code / role default | none | Final review of the whole change, task 4.1; full suites | the commit "Browser specs run once in Validate" | 2026-12-22T23:05Z | 2026-12-23T00:21Z | completed: changes needed | `reports/qa-001.md`, `evidence/qa-001/` | QA-001 to QA-030 |
 | analysis-001 | Code analyzer | Claude Code / role default | none | Final review of the whole change | the commit "Browser specs run once in Validate" | 2026-12-22T23:05Z | 2026-12-22T23:10Z | completed | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-030 |
 | Build 5 | Developer | Claude Code / role default | none | Fix round 1: QA-001, QA-004, ANALYSIS-001 | the commit "Step 8d: final reviews triaged" | 2026-12-23T00:21Z | 2026-12-23T00:55Z | handed off | inline handoff; target `head=79517cb files=43 diff=25d9bbbb91ab untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
-| qa-002 | QA | Claude Code / role default | none | Recheck of QA-001 to QA-004, ANALYSIS-001 | the commit "Quiet builds keep their nodes at low priority" | 2026-12-23T00:55Z | | running | `reports/qa-002.md`, `evidence/qa-002/` | QA-031 to QA-040 |
+| qa-002 | QA | Claude Code / role default | none | Recheck of QA-001 to QA-004, ANALYSIS-001 | the commit "Quiet builds keep their nodes at low priority" | 2026-12-23T00:55Z | 2026-12-23T01:06Z | completed: pass | `reports/qa-002.md`, `evidence/qa-002/` | QA-031 to QA-040 |
 
 ## Findings
 
-Open 5 · deferred 0 · verified 2 · dismissed 5 · duplicate 0
+Open 0 · deferred 0 · verified 7 · dismissed 5 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-001 | qa-001 | 1.1 / Quiet runs | warning | yes: in a quiet `dotnet test` a build node of MSBuild sets itself to normal priority, and the tests and git under it inherit that; the processor limit holds | awaiting-verification | QA | pending |
-| QA-002 | qa-001 | none / hygiene | critical | yes: a record of the PM quoted the user | awaiting-verification | QA | pending |
-| QA-003 | qa-001 | 2.6 / Sidebar sections | suggestion | no: `design.md` did not name the limitation for states above 30 KiB | awaiting-verification | QA | pending |
-| QA-004 | qa-001 | 2.4 / none | suggestion | no: `iconsLoaded` may return before the rows of All files are drawn; the test still proves its point | awaiting-verification | QA | pending |
-| ANALYSIS-001 | analysis-001 | 2.2 / none | suggestion | no: three `wipRow` helpers are unused now and three more repeat the shared one | awaiting-verification | QA | pending |
+| QA-001 | qa-001 | 1.1 / Quiet runs | warning | yes: in a quiet `dotnet test` a build node of MSBuild sets itself to normal priority, and the tests and git under it inherit that; the processor limit holds | verified | PM | qa-002 |
+| QA-002 | qa-001 | none / hygiene | critical | yes: a record of the PM quoted the user | verified | PM | qa-002 |
+| QA-003 | qa-001 | 2.6 / Sidebar sections | suggestion | no: `design.md` did not name the limitation for states above 30 KiB | verified | PM | qa-002 |
+| QA-004 | qa-001 | 2.4 / none | suggestion | no: `iconsLoaded` may return before the rows of All files are drawn; the test still proves its point | verified | PM | qa-002 |
+| ANALYSIS-001 | analysis-001 | 2.2 / none | suggestion | no: three `wipRow` helpers are unused now and three more repeat the shared one | verified | PM | qa-002 |
 | BUILD-002 | Build 2 handoff | 2.6 / Sidebar sections | warning | yes: a browser refuses a `keepalive` request above 64 KiB, so a sidebar with thousands of collapsed folders, which is saved today, would no longer be saved | verified | PM | qa-001 |
 | BUILD-004 | Build 3 handoff | 2.1 / none | warning | no: 6 picture tests, which run only with `SWITCHYARD_SCREENSHOT_DIR`, expect the button text "Commit 1 file", but the button also shows its shortcut | verified | PM | qa-001 |
 | BUILD-001 | Build 1 handoff | 1.1 / Quiet runs | warning | yes: the requirement names every process; Edge sets its page processes to normal and its graphics process above normal. All stay within half of the processors | dismissed | PM | user decision |
@@ -61,7 +61,6 @@ Open 5 · deferred 0 · verified 2 · dismissed 5 · duplicate 0
 | ANALYSIS-003 | analysis-001 | 1.1 / Full speed | suggestion | no: `-Full` inside a quiet run is not used by any script | dismissed | PM | PM |
 | ANALYSIS-004 | analysis-001 | 2.6 / Sidebar sections | suggestion | no: two fields of the save order protect only rare cases | dismissed | PM | PM |
 
-No review has run yet.
 
 ## History
 
@@ -131,6 +130,11 @@ No review has run yet.
 - Validate 51193564521, attempt 2, on `4c08bd7`: passed on both systems with the same counts. It is evidence only, because the code changed after it.
 - Build 5, on Windows: with `-low:true` every process of two complete quiet `dotnet test` runs was below normal on 12 of 24 processors, one of them with a worker node forced; with the caller's `-low:false` the fault came back. An earlier, less exact sampler had shown one node at both priorities, cause unknown. The 7 changed specs passed in Edge at both speeds and in WebKit (117 passed, 3 skipped each). Format.
 - PM decision: `-low:true` cannot reach a `dotnet` command inside a script or an `npm` command, so those builds can still run at normal priority within the processor limit. Same kind of limitation as BUILD-001; the requirement and `docs/development.md` name it, and the user hears of it at gate B.
+
+### 2026-12-23T01:06Z · Fix round 1 verified
+
+- qa-002, on Windows: QA-001 to QA-004 and ANALYSIS-001 verified, nothing new. 1003 .NET tests in quiet mode with every sampled process below normal on 12 of 24 processors (except the script's own start and one first sample of a build node); the 7 changed specs 117 passed, 3 skipped.
+- Tasks 4.1 done. For the user at gate B: two archived changes on `main` also hold short quotes of the user (named in the hand-back of qa-002); not part of this change.
 
 ## Follow-ups
 
