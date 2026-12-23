@@ -8,7 +8,7 @@ Every assignment names this file. Where an assignment differs from the brief, th
 - Branch: `change/update-any-branch`
 - Worktree: `D:\Code\ZeusApps.Git-worktrees\update-any-branch`
 - Overlay: none
-- Base commit: `b2e1d1d` (`main`) for planning. Before the build starts, `main` with step 9 is merged in, and the PM writes that commit here.
+- Base commit: `bd593f1`: `main` at `b2e1d1d` with the plan of this change and the branch of step 9 merged in (allowed by the user, because step 9 waits for its checks). This change merges into `main` only after step 9.
 
 ## Goal
 
@@ -30,6 +30,8 @@ The user updates and pushes any branch without checking it out. Roadmap step 8h.
 | --- | --- | --- | --- |
 | 1 | Server | 1.1-1.4, 3.1 | `src/ZeusApps.Git.Core/`, `src/ZeusApps.Git.Server/`, `tests/`, `docs/architecture.md` |
 | 2 | Interface | 2.1-2.3 | `ui/src/`, `ui/e2e/`, `docs/architecture.md` |
+
+Review identity of every run, from the worktree root: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugin/bin/review-identity.ps1 -Baseline bd593f1 -Paths src tests ui/src ui/e2e docs/architecture.md`
 
 ## Writes that no specialist makes
 

@@ -7,10 +7,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 ## Now
 
 - Updated (UTC): 2026-12-23T20:10Z
-- Stage: gate A
-- Target: planning files only
-- Waiting for the user: approval of the plan
-- Next: merge `main` with step 9 into this branch, then build group 1
+- Stage: 2. Build: group 1, server
+- Target: base `bd593f1`
+- Waiting for the user: nothing
+- Next: build group 2, interface
 
 ## Current orchestrator
 
@@ -26,11 +26,14 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23 | Asked for pull of any branch from its menu without a checkout, and for other ways to make it easier | Roadmap step 8h |
 | 2026-12-23 | No hurry; this step and the worktree tabs go out in one release | Release after this step |
 | 2026-12-23 | Did not want to wait for the checks of step 9 before going on | This plan was written while they ran |
+| 2026-12-23T20:18Z | Gate A: approved the plan with its four choices. Allowed a new branch with step 9 merged in, without waiting for step 9 on `main` | Build may start; push and merge wait for gate B |
+| 2026-12-23T20:18Z | Wants pictures and explanations where merge or rebase is offered | Roadmap step 8j; not part of this change |
 
 ## Runs
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Build 1 | Developer | Claude Code / role default | none | Tasks 1.1-1.4 and the server part of 3.1 | the commit "Step 8h: gate A approved" | 2026-12-23T20:18Z |  | running |  | none |
 
 ## Findings
 
