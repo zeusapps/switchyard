@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T01:06Z
-- Stage: 5 Accept; reviews are done, three Validate runs on `ea5ca62` are being collected
+- Updated (UTC): 2026-12-23T02:41Z
+- Stage: Gate B; everything is built, reviewed and accepted by the PM
 - Target: base `62906c7`; the commit "Quiet builds keep their nodes at low priority"
-- Waiting for the user: nothing
-- Next: three Validate runs on the final code; then prepare gate B, write the morning summary and shut down the PC if it is still night (see User decisions)
+- Waiting for the user: gate B (trial: collapse and close a real window, collapse in normal use, quiet mode while using the PC; then the merge); whether the quotes in two archived changes on `main` are paraphrased
+- Next: after gate B: task 4.3 (roadmap and `README.md`), archive, merge to `main`, push, Validate on `main`, remove the worktree and `artifacts/trial-8d`
 
 ## Current orchestrator
 
@@ -135,6 +135,16 @@ Open 0 · deferred 0 · verified 7 · dismissed 5 · duplicate 0
 
 - qa-002, on Windows: QA-001 to QA-004 and ANALYSIS-001 verified, nothing new. 1003 .NET tests in quiet mode with every sampled process below normal on 12 of 24 processors (except the script's own start and one first sample of a build node); the 7 changed specs 117 passed, 3 skipped.
 - Tasks 4.1 done. For the user at gate B: two archived changes on `main` also hold short quotes of the user (named in the hand-back of qa-002); not part of this change.
+
+### 2026-12-23T01:30Z · Validate on the final code, attempt 1
+
+- Validate 51213128300, attempt 1, on `ea5ca62`: Windows passed (1003 .NET, 928 interface, 580 browser tests). The macOS job never started: GitHub reported that no hosted machine took it (0 steps, capacity). That is no test result, so this is Windows pass 1 of 3; attempts 2 and 3 follow on the same commit.
+
+### 2026-12-23T02:41Z · Three Validate runs in a row
+
+- Validate 51213128300 on `ea5ca62`, attempts 1, 2 and 3: the Windows job passed in each. The macOS job had no hosted machine in attempts 1 and 2 (0 steps) and passed in attempt 3. Attempt 3 on both systems: 1003 .NET, 928 interface and 580 browser tests. Attempts 1 and 2 show red on GitHub only for the missing Mac. Task 4.2 is done.
+- With the two earlier passes on `4c08bd7`: five Windows runs and three macOS runs without a retry, none with a failed test.
+- The trial is prepared in `artifacts/trial-8d` of the worktree (own data folder, throwaway repository). Started once without a window: exit code 0. A real window is part of the user's trial.
 
 ## Follow-ups
 
