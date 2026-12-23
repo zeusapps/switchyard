@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T15:57Z
-- Stage: 2. Build of task group 5 (Build 6 running)
-- Target: base `be0992e`; the commit "The removed-worktree test does not depend on the app's reads"
+- Updated (UTC): 2026-12-23T16:23Z
+- Stage: 3. Review of task group 5 (qa-004 and analysis-003 running)
+- Target: base `be0992e`; the commit "Each project's group has a color and a menu"
 - Waiting for the user: nothing
-- Next: review of the addition by QA and the code analyzer
+- Next: triage, then the second trial package and gate B
 
 ## Current orchestrator
 
@@ -41,7 +41,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-002 | QA | Claude Code / role default | none | Regression of fix round 1 | the commit "Marks at the start read each worktree once and never wait for a page" | 2026-12-23T14:19Z | 2026-12-23T15:18Z | completed: changes needed | `reports/qa-002.md`, `reports/evidence/qa-002/` | QA-031 to QA-040 |
 | Build 5 | Developer | Claude Code / role default | none | Test fix: QA-031 | the commit "Step 9: recheck of fix round 1" | 2026-12-23T15:18Z | 2026-12-23T15:27Z | handed off | inline handoff; target `head=35ef627 files=61 diff=759cbb23b3e1 untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
 | qa-003 | QA | Claude Code / role default | none | Recheck of QA-031 | the commit "The removed-worktree test does not depend on the app's reads" | 2026-12-23T15:27Z | 2026-12-23T15:43Z | completed: pass | `reports/qa-003.md` | QA-041 to QA-045 |
-| Build 6 | Developer | Claude Code / role default | none | Tasks 5.1-5.3 and the docs part of 5.4 | the commit "Step 9: plan of group colors and the group menu" | 2026-12-23T15:57Z | | running | inline handoff | none |
+| Build 6 | Developer | Claude Code / role default | none | Tasks 5.1-5.3 and the docs part of 5.4 | the commit "Step 9: plan of group colors and the group menu" | 2026-12-23T15:57Z | 2026-12-23T16:23Z | handed off | inline handoff; target `head=a6fde59 files=71 diff=a27bbcd58ee7 untracked=1/b3a26b3b56de` (PM re-ran it, matches) | none |
+| qa-004 | QA | Claude Code / role default | none | Task group 5, and the full browser suite | the commit "Each project's group has a color and a menu" | 2026-12-23T16:23Z | | running | `reports/qa-004.md`, `reports/evidence/qa-004/`, `screenshots/qa-004-*` | QA-051 to QA-070 |
+| analysis-003 | Code analyzer | Claude Code / role default | none | Task group 5 | the commit "Each project's group has a color and a menu" | 2026-12-23T16:23Z | | running | `reports/analysis-003.md` | ANALYSIS-051 to ANALYSIS-070 |
 
 ## Findings
 
@@ -130,6 +132,12 @@ Open 0 · deferred 9 · verified 3 · dismissed 0 · duplicate 0
 
 - The user liked the result of the trial. No push, merge or archive was approved.
 - The user wants a different color for each project's group, if possible one that can be changed, and a context menu on the group with Close group and other useful entries. The PM proposes it as an addition to this change, before the push.
+
+### 2026-12-23T16:23Z · Task group 5 built
+
+- Build 6, on Windows: Release build; 1032 .NET tests; 954 interface tests; six specs in Edge and in WebKit 100 passed, 8 skipped each; format; pictures in four themes.
+- Accepted deviation: the command panel lists the eight colors as entries of its own, not on a sub-page. A new read counts the worktrees without a tab, so that Open all worktrees can be off when there are none.
+- Choices for the user at gate B: Open all worktrees also opens Main; Fetch of a group out of view shows only a failure; Enter confirms the close question; the name is a darker, greyer form of its color in light themes.
 
 ## Follow-ups
 

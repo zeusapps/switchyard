@@ -1,5 +1,5 @@
 import { BLACK, Constraint, WHITE, blend, contrast, correctColor, distance, fromHsl, luminance, mix, parseColor, toHsl, toHex } from "./color";
-import { LANE_CONTRAST, LANE_ON, TEXT_CONTRAST, TEXT_ON, TextProperty } from "./color-pairs";
+import { LANE_CONTRAST, LANE_ON, LANE_TEXT_ON, TEXT_CONTRAST, TEXT_ON, TextProperty } from "./color-pairs";
 
 /** The parts of a VS Code theme that the mapping reads. The themes of the highlighter have this shape. */
 export interface ThemeSource {
@@ -138,6 +138,7 @@ export function mapTheme(theme: ThemeSource, kind: ThemeKind): MappedColors {
     const lane = correctColor(base, rows);
     lanes[`lane-${index}`] = lane;
     lanes[`lane-ink-${index}`] = contrast(BLACK, lane) > contrast(WHITE, lane) ? BLACK : WHITE;
+    lanes[`lane-text-${index}`] = laneText(lane, text["ink"], LANE_TEXT_ON.map((property) => background[property]));
   });
 
   const result: Record<string, string> = {
@@ -150,6 +151,15 @@ export function mapTheme(theme: ThemeSource, kind: ThemeKind): MappedColors {
     ...lanes,
   };
   return { kind, colors: result, code: { backgrounds: ["diff-context", "diff-added", "diff-removed", "diff-word-added", "diff-word-removed"].map((name) => result[name]) } };
+}
+
+/** A lane color as text: mixed with the strongest text color only as far as contrast on the backgrounds needs. */
+export function laneText(lane: string, ink: string, backgrounds: readonly string[]): string {
+  for (let step = 0; step < 20; step++) {
+    const color = mix(lane, ink, step / 20);
+    if (backgrounds.every((background) => contrast(color, background) >= TEXT_CONTRAST)) return color;
+  }
+  return ink;
 }
 
 /** The color if its hue lies in the range (degrees, the range may start below 0), and is not grey; the fallback otherwise. */

@@ -37,6 +37,15 @@
   --lane-5: #e26d8a;
   --lane-6: #47bfc0;
   --lane-7: #9aa5ea;
+  // The lane colors as text, for the project name of a group. On the dark surfaces they are readable as they are.
+  --lane-text-0: #5aa9e6;
+  --lane-text-1: #e8875b;
+  --lane-text-2: #6fc47a;
+  --lane-text-3: #c08be0;
+  --lane-text-4: #e0be4a;
+  --lane-text-5: #e26d8a;
+  --lane-text-6: #47bfc0;
+  --lane-text-7: #9aa5ea;
 }
 
 @mixin light-tokens {
@@ -75,4 +84,13 @@
   --lane-5: #e26d8a;
   --lane-6: #47bfc0;
   --lane-7: #9aa5ea;
+  // The lane colors as text, for the project name of a group: each mixed with the ink as far as 4.5:1 needs.
+  --lane-text-0: #3c6e94;
+  --lane-text-1: #946049;
+  --lane-text-2: #437555;
+  --lane-text-3: #7c6399;
+  --lane-text-4: #716a3b;
+  --lane-text-5: #9b546a;
+  --lane-text-6: #2f7378;
+  --lane-text-7: #5f6c96;
 }

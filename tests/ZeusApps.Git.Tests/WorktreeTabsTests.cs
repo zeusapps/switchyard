@@ -374,4 +374,139 @@ public sealed class WorktreeTabsTests
 
         Assert.Null(Changed(body.GetProperty("worktrees").EnumerateArray().Single(entry => Path.GetFileName(Text(entry, "path")) == "linked")));
     }
+
+    private static int? Color(JsonElement tab) =>
+        tab.GetProperty("groupColor") is { ValueKind: JsonValueKind.Number } number ? number.GetInt32() : null;
+
+    [Fact]
+    public async Task Each_project_gets_a_color_of_its_own_and_keeps_the_chosen_one_after_its_tabs_were_closed()
+    {
+        using var repo = NewRepo();
+        using var other = NewRepo();
+        var linked = AddWorktree(repo, "linked");
+        var second = AddWorktree(other, "second");
+        string preferences;
+        await using (var first = await Fixture.StartAsync(repo))
+        {
+            var id = await first.OpenAndReadAsync(linked);
+            await first.OpenAndReadAsync(second);
+            var tabs = await first.TabsAsync();
+            Assert.Equal([0, 1], tabs.Select(tab => Color(tab)!.Value));
+            Assert.True(RepositoryPath.AreSame(GitTestRepo.Real(repo.Path), Text(tabs[0], "mainPath")));
+
+            var (refused, _) = await first.Api.PutAsync($"/api/repositories/{id}/group-color", new { color = 8 });
+            var (status, list) = await first.Api.PutAsync($"/api/repositories/{id}/group-color", new { color = 5 });
+            Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.OK), (refused, status));
+            Assert.Equal(5, Color(list.GetProperty("tabs")[0]));
+
+            await first.Api.PostAsync("/api/repositories/close", new { ids = tabs.Select(tab => Text(tab, "id")).ToArray() });
+            preferences = File.ReadAllText(first.App.PreferencesFile);
+        }
+
+        await using var fixture = await Fixture.StartAsync(repo, preferences);
+        await fixture.Api.OpenAsync(repo.Path);
+        // A plain tab has no color.
+        Assert.Null(Color(Assert.Single(await fixture.TabsAsync())));
+        await fixture.OpenAndReadAsync(linked);
+        Assert.Equal([5, 5], (await fixture.TabsAsync()).Select(tab => Color(tab)!.Value));
+    }
+
+    [Fact]
+    public async Task With_all_colors_in_use_a_new_group_takes_a_least_used_one_and_an_invalid_number_in_the_file_is_passed_over()
+    {
+        using var repo = NewRepo();
+        // Remembered worktree tabs of projects that are not there: they keep their groups, and git has nothing to read.
+        var projects = Enumerable.Range(0, 10).Select(n => repo.Sibling($"project{n}")).ToArray();
+        var colors = new Dictionary<string, object>();
+        for (var n = 0; n < 9; n++)
+        {
+            colors[Path.Combine(projects[n], ".git")] = n % 8;
+        }
+
+        colors[Path.Combine(projects[9], ".git")] = "red";
+        colors[repo.Sibling("closed")] = 99;
+        colors[repo.Sibling("kept")] = 3;
+        var preferences = JsonSerializer.Serialize(new
+        {
+            theme = "dark",
+            openRepositories = projects.Select(project => project + "-linked"),
+            tabRepositories = projects.ToDictionary(project => project + "-linked", project => new { commonFolder = Path.Combine(project, ".git"), mainWorktree = project }),
+            groupColors = colors,
+        });
+        await using var fixture = await Fixture.StartAsync(repo, preferences);
+
+        var tabs = await fixture.TabsAsync();
+        var saved = fixture.App.Preferences.Current;
+
+        // Color 0 has two groups already, so the tenth takes the next one.
+        Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7, 0, 1], tabs.Select(tab => Color(tab)!.Value));
+        Assert.Equal("dark", saved.Theme);
+        Assert.Equal(11, saved.GroupColors!.Count);
+        Assert.Equal(3, saved.GroupColors[repo.Sibling("kept")]);
+    }
+
+    [Fact]
+    public async Task Several_tabs_close_as_one_change_that_leaves_the_worktrees_and_a_neighbor_or_the_main_tab_active()
+    {
+        using var repo = NewRepo();
+        using var before = NewRepo();
+        using var after = NewRepo();
+        var first = AddWorktree(repo, "first");
+        var second = AddWorktree(repo, "second");
+        await using var fixture = await Fixture.StartAsync(repo);
+        var beforeId = await fixture.Api.OpenAsync(before.Path);
+        var mainId = await fixture.Api.OpenAsync(repo.Path);
+        var firstId = await fixture.Api.OpenAsync(first);
+        var secondId = await fixture.Api.OpenAsync(second);
+        var afterId = await fixture.Api.OpenAsync(after.Path);
+        await fixture.Api.PostAsync($"/api/repositories/{secondId}/activate");
+
+        var (status, list) = await fixture.Api.PostAsync("/api/repositories/close", new { ids = new[] { firstId, secondId, "unknown" } });
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal([beforeId, mainId, afterId], list.GetProperty("tabs").EnumerateArray().Select(tab => Text(tab, "id")));
+        Assert.Equal(mainId, Text(list, "activeId"));
+        Assert.Equal(3, fixture.App.Preferences.Current.OpenRepositories.Count);
+
+        firstId = await fixture.Api.OpenAsync(first);
+        (_, list) = await fixture.Api.PostAsync("/api/repositories/close", new { ids = new[] { mainId, firstId } });
+
+        Assert.Equal(afterId, Text(list, "activeId"));
+        Assert.True(File.Exists(Path.Combine(first, "file.txt")));
+        Assert.Equal(3, repo.Run("worktree", "list").Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
+    }
+
+    [Fact]
+    public async Task Open_all_worktrees_opens_those_without_a_tab_at_the_end_of_the_group_and_leaves_out_folders_that_are_no_worktrees()
+    {
+        using var repo = NewRepo();
+        using var other = NewRepo();
+        var shown = AddWorktree(repo, "shown");
+        var one = AddWorktree(repo, "one");
+        var gone = AddWorktree(repo, "gone", Path.Combine(repo.Path, "trees", "gone"));
+        // Inside the main worktree, so git run in the leftover folder would find the main repository.
+        var leftover = AddWorktree(repo, "leftover", Path.Combine(repo.Path, "trees", "leftover"));
+        File.Delete(Path.Combine(leftover, ".git"));
+        foreach (var file in Directory.EnumerateFiles(gone, "*", SearchOption.AllDirectories))
+        {
+            File.SetAttributes(file, FileAttributes.Normal);
+        }
+
+        Directory.Delete(gone, recursive: true);
+        await using var fixture = await Fixture.StartAsync(repo);
+        var shownId = await fixture.Api.OpenAsync(shown);
+        var otherId = await fixture.Api.OpenAsync(other.Path);
+
+        var (_, unopened) = await fixture.Api.GetAsync($"/api/repositories/{shownId}/worktrees/unopened");
+        var (status, list) = await fixture.Api.PostAsync($"/api/repositories/{shownId}/worktrees/open");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(2, unopened.GetProperty("count").GetInt32());
+        JsonElement[] tabs = [.. list.GetProperty("tabs").EnumerateArray()];
+        Assert.Equal(["Main", "shown", "one", "repo"], ShortNames(tabs));
+        Assert.Equal(otherId, Text(list, "activeId"));
+        (_, unopened) = await fixture.Api.GetAsync($"/api/repositories/{shownId}/worktrees/unopened");
+        Assert.Equal(0, unopened.GetProperty("count").GetInt32());
+        Assert.True(Directory.Exists(one));
+    }
 }

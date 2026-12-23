@@ -10,6 +10,13 @@ internal sealed record OpenRequest(string? Path);
 
 internal sealed record OrderRequest(string[]? Ids);
 
+internal sealed record CloseTabsRequest(string[]? Ids);
+
+internal sealed record GroupColorRequest(int? Color);
+
+/// <summary>How many worktrees of the repository have no tab and can have one.</summary>
+internal sealed record UnopenedWorktreesResponse(int Count);
+
 internal sealed record OpenResponse(string Outcome, string? Id, string? Refusal, string? Message);
 
 /// <summary>A branch or tag label. A local label has Upstream when its upstream branch is at the same commit; that remote label is then left out. OtherUpstream is the upstream's name when it is a branch of another name than the local one (a push would go there).</summary>
@@ -133,6 +140,38 @@ internal static class RepositoryEndpoints
 
         app.MapDelete("/api/repositories/{id}", async (string id) =>
             await manager.CloseAsync(id) ? Results.Ok(manager.List()) : Results.NotFound());
+
+        // Several tabs as one change. It closes tabs only: no worktree and no file is touched.
+        app.MapPost("/api/repositories/close", async (CloseTabsRequest request) =>
+        {
+            if (request.Ids is null)
+            {
+                return Results.BadRequest(new { error = "A list of tab IDs is needed." });
+            }
+
+            await manager.CloseAsync(request.Ids);
+            return Results.Ok(manager.List());
+        });
+
+        app.MapPut("/api/repositories/{id}/group-color", async (string id, GroupColorRequest request) =>
+            request.Color is not (>= 0 and < Preferences.GroupColorCount)
+                ? Results.BadRequest(new { error = "A color from 0 to 7 is needed." })
+                : await manager.SetGroupColorAsync(id, request.Color.Value) ? Results.Ok(manager.List()) : Results.NotFound());
+
+        // For a group's menu. The tab names the repository and need not be ready itself.
+        app.MapGet("/api/repositories/{id}/worktrees/unopened", async (string id, CancellationToken cancellationToken) =>
+            manager.Find(id) is { } tab
+                ? await Guarded(manager, id, async () => Results.Ok(new UnopenedWorktreesResponse((await manager.ReadUnopenedWorktreesAsync(tab, cancellationToken)).Count)))
+                : Results.NotFound());
+
+        app.MapPost("/api/repositories/{id}/worktrees/open", async (string id, CancellationToken cancellationToken) =>
+            manager.Find(id) is { } tab
+                ? await Guarded(manager, id, async () =>
+                {
+                    await manager.OpenWorktreesAsync(tab, cancellationToken);
+                    return Results.Ok(manager.List());
+                })
+                : Results.NotFound());
 
         // For the window coming back to the foreground. A tab that is missing or in error is tried again.
         app.MapPost("/api/repositories/{id}/check", async (string id, CancellationToken cancellationToken) =>
@@ -292,9 +331,15 @@ internal static class RepositoryEndpoints
             return Results.Json(new { error = tab.Message, state = tab.State.ToString().ToLowerInvariant() }, statusCode: StatusCodes.Status409Conflict);
         }
 
+        return await Guarded(manager, id, () => read(tab));
+    }
+
+    /// <summary>Answers 500 with git's message when the read fails.</summary>
+    private static async Task<IResult> Guarded(RepositoryManager manager, string id, Func<Task<IResult>> read)
+    {
         try
         {
-            return await read(tab);
+            return await read();
         }
         catch (GitException e)
         {

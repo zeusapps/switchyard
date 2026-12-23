@@ -24,7 +24,8 @@ public sealed record OpenOutcome(OpenOutcomeKind Kind, string? Id = null, OpenRe
 
 /// <summary>
 /// One tab of the list. <c>Group</c> (an opaque key) and <c>GroupName</c> are null for a plain tab. <c>FilesLeft</c> and
-/// <c>CanOpenMain</c> are set only in the <c>removed</c> state.
+/// <c>CanOpenMain</c> are set only in the <c>removed</c> state. <c>GroupColor</c> (the number of a lane color) and <c>MainPath</c>
+/// (the main worktree's folder, a bare repository's own) are set only for a tab of a group.
 /// </summary>
 internal sealed record TabDto(
     string Id,
@@ -40,7 +41,9 @@ internal sealed record TabDto(
     bool IsMain,
     int? ChangedFiles,
     bool FilesLeft,
-    bool CanOpenMain);
+    bool CanOpenMain,
+    int? GroupColor,
+    string? MainPath);
 
 internal sealed record TabListDto(string? ActiveId, IReadOnlyList<TabDto> Tabs);
 
@@ -85,7 +88,8 @@ public sealed class RepositoryManager : IDisposable
         lock (gate)
         {
             var labels = TabGroups.Label([.. tabs.Select(tab => tab.Place)]);
-            return new TabListDto(activeId, [.. tabs.Select((tab, i) => ToDto(tab, labels[i]))]);
+            var colors = options.Preferences.Current.GroupColors;
+            return new TabListDto(activeId, [.. tabs.Select((tab, i) => ToDto(tab, labels[i], colors))]);
         }
     }
 
@@ -239,6 +243,8 @@ public sealed class RepositoryManager : IDisposable
                 }
 
                 activeId = id;
+                // Under the same lock as the new tab, so that no list holds a new group before it has its color.
+                Group();
             }
 
             await ChangedAsync();
@@ -358,6 +364,153 @@ public sealed class RepositoryManager : IDisposable
         TabClosed?.Invoke(closed.Id);
         await ChangedAsync();
         return true;
+    }
+
+    /// <summary>
+    /// Closes several tabs as one change. Unknown IDs are passed over. When the active tab is among them, a tab of its repository that
+    /// stays becomes active, else the next tab (or the one before it).
+    /// </summary>
+    public async Task CloseAsync(IReadOnlyList<string> ids)
+    {
+        List<RepositoryTab> closed;
+        lock (gate)
+        {
+            closed = [.. tabs.Where(tab => ids.Contains(tab.Id))];
+            if (closed.Count == 0)
+            {
+                return;
+            }
+
+            var index = tabs.FindIndex(tab => tab.Id == activeId);
+            if (index >= 0 && closed.Contains(tabs[index]))
+            {
+                var next = tabs.FirstOrDefault(tab => !closed.Contains(tab) && SameRepository(tab, tabs[index].Home))
+                    ?? tabs.Skip(index).FirstOrDefault(tab => !closed.Contains(tab))
+                    ?? tabs.Take(index).LastOrDefault(tab => !closed.Contains(tab));
+                activeId = next?.Id;
+            }
+
+            tabs.RemoveAll(closed.Contains);
+        }
+
+        foreach (var tab in closed)
+        {
+            tab.Dispose();
+            TabClosed?.Invoke(tab.Id);
+        }
+
+        await ChangedAsync();
+    }
+
+    /// <summary>Gives the group of the tab's repository another color. False when the tab is unknown or its repository is.</summary>
+    public async Task<bool> SetGroupColorAsync(string id, int color)
+    {
+        if (Find(id)?.Home is not { } home)
+        {
+            return false;
+        }
+
+        options.Preferences.Update(current =>
+        {
+            var colors = (current.GroupColors ?? []).Where(pair => !RepositoryPath.AreSame(pair.Key, home.CommonFolder)).ToDictionary(pair => pair.Key, pair => pair.Value);
+            colors[RepositoryPath.Normalize(home.CommonFolder)] = color;
+            return current with { GroupColors = colors };
+        });
+        await ChangedWithoutSaveAsync();
+        return true;
+    }
+
+    /// <summary>
+    /// The worktrees of the tab's repository that have no tab and can have one, in git's order: not the bare entry, and not a folder
+    /// that is gone or is no longer a worktree.
+    /// </summary>
+    internal async Task<IReadOnlyList<string>> ReadUnopenedWorktreesAsync(RepositoryTab tab, CancellationToken cancellationToken)
+    {
+        if (tab.Home is not { } home)
+        {
+            return [];
+        }
+
+        // Git's list is read in a tab of the repository that can be read, else in the main worktree.
+        OpenRepository? source = null;
+        foreach (var member in Tabs.Where(other => SameRepository(other, home)))
+        {
+            if (!await member.EndIfRemovedAsync() && member is { State: TabState.Ready, Repository: { } ready })
+            {
+                source = ready;
+                break;
+            }
+        }
+
+        if (source is null && WorktreeReader.HasGitEntry(home.MainWorktree) && await CreateClientAsync(cancellationToken) is { } client)
+        {
+            (source, _) = await OpenRepository.OpenAsync(client, home.MainWorktree, cancellationToken);
+        }
+
+        if (source is null)
+        {
+            return [];
+        }
+
+        var worktrees = await source.ReadWorktreesAsync(cancellationToken);
+        var open = Tabs;
+        return [.. worktrees
+            // Without a .git of its own, git would answer for a repository above the folder.
+            .Where(entry => !entry.Bare && (Directory.Exists(Path.Combine(entry.Path, ".git")) || !WorktreeReader.IsRemoved(entry.Path)))
+            .Where(entry => !open.Any(other => RepositoryPath.AreSame(other.Path, entry.Path)))
+            .Select(entry => entry.Path)];
+    }
+
+    /// <summary>Opens a tab for each worktree that has none, at the end of the group, as one change. The active tab stays.</summary>
+    internal async Task OpenWorktreesAsync(RepositoryTab of, CancellationToken cancellationToken)
+    {
+        await opening.WaitAsync(cancellationToken);
+        try
+        {
+            var paths = await ReadUnopenedWorktreesAsync(of, cancellationToken);
+            if (paths.Count == 0 || of.Home is not { } home || await CreateClientAsync(cancellationToken) is not { } client)
+            {
+                return;
+            }
+
+            var found = new List<OpenRepository>();
+            foreach (var path in paths)
+            {
+                // A folder that git refuses is left out, and the others are opened.
+                var (repository, _) = await OpenRepository.OpenAsync(client, path, cancellationToken);
+                if (repository is not null && RepositoryPath.AreSame(repository.Location.CommonFolder, home.CommonFolder))
+                {
+                    found.Add(repository);
+                }
+            }
+
+            var added = new List<RepositoryTab>();
+            lock (gate)
+            {
+                foreach (var repository in found.Where(repository => !tabs.Any(tab => RepositoryPath.AreSame(tab.Path, repository.Location.TopFolder))))
+                {
+                    var tab = NewTab(repository.Location.TopFolder);
+                    tab.MarkReady(repository, new TabRepository(repository.Location.CommonFolder, home.MainWorktree));
+                    tabs.Add(tab);
+                    added.Add(tab);
+                }
+
+                Group();
+            }
+
+            if (added.Count > 0)
+            {
+                await ChangedAsync();
+                foreach (var tab in added)
+                {
+                    unmarked.Writer.TryWrite(tab);
+                }
+            }
+        }
+        finally
+        {
+            opening.Release();
+        }
     }
 
     /// <summary>
@@ -588,13 +741,69 @@ public sealed class RepositoryManager : IDisposable
         }
     }
 
-    /// <summary>Keeps the tabs of each repository together. Called with the lock held.</summary>
+    /// <summary>Keeps the tabs of each repository together and gives a new group its color. Called with the lock held.</summary>
     private void Group()
     {
         var ordered = TabGroups.Order(tabs, tab => tab.Place);
         tabs.Clear();
         tabs.AddRange(ordered);
+        ChooseColors();
     }
+
+    /// <summary>
+    /// A repository that forms a group for the first time gets the color that the fewest other open groups have, so no other one while
+    /// a color is free, and keeps it. Called with the lock held.
+    /// </summary>
+    private void ChooseColors()
+    {
+        var labels = TabGroups.Label([.. tabs.Select(tab => tab.Place)]);
+        var groups = tabs.Select((tab, i) => (tab, labels[i].Group)).Where(entry => entry.Group is not null)
+            .DistinctBy(entry => entry.Group).Select(entry => entry.tab.Home!.CommonFolder).ToList();
+        var saved = options.Preferences.Current.GroupColors;
+        var uses = new int[Preferences.GroupColorCount];
+        foreach (var color in groups.Select(folder => ColorOf(saved, folder)).OfType<int>())
+        {
+            uses[color]++;
+        }
+
+        var chosen = new Dictionary<string, int>();
+        foreach (var folder in groups.Where(folder => ColorOf(saved, folder) is null))
+        {
+            var color = Array.IndexOf(uses, uses.Min());
+            uses[color]++;
+            chosen[RepositoryPath.Normalize(folder)] = color;
+        }
+
+        if (chosen.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            options.Preferences.Update(current =>
+            {
+                var colors = new Dictionary<string, int>(current.GroupColors ?? []);
+                foreach (var (folder, color) in chosen)
+                {
+                    colors[folder] = color;
+                }
+
+                return current with { GroupColors = colors };
+            });
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The group has no color until a later change of the tabs can save one.
+            log.LogWarning("The group color could not be saved: {Type}", e.GetType().Name);
+        }
+    }
+
+    private static int? ColorOf(Dictionary<string, int>? colors, string commonFolder) =>
+        colors?.Where(pair => RepositoryPath.AreSame(pair.Key, commonFolder)).Select(pair => (int?)pair.Value).FirstOrDefault();
+
+    private static bool SameRepository(RepositoryTab tab, TabRepository? repository) =>
+        RepositoryPath.AreSame(tab.Home?.CommonFolder, repository?.CommonFolder);
 
     private RepositoryTab NewTab(string path) =>
         new(path, PublishAsync, ChangedWithoutSaveAsync, log)
@@ -647,7 +856,7 @@ public sealed class RepositoryManager : IDisposable
     private Task PublishAsync(RepositoryTab tab, IReadOnlyList<string> parts, RepositoryChangeSummary summary) =>
         hub.Clients.All.SendAsync(ChangedMessage, new RepositoryChangedDto(tab.Id, tab.Repository?.Snapshot?.Version ?? 0, parts, summary));
 
-    private static TabDto ToDto(RepositoryTab tab, TabLabel label) => new(
+    private static TabDto ToDto(RepositoryTab tab, TabLabel label, Dictionary<string, int>? colors) => new(
         tab.Id,
         tab.Path,
         TabGroups.FolderName(tab.Path),
@@ -661,5 +870,7 @@ public sealed class RepositoryManager : IDisposable
         label.IsMain,
         tab.ChangedFiles,
         tab.Removed?.FilesLeft ?? false,
-        tab.Removed?.CanOpenMain ?? false);
+        tab.Removed?.CanOpenMain ?? false,
+        label.Group is null ? null : ColorOf(colors, tab.Home!.CommonFolder),
+        label.Group is null ? null : tab.Home!.MainWorktree);
 }

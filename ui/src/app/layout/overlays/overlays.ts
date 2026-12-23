@@ -1,4 +1,4 @@
-import { CdkContextMenuTrigger, CdkMenu, CdkMenuItem } from "@angular/cdk/menu";
+import { CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio } from "@angular/cdk/menu";
 import { ChangeDetectionStrategy, Component, Directive, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, untracked, viewChild } from "@angular/core";
 import { tabName } from "../../core/tab-name";
 import { AppStore } from "../../state/app.store";
@@ -23,7 +23,7 @@ class FocusMenu {
 @Component({
   selector: "app-overlays",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommandPanel, DraftSettings, UpdatePanel, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuItem, FocusMenu],
+  imports: [CommandPanel, DraftSettings, UpdatePanel, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu],
   templateUrl: "./overlays.html",
   styleUrl: "./overlays.scss",
 })
@@ -78,6 +78,17 @@ export class Overlays {
           this.store.clearBranchMenu();
         }
       });
+    });
+
+    // Whether a group has worktrees without a tab is read while its menu, or the command panel with its entries, is open.
+    const group = computed(() => {
+      const overlay = this.store.overlay();
+      if (overlay?.kind === "menu") return overlay.target.kind === "group" ? overlay.target.key : null;
+      return overlay?.kind === "commands" ? (this.store.activeTab()?.group ?? null) : null;
+    });
+    effect(() => {
+      const key = group();
+      untracked(() => (key ? void this.store.loadUnopened(key) : this.store.clearUnopened()));
     });
 
     afterRenderEffect(() => {

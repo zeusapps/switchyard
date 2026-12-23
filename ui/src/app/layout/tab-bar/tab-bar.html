@@ -7,8 +7,18 @@
     <div #list class="list" role="tablist" data-testid="tab-list" cdkScrollable cdkDropList cdkDropListOrientation="horizontal" (cdkDropListDropped)="dropped($event)" (wheel)="wheel($event)">
       @for (item of items(); track item.key) {
         @if (item.project !== null) {
-          <div class="group" role="group" data-testid="tab-group" [attr.aria-label]="item.project" cdkDrag cdkDragLockAxis="x">
-            <span class="project" cdkDragHandle aria-hidden="true" data-testid="tab-group-name" [title]="item.project">{{ item.project }}</span>
+          <div
+            class="group"
+            role="group"
+            data-testid="tab-group"
+            [attr.aria-label]="item.project"
+            [attr.data-color]="item.color"
+            [style.--group-color]="item.color === null ? null : 'var(--lane-' + item.color + ')'"
+            [style.--group-text]="item.color === null ? null : 'var(--lane-text-' + item.color + ')'"
+            cdkDrag
+            cdkDragLockAxis="x"
+          >
+            <span class="project" cdkDragHandle aria-hidden="true" data-testid="tab-group-name" [menuTarget]="{ kind: 'group', key: item.key }" [title]="item.project">{{ item.project }}</span>
             <div class="members" cdkDropList cdkDropListOrientation="horizontal" [cdkDropListData]="item" [cdkDropListSortPredicate]="keepMainFirst" (cdkDropListDropped)="droppedInGroup(item.key, $event)">
               @for (tab of item.tabs; track tab.id) {
                 <app-tab

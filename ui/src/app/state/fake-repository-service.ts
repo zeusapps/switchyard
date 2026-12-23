@@ -60,7 +60,7 @@ export function summaryOf(hash: string, overrides: Partial<CommitSummary> = {}):
 export function tab(id: string, overrides: Partial<RepositoryTab> = {}): RepositoryTab {
   return {
     id, path: `C:/repos/${id}`, name: id, parentName: "repos", state: "ready", message: null, refreshError: null,
-    group: null, groupName: null, shortName: id, isMain: true, changedFiles: null, filesLeft: false, canOpenMain: false, ...overrides,
+    group: null, groupName: null, shortName: id, isMain: true, changedFiles: null, filesLeft: false, canOpenMain: false, groupColor: null, mainPath: null, ...overrides,
   };
 }
 
@@ -116,6 +116,10 @@ export function fakeService(overrides: Partial<FakeService> = {}): FakeService {
     activate: async () => tabs(),
     close: async () => tabs(),
     openMain: async () => opened,
+    closeTabs: async () => tabs(),
+    setGroupColor: async () => tabs(),
+    unopenedWorktrees: async () => 0,
+    openWorktrees: async () => tabs(),
     reorder: async () => tabs(),
     graphPage: async (_id, start, count) => page(start, count, 450),
     lookup: async () => null,

@@ -24,6 +24,10 @@ export interface RepositoryTab {
   filesLeft: boolean;
   /** Set for a removed worktree whose main worktree can be opened. */
   canOpenMain: boolean;
+  /** The color of the tab's group, the number of a lane color of the theme (0 to 7); null for a plain tab. */
+  groupColor: number | null;
+  /** The main worktree of the tab's group (the folder of a bare repository itself), or null for a plain tab. */
+  mainPath: string | null;
 }
 
 export interface TabList {

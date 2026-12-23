@@ -51,7 +51,7 @@ header {
   }
 }
 
-// The worktrees of one project: a quiet frame around the project name and its tabs.
+// The worktrees of one project: a quiet frame around the project name and its tabs, with the project's color on the name and along the top.
 .group {
   display: flex;
   flex: none;
@@ -59,6 +59,7 @@ header {
   height: 34px;
   padding: 0 2px;
   border: 1px solid var(--border);
+  border-top: 2px solid var(--group-color, var(--border));
   border-bottom: none;
   border-radius: var(--radius-md) var(--radius-md) 0 0;
   background: var(--surface-subtle);
@@ -69,10 +70,10 @@ header {
   max-width: 140px;
   padding: 0 var(--space-2) 0 6px;
   overflow: hidden;
-  color: var(--muted);
+  color: var(--group-text, var(--muted));
   font-size: var(--text-xs);
   font-weight: 600;
-  line-height: 33px;
+  line-height: 32px;
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: grab;
@@ -140,6 +141,7 @@ svg {
 .group.cdk-drag-preview {
   align-items: flex-end;
   height: 34px;
+  border-top: 2px solid var(--group-color, var(--border));
 }
 
 .cdk-drag-placeholder {

@@ -253,7 +253,7 @@ it("names the project and the worktree of a tab of a group, and offers Open main
   const store = {
     activeId: () => "one", tabs, activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none,
     activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: () => "no", references: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
-    openMain: vi.fn(),
+    openMain: vi.fn(), unopened: none, syncRuns: () => ({}),
   };
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
   const actions = TestBed.inject(Actions);
@@ -297,4 +297,57 @@ it("asks about a branch that another worktree holds from the command panel, the 
   expect(store.askConfirmation).toHaveBeenCalledTimes(routes.length);
   expect(store.checkoutBranch).not.toHaveBeenCalled();
   expect(store.checkoutRemoteBranch).not.toHaveBeenCalled();
+});
+
+describe("the menu of a group", () => {
+  const member = (id: string, overrides: Parameters<typeof tab>[1] = {}) =>
+    tab(id, { group: "g", groupName: "Project", isMain: false, groupColor: 2, mainPath: "C:/repos/Project", ...overrides });
+  const setup = (tabs: ReturnType<typeof tab>[], activeId = "other", unopened: number | null = 1) => {
+    const store = {
+      tabs: () => tabs, activeId: () => activeId, unopened: () => (unopened === null ? null : { group: "g", count: unopened }),
+      syncRuns: () => ({}), setGroupColor: vi.fn(), openWorktrees: vi.fn(), fetchGroup: vi.fn(), closeTabs: vi.fn(), askConfirmation: vi.fn(),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+    const menu = () => TestBed.inject(Actions).menu({ kind: "group", key: "g" });
+    const choose = (id: string) => menu().find((action) => action.id === id)!.run();
+    return { store, menu, choose };
+  };
+  const titles = (actions: { title: string; disabled?: boolean }[]) => actions.map((action) => (action.disabled ? `(${action.title})` : action.title));
+
+  it("has its entries in order, with the two that close some tabs only when there are such tabs", () => {
+    const { menu } = setup([member("main", { isMain: true }), member("one"), member("gone", { state: "removed" })]);
+    expect(titles(menu())).toEqual(["Color", "Open all worktrees", "Fetch", "Copy project path", "Close removed worktrees", "Close all but Main", "Close group"]);
+    const colors = menu()[0].choices!;
+    expect(colors.map((color) => color.title)).toEqual(["Blue", "Orange", "Green", "Purple", "Yellow", "Pink", "Teal", "Indigo"]);
+    expect(colors.map((color) => color.current)).toEqual([false, false, true, false, false, false, false, false]);
+  });
+
+  it("disables Open all worktrees when none is left and Fetch when no tab can be read, and has no Close all but Main without Main", () => {
+    const { menu } = setup([member("gone", { state: "removed" })], "other", 0);
+    expect(titles(menu())).toEqual(["Color", "(Open all worktrees)", "(Fetch)", "Copy project path", "Close removed worktrees", "Close group"]);
+  });
+
+  it("fetches in the active tab of the project, else in its first ready one", () => {
+    const active = setup([member("main", { isMain: true }), member("one")], "one");
+    active.choose("group-fetch");
+    expect(active.store.fetchGroup).toHaveBeenCalledWith("one", "Project");
+    TestBed.resetTestingModule();
+    const other = setup([member("gone", { state: "removed" }), member("one"), tab("other")]);
+    other.choose("group-fetch");
+    expect(other.store.fetchGroup).toHaveBeenCalledWith("one", "Project");
+  });
+
+  it("asks one question that names the project and the number of tabs, and closes removed worktrees without one", () => {
+    const { store, choose } = setup([member("main", { isMain: true }), member("one"), member("gone", { state: "removed" }), tab("other")]);
+    choose("close-removed");
+    expect(store.closeTabs).toHaveBeenLastCalledWith(["gone"]);
+    expect(store.askConfirmation).not.toHaveBeenCalled();
+
+    choose("close-group");
+    choose("close-others");
+    expect(store.askConfirmation.mock.calls.map(([question]) => question.title)).toEqual(["Close 3 tabs of Project?", "Close 2 tabs of Project?"]);
+    expect(store.closeTabs).toHaveBeenCalledTimes(1);
+    store.askConfirmation.mock.calls[1][0].run();
+    expect(store.closeTabs).toHaveBeenLastCalledWith(["one", "gone"]);
+  });
 });

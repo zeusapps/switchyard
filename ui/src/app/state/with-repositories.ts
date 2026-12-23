@@ -21,6 +21,8 @@ export function withRepositories() {
       /** The first tab list has arrived, so "no repository open" is true and not just early. */
       tabsKnown: false,
       openMessage: null as OpenMessage | null,
+      /** How many worktrees of a group have no tab, read while the group's menu or the command panel is open; null until then. */
+      unopened: null as { group: string; count: number } | null,
     }),
     withComputed((store) => ({
       activeTab: computed(() => store.tabs().find((tab) => tab.id === store.activeId()) ?? null),
@@ -53,6 +55,9 @@ export function withRepositories() {
         }
       }
 
+      /** The group whose unopened worktrees are being read. */
+      let wanted: string | null = null;
+
       const activate = (id: string) => (id === store.activeId() ? Promise.resolve() : request(() => service.activate(id)));
 
       return {
@@ -77,6 +82,32 @@ export function withRepositories() {
           patchState(store, { openMessage: { text: `${failure.path}: ${failure.message}` } });
           void live.confirmOpenFailed(failure.path);
         },
+
+        /** A message about a repository that is not in view, above whatever tab is. */
+        showMessage(text: string): void {
+          patchState(store, { openMessage: { text } });
+        },
+
+        /** Reads how many worktrees the group of this key could open. A late answer for another group is dropped. Never throws. */
+        async loadUnopened(group: string): Promise<void> {
+          const member = store.tabs().find((tab) => tab.group === group);
+          wanted = group;
+          if (!member) return;
+          try {
+            const count = await service.unopenedWorktrees(member.id);
+            if (wanted === group) patchState(store, { unopened: { group, count } });
+          } catch (error) {
+            console.error(error);
+          }
+        },
+        clearUnopened(): void {
+          wanted = null;
+          if (store.unopened()) patchState(store, { unopened: null });
+        },
+
+        openWorktrees: (id: string) => request(() => service.openWorktrees(id)),
+        closeTabs: (ids: string[]) => request(() => service.closeTabs(ids)),
+        setGroupColor: (id: string, color: number) => request(() => service.setGroupColor(id, color)),
 
         dismissOpenMessage(): void {
           patchState(store, { openMessage: null });

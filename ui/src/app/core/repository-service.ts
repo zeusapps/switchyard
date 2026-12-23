@@ -102,6 +102,26 @@ export class RepositoryService {
     return this.send<OpenResponse>(`/api/repositories/${enc(id)}/open-main`, "POST");
   }
 
+  /** Closes several tabs as one change. Only tabs: worktrees and files stay. */
+  closeTabs(ids: string[]): Promise<TabList> {
+    return this.send<TabList>("/api/repositories/close", "POST", { ids });
+  }
+
+  /** Another color (0 to 7) for the group of the tab's repository. */
+  setGroupColor(id: string, color: number): Promise<TabList> {
+    return this.send<TabList>(`/api/repositories/${enc(id)}/group-color`, "PUT", { color });
+  }
+
+  /** How many worktrees of the tab's repository have no tab and can have one. */
+  async unopenedWorktrees(id: string): Promise<number> {
+    return (await this.get<{ count: number }>(`/api/repositories/${enc(id)}/worktrees/unopened`)).count;
+  }
+
+  /** Opens a tab for each of those worktrees. The active tab stays. */
+  openWorktrees(id: string): Promise<TabList> {
+    return this.send<TabList>(`/api/repositories/${enc(id)}/worktrees/open`, "POST");
+  }
+
   reorder(ids: string[]): Promise<TabList> {
     return this.send<TabList>("/api/repositories/order", "PUT", { ids });
   }

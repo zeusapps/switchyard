@@ -651,6 +651,218 @@ async function activeId(page: Page): Promise<string> {
   return ((await (await page.request.get("/api/repositories")).json()) as { activeId: string }).activeId;
 }
 
+test.describe("the color and the menu of a group", () => {
+  const menuItem = (page: Page, name: string) => page.getByRole("menuitem", { name, exact: true });
+  const openMenu = async (page: Page, project: string) => {
+    await groupName(page).filter({ hasText: project }).click({ button: "right" });
+    await expect(page.getByRole("menu")).toBeVisible();
+  };
+  /** The colors that the browser computes for the project name, its frame's line and the theme's text form of the group's color. */
+  const colorsOf = (page: Page, project: string) =>
+    group(page).filter({ hasText: project }).evaluate((element) => {
+      const number = element.getAttribute("data-color");
+      const probe = element.appendChild(document.createElement("i"));
+      probe.style.color = `var(--lane-text-${number})`;
+      probe.style.backgroundColor = `var(--lane-${number})`;
+      const wanted = getComputedStyle(probe);
+      const result = {
+        name: getComputedStyle(element.querySelector('[data-testid="tab-group-name"]')!).color,
+        text: wanted.color,
+        line: getComputedStyle(element).borderTopColor,
+        lane: wanted.backgroundColor,
+      };
+      probe.remove();
+      return result;
+    });
+
+  test("two projects have different colors, and a chosen one is shown at once and stays", async ({ signedIn: page }) => {
+    const first = project("colors-first", "one");
+    const second = project("colors-second", "two");
+    await openAll(page, first.repo.path, ...first.paths, ...second.paths);
+    await expect(group(page)).toHaveCount(2);
+    const numbers = () => group(page).evaluateAll((elements) => elements.map((element) => element.getAttribute("data-color")));
+    const [before, other] = await numbers();
+    expect(before).not.toBe(other);
+    const names = groupName(page);
+    for (const at of [0, 1]) await expect(names.nth(at)).toHaveText("Project");
+    const firstGroup = group(page).first();
+
+    // The right click opens the menu and leaves the active tab.
+    await expect(selectedTab(page)).toContainText("two");
+    await names.first().click({ button: "right" });
+    await expect(page.getByRole("menuitemradio")).toHaveCount(8);
+    await expect(page.getByRole("menuitemradio", { checked: true })).toHaveCount(1);
+    await expect(page.getByRole("menuitemradio", { checked: true }).locator("svg")).toHaveCount(1);
+    await expect(selectedTab(page)).toContainText("two");
+    await page.getByRole("menuitemradio", { name: "Teal" }).click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect(firstGroup).toHaveAttribute("data-color", "6");
+    await page.reload();
+    await expect(firstGroup).toHaveAttribute("data-color", "6");
+
+    // The command panel offers the colors by name, for the group of the active tab, and marks the one in use.
+    await tabNamed(page, "one").getByRole("tab").click();
+    await expect(selectedTab(page)).toContainText("one");
+    await page.keyboard.press("ControlOrMeta+p");
+    await page.getByRole("combobox").fill("Color of Project");
+    await expect(page.getByRole("option", { name: /Color of Project:/ })).toHaveCount(8);
+    await expect(page.getByRole("option", { name: "Color of Project: Teal" })).toContainText("Current");
+    await page.getByRole("option", { name: "Color of Project: Pink" }).click();
+    await expect(firstGroup).toHaveAttribute("data-color", "5");
+  });
+
+  test("the name and the line of a group have the theme's colors, also after a change of the theme", async ({ signedIn: page }) => {
+    const { paths } = project("themed", "one");
+    await openAll(page, ...paths);
+    for (const change of [{ theme: "light" }, { theme: "dark" }, { theme: "dark", darkTheme: "dracula" }]) {
+      await page.context().request.put("/api/preferences", { data: change });
+      await page.reload();
+      await expect(group(page)).toHaveAttribute("data-color", /\d/);
+      await expect.poll(async () => {
+        const colors = await colorsOf(page, "Project");
+        return colors.name === colors.text && colors.line === colors.lane;
+      }).toBe(true);
+    }
+  });
+
+  test("Open all worktrees opens the others and leaves the active tab, and the menu copies the project's path", async ({ signedIn: page }) => {
+    const { repo, paths } = project("open-all", "one", "two", "gone");
+    await removeFolder(paths[2]);
+    await openAll(page, paths[0]);
+    await expect(selectedTab(page)).toContainText("one");
+    const copied: string[] = [];
+    await page.exposeFunction("recordCopy", (text: string) => copied.push(text));
+    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (text: string) => (window as unknown as { recordCopy: (text: string) => Promise<void> }).recordCopy(text) } }));
+
+    await openMenu(page, "Project");
+    await expect(page.getByRole("menuitem")).toHaveText(["Open all worktrees", "Fetch", "Copy project path", "Close group"]);
+    await menuItem(page, "Copy project path").click();
+    await expect.poll(() => copied).toEqual([repo.path]);
+
+    await openMenu(page, "Project");
+    await expect(menuItem(page, "Open all worktrees")).toBeEnabled();
+    await menuItem(page, "Open all worktrees").click();
+    await expect(labels(page)).toHaveText(["Main", "one", "two"]);
+    await expect(selectedTab(page)).toContainText("one");
+
+    await openMenu(page, "Project");
+    await expect(menuItem(page, "Close all but Main")).toBeVisible();
+    await expect(menuItem(page, "Open all worktrees")).toHaveAttribute("aria-disabled", "true");
+    await page.keyboard.press("Escape");
+
+    // The menu goes away with its group.
+    await openMenu(page, "Project");
+    const open = (await (await page.request.get("/api/repositories")).json()) as { tabs: { id: string }[] };
+    await page.request.post("/api/repositories/close", { data: { ids: open.tabs.map((tab) => tab.id) } });
+    await expect(page.getByRole("menu")).toHaveCount(0);
+  });
+
+  test("Fetch from the menu of a group that is not in view runs once and says why it failed", async ({ signedIn: page }) => {
+    const { repo, paths } = project("fetching", "one");
+    repo.git("remote", "add", "origin", join(repo.path, "..", "no-such-remote.git"));
+    const other = simple("Elsewhere");
+    await openAll(page, repo.path, ...paths, other.path);
+    await expect(selectedTab(page)).toContainText("Elsewhere");
+    let fetches = 0;
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.url().endsWith("/sync")) fetches++;
+    });
+
+    await openMenu(page, "Project");
+    await menuItem(page, "Fetch").click();
+    await expect(page.getByTestId("open-message")).toContainText("Fetch of Project failed:");
+    await expect(selectedTab(page)).toContainText("Elsewhere");
+    expect(fetches).toBe(1);
+  });
+
+  test("the menu closes several tabs after one question, without touching the worktrees", async ({ signedIn: page }) => {
+    const { repo, paths } = project("closing", "one", "two", "gone");
+    const before = simple("Before");
+    const after = simple("After");
+    await openAll(page, before.path, repo.path, ...paths, after.path);
+    await tabNamed(page, "two").getByRole("tab").click();
+    await expect(subjects(page).first()).toHaveText("Start the project");
+    await removeFolder(paths[2]);
+    repo.git("worktree", "prune");
+    await expect.poll(async () => {
+      await tabNamed(page, "gone").getByRole("tab").click();
+      return tabNamed(page, "gone").getAttribute("data-state");
+    }).toBe("removed");
+
+    await openMenu(page, "Project");
+    await menuItem(page, "Close removed worktrees").click();
+    await expect(labels(page)).toHaveText(["Before", "Main", "one", "two", "After"]);
+    await expect(selectedTab(page)).toContainText("Main");
+
+    await tabNamed(page, "two").getByRole("tab").click();
+    await openMenu(page, "Project");
+    await menuItem(page, "Close all but Main").click();
+    await expect(page.getByRole("heading", { name: "Close 2 tabs of Project?" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(labels(page)).toHaveText(["Before", "Main", "one", "two", "After"]);
+    await openMenu(page, "Project");
+    await menuItem(page, "Close all but Main").click();
+    await page.getByTestId("confirmation-confirm").click();
+    // Only Main is left of the project, so it is a plain tab again.
+    await expect(labels(page)).toHaveText(["Before", "Project", "After"]);
+    await expect(selectedTab(page)).toContainText("Project");
+    await expect(group(page)).toHaveCount(0);
+
+    await openAll(page, paths[0]);
+    await openMenu(page, "Project");
+    await menuItem(page, "Close group").click();
+    await expect(page.getByRole("heading", { name: "Close 2 tabs of Project?" })).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(labels(page)).toHaveText(["Before", "After"]);
+    await expect(selectedTab(page)).toContainText("After");
+    for (const path of paths.slice(0, 2)) expect(statSync(join(path, ".git")).isFile()).toBe(true);
+  });
+
+  test("a Ctrl+click on the project name opens the menu on a Mac and drags nothing", async ({ openApp }) => {
+    const page = await openApp((page) => page.addInitScript(() => Object.defineProperty(navigator, "platform", { value: "MacIntel" })));
+    const { repo, paths } = project("mac-menu", "one");
+    const other = simple("Plain");
+    await openAll(page, repo.path, ...paths, other.path);
+    await groupName(page).click({ modifiers: ["Control"] });
+    await expect(page.getByRole("menu")).toBeVisible();
+    await expect(page.locator(".cdk-drag-preview")).toHaveCount(0);
+    await expect(labels(page)).toHaveText(["Main", "one", "Plain"]);
+  });
+});
+
+test.describe("pictures of the group colors and the group menu", () => {
+  const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+  const themes = [
+    { name: "light", data: { theme: "light" } },
+    { name: "dark", data: { theme: "dark" } },
+    { name: "solarized-light", data: { theme: "light", lightTheme: "solarized-light" } },
+    { name: "dracula", data: { theme: "dark", darkTheme: "dracula" } },
+  ];
+  for (const theme of themes) {
+    test(`two groups, the menu and the close question in ${theme.name}`, async ({ openApp }) => {
+      test.skip(!folder, "SWITCHYARD_SCREENSHOT_DIR is not set");
+      const page = await openApp((page) => page.context().request.put("/api/preferences", { data: theme.data }).then(() => undefined));
+      const first = project(`menu-pictures-${theme.name}`, "ABC-101", "ABC-117");
+      const repo = simple("Website", "Start the website", `menu-pictures-web-${theme.name}`);
+      const worktree = join(repo.path, "..", "Website-redesign");
+      repo.git("worktree", "add", "--quiet", "-b", "redesign", worktree);
+      await openAll(page, first.repo.path, first.paths[0], repo.path, worktree);
+      await tabNamed(page, "ABC-101").getByRole("tab").click();
+      await expect(subjects(page).first()).toHaveText("Start the project");
+      await page.mouse.move(700, 600);
+      await page.screenshot({ path: `${folder}/step9b-groups-${theme.name}.png`, clip: { x: 0, y: 0, width: 900, height: 90 } });
+
+      await groupName(page).first().click({ button: "right" });
+      await expect(page.getByRole("menuitem", { name: "Open all worktrees" })).toBeEnabled();
+      await page.screenshot({ path: `${folder}/step9b-menu-${theme.name}.png`, clip: { x: 0, y: 0, width: 900, height: 320 } });
+
+      await page.getByRole("menuitem", { name: "Close group" }).click();
+      await expect(page.getByTestId("confirmation")).toBeVisible();
+      await page.screenshot({ path: `${folder}/step9b-question-${theme.name}.png` });
+    });
+  }
+});
+
 test.describe("pictures of the worktree tabs", () => {
   const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
   for (const theme of ["light", "dark"] as const) {

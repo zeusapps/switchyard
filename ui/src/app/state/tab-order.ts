@@ -5,6 +5,8 @@ export interface BarItem {
   key: string;
   /** The project name of a group, or null for a plain tab. */
   project: string | null;
+  /** The number of the group's color, or null for a plain tab. */
+  color: number | null;
   tabs: RepositoryTab[];
 }
 
@@ -14,7 +16,7 @@ export function barItems(tabs: readonly RepositoryTab[]): BarItem[] {
     const key = tab.group ?? tab.id;
     const last = items[items.length - 1];
     if (tab.group && last?.key === key) last.tabs.push(tab);
-    else items.push({ key, project: tab.group ? tab.groupName : null, tabs: [tab] });
+    else items.push({ key, project: tab.group ? tab.groupName : null, color: tab.group ? tab.groupColor : null, tabs: [tab] });
   }
   return items;
 }

@@ -52,11 +52,14 @@ export const LANE_CONTRAST = 3;
 export const LANE_ON: readonly BackgroundProperty[] = ["page", "hover", "accent-bg", "warning-bg"];
 
 export const LANE_COUNT = 8;
+
+/** The backgrounds that the project name of a group stands on in its lane color (`lane-text-0` to `lane-text-7`): the group's frame, and the frame while it is dragged. */
+export const LANE_TEXT_ON: readonly BackgroundProperty[] = ["surface-subtle", "surface-muted"];
 export const TEXT_PROPERTIES = Object.keys(TEXT_ON) as TextProperty[];
 
 /** The properties that are neither a text color nor a background to put text on. */
 export const OTHER_PROPERTIES = ["border", "warning-border", "danger-border", "shadow"] as const;
 
-export const LANE_PROPERTIES = Array.from({ length: LANE_COUNT }, (_, index) => [`lane-${index}`, `lane-ink-${index}`]).flat();
+export const LANE_PROPERTIES = Array.from({ length: LANE_COUNT }, (_, index) => [`lane-${index}`, `lane-ink-${index}`, `lane-text-${index}`]).flat();
 
 export const ALL_PROPERTIES: readonly string[] = [...BACKGROUND_PROPERTIES, ...TEXT_PROPERTIES, ...OTHER_PROPERTIES, ...LANE_PROPERTIES];

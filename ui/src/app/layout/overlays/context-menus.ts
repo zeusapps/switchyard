@@ -43,7 +43,8 @@ export class ContextMenus {
       } else if (this.marked) {
         visibility.observe(this.marked);
         const target = overlay.target;
-        const gone = target.kind === "tab" && !this.store.tabs().some((tab) => tab.id === target.tab.id);
+        const gone = (target.kind === "tab" && !this.store.tabs().some((tab) => tab.id === target.tab.id))
+          || (target.kind === "group" && !this.store.tabs().some((tab) => tab.group === target.key));
         // A virtual row can be assigned a different item before it leaves the viewport.
         const current = targetOf(this.marked);
         const recycled = (target.kind === "commit" && (current?.kind !== "commit" || target.row.hash !== current.row.hash))
