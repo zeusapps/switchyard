@@ -14,6 +14,9 @@ import { ChangesMark } from "../../shared/changes-mark/changes-mark";
     "data-testid": "tab",
     "[class.active]": "active()",
     "[class.problem]": 'tab().state !== "ready"',
+    "[class.colored]": "color() !== null",
+    "[attr.data-color]": "color()",
+    "[style.--group-color]": "color() === null ? null : 'var(--lane-' + color() + ')'",
     "[attr.data-state]": "tab().state",
     "[title]": "tab().path",
     "(mousedown)": "$event.button === 1 && $event.preventDefault()",
@@ -29,6 +32,8 @@ export class TabItem {
   readonly closeAsked = output<void>();
 
   protected readonly fullName = computed(() => tabName(this.tab()));
+  /** The color of a single tab. In a group the frame shows the color, and the tab inherits it from there. */
+  protected readonly color = computed(() => (this.tab().group ? null : this.tab().groupColor));
   /** The middle button closes a tab. */
   protected auxClick(event: MouseEvent): void {
     if (event.button !== 1) return;

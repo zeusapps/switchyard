@@ -351,3 +351,36 @@ describe("the menu of a group", () => {
     expect(store.closeTabs).toHaveBeenLastCalledWith(["one", "gone"]);
   });
 });
+
+describe("the color of a single tab", () => {
+  const setup = (only: ReturnType<typeof tab>) => {
+    const store = { tabs: () => [only], activeId: () => only.id, setGroupColor: vi.fn(), askClose: vi.fn() };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+    const menu = () => TestBed.inject(Actions).menu({ kind: "tab", tab: only });
+    return { store, menu };
+  };
+  const titles = (actions: readonly { title: string }[]) => actions.map((action) => action.title);
+
+  it("offers the eight colors and No color above the other entries, and marks the choice in use", () => {
+    const { store, menu } = setup(tab("one", { mainPath: "C:/repos/one", groupColor: 3 }));
+    expect(titles(menu())).toEqual(["Color", "Close tab", "Copy full path"]);
+    const choices = menu()[0].choices!;
+    expect(titles(choices)).toEqual(["Blue", "Orange", "Green", "Purple", "Yellow", "Pink", "Teal", "Indigo", "No color"]);
+    expect(choices.map((choice) => choice.current)).toEqual([false, false, false, true, false, false, false, false, false]);
+
+    choices[0].run();
+    choices[8].run();
+    expect(store.setGroupColor.mock.calls).toEqual([["one", 0], ["one", null]]);
+  });
+
+  it("marks No color on a tab without a color", () => {
+    const { menu } = setup(tab("one", { mainPath: "C:/repos/one" }));
+    expect(menu()[0].choices!.filter((choice) => choice.current).map((choice) => choice.title)).toEqual(["No color"]);
+  });
+
+  it("offers no colors when the repository is not known, and none in the menu of a tab of a group", () => {
+    expect(titles(setup(tab("gone", { state: "missing" })).menu())).toEqual(["Close tab", "Copy full path"]);
+    TestBed.resetTestingModule();
+    expect(titles(setup(tab("one", { group: "g", mainPath: "C:/repos/one", groupColor: 1 })).menu())).toEqual(["Close tab", "Copy full path"]);
+  });
+});

@@ -55,7 +55,7 @@ dialog:has(app-command-panel) { margin: min(12vh, 104px) auto auto; }
   }
 }
 
-// The colors of a group, side by side. The one in use carries a check mark, so the choice does not rest on color alone.
+// The colors of a group or a single tab, side by side. The one in use carries a check mark, so the choice does not rest on color alone.
 .menu .colors {
   display: flex;
   align-items: center;
@@ -91,6 +91,12 @@ dialog:has(app-command-panel) { margin: min(12vh, 104px) auto auto; }
   }
 
   &:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+  // No color: an empty box with a line through it, or with the check mark while it is the choice.
+  &.none {
+    border: 1px solid var(--muted);
+    color: var(--ink);
+  }
 }
 
 .toast {

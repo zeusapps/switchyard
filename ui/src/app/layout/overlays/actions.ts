@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import { bundledThemesInfo } from "shiki/themes";
 import type { DiffLayout, MarkdownView } from "../../core/api-client";
-import type { FileWriteAction, IntegrationAction, IntegrationOptions, References, Stash } from "../../core/repository-types";
+import type { FileWriteAction, IntegrationAction, IntegrationOptions, References, RepositoryTab, Stash } from "../../core/repository-types";
 import type { ThemeKind } from "../../core/themes/theme-mapping";
 import { GROUP_COLORS } from "../../core/group-colors";
 import { tabName } from "../../core/tab-name";
@@ -33,6 +33,8 @@ export interface Action {
   current?: boolean;
   /** The entry is a row of these choices, of which one is marked: the menu shows them side by side. */
   choices?: readonly Action[];
+  /** For a color choice: the number of its lane color, or null for No color. */
+  swatch?: number | null;
   run: () => void;
 }
 
@@ -121,12 +123,8 @@ export class Actions {
     const source = ready.find((tab) => tab.id === store.activeId()) ?? ready[0];
     const unopened = store.unopened();
     const entry = (id: string, title: string, run: () => void, disabled = false): Action => ({ id, title, group: "Group", disabled, run });
-    const colors = GROUP_COLORS.map((name, color): Action => ({
-      ...entry(`group-color-${color}`, name, () => void store.setGroupColor(first.id, color)),
-      current: first.groupColor === color,
-    }));
     const actions: Action[] = [
-      { ...entry("group-color", "Color", () => undefined), choices: colors },
+      { ...entry("group-color", "Color", () => undefined), choices: this.colorChoices(first, "Group") },
       entry("open-worktrees", "Open all worktrees", () => void store.openWorktrees(first.id), !(unopened?.group === key && unopened.count > 0)),
       entry("group-fetch", "Fetch", () => source && void store.fetchGroup(source.id, project), !source || members.some((tab) => !!store.syncRuns()[tab.id])),
       { ...this.copy("group-path", "Copy project path", first.mainPath ?? ""), group: "Group" },
@@ -137,6 +135,29 @@ export class Actions {
     }
     actions.push(entry("close-group", "Close group", () => this.askCloseTabs(members.map((tab) => tab.id), project)));
     return actions;
+  }
+
+  /** The colors of the tab's repository, one of them current. */
+  private colorChoices(tab: RepositoryTab, group: string): Action[] {
+    return GROUP_COLORS.map((name, color): Action => ({
+      id: `group-color-${color}`, title: name, group, swatch: color, current: tab.groupColor === color,
+      run: () => void this.store.setGroupColor(tab.id, color),
+    }));
+  }
+
+  /** The color choice of a single tab, with No color. A tab of a group has its color from the group, and an unknown repository has none. */
+  private tabColors(tab: RepositoryTab): Action[] {
+    if (tab.group || tab.mainPath === null) return [];
+    const none: Action = {
+      id: "group-color-none", title: "No color", group: "Repository", swatch: null, current: tab.groupColor === null,
+      run: () => void this.store.setGroupColor(tab.id, null),
+    };
+    return [{ id: "tab-color", title: "Color", group: "Repository", run: () => undefined, choices: [...this.colorChoices(tab, "Repository"), none] }];
+  }
+
+  /** A row of choices as entries of the command panel, one by one, with the name of what they color. */
+  private colorCommands(row: Action, name: string): Action[] {
+    return row.choices!.map((color) => ({ ...color, title: `Color of ${name}: ${color.title}` }));
   }
 
   private askCloseTabs(ids: string[], project: string, stays?: string): void {
@@ -163,7 +184,7 @@ export class Actions {
     };
     return this.group(key).flatMap((action) =>
       action.choices
-        ? action.choices.map((color) => ({ ...color, title: `Color of ${project}: ${color.title}` }))
+        ? this.colorCommands(action, project)
         : action.disabled ? [] : [{ ...action, title: titles[action.id] }],
     );
   }
@@ -380,6 +401,7 @@ export class Actions {
     }
     const current = store.tabs().find((tab) => tab.id === id);
     if (current?.group) actions.push(...this.groupCommands(current.group, current.groupName ?? ""));
+    else if (current) actions.push(...this.tabColors(current).flatMap((row) => this.colorCommands(row, tabName(current))));
     if (!id) return actions;
     const refs = store.references()[id];
     if (!refs) return actions;
@@ -545,7 +567,11 @@ export class Actions {
     const item = (id: string, title: string, run: () => void): Action => ({ id, title, run, group: "Menu" });
     if (target.kind === "mascot") return [this.calmMode()];
     if (target.kind === "group") return this.group(target.key);
-    if (target.kind === "tab") return [this.close(target.tab.id), this.copy("path", "Copy full path", target.tab.path)];
+    if (target.kind === "tab") {
+      // The menu was opened with the tab as it was then; its color can have changed since.
+      const tab = this.store.tabs().find((candidate) => candidate.id === target.tab.id) ?? target.tab;
+      return [...this.tabColors(tab), this.close(tab.id), this.copy("path", "Copy full path", tab.path)];
+    }
     if (!id) return [];
     if (target.kind === "branches") {
       const refs = this.store.references()[id];

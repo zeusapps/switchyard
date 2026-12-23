@@ -107,7 +107,7 @@ export function withRepositories() {
 
         openWorktrees: (id: string) => request(() => service.openWorktrees(id)),
         closeTabs: (ids: string[]) => request(() => service.closeTabs(ids)),
-        setGroupColor: (id: string, color: number) => request(() => service.setGroupColor(id, color)),
+        setGroupColor: (id: string, color: number | null) => request(() => service.setGroupColor(id, color)),
 
         dismissOpenMessage(): void {
           patchState(store, { openMessage: null });

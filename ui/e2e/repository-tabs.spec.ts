@@ -900,6 +900,187 @@ test.describe("pictures of the group colors and the group menu", () => {
   }
 });
 
+test.describe("the color of a single tab", () => {
+  const choice = (page: Page, name: string) => page.getByRole("menuitemradio", { name, exact: true });
+  const tabMenu = async (page: Page, name: string) => {
+    await tabNamed(page, name).click({ button: "right" });
+    await expect(page.getByRole("menu")).toBeVisible();
+  };
+  /** A color property of the theme, as the browser computes it. */
+  const themeColor = (page: Page, property: string) =>
+    page.evaluate((name) => {
+      const probe = document.body.appendChild(document.createElement("i"));
+      probe.style.color = `var(${name})`;
+      const result = getComputedStyle(probe).color;
+      probe.remove();
+      return result;
+    }, property);
+  const look = (tab: Locator) =>
+    tab.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        top: style.borderTopColor,
+        left: style.borderLeftColor,
+        right: style.borderRightColor,
+        shadow: style.boxShadow,
+        name: getComputedStyle(element.querySelector(".label")!).color,
+      };
+    });
+  /** Where the tabs and their names stand in the bar. A menu that gives the focus back can scroll the bar by a pixel, which does not count. */
+  const boxes = (page: Page) =>
+    tabs(page).evaluateAll((elements) =>
+      elements.map((element) => [element, element.querySelector(".label")!].map((part) => {
+        const box = part.getBoundingClientRect();
+        return [box.x, box.y + element.closest('[data-testid="tab-list"]')!.scrollTop, box.width, box.height];
+      })),
+    );
+  const clear = "rgba(0, 0, 0, 0)";
+
+  test("a repository opened alone has no color until one is chosen, and No color takes it away", async ({ signedIn: page }) => {
+    const first = simple("Alone", "Start", "single-choose");
+    const second = simple("Other", "Start", "single-choose");
+    await openAll(page, first.path, second.path);
+    await expect(tabs(page).locator(".colored")).toHaveCount(0);
+    await expect(page.locator('[data-testid="tab"][data-color]')).toHaveCount(0);
+    const plain = { active: await look(tabNamed(page, "Other")), inactive: await look(tabNamed(page, "Alone")) };
+    const places = await boxes(page);
+
+    await tabMenu(page, "Alone");
+    await expect(page.getByRole("menuitemradio")).toHaveCount(9);
+    await expect(page.getByRole("menuitem")).toHaveText(["Close tab", "Copy full path"]);
+    await expect(page.getByRole("menuitemradio", { checked: true })).toHaveAccessibleName("No color");
+    await choice(page, "Green").click();
+    const colored = tabNamed(page, "Alone");
+    await expect(colored).toHaveAttribute("data-color", "2");
+    const green = await themeColor(page, "--lane-2");
+
+    // Not selected: a line along the top only, and the name in the ordinary color. Nothing moved.
+    await page.mouse.move(700, 600);
+    const unselected = await look(colored);
+    expect([unselected.top, unselected.left, unselected.right]).toEqual([green, clear, clear]);
+    expect(unselected.shadow).toContain(green);
+    expect(unselected.shadow).toContain("inset");
+    expect(unselected.name).toBe(plain.inactive.name);
+    expect(await boxes(page)).toEqual(places);
+
+    // Selected: the whole border.
+    await colored.getByRole("tab").click();
+    await expect(selectedTab(page)).toContainText("Alone");
+    await page.mouse.move(700, 600);
+    await expect.poll(async () => {
+      const selected = await look(colored);
+      return [selected.top, selected.left, selected.right];
+    }).toEqual([green, green, green]);
+    expect((await look(colored)).name).toBe(plain.active.name);
+    await page.reload();
+    await expect(colored).toHaveAttribute("data-color", "2");
+    const selectedPlaces = await boxes(page);
+
+    await tabMenu(page, "Alone");
+    await expect(page.getByRole("menuitemradio", { checked: true })).toHaveAccessibleName("Green");
+    await choice(page, "No color").click();
+    await expect(page.locator('[data-testid="tab"][data-color]')).toHaveCount(0);
+    await page.mouse.move(700, 600);
+    await expect.poll(async () => (await look(colored)).shadow).toBe("none");
+    expect((await look(colored)).top).toBe(await themeColor(page, "--border"));
+    expect(await boxes(page)).toEqual(selectedPlaces);
+    await page.reload();
+    await expect(tabs(page)).toHaveCount(2);
+    await expect(page.locator('[data-testid="tab"][data-color]')).toHaveCount(0);
+  });
+
+  test("the command panel colors the active single tab and names the repository", async ({ signedIn: page }) => {
+    const repo = simple("Panel", "Start", "single-panel");
+    await openAll(page, repo.path);
+    const search = async () => {
+      await page.keyboard.press("ControlOrMeta+p");
+      await page.getByRole("combobox").fill("Color of Panel");
+      await expect(page.getByRole("option", { name: /Color of Panel:/ })).toHaveCount(9);
+    };
+
+    await search();
+    await expect(page.getByRole("option", { name: "Color of Panel: No color" })).toContainText("Current");
+    await page.getByRole("option", { name: "Color of Panel: Purple" }).click();
+    await expect(tabs(page)).toHaveAttribute("data-color", "3");
+    await search();
+    await expect(page.getByRole("option", { name: "Color of Panel: Purple" })).toContainText("Current");
+    await page.getByRole("option", { name: "Color of Panel: No color" }).click();
+    await expect(tabs(page)).not.toHaveAttribute("data-color");
+  });
+
+  test("one color goes with a project from its single tab to its group and back, and its drag preview keeps it", async ({ signedIn: page }) => {
+    const { repo, paths } = project("single-grow", "one");
+    const other = simple("Beside", "Start", "single-grow-other");
+    await openAll(page, repo.path, other.path);
+    await tabMenu(page, "Project");
+    await choice(page, "Pink").click();
+    await expect(tabNamed(page, "Project")).toHaveAttribute("data-color", "5");
+
+    // The preview under the pointer has the line too.
+    const pink = await themeColor(page, "--lane-5");
+    const from = (await tabNamed(page, "Project").boundingBox())!;
+    await page.mouse.move(from.x + 20, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 60, from.y + from.height / 2, { steps: 5 });
+    const preview = page.locator(".cdk-drag-preview");
+    await expect(preview).toHaveCount(1);
+    const dragged = await look(preview);
+    expect(dragged.top).toBe(pink);
+    expect(dragged.shadow).toContain(pink);
+    await page.mouse.move(from.x + 20, from.y + from.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await expect(preview).toHaveCount(0);
+
+    await openAll(page, paths[0]);
+    await expect(group(page)).toHaveAttribute("data-color", "5");
+    await expect(group(page).locator('[data-testid="tab"][data-color]')).toHaveCount(0);
+    // A tab of a group has the menu it had before: the group's menu owns the color.
+    await tabMenu(page, "one");
+    await expect(page.getByRole("menuitemradio")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: "Close one of Project" }).click();
+    await page.getByTestId("confirm-close").click();
+    await expect(group(page)).toHaveCount(0);
+    await expect(tabNamed(page, "Project")).toHaveAttribute("data-color", "5");
+  });
+});
+
+test.describe("pictures of the color of a single tab", () => {
+  const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+  const themes = [
+    { name: "light", data: { theme: "light" } },
+    { name: "dark", data: { theme: "dark" } },
+    { name: "solarized-light", data: { theme: "light", lightTheme: "solarized-light" } },
+    { name: "dracula", data: { theme: "dark", darkTheme: "dracula" } },
+  ];
+  for (const theme of themes) {
+    test(`single tabs beside a group in ${theme.name}`, async ({ openApp }) => {
+      test.skip(!folder, "SWITCHYARD_SCREENSHOT_DIR is not set");
+      const page = await openApp((page) => page.context().request.put("/api/preferences", { data: theme.data }).then(() => undefined));
+      const grouped = project(`single-pictures-${theme.name}`, "ABC-101");
+      const names = ["Website", "Services", "Notes"];
+      const repos = names.map((name) => simple(name, `Start ${name}`, `single-pictures-${theme.name}-${name}`));
+      await openAll(page, grouped.repo.path, grouped.paths[0], ...repos.map((repo) => repo.path));
+      for (const [name, color] of [["Website", "Orange"], ["Services", "Purple"]]) {
+        await tabNamed(page, name).click({ button: "right" });
+        await page.getByRole("menuitemradio", { name: color }).click();
+        await expect(page.getByRole("menu")).toHaveCount(0);
+      }
+      await tabNamed(page, "Website").getByRole("tab").click();
+      await expect(subjects(page).first()).toHaveText("Start Website");
+      await page.mouse.move(700, 600);
+      await page.screenshot({ path: `${folder}/step9c-single-${theme.name}.png`, clip: { x: 0, y: 0, width: 900, height: 90 } });
+
+      if (theme.name === "light" || theme.name === "dark") {
+        await tabNamed(page, "Website").click({ button: "right" });
+        await expect(page.getByRole("menu")).toBeVisible();
+        await page.screenshot({ path: `${folder}/step9c-menu-${theme.name}.png`, clip: { x: 0, y: 0, width: 900, height: 200 } });
+      }
+    });
+  }
+});
+
 test.describe("pictures of the worktree tabs", () => {
   const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
   for (const theme of ["light", "dark"] as const) {

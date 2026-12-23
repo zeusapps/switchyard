@@ -20,9 +20,15 @@
   background: var(--hover);
 }
 
+// A single tab with a color has a line along its top, as thick as a group's: the border and a shadow inside it, so that nothing moves.
+:host(.colored) {
+  border-top-color: var(--group-color);
+  box-shadow: inset 0 1px 0 var(--group-color);
+}
+
 :host(.active) {
   background: var(--page);
-  // In a group, the group's color: its frame sets the property, and a grey border is hard to see on the frame's background.
+  // The color of the tab or of its group (the frame sets the property): a grey border is hard to see on the frame's background.
   border-color: var(--group-color, var(--border));
   color: var(--ink);
   height: 31px;

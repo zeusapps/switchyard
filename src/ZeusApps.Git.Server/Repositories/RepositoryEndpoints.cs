@@ -153,10 +153,21 @@ internal static class RepositoryEndpoints
             return Results.Ok(manager.List());
         });
 
+        // A null color removes the repository's color.
         app.MapPut("/api/repositories/{id}/group-color", async (string id, GroupColorRequest request) =>
-            request.Color is not (>= 0 and < Preferences.GroupColorCount)
-                ? Results.BadRequest(new { error = "A color from 0 to 7 is needed." })
-                : await manager.SetGroupColorAsync(id, request.Color.Value) ? Results.Ok(manager.List()) : Results.NotFound());
+        {
+            if (request.Color is < 0 or >= Preferences.GroupColorCount)
+            {
+                return Results.BadRequest(new { error = "A color from 0 to 7, or null for no color, is needed." });
+            }
+
+            return await manager.SetGroupColorAsync(id, request.Color) switch
+            {
+                SetColorOutcome.Changed => Results.Ok(manager.List()),
+                SetColorOutcome.GroupNeedsColor => Results.Conflict(new { error = "A group of tabs always has a color." }),
+                _ => Results.NotFound(),
+            };
+        });
 
         // For a group's menu. The tab names the repository and need not be ready itself.
         app.MapGet("/api/repositories/{id}/worktrees/unopened", async (string id, CancellationToken cancellationToken) =>

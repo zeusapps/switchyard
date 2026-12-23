@@ -62,10 +62,12 @@
         <div class="colors">
           <span aria-hidden="true">{{ action.title }}</span>
           <div cdkMenuGroup class="swatches" [attr.aria-label]="action.title">
-            @for (choice of action.choices; track choice.id; let i = $index) {
-              <button type="button" cdkMenuItemRadio class="swatch" [cdkMenuItemChecked]="!!choice.current" [style.background]="'var(--lane-' + i + ')'" [style.color]="'var(--lane-ink-' + i + ', #0f1d26)'" [attr.aria-label]="choice.title" [title]="choice.title" (cdkMenuItemTriggered)="execute(choice)">
+            @for (choice of action.choices; track choice.id) {
+              <button type="button" cdkMenuItemRadio class="swatch" [class.none]="choice.swatch === null" [cdkMenuItemChecked]="!!choice.current" [style.background]="choice.swatch === null ? null : 'var(--lane-' + choice.swatch + ')'" [style.color]="choice.swatch === null ? null : 'var(--lane-ink-' + choice.swatch + ', #0f1d26)'" [attr.aria-label]="choice.title" [title]="choice.title" (cdkMenuItemTriggered)="execute(choice)">
                 @if (choice.current) {
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>
+                } @else if (choice.swatch === null) {
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3" /></svg>
                 }
               </button>
             }

@@ -138,6 +138,12 @@ svg {
   box-shadow: 0 2px 8px var(--shadow);
 }
 
+// The preview of a single tab keeps its color.
+.colored.cdk-drag-preview {
+  border-color: var(--group-color);
+  box-shadow: inset 0 1px 0 var(--group-color), 0 2px 8px var(--shadow);
+}
+
 .group.cdk-drag-preview {
   align-items: flex-end;
   height: 34px;

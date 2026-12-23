@@ -405,8 +405,8 @@ public sealed class WorktreeTabsTests
 
         await using var fixture = await Fixture.StartAsync(repo, preferences);
         await fixture.Api.OpenAsync(repo.Path);
-        // A plain tab has no color.
-        Assert.Null(Color(Assert.Single(await fixture.TabsAsync())));
+        // A single tab has the color that its repository had as a group.
+        Assert.Equal(5, Color(Assert.Single(await fixture.TabsAsync())));
         await fixture.OpenAndReadAsync(linked);
         Assert.Equal([5, 5], (await fixture.TabsAsync()).Select(tab => Color(tab)!.Value));
     }
@@ -443,6 +443,96 @@ public sealed class WorktreeTabsTests
         Assert.Equal("dark", saved.Theme);
         Assert.Equal(11, saved.GroupColors!.Count);
         Assert.Equal(3, saved.GroupColors[repo.Sibling("kept")]);
+    }
+
+    [Fact]
+    public async Task A_single_tab_has_a_color_only_when_the_user_chose_one_and_loses_it_with_no_color()
+    {
+        using var repo = NewRepo();
+        string preferences;
+        await using (var first = await Fixture.StartAsync(repo))
+        {
+            await first.OpenAndReadAsync(repo.Path);
+            Assert.Null(Color(Assert.Single(await first.TabsAsync())));
+            Assert.Null(first.App.Preferences.Current.GroupColors);
+            preferences = File.ReadAllText(first.App.PreferencesFile);
+        }
+
+        await using (var second = await Fixture.StartAsync(repo, preferences))
+        {
+            var tab = Assert.Single(await second.TabsAsync());
+            Assert.Null(Color(tab));
+            var (status, list) = await second.Api.PutAsync($"/api/repositories/{Text(tab, "id")}/group-color", new { color = 3 });
+            Assert.Equal(HttpStatusCode.OK, status);
+            Assert.Equal(3, Color(list.GetProperty("tabs")[0]));
+            preferences = File.ReadAllText(second.App.PreferencesFile);
+        }
+
+        await using (var third = await Fixture.StartAsync(repo, preferences))
+        {
+            var tab = Assert.Single(await third.TabsAsync());
+            Assert.Equal(3, Color(tab));
+            var (status, list) = await third.Api.PutAsync($"/api/repositories/{Text(tab, "id")}/group-color", new { color = (int?)null });
+            Assert.Equal(HttpStatusCode.OK, status);
+            Assert.Null(Color(list.GetProperty("tabs")[0]));
+            Assert.Empty(third.App.Preferences.Current.GroupColors!);
+            preferences = File.ReadAllText(third.App.PreferencesFile);
+        }
+
+        await using var fixture = await Fixture.StartAsync(repo, preferences);
+        Assert.Null(Color(Assert.Single(await fixture.TabsAsync())));
+    }
+
+    [Fact]
+    public async Task One_color_stays_with_a_project_as_its_group_forms_and_shrinks_and_a_group_cannot_lose_it()
+    {
+        using var repo = NewRepo();
+        using var other = NewRepo();
+        var linked = AddWorktree(repo, "linked");
+        var second = AddWorktree(other, "second");
+        await using var fixture = await Fixture.StartAsync(repo);
+        var id = await fixture.OpenAndReadAsync(repo.Path);
+        await fixture.Api.PutAsync($"/api/repositories/{id}/group-color", new { color = 0 });
+        var otherId = await fixture.OpenAndReadAsync(other.Path);
+
+        // A new group leaves the single tab's color alone while another is free.
+        var secondId = await fixture.OpenAndReadAsync(second);
+        Assert.Equal([0, 1, 1], (await fixture.TabsAsync()).Select(tab => Color(tab)!.Value));
+
+        // A single tab that becomes a group keeps its color.
+        var linkedId = await fixture.OpenAndReadAsync(linked);
+        Assert.Equal([0, 0, 1, 1], (await fixture.TabsAsync()).Select(tab => Color(tab)!.Value));
+
+        var (status, _) = await fixture.Api.PutAsync($"/api/repositories/{linkedId}/group-color", new { color = (int?)null });
+        Assert.Equal(HttpStatusCode.Conflict, status);
+        Assert.Equal(0, Color((await fixture.TabsAsync())[0]));
+
+        // A group that shrinks to its main tab leaves the color on it.
+        await fixture.Api.PostAsync("/api/repositories/close", new { ids = new[] { linkedId, secondId } });
+        var tabs = await fixture.TabsAsync();
+        Assert.Equal([id, otherId], tabs.Select(tab => Text(tab, "id")));
+        Assert.All(tabs, tab => Assert.Equal(JsonValueKind.Null, tab.GetProperty("group").ValueKind));
+        Assert.Equal([0, 1], tabs.Select(tab => Color(tab)!.Value));
+
+        // After No color a new group gets one as any other does.
+        await fixture.Api.PutAsync($"/api/repositories/{id}/group-color", new { color = (int?)null });
+        await fixture.OpenAndReadAsync(linked);
+        Assert.Equal([0, 0, 1], (await fixture.TabsAsync()).Select(tab => Color(tab)!.Value));
+    }
+
+    [Fact]
+    public async Task A_folder_that_is_gone_and_of_no_known_repository_reports_neither_a_repository_nor_a_color()
+    {
+        using var repo = NewRepo();
+        await using var fixture = await Fixture.StartAsync(repo, JsonSerializer.Serialize(new { openRepositories = new[] { repo.Sibling("nowhere") } }));
+
+        var tab = Assert.Single(await fixture.TabsAsync());
+
+        Assert.Equal("missing", Text(tab, "state"));
+        Assert.Null(Color(tab));
+        Assert.Equal(JsonValueKind.Null, tab.GetProperty("mainPath").ValueKind);
+        var (status, _) = await fixture.Api.PutAsync($"/api/repositories/{Text(tab, "id")}/group-color", new { color = 1 });
+        Assert.Equal(HttpStatusCode.NotFound, status);
     }
 
     [Fact]

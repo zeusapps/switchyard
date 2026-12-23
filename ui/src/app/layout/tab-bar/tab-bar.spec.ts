@@ -51,3 +51,11 @@ it("shows the parent folder for plain tabs of the same folder name only", () => 
 
   expect(texts(root, ".parent")).toEqual(["one", "two"]);
 });
+
+it("colors a single tab that has a color, and leaves the tabs of a group to their frame", () => {
+  const root = setup([member("main", "Main", { isMain: true, groupColor: 2 }), tab("Single", { groupColor: 5 }), tab("Plain")]);
+
+  const tabs = all(root, '[data-testid="tab"]') as HTMLElement[];
+  expect(tabs.map((element) => element.getAttribute("data-color"))).toEqual([null, "5", null]);
+  expect(tabs.map((element) => element.classList.contains("colored"))).toEqual([false, true, false]);
+});

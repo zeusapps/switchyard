@@ -24,8 +24,9 @@ public sealed record OpenOutcome(OpenOutcomeKind Kind, string? Id = null, OpenRe
 
 /// <summary>
 /// One tab of the list. <c>Group</c> (an opaque key) and <c>GroupName</c> are null for a plain tab. <c>FilesLeft</c> and
-/// <c>CanOpenMain</c> are set only in the <c>removed</c> state. <c>GroupColor</c> (the number of a lane color) and <c>MainPath</c>
-/// (the main worktree's folder, a bare repository's own) are set only for a tab of a group.
+/// <c>CanOpenMain</c> are set only in the <c>removed</c> state. <c>MainPath</c> (the main worktree's folder, a bare repository's own)
+/// is set for every tab whose repository is known. <c>GroupColor</c> (the number of a lane color) is the remembered color of that
+/// repository, in a group or not, and null when none is remembered.
 /// </summary>
 internal sealed record TabDto(
     string Id,
@@ -44,6 +45,16 @@ internal sealed record TabDto(
     bool CanOpenMain,
     int? GroupColor,
     string? MainPath);
+
+internal enum SetColorOutcome
+{
+    Changed,
+
+    /// <summary>The tab is unknown, or its repository is.</summary>
+    UnknownRepository,
+
+    GroupNeedsColor,
+}
 
 internal sealed record TabListDto(string? ActiveId, IReadOnlyList<TabDto> Tabs);
 
@@ -402,22 +413,40 @@ public sealed class RepositoryManager : IDisposable
         await ChangedAsync();
     }
 
-    /// <summary>Gives the group of the tab's repository another color. False when the tab is unknown or its repository is.</summary>
-    public async Task<bool> SetGroupColorAsync(string id, int color)
+    /// <summary>
+    /// Gives the tab's repository another color, or forgets it when <paramref name="color"/> is null. A group always has a color, so
+    /// forgetting is refused while the repository's tabs form one.
+    /// </summary>
+    internal async Task<SetColorOutcome> SetGroupColorAsync(string id, int? color)
     {
-        if (Find(id)?.Home is not { } home)
+        // Under the lock, so that no group can form between the check and the change.
+        lock (gate)
         {
-            return false;
+            var index = tabs.FindIndex(tab => tab.Id == id);
+            if (index < 0 || tabs[index].Home is not { } home)
+            {
+                return SetColorOutcome.UnknownRepository;
+            }
+
+            if (color is null && TabGroups.Label([.. tabs.Select(tab => tab.Place)])[index].Group is not null)
+            {
+                return SetColorOutcome.GroupNeedsColor;
+            }
+
+            options.Preferences.Update(current =>
+            {
+                var colors = (current.GroupColors ?? []).Where(pair => !RepositoryPath.AreSame(pair.Key, home.CommonFolder)).ToDictionary(pair => pair.Key, pair => pair.Value);
+                if (color is { } number)
+                {
+                    colors[RepositoryPath.Normalize(home.CommonFolder)] = number;
+                }
+
+                return current with { GroupColors = colors };
+            });
         }
 
-        options.Preferences.Update(current =>
-        {
-            var colors = (current.GroupColors ?? []).Where(pair => !RepositoryPath.AreSame(pair.Key, home.CommonFolder)).ToDictionary(pair => pair.Key, pair => pair.Value);
-            colors[RepositoryPath.Normalize(home.CommonFolder)] = color;
-            return current with { GroupColors = colors };
-        });
         await ChangedWithoutSaveAsync();
-        return true;
+        return SetColorOutcome.Changed;
     }
 
     /// <summary>
@@ -757,8 +786,8 @@ public sealed class RepositoryManager : IDisposable
     }
 
     /// <summary>
-    /// A repository that forms a group for the first time gets the color that the fewest other open groups have, so no other one while
-    /// a color is free, and keeps it. Called with the lock held.
+    /// A repository that forms a group and has no color gets one that no other open group or single tab has while one is free, else one
+    /// that the fewest open groups have, and keeps it. A single tab gets none here. Called with the lock held.
     /// </summary>
     private void ChooseColors()
     {
@@ -772,10 +801,20 @@ public sealed class RepositoryManager : IDisposable
             uses[color]++;
         }
 
+        // The colors of the single tabs count too, but only between colors that equally many groups have.
+        var single = new bool[Preferences.GroupColorCount];
+        foreach (var home in tabs.Where((_, i) => labels[i].Group is null).Select(tab => tab.Home).OfType<TabRepository>())
+        {
+            if (ColorOf(saved, home.CommonFolder) is { } color)
+            {
+                single[color] = true;
+            }
+        }
+
         var chosen = new Dictionary<string, int>();
         foreach (var folder in groups.Where(folder => ColorOf(saved, folder) is null))
         {
-            var color = Array.IndexOf(uses, uses.Min());
+            var color = Enumerable.Range(0, uses.Length).MinBy(number => (uses[number], single[number]));
             uses[color]++;
             chosen[RepositoryPath.Normalize(folder)] = color;
         }
@@ -877,6 +916,6 @@ public sealed class RepositoryManager : IDisposable
         tab.ChangedFiles,
         tab.Removed?.FilesLeft ?? false,
         tab.Removed?.CanOpenMain ?? false,
-        label.Group is null ? null : ColorOf(colors, tab.Home!.CommonFolder),
-        label.Group is null ? null : tab.Home!.MainWorktree);
+        tab.Home is { } home ? ColorOf(colors, home.CommonFolder) : null,
+        tab.Home?.MainWorktree);
 }

@@ -115,8 +115,8 @@ public sealed record Preferences
     public Dictionary<string, TabRepository>? TabRepositories { get; init; }
 
     /// <summary>
-    /// The color of each repository's group of tabs, by git's common folder: a number below <see cref="GroupColorCount"/>, which names
-    /// one of the lane colors of the color theme. Entries stay when the tabs are closed.
+    /// The color of each repository that has one, for its group of tabs or its single tab, by git's common folder: a number below
+    /// <see cref="GroupColorCount"/>, which names one of the lane colors of the color theme. Entries stay when the tabs are closed.
     /// </summary>
     [JsonConverter(typeof(GroupColorsConverter))]
     public Dictionary<string, int>? GroupColors { get; init; }

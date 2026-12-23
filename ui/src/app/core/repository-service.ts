@@ -107,8 +107,8 @@ export class RepositoryService {
     return this.send<TabList>("/api/repositories/close", "POST", { ids });
   }
 
-  /** Another color (0 to 7) for the group of the tab's repository. */
-  setGroupColor(id: string, color: number): Promise<TabList> {
+  /** Another color (0 to 7) for the tab's repository, or null to forget it, which is refused for a group. */
+  setGroupColor(id: string, color: number | null): Promise<TabList> {
     return this.send<TabList>(`/api/repositories/${enc(id)}/group-color`, "PUT", { color });
   }
 
