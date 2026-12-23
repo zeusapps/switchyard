@@ -2,7 +2,7 @@
 
 ## Why
 
-The sidebar shows which branches are behind, but Pull and Push work only on the checked-out branch. To update another branch the user has to check it out and then pull. This is step 8h of the [roadmap](../../../docs/roadmaps/v1.md), asked for by the user from daily use. It goes out in one release with step 9.
+The sidebar shows which branches are behind, but Pull and Push work only on the checked-out branch. To update another branch the user has to check it out and then pull. This is step 8h of the [roadmap](../../../../docs/roadmaps/v1.md), asked for by the user from daily use. It goes out in one release with step 9.
 
 ## What Changes
 

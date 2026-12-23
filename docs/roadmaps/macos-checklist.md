@@ -187,7 +187,7 @@ Items for [`group-worktree-tabs`](../../openspec/changes/archive/2026-12-23-grou
 
 ## Update any branch (step 8h)
 
-Items for [`update-any-branch`](../../openspec/changes/update-any-branch/proposal.md). Use a throwaway repository with its own bare remote, a few branches that are behind, and one worktree.
+Items for [`update-any-branch`](../../openspec/changes/archive/2026-12-23-update-any-branch/proposal.md). Use a throwaway repository with its own bare remote, a few branches that are behind, and one worktree.
 
 - [ ] Click the count of commits behind on a branch that is not checked out, with a mouse and with a tap on the trackpad: the branch moves, the row is not selected, and nothing is checked out. A double-click pulls once.
 - [ ] Right-click such a branch, with a two-finger click and with Ctrl+click: Check out and pull, Pull and Push are there, and Pull moves only that branch.

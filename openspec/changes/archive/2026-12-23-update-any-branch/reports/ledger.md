@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T22:23Z
-- Stage: 5. Accept: trial package and gate B
+- Updated (UTC): 2026-12-23T22:33Z
+- Stage: 6. Close: archived, waiting for the checks
 - Target: base `bd593f1`
 - Waiting for the user: nothing
-- Next: the user tries the package and decides at gate B
+- Next: merge into `main` after the checks
 
 ## Current orchestrator
 
@@ -28,6 +28,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23 | Did not want to wait for the checks of step 9 before going on | This plan was written while they ran |
 | 2026-12-23T20:18Z | Gate A: approved the plan with its four choices. Allowed a new branch with step 9 merged in, without waiting for step 9 on `main` | Build may start; push and merge wait for gate B |
 | 2026-12-23T20:18Z | Wants pictures and explanations where merge or rebase is offered | Roadmap step 8j; not part of this change |
+| 2026-12-23T22:33Z | Gate B: accepted the result with both choices that were pointed out. Allowed the push of the branch, the merge into `main` after its checks, the push of `main`, and the archive | No release |
 
 ## Runs
 
@@ -92,6 +93,10 @@ Open 0 · deferred 5 · verified 5 · dismissed 0 · duplicate 0
 - Noted for later, older than this change: progress messages still rebuild the command list while the active tab is in a worktree group.
 - The full browser suite ran before the fix round (qa-001). After it, three specs ran in Edge; GitHub runs the full suite on both systems before the merge.
 
+### 2026-12-23T22:33Z · Gate B, archived
+
+- `main` merged into the branch; it brought only the closing record of step 9. Specs synced into the main specs, change archived.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -99,4 +104,4 @@ Open 0 · deferred 5 · verified 5 · dismissed 0 · duplicate 0
 
 ## Completion
 
-Not complete: planning.
+Not complete: waiting for the checks.
