@@ -170,3 +170,14 @@ Items for [`fix-macos-browser-tests`](../../openspec/changes/fix-macos-browser-t
 - [ ] Right-click the name of a tab, with a mouse and with a two-finger click on the trackpad: the tab's own menu opens, and the name is not selected.
 - [ ] Open a long diff, use Show all on a run of hidden lines with the keyboard (focus the button, press Enter), then press the Down arrow once: the diff scrolls by about one line. Page Down scrolls by about a page. Try both the unified and the side-by-side layout.
 - [ ] In System Settings, Keyboard, with "Keyboard navigation" on and off: Tab, and Option+Tab, reach the buttons of the commit box and of a run of hidden lines as the setting says.
+
+## Worktree tabs (step 9)
+
+Items for [`group-worktree-tabs`](../../openspec/changes/group-worktree-tabs/proposal.md). Use a throwaway repository with two or three worktrees in `Project-worktrees`.
+
+- [ ] Open the main folder and two worktrees: the tabs stand in one group with the project name, Main first, and each worktree shows its folder name. After a restart the group is the same.
+- [ ] Drag a worktree tab inside its group, then drag the group by its name past another tab, with a trackpad and with a mouse: the group stays together and Main stays first.
+- [ ] Change a file in a worktree whose tab is in the background: its tab and its sidebar entry get the mark for uncommitted changes. In the sidebar, a worktree without a tab shows its mark after the window returns to the foreground.
+- [ ] Remove the worktree of an open tab in a terminal (`git worktree remove`): the tab says that the worktree was removed and leads to the main worktree.
+- [ ] Check out a branch that another worktree holds: the app offers to open that worktree, and Enter opens it.
+- [ ] A repository under a path with a symbolic link (for example under `/tmp`): the worktrees still form one group, and the sidebar finds the open tabs.

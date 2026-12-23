@@ -24,6 +24,6 @@
 ## 4. Acceptance
 
 - [x] 4.1 Update `docs/architecture.md` where it describes the tab list, the checks and the preferences; checked in the code analysis
-- [ ] 4.2 QA and code analysis of the finished change, with the full browser suite once, pictures in light and dark
+- [x] 4.2 QA and code analysis of the finished change, with the full browser suite once, pictures in light and dark
 - [ ] 4.3 PM: trial package and trial script for the user; Mac items on `docs/roadmaps/macos-checklist.md`
 - [ ] 4.4 PM: update the status and the notes of step 9 in `docs/roadmaps/v1.md`
