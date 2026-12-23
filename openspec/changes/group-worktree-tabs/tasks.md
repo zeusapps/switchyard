@@ -26,4 +26,12 @@
 - [x] 4.1 Update `docs/architecture.md` where it describes the tab list, the checks and the preferences; checked in the code analysis
 - [x] 4.2 QA and code analysis of the finished change, with the full browser suite once, pictures in light and dark
 - [x] 4.3 PM: trial package and trial script for the user; Mac items on `docs/roadmaps/macos-checklist.md`
-- [ ] 4.4 PM: update the status and the notes of step 9 in `docs/roadmaps/v1.md`
+- [ ] 4.4 PM: after group 5, update the status and the notes of step 9 in `docs/roadmaps/v1.md`
+
+## 5. Group colors and group menu (added after the first trial)
+
+- [ ] 5.1 Server: the color of a group, chosen, remembered and changed; one request that closes several tabs and one that opens the worktrees without a tab; tests for the scenarios of "Group color", "Close several tabs" and "Open all worktrees", and that older preferences load
+- [ ] 5.2 Interface: the color on the project name and the frame; a test that the name is readable for all eight colors in every color theme; pictures in light, dark and two VS Code themes
+- [ ] 5.3 Interface: the group's menu with the eight colors, the question for several tabs, and the command panel entries; unit tests and browser tests in Edge and WebKit
+- [ ] 5.4 Update `docs/architecture.md`; QA and code analysis of the addition
+- [ ] 5.5 PM: new trial package and trial script; the Mac items for color and menu

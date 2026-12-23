@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T15:54Z
-- Stage: 1. Plan of an addition: group colors and a group menu; waits for the user's approval
+- Updated (UTC): 2026-12-23T15:57Z
+- Stage: 2. Build of task group 5 (Build 6 running)
 - Target: base `be0992e`; the commit "The removed-worktree test does not depend on the app's reads"
 - Waiting for the user: nothing
-- Next: after the approval, add it to the specs, the design and the tasks, then build, review and a second trial
+- Next: review of the addition by QA and the code analyzer
 
 ## Current orchestrator
 
@@ -25,6 +25,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- |
 | 2026-12-23T11:30Z | Agreed to the split of step 9 and its order, and to writing it into the roadmap | Planning of this change |
 | 2026-12-23T11:32Z | Gate A: approved the plan with the four choices listed under "Planned" in the History | Build may start; push and merge wait for gate B |
+| 2026-12-23T15:57Z | Approved the addition of group colors and the group menu, as proposed | Tasks 5.1-5.5; push and merge wait for the second trial |
 
 ## Runs
 
@@ -40,6 +41,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-002 | QA | Claude Code / role default | none | Regression of fix round 1 | the commit "Marks at the start read each worktree once and never wait for a page" | 2026-12-23T14:19Z | 2026-12-23T15:18Z | completed: changes needed | `reports/qa-002.md`, `reports/evidence/qa-002/` | QA-031 to QA-040 |
 | Build 5 | Developer | Claude Code / role default | none | Test fix: QA-031 | the commit "Step 9: recheck of fix round 1" | 2026-12-23T15:18Z | 2026-12-23T15:27Z | handed off | inline handoff; target `head=35ef627 files=61 diff=759cbb23b3e1 untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
 | qa-003 | QA | Claude Code / role default | none | Recheck of QA-031 | the commit "The removed-worktree test does not depend on the app's reads" | 2026-12-23T15:27Z | 2026-12-23T15:43Z | completed: pass | `reports/qa-003.md` | QA-041 to QA-045 |
+| Build 6 | Developer | Claude Code / role default | none | Tasks 5.1-5.3 and the docs part of 5.4 | the commit "Step 9: plan of group colors and the group menu" | 2026-12-23T15:57Z | | running | inline handoff | none |
 
 ## Findings
 

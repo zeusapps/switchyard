@@ -106,3 +106,72 @@ When the tabs do not fit in the bar, the user SHALL be able to scroll them, and 
 #### Scenario: Switch to a tab out of view
 - **WHEN** the user switches with the keyboard to a tab that is outside the visible part of the bar
 - **THEN** the bar scrolls until that tab is fully visible
+
+### Requirement: Group color
+Each group SHALL have a color of its own on its project name and its frame, one of eight colors of the current color theme. A project that gets its first group SHALL take a color that no other open group uses while one is free. The user SHALL be able to choose another. The color SHALL be remembered for the repository, also between runs and after its tabs were closed. The project name SHALL stay readable in every color theme.
+
+#### Scenario: Two projects
+- **WHEN** worktrees of two projects are opened for the first time
+- **THEN** their groups have different colors
+
+#### Scenario: Choose a color
+- **WHEN** the user chooses another color in the group's menu
+- **THEN** the group shows it at once, and has it after a restart
+
+#### Scenario: Closed and opened again
+- **WHEN** all tabs of a project are closed and one of its worktrees is opened later
+- **THEN** its group has the color that it had before
+
+#### Scenario: More than eight groups
+- **WHEN** a ninth project gets its first group while all eight colors are in use
+- **THEN** it gets one of the colors that the fewest open groups use
+
+#### Scenario: Another color theme
+- **WHEN** the user switches the color theme
+- **THEN** each group keeps its place in the eight colors and shows the color of the new theme
+
+### Requirement: Group menu
+A right click on the project name, or a Ctrl+click on macOS, SHALL open a menu for the group: choose its color, open all worktrees, fetch, copy the path of the main worktree, and close the group. It SHALL offer to close the removed worktrees when there are any, and to close all but Main when Main and another tab are open. The command panel SHALL offer the same for the group of the active tab and SHALL name the project.
+
+#### Scenario: Open the menu
+- **WHEN** the user right-clicks the project name
+- **THEN** the group's menu appears, and the active tab does not change
+
+#### Scenario: Open all worktrees
+- **WHEN** the user chooses Open all worktrees and two worktrees of the project have no tab
+- **THEN** both get a tab at the end of the group, and the active tab does not change
+
+#### Scenario: Worktree that cannot be opened
+- **WHEN** the folder of a listed worktree is gone
+- **THEN** Open all worktrees leaves it out and opens the others
+
+#### Scenario: All worktrees are open
+- **WHEN** every worktree of the project has a tab
+- **THEN** Open all worktrees cannot be chosen
+
+#### Scenario: Fetch
+- **WHEN** the user chooses Fetch for a group that is not active
+- **THEN** the repository is fetched once, and a failure is shown to the user
+
+### Requirement: Close several tabs
+Close group and Close all but Main SHALL ask one question that names the project and the number of tabs, and SHALL then close these tabs together. Close removed worktrees SHALL close them without a question. Closing tabs SHALL NOT change a worktree or its files. Tabs of other projects SHALL stay as they are.
+
+#### Scenario: Close a group
+- **WHEN** the user chooses Close group and confirms
+- **THEN** all tabs of the group close, the other tabs stay, and the worktrees are still on the disk
+
+#### Scenario: Cancel
+- **WHEN** the user cancels the question
+- **THEN** no tab closes
+
+#### Scenario: The active tab is in the group
+- **WHEN** the closed group held the active tab and other tabs are open
+- **THEN** a neighbor of the group becomes active
+
+#### Scenario: Close all but Main
+- **WHEN** the user chooses Close all but Main and confirms
+- **THEN** only the main worktree's tab is left, and it is active if a closed tab was
+
+#### Scenario: Close removed worktrees
+- **WHEN** two tabs of the group say that their worktree was removed and the user chooses Close removed worktrees
+- **THEN** both close without a question, and the others stay
