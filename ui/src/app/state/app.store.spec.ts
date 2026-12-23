@@ -215,6 +215,21 @@ describe("AppStore and change notices", () => {
     expect(graphPage).not.toHaveBeenCalled();
   });
 
+  it("reads the changes of the worktrees again when the window returns to the foreground", async () => {
+    const tree = { head: null, branch: null, missing: false, isCurrent: false, tabId: null };
+    const references = async () => ({ version: 1, head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], brokenReferences: [], worktrees: [{ ...tree, path: "/a", name: "a" }, { ...tree, path: "/w", name: "w" }] });
+    let count = 1;
+    const worktreeChanges = vi.fn(async (_id: string) => ({ worktrees: [{ path: "/w", changedFiles: count }] }));
+    const { store } = connected({ references, worktreeChanges });
+    store.applyTabList(tabs("a"));
+    await vi.waitFor(() => expect(store.worktreeChanges()["a"]).toEqual({ "/w": 1 }));
+
+    count = 3;
+    await store.checkActive();
+
+    await vi.waitFor(() => expect(store.worktreeChanges()["a"]).toEqual({ "/w": 3 }));
+  });
+
   it("runs the open search again for its text when a new snapshot of the graph arrives", async () => {
     let version = 1;
     const search = vi.fn(async (_id: string, _text: string) => ({ version, count: 1, rows: [version] }));

@@ -1,0 +1,26 @@
+// A dot, as editors mark a changed file: its presence says it, and the color only helps. The element is wider than the dot, for the pointer.
+:host {
+  position: relative;
+  display: block;
+  flex: none;
+  align-self: stretch;
+  width: 15px;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: calc(50% - 3.5px);
+    left: 4px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--warning);
+  }
+}
+
+// Windows' forced colors draw no backgrounds, so the dot takes a system color.
+@media (forced-colors: active) {
+  :host::before {
+    background: CanvasText;
+  }
+}

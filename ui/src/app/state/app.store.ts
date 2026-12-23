@@ -207,6 +207,7 @@ export const AppStore = signalStore(
         if (!open.has(tab.id)) {
           store.forgetGraph(tab.id);
           store.forgetReferences(tab.id);
+          store.keepWorktreeChanges(tab.path, tab.changedFiles);
           stopSearch(tab.id);
           store.clearChanges(tab.id);
           store.forgetWrites(tab.id);
@@ -384,10 +385,14 @@ export const AppStore = signalStore(
         void store.loadReferences(id);
       },
 
-      /** The window came back to the foreground: the backend looks at the active repository again. Its changes arrive as notices. */
+      /**
+       * The window came back to the foreground: the backend looks at the active repository again. Its changes arrive as notices. The
+       * worktrees without a tab have no watcher, so their marks are read again too.
+       */
       async checkActive(): Promise<void> {
         const id = store.activeId();
         if (!id) return;
+        void store.loadWorktreeChanges(id);
         try {
           await service.check(id);
         } catch (error) {

@@ -39,6 +39,50 @@ describe("withReferences", () => {
   });
 });
 
+describe("withReferences changes of worktrees", () => {
+  const tree = (path: string) => ({ path, name: path, head: null, branch: null, missing: false, isCurrent: false, tabId: null });
+  const two: References = { ...empty, worktrees: [tree("/a"), tree("/b")] };
+  const answer = (count: number) => ({ worktrees: [{ path: "/b", changedFiles: count }] });
+
+  it("reads them after the sidebar, keeps the newest answer of each repository, and shows none after a failure", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const waiting: { id: string; end: (count: number) => void; fail: () => void }[] = [];
+    const store = setup({
+      references: async () => two,
+      worktreeChanges: (id) => new Promise((done, failed) => waiting.push({ id, end: (count) => done(answer(count)), fail: () => failed(new Error("500")) })),
+    });
+    await store.loadReferences("a");
+    await store.loadReferences("b");
+    const newer = store.loadWorktreeChanges("a");
+
+    waiting[2].end(2);
+    await newer;
+    // The older read of the same repository answers late, and the other repository answers for itself.
+    waiting[0].end(9);
+    waiting[1].end(5);
+    await vi.waitFor(() => expect(store.worktreeChanges()).toEqual({ a: { "/b": 2 }, b: { "/b": 5 } }));
+
+    store.keepWorktreeChanges("\\B\\", 7);
+    expect(store.worktreeChanges()["a"]).toEqual({ "/b": 7 });
+
+    const failing = store.loadWorktreeChanges("a");
+    waiting[3].fail();
+    await failing;
+    expect(store.worktreeChanges()["a"]).toBeUndefined();
+    store.forgetReferences("b");
+    expect(store.worktreeChanges()).toEqual({});
+  });
+
+  it("asks nothing for a repository with one worktree", async () => {
+    const worktreeChanges = vi.fn(async () => answer(1));
+    const store = setup({ references: async () => ({ ...empty, worktrees: [tree("/a")] }), worktreeChanges });
+
+    await store.loadReferences("a");
+
+    expect(worktreeChanges).not.toHaveBeenCalled();
+  });
+});
+
 describe("withReferences read failures", () => {
   it("keeps the words of a failed read for the sidebar until a read succeeds, and forgets them with the tab", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);

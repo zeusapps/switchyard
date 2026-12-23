@@ -266,3 +266,35 @@ it("names the project and the worktree of a tab of a group, and offers Open main
   tabs.set([{ ...removed, canOpenMain: false }]);
   expect(titles()).not.toContain("Open main worktree");
 });
+
+it("asks about a branch that another worktree holds from the command panel, the menus and the list of a commit's branches", () => {
+  const held = { name: "held", targetHash: "a".repeat(40), isHead: false, upstream: "origin/held", ahead: 0, behind: 0, upstreamGone: false };
+  const refs = {
+    head: { hash: "b", branch: "main" }, local: [held], tags: [], stashes: [], brokenReferences: [],
+    remotes: [{ name: "origin", branches: [{ name: "held", fullName: "origin/held", targetHash: held.targetHash }] }],
+    worktrees: [{ path: "C:/work/app-held", name: "app-held", head: held.targetHash, branch: "held", missing: false, isCurrent: false, tabId: null }],
+  };
+  const none = () => null;
+  const off = { enabled: false };
+  const store = {
+    activeId: () => "tab", tabs: () => [], references: () => ({ tab: refs }), askConfirmation: vi.fn(), checkoutBranch: vi.fn(), checkoutRemoteBranch: vi.fn(),
+    activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none, branchMenu: none,
+    activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: () => "no", calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
+    activeToolbar: () => ({ buttons: { fetch: off, pull: off, push: off, branch: off, stash: off, pop: off } }),
+  };
+  TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+  const actions = TestBed.inject(Actions);
+  const routes = [
+    ...actions.commands().filter((action) => action.group === "Check out"),
+    actions.menu({ kind: "reference", row: { kind: "local", title: "held", hash: held.targetHash } }).find((action) => action.id === "checkout")!,
+    actions.menu({ kind: "reference", row: { kind: "remote-branch", title: "origin/held", hash: held.targetHash } }).find((action) => action.id === "checkout")!,
+    ...actions.menu({ kind: "branches", hash: held.targetHash, names: ["held"] }),
+  ];
+  expect(routes.map((action) => action.title)).toEqual(["Check out held", "Check out origin/held", "Check out", "Check out", "Check out held"]);
+
+  for (const route of routes) route.run();
+
+  expect(store.askConfirmation).toHaveBeenCalledTimes(routes.length);
+  expect(store.checkoutBranch).not.toHaveBeenCalled();
+  expect(store.checkoutRemoteBranch).not.toHaveBeenCalled();
+});

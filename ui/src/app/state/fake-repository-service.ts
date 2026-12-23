@@ -122,6 +122,7 @@ export function fakeService(overrides: Partial<FakeService> = {}): FakeService {
     summary: async (_id, hash) => summaryOf(hash),
     status: async () => noChanges,
     references: fail("references"),
+    worktreeChanges: async () => ({ worktrees: [] }),
     repairReference: async () => undefined,
     search: fail("search"),
     sidebarState: async () => ({ collapsedSections: [], collapsedFolders: [] }),

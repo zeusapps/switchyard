@@ -45,6 +45,16 @@ export function withRepositories() {
         }
       }
 
+      async function openPath(path: string): Promise<void> {
+        try {
+          report(await service.openPath(path));
+        } catch (error) {
+          console.error(error);
+        }
+      }
+
+      const activate = (id: string) => (id === store.activeId() ? Promise.resolve() : request(() => service.activate(id)));
+
       return {
         /** The list of open repositories, as the live connection pushes it. */
         applyTabs: apply,
@@ -60,13 +70,7 @@ export function withRepositories() {
         },
 
         /** Opens a folder by path. Never throws. */
-        async openPath(path: string): Promise<void> {
-          try {
-            report(await service.openPath(path));
-          } catch (error) {
-            console.error(error);
-          }
-        },
+        openPath,
 
         /** A folder from the command line or a second launch could not be opened. It is shown, and the backend is told. */
         showOpenFailure(failure: OpenFailure): void {
@@ -87,7 +91,12 @@ export function withRepositories() {
           }
         },
 
-        activate: (id: string) => (id === store.activeId() ? Promise.resolve() : request(() => service.activate(id))),
+        activate,
+        /**
+         * Makes the tab of a worktree active, or opens it. `tabId` was read with the sidebar or with a menu, and that tab may have
+         * closed since then. Never throws.
+         */
+        showWorktree: ({ path, tabId }: { path: string; tabId: string | null }) => (tabId && store.tabs().some((tab) => tab.id === tabId) ? activate(tabId) : openPath(path)),
         close: (id: string) => request(() => service.close(id)),
         /** Shows the new order at once, so that a dragged tab does not jump back, and then asks the backend, whose list wins. */
         reorder(ids: string[]): Promise<void> {

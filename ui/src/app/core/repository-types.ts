@@ -178,6 +178,11 @@ export interface Worktree {
   tabId: string | null;
 }
 
+/** The number of changed files of each worktree; `path` is the sidebar's worktree path, and null means that it is unknown. */
+export interface WorktreeChanges {
+  worktrees: { path: string; changedFiles: number | null }[];
+}
+
 /** A ref that git cannot read. It is left out of the history and the sidebar. `canRepair` is true only for the pointer of a remote's default branch. */
 export interface BrokenReference {
   /** The full name: `refs/remotes/origin/HEAD`. */

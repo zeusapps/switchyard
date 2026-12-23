@@ -23,6 +23,7 @@ import {
   SidebarState,
   TabList,
   WorkingTreeStatus,
+  WorktreeChanges,
 } from "./repository-types";
 
 /** The history changed since the page was asked for. The version and row count are the current ones. */
@@ -130,6 +131,10 @@ export class RepositoryService {
 
   references(id: string): Promise<References> {
     return this.get<References>(`/api/repositories/${enc(id)}/references`);
+  }
+
+  worktreeChanges(id: string): Promise<WorktreeChanges> {
+    return this.get<WorktreeChanges>(`/api/repositories/${enc(id)}/worktrees/changes`);
   }
 
   /** Repairs a broken `refs/remotes/<remote>/HEAD`. A refusal or a failure of git throws a WriteError with the message. */

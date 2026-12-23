@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import { bundledThemesInfo } from "shiki/themes";
 import type { DiffLayout, MarkdownView } from "../../core/api-client";
-import type { FileWriteAction, IntegrationAction, IntegrationOptions, References, Stash, Worktree } from "../../core/repository-types";
+import type { FileWriteAction, IntegrationAction, IntegrationOptions, References, Stash } from "../../core/repository-types";
 import type { ThemeKind } from "../../core/themes/theme-mapping";
 import { tabName } from "../../core/tab-name";
 import { isMac } from "../../shared/platform";
@@ -192,11 +192,6 @@ export class Actions {
     void this.store.jumpTo(id, hash);
   }
 
-  private worktree(tree: Worktree): void {
-    if (tree.tabId && this.store.tabs().some((tab) => tab.id === tree.tabId)) void this.store.activate(tree.tabId);
-    else void this.store.openPath(tree.path);
-  }
-
   find(text = ""): Action {
     return {
       id: text ? "find-query" : "find", group: "Search", title: text ? `Find commits for “${text}”` : "Find commits", shortcut: text ? undefined : `${modifier()}+F`,
@@ -323,7 +318,7 @@ export class Actions {
     for (const tag of refs.tags) place("Tag", tag.name, tag.targetHash);
     for (const stash of refs.stashes) place("Stash", `${stash.name} ${stash.message}`, stash.hash);
     for (const tree of refs.worktrees) {
-      if (!tree.missing && !tree.isCurrent) add("Worktree", tree.path, tree.name, () => this.worktree(tree));
+      if (!tree.missing && !tree.isCurrent) add("Worktree", tree.path, tree.name, () => void this.store.showWorktree(tree));
     }
     this.addGitActions(id, refs, add);
     return actions;
@@ -455,13 +450,9 @@ export class Actions {
         entries.push(item(action, choice.checkedOutHere || !choice.branch ? title : `${title} (${choice.branch} will be checked out first)`, () => void this.refs.integrate(options, action)));
       }
     }
-    for (const holder of holders.values()) entries.push(item(`open-${holder.path}`, `Open worktree ${holder.name}`, () => this.openHolder(holder)));
+    for (const holder of holders.values()) entries.push(item(`open-${holder.path}`, `Open worktree ${holder.name}`, () => void this.store.showWorktree(holder)));
     if (entries.length === 0) entries.push({ ...item("together", `${options.source} and ${options.target} are already together`, () => undefined), disabled: true });
     return entries;
-  }
-
-  private openHolder(holder: { path: string; tabId: string | null }): void {
-    this.worktree({ path: holder.path, tabId: holder.tabId } as Worktree);
   }
 
   private stashEntries(stash: Stash, item: (id: string, title: string, run: () => void) => Action): Action[] {
@@ -519,7 +510,7 @@ export class Actions {
     if (target.kind === "reference" && target.row.worktree) {
       const tree = target.row.worktree;
       const actions = [this.copy("path", "Copy full path", tree.path)];
-      if (!tree.missing && !tree.isCurrent) actions.unshift(item("open", "Open worktree", () => this.worktree(tree)));
+      if (!tree.missing && !tree.isCurrent) actions.unshift(item("open", "Open worktree", () => void this.store.showWorktree(tree)));
       return actions;
     }
     const hash = target.row.hash;

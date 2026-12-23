@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
 import type { RepositoryTab } from "../../core/repository-types";
 import { tabName } from "../../core/tab-name";
+import { ChangesMark } from "../../shared/changes-mark/changes-mark";
 
 /** One tab of the bar. It only shows what it is given; the bar puts the drag and the menu on its element. */
 @Component({
   selector: "app-tab",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ChangesMark],
   templateUrl: "./tab-item.html",
   styleUrl: "./tab-item.scss",
   host: {
@@ -27,12 +29,6 @@ export class TabItem {
   readonly closeAsked = output<void>();
 
   protected readonly fullName = computed(() => tabName(this.tab()));
-  /** What the mark for uncommitted changes says, or null when there is no mark. */
-  protected readonly changes = computed(() => {
-    const count = this.tab().changedFiles;
-    return count ? `${count} changed ${count === 1 ? "file" : "files"}` : null;
-  });
-
   /** The middle button closes a tab. */
   protected auxClick(event: MouseEvent): void {
     if (event.button !== 1) return;

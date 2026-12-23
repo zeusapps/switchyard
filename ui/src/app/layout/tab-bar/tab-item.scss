@@ -48,22 +48,10 @@
   font-size: var(--text-md);
 }
 
-// A dot, as editors mark a changed file: its presence says it, and the color only helps. The element is wider than the dot, for the pointer.
+// The mark stands in the padding of the tab.
 .changes {
   position: absolute;
   inset: 0 auto 0 0;
-  width: 15px;
-
-  &::before {
-    content: "";
-    position: absolute;
-    top: calc(50% - 3.5px);
-    left: 4px;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--warning);
-  }
 }
 
 .label {
@@ -104,11 +92,4 @@ svg {
 // On an inactive tab the hovered tab already has the --hover fill, so the button takes a different one.
 .close:hover:not(:disabled) {
   background: var(--surface-muted);
-}
-
-// Windows' forced colors draw no backgrounds, so the dot takes a system color.
-@media (forced-colors: active) {
-  .changes::before {
-    background: CanvasText;
-  }
 }

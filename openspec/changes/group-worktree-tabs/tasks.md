@@ -18,12 +18,12 @@
 
 ## 3. Interface: sidebar and checkout
 
-- [ ] 3.1 Mark for uncommitted changes on worktrees in the sidebar; `sidebar.spec.ts`
-- [ ] 3.2 Offer to open the worktree that holds a branch, from every checkout route, remote branches included; unit tests for each route and one browser test
+- [x] 3.1 Mark for uncommitted changes on worktrees in the sidebar; `sidebar.spec.ts`
+- [x] 3.2 Offer to open the worktree that holds a branch, from every checkout route, remote branches included; unit tests for each route and one browser test
 
 ## 4. Acceptance
 
-- [ ] 4.1 Update `docs/architecture.md` where it describes the tab list, the checks and the preferences; checked in the code analysis
+- [x] 4.1 Update `docs/architecture.md` where it describes the tab list, the checks and the preferences; checked in the code analysis
 - [ ] 4.2 QA and code analysis of the finished change, with the full browser suite once, pictures in light and dark
 - [ ] 4.3 PM: trial package and trial script for the user; Mac items on `docs/roadmaps/macos-checklist.md`
 - [ ] 4.4 PM: update the status and the notes of step 9 in `docs/roadmaps/v1.md`

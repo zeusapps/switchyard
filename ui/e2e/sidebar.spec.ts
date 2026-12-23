@@ -1,4 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { test, expect } from "./app";
 import { Sandbox, createLongHistory, createSidebarRepository, git } from "./repository";
 
@@ -437,6 +439,67 @@ test.describe("screenshots for review", () => {
       await expect(page.getByTestId("search-result")).toContainText("of");
       await page.mouse.move(700, 800);
       await page.screenshot({ path: `${dir}/dev-d9-graph-search-${theme}.png` });
+    });
+  }
+});
+
+test.describe("the mark for uncommitted changes in a worktree", () => {
+  const worktree = (page: Page, name: string) => page.locator('[data-testid="sidebar-row"][data-kind="worktree"]', { hasText: name });
+  const mark = (row: Locator) => row.getByTestId("worktree-changes");
+  const foreground = (page: Page) => page.evaluate(() => void window.dispatchEvent(new Event("focus")));
+
+  test("is on each worktree with changes, follows its tab, and is read again when the window comes back", async ({ signedIn: page }) => {
+    const repo = createSidebarRepository(sandbox, "sb-marks");
+    const review = join(repo.path, "..", "sb-marks-review");
+    writeFileSync(join(review, "one.txt"), "one\n");
+    writeFileSync(join(review, "two.txt"), "two\n");
+    await open(page, repo.path);
+
+    const row = worktree(page, "sb-marks-review");
+    await expect(mark(row)).toHaveAccessibleName("2 changed files");
+    await expect(mark(row)).toHaveAttribute("title", "2 changed files");
+    await expect(row).toHaveAccessibleName(/2 changed files/);
+    // The clean one and the one without its folder have no mark.
+    await expect(page.getByTestId("worktree-changes")).toHaveCount(1);
+
+    // No watcher looks at a worktree without a tab: coming back to the window reads it again.
+    writeFileSync(join(review, "three.txt"), "three\n");
+    await foreground(page);
+    await expect(mark(row)).toHaveAccessibleName("3 changed files");
+    git(review, ["clean", "--force", "--quiet"]);
+    await foreground(page);
+    await expect(page.getByTestId("worktree-changes")).toHaveCount(0);
+
+    // With a tab the mark follows the tab's number at once, also for a tab in the background.
+    await row.click();
+    await expect(tabs(page)).toHaveCount(2);
+    const main = page.locator('[data-testid="sidebar-row"][data-kind="worktree"]', { hasText: "sb-marks" }).filter({ hasNotText: "sb-marks-" });
+    await expect(row).toHaveAttribute("aria-current", "true");
+    repo.write("new.txt", "new\n");
+    await expect(mark(main)).toHaveAccessibleName("1 changed file");
+    await expect(tabs(page).first().getByTestId("tab-changes")).toHaveAccessibleName("1 changed file");
+
+    // The number stays when the tab closes.
+    await tabs(page).first().getByRole("button", { name: /^Close/ }).click();
+    await page.getByTestId("confirm-close").click();
+    await expect(tabs(page)).toHaveCount(1);
+    await expect(mark(main)).toHaveAccessibleName("1 changed file");
+  });
+
+  const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+  for (const theme of ["light", "dark"] as const) {
+    test(`pictures of the sidebar mark in the ${theme} theme`, async ({ openApp }) => {
+      test.skip(!folder, "SWITCHYARD_SCREENSHOT_DIR is not set");
+      const page = await openApp(undefined, { colorScheme: theme });
+      const repo = createSidebarRepository(sandbox, `app-${theme}`);
+      writeFileSync(join(repo.path, "..", `app-${theme}-review`, "one.txt"), "one\n");
+      await open(page, repo.path);
+      await page.getByTestId(`theme-${theme}`).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(page.getByTestId("worktree-changes")).toHaveCount(1);
+      await section(page, "Worktrees").scrollIntoViewIfNeeded();
+      await page.mouse.move(700, 600);
+      await page.locator("app-sidebar").screenshot({ path: `${folder}/step9-sidebar-mark-${theme}.png` });
     });
   }
 });
