@@ -1,0 +1,34 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test, expect } from "./app";
+import { Sandbox } from "./repository";
+
+const sandbox = new Sandbox();
+test.afterAll(async () => {
+  await sandbox.dispose();
+});
+
+test("new endpoints refuse unknown and stale IDs; a worktree with relative paths", async ({ signedIn: page }) => {
+  const repo = sandbox.create(join("rel", "Project"));
+  repo.commit("Start the project");
+  const linked = join(repo.path, "..", "Project-worktrees", "one");
+  repo.git("-c", "worktree.useRelativePaths=true", "worktree", "add", "--quiet", "-b", "one", linked);
+  console.log(".git file:", readFileSync(join(linked, ".git"), "utf8").trim());
+  const open = async (path: string) => ((await (await page.request.post("/api/repositories", { data: { path } })).json()) as { id: string }).id;
+  const id = await open(linked);
+  const state = async () => ((await (await page.request.get("/api/repositories")).json()) as { tabs: { id: string; state: string; groupName: string }[] }).tabs.find((t) => t.id === id);
+  console.log("relative worktree:", JSON.stringify([(await state())!.state, (await state())!.groupName]));
+  const show = async (label: string, response: Promise<import("@playwright/test").APIResponse>) => {
+    const r = await response;
+    console.log(label, r.status(), await r.text());
+  };
+  await show("open-main unknown", page.request.post("/api/repositories/nope/open-main"));
+  await show("changes unknown", page.request.get("/api/repositories/nope/worktrees/changes"));
+  await show("open-main ready tab", page.request.post(`/api/repositories/${id}/open-main`));
+  repo.git("worktree", "remove", "--force", linked);
+  await expect.poll(async () => (await state())!.state).toBe("removed");
+  await show("changes removed tab", page.request.get(`/api/repositories/${id}/worktrees/changes`));
+  await show("graph removed tab", page.request.get(`/api/repositories/${id}/graph`));
+  await show("open-main", page.request.post(`/api/repositories/${id}/open-main`));
+  await show("open-main again", page.request.post(`/api/repositories/${id}/open-main`));
+});
