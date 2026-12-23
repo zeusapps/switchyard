@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T22:41Z
-- Stage: 1. Plan done; waits for the build of step 8i
-- Target: base follows with the merge of step 8i
+- Updated (UTC): 2026-12-23T23:13Z
+- Stage: 2. Build
+- Target: base `13c25a7`
 - Waiting for the user: nothing
-- Next: build
+- Next: final reviews
 
 ## Current orchestrator
 
@@ -32,6 +32,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Build 1 | Developer | Claude Code / role default | none | Tasks 1.1-1.5, 2.1 | the commit "Step 8j: build starts" | 2026-12-23T23:13Z |  | running |  | none |
 
 ## Findings
 
@@ -53,4 +54,4 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 
 ## Completion
 
-Not complete: planned.
+Not complete: building.

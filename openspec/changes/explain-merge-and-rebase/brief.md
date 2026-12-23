@@ -8,7 +8,7 @@ Every assignment names this file. Where an assignment differs from the brief, th
 - Branch: `change/explain-merge-and-rebase`
 - Worktree: `D:\Code\ZeusApps.Git-worktrees\explain-merge-and-rebase`
 - Overlay: none
-- Base commit: the merge of the built step 8i, named in the ledger. This step changes the same menus. It merges into `main` only after steps 8h and 8i.
+- Base commit: `13c25a7`, the merge of the built step 8i. This step changes the same menus. It merges into `main` only after steps 8h and 8i.
 
 ## Goal
 
@@ -30,7 +30,7 @@ The user sees what fast-forward, merge and rebase would do before choosing one. 
 | --- | --- | --- | --- |
 | 1 | Server and interface | 1.1-1.5, 2.1 | `src/ZeusApps.Git.Core/`, `src/ZeusApps.Git.Server/`, `tests/`, `ui/src/`, `ui/e2e/`, `docs/architecture.md` |
 
-Review identity of every run, from the worktree root: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugin/bin/review-identity.ps1 -Baseline <base> -Paths src tests ui/src ui/e2e docs/architecture.md`
+Review identity of every run, from the worktree root: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugin/bin/review-identity.ps1 -Baseline 13c25a7 -Paths src tests ui/src ui/e2e docs/architecture.md`
 
 ## Writes that no specialist makes
 
