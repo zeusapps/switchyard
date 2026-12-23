@@ -11,7 +11,7 @@ public enum IntegrationKind
     Rebase,
 }
 
-/// <summary>One action of the drop menu. <c>Branch</c> is the local branch that changes and is checked out first when it is not (null when the action is not available). <c>WorktreePath</c> is set when that branch is checked out in another worktree, and the action then does not run.</summary>
+/// <summary>One action of the drop menu. <c>Branch</c> is the local branch that changes and a merge or rebase checks out first when it is not (null when the action is not available). <c>WorktreePath</c> is set when that branch is checked out in another worktree, and the action then does not run.</summary>
 public sealed record IntegrationChoice(bool Available, string? Branch, bool CheckedOutHere, string? WorktreePath);
 
 /// <summary>
@@ -181,6 +181,15 @@ internal static class IntegrationRunner
         if (choice.WorktreePath is { } elsewhere)
         {
             throw new WriteRefusedException($"The branch '{choice.Branch}' is checked out in another worktree: {elsewhere}");
+        }
+
+        // A fast-forward of a branch that is not checked out needs no checkout: git moves the reference alone.
+        if (request.Kind == IntegrationKind.FastForward && !choice.CheckedOutHere)
+        {
+            var moved = await RefWriter.FastForwardRefAsync(git, location, from.Ref, onto.Name);
+            return moved.ExitCode == 0
+                ? new IntegrationResult(false, 0)
+                : throw new GitException(RepositoryWriter.Message(moved), moved.ExitCode, "fetch");
         }
 
         // Git's own message names the branch as it was typed, so the merge gets the short name; a tag or another branch of that name would win over it.

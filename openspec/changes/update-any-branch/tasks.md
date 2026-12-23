@@ -2,10 +2,10 @@
 
 ## 1. Server
 
-- [ ] 1.1 Pull takes a branch: moved with git's local fetch when no worktree has it, with a merge in its worktree otherwise; tests with real git for the scenarios of "Pull any branch" and "Pull a branch of another worktree"
-- [ ] 1.2 Update all branches as one network operation with a result for each branch; tests for its scenarios
-- [ ] 1.3 Push, the check before a force push and the force push take a branch; tests for "Push any branch"
-- [ ] 1.4 Fast-forward by drag moves a target that is not checked out without a checkout; tests for the changed scenarios of `branch-integration`
+- [x] 1.1 Pull takes a branch: moved with git's local fetch when no worktree has it, with a merge in its worktree otherwise; tests with real git for the scenarios of "Pull any branch" and "Pull a branch of another worktree"
+- [x] 1.2 Update all branches as one network operation with a result for each branch; tests for its scenarios
+- [x] 1.3 Push, the check before a force push and the force push take a branch; tests for "Push any branch"
+- [x] 1.4 Fast-forward by drag moves a target that is not checked out without a checkout; tests for the changed scenarios of `branch-integration`
 
 ## 2. Interface
 

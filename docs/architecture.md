@@ -379,10 +379,21 @@ Every write that acts on something existing carries the hash that the interface 
 - **Cancel.** Cancelling the token ends git and everything it started (the process tree is killed, and the wait for the pipes after the kill is bounded). A cancel is also sent when the tab is closed and when the app stops.
 - **Hosted-service stop.** `SyncManager` is a hosted service: `StopAsync` cancels what runs and waits, within the host's 3 second shutdown time, until each operation has sent its end. The token of the application's stopping also cancels them.
 - **Pull** fetches with `--prune` and then only fast-forwards (`merge --ff-only --no-autostash`), whatever `pull.rebase` or `merge.autoStash` say; a branch with commits of its own and commits behind is `diverged` and nothing changes.
+- **A named branch (step 8h).** `pull`, `push`, `prepareForcePush` and `forcePush` take an optional `branch`, with the `hash` and `upstream` that the interface showed; a difference is a 409 before anything runs. Without it they mean the checked-out branch. Nothing of `HEAD` enters a count or a lease for a named branch. See "Updating any branch".
 - **Force push** is two operations. `prepareForcePush` fetches only the remote branch that the push goes to, reports its hash and the commits that a force push would remove; the interface asks, and `forcePush` then runs `--force-with-lease` with that hash as the lease, so a remote that moved after the question refuses.
 - **Progress parsing.** `ProgressParser` reads git's `--progress` lines from standard error (the pieces that end in `\r` or `\n`, delivered by `ProcessRequest.OnErrorSegment`): a phase with a percentage, the counting phases without one, and the same with a `remote: ` prefix. Progress lines are left out of the message that a failure shows.
 - **Credentials.** Git runs with the user's own environment, so credential helpers (the keychain) and the ssh agent apply, with standard input closed and `GIT_TERMINAL_PROMPT=0`. There is no terminal to ask in: a passphrase must be in the ssh agent (see the limitation below). After five seconds without progress the status bar says that git may be waiting for a sign-in window.
 - **URL redaction.** `UrlRedactor` removes the user info of any URL (`scheme://user:secret@host` becomes `scheme://host`) from every message that the server sends and every line that it logs for network work.
+
+### Updating any branch (step 8h)
+
+A branch moves only forward, only by git's own checks, and never under a worktree.
+
+- **No worktree has it.** `git fetch --no-tags --no-prune --no-write-fetch-head --no-recurse-submodules . <upstream>:refs/heads/<branch>`, with full ref names (and `-c fetch.all=false`). Git checks the fast-forward, the worktrees (also one that rebases the branch) and the old value under its own lock, so a commit that another program makes after the network fetch is kept. `update-ref` and a `+` refspec are never used: `update-ref` moves a checked-out branch and leaves its worktree with changes that nobody made.
+- **A worktree has it,** this one or another: `git merge --ff-only --no-autostash <upstream>` in that folder, after a last look at its `HEAD`. It is refused when the folder has no usable `.git` of its own (`WorktreeReader.GitFolderOf`, so git cannot use a repository above it) and while a merge or rebase is in progress there.
+- **Pull** of a named branch fetches its upstream's remote (none for a local upstream) and then moves only that branch.
+- **Update all branches** (`updateAll`) is one operation: one `fetch --all --prune`, then each local branch that is behind, in turn. It leaves out, with a reason, a branch that has diverged, that another worktree has, whose upstream has another name, that a merge or rebase here holds, or that git refuses to move. A failed fetch moves nothing, and so does a cancel during it.
+- **Fast-forward by drag** of a target that is not checked out uses the same local fetch from the dragged branch, with no checkout.
 
 ### The interface
 
@@ -401,6 +412,8 @@ Every write that acts on something existing carries the hash that the interface 
 - A cancel cannot reach MSYS children whose parent ended on Windows, for example a hook that started `sleep` from a shell script; the wait after the kill is bounded and the operation still ends.
 - A cancelled git may leave a lock file (`index.lock` or a reference lock) in the repository.
 - Popping or applying a stash returns staged changes as unstaged (there is no `--index`).
+- Update all branches moves nothing when the fetch of any one remote fails.
+- A worktree that switches to another branch between the last look and the merge gets the merge in that branch, if it can be fast-forwarded.
 - Pull only fast-forwards; a diverged branch changes nothing until the user chooses Pull and merge or Pull and rebase (step 10).
 - A passphrase-protected SSH key should be in the ssh agent. If it is not, ssh may ask and wait in the starting terminal, only on macOS and only when the app was started from a Terminal; Cancel ends it. On Windows the app has no console (it is a `WinExe` and git runs without a window), so git fails with ssh's message instead.
 - macOS has not been tried for step 8.
@@ -431,7 +444,7 @@ None of them uses `--autostash` or opens an editor. Every write refuses unless b
 
 | Action | Command |
 | --- | --- |
-| Fast-forward | check out the target if needed (`RefWriter.CheckoutBranchAsync`), then `git merge --ff-only --no-autostash <source>` |
+| Fast-forward | target checked out here: `git merge --ff-only --no-autostash <source>`; otherwise no checkout, git's local fetch of the source's full ref into the target (see "Updating any branch") |
 | Merge | check out the target if needed, then `git merge --no-ff --no-edit --no-autostash <source>` |
 | Rebase | check out the source if needed, then `git rebase --no-autostash <target ref>` |
 | Pull and merge | fetch, then `git merge --no-ff --no-edit --no-autostash @{upstream}`, or `--ff-only` when the branch has no commits of its own |
@@ -441,7 +454,7 @@ None of them uses `--autostash` or opens an editor. Every write refuses unless b
 | Abort | `git merge --abort` or `git rebase --abort` |
 | Mark resolved | `git --literal-pathspecs add -- <path>` after the marker check |
 
-Git runs these with `GIT_EDITOR=:`, git's own "no editor" value, which beats `core.editor`. `true` does not work: with Git for Windows' `mingw64` executable it fails as "cannot spawn". A check out and the merge that follows it are one queue slot; when the check out works and the merge is refused, the branch stays checked out and the message says so. A command that fails with no conflicts while a merge or rebase has started (a hook refused it) says that the operation is still in progress.
+Git runs these with `GIT_EDITOR=:`, git's own "no editor" value, which beats `core.editor`. `true` does not work: with Git for Windows' `mingw64` executable it fails as "cannot spawn". A check out and the merge that follows it are one queue slot; when the check out works and the merge is refused, the branch stays checked out and the message says so. A fast-forward never checks out. A command that fails with no conflicts while a merge or rebase has started (a hook refused it) says that the operation is still in progress.
 
 ### The state of a merge or rebase
 

@@ -20,19 +20,36 @@ public sealed class IntegrationWriteTests
     }
 
     [Fact]
-    public async Task Fast_forward_checks_out_the_target_and_moves_it_without_a_merge_commit()
+    public async Task Fast_forward_of_a_branch_that_is_not_checked_out_moves_it_without_a_checkout()
     {
         using var repo = Ahead();
         repo.Run("switch", "-q", "-c", "elsewhere");
+        repo.WriteFile("file.txt", "my edit\n");
         var open = await ChangeTestSupport.OpenAsync(repo);
 
         var result = await RunAsync(open, repo, IntegrationKind.FastForward, "feature", "main");
 
         Assert.False(result.Conflicts);
-        Assert.Equal("main", repo.Run("branch", "--show-current"));
+        Assert.Equal("elsewhere", repo.Run("branch", "--show-current"));
+        Assert.Equal("my edit\n", File.ReadAllText(Path.Combine(repo.Path, "file.txt")));
+        Assert.False(File.Exists(Path.Combine(repo.Path, "one.txt")));
         Assert.Equal(repo.Run("rev-parse", "feature"), repo.Run("rev-parse", "main"));
-        Assert.Equal("two", IntegrationTestSupport.Subject(repo, "main"));
         Assert.Equal(1, IntegrationTestSupport.Parents(repo, "main"));
+    }
+
+    [Fact]
+    public async Task Fast_forward_from_a_remote_branch_moves_a_branch_that_is_not_checked_out()
+    {
+        using var repo = Ahead();
+        RemoteTestSupport.AddRemote(repo);
+        repo.Run("push", "-q", "origin", "feature");
+        repo.Run("branch", "behind", "main");
+        var open = await ChangeTestSupport.OpenAsync(repo);
+
+        await RunAsync(open, repo, IntegrationKind.FastForward, "origin/feature", "behind");
+
+        Assert.Equal("main", repo.Run("branch", "--show-current"));
+        Assert.Equal(repo.Run("rev-parse", "origin/feature"), repo.Run("rev-parse", "behind"));
     }
 
     [Fact]

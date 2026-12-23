@@ -55,6 +55,9 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     /// <summary>Brings this tab's lists up to date after a write that it made, while the shared write queue is still held. Set by the tab that watches this repository.</summary>
     public Func<Task>? AfterWrite { get; set; }
 
+    /// <summary>For tests: runs after the network part and the counts of a pull, just before the branch is moved.</summary>
+    internal Func<string, Task>? BeforeBranchMove { get; set; }
+
     /// <summary>The last good snapshot, or null before the first <see cref="RefreshAsync(CancellationToken)"/> succeeded.</summary>
     public RepositorySnapshot? Snapshot => Volatile.Read(ref snapshot);
 
@@ -282,14 +285,14 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     /// then <see cref="OperationCanceledException"/> follows. The tab's own check runs before this returns, with the queue still held.
     /// </summary>
     public Task<SyncOutcome> SyncAsync(SyncRequest request, Action<SyncProgressInfo>? progress, CancellationToken cancellationToken) =>
-        WriteAsync(() => SyncRunner.RunAsync(git, Location, request, progress, cancellationToken), cancellationToken);
+        WriteAsync(() => SyncRunner.RunAsync(git, Location, request, progress, BeforeBranchMove, cancellationToken), cancellationToken);
 
     /// <summary>What the drop menu may offer for two branches (decision 2 of step 10). A read; it does not wait in the write queue.</summary>
     public Task<IntegrationOptions> ReadIntegrationAsync(string source, string target, CancellationToken cancellationToken = default) =>
         IntegrationRunner.ReadOptionsAsync(git, Location, source, target, cancellationToken);
 
     /// <summary>
-    /// Fast-forwards, merges or rebases (decision 3 of step 10), checking out the branch that changes when it is not checked out. A
+    /// Fast-forwards, merges or rebases (decision 3 of step 10). A merge or rebase checks out the branch that changes when it is not checked out; a fast-forward does not. A
     /// merge or rebase that stops on conflicts is a result, not a failure. Refuses when a hash moved or a merge or rebase is in progress.
     /// </summary>
     public Task<IntegrationResult> IntegrateAsync(IntegrationRequest request, CancellationToken cancellationToken = default) =>

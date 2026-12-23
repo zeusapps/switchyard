@@ -184,6 +184,46 @@ public sealed class SyncEndpointTests
     }
 
     [Fact]
+    public async Task A_named_pull_and_update_all_report_the_branch_and_each_branch_s_result()
+    {
+        using var repo = WithOrigin(out _);
+        repo.Run("branch", "feature");
+        repo.Run("branch", "topic");
+        repo.Run("push", "-q", "-u", "origin", "feature", "topic");
+        var old = repo.Run("rev-parse", "feature");
+        var latest = repo.Commit("two", "b.txt");
+        repo.Run("push", "-q", "origin", "main:feature", "main:topic");
+        var diverged = repo.Run("commit-tree", "-p", "topic", "-m", "own", "topic^{tree}");
+        repo.Run("update-ref", "refs/heads/topic", diverged);
+        await using var fixture = await OpenAsync(repo);
+        var (api, id, live) = (fixture.Api, fixture.Id, fixture.Live);
+
+        var (stale, staleBody) = await api.PostAsync(Sync(id), new { kind = "pull", branch = "feature", hash = latest, upstream = "origin/feature" });
+        var (incomplete, _) = await api.PostAsync(Sync(id), new { kind = "pull", branch = "feature", hash = old });
+        var (merge, _) = await api.PostAsync(Sync(id), new { kind = "pullMerge", branch = "feature", hash = old, upstream = "origin/feature" });
+        await api.PostAsync(Sync(id), new { kind = "pull", branch = "feature", hash = old, upstream = "origin/feature" });
+        var pulled = await live.NextAsync("SyncFinished");
+        await api.PostAsync(Sync(id), new { kind = "updateAll" });
+        var all = await live.NextAsync("SyncFinished");
+
+        Assert.Equal(HttpStatusCode.Conflict, stale);
+        Assert.Contains("look again", staleBody.GetProperty("error").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, incomplete);
+        Assert.Equal(HttpStatusCode.BadRequest, merge);
+        Assert.Equal("done", Outcome(pulled));
+        Assert.Equal("feature", pulled.GetProperty("branch").GetString());
+        Assert.Equal("updateAll", all.GetProperty("kind").GetString());
+        Assert.Equal("done", Outcome(all));
+        Assert.Equal(JsonValueKind.Null, all.GetProperty("branch").ValueKind);
+        Assert.Empty(all.GetProperty("updated").EnumerateArray());
+        var left = Assert.Single(all.GetProperty("leftOut").EnumerateArray());
+        Assert.Equal("topic", left.GetProperty("branch").GetString());
+        Assert.Equal("diverged", left.GetProperty("reason").GetString());
+        Assert.False(string.IsNullOrEmpty(left.GetProperty("message").GetString()));
+        Assert.Equal(JsonValueKind.Null, left.GetProperty("worktree").ValueKind);
+    }
+
+    [Fact]
     public async Task A_request_that_cannot_run_is_refused_before_anything_starts()
     {
         using var repo = new GitTestRepo();
