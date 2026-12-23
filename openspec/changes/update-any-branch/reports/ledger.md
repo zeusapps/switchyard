@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T22:17Z
-- Stage: 3. Recheck of fix round 1
+- Updated (UTC): 2026-12-23T22:23Z
+- Stage: 5. Accept: trial package and gate B
 - Target: base `bd593f1`
 - Waiting for the user: nothing
-- Next: trial package, gate B
+- Next: the user tries the package and decides at gate B
 
 ## Current orchestrator
 
@@ -38,18 +38,18 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-001 | QA | Claude Code / role default | none | Final review of the whole change, with the full browser suite in Edge | the commit "Any branch can be pulled and pushed without a checkout: interface" | 2026-12-23T21:14Z | 2026-12-23T22:02Z | completed: changes needed | `reports/qa-001.md` | QA-001 to QA-030 |
 | analysis-001 | Code analyzer | Claude Code / role default | none | Final review of the whole change | the commit "Any branch can be pulled and pushed without a checkout: interface" | 2026-12-23T21:14Z | 2026-12-23T22:02Z | completed | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-030 |
 | Build 3 | Developer | Claude Code / role default | none | Fix round 1: ANALYSIS-001, 002, 003 (progress only), 008 | the commit "Step 8h: final reviews triaged" | 2026-12-23T22:02Z | 2026-12-23T22:17Z | handed off | inline handoff; target `head=7bc9914 files=34 diff=096e292e57e7 untracked=0/e3b0c44298fc` | none |
-| analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001, 002, 003 (progress only), 008 | the commit "Pull keeps a commit made meanwhile whatever the fetch settings say" | 2026-12-23T22:17Z |  | running | `reports/analysis-002.md` | ANALYSIS-009 to ANALYSIS-020 |
+| analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001, 002, 003 (progress only), 008 | the commit "Pull keeps a commit made meanwhile whatever the fetch settings say" | 2026-12-23T22:17Z | 2026-12-23T22:23Z | completed: all fixed | `reports/analysis-002.md` | ANALYSIS-009 to ANALYSIS-020 |
 
 ## Findings
 
-Open 4 · deferred 5 · verified 1 · dismissed 0 · duplicate 0
+Open 0 · deferred 5 · verified 5 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.1, 1.2, 1.4 | warning | yes: with one git setting off, a commit made meanwhile could leave the branch | fixed | Build 3 | pending |
-| ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no, taken in: an option without effect | fixed | Build 3 | pending |
-| ANALYSIS-003 | [analysis-001](analysis-001.md) | 1.2, 2.2 | suggestion | no, progress for each branch taken in; the saved processes are deferred | fixed | Build 3 | pending |
-| ANALYSIS-008 | [analysis-001](analysis-001.md) | 2.1, 2.2 | suggestion | no, taken in: progress messages rebuild the command list | fixed | Build 3 | pending |
+| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.1, 1.2, 1.4 | warning | yes: with one git setting off, a commit made meanwhile could leave the branch | verified | Build 3 | [analysis-002](analysis-002.md) |
+| ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no, taken in: an option without effect | verified | Build 3 | [analysis-002](analysis-002.md) |
+| ANALYSIS-003 | [analysis-001](analysis-001.md) | 1.2, 2.2 | suggestion | no, progress for each branch taken in; the saved processes are deferred | verified | Build 3 | [analysis-002](analysis-002.md) |
+| ANALYSIS-008 | [analysis-001](analysis-001.md) | 2.1, 2.2 | suggestion | no, taken in: progress messages rebuild the command list | verified | Build 3 | [analysis-002](analysis-002.md) |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no: plain Pull and named Pull are two routes; plain Pull can fast-forward a branch that an agent switched to during the fetch, as before this change | deferred | unassigned | pending |
 | ANALYSIS-005 | [analysis-001](analysis-001.md) | 1.2, 2.2 | suggestion | no: reasons are worded in two places | deferred | unassigned | pending |
 | ANALYSIS-006 | [analysis-001](analysis-001.md) | 1.2 | suggestion | no: a test hook that Update all does not need | deferred | unassigned | pending |
@@ -85,6 +85,12 @@ Open 4 · deferred 5 · verified 1 · dismissed 0 · duplicate 0
 ### 2026-12-23T22:17Z · Fix round 1 built
 
 - Build 3, on Windows: Release build with 0 warnings; 1066 .NET tests; 966 interface tests; format; three specs in Edge 49 passed, 6 skipped. The test for ANALYSIS-001 failed before the fix and passes after it.
+
+### 2026-12-23T22:23Z · Fixes rechecked
+
+- analysis-002, on Windows: the four fixes hold; no new finding; the test class of this change passed, 28 tests.
+- Noted for later, older than this change: progress messages still rebuild the command list while the active tab is in a worktree group.
+- The full browser suite ran before the fix round (qa-001). After it, three specs ran in Edge; GitHub runs the full suite on both systems before the merge.
 
 ## Follow-ups
 

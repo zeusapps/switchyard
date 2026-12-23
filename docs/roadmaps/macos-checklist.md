@@ -184,3 +184,13 @@ Items for [`group-worktree-tabs`](../../openspec/changes/archive/2026-12-23-grou
 - [ ] Two projects with worktrees have different colors on the name and the top line. Right-click a project name, with a two-finger click and with Ctrl+click: the group's menu opens, no drag starts, and the active tab stays. Another color shows at once and is there after a restart.
 - [ ] Open all worktrees, Close all but Main and Close group from that menu: the tabs change as named, the last two ask first, and `git worktree list` is the same before and after.
 - [ ] Right-click a single tab, also with a two-finger click: it has the eight colors and No color. A chosen color shows as a line at the top, and as the whole border while the tab is selected. It is there after a restart, and No color removes it.
+
+## Update any branch (step 8h)
+
+Items for [`update-any-branch`](../../openspec/changes/update-any-branch/proposal.md). Use a throwaway repository with its own bare remote, a few branches that are behind, and one worktree.
+
+- [ ] Click the count of commits behind on a branch that is not checked out, with a mouse and with a tap on the trackpad: the branch moves, the row is not selected, and nothing is checked out. A double-click pulls once.
+- [ ] Right-click such a branch, with a two-finger click and with Ctrl+click: Check out and pull, Pull and Push are there, and Pull moves only that branch.
+- [ ] The menu beside Pull opens and closes with the mouse and the keyboard. Update all branches shows its progress, and a notice names each branch that it left out.
+- [ ] Pull a branch that another worktree has open in a tab: its files change, and that tab shows the new commit when you go to it.
+- [ ] Push a branch that is not checked out to a remote that needs a sign-in: the system's sign-in works as for the checked-out branch.
