@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T08:37Z
-- Stage: 6. Close; gate B approved, archived, being merged into `main`
+- Updated (UTC): 2026-12-23T09:46Z
+- Stage: 6. Close; done, merged into `main` and archived
 - Target: base `62906c7`; the commit "Quiet builds keep their nodes at low priority"
 - Waiting for the user: nothing
-- Next: Validate on `main`
+- Next: nothing
 
 ## Current orchestrator
 
@@ -155,6 +155,11 @@ Open 0 · deferred 0 · verified 7 · dismissed 5 · duplicate 0
 - Validate 51230508193 on `6f19c75`, the last commit before this one: passed on Windows and macOS. Later commits hold records, specs, the roadmap and `README.md` only.
 - Redaction: quotes of the user were paraphrased in `2026-12-21-fix-history-read-error/reports/findings.md` (3 lines) and `2026-12-22-fix-macos-browser-tests/reports/ledger.md` (4 lines). The old text stays in the Git history.
 
+### 2026-12-23T09:46Z · Merged and closed
+
+- Merged into `main` as `b718e06`, and `change/crew-visible-checks` as `2b53fa1`; pushed. Validate 51288473456 on `2b53fa1`: Windows passed; the macOS job got no hosted machine in attempt 1 and passed in attempt 2 (1003 .NET, 928 interface and 580 browser tests).
+- Both worktrees and their branches, here and on GitHub, were deleted with the approval of the user.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -166,5 +171,5 @@ Open 0 · deferred 0 · verified 7 · dismissed 5 · duplicate 0
 - Acceptance: every scenario has evidence on Windows; the macOS limits of quiet mode are documented and not tried
 - Findings: 7 verified, 5 dismissed, none open or deferred
 - Gaps not verified: a real Mac, quiet mode on macOS, Ctrl+C on the quiet script by an agent
-- Commit: `6f19c75` on `change/reliable-browser-tests`; Validate 51230508193 passed on both systems
+- Commit: `6f19c75` on `change/reliable-browser-tests`; Validate 51230508193 passed on both systems. Merge `b718e06`; Validate 51288473456 on `main` passed on both systems
 - OpenSpec tasks: all done
