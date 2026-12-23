@@ -404,7 +404,10 @@ internal sealed class RepositoryTab : IDisposable
                 parts.Add(ChangeParts.Status);
             }
 
-            if (check.Operation != baseline.Operation)
+            // A check that overlaps the start of an operation can pair the older status with the newer state files, so its key is the key
+            // after the conflict is resolved, while the page read another count in between. During an operation, a change of the status or
+            // of HEAD therefore sends the part too.
+            if (check.Operation != baseline.Operation || (check.Operation.Length > 0 && (headMoved || statusChanged)))
             {
                 parts.Add(ChangeParts.Operation);
             }
