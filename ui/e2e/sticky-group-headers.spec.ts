@@ -13,7 +13,6 @@ test.afterAll(async () => {
 // The review screenshots are taken only when SWITCHYARD_SCREENSHOT_DIR names a folder.
 const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
 
-const wipRow = (page: Page) => page.getByTestId("graph").locator("app-graph-row.wip");
 const list = (page: Page) => page.getByTestId("file-list");
 const sticky = (page: Page) => page.getByTestId("file-group-sticky");
 

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./app";
 import { LEE, Repo, Sandbox, createDemoRepository, createLongHistory, createSidebarRepository } from "./repository";
-import { selectWorkingTree } from "./writing";
+import { selectWorkingTree, wipRow } from "./writing";
 
 const sandbox = new Sandbox();
 test.afterAll(async () => {
@@ -12,7 +12,6 @@ test.afterAll(async () => {
 
 const graph = (page: Page) => page.getByTestId("graph");
 const row = (page: Page, subject: string) => graph(page).locator("app-graph-row", { has: page.locator(".subject", { hasText: new RegExp(`^${subject}$`) }) });
-const wipRow = (page: Page) => graph(page).locator("app-graph-row.wip");
 const selected = (page: Page) => graph(page).locator("app-graph-row.selected");
 const entry = (page: Page, kind: string, name: string) => page.locator(`[data-testid="sidebar-row"][data-kind="${kind}"][data-name="${name}"]`);
 const fileEntry = (page: Page, name: string) => page.getByTestId("file-entry").filter({ has: page.getByTestId("file-name").getByText(name, { exact: true }) });

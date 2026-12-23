@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "./app";
 import { Repo, Sandbox, createDemoRepository, git } from "./repository";
-import { selectWorkingTree, waitForWorkingTreeRow } from "./writing";
+import { selectWorkingTree, waitForWorkingTreeRow, wipRow } from "./writing";
 
 const sandbox = new Sandbox();
 test.afterAll(async () => {
@@ -12,7 +12,6 @@ test.afterAll(async () => {
 
 const graph = (page: Page) => page.getByTestId("graph");
 const row = (page: Page, subject: string) => graph(page).locator("app-graph-row", { has: page.locator(".subject", { hasText: new RegExp(`^${subject}$`) }) });
-const wipRow = (page: Page) => graph(page).locator("app-graph-row.wip");
 const entries = (page: Page) => page.getByTestId("file-entry");
 const entry = (page: Page, name: string) => entries(page).filter({ has: page.getByTestId("file-name").getByText(name, { exact: true }) });
 const folder = (page: Page, name: string) => page.getByTestId("file-folder").filter({ hasText: name });

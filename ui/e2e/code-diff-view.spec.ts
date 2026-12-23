@@ -15,7 +15,6 @@ const row = (page: Page, subject: string) => graph(page).locator("app-graph-row"
 const entries = (page: Page) => page.getByTestId("file-entry");
 const entry = (page: Page, name: string) => entries(page).filter({ has: page.getByTestId("file-name").getByText(name, { exact: true }) });
 const folder = (page: Page, name: string) => page.getByTestId("file-folder").filter({ hasText: name });
-const wipRow = (page: Page) => graph(page).locator("app-graph-row.wip");
 
 async function open(page: Page, repo: Repo) {
   await page.request.post("/api/repositories", { data: { path: repo.path } });

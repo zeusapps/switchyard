@@ -94,18 +94,22 @@ function Resolve-Target([string]$Name, [object[]]$Arguments) {
     $command.Source, $Arguments
 }
 
-# -m:2 for the dotnet commands that build, unless the caller chose a number.
-function Add-BuildProcessLimit([string]$File, [object[]]$Arguments) {
+# -low:true and -m:2 for the dotnet commands that build, each unless the caller gave that switch. Without -low:true an MSBuild
+# worker node raises itself to normal priority, and the tests that it runs inherit it.
+function Add-BuildLimits([string]$File, [object[]]$Arguments) {
     if ([IO.Path]::GetFileNameWithoutExtension($File) -ne 'dotnet' -or $Arguments.Count -eq 0) { return $Arguments }
     # Not "run": it gives -m:2 to the app instead of the build.
     if ($Arguments[0] -notin 'build', 'test', 'publish', 'pack', 'msbuild', 'restore') { return $Arguments }
+    $priority = '-low:true'
+    $processes = '-m:2'
     foreach ($argument in $Arguments) {
         if ($argument -eq '--') { break }
-        if ($argument -match '^(--?|/)(m|maxcpucount)(:.*)?$') { return $Arguments }
+        if ($argument -match '^(--?|/)(low|lowPriority)(:.*)?$') { $priority = $null }
+        if ($argument -match '^(--?|/)(m|maxcpucount)(:.*)?$') { $processes = $null }
         # "dotnet test some.dll" goes to the test runner, which has no such switch.
         if ($Arguments[0] -eq 'test' -and $argument -match '\.(dll|exe)$') { return $Arguments }
     }
-    @($Arguments[0], '-m:2') + @($Arguments | Select-Object -Skip 1)
+    @($Arguments[0]) + @($priority, $processes | Where-Object { $_ }) + @($Arguments | Select-Object -Skip 1)
 }
 
 # Holds the lock file until the script ends; the system releases it also when the process is killed.
@@ -180,7 +184,7 @@ try {
             $process.ProcessorAffinity = [IntPtr]($total -eq 64 ? -1L : (1L -shl $total) - 1)
         }
     } else {
-        $rest = @(Add-BuildProcessLimit $file $rest)
+        $rest = @(Add-BuildLimits $file $rest)
         if (-not $nested) {
             $shown = ($arguments | ForEach-Object { "$_" -match '^$|\s' ? "`"$_`"" : "$_" }) -join ' '
             $lock = Enter-SingleRun "$shown, in $((Get-Location).ProviderPath), since $(Get-Date -Format 'HH:mm:ss') (process $PID)"

@@ -288,6 +288,8 @@ test.describe("icons load when needed", () => {
     // Switching between the lists draws the rows again, and the icons seen before must come from the browser's memory.
     for (const name of ["path", "tree", "all"] as const) {
       await mode(page, name);
+      // All files first shows only a note that it reads the folder; its rows of unchanged files come after that.
+      if (name === "all") await expect(page.getByTestId("file-entry-unchanged").first()).toBeVisible();
       await iconsLoaded(page);
     }
     // After List or Tree and back, All files does not read its opened folders again (ANALYSIS-042, a defect of All files that a later change fixes),

@@ -41,14 +41,14 @@ Put `./scripts/quiet.ps1` before a build or test command to keep the computer us
 ../scripts/quiet.ps1 npm run test:e2e          # in ui/
 ```
 
-GitHub does not use it. The command's arguments, output and exit code stay as without the script, except for `-m:2` below.
+GitHub does not use it. The command's arguments, output and exit code stay as without the script, except for `-low:true` and `-m:2` below.
 
 What a quiet run limits, for the command and every process that it starts:
 
-- **Priority** below normal. Known limitation: Edge sets the priority of some of its own processes. In a browser test run its page processes are at normal and its graphics process above normal, within the processor limit.
+- **Priority** below normal. `dotnet build`, `test`, `publish`, `pack`, `msbuild` and `restore` also get `-low:true`, unless you give `-low` or `-lowPriority` yourself: without it an MSBuild worker process raises itself to normal priority, and the test processes and their `git` inherit that. A `dotnet` command inside a script or an `npm` command does not get the switch, so its build and test processes can run at normal priority. Known limitation: Edge sets the priority of some of its own processes. In a browser test run its page processes are at normal and its graphics process above normal, within the processor limit.
 - **Processors** (Windows only): half of the logical processors, rounded down, at least one (the highest numbered ones).
 - **Browser tests**: two workers (`SWITCHYARD_E2E_WORKERS=2`, unless you set it).
-- **Build processes**: `-m:2` for `dotnet build`, `test`, `publish`, `pack`, `msbuild` and `restore`, unless you give `-m` yourself. `dotnet run` would pass it to the app, so it does not get it. A `dotnet` command inside a script or an `npm` command does not get it either; the processor limit still holds for it.
+- **Build processes**: `-m:2` for `dotnet build`, `test`, `publish`, `pack`, `msbuild` and `restore`, unless you give `-m` yourself. `dotnet run` would pass these switches to the app, so it gets neither `-m:2` nor `-low:true`. A `dotnet` command inside a script or an `npm` command does not get `-m:2` either; the processor limit still holds for it.
 - **No build server stays behind**: `MSBUILDDISABLENODEREUSE=1`, `DOTNET_CLI_USE_MSBUILD_SERVER=0`, `UseSharedCompilation=false` and `UseRazorBuildServer=false`. A build is slower for it. Servers that are already running are left alone.
 
 On **macOS** a process has no processor limit, so a quiet run there only lowers the priority (`nice -n 10`) and sets the worker and process limits.

@@ -2,7 +2,7 @@
 
 ## 1. Quiet mode
 
-- [ ] 1.1 Add `scripts/quiet.ps1` with the limits, the single run, the nested run and `-Full` (design decisions 1 to 4). Check each scenario of `local-checks` on Windows, with short commands and disposable folders
+- [x] 1.1 Add `scripts/quiet.ps1` with the limits, the single run, the nested run and `-Full` (design decisions 1 to 4). Check each scenario of `local-checks` on Windows, with short commands and disposable folders
 - [x] 1.2 Describe it in `docs/development.md`, with the missing processor limit on macOS and the known limitation
 - [x] 1.3 PM: make it the default for agents in `.agents/profile.md`
 

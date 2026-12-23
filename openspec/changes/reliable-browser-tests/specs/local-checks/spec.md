@@ -6,14 +6,14 @@ Local builds and tests leave the computer usable for the person who works on it,
 ## ADDED Requirements
 
 ### Requirement: Quiet runs
-The repository SHALL have a script that runs any build or test command quietly: at a priority below normal, on at most half of the logical processors, with two browser test workers and two build processes. The processor limit SHALL apply to every process that the command starts. The priority SHALL apply to every process that does not set its own.
+The repository SHALL have a script that runs any build or test command quietly: at a priority below normal, on at most half of the logical processors, with two browser test workers and two build processes. The processor limit SHALL apply to every process that the command starts. The priority SHALL apply to every process, except for a program that sets its own and the processes that such a program starts.
 
 #### Scenario: Run the tests quietly
 - **WHEN** a test command runs through the script on Windows
 - **THEN** the command and the processes it starts have a priority below normal and may use at most half of the logical processors
 
 #### Scenario: A program sets its own priority
-- **WHEN** a program in a quiet run on Windows raises the priority of its own processes, as Edge does in the browser tests
+- **WHEN** a program in a quiet run on Windows raises the priority of its own processes, as Edge does in the browser tests, or a build that a script or an `npm` command starts
 - **THEN** those processes still may use at most half of the logical processors, and the documentation names this limitation
 
 #### Scenario: Quiet run on macOS
@@ -21,7 +21,7 @@ The repository SHALL have a script that runs any build or test command quietly: 
 - **THEN** it runs at a lower priority and with the worker and process limits, and the documentation names the missing processor limit
 
 ### Requirement: The command behaves as without the script
-The script SHALL pass the command's arguments unchanged except for the build process limit, show its output as it comes, and end with its exit code. A choice of full speed SHALL run the command without the limits and without waiting. GitHub runs SHALL NOT use the script.
+The script SHALL pass the command's arguments unchanged except for the limits of a build, show its output as it comes, and end with its exit code. A choice of full speed SHALL run the command without the limits and without waiting. GitHub runs SHALL NOT use the script.
 
 #### Scenario: The command fails
 - **WHEN** a command that runs through the script ends with a nonzero exit code

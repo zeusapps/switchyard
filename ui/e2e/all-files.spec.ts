@@ -12,7 +12,6 @@ test.afterAll(async () => {
 
 const graph = (page: Page) => page.getByTestId("graph");
 const row = (page: Page, subject: string) => graph(page).locator("app-graph-row", { has: page.locator(".subject", { hasText: new RegExp(`^${subject}$`) }) });
-const wipRow = (page: Page) => graph(page).locator("app-graph-row.wip");
 const entry = (page: Page, name: string) => page.getByTestId("file-entry").filter({ has: page.getByTestId("file-name").getByText(name, { exact: true }) });
 const unchanged = (page: Page, name: string) => page.getByTestId("file-entry-unchanged").filter({ has: page.getByTestId("file-name").getByText(name, { exact: true }) });
 const folder = (page: Page, name: string) => page.getByTestId("file-folder").filter({ has: page.locator(".folder-name").getByText(name, { exact: true }) });
