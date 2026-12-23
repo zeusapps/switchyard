@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T17:19Z
-- Stage: 3. Recheck of the fixes (analysis-004 running)
+- Updated (UTC): 2026-12-23T17:24Z
+- Stage: 5. Accept: second trial package and gate B
 - Target: base `be0992e`; the commit "Project names keep their color in light themes"
 - Waiting for the user: nothing
-- Next: the second trial package and gate B
+- Next: the user tries the second package and decides at gate B
 
 ## Current orchestrator
 
@@ -45,16 +45,14 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-004 | QA | Claude Code / role default | none | Task group 5, and the full browser suite | the commit "Each project's group has a color and a menu" | 2026-12-23T16:23Z | 2026-12-23T17:06Z | completed: pass | `reports/qa-004.md`, `reports/evidence/qa-004/`, `screenshots/qa-004-*` | QA-051 to QA-070 |
 | analysis-003 | Code analyzer | Claude Code / role default | none | Task group 5 | the commit "Each project's group has a color and a menu" | 2026-12-23T16:23Z | 2026-12-23T17:06Z | completed | `reports/analysis-003.md` | ANALYSIS-051 to ANALYSIS-070 |
 | Build 7 | Developer | Claude Code / role default | none | Fixes: ANALYSIS-051, ANALYSIS-052 | the commit "Step 9: review of group colors and menu triaged" | 2026-12-23T17:06Z | 2026-12-23T17:19Z | handed off | inline handoff; target `head=96ee8d0 files=71 diff=60bbafb495a4 untracked=0/e3b0c44298fc` (PM re-ran it, matches) | none |
-| analysis-004 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-051 and ANALYSIS-052 | the commit "Project names keep their color in light themes" | 2026-12-23T17:19Z | | running | `reports/analysis-004.md` | ANALYSIS-071 to ANALYSIS-075 |
+| analysis-004 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-051 and ANALYSIS-052 | the commit "Project names keep their color in light themes" | 2026-12-23T17:19Z | 2026-12-23T17:24Z | completed | `reports/analysis-004.md` | ANALYSIS-071 to ANALYSIS-075 |
 
 ## Findings
 
-Open 2 · deferred 17 · verified 3 · dismissed 0 · duplicate 0
+Open 0 · deferred 17 · verified 5 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-051 | [analysis-003](analysis-003.md) | 5.1 / Close several tabs | warning | yes: a group that is closed while Open all worktrees runs comes back, and no tab is active | awaiting-verification | analysis-004 | pending |
-| ANALYSIS-052 | [analysis-003](analysis-003.md) | 5.2 / Group color | suggestion | yes, by a product decision: in light themes the names are so grey that the projects are hard to tell apart, which is the purpose of the addition | awaiting-verification | analysis-004 | pending |
 | QA-051 | [qa-004](qa-004.md) | 5.3 | suggestion | no: the color name is cut off in the command panel for a project name of about 70 characters | deferred | unassigned | pending |
 | QA-052 | [qa-004](qa-004.md) | 5.3 | suggestion | no: Left and Right do not move in the row of colors; Up and Down do | deferred | unassigned | pending |
 | QA-053 | [qa-004](qa-004.md) | 5.1 | suggestion | no: an empty key in `groupColors`, possible only by a hand edit, stops the start | deferred | unassigned | pending |
@@ -75,6 +73,8 @@ Open 2 · deferred 17 · verified 3 · dismissed 0 · duplicate 0
 | ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.4, 1.5 | warning | yes: at the start the sidebar read runs `git status` again for every open tab, against "one tab at a time" of design decision 5 | verified | PM | [analysis-002](analysis-002.md) |
 | ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.4 / Mark for uncommitted changes | warning | yes: a reload late in the first read leaves the other tabs without a mark until the user switches tabs, against the scenario "After a start" | verified | PM | [analysis-002](analysis-002.md) |
 | QA-031 | [qa-002](qa-002.md) | 2.4, 4.2 | warning | yes: the browser test for a removed worktree fails at random, because `git worktree remove` in the test meets the app's own reads; the full browser suite must pass without a retry | verified | PM | [qa-003](qa-003.md) |
+| ANALYSIS-051 | [analysis-003](analysis-003.md) | 5.1 / Close several tabs | warning | yes: a group that is closed while Open all worktrees runs comes back, and no tab is active | verified | PM | [analysis-004](analysis-004.md) |
+| ANALYSIS-052 | [analysis-003](analysis-003.md) | 5.2 / Group color | suggestion | yes, by a product decision: in light themes the names are so grey that the projects are hard to tell apart, which is the purpose of the addition | verified | PM | [analysis-004](analysis-004.md) |
 
 ## History
 
@@ -160,6 +160,11 @@ Open 2 · deferred 17 · verified 3 · dismissed 0 · duplicate 0
 ### 2026-12-23T17:19Z · Fixes for task group 5 built
 
 - Build 7, on Windows: Release build; 1033 .NET tests; 954 interface tests; format; `repository-tabs` and `color-themes` in Edge 44 passed, 6 picture tests skipped; the 4 picture tests of the colors passed. The new test for ANALYSIS-051 fails without the fix.
+
+### 2026-12-23T17:24Z · Reviews of task group 5 done
+
+- analysis-004: both fixes verified; the names are readable in Switchyard's two themes and all 65 VS Code themes.
+- The last full browser run (594 passed) was before these two fixes. After them the .NET and interface tests and two browser specs ran in full. The checks on GitHub run everything again after the push.
 
 ## Follow-ups
 

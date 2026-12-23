@@ -181,3 +181,5 @@ Items for [`group-worktree-tabs`](../../openspec/changes/group-worktree-tabs/pro
 - [ ] Remove the worktree of an open tab in a terminal (`git worktree remove`): the tab says that the worktree was removed and leads to the main worktree.
 - [ ] Check out a branch that another worktree holds: the app offers to open that worktree, and Enter opens it.
 - [ ] A repository under a path with a symbolic link (for example under `/tmp`): the worktrees still form one group, and the sidebar finds the open tabs.
+- [ ] Two projects with worktrees have different colors on the name and the top line. Right-click a project name, with a two-finger click and with Ctrl+click: the group's menu opens, no drag starts, and the active tab stays. Another color shows at once and is there after a restart.
+- [ ] Open all worktrees, Close all but Main and Close group from that menu: the tabs change as named, the last two ask first, and `git worktree list` is the same before and after.

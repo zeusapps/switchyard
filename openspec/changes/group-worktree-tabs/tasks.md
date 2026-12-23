@@ -33,5 +33,5 @@
 - [x] 5.1 Server: the color of a group, chosen, remembered and changed; one request that closes several tabs and one that opens the worktrees without a tab; tests for the scenarios of "Group color", "Close several tabs" and "Open all worktrees", and that older preferences load
 - [x] 5.2 Interface: the color on the project name and the frame; a test that the name is readable for all eight colors in every color theme; pictures in light, dark and two VS Code themes
 - [x] 5.3 Interface: the group's menu with the eight colors, the question for several tabs, and the command panel entries; unit tests and browser tests in Edge and WebKit
-- [ ] 5.4 Update `docs/architecture.md`; QA and code analysis of the addition
-- [ ] 5.5 PM: new trial package and trial script; the Mac items for color and menu
+- [x] 5.4 Update `docs/architecture.md`; QA and code analysis of the addition
+- [x] 5.5 PM: new trial package and trial script; the Mac items for color and menu
