@@ -1,0 +1,66 @@
+import { expect, test } from "ui/e2e/app";
+import { Sandbox, git } from "ui/e2e/repository";
+import { menuItem, notice, openWithRemote, pushFromElsewhere, sidebarRow } from "ui/e2e/branches";
+import { dragAndDrop, localRow } from "ui/e2e/integration";
+import { rmSync } from "node:fs";
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+const branch = (r: any, n: string) => { r.git("branch", n); r.git("push", "-q", "-u", "origin", n); };
+
+test("drop menu text", async ({ signedIn: page }) => {
+  await openWithRemote(page, sandbox, "q-drag", (r) => { branch(r, "team/x"); pushFromElsewhere(r, sandbox, "q-drag-sam", "team/x"); r.git("fetch", "-q"); });
+  await dragAndDrop(page, page.locator('[data-testid="sidebar-row"][data-name="origin/team/x"]'), localRow(page, "team/x"));
+  await expect(page.getByRole("menuitem").first()).toBeVisible();
+  console.log("drop menu:", JSON.stringify(await page.getByRole("menuitem").allTextContents()));
+});
+
+test("late second click of a double click", async ({ signedIn: page }) => {
+  const repo = await openWithRemote(page, sandbox, "q-dbl", (r) => { branch(r, "feature"); pushFromElsewhere(r, sandbox, "q-dbl-sam", "feature"); r.git("fetch", "-q"); });
+  const count = sidebarRow(page, "local", "feature").getByTestId("behind");
+  const box = (await count.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const t = Date.now();
+  await page.mouse.down({ clickCount: 1 }); await page.mouse.up({ clickCount: 1 });
+  await expect(count).toHaveCount(0);
+  console.log("count gone after ms", Date.now() - t);
+  await page.mouse.down({ clickCount: 2 }); await page.mouse.up({ clickCount: 2 });
+  await page.waitForTimeout(1500);
+  console.log("checked out after late second click:", repo.git("branch", "--show-current").trim());
+});
+
+for (const [name, options] of [["squash", "--squash"], ["ours", "-s ours"]]) {
+  test("worktree pull with mergeOptions " + name, async ({ signedIn: page }) => {
+    let folder = ""; let theirs = "";
+    const repo = await openWithRemote(page, sandbox, "q-" + name, (r) => {
+      branch(r, "feature");
+      const other = sandbox.folder("q-" + name + "-o");
+      git(other, ["clone", "-q", "-b", "feature", r.git("remote", "get-url", "origin").trim(), "."]);
+      const id = { GIT_AUTHOR_NAME: "S", GIT_AUTHOR_EMAIL: "s@example.test", GIT_COMMITTER_NAME: "S", GIT_COMMITTER_EMAIL: "s@example.test" };
+      require("node:fs").writeFileSync(other + "/theirs.txt", "theirs\n");
+      git(other, ["add", "-A"], id); git(other, ["commit", "-q", "-m", "theirs"], id); git(other, ["push", "-q"], id);
+      theirs = git(other, ["rev-parse", "HEAD"]).trim();
+      r.git("fetch", "-q");
+      folder = sandbox.folder("q-" + name + "-wt");
+      r.git("worktree", "add", "-q", folder, "feature");
+      r.git("config", "branch.feature.mergeOptions", options);
+    });
+    await sidebarRow(page, "local", "feature").click({ button: "right" });
+    await menuItem(page, "Pull in worktree q-" + name + "-wt").click();
+    await expect(page.getByTestId("sync-note")).toContainText("feature:");
+    console.log(options, "note:", await page.getByTestId("sync-note").textContent(), "| branch at upstream:", repo.git("rev-parse", "feature").trim() === theirs,
+      "| worktree status:", JSON.stringify(git(folder, ["status", "--porcelain"])), "| parents:", repo.git("log", "-1", "--format=%p %s", "feature").trim());
+  });
+}
+
+test("folder gone, and changes in the way", async ({ signedIn: page }) => {
+  let folder = ""; let gone = "";
+  await openWithRemote(page, sandbox, "q-gone", (r) => {
+    for (const n of ["feature", "other"]) { branch(r, n); pushFromElsewhere(r, sandbox, "q-gone-sam-" + n, n); }
+    r.git("fetch", "-q");
+    gone = sandbox.folder("q-gone-wt"); r.git("worktree", "add", "-q", gone, "feature"); rmSync(gone, { recursive: true, force: true });
+  });
+  await sidebarRow(page, "local", "feature").getByTestId("behind").click();
+  await expect(page.getByTestId("repo-notice")).toBeVisible();
+  console.log("gone:", await notice(page).textContent());
+});
