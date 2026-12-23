@@ -6,8 +6,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T22:41Z
-- Stage: 2. Build
+- Updated (UTC): 2026-12-23T23:12Z
+- Stage: 3. Final reviews, after a fix of an older fault is merged in
 - Target: base `79093f6`
 - Waiting for the user: nothing
 - Next: final reviews
@@ -32,7 +32,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Build 1 | Developer | Claude Code / role default | none | Tasks 1.1-2.2, 3.1 | the commit "Plan step 8i: rename tabs" | 2026-12-23T22:41Z |  | running |  | none |
+| Build 1 | Developer | Claude Code / role default | none | Tasks 1.1-2.2, 3.1 | the commit "Plan step 8i: rename tabs" | 2026-12-23T22:41Z | 2026-12-23T23:12Z | handed off | inline handoff; target `head=eaaf9b6 files=31 diff=038b529f849a untracked=2/f809097aea28` (PM re-ran it, matches) | none |
 
 ## Findings
 
@@ -46,6 +46,11 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 ### 2026-12-23T22:41Z · Planned
 
 - Worktree `rename-tabs` made from the end of step 8h's branch, because both change the command panel and the menus.
+
+### 2026-12-23T23:12Z · Built
+
+- Build 1, on Windows: Release build with 0 warnings; 1071 .NET tests; 968 interface tests; format; two specs in Edge and in WebKit, 56 passed and 14 picture tests skipped in each. The PM looked at the pictures. Not tried: a window that loses the focus while a name is typed, a real input method.
+- For gate B: a dialog that takes the focus while a name is typed saves the text; the field is wider than a short tab, so the other tabs move while typing.
 
 ## Follow-ups
 

@@ -101,6 +101,7 @@ export class Overlays {
           trigger.close();
           this.previous?.focus({ preventScroll: true });
           this.previous = null;
+          this.store.startRename();
           return;
         }
         this.previous ??= document.activeElement as HTMLElement;

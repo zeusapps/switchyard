@@ -230,4 +230,18 @@ public sealed class PreferencesTests
         Assert.Equal(folder.File("chosen"), DataFolder.Resolve(folder.File("chosen"), development));
         Assert.True(Directory.Exists(folder.File("chosen")));
     }
+
+    [Fact]
+    public void Given_names_that_cannot_be_used_are_left_out_and_the_others_are_kept()
+    {
+        using var folder = new TempFolder();
+        var file = folder.File("preferences.json");
+        File.WriteAllText(file, """{"theme":"dark","tabNames":{"a":"Login","b":3,"c":"","d":"  ","e":"x\ny"},"projectNames":[1]}""");
+
+        var loaded = new PreferencesStore(file).Current;
+
+        Assert.Equal("dark", loaded.Theme);
+        Assert.Equal(new Dictionary<string, string> { ["a"] = "Login" }, loaded.TabNames);
+        Assert.Null(loaded.ProjectNames);
+    }
 }

@@ -772,7 +772,7 @@ test.describe("the color and the menu of a group", () => {
     await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (text: string) => (window as unknown as { recordCopy: (text: string) => Promise<void> }).recordCopy(text) } }));
 
     await openMenu(page, "Project");
-    await expect(page.getByRole("menuitem")).toHaveText(["Open all worktrees", "Fetch", "Copy project path", "Close group"]);
+    await expect(page.getByRole("menuitem")).toHaveText(["Rename project", "Open all worktrees", "Fetch", "Copy project path", "Close group"]);
     await menuItem(page, "Copy project path").click();
     await expect.poll(() => copied).toEqual([repo.path]);
 
@@ -947,7 +947,7 @@ test.describe("the color of a single tab", () => {
 
     await tabMenu(page, "Alone");
     await expect(page.getByRole("menuitemradio")).toHaveCount(9);
-    await expect(page.getByRole("menuitem")).toHaveText(["Close tab", "Copy full path"]);
+    await expect(page.getByRole("menuitem")).toHaveText(["Rename tab", "Close tab", "Copy full path"]);
     await expect(page.getByRole("menuitemradio", { checked: true })).toHaveAccessibleName("No color");
     await choice(page, "Green").click();
     const colored = tabNamed(page, "Alone");
@@ -1106,6 +1106,204 @@ test.describe("pictures of the worktree tabs", () => {
       // The temporary folder holds the account name, which does not belong in a picture.
       await page.getByTestId("tab-removed").locator(".path").evaluate((element) => (element.textContent = element.textContent!.replace(/^.*(?=.Project-worktrees)/, "...")));
       await page.screenshot({ path: `${folder}/step9-removed-${theme}.png` });
+    });
+  }
+});
+
+const nameField = (page: Page) => page.getByRole("textbox", { name: /^Name of (tab|project) / });
+
+/** The requests that save a name, as they are sent. */
+function nameRequests(page: Page): unknown[] {
+  const sent: unknown[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "PUT" && request.url().endsWith("/name")) sent.push(request.postDataJSON());
+  });
+  return sent;
+}
+
+async function openRename(page: Page, target: Locator, entry = "Rename tab"): Promise<void> {
+  await target.click({ button: "right" });
+  await page.getByRole("menuitem", { name: entry, exact: true }).click();
+  await expect(nameField(page)).toBeFocused();
+}
+
+test.describe("renaming tabs and projects", () => {
+  test("a tab of a group and its project get names that questions and commands use, also after the tab was closed", async ({ signedIn: page }) => {
+    const { repo, paths } = project("renaming", "ABC-101");
+    await openAll(page, repo.path, ...paths);
+    const sent = nameRequests(page);
+    const renamed = tabNamed(page, "Login page");
+
+    await openRename(page, tabNamed(page, "ABC-101"));
+    await expect(nameField(page)).toHaveAccessibleName("Name of tab ABC-101 of Project");
+    await expect(nameField(page)).toHaveValue("ABC-101");
+    expect(await nameField(page).evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd])).toEqual([0, 7]);
+    await expect(page.getByRole("tab")).toHaveCount(2);
+    await page.keyboard.type("Login page");
+    await page.keyboard.press("Enter");
+    await expect(nameField(page)).toHaveCount(0);
+    await expect(labels(page)).toHaveText(["Main", "Login page"]);
+    await expect(renamed).toHaveAttribute("title", paths[0]);
+
+    await openRename(page, groupName(page), "Rename project");
+    await page.keyboard.type("Shop");
+    await page.keyboard.press("Enter");
+    await expect(groupName(page)).toHaveText("Shop");
+    await expect(group(page)).toHaveAccessibleName("Shop");
+    await expect(labels(page)).toHaveText(["Main", "Login page"]);
+    expect(sent).toEqual([{ scope: "tab", name: "Login page" }, { scope: "project", name: "Shop" }]);
+
+    await page.keyboard.press("ControlOrMeta+p");
+    await page.getByRole("combobox").fill("ABC-101");
+    await expect(page.getByRole("option", { name: "Login page of Shop · ABC-101" })).toBeVisible();
+    await page.getByRole("combobox").fill("Rename");
+    await expect(page.getByRole("option", { name: "Rename project Shop" })).toBeVisible();
+    await page.getByRole("option", { name: "Rename tab Login page of Shop" }).click();
+    await expect(nameField(page)).toBeFocused();
+    await expect(nameField(page)).toHaveValue("Login page");
+    await page.keyboard.press("Escape");
+    await expect(nameField(page)).toHaveCount(0);
+
+    await renamed.getByRole("button", { name: "Close Login page of Shop" }).click();
+    await expect(page.getByRole("heading", { name: "Close Login page of Shop?" })).toBeVisible();
+    await page.getByTestId("confirm-close").click();
+    // Only Main is left: a single tab with the project's name.
+    await expect(labels(page)).toHaveText(["Shop"]);
+    await openAll(page, ...paths);
+    await expect(labels(page)).toHaveText(["Main", "Login page"]);
+
+    // An empty name brings the ordinary one back.
+    await openRename(page, groupName(page), "Rename project");
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("Enter");
+    await expect(groupName(page)).toHaveText("Project");
+  });
+
+  test("while a name is typed the app takes no keys, changes of the tabs keep the text, and Escape gives the focus back", async ({ signedIn: page }) => {
+    const { repo, paths } = project("typing", "one", "two");
+    const other = simple("Elsewhere", "Start", "typing-other");
+    await openAll(page, repo.path, ...paths, other.path);
+    await tabNamed(page, "one").getByRole("tab").click();
+    await expect(subjects(page).first()).toHaveText("Start the project");
+    const sent = nameRequests(page);
+    const names = ["Main", "one", "two", "Elsewhere"];
+
+    await page.getByTestId("graph").focus();
+    await openRename(page, tabNamed(page, "one"));
+    await page.keyboard.type("half a");
+    for (const key of ["ControlOrMeta+w", "Control+Tab", "Control+Shift+PageDown", "ControlOrMeta+p", "ArrowLeft"]) await page.keyboard.press(key);
+    await page.keyboard.press("Space");
+    // Enter that belongs to an input method does not save.
+    await nameField(page).dispatchEvent("keydown", { key: "Enter", isComposing: true, bubbles: true });
+    await nameField(page).click({ button: "middle" });
+    await drag(page, nameField(page), tabNamed(page, "two"), 0.9);
+    writeFileSync(join(paths[1], "new.txt"), "new\n");
+    await expect(tabNamed(page, "two").getByTestId("tab-changes")).toBeVisible();
+
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(selectedTab(page)).toContainText("one");
+    await expect(nameField(page)).toBeFocused();
+    expect((await nameField(page).inputValue()).replace(" ", "")).toContain("half");
+    await expect(tabs(page)).toHaveCount(4);
+    await page.keyboard.press("Escape");
+    await expect(nameField(page)).toHaveCount(0);
+    await expect(labels(page)).toHaveText(names);
+    await expect(page.getByTestId("graph")).toBeFocused();
+    expect(sent).toEqual([]);
+  });
+
+  test("leaving the field saves once, and a tab that closes meanwhile saves nothing", async ({ signedIn: page }) => {
+    const { repo, paths } = project("leaving", "one");
+    const other = simple("Elsewhere", "Start", "leaving-other");
+    await openAll(page, repo.path, other.path);
+    const sent = nameRequests(page);
+
+    // A single tab carries the project's name, and keeps the typed text when it becomes a group.
+    await openRename(page, tabNamed(page, "Project"));
+    await page.keyboard.type("Sh");
+    await openAll(page, ...paths);
+    await expect(group(page).getByRole("textbox")).toHaveAccessibleName("Name of project Project");
+    await expect(nameField(page)).toBeFocused();
+    await page.keyboard.type("op");
+    await page.getByTestId("graph").click();
+    await expect(groupName(page)).toHaveText("Shop");
+    expect(sent).toEqual([{ scope: "project", name: "Shop" }]);
+
+    await openRename(page, tabNamed(page, "Elsewhere"));
+    await page.keyboard.type("Web");
+    await page.keyboard.press("Tab");
+    await expect(labels(page)).toHaveText(["Main", "one", "Web"]);
+    expect(sent).toHaveLength(2);
+
+    await openRename(page, tabNamed(page, "one"));
+    await page.keyboard.type("gone");
+    const list = (await (await page.request.get("/api/repositories")).json()) as { tabs: { id: string; name: string }[] };
+    await page.request.delete(`/api/repositories/${list.tabs.find((tab) => tab.name === "one")!.id}`);
+    await expect(nameField(page)).toHaveCount(0);
+    expect(sent).toHaveLength(2);
+
+    await page.route("**/name", (route) => route.fulfill({ status: 500, json: { error: "The name could not be saved." } }));
+    await openRename(page, tabNamed(page, "Web"));
+    await page.keyboard.type("Lost");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("open-message")).toContainText("The name was not saved.");
+    await expect(labels(page)).toHaveText(["Shop", "Web"]);
+  });
+
+  test("a renamed tab needs no parent folder, and the field of a tab out of view is brought into view", async ({ openApp }) => {
+    const page = await openApp(undefined, { viewport: { width: 800, height: 600 } });
+    const paths = ["a", "b"].map((parent) => simple("same-name", "Start", `rename-view/${parent}`).path);
+    const more = Array.from({ length: 6 }, (_, at) => simple(`a-long-repository-name-${at}`, "Start", "rename-view").path);
+    await openAll(page, ...paths, ...more);
+    await expect(tabs(page).locator(".parent")).toHaveText(["a", "b"]);
+
+    // The first tab is scrolled out of view; the menu key on the command panel's entry reaches it.
+    await expect.poll(() => inView(page, tabs(page).first())).toBe(false);
+    await tabs(page).first().getByRole("tab").click();
+    await expect(selectedTab(page)).toContainText("same-name");
+    await page.getByTestId("tab-list").evaluate((list) => list.scrollTo({ left: list.scrollWidth }));
+    await page.keyboard.press("ControlOrMeta+p");
+    await page.getByRole("combobox").fill("Rename tab");
+    await page.keyboard.press("Enter");
+    await expect(nameField(page)).toBeFocused();
+    await expect.poll(() => inView(page, nameField(page))).toBe(true);
+    await page.keyboard.type("Renamed");
+    await page.keyboard.press("Enter");
+    await expect(labels(page).first()).toHaveText("Renamed");
+    await expect(tabs(page).locator(".parent")).toHaveCount(0);
+  });
+});
+
+test.describe("pictures of renaming", () => {
+  const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+  for (const theme of ["dark", "light"]) {
+    test(`the field in a tab and in a group's name, and renamed tabs, in ${theme}`, async ({ openApp }) => {
+      test.skip(!folder, "SWITCHYARD_SCREENSHOT_DIR is not set");
+      const page = await openApp((page) => page.context().request.put("/api/preferences", { data: { theme } }).then(() => undefined));
+      const { repo, paths } = project(`rename-pictures-${theme}`, "ABC-101", "ABC-117");
+      const web = simple("Website", "Start the website", `rename-pictures-web-${theme}`);
+      await openAll(page, repo.path, ...paths, web.path);
+      await tabNamed(page, "ABC-101").getByRole("tab").click();
+      await expect(subjects(page).first()).toHaveText("Start the project");
+      const picture = async (name: string) => {
+        await page.mouse.move(700, 600);
+        await page.screenshot({ path: `${folder}/step8i-${name}-${theme}.png`, clip: { x: 0, y: 0, width: 900, height: 90 } });
+      };
+
+      await openRename(page, tabNamed(page, "ABC-101"));
+      await picture("tab-field");
+      await page.keyboard.type("Login page");
+      await page.keyboard.press("Enter");
+      await openRename(page, groupName(page), "Rename project");
+      await picture("project-field");
+      await page.keyboard.type("Shop");
+      await page.keyboard.press("Enter");
+      await openRename(page, tabNamed(page, "Website"));
+      await page.keyboard.type("Company site with a name that is too long for one tab");
+      await page.keyboard.press("Enter");
+      await expect(groupName(page)).toHaveText("Shop");
+      await expect(labels(page)).toHaveText(["Main", "Login page", "ABC-117", /^Company site/]);
+      await picture("renamed");
     });
   }
 });

@@ -2,6 +2,8 @@
 
 export type TabState = "ready" | "missing" | "error" | "removed";
 
+export type NameScope = "tab" | "project";
+
 export interface RepositoryTab {
   id: string;
   path: string;
@@ -28,6 +30,8 @@ export interface RepositoryTab {
   groupColor: number | null;
   /** The main worktree of the tab's repository (the folder of a bare repository itself), or null while the repository is not known. */
   mainPath: string | null;
+  /** Whether the user gave the `shortName`. */
+  renamed: boolean;
 }
 
 export interface TabList {

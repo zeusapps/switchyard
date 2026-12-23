@@ -1,6 +1,7 @@
 import { Injectable } from "@angular/core";
 import { errorBody, errorMessage, readJson, requestJson, send } from "./http";
 import {
+  NameScope,
   ChangeList,
   ChangeTarget,
   CommitState,
@@ -110,6 +111,11 @@ export class RepositoryService {
   /** Another color (0 to 7) for the tab's repository, or null to forget it, which is refused for a group. */
   setGroupColor(id: string, color: number | null): Promise<TabList> {
     return this.send<TabList>(`/api/repositories/${enc(id)}/group-color`, "PUT", { color });
+  }
+
+  /** A given name for the tab's worktree or project; an empty one brings the ordinary name back. */
+  setName(id: string, scope: NameScope, name: string): Promise<TabList> {
+    return this.send<TabList>(`/api/repositories/${enc(id)}/name`, "PUT", { scope, name });
   }
 
   /** How many worktrees of the tab's repository have no tab and can have one. */

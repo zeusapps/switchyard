@@ -1,4 +1,8 @@
-<button type="button" class="select" role="tab" [attr.aria-selected]="active()" (click)="activate.emit()">
+@if (typing()) {
+  <app-name-field [label]="'Name of tab ' + fullName()" />
+}
+<!-- The button stays while its label is typed, unseen, so that the list keeps its tab and the focus can go back to it. -->
+<button type="button" class="select" role="tab" [class.unseen]="typing()" [attr.tabindex]="typing() ? -1 : null" [attr.aria-selected]="active()" (click)="activate.emit()">
   @if (tab().changedFiles; as count) {
     <app-changes-mark class="changes" data-testid="tab-changes" [count]="count" />
   }

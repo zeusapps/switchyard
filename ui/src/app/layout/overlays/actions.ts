@@ -125,6 +125,7 @@ export class Actions {
     const entry = (id: string, title: string, run: () => void, disabled = false): Action => ({ id, title, group: "Group", disabled, run });
     const actions: Action[] = [
       { ...entry("group-color", "Color", () => undefined), choices: this.colorChoices(first, "Group") },
+      entry("group-rename", "Rename project", () => store.askRename({ id: first.id, scope: "project" })),
       entry("open-worktrees", "Open all worktrees", () => void store.openWorktrees(first.id), !(unopened?.group === key && unopened.count > 0)),
       entry("group-fetch", "Fetch", () => source && void store.fetchGroup(source.id, project), !source || members.some((tab) => !!store.syncRuns()[tab.id])),
       { ...this.copy("group-path", "Copy project path", first.mainPath ?? ""), group: "Group" },
@@ -155,6 +156,12 @@ export class Actions {
     return [{ id: "tab-color", title: "Color", group: "Repository", run: () => undefined, choices: [...this.colorChoices(tab, "Repository"), none] }];
   }
 
+  /** Rename for a tab: a tab of a group names its worktree, a single tab its project, which must be known. */
+  private rename(tab: RepositoryTab, title = "Rename tab"): Action[] {
+    if (!tab.group && tab.mainPath === null) return [];
+    return [{ id: "rename", title, group: "Repository", run: () => this.store.askRename({ id: tab.id, scope: tab.group ? "tab" : "project" }) }];
+  }
+
   /** A row of choices as entries of the command panel, one by one, with the name of what they color. */
   private colorCommands(row: Action, name: string): Action[] {
     return row.choices!.map((color) => ({ ...color, title: `Color of ${name}: ${color.title}` }));
@@ -175,6 +182,7 @@ export class Actions {
   /** The group's entries of the command panel, each with the project's name: the colors one by one, and only what can run. */
   private groupCommands(key: string, project: string): Action[] {
     const titles: Record<string, string> = {
+      "group-rename": `Rename project ${project}`,
       "open-worktrees": `Open all worktrees of ${project}`,
       "group-fetch": `Fetch ${project}`,
       "group-path": `Copy project path of ${project}`,
@@ -396,10 +404,13 @@ export class Actions {
       }
     }
     for (const tab of store.tabs()) {
-      const duplicate = !tab.group && store.tabs().some((other) => !other.group && other.id !== tab.id && other.name.toLowerCase() === tab.name.toLowerCase());
-      add("Tab", tab.id, duplicate ? `${tab.name} · ${tab.parentName}` : tabName(tab), () => store.activate(tab.id));
+      const duplicate = !tab.group && store.tabs().some((other) => !other.group && !other.renamed && other.id !== tab.id && other.name.toLowerCase() === tab.name.toLowerCase());
+      // A renamed tab is also found by its folder's name.
+      const title = tab.renamed ? `${tabName(tab)} · ${tab.name}` : duplicate ? `${tab.name} · ${tab.parentName}` : tabName(tab);
+      add("Tab", tab.id, title, () => store.activate(tab.id));
     }
     const current = store.tabs().find((tab) => tab.id === id);
+    if (current) actions.push(...this.rename(current, `Rename tab ${tabName(current)}`));
     if (current?.group) actions.push(...this.groupCommands(current.group, current.groupName ?? ""));
     else if (current) actions.push(...this.tabColors(current).flatMap((row) => this.colorCommands(row, tabName(current))));
     if (!id) return actions;
@@ -594,7 +605,7 @@ export class Actions {
     if (target.kind === "tab") {
       // The menu was opened with the tab as it was then; its color can have changed since.
       const tab = this.store.tabs().find((candidate) => candidate.id === target.tab.id) ?? target.tab;
-      return [...this.tabColors(tab), this.close(tab.id), this.copy("path", "Copy full path", tab.path)];
+      return [...this.tabColors(tab), ...this.rename(tab), this.close(tab.id), this.copy("path", "Copy full path", tab.path)];
     }
     if (!id) return [];
     if (target.kind === "branches") {

@@ -616,4 +616,95 @@ public sealed class WorktreeTabsTests
 
         Assert.Empty(await fixture.TabsAsync());
     }
+
+    private static Task<(HttpStatusCode Status, JsonElement Body)> RenameAsync(Fixture fixture, string id, string scope, string? name) =>
+        fixture.Api.PutAsync($"/api/repositories/{id}/name", new { scope, name });
+
+    private static bool Renamed(JsonElement tab) => tab.GetProperty("renamed").GetBoolean();
+
+    [Fact]
+    public async Task A_tab_of_a_group_keeps_its_given_name_by_its_folder_until_an_empty_or_the_ordinary_name()
+    {
+        using var repo = NewRepo();
+        var linked = AddWorktree(repo, "ABC-101");
+        string preferences;
+        await using (var first = await Fixture.StartAsync(repo))
+        {
+            await first.OpenAndReadAsync(repo.Path);
+            var id = await first.OpenAndReadAsync(linked);
+
+            var (status, list) = await RenameAsync(first, id, "tab", "  Login page  ");
+
+            Assert.Equal(HttpStatusCode.OK, status);
+            JsonElement[] tabs = [.. list.GetProperty("tabs").EnumerateArray()];
+            Assert.Equal(["Main", "Login page"], ShortNames(tabs));
+            Assert.Equal("ABC-101", Text(tabs[1], "name"));
+            Assert.True(Renamed(tabs[1]));
+            await first.PushedAsync(pushed => ShortNames(pushed) is ["Main", "Login page"]);
+            foreach (var refused in new[] { new string('x', 101), "a\tb" })
+            {
+                Assert.Equal(HttpStatusCode.BadRequest, (await RenameAsync(first, id, "tab", refused)).Status);
+            }
+
+            await first.Api.DeleteAsync($"/api/repositories/{id}");
+            preferences = File.ReadAllText(first.App.PreferencesFile);
+        }
+
+        await using var fixture = await Fixture.StartAsync(repo, preferences);
+        var again = await fixture.OpenAndReadAsync(linked);
+        Assert.Equal(["Main", "Login page"], ShortNames(await fixture.TabsAsync()));
+
+        foreach (var ordinary in new[] { "", "ABC-101" })
+        {
+            await RenameAsync(fixture, again, "tab", "Other");
+            await RenameAsync(fixture, again, "tab", ordinary);
+            Assert.False(Renamed((await fixture.TabsAsync())[1]));
+            Assert.Empty(fixture.App.Preferences.Current.TabNames!);
+        }
+    }
+
+    [Fact]
+    public async Task A_project_has_one_name_in_front_of_its_group_and_on_its_single_tab()
+    {
+        using var repo = NewRepo();
+        var linked = AddWorktree(repo, "repo-fix");
+        await using var fixture = await Fixture.StartAsync(repo);
+        var id = await fixture.OpenAndReadAsync(repo.Path);
+
+        await RenameAsync(fixture, id, "project", "Shop");
+        var single = Assert.Single(await fixture.TabsAsync());
+        Assert.Equal(("Shop", true), (Text(single, "shortName"), Renamed(single)));
+
+        var linkedId = await fixture.OpenAndReadAsync(linked);
+        var tabs = await fixture.TabsAsync();
+        Assert.Equal("Shop", Text(tabs[0], "groupName"));
+        // The given project name does not change how the folder names are shortened.
+        Assert.Equal(["Main", "fix"], ShortNames(tabs));
+
+        await fixture.Api.DeleteAsync($"/api/repositories/{linkedId}");
+        Assert.Equal("Shop", Text(Assert.Single(await fixture.TabsAsync()), "shortName"));
+
+        await RenameAsync(fixture, id, "project", null);
+        Assert.False(Renamed(Assert.Single(await fixture.TabsAsync())));
+        Assert.Empty(fixture.App.Preferences.Current.ProjectNames!);
+    }
+
+    [Fact]
+    public async Task A_name_is_refused_for_an_unknown_repository_and_a_name_that_cannot_be_saved_leaves_the_old_one()
+    {
+        using var repo = NewRepo();
+        await using var fixture = await Fixture.StartAsync(repo, JsonSerializer.Serialize(new { openRepositories = new[] { repo.Sibling("nowhere") } }));
+        var unknown = Text(Assert.Single(await fixture.TabsAsync()), "id");
+        Assert.Equal(HttpStatusCode.Conflict, (await RenameAsync(fixture, unknown, "project", "Shop")).Status);
+
+        var id = await fixture.OpenAndReadAsync(repo.Path);
+        // A folder where the file should be cannot be written over.
+        File.Delete(fixture.App.PreferencesFile);
+        Directory.CreateDirectory(fixture.App.PreferencesFile);
+
+        var (status, _) = await RenameAsync(fixture, id, "project", "Shop");
+
+        Assert.Equal(HttpStatusCode.InternalServerError, status);
+        Assert.Equal("repo", Text((await fixture.TabsAsync())[1], "shortName"));
+    }
 }

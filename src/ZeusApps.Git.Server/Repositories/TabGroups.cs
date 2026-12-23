@@ -2,8 +2,8 @@ using ZeusApps.Git.Repositories;
 
 namespace ZeusApps.Git.Server.Repositories;
 
-/// <summary>A tab as grouping sees it: its top folder and, once known, its repository.</summary>
-internal sealed record TabPlace(string Path, TabRepository? Repository)
+/// <summary>A tab as grouping sees it: its top folder, once known its repository, and the names that the user gave the two.</summary>
+internal sealed record TabPlace(string Path, TabRepository? Repository, string? GivenName = null, string? GivenProjectName = null)
 {
     public bool IsMain => Repository is not null && RepositoryPath.AreSame(Path, Repository.MainWorktree);
 
@@ -11,8 +11,11 @@ internal sealed record TabPlace(string Path, TabRepository? Repository)
     public bool IsLinked => Repository is not null && !IsMain;
 }
 
-/// <summary><c>Group</c> and <c>GroupName</c> are null for a plain tab, whose short name is its folder name.</summary>
-internal sealed record TabLabel(string? Group, string? GroupName, string ShortName, bool IsMain);
+/// <summary>
+/// <c>Group</c> and <c>GroupName</c> are null for a plain tab, whose short name is its folder name or its project's given name.
+/// <c>Renamed</c> says that the user gave the short name.
+/// </summary>
+internal sealed record TabLabel(string? Group, string? GroupName, string ShortName, bool IsMain, bool Renamed = false);
 
 /// <summary>Which tabs form a group, how they are named and in what order they stand. No file system or git work.</summary>
 internal static class TabGroups
@@ -32,7 +35,8 @@ internal static class TabGroups
     /// <summary>The label of each tab, in the order given.</summary>
     public static IReadOnlyList<TabLabel> Label(IReadOnlyList<TabPlace> tabs)
     {
-        var labels = tabs.Select(tab => new TabLabel(null, null, FolderName(tab.Path), tab.IsMain)).ToArray();
+        // A plain tab carries the project's name.
+        var labels = tabs.Select(tab => new TabLabel(null, null, tab.GivenProjectName ?? FolderName(tab.Path), tab.IsMain, tab.GivenProjectName is not null)).ToArray();
         foreach (var group in Enumerable.Range(0, tabs.Count).Where(i => Key(tabs[i]) is not null).GroupBy(i => Key(tabs[i])!))
         {
             var members = group.ToArray();
@@ -46,9 +50,11 @@ internal static class TabGroups
             var named = members.FirstOrDefault(i => tabs[i].IsMain, members[0]);
             var project = ProjectName(tabs[named].Repository!);
             var names = ShortNames([.. members.Select(i => tabs[i])], project);
+            var shown = tabs[named].GivenProjectName ?? project;
             for (var n = 0; n < members.Length; n++)
             {
-                labels[members[n]] = new TabLabel(group.Key, project, names[n], tabs[members[n]].IsMain);
+                var member = tabs[members[n]];
+                labels[members[n]] = new TabLabel(group.Key, shown, member.GivenName ?? names[n], member.IsMain, member.GivenName is not null);
             }
         }
 
@@ -57,7 +63,7 @@ internal static class TabGroups
 
     /// <summary>
     /// The short names of one group. Names that are the same, ignoring case, give way to the full folder name, and to the parent
-    /// folder with it when those are the same too.
+    /// folder with it when those are the same too. A tab with a given name takes no part; its place here is not used.
     /// </summary>
     private static string[] ShortNames(TabPlace[] members, string project)
     {
@@ -71,7 +77,8 @@ internal static class TabGroups
                 _ => ParentName(member.Path) + "/" + FolderName(member.Path),
             }).ToArray();
             var raise = Enumerable.Range(0, members.Length)
-                .Where(i => levels[i] < 2 && names.Count(name => string.Equals(name, names[i], StringComparison.OrdinalIgnoreCase)) > 1)
+                .Where(i => levels[i] < 2 && members[i].GivenName is null
+                    && names.Where((name, other) => members[other].GivenName is null && string.Equals(name, names[i], StringComparison.OrdinalIgnoreCase)).Count() > 1)
                 .ToArray();
             if (raise.Length == 0)
             {
@@ -92,7 +99,7 @@ internal static class TabGroups
             : folder;
 
     /// <summary>The main worktree's folder name. A bare repository loses its <c>.git</c> ending, and one named just <c>.git</c> takes its parent's name.</summary>
-    private static string ProjectName(TabRepository repository)
+    public static string ProjectName(TabRepository repository)
     {
         var name = FolderName(repository.MainWorktree);
         if (!RepositoryPath.AreSame(repository.MainWorktree, repository.CommonFolder) || !name.EndsWith(".git", StringComparison.OrdinalIgnoreCase))
