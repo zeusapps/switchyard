@@ -86,6 +86,11 @@ internal sealed record CheckDto(IReadOnlyList<string> Parts);
 
 internal sealed record RepairRequest(string? Name);
 
+/// <summary>The number of changed files of one worktree, by the path that the sidebar shows. Null when it cannot be known.</summary>
+internal sealed record WorktreeChangesDto(string Path, int? ChangedFiles);
+
+internal sealed record WorktreeChangesResponse(IReadOnlyList<WorktreeChangesDto> Worktrees);
+
 /// <summary>
 /// The repository endpoints. Every one needs the session cookie, because only the connect exchange and the interface files are
 /// marked public. Reads take the request's cancellation token, so a request that ends stops its git process.
@@ -132,6 +137,22 @@ internal static class RepositoryEndpoints
         // For the window coming back to the foreground. A tab that is missing or in error is tried again.
         app.MapPost("/api/repositories/{id}/check", async (string id, CancellationToken cancellationToken) =>
             await manager.CheckNowAsync(id, cancellationToken) is { } parts ? Results.Ok(new CheckDto(parts)) : Results.NotFound());
+
+        // For a removed worktree's tab: opens the main worktree and closes this tab. 409 for a tab whose worktree is there.
+        app.MapPost("/api/repositories/{id}/open-main", async (string id, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                return await manager.OpenMainAsync(id, cancellationToken) is { } outcome ? Results.Ok(ToResponse(outcome)) : Results.NotFound();
+            }
+            catch (WriteRefusedException e)
+            {
+                return Results.Json(new { error = e.Message }, statusCode: StatusCodes.Status409Conflict);
+            }
+        });
+
+        app.MapGet("/api/repositories/{id}/worktrees/changes", (string id, CancellationToken cancellationToken) =>
+            WithTab(manager, id, async tab => Results.Ok(new WorktreeChangesResponse(await manager.ReadWorktreeChangesAsync(tab, cancellationToken)))));
 
         app.MapGet("/api/repositories/{id}/graph", (string id, int? start, int? count, long? version, CancellationToken cancellationToken) =>
             WithSnapshot(manager, id, version, cancellationToken, (tab, snapshot) => Results.Ok(Page(snapshot, start ?? 0, count ?? DefaultPageSize)), start is < 0 || count is < 0));
@@ -264,6 +285,8 @@ internal static class RepositoryEndpoints
             return Results.NotFound();
         }
 
+        // Before any git call: in what is left of a removed worktree git would work on a repository above the folder.
+        await tab.EndIfRemovedAsync();
         if (tab.State != TabState.Ready)
         {
             return Results.Json(new { error = tab.Message, state = tab.State.ToString().ToLowerInvariant() }, statusCode: StatusCodes.Status409Conflict);

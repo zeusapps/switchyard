@@ -59,6 +59,9 @@ public sealed record SidebarState(IReadOnlyList<string> CollapsedSections, IRead
     public static SidebarState Empty { get; } = new([], []);
 }
 
+/// <summary>The repository of an open tab: git's common folder, and the folder of the main worktree (the common folder itself for a bare repository).</summary>
+public sealed record TabRepository(string CommonFolder, string MainWorktree);
+
 public sealed record Preferences
 {
     public const int DefaultLabelsWidth = 220;
@@ -107,6 +110,9 @@ public sealed record Preferences
 
     /// <summary>The top folder of the active tab, or null.</summary>
     public string? ActiveRepository { get; init; }
+
+    /// <summary>The repository of each open tab, by its top folder, so that a worktree removed while the app was closed keeps its group and its message.</summary>
+    public Dictionary<string, TabRepository>? TabRepositories { get; init; }
 
     /// <summary>Sidebar state by repository top folder. Null until one is saved.</summary>
     public Dictionary<string, SidebarState>? SidebarStates { get; init; }

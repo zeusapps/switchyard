@@ -2,11 +2,11 @@
 
 ## 1. Server: groups, marks and removed worktrees
 
-- [ ] 1.1 Group key, project name, short names and Main for each tab, and one order function used by open, close, restore and reorder; unit tests for each scenario of "Grouped tabs", "Short names" and "Group order"
-- [ ] 1.2 Remember the common folder and the main worktree of open tabs in preferences; tests that older preferences load and that entries of closed tabs are dropped
-- [ ] 1.3 Report a removed worktree, also halfway removed and removed while the app was closed; tests with real git in temporary repositories
-- [ ] 1.4 Number of changed files for each tab, with the first check after the start and after an open; tests with the injected clock and change source
-- [ ] 1.5 Read of the changed files of a repository's worktrees; tests that it leaves the index unchanged and skips a missing folder
+- [x] 1.1 Group key, project name, short names and Main for each tab, and one order function used by open, close, restore and reorder; unit tests for each scenario of "Grouped tabs", "Short names" and "Group order"
+- [x] 1.2 Remember the common folder and the main worktree of open tabs in preferences; tests that older preferences load and that entries of closed tabs are dropped
+- [x] 1.3 Report a removed worktree, also halfway removed and removed while the app was closed; tests with real git in temporary repositories
+- [x] 1.4 Number of changed files for each tab, with the first check after the start and after an open; tests with the injected clock and change source
+- [x] 1.5 Read of the changed files of a repository's worktrees; tests that it leaves the index unchanged and skips a missing folder
 
 ## 2. Interface: tab bar and messages
 

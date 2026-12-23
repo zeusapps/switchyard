@@ -8,6 +8,38 @@ public sealed record WorktreeEntry(string Path, string? Head, string? Branch, bo
 
 public static class WorktreeReader
 {
+    /// <summary>
+    /// True when the folder of a linked worktree is no longer one: the folder or its <c>.git</c> file is gone, or the file names a git
+    /// folder that does not exist. Git must not run in such a folder: without the file it would use a repository above it.
+    /// </summary>
+    public static bool IsRemoved(string folder)
+    {
+        const string Prefix = "gitdir:";
+        var marker = Path.Combine(folder, ".git");
+        if (!File.Exists(marker))
+        {
+            return true;
+        }
+
+        try
+        {
+            var text = File.ReadAllText(marker);
+            return text.StartsWith(Prefix, StringComparison.Ordinal) && !Directory.Exists(Path.GetFullPath(text[Prefix.Length..].Trim(), folder));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Another program holds the file: it is there, so the worktree is not taken for removed.
+            return false;
+        }
+    }
+
+    /// <summary>True when the folder has a <c>.git</c> of its own, so git run there cannot find a repository above it.</summary>
+    public static bool HasGitEntry(string folder)
+    {
+        var marker = Path.Combine(folder, ".git");
+        return File.Exists(marker) || Directory.Exists(marker);
+    }
+
     public static async Task<IReadOnlyList<WorktreeEntry>> ReadAsync(GitClient git, RepositoryLocation location, CancellationToken cancellationToken = default)
     {
         var result = await git.RunCheckedAsync(location.TopFolder, GitCommands.Worktrees, cancellationToken);

@@ -96,6 +96,19 @@ internal sealed class LiveClient : IAsyncDisposable
         }
     }
 
+    /// <summary>Everything that the server sent before now. The hub answers a call after the messages it had already sent.</summary>
+    public async Task<List<(string Target, JsonElement Argument)>> DrainAsync()
+    {
+        await InvokeAsync("ConfirmOpenFailed", "none");
+        var seen = new List<(string, JsonElement)>();
+        while (messages.Reader.TryRead(out var message))
+        {
+            seen.Add(message);
+        }
+
+        return seen;
+    }
+
     private async Task ReadAsync()
     {
         var buffer = new byte[16 * 1024];
