@@ -30,6 +30,7 @@ The user removes worktrees without losing work. Roadmap step 9a.
 | --- | --- | --- | --- |
 | 1 | Server | 1.1-1.5, 3.1 | `src/ZeusApps.Git.Core/`, `src/ZeusApps.Git.Server/`, `tests/`, `docs/architecture.md` |
 | 2 | Interface | 2.1-2.3 | `ui/src/`, `ui/e2e/`, `docs/architecture.md` |
+| Fix 1 | Findings of the first reviews | see the ledger | as groups 1 and 2, and `src/ZeusApps.Git.Desktop/`, `src/ZeusApps.Git.Launcher/`, `src/ZeusApps.Git.Core/Distribution/` for ANALYSIS-002 |
 
 Review identity of every run, from the worktree root: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugin/bin/review-identity.ps1 -Baseline <base> -Paths src tests ui/src ui/e2e docs/architecture.md`
 
