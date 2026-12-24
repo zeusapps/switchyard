@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T12:37Z
-- Stage: 3. Recheck of the tab state fixes, merged in here
+- Updated (UTC): 2026-12-24T13:35Z
+- Stage: 5. Reviews passed; the branch is pushed for the checks on both systems
 - Target: base `4bb3398`, the commit "Merge the tab state fixes and step 8h as closed"
 - Waiting for the user: nothing
-- Next: push the branch for the checks on both systems, then the question of the merge
+- Next: the checks on both systems, then the question of the merge
 
 ## Current orchestrator
 
@@ -52,12 +52,12 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-005 | QA | Claude Code / role default | none | Recheck of QA-041 and QA-051 | the commit "Step 8j: the drop menu belongs to its tab" | 2026-12-24T11:02Z | 2026-12-24T12:25Z | completed: no new finding | `reports/qa-005.md` | QA-061 to QA-070 |
 | analysis-005 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-051; the cause of a test that fails at times | the commit "Step 8j: the drop menu belongs to its tab" | 2026-12-24T11:02Z | 2026-12-24T12:25Z | completed: one warning and one suggestion, both older than this change | `reports/analysis-005.md` | ANALYSIS-061 to ANALYSIS-070 |
 | Build 7 | Developer | Claude Code / role default | none | ANALYSIS-061, ANALYSIS-062, and a browser test of step 8h that failed on Windows in the checks of `main`; on branch `fix/tab-states` | the commit "Merge step 8h: update any branch" | unknown | 2026-12-24T12:37Z | handed off | inline handoff; target `head=76c2eec files=5 diff=a1a9f3c94d9a untracked=1/868dccae35f8` (PM re-ran it, matches) | none |
-| qa-006 | QA | Claude Code / role default | none | The merged branch: the fixes of Build 7 with the menus of this change | the commit "Merge the tab state fixes and step 8h as closed" | 2026-12-24T12:37Z |  | running | `reports/qa-006.md` | QA-071 to QA-080 |
-| analysis-006 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-061 and ANALYSIS-062 | the commit "Merge the tab state fixes and step 8h as closed" | 2026-12-24T12:37Z |  | running | `reports/analysis-006.md` | ANALYSIS-071 to ANALYSIS-080 |
+| qa-006 | QA | Claude Code / role default | none | The merged branch: the fixes of Build 7 with the menus of this change | the commit "Merge the tab state fixes and step 8h as closed" | 2026-12-24T12:37Z | 2026-12-24T13:35Z | completed: one warning and one suggestion, both older than this change | `reports/qa-006.md` | QA-071 to QA-080 |
+| analysis-006 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-061 and ANALYSIS-062 | the commit "Merge the tab state fixes and step 8h as closed" | 2026-12-24T12:37Z | 2026-12-24T13:35Z | completed: one suggestion | `reports/analysis-006.md` | ANALYSIS-071 to ANALYSIS-080 |
 
 ## Findings
 
-Open 2 · deferred 5 · verified 15 · dismissed 0 · duplicate 3
+Open 0 · deferred 8 · verified 17 · dismissed 0 · duplicate 3
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -84,8 +84,11 @@ Open 2 · deferred 5 · verified 15 · dismissed 0 · duplicate 3
 | QA-051 | [qa-004](qa-004.md) | 1.6 | suggestion | no: the first focus can stand on a rebase that changes nothing | verified | Build 6 | [qa-005](qa-005.md) |
 | ANALYSIS-051 | [analysis-004](analysis-004.md) | 1.6 | suggestion | no: the focus passes over the entry that cannot run before it reaches the right one | verified | Build 6 | [analysis-005](analysis-005.md) |
 | ANALYSIS-052 | [analysis-004](analysis-004.md) | 1.6 | suggestion | no: a rule covers states that cannot occur | deferred | unassigned | pending |
-| ANALYSIS-061 | [analysis-005](analysis-005.md) | tabs, older | suggestion | no: a worktree removed during a check is shown as a missing folder | fixed | Build 7 | pending |
-| ANALYSIS-062 | [analysis-005](analysis-005.md) | tabs, older | warning | no: older than this change; an older tab list can arrive after a newer one and stay | fixed | Build 7 | pending |
+| ANALYSIS-061 | [analysis-005](analysis-005.md) | tabs, older | suggestion | no: a worktree removed during a check is shown as a missing folder | verified | Build 7 | [analysis-006](analysis-006.md) |
+| ANALYSIS-062 | [analysis-005](analysis-005.md) | tabs, older | warning | no: older than this change; an older tab list can arrive after a newer one and stay | verified | Build 7 | [analysis-006](analysis-006.md) |
+| ANALYSIS-071 | [analysis-006](analysis-006.md) | tabs, older | suggestion | no: the new test does not see a list that is built before the lock; the code is right | deferred | unassigned | pending |
+| QA-071 | [qa-006](qa-006.md) | tabs, older | warning | no: older than this change; a click back on the shown tab is dropped while another switch waits for its answer, 2 of 60 fast rounds | deferred | unassigned | pending |
+| QA-072 | [qa-006](qa-006.md) | tabs, older | suggestion | no: a removed tab can say that files are left in a folder that is gone, until the app comes to the front | deferred | unassigned | pending |
 
 ## History
 
@@ -156,6 +159,12 @@ Open 2 · deferred 5 · verified 15 · dismissed 0 · duplicate 3
 - The test of step 8h opened a branch menu before the clicked tab was active, and the app rightly closed it. Only the test was corrected.
 - Merged here without a conflict, together with the last commits of `main`.
 
+### 2026-12-24T13:35Z · The merged branch is reviewed
+
+- qa-006, on Windows: Release build; 1088 .NET tests; 979 interface tests; format; six specs in Edge and in WebKit, 123 passed and 20 skipped in each; the two tests that failed at times passed 10 of 10 in each. In the running app 36 removed worktrees read "removed" and a deleted main folder read "missing". The full browser suite was not run on the merged branch; the hosted checks run it. Not tried: macOS, a screen reader.
+- analysis-006: no deadlock. When one connected window stops reading, another window can wait about 8 seconds for its tab list. Accepted by the PM, as the app opens one window.
+- The end times of both runs are the time of this entry.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -164,6 +173,9 @@ Open 2 · deferred 5 · verified 15 · dismissed 0 · duplicate 3
 | QA-051, ANALYSIS-051 | The first focus of the drop menu: choose it once, and not an entry that changes nothing | fixed in this change, Build 6 |
 | ANALYSIS-061, ANALYSIS-062 | The order of tab lists, and a worktree that is removed during a check | fixed on `fix/tab-states`, Build 7, merged in here |
 | qa-005, note | Name the repository in the question about pushed commits, or close it with its tab | not planned |
+| QA-071 | Compare a tab click with the last request that is still open, not only with the active tab | not planned |
+| QA-072 | Look at the folder again a short time after a tab turns removed | to be considered with step 9a, removing worktrees |
+| ANALYSIS-071 | One more activation in the test of the list order | not planned |
 
 ## Completion
 

@@ -1,0 +1,138 @@
+import { appendFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./app";
+import { Repo, Sandbox } from "./repository";
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+const log = (name: string, value: unknown) => appendFileSync(join(process.env["QA_OUT"]!, "tabstate.log"), `${name}: ${JSON.stringify(value)}\n`);
+const shot = (page: Page, name: string) => page.screenshot({ path: join(process.env["QA_SHOTS"]!, `${name}.png`) });
+type Tab = { id: string; path: string; state: string; message: string | null };
+const list = async (page: Page) => (await (await page.request.get("/api/repositories")).json()) as { tabs: Tab[]; activeId: string };
+const tail = (path: string) => path.replaceAll("\\", "/").split("/").pop()!;
+const tabOf = async (page: Page, name: string) => (await list(page)).tabs.find((t) => tail(t.path) === name)!;
+const tabIn = (page: Page, path: string) => page.getByTestId("tab").and(page.getByTitle(path, { exact: true }));
+const add = async (page: Page, path: string) => expect((await page.request.post("/api/repositories", { data: { path } })).ok()).toBeTruthy();
+const activate = (page: Page, id: string) => page.request.post(`/api/repositories/${id}/activate`);
+const kill = (path: string) => rm(path, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+function plain(name: string, files = 0): Repo {
+  const repo = sandbox.create(name);
+  for (let i = 0; i < files; i++) repo.write(`data/${i % 20}/f${i}.txt`, `${i}\n`);
+  repo.commit(`first of ${name}`, { file: "a.txt" });
+  return repo;
+}
+
+for (const how of ["git-remove", "delete-folder", "git-file-only"] as const) {
+  for (const active of [true, false]) {
+    test(`removed worktree: ${how}, tab ${active ? "active" : "in the background"}`, async ({ signedIn: page }) => {
+      test.setTimeout(240_000);
+      const key = `r-${how}-${active ? "a" : "b"}`;
+      const repo = plain(key, how === "git-file-only" ? 5 : 600);
+      await add(page, repo.path);
+      const results: string[] = [];
+      for (let round = 0; round < 6; round++) {
+        const name = `${key}-wt${round}`;
+        const path = join(repo.path, "..", name);
+        repo.git("worktree", "add", "--quiet", "-b", `${key}-b${round}`, path);
+        await add(page, path);
+        const main = await tabOf(page, key);
+        const tree = await tabOf(page, name);
+        await activate(page, active ? tree.id : main.id);
+        await expect.poll(async () => (await tabOf(page, name)).state).toBe("ready");
+        await page.waitForTimeout(1200);
+        if (how === "git-remove") repo.git("worktree", "remove", "--force", path);
+        else if (how === "delete-folder") await kill(path);
+        else { rmSync(join(path, ".git")); repo.git("worktree", "prune"); }
+        await expect.poll(async () => (await tabOf(page, name)).state, { timeout: 20_000 }).not.toBe("ready");
+        await page.waitForTimeout(2500);
+        const server = (await tabOf(page, name)).state;
+        await activate(page, tree.id);
+        await expect(page.getByTestId("tab-removed").or(page.getByTestId("tab-missing"))).toBeVisible();
+        const shown = (await page.getByTestId("tab-removed").count()) ? "removed" : "missing";
+        const files = shown === "removed" ? await page.getByTestId("removed-files").innerText() : "";
+        const mark = await tabIn(page, tree.path).getAttribute("data-state");
+        if (round === 0) await shot(page, `${key}`);
+        let opened = "";
+        if (shown === "removed") {
+          await page.getByTestId("open-main").click();
+          await expect.poll(async () => (await list(page)).activeId).toBe(main.id);
+          await expect(page.getByTestId("repo-toolbar")).toBeVisible();
+          opened = "main";
+        }
+        results.push(`${server}/${shown}/${mark}/${files}/${opened}`);
+        await page.request.delete(`/api/repositories/${tree.id}`);
+      }
+      log(key, results);
+      expect(results.every((r) => r.startsWith("removed/removed") && r.endsWith("main"))).toBeTruthy();
+    });
+  }
+}
+
+test("a deleted main repository folder reads missing", async ({ signedIn: page }) => {
+  test.setTimeout(240_000);
+  const other = plain("m-other");
+  await add(page, other.path);
+  const results: string[] = [];
+  for (let round = 0; round < 6; round++) {
+    const name = `m-${round}`;
+    const repo = plain(name, 600);
+    await add(page, repo.path);
+    const tree = `${name}-wt`;
+    if (round >= 4) { repo.git("worktree", "add", "--quiet", "-b", "side", join(repo.path, "..", tree)); await add(page, join(repo.path, "..", tree)); }
+    const tab = await tabOf(page, name);
+    await activate(page, round % 2 ? (await tabOf(page, "m-other")).id : tab.id);
+    await page.waitForTimeout(1500);
+    await kill(repo.path);
+    await expect.poll(async () => (await tabOf(page, name)).state, { timeout: 30_000 }).not.toBe("ready");
+    await page.waitForTimeout(2500);
+    const now = await tabOf(page, name);
+    await activate(page, tab.id);
+    await expect(page.getByTestId("tab-missing").or(page.getByTestId("tab-removed"))).toBeVisible();
+    const shown = (await page.getByTestId("tab-missing").count()) ? "missing" : "removed";
+    if (round === 0) await shot(page, "m-missing");
+    let linked = "";
+    if (round >= 4) linked = (await tabOf(page, tree)).state;
+    results.push(`${now.state}/${shown}/${now.message}/${linked}`);
+    for (const t of (await list(page)).tabs.filter((t) => tail(t.path).startsWith(name))) await page.request.delete(`/api/repositories/${t.id}`);
+  }
+  log("missing", results);
+  expect(results.every((r) => r.startsWith("missing/missing"))).toBeTruthy();
+});
+
+test("fast switching ends on the last clicked tab, with a second window", async ({ signedIn: page }) => {
+  test.setTimeout(300_000);
+  const repos = Array.from({ length: 6 }, (_, i) => plain(`s-${i}`, 40));
+  for (const repo of repos) await add(page, repo.path);
+  const second = await page.context().newPage();
+  await second.goto("/");
+  await expect(second.getByTestId("tab")).toHaveCount(6);
+  await expect(page.getByTestId("tab")).toHaveCount(6);
+  const ids = await Promise.all(repos.map(async (_, i) => (await tabOf(page, `s-${i}`)).id));
+  const paths = (await list(page)).tabs;
+  const selectedId = async (p: Page) => { const title = await p.locator('[data-testid="tab"].active').getAttribute("title"); return paths.find((t) => t.path === title)?.id; };
+  let seed = 7;
+  const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+  const wrong: unknown[] = [];
+  for (let round = 0; round < 60; round++) {
+    const clicks = Array.from({ length: 3 + random(5) }, () => random(6));
+    const window = round % 4 === 3 ? second : page;
+    // Changes on disk during the switching, so that lists are also pushed by the checks.
+    for (let i = 0; i < 3; i++) writeFileSync(join(repos[random(6)].path, `change-${random(4)}.txt`), `${round}\n`);
+    const reloaded = round % 10 === 5 ? second.reload() : Promise.resolve(null);
+    for (const index of clicks) {
+      await tabIn(window, paths.find((t) => t.id === ids[index])!.path).click();
+      await window.waitForTimeout(random(3) * 15);
+    }
+    await reloaded;
+    const last = ids[clicks.at(-1)!];
+    await page.waitForTimeout(900);
+    const seen = { server: (await list(page)).activeId, first: await selectedId(page), second: await selectedId(second) };
+    if (seen.server !== last || seen.first !== last || seen.second !== last) wrong.push({ round, clicks, last: ids.indexOf(last), server: ids.indexOf(seen.server), first: ids.indexOf(seen.first!), second: ids.indexOf(seen.second!) });
+  }
+  log("switching", { rounds: 60, wrong });
+  await shot(second, "s-second-window");
+  await second.close();
+  expect(wrong).toEqual([]);
+});

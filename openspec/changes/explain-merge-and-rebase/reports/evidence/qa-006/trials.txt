@@ -1,0 +1,45 @@
+result: {"lastClicked":"one","shown":"two","activateRequests":1}
+round0: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round1: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round2: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round3: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round4: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round5: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round6: {"before":"The folder is no longer a worktree, and files are left in it.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round7: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round8: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round9: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round10: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round11: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round0: {"before":"The folder is no longer a worktree, and files are left in it.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round0: {"before":"The folder is no longer a worktree, and files are left in it.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round1: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round1: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round2: {"before":"The folder is no longer a worktree, and files are left in it.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round2: {"before":"The folder is no longer a worktree, and files are left in it.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round3: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round3: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round4: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round4: {"before":"The folder is no longer a worktree, and files are left in it.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round5: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round5: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round6: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round6: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round7: {"before":"The folder is no longer a worktree, and files are left in it.","folderExists":false,"afterFocus":"No files are left in its folder."}
+round7: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round8: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round8: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round9: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round9: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round10: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round10: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round11: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+round11: {"before":"No files are left in its folder.","folderExists":false,"afterFocus":""}
+r-git-remove-a: ["removed/removed/removed/No files are left in its folder./main","removed/removed/removed/No files are left in its folder./main","removed/removed/removed/No files are left in its folder./main","removed/removed/removed/The folder is no longer a worktree, and files are left in it./main","removed/removed/removed/No files are left in its folder./main","removed/removed/removed/No files are left in its folder./main"]
+r-git-remove-b: ["removed/removed/removed/No files are left in its folder./main","removed/removed/removed/The folder is no longer a worktree, and files are left in it./main","removed/removed/removed/No files are left in its folder./main","removed/removed/removed/No files are left in its folder./main","removed/removed/removed/No files are left in its folder./main","removed/removed/removed/The folder is no longer a worktree, and files are left in it./main"]
+r-delete-folder-a: ["removed/removed/removed/No files are left in its folder./main","removed/removed/removed/No files are left in its folder./main","removed/removed/removed/No files are left in its folder./main","removed/removed/removed/No files are left in its folder./main","removed/removed/removed/No files are left in its folder./main","removed/removed/removed/No files are left in its folder./main"]
+r-delete-folder-b: ["removed/removed/removed/No files are left in its folder./main","removed/removed/removed/No files are left in its folder./main","removed/removed/removed/No files are left in its folder./main","removed/removed/removed/No files are left in its folder./main","removed/removed/removed/No files are left in its folder./main","removed/removed/removed/No files are left in its folder./main"]
+r-git-file-only-a: ["removed/removed/removed/The folder is no longer a worktree, and files are left in it./main","removed/removed/removed/The folder is no longer a worktree, and files are left in it./main","removed/removed/removed/The folder is no longer a worktree, and files are left in it./main","removed/removed/removed/The folder is no longer a worktree, and files are left in it./main","removed/removed/removed/The folder is no longer a worktree, and files are left in it./main","removed/removed/removed/The folder is no longer a worktree, and files are left in it./main"]
+r-git-file-only-b: ["removed/removed/removed/The folder is no longer a worktree, and files are left in it./main","removed/removed/removed/The folder is no longer a worktree, and files are left in it./main","removed/removed/removed/The folder is no longer a worktree, and files are left in it./main","removed/removed/removed/The folder is no longer a worktree, and files are left in it./main","removed/removed/removed/The folder is no longer a worktree, and files are left in it./main","removed/removed/removed/The folder is no longer a worktree, and files are left in it./main"]
+missing: ["missing/missing/The folder no longer exists./","missing/missing/The folder no longer exists./","missing/missing/The folder no longer exists./","missing/missing/The folder no longer exists./","missing/missing/The folder no longer exists./removed","missing/missing/The folder no longer exists./removed"]
+switching: {"rounds":60,"wrong":[{"round":35,"clicks":[4,0,4,0],"last":0,"server":4,"first":4,"second":4},{"round":48,"clicks":[5,2,3,0,2,0],"last":0,"server":2,"first":2,"second":2}]}
