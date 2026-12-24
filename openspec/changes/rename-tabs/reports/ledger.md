@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23T23:26Z
-- Stage: 3. Final reviews
+- Updated (UTC): 2026-12-24T00:07Z
+- Stage: 2. Build: fix round 1
 - Target: base `79093f6`
 - Waiting for the user: nothing
-- Next: final reviews
+- Next: recheck, trial package, gate B
 
 ## Current orchestrator
 
@@ -34,15 +34,25 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Build 1 | Developer | Claude Code / role default | none | Tasks 1.1-2.2, 3.1 | the commit "Plan step 8i: rename tabs" | 2026-12-23T22:41Z | 2026-12-23T23:12Z | handed off | inline handoff; target `head=eaaf9b6 files=31 diff=038b529f849a untracked=2/f809097aea28` (PM re-ran it, matches) | none |
 | Fix 1 | Developer | Claude Code / role default | none | An older fault: a wrong count of conflicted files; branch `fix/stale-conflict-count` | `79093f6` | 2026-12-23T22:50Z | 2026-12-23T23:26Z | handed off | inline handoff; target `head=79093f6 files=3 diff=ce99d3391e37` | none |
-| qa-001 | QA | Claude Code / role default | none | Final review of the whole change and of Fix 1, with the full browser suite in Edge | the commit "Step 8i: final reviews start" | 2026-12-23T23:26Z |  | running | `reports/qa-001.md` | QA-001 to QA-030 |
-| analysis-001 | Code analyzer | Claude Code / role default | none | Final review of the whole change and of Fix 1 | the commit "Step 8i: final reviews start" | 2026-12-23T23:26Z |  | running | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-030 |
+| qa-001 | QA | Claude Code / role default | none | Final review of the whole change and of Fix 1, with the full browser suite in Edge | the commit "Step 8i: final reviews start" | 2026-12-23T23:26Z | 2026-12-24T00:07Z | completed: pass | `reports/qa-001.md` | QA-001 to QA-030 |
+| analysis-001 | Code analyzer | Claude Code / role default | none | Final review of the whole change and of Fix 1 | the commit "Step 8i: final reviews start" | 2026-12-23T23:26Z | 2026-12-24T00:07Z | completed | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-030 |
+| Build 2 | Developer | Claude Code / role default | none | Fix round 1: ANALYSIS-001, 006, 007, QA-002 | the commit "Step 8i: final reviews triaged" | 2026-12-24T00:07Z |  | running |  | none |
 
 ## Findings
 
-Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
+Open 4 · deferred 5 · verified 0 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| ANALYSIS-001 | [analysis-001](analysis-001.md) | 2.1 | warning | yes: a click that ends the typing is lost, and a right click can open the menu of another tab | assigned | Build 2 | pending |
+| ANALYSIS-006 | [analysis-001](analysis-001.md) | Fix 1 | suggestion | no, taken in: the test does not assert the overlap (one line) | assigned | Build 2 | pending |
+| ANALYSIS-007 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no, taken in: a missing word in the architecture document | assigned | Build 2 | pending |
+| QA-002 | [qa-001](qa-001.md) | 2.1 | suggestion | no, taken in: a pasted tab character loses the typed name | assigned | Build 2 | pending |
+| ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.1, 1.2 | suggestion | no: equal converters and updates for colors and names | deferred | unassigned | pending |
+| ANALYSIS-003 | [analysis-001](analysis-001.md) | 2.1 | suggestion | no: the rule for the parent folder is in two places | deferred | unassigned | pending |
+| ANALYSIS-004 | [analysis-001](analysis-001.md) | 2.1 | suggestion | no: the field has its own list of shortcuts | deferred | unassigned | pending |
+| ANALYSIS-005 | [analysis-001](analysis-001.md) | 2.1 | suggestion | no: a handover that is not needed | deferred | unassigned | pending |
+| QA-001 | [qa-001](qa-001.md) | 2.1 | suggestion | no: a name typed for Main shows only in a group, also when the group shrinks while it is typed; rare | deferred | unassigned | pending |
 
 ## History
 
@@ -59,6 +69,11 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 
 - Validate 51450845748 on `main` failed on Windows in one browser test of the operation bar; macOS passed. The same code had passed before. The diagnosis reproduced it: a check that overlaps the start of a rebase mixes an old status with the new state, and the page then keeps a wrong count.
 - Fix 1, on Windows: the new test fails without the fix; 1067 .NET tests; format; `merge-progress` in Edge 14 passed; the failed test 60 times without a failure (before: 1 of 60 failed). It was made on its own branch and merged in here, so that the reviews cover it.
+
+### 2026-12-24T00:07Z · Final reviews triaged
+
+- qa-001, on Windows: Release build; 1071 of 1072 .NET tests, the other one failed in its clean-up (a file in use, a test of the launcher, outside this change) and passed with its class when run again; 968 interface tests; format; the full browser suite in Edge 613 passed, 114 skipped; three specs in WebKit 70 passed, 14 skipped. Not tried: macOS, a real window, a real input method.
+- analysis-001: one warning, six suggestions. No fault in Fix 1; one rare missed case is described in the report.
 
 ## Follow-ups
 
