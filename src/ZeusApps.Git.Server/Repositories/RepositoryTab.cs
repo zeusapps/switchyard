@@ -58,6 +58,7 @@ internal sealed class RepositoryTab : IDisposable
     private IChangeSource? source;
     private Debouncer? debouncer;
     private RepositoryCheck? baseline;
+    private volatile bool removing;
 
     public RepositoryTab(string path, Func<RepositoryTab, IReadOnlyList<string>, RepositoryChangeSummary, Task> publish, Func<Task> tabsChanged, ILogger log)
     {
@@ -147,7 +148,8 @@ internal sealed class RepositoryTab : IDisposable
     /// </summary>
     public async Task<bool> EndIfRemovedAsync()
     {
-        if (Home is not { } home || !Place.IsLinked || !WorktreeReader.IsRemoved(Path))
+        // The app's own removal closes the tab itself. The flag is read after the folder, and it is set before the folder is touched.
+        if (Home is not { } home || !Place.IsLinked || !WorktreeReader.IsRemoved(Path) || removing)
         {
             return false;
         }
@@ -180,6 +182,37 @@ internal sealed class RepositoryTab : IDisposable
             return Directory.Exists(folder);
         }
     }
+
+    /// <summary>True while the app removes this tab's worktree: the tab watches nothing and reads nothing.</summary>
+    public bool IsBeingRemoved => removing;
+
+    /// <summary>Ends the watching and waits for the checks that are queued, so that the worktree can be removed.</summary>
+    public async Task PauseForRemovalAsync()
+    {
+        removing = true;
+        StopWatching();
+        await WhenIdleAsync();
+    }
+
+    /// <summary>The worktree stays: the tab watches it again and looks at what happened meanwhile.</summary>
+    public void ResumeAfterRemoval()
+    {
+        // A removal that ended before it paused this tab left the watching as it was.
+        if (!removing)
+        {
+            return;
+        }
+
+        removing = false;
+        if (Repository is { } repository && !stopped.IsCancellationRequested)
+        {
+            StartWatching(repository.Location);
+            _ = EnqueueAsync();
+        }
+    }
+
+    /// <summary>Brings the lists up to date after a write of the app that another part of it made. The caller holds this tab's lock.</summary>
+    internal Task CheckAfterOwnWriteAsync() => CheckCoreAsync(ownWrite: true);
 
     /// <summary>Stores the number of changed files and says whether it is another one.</summary>
     private bool Count(StatusCounts status)
@@ -342,7 +375,7 @@ internal sealed class RepositoryTab : IDisposable
     /// <summary>The check itself. After a write it runs inside the write queue with <paramref name="ownWrite"/> set, and what it publishes says so.</summary>
     private async Task<IReadOnlyList<string>> CheckCoreAsync(bool ownWrite)
     {
-        if (Repository is not { } repository || stopped.IsCancellationRequested)
+        if (Repository is not { } repository || stopped.IsCancellationRequested || removing)
         {
             return [];
         }
@@ -433,7 +466,8 @@ internal sealed class RepositoryTab : IDisposable
         }
         catch (Exception e) when (e is GitException or System.ComponentModel.Win32Exception or IOException)
         {
-            if (await EndIfRemovedAsync())
+            // A removal that started meanwhile ended this check; that is no failure to show.
+            if (await EndIfRemovedAsync() || removing)
             {
                 return [];
             }

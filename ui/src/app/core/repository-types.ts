@@ -184,6 +184,63 @@ export interface Worktree {
   missing: boolean;
   isCurrent: boolean;
   tabId: string | null;
+  /** Why a linked worktree looks finished, or null (absent in the fakes of tests that do not care). */
+  finished?: FinishedReason | null;
+}
+
+export type FinishedReason = "merged" | "upstreamGone" | "folderGone";
+
+/** At most the first names of a list, and how many there are. Paths are relative to the worktree; an ignored folder ends in a slash. */
+export interface NamedList {
+  count: number;
+  names: string[];
+}
+
+/** What removing a worktree would lose and keep, or why it cannot be removed. `token` goes back with the confirmation. */
+export interface RemovalQuestion {
+  token: string;
+  path: string;
+  branch: string | null;
+  folderGone: boolean;
+  /** False when only ignored folders would go. */
+  losesWork: boolean;
+  refusal: { message: string } | null;
+  /** For a folder that is gone: what was staged there could not be read. */
+  indexUnread: boolean;
+  changes: NamedList;
+  ignoredFiles: NamedList;
+  ignoredFolders: NamedList;
+  commits: { count: number; items: { hash: string; subject: string }[] };
+  operation: string | null;
+  links: NamedList;
+  branchChoice: { name: string; canDelete: boolean; why: string | null } | null;
+}
+
+export interface RemovalItem {
+  path: string;
+  token: string;
+  deleteBranch: boolean;
+}
+
+export interface RemovalResult {
+  path: string;
+  outcome: "removed" | "changed" | "inUse" | "refused" | "filesLeft" | "failed";
+  message: string | null;
+  files: string[];
+  programs: { name: string; processId: number }[];
+  /** For `changed`: what would be lost now. */
+  question: RemovalQuestion | null;
+  /** For `filesLeft`: the folder with the files, and the ID for Try again. */
+  left: { id: string; folder: string } | null;
+  branchDeleted: boolean;
+  branchMessage: string | null;
+}
+
+export interface FinishedWorktree {
+  path: string;
+  branch: string | null;
+  reason: FinishedReason;
+  question: RemovalQuestion;
 }
 
 /** The number of changed files of each worktree; `path` is the sidebar's worktree path, and null means that it is unknown. */

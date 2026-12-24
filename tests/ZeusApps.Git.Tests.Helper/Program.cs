@@ -18,6 +18,7 @@ return args[0] switch
     "args" => Write(string.Join("|", args.Skip(1))),
     "spawn" => Spawn(args[1]),
     "sleep" => Sleep(),
+    "lock" => Lock(args[1], args[2]),
     _ => 99,
 };
 
@@ -77,12 +78,21 @@ static int Sleep()
     return 0;
 }
 
+// Holds a file open so that nobody else can delete it, says so by creating the second file, and runs until it is killed.
+static int Lock(string file, string ready)
+{
+    using var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
+    File.WriteAllBytes(ready, []);
+    return Sleep();
+}
+
 // behavior.txt: line 1 the record file, line 2 the behavior, line 3 its argument. Every start appends "<folder name>|<arguments>" to the record.
 //   exit <code>     exits at once without a start marker
 //   mark <code>     writes .started and exits
 //   mark-hold <f>   writes .started, then runs until the file f exists
 //   hang            runs until it is killed, without a start marker
 //   hold <f>        runs until the file f exists, without a start marker
+//   where <f>       appends its current folder to the file f and exits without a start marker
 static int FakeVersion(string[] args)
 {
     var folder = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
@@ -101,6 +111,9 @@ static int FakeVersion(string[] args)
             return Hold(argument);
         case "hang":
             return Sleep();
+        case "where":
+            File.AppendAllText(argument, Directory.GetCurrentDirectory() + Environment.NewLine);
+            return 0;
         default:
             return int.Parse(argument);
     }

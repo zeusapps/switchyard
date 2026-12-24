@@ -85,6 +85,7 @@ const modifier = () => isMac() ? "Cmd" : "Ctrl";
 export class Actions {
   private readonly store = inject(AppStore);
   private readonly refs = inject(RefActions);
+  /** A short word about something that just happened, shown as a toast. */
   readonly copyMessage = signal("");
 
   /** The open view owns the reading position. Both entry points must use its anchor-preserving transitions. */
@@ -97,18 +98,23 @@ export class Actions {
 
   private timer?: ReturnType<typeof setTimeout>;
 
+  /** Shows a sentence as a toast for a short time. */
+  say(message: string): void {
+    this.copyMessage.set(message);
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.copyMessage.set(""), 3500);
+  }
+
   private copy(id: string, title: string, value: string): Action {
     return {
       id, title, group: "Copy",
       run: async () => {
         try {
           await navigator.clipboard.writeText(value);
-          this.copyMessage.set("Copied");
+          this.say("Copied");
         } catch {
-          this.copyMessage.set("Nothing was copied. Clipboard access failed.");
+          this.say("Nothing was copied. Clipboard access failed.");
         }
-        clearTimeout(this.timer);
-        this.timer = setTimeout(() => this.copyMessage.set(""), 3500);
       },
     };
   }
@@ -146,7 +152,20 @@ export class Actions {
       actions.push(entry("close-others", "Close all but Main", () => this.askCloseTabs(members.filter((tab) => tab !== main).map((tab) => tab.id), project, "Main stays open.")));
     }
     actions.push(entry("close-group", "Close group", () => this.askCloseTabs(members.map((tab) => tab.id), project)));
+    // Last, so that no entry moves when it appears, after the sidebar of the group has been read.
+    if (members.some((tab) => this.hasFinished(tab.id))) actions.push(entry("group-cleanup", "Clean up worktrees", () => store.showCleanup((main ?? source ?? first).id)));
     return actions;
+  }
+
+  /** Whether a worktree of the tab's repository looks finished, as far as its sidebar was read. */
+  private hasFinished(id: string): boolean {
+    return !!this.store.references()[id]?.worktrees.some((tree) => tree.finished);
+  }
+
+  /** Remove worktree, for a tab of a linked worktree whose folder is there. */
+  private removeTab(tab: RepositoryTab, title = "Remove worktree"): Action[] {
+    if (tab.isMain || tab.mainPath === null || tab.state !== "ready") return [];
+    return [{ id: "remove-worktree", title, group: "Worktree", run: () => this.store.askRemoval(tab.id, tab.path) }];
   }
 
   /** The colors of the tab's repository, one of them current. */
@@ -200,6 +219,7 @@ export class Actions {
       "close-removed": `Close removed worktrees of ${project}`,
       "close-others": `Close all tabs of ${project} but Main`,
       "close-group": `Close group ${project}`,
+      "group-cleanup": `Clean up worktrees of ${project}`,
     };
     return this.group(key).flatMap((action) =>
       action.choices
@@ -427,6 +447,8 @@ export class Actions {
     if (!id) return actions;
     const refs = store.references()[id];
     if (!refs) return actions;
+    // A tab of a group has this entry with the group's.
+    if (current && !current.group && this.hasFinished(id)) add("Worktree", "cleanup", `Clean up worktrees of ${tabName(current)}`, () => store.showCleanup(id));
     const place = (group: string, name: string, hash: string) => add(group, group + name, name, () => this.jump(id, hash));
     for (const branch of refs.local) place("Branch", branch.name, branch.targetHash);
     for (const remote of refs.remotes) for (const branch of remote.branches) place("Remote branch", branch.fullName, branch.targetHash);
@@ -434,6 +456,10 @@ export class Actions {
     for (const stash of refs.stashes) place("Stash", `${stash.name} ${stash.message}`, stash.hash);
     for (const tree of refs.worktrees) {
       if (!tree.missing && !tree.isCurrent) add("Worktree", tree.path, tree.name, () => void this.store.showWorktree(tree));
+    }
+    // The first worktree that git lists is the main one, which is not removed.
+    for (const tree of refs.worktrees.slice(1)) {
+      add("Worktree", `remove:${tree.path}`, `${tree.missing ? "Forget" : "Remove"} worktree ${tree.name}`, () => store.askRemoval(id, tree.path));
     }
     this.addGitActions(id, refs, add);
     return actions;
@@ -632,7 +658,7 @@ export class Actions {
     if (target.kind === "tab") {
       // The menu was opened with the tab as it was then; its color can have changed since.
       const tab = this.store.tabs().find((candidate) => candidate.id === target.tab.id) ?? target.tab;
-      return [...this.tabColors(tab), ...this.rename(tab), this.close(tab.id), this.copy("path", "Copy full path", tab.path)];
+      return [...this.tabColors(tab), ...this.rename(tab), this.close(tab.id), this.copy("path", "Copy full path", tab.path), ...this.removeTab(tab)];
     }
     if (!id) return [];
     if (target.kind === "branches") {
@@ -672,6 +698,8 @@ export class Actions {
       const tree = target.row.worktree;
       const actions = [this.copy("path", "Copy full path", tree.path)];
       if (!tree.missing && !tree.isCurrent) actions.unshift(item("open", "Open worktree", () => void this.store.showWorktree(tree)));
+      const linked = (this.store.references()[id]?.worktrees.findIndex((other) => other.path === tree.path) ?? 0) > 0;
+      if (linked) actions.push(item("remove-worktree", tree.missing ? "Forget worktree" : "Remove worktree", () => this.store.askRemoval(id, tree.path)));
       return actions;
     }
     const hash = target.row.hash;

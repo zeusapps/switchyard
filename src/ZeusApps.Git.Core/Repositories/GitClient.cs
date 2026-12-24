@@ -58,7 +58,10 @@ public sealed class GitClient(string gitPath, ProcessRunner? runner = null, IRea
     }
 
     /// <summary>Runs git in the folder and returns the result whatever the exit code is.</summary>
-    public async Task<ProcessResult> RunAsync(string workingDirectory, IReadOnlyList<string> arguments, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? extraEnvironment = null)
+    public Task<ProcessResult> RunAsync(string workingDirectory, IReadOnlyList<string> arguments, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? extraEnvironment = null) =>
+        FolderReads.RunAsync(workingDirectory, token => ReadAsync(workingDirectory, arguments, token, extraEnvironment), cancellationToken);
+
+    private async Task<ProcessResult> ReadAsync(string workingDirectory, IReadOnlyList<string> arguments, CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? extraEnvironment)
     {
         var result = await runner.RunAsync(
             new ProcessRequest(GitPath, arguments)
@@ -78,7 +81,10 @@ public sealed class GitClient(string gitPath, ProcessRunner? runner = null, IRea
     /// Runs git and hands its standard output to the consumer as a stream, so a big output is never held whole. The result has
     /// the exit code and standard error; its standard output is empty.
     /// </summary>
-    public async Task<ProcessResult> RunStreamingAsync(string workingDirectory, IReadOnlyList<string> arguments, Func<Stream, Task> consumeOutput, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? extraEnvironment = null, byte[]? input = null)
+    public Task<ProcessResult> RunStreamingAsync(string workingDirectory, IReadOnlyList<string> arguments, Func<Stream, Task> consumeOutput, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? extraEnvironment = null, byte[]? input = null) =>
+        FolderReads.RunAsync(workingDirectory, token => StreamAsync(workingDirectory, arguments, consumeOutput, token, extraEnvironment, input), cancellationToken);
+
+    private async Task<ProcessResult> StreamAsync(string workingDirectory, IReadOnlyList<string> arguments, Func<Stream, Task> consumeOutput, CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? extraEnvironment, byte[]? input)
     {
         var result = await runner.RunStreamingAsync(
             new ProcessRequest(GitPath, arguments)
@@ -118,7 +124,10 @@ public sealed class GitClient(string gitPath, ProcessRunner? runner = null, IRea
     /// Runs a command that writes only to a private index copy and a private object folder (named in <paramref name="extraEnvironment"/>),
     /// so ending git half way leaves no lock file in the repository. Cancelling ends git and everything it started.
     /// </summary>
-    public async Task<ProcessResult> RunPrivateWriteAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[] input, IReadOnlyDictionary<string, string> extraEnvironment, CancellationToken cancellationToken)
+    public Task<ProcessResult> RunPrivateWriteAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[] input, IReadOnlyDictionary<string, string> extraEnvironment, CancellationToken cancellationToken) =>
+        FolderReads.RunAsync(workingDirectory, token => PrivateWriteAsync(workingDirectory, arguments, input, extraEnvironment, token), cancellationToken);
+
+    private async Task<ProcessResult> PrivateWriteAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[] input, IReadOnlyDictionary<string, string> extraEnvironment, CancellationToken cancellationToken)
     {
         var result = await runner.RunAsync(
             new ProcessRequest(GitPath, arguments) { WorkingDirectory = workingDirectory, Input = input, Environment = Merge(extraEnvironment) },
@@ -151,7 +160,10 @@ public sealed class GitClient(string gitPath, ProcessRunner? runner = null, IRea
     }
 
     /// <summary>Runs a read-only git command that takes its input on standard input (for example <c>check-attr --stdin</c>).</summary>
-    public async Task<ProcessResult> RunReadWithInputAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[] input, CancellationToken cancellationToken = default)
+    public Task<ProcessResult> RunReadWithInputAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[] input, CancellationToken cancellationToken = default) =>
+        FolderReads.RunAsync(workingDirectory, token => ReadWithInputAsync(workingDirectory, arguments, input, token), cancellationToken);
+
+    private async Task<ProcessResult> ReadWithInputAsync(string workingDirectory, IReadOnlyList<string> arguments, byte[] input, CancellationToken cancellationToken)
     {
         var result = await runner.RunAsync(
             new ProcessRequest(GitPath, arguments) { WorkingDirectory = workingDirectory, DisableOptionalLocks = true, Input = input, Environment = environment },

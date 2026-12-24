@@ -211,3 +211,14 @@ Items for [`explain-merge-and-rebase`](../../openspec/changes/archive/2026-12-24
 - [ ] Drag one branch onto the other, with a mouse and with a trackpad: each entry of the menu has its picture and a sentence, sharp on a Retina screen, in light and dark, and no name is cut or lies over another.
 - [ ] Open "What is the difference?" from the notice after a pull that diverged: the window opens at its top, Tab and Shift+Tab reach its buttons, and Escape closes it.
 - [ ] With VoiceOver on, each choice is read with its name and its sentence, and the picture is skipped.
+
+## Remove worktrees (step 9a)
+
+Items for [`remove-worktrees-safely`](../../openspec/changes/archive/2026-12-24-remove-worktrees-safely/proposal.md). Use a throwaway repository with several worktrees, never one with real work.
+
+- [ ] A worktree with a symbolic link to a folder outside it, and one to a read-only file outside it: after Remove worktree both targets are unchanged, and the file is still read-only.
+- [ ] A worktree with an untracked file, a `.env` and an ignored folder: the question names all three, and Enter does not remove.
+- [ ] A worktree with a file open in an editor is removed; macOS does not refuse this. A terminal that stands in the folder does not stop the removal either (known limit).
+- [ ] Clean up worktrees lists the merged ones, one whose branch is gone on the remote and one whose folder was deleted, and removes the chosen ones. With the choice on, exactly the branches that the window named are deleted.
+- [ ] The checkmarks and exclamation marks of the question are sharp on a Retina screen, and VoiceOver reads each line with words that say whether it is lost.
+- [ ] The marks `merged` and `remote gone` are read out by VoiceOver.

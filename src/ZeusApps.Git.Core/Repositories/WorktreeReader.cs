@@ -4,7 +4,11 @@ namespace ZeusApps.Git.Repositories;
 /// A worktree of the repository. <see cref="Branch"/> is null when detached or bare. <see cref="Missing"/> is true when
 /// its folder no longer exists.
 /// </summary>
-public sealed record WorktreeEntry(string Path, string? Head, string? Branch, bool Bare, bool Missing, bool IsCurrent);
+public sealed record WorktreeEntry(string Path, string? Head, string? Branch, bool Bare, bool Missing, bool IsCurrent)
+{
+    /// <summary>Why the worktree is locked in git, empty when no reason was given; null when it is not locked.</summary>
+    public string? LockReason { get; init; }
+}
 
 public static class WorktreeReader
 {
@@ -76,7 +80,7 @@ public static class WorktreeReader
     internal static List<WorktreeEntry> Parse(string text, RepositoryLocation location)
     {
         var entries = new List<WorktreeEntry>();
-        string? path = null, head = null, branch = null;
+        string? path = null, head = null, branch = null, lockReason = null;
         var bare = false;
 
         // With -z every field ends with NUL and an empty field ends the entry.
@@ -100,6 +104,10 @@ public static class WorktreeReader
                 var name = field["branch ".Length..];
                 branch = name.StartsWith("refs/heads/", StringComparison.Ordinal) ? name["refs/heads/".Length..] : name;
             }
+            else if (field == "locked" || field.StartsWith("locked ", StringComparison.Ordinal))
+            {
+                lockReason = field["locked".Length..].TrimStart();
+            }
             else if (field == "bare")
             {
                 bare = true;
@@ -115,10 +123,10 @@ public static class WorktreeReader
             {
                 var full = RepositoryPath.Normalize(path);
                 var unborn = head is not null && head.All(c => c == '0');
-                entries.Add(new WorktreeEntry(full, unborn ? null : head, branch, bare, !bare && !Directory.Exists(full), RepositoryPath.AreSame(full, location.TopFolder)));
+                entries.Add(new WorktreeEntry(full, unborn ? null : head, branch, bare, !bare && !Directory.Exists(full), RepositoryPath.AreSame(full, location.TopFolder)) { LockReason = lockReason });
             }
 
-            path = head = branch = null;
+            path = head = branch = lockReason = null;
             bare = false;
         }
     }

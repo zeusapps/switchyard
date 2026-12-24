@@ -1,0 +1,54 @@
+import { startApp, makeRepo, addWorktree, git, write, junction, fs, join, ROOT, WT, log, wait, snapshot, diff } from "./lib.mjs";
+import { spawn } from "node:child_process";
+const which = process.argv[2];
+const repo = makeRepo("c-" + which); const base = join(ROOT, "c-" + which); const at = (n) => join(base, "wt-" + n);
+const remote = join(base, "origin.git"); git(base, "init", "-q", "--bare", "--initial-branch=main", remote); git(repo, "remote", "add", "origin", remote); git(repo, "push", "-q", "-u", "origin", "main");
+const add = (n, o = {}) => addWorktree(repo, n, { path: at(n), ...o });
+const commit = (n, f) => { write(join(at(n), f), f + "\n"); git(at(n), "add", f); git(at(n), "commit", "-qm", f); };
+const gonePush = (n) => { git(repo, "push", "-q", "-u", "origin", n); git(repo, "push", "-q", "origin", "--delete", n); };
+add("merged", { merged: true }); git(repo, "push", "-q", "origin", "merged");
+add("merged2", { merged: true });
+add("squash"); commit("squash", "sq.txt"); gonePush("squash"); git(repo, "merge", "-q", "--squash", "squash"); git(repo, "commit", "-qm", "squash");
+add("unmerged"); commit("unmerged", "u1.txt"); commit("unmerged", "u2.txt"); gonePush("unmerged");
+add("busy", { merged: true });
+add("moved", { merged: true });
+add("link", { merged: true }); write(join(base, "shared", "keep", "f")); junction(join(base, "shared"), join(at("link"), "node_modules", "s"));
+add("gonem", { merged: true }); fs.rmSync(at("gonem"), { recursive: true });
+add("det", { detach: true }); fs.rmSync(at("det"), { recursive: true });
+add("twice", { merged: true }); git(repo, "worktree", "add", "-q", "-f", at("twice-b"), "twice");
+git(repo, "push", "-q", "origin", "main");
+const refs = () => Object.fromEntries(git(repo, "for-each-ref", "--format=%(refname) %(objectname:short)").trim().split("\n").map((l) => l.split(" ")));
+const remoteRefs = () => git(remote, "for-each-ref", "--format=%(refname) %(objectname:short)").trim();
+const trees = () => git(repo, "worktree", "list", "--porcelain").split("\n").filter((l) => l.startsWith("worktree ")).map((l) => l.split("/").pop()).slice(1);
+const app = await startApp(); const page = app.page; await app.open(repo); await page.reload();
+await page.locator('[data-testid="sidebar-row"][data-kind="worktree"]').first().waitFor(); await wait(1500);
+await page.getByRole("button", { name: "Commands" }).click(); await page.getByRole("combobox").fill("clean up worktrees"); await page.keyboard.press("Enter");
+const win = page.getByTestId("cleanup"); await win.getByTestId("cleanup-confirm").waitFor(); await wait(300);
+const box = win.getByTestId("cleanup-branches"); const confirm = win.getByTestId("cleanup-confirm");
+const state = async (label) => log(label, "| on:", await box.isChecked(), "enabled:", await box.isEnabled(), "| button:", await confirm.innerText(), "| plan:", (await win.getByTestId("cleanup-branch-plan").count()) ? (await win.getByTestId("cleanup-branch-plan").innerText()).replace(/\n+/g, " / ") : (await win.locator(".note").innerText()));
+log("listed", await win.getByTestId("cleanup-worktree").evaluateAll((a) => a.map((e) => e.dataset.name + (e.querySelector("input").checked ? "*" : "") + (e.querySelector("input").disabled ? "(off)" : ""))));
+await state("at first");
+const item = (n) => win.locator(`[data-testid="cleanup-worktree"][data-name="wt-${n}"] input`);
+const pick = async (names) => { for (const i of await win.getByTestId("cleanup-worktree").all()) { const n = (await i.getAttribute("data-name")).slice(3); const input = i.locator("input"); if (await input.isEnabled()) await input.setChecked(names.includes(n)); } };
+const before = refs(), beforeRemote = remoteRefs(), shared = snapshot(join(base, "shared"));
+const report = async () => { const after = refs(); log("local refs removed", Object.keys(before).filter((k) => !(k in after)), "changed", Object.keys(before).filter((k) => k in after && after[k] !== before[k]), "new", Object.keys(after).filter((k) => !(k in before))); log("remote unchanged", remoteRefs() === beforeRemote, "shared diff", diff(shared, snapshot(join(base, "shared"))), "worktrees left", trees()); };
+const results = async () => { await wait(1000); await win.getByTestId("cleanup-cancel").filter({ hasText: "Close" }).waitFor({ timeout: 60000 }); log("results", (await win.innerText()).replace(/\n+/g, " | ")); };
+if (which === "off") {
+  await pick(["merged", "merged2", "squash", "unmerged", "busy", "moved", "link", "gonem", "det"]);
+  await state("all chosen, off"); await confirm.click(); await results(); await report();
+} else {
+  await box.check(); await state("on, default selection");
+  await pick([]); await state("none"); await pick(["squash", "unmerged"]); await state("only kept ones");
+  await pick(["det"]); await state("only detached");
+  await pick(["merged"]); await state("one merged");
+  await pick(["merged", "merged2", "squash", "unmerged", "busy", "moved", "link", "gonem", "det"]); await state("all");
+  commit("moved", "after-list.txt");
+  const movedTip = git(repo, "rev-parse", "--short", "moved").trim(); before["refs/heads/moved"] = movedTip;
+  const hold = spawn("C:\\Windows\\System32\\PING.EXE", ["-n", "40", "127.0.0.1"], { cwd: at("busy"), stdio: "ignore", windowsHide: true }); await wait(500);
+  await confirm.click(); await results(); await report();
+  log("moved branch", refs()["refs/heads/moved"], "expected", movedTip);
+  const gone = new Promise((d) => hold.once("exit", d)); hold.kill(); await gone; await wait(300);
+  await win.getByRole("button", { name: "Try again with wt-busy" }).click(); await wait(3000); log("after retry", (await win.innerText()).replace(/\n+/g, " | ")); await report();
+  if (await win.getByTestId("cleanup-again").count()) { await win.getByTestId("cleanup-again").click(); await confirm.waitFor(); await wait(300); log("look again listed", await win.getByTestId("cleanup-worktree").evaluateAll((a) => a.map((e) => e.dataset.name + (e.querySelector("input").checked ? "*" : "")))); await state("look again"); }
+}
+await app.stop();

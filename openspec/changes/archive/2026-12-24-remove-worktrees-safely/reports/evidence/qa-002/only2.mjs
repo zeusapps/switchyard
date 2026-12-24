@@ -1,0 +1,13 @@
+import { startApp, makeRepo, addWorktree, fs, join, ROOT, WT, log, wait, env } from "./lib.mjs";
+import { spawn } from "node:child_process";
+const base = process.argv[2] ?? "only";
+const repo = makeRepo(base, "shop"); const at = (n) => join(ROOT, base, "shop-" + n);
+addWorktree(repo, "one", { path: at("one"), merged: true }); addWorktree(repo, "two", { path: at("two"), merged: true });
+const app = await startApp(); const page = app.page; await app.open(at("one")); await page.reload();
+await page.locator('[data-testid="sidebar-row"][data-kind="worktree"]').first().waitFor(); await wait(800);
+const hold = spawn("C:\\Windows\\System32\\PING.EXE", ["-n", "40", "127.0.0.1"], { cwd: at("two"), stdio: "ignore", windowsHide: true });
+await page.getByRole("button", { name: "Commands" }).click(); await page.getByRole("combobox").fill("clean up worktrees"); await page.keyboard.press("Enter");
+const win = page.getByTestId("cleanup"); await win.getByTestId("cleanup-confirm").click(); await win.getByTestId("cleanup-rest").first().waitFor(); await wait(2500);
+log("cleanup results", (await win.innerText()).replace(/\n+/g, " | "), "tabs", (await app.tabs()).length, "buttons", await win.locator("button").allInnerTexts());
+await page.screenshot({ path: join(WT, "openspec", "changes", "remove-worktrees-safely", "screenshots", "qa-002-cleanup-no-tab.png") });
+hold.kill(); await app.stop();

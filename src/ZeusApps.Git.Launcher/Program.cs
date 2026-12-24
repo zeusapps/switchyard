@@ -14,7 +14,10 @@ internal static class Program
         var root = Path.GetDirectoryName(Environment.ProcessPath!)!;
         try
         {
-            return await new VersionLauncher(new Installation(root), TimeProvider.System).RunAsync(args);
+            // The launcher holds no folder of the user: the version gets the start folder, resolves its arguments and leaves it too.
+            var startFolder = Environment.CurrentDirectory;
+            Environment.CurrentDirectory = root;
+            return await new VersionLauncher(new Installation(root), TimeProvider.System) { StartFolder = startFolder }.RunAsync(args);
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {

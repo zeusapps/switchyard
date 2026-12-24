@@ -72,7 +72,8 @@ internal sealed record TagDto(string Name, string TargetHash);
 
 internal sealed record StashDto(string Name, string Hash, string? BaseHash, DateTimeOffset Time, string Message);
 
-internal sealed record WorktreeDto(string Path, string Name, string? Head, string? Branch, bool Missing, bool IsCurrent, string? TabId);
+/// <summary><c>Finished</c> is <c>merged</c>, <c>upstreamGone</c> or <c>folderGone</c> when the worktree looks finished, else null.</summary>
+internal sealed record WorktreeDto(string Path, string Name, string? Head, string? Branch, bool Missing, bool IsCurrent, string? TabId, string? Finished);
 
 /// <summary>A ref that git cannot read, left out of the history and the sidebar. <c>Kind</c> is local, remote, remoteHead or tag; <c>CanRepair</c> is true only for a remote HEAD.</summary>
 internal sealed record BrokenReferenceDto(string Name, string Kind, string? Remote, bool CanRepair);
@@ -113,7 +114,7 @@ internal static class RepositoryEndpoints
 
     private static readonly ConditionalWeakTable<RepositorySnapshot, Dictionary<string, List<LabelDto>>> LabelCache = new();
 
-    public static void Map(WebApplication app, RepositoryManager manager, LocalServerOptions options)
+    public static void Map(WebApplication app, RepositoryManager manager, RemovalManager removals, LocalServerOptions options)
     {
         app.MapGet("/api/repositories", () => manager.List());
 
@@ -282,7 +283,8 @@ internal static class RepositoryEndpoints
             {
                 var snapshot = await tab.GetSnapshotAsync(cancellationToken);
                 var worktrees = await tab.Repository!.ReadWorktreesAsync(cancellationToken);
-                return Results.Ok(Sidebar(snapshot, worktrees, manager.Tabs));
+                var finished = await removals.ReadMarksAsync(tab, worktrees, snapshot.References, cancellationToken);
+                return Results.Ok(Sidebar(snapshot, worktrees, manager.Tabs, finished));
             }));
 
         // The one repair: a broken refs/remotes/<remote>/HEAD. 400 for any other ref and for one that is not broken, with nothing changed.
@@ -369,6 +371,11 @@ internal static class RepositoryEndpoints
 
         // Before any git call: in what is left of a removed worktree git would work on a repository above the folder.
         await tab.EndIfRemovedAsync();
+        if (tab.IsBeingRemoved)
+        {
+            return Results.Json(new { error = "The worktree is being removed.", state = "removing" }, statusCode: StatusCodes.Status409Conflict);
+        }
+
         if (tab.State != TabState.Ready)
         {
             return Results.Json(new { error = tab.Message, state = tab.State.ToString().ToLowerInvariant() }, statusCode: StatusCodes.Status409Conflict);
@@ -477,7 +484,7 @@ internal static class RepositoryEndpoints
             return byHash;
         });
 
-    private static SidebarDto Sidebar(RepositorySnapshot snapshot, IReadOnlyList<WorktreeEntry> worktrees, IReadOnlyList<RepositoryTab> tabs)
+    private static SidebarDto Sidebar(RepositorySnapshot snapshot, IReadOnlyList<WorktreeEntry> worktrees, IReadOnlyList<RepositoryTab> tabs, IReadOnlyDictionary<string, FinishedReason> finished)
     {
         var references = snapshot.References;
         var remoteNames = references.Remotes.OrderByDescending(name => name.Length).ToList();
@@ -505,7 +512,7 @@ internal static class RepositoryEndpoints
             {
                 var trimmed = entry.Path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
                 var tab = tabs.FirstOrDefault(tab => RepositoryPath.AreSame(tab.Path, entry.Path));
-                return new WorktreeDto(entry.Path, Path.GetFileName(trimmed), entry.Head, entry.Branch, entry.Missing, entry.IsCurrent, tab?.Id);
+                return new WorktreeDto(entry.Path, Path.GetFileName(trimmed), entry.Head, entry.Branch, entry.Missing, entry.IsCurrent, tab?.Id, finished.TryGetValue(entry.Path, out var reason) ? RemovalManager.Name(reason) : null);
             })],
             [.. references.BrokenReferences.Select(broken => new BrokenReferenceDto(
                 broken.Name,

@@ -130,6 +130,7 @@ public sealed class LocalServer : IAsyncDisposable
         builder.Services.AddSingleton(readiness);
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton<RepositoryManager>();
+        builder.Services.AddSingleton<RemovalManager>();
         builder.Services.AddSingleton<DraftManager>();
         builder.Services.AddSingleton<SyncManager>();
         builder.Services.AddSingleton<UpdateManager>();
@@ -151,7 +152,9 @@ public sealed class LocalServer : IAsyncDisposable
         var repositories = app.Services.GetRequiredService<RepositoryManager>();
         await repositories.RestoreAsync(cancellationToken);
         MapEndpoints(app, access, options);
-        RepositoryEndpoints.Map(app, repositories, options);
+        var removals = app.Services.GetRequiredService<RemovalManager>();
+        RepositoryEndpoints.Map(app, repositories, removals, options);
+        RemovalEndpoints.Map(app, repositories, removals);
         DraftEndpoints.Map(app, repositories, app.Services.GetRequiredService<DraftManager>(), options);
         RefEndpoints.Map(app, repositories);
         SyncEndpoints.Map(app, repositories, app.Services.GetRequiredService<SyncManager>());

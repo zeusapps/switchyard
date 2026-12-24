@@ -12,6 +12,8 @@ import { UpdatePanel } from "../update-panel/update-panel";
 import { RefActions } from "./ref-actions";
 import { ExplainWindow } from "./explain-window";
 import { HistoryPicture } from "./history-picture";
+import { CleanupWindow } from "./cleanup-window";
+import { RemovalWindow } from "./removal-window";
 
 /**
  * Focus through the menu so the first arrow moves from the focused entry. The menu starts on its first entry; a drop menu on the
@@ -36,7 +38,7 @@ class FocusMenu {
 @Component({
   selector: "app-overlays",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ExplainWindow, HistoryPicture, CommandPanel, DraftSettings, UpdatePanel, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu],
+  imports: [CleanupWindow, RemovalWindow, ExplainWindow, HistoryPicture, CommandPanel, DraftSettings, UpdatePanel, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu],
   templateUrl: "./overlays.html",
   styleUrl: "./overlays.scss",
 })
@@ -48,6 +50,9 @@ export class Overlays {
   private readonly trigger = viewChild.required(CdkContextMenuTrigger);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog");
   private previous: HTMLElement | null = null;
+  private focusTab = false;
+  private readonly removal = viewChild(RemovalWindow);
+  private readonly cleanup = viewChild(CleanupWindow);
   protected readonly tab = computed(() => {
     const overlay = this.store.overlay();
     return overlay?.kind === "question" ? this.store.tabs().find((tab) => tab.id === overlay.id) : null;
@@ -113,7 +118,17 @@ export class Overlays {
     });
     effect(() => {
       const key = group();
-      untracked(() => (key ? void this.store.loadUnopened(key) : this.store.clearUnopened()));
+      untracked(() => {
+        if (!key) {
+          this.store.clearUnopened();
+          return;
+        }
+        void this.store.loadUnopened(key);
+        // Clean up worktrees is offered from what a sidebar of the group says, which a group that was never in view has not read.
+        const members = this.store.tabs().filter((tab) => tab.group === key);
+        const ready = members.find((tab) => tab.state === "ready");
+        if (ready && !members.some((tab) => this.store.references()[tab.id])) void this.store.loadReferences(ready.id);
+      });
     });
 
     afterRenderEffect(() => {
@@ -124,8 +139,12 @@ export class Overlays {
         if (!overlay) {
           dialog.close();
           trigger.close();
-          this.previous?.focus({ preventScroll: true });
+          // What had the focus can be gone, such as the tab of a removed worktree: then the active tab takes it.
+          const gone = this.focusTab || (!!this.previous && !this.previous.isConnected);
+          const back = gone ? document.querySelector<HTMLElement>('[data-testid="tab"].active [role="tab"]') : this.previous;
+          back?.focus({ preventScroll: true });
           this.previous = null;
+          this.focusTab = false;
           this.store.startRename();
           return;
         }
@@ -149,7 +168,7 @@ export class Overlays {
     }
     if (event.key !== "Tab" || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
     event.preventDefault();
-    const controls = Array.from(this.dialog().nativeElement.querySelectorAll<HTMLElement>("button:enabled, input:enabled, textarea:enabled, select:enabled"));
+    const controls = Array.from(this.dialog().nativeElement.querySelectorAll<HTMLElement>('button:enabled, input:enabled, textarea:enabled, select:enabled, [tabindex="0"]'));
     const step = event.shiftKey ? -1 : 1;
     // From a focus that is no control (the title of a window) Shift+Tab goes to the last one.
     const found = controls.indexOf(document.activeElement as HTMLElement);
@@ -160,7 +179,16 @@ export class Overlays {
   protected cancel(event?: Event): void {
     event?.preventDefault();
     event?.stopPropagation();
+    // A removal that runs is not hidden: its end has to be said.
+    if (this.removal()?.busy() || this.cleanup()?.busy()) return;
     this.store.dismissOverlay();
+  }
+
+  /** `tabGone` says that the view that had the focus belonged to a tab that was removed, and is being replaced. */
+  protected closeRemoval(tabGone: boolean): void {
+    this.focusTab = tabGone;
+    this.cancel();
+    if (this.store.overlay()) this.focusTab = false;
   }
 
   protected confirm(): void {

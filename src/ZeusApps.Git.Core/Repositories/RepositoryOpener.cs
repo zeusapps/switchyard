@@ -31,6 +31,15 @@ public static class RepositoryPath
     public static bool AreSame(string? first, string? second) =>
         first is not null && second is not null && Comparer.Equals(Normalize(first), Normalize(second));
 
+    /// <summary>True when the path is the folder or lies below it, in the file system's case rule.</summary>
+    public static bool IsInside(string path, string folder)
+    {
+        path = Normalize(path);
+        folder = Normalize(folder);
+        return Comparer.Equals(path, folder)
+            || (path.Length > folder.Length && path[folder.Length] == Path.DirectorySeparatorChar && Comparer.Equals(path[..folder.Length], folder));
+    }
+
     /// <summary>The full path in the system's form, without a trailing separator (except for a root).</summary>
     public static string Normalize(string path)
     {

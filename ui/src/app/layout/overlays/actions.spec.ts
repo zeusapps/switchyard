@@ -69,6 +69,37 @@ it("offers Draft only in the working tree view while it can start, Cancel while 
   expect(store.showDraftSettings.mock.calls).toEqual([["client"], ["instructions"]]);
 });
 
+it("offers Remove worktree for linked worktrees only, and Clean up worktrees only when one looks finished", () => {
+  const worktree = (path: string, extra: object = {}) => ({ path, name: path.slice(1), head: null, branch: null, missing: false, isCurrent: false, tabId: null, finished: null, ...extra });
+  const trees = [worktree("/app"), worktree("/one", { isCurrent: true }), worktree("/gone", { missing: true })];
+  const references = signal({ main: { worktrees: trees, local: [], remotes: [], tags: [], stashes: [], head: { hash: null, branch: null } } });
+  const tabs = [tab("main", { path: "/app", isMain: true, mainPath: "/app" }), tab("one", { path: "/one", mainPath: "/app", isMain: false })];
+  const none = () => null;
+  const store = {
+    activeId: () => "main", tabs: () => tabs, references, activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none,
+    activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: none, calmMode: () => false,
+    automaticUpdateChecks: () => true, authorPictures: () => true, activeRunKind: none, branchMenu: none,
+    activeToolbar: () => ({ buttons: { fetch: {}, pull: {}, push: {}, updateAll: {}, branch: {}, stash: {}, pop: {} } }),
+    askRemoval: vi.fn(), showCleanup: vi.fn(),
+  };
+  TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+  const actions = TestBed.inject(Actions);
+  const titles = (list: { title: string }[]) => list.map((action) => action.title);
+  const row = (at: number) => actions.menu({ kind: "reference", row: { hash: null, title: trees[at].path, kind: "worktree", worktree: trees[at] } });
+
+  expect(titles(row(0))).not.toContain("Remove worktree");
+  expect(titles(row(1))).toContain("Remove worktree");
+  expect(titles(row(2))).toEqual(["Copy full path", "Forget worktree"]);
+  expect(titles(actions.menu({ kind: "tab", tab: tabs[0] }))).not.toContain("Remove worktree");
+  actions.menu({ kind: "tab", tab: tabs[1] }).find((action) => action.title === "Remove worktree")!.run();
+  expect(store.askRemoval).toHaveBeenLastCalledWith("one", "/one");
+  expect(titles(actions.commands()).filter((title) => /(Remove|Forget) worktree|Clean up/.test(title))).toEqual(["Remove worktree one", "Forget worktree gone"]);
+
+  references.set({ main: { ...references().main, worktrees: [trees[0], { ...trees[1], finished: "merged" as never }] } });
+  actions.commands().find((action) => action.title.startsWith("Clean up worktrees of"))!.run();
+  expect(store.showCleanup).toHaveBeenCalledWith("main");
+});
+
 describe("integration menus", () => {
   const choice = (overrides: Record<string, unknown> = {}) => ({ available: true, branch: "main", checkedOutHere: true, worktree: null, ...overrides });
   const options = (overrides: Record<string, unknown> = {}) => ({
@@ -319,7 +350,7 @@ describe("the menu of a group", () => {
   const setup = (tabs: ReturnType<typeof tab>[], activeId = "other", unopened: number | null = 1) => {
     const store = {
       tabs: () => tabs, activeId: () => activeId, unopened: () => (unopened === null ? null : { group: "g", count: unopened }),
-      syncRuns: () => ({}), setGroupColor: vi.fn(), openWorktrees: vi.fn(), fetchGroup: vi.fn(), closeTabs: vi.fn(), askConfirmation: vi.fn(),
+      syncRuns: () => ({}), references: () => ({}), setGroupColor: vi.fn(), openWorktrees: vi.fn(), fetchGroup: vi.fn(), closeTabs: vi.fn(), askConfirmation: vi.fn(),
     };
     TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
     const menu = () => TestBed.inject(Actions).menu({ kind: "group", key: "g" });

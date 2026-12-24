@@ -49,6 +49,9 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
 
     public RepositoryLocation Location { get; } = location;
 
+    /// <summary>The client that reads this repository.</summary>
+    public GitClient Git => git;
+
     /// <summary>True while a write of this tab (network work included) runs. A request that only wants to look again does not wait for it.</summary>
     public bool IsWriting => Volatile.Read(ref writing) > 0;
 
@@ -84,7 +87,14 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     /// that happens during the log shows up as a difference at the next check. The remote names and the status are read
     /// beside the log.
     /// </summary>
-    public async Task<(RepositorySnapshot Snapshot, RepositoryCheck Check)> ReadAsync(RepositoryCheck? check, CancellationToken cancellationToken = default)
+    public Task<(RepositorySnapshot Snapshot, RepositoryCheck Check)> ReadAsync(RepositoryCheck? check, CancellationToken cancellationToken = default) =>
+        Reading(token => ReadHistoryAsync(check, token), cancellationToken);
+
+    /// <summary>One read of this worktree, which a removal of it ends and waits for.</summary>
+    private Task<T> Reading<T>(Func<CancellationToken, Task<T>> read, CancellationToken cancellationToken) =>
+        FolderReads.RunAsync(Location.TopFolder, read, cancellationToken);
+
+    private async Task<(RepositorySnapshot Snapshot, RepositoryCheck Check)> ReadHistoryAsync(RepositoryCheck? check, CancellationToken cancellationToken)
     {
         await refreshing.WaitAsync(cancellationToken);
         try
@@ -328,46 +338,48 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
 
     /// <summary>The input of a commit message draft: the prompt, the staged diff within its budget, and the recent subjects. A read; it does not wait in the write queue.</summary>
     public Task<DraftInput> ReadDraftInputAsync(DraftInputRequest request, CancellationToken cancellationToken = default) =>
-        DraftInputBuilder.BuildAsync(git, Location, request, cancellationToken: cancellationToken);
+        Reading(token => DraftInputBuilder.BuildAsync(git, Location, request, cancellationToken: token), cancellationToken);
 
     /// <summary>The input of a stash message draft: the working tree against HEAD and the untracked files, within the same budget. A read.</summary>
     public Task<DraftInput> ReadStashDraftInputAsync(CancellationToken cancellationToken = default) =>
-        DraftInputBuilder.BuildStashAsync(git, Location, cancellationToken: cancellationToken);
+        Reading(token => DraftInputBuilder.BuildStashAsync(git, Location, cancellationToken: token), cancellationToken);
 
     public Task<IReadOnlyList<WorktreeEntry>> ReadWorktreesAsync(CancellationToken cancellationToken = default) =>
         WorktreeReader.ReadAsync(git, Location, cancellationToken);
 
     public Task<StatusCounts> ReadStatusAsync(CancellationToken cancellationToken = default) =>
-        StatusReader.ReadAsync(git, Location, cancellationToken);
+        Reading(token => StatusReader.ReadAsync(git, Location, token), cancellationToken);
 
     /// <summary>The number of changed files of one worktree of this repository, without git's optional locks. A read.</summary>
-    public async Task<int> ReadChangedFilesAsync(string worktree, CancellationToken cancellationToken = default) =>
-        (await StatusReader.ReadAsync(git, Location with { TopFolder = worktree }, cancellationToken)).Total;
+    public Task<int> ReadChangedFilesAsync(string worktree, CancellationToken cancellationToken = default) =>
+        FolderReads.RunAsync(worktree, async token => (await StatusReader.ReadAsync(git, Location with { TopFolder = worktree }, token)).Total, cancellationToken);
 
     public Task<CommitSummary> ReadSummaryAsync(string hash, CancellationToken cancellationToken = default) =>
         CommitSummaryReader.ReadAsync(git, Location, hash, cancellationToken);
 
     /// <summary>The files that a change target changed (decision 2 of the diff change). Reading never changes the repository.</summary>
     public Task<ChangeList> ReadChangesAsync(ChangeTarget target, CancellationToken cancellationToken = default) =>
-        ChangeReader.ReadAsync(git, Location, target, cancellationToken);
+        Reading(token => ChangeReader.ReadAsync(git, Location, target, token), cancellationToken);
 
     /// <summary>One file's diff with the whole file as context (decisions 3 and 4 of the diff change).</summary>
     public Task<FileDiff> ReadFileDiffAsync(ChangeTarget target, string path, string? oldPath = null, bool ignoreWhitespace = false, bool force = false, CancellationToken cancellationToken = default) =>
-        FileDiffReader.ReadAsync(git, Location, target, path, oldPath, ignoreWhitespace, force, cancellationToken);
+        Reading(token => FileDiffReader.ReadAsync(git, Location, target, path, oldPath, ignoreWhitespace, force, token), cancellationToken);
 
     /// <summary>The entries of one folder of the version that a target shows, one level (decision 2 of browsing unchanged files).</summary>
     public Task<IReadOnlyList<FolderEntry>> ListFolderAsync(ChangeTarget target, string? folder, CancellationToken cancellationToken = default) =>
-        VersionFiles.ListFolderAsync(git, Location, target, folder, cancellationToken);
+        Reading(token => VersionFiles.ListFolderAsync(git, Location, target, folder, token), cancellationToken);
 
     /// <summary>One file of the version that a target shows, read without a diff (decision 3 of browsing unchanged files).</summary>
     public Task<FileDiff> ReadVersionFileAsync(ChangeTarget target, string path, bool force = false, CancellationToken cancellationToken = default) =>
-        VersionFiles.ReadAsync(git, Location, target, path, force, cancellationToken);
+        Reading(token => VersionFiles.ReadAsync(git, Location, target, path, force, token), cancellationToken);
 
     /// <summary>
     /// Runs the cheap checks, all at once. Compare with the previous result to decide what to read again. A failing command fails
     /// the whole check with git's message.
     /// </summary>
-    public async Task<RepositoryCheck> CheckAsync(CancellationToken cancellationToken = default)
+    public Task<RepositoryCheck> CheckAsync(CancellationToken cancellationToken = default) => Reading(CheckNowAsync, cancellationToken);
+
+    private async Task<RepositoryCheck> CheckNowAsync(CancellationToken cancellationToken)
     {
         using var group = new ReadGroup(cancellationToken);
         var references = group.Add(token => ReferenceStore.ReadAsync(git, Location, token));

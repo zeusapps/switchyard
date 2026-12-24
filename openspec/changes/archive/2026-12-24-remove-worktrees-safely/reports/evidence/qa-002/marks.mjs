@@ -1,0 +1,23 @@
+import { startApp, makeRepo, addWorktree, git, write, fs, join, ROOT, log, short, listed } from "./lib.mjs";
+const base = process.argv[2] ?? "marks";
+const repo = makeRepo(base); const at = (n) => join(ROOT, base, "wt-" + n);
+const add = (n, o = {}) => addWorktree(repo, n, { path: at(n), ...o });
+add("merged", { merged: true }); add("new"); add("dirty-new"); write(join(at("dirty-new"), "u.txt"));
+add("ahead"); git(at("ahead"), "commit", "-q", "--allow-empty", "-m", "ahead");
+git(repo, "commit", "-q", "--allow-empty", "-m", "main moves"); add("new2");
+const app = await startApp(); const main = await app.open(repo);
+const marks = async () => Object.fromEntries((await app.sidebar(main)).worktrees.slice(1).map((w) => [w.name, w.finished]));
+log("fresh reflog", await marks());
+git(repo, "reflog", "expire", "--expire=now", "--all"); log("expired reflog", await marks());
+log("cleanup", (await app.finished(main)).worktrees.map((w) => [w.branch, w.question.losesWork]));
+git(repo, "config", "core.logAllRefUpdates", "false"); add("nolog"); log("logAllRefUpdates=false, new branch", (await marks())["wt-nolog"]);
+await app.stop();
+// bare repository with worktrees beside it
+const proj = join(ROOT, base, "proj"); const bare = join(proj, ".bare"); git(repo, "clone", "-q", "--bare", repo, bare);
+const bm = join(proj, "main"); git(bare, "worktree", "add", "-q", bm, "main");
+git(bare, "worktree", "add", "-q", "-b", "fresh-from-bare", join(proj, "fresh-from-bare"), "main");
+git(bm, "worktree", "add", "-q", "-b", "fresh-from-worktree", join(proj, "fresh-from-worktree"), "main");
+log("bare: reflog files", ["fresh-from-bare", "fresh-from-worktree"].map((b) => [b, fs.existsSync(join(bare, "logs", "refs", "heads", b))]), git(bare, "config", "core.bare").trim());
+const app2 = await startApp(); const m = await app2.open(bm);
+log("bare marks", (await app2.sidebar(m)).worktrees.map((w) => [w.name, w.finished]));
+await app2.stop();

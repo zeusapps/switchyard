@@ -1,0 +1,25 @@
+@if (question().folderGone) {
+  <p>The folder is already gone. Only git's entry for this worktree is removed.</p>
+}
+<ul class="lines">
+  @for (line of lines(); track line.text) {
+    <li [class.checked]="line.mark === 'safe'" [class.lost]="line.mark === 'lost'" [attr.data-testid]="line.about ? (line.about === 'branch' ? 'removal-stays' : 'removal-links') : null">
+      @if (line.mark === "safe") {
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" /></svg>
+      } @else if (line.mark === "lost") {
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2l6.2 11.3H1.8z" /><path d="M8 6.5v3.2M8 11.6v.1" /></svg>
+      }
+      {{ line.text }}
+      @if (line.names.length > 0) {
+        <ul>
+          @for (name of line.names; track $index) {
+            <li>{{ name }}</li>
+          }
+          @if (line.more > 0) {
+            <li class="more">and {{ line.more }} more</li>
+          }
+        </ul>
+      }
+    </li>
+  }
+</ul>

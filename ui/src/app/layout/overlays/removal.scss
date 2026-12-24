@@ -1,0 +1,116 @@
+@use "../../../styles/controls";
+
+:host { display: contents; }
+
+// The head and the buttons stay; what lies between them scrolls, so that the buttons are reachable in a low window.
+.removal {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(520px, 92vw);
+  max-height: calc(100vh - 48px);
+  padding: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+h2 { margin: 0; font-size: var(--text-lg); color: var(--ink); }
+h3 { margin: var(--space-3) 0 0; font-size: var(--text-md); color: var(--ink); }
+p { margin: var(--space-2) 0 0; }
+.path { font-size: var(--text-sm); color: var(--muted); }
+
+.scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+ul {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  background: var(--surface-muted);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+li.more { list-style: none; color: var(--muted); }
+
+// One statement to a line: the marks stand in one column, and the words and the names under them start at one edge, also when
+// they wrap. A mark says it by its shape and by the words beside it; the color only helps.
+.lines {
+  margin-top: var(--space-2);
+  padding: 0;
+  list-style: none;
+  background: transparent;
+  font-size: inherit;
+
+  > li { position: relative; padding-left: 22px; }
+  > li + li { margin-top: var(--space-2); }
+  > li > svg { position: absolute; top: 0.2em; left: 0; width: 14px; height: 14px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  > .checked > svg { stroke: var(--success); stroke-width: 2; }
+  > .lost > svg { stroke: var(--warning); }
+}
+
+// A choice that cannot be taken: dimmed, a mark in words and the reason, and no highlight.
+label { display: inline-flex; align-items: center; gap: var(--space-2); }
+label input { margin: 0; accent-color: var(--accent); }
+.choice { flex: none; margin-top: var(--space-3); }
+.choice.unavailable label { color: var(--muted); }
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--warning);
+  font-size: var(--text-sm);
+  font-weight: 600;
+
+  svg { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+}
+
+.worktrees {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: transparent;
+  font-size: inherit;
+}
+
+.worktree {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+
+  &:first-child { border-top: 0; }
+  label { color: var(--ink); font-weight: 600; }
+  .badge { margin-left: var(--space-2); padding: 0 var(--space-1); border-radius: var(--radius-sm); background: var(--surface-muted); font-size: var(--text-xs); }
+  &.unavailable label { color: var(--muted); }
+}
+
+// Which branches go and which stay. It keeps its height and the list of worktrees scrolls; a long one scrolls within itself.
+.branch-plan {
+  flex: none;
+  max-height: 22vh;
+  overflow-y: auto;
+  font-size: var(--text-sm);
+}
+
+.note { flex: none; font-size: var(--text-sm); color: var(--muted); }
+.note.asked-again { color: var(--warning); font-weight: 600; }
+.status:focus { outline: none; }
+
+footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+button {
+  @include controls.button-plain;
+  max-width: 100%;
+
+  &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
+
+.go { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+.danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
