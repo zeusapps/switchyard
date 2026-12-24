@@ -1,0 +1,218 @@
+import { appendFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./app";
+import { Repo, Sandbox, git } from "./repository";
+import { menuItem, notice, pushFromElsewhere, toolbar } from "./branches";
+import { dragAndDrop, dropMenu, localRow, open } from "./integration";
+import { sidebarRow } from "./branches";
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+const OUT = process.env["QA_OUT"]!;
+const log = (value: unknown) => appendFileSync(join(OUT, "cases4.jsonl"), JSON.stringify(value) + "\n");
+
+const c = (r: Repo, m: string) => r.commit(m, { file: `${m}.txt` });
+const sw = (r: Repo, b: string) => r.git("switch", "--quiet", b);
+const nb = (r: Repo, b: string) => r.git("switch", "--quiet", "-c", b);
+const merge = (r: Repo, from: string, msg: string) => r.git("merge", "--quiet", "--no-ff", "--no-edit", "-m", msg, from);
+function base(name: string): Repo { const r = sandbox.create(name); c(r, "base"); return r; }
+function remote(r: Repo, name: string) { r.withRemote(`${name}-origin.git`, "main"); }
+
+type Build = (name: string) => Repo;
+function diverged(main: number, feature: number): Build {
+  return (name) => { const r = base(name); nb(r, "feature"); for (let i = 1; i <= feature; i++) c(r, `f${i}`); sw(r, "main"); for (let i = 1; i <= main; i++) c(r, `m${i}`); return r; };
+}
+const FM: [[string, string], [string, string]] = [["local", "feature"], ["local", "main"]];
+function fork(r: Repo, n: string) { const path = join(r.path, "..", `${n}-fork.git`); mkdirSync(path, { recursive: true }); git(path, ["init", "--quiet", "--bare", "--initial-branch=main"]); r.git("remote", "add", "fork", path); }
+const cases: Record<string, { build: Build; drop: [[string, string], [string, string]] }> = {
+  d11: { build: diverged(1, 1), drop: [["local", "feature"], ["local", "main"]] },
+  d23: { build: diverged(2, 3), drop: [["local", "feature"], ["local", "main"]] },
+  many: { build: diverged(12, 15), drop: [["local", "feature"], ["local", "main"]] },
+  ff: { build: diverged(0, 2), drop: [["local", "feature"], ["local", "main"]] },
+  contained: { build: diverged(0, 2), drop: [["local", "main"], ["local", "main"]] },
+  sourceContained: { build: (n) => { const r = base(n); r.git("branch", "old"); c(r, "m1"); return r; }, drop: [["local", "old"], ["local", "main"]] },
+  mergedMain: { build: (n) => { const r = base(n); nb(r, "feature"); c(r, "f1"); sw(r, "main"); c(r, "m1"); sw(r, "feature"); merge(r, "main", "take main"); c(r, "f2"); sw(r, "main"); return r; }, drop: [["local", "feature"], ["local", "main"]] },
+  // feature contains main, has a commit A pushed, then merges a side branch: git may keep A as it is.
+  keptPushed: { build: (n) => { const r = base(n); nb(r, "side"); c(r, "s1"); sw(r, "main"); nb(r, "feature"); c(r, "A"); remote(r, n); r.git("push", "--quiet", "--set-upstream", "origin", "feature"); merge(r, "side", "merge side"); sw(r, "main"); r.git("branch", "-D", "side"); return r; }, drop: [["local", "feature"], ["local", "main"]] },
+  innerMerge: { build: (n) => { const r = base(n); nb(r, "side"); c(r, "s1"); sw(r, "main"); nb(r, "feature"); c(r, "f1"); merge(r, "side", "merge side"); c(r, "f2"); sw(r, "main"); c(r, "m1"); r.git("branch", "-D", "side"); return r; }, drop: [["local", "feature"], ["local", "main"]] },
+  onlyMerge: { build: (n) => { const r = base(n); nb(r, "side"); c(r, "s1"); sw(r, "main"); c(r, "m1"); nb(r, "feature"); merge(r, "side", "feature merges side"); sw(r, "main"); merge(r, "side", "main merges side"); r.git("branch", "-D", "side"); return r; }, drop: [["local", "feature"], ["local", "main"]] },
+  onlyMergeBehind: { build: (n) => { const r = base(n); nb(r, "side"); c(r, "s1"); sw(r, "main"); c(r, "m1"); merge(r, "side", "main merges side"); nb(r, "feature"); r.git("reset", "--quiet", "--hard", "HEAD"); sw(r, "main"); return r; }, drop: [["local", "feature"], ["local", "main"]] },
+  pushedPart: { build: (n) => { const r = diverged(1, 1)(n); remote(r, n); sw(r, "feature"); r.git("push", "--quiet", "--set-upstream", "origin", "feature"); c(r, "f2"); sw(r, "main"); return r; }, drop: [["local", "feature"], ["local", "main"]] },
+  pushedAll: { build: (n) => { const r = diverged(1, 2)(n); remote(r, n); r.git("push", "--quiet", "--set-upstream", "origin", "feature"); return r; }, drop: [["local", "feature"], ["local", "main"]] },
+  pushedOtherBranch: { build: (n) => { const r = diverged(1, 2)(n); remote(r, n); r.git("push", "--quiet", "origin", "feature:someone-else"); return r; }, drop: [["local", "feature"], ["local", "main"]] },
+  remoteOnLocal: { build: (n) => { const r = diverged(1, 2)(n); remote(r, n); r.git("push", "--quiet", "origin", "feature"); r.git("branch", "-D", "feature"); return r; }, drop: [["remote-branch", "origin/feature"], ["local", "main"]] },
+  localOnRemote: { build: (n) => { const r = diverged(1, 2)(n); remote(r, n); r.git("push", "--quiet", "origin", "feature"); return r; }, drop: [["local", "main"], ["remote-branch", "origin/feature"]] },
+  worktree: { build: (n) => { const r = diverged(1, 2)(n); r.git("worktree", "add", "--quiet", join(r.path, "..", `${n}-tree`), "feature"); return r; }, drop: [["local", "feature"], ["local", "main"]] },
+  mainOnFeature: { build: diverged(1, 2), drop: [["local", "main"], ["local", "feature"]] },
+  upstreamOtherName: { build: (n) => { const r = diverged(1, 2)(n); remote(r, n); r.git("push", "--quiet", "--set-upstream", "origin", "feature:review/other-name"); return r; }, drop: FM },
+  upstreamMainPushed: { build: (n) => { const r = base(n); remote(r, n); r.git("switch", "--quiet", "-c", "feature", "--track", "origin/main"); c(r, "f1"); c(r, "f2"); r.git("push", "--quiet", "origin", "feature"); sw(r, "main"); c(r, "m1"); return r; }, drop: FM },
+  upstreamMainUnpushed: { build: (n) => { const r = base(n); remote(r, n); r.git("switch", "--quiet", "-c", "feature", "--track", "origin/main"); c(r, "f1"); sw(r, "main"); c(r, "m1"); return r; }, drop: FM },
+  sameNameNoUpstream: { build: (n) => { const r = diverged(1, 2)(n); remote(r, n); r.git("push", "--quiet", "origin", "feature"); return r; }, drop: FM },
+  twoRemotesForkUpstream: { build: (n) => { const r = diverged(1, 2)(n); remote(r, n); fork(r, n); r.git("push", "--quiet", "--set-upstream", "fork", "feature"); return r; }, drop: FM },
+  twoRemotesForkNoUpstream: { build: (n) => { const r = diverged(1, 2)(n); remote(r, n); fork(r, n); r.git("push", "--quiet", "fork", "feature"); return r; }, drop: FM },
+  ownAndOther: { build: (n) => { const r = diverged(1, 3)(n); remote(r, n); r.git("push", "--quiet", "origin", "feature~2:refs/heads/feature"); r.git("push", "--quiet", "origin", "feature:other"); return r; }, drop: FM },
+  keptThenCopies: { build: (n) => { const r = base(n); nb(r, "side"); c(r, "s1"); sw(r, "main"); nb(r, "feature"); c(r, "A"); c(r, "B"); remote(r, n); r.git("push", "--quiet", "--set-upstream", "origin", "feature"); merge(r, "side", "merge side"); c(r, "C"); sw(r, "main"); return r; }, drop: FM },
+  keptManyCopies: { build: (n) => { const r = base(n); nb(r, "side"); for (let i = 1; i <= 3; i++) c(r, `s${i}`); sw(r, "main"); nb(r, "feature"); for (let i = 1; i <= 5; i++) c(r, `A${i}`); merge(r, "side", "merge side"); c(r, "C"); sw(r, "main"); return r; }, drop: FM },
+  olderPushed: { build: (n) => { const r = base(n); nb(r, "side"); c(r, "s1"); sw(r, "main"); nb(r, "feature"); c(r, "A"); remote(r, n); r.git("push", "--quiet", "--set-upstream", "origin", "feature"); merge(r, "side", "merge side"); c(r, "C"); sw(r, "main"); return r; }, drop: FM },
+  nothingPushed: { build: (n) => { const r = diverged(0, 2)(n); remote(r, n); r.git("push", "--quiet", "--set-upstream", "origin", "feature"); return r; }, drop: FM },
+  remoteAhead: { build: (n) => { const r = diverged(1, 1)(n); remote(r, n); r.git("push", "--quiet", "--set-upstream", "origin", "feature"); pushFromElsewhere(r, sandbox, `${n}-sam`, "feature"); r.git("fetch", "--quiet"); sw(r, "feature"); c(r, "mine"); sw(r, "main"); return r; }, drop: FM },
+  cjkNames: { build: (n) => { const r = diverged(12, 11)(n); r.git("branch", "-m", "feature", "функція/ЩОДЕННИК-ЖУРНАЛ"); r.git("branch", "-m", "main", "メインブランチ開発用の長い名前"); return r; }, drop: [["local", "функція/ЩОДЕННИК-ЖУРНАЛ"], ["local", "メインブランチ開発用の長い名前"]] },
+  longNames: { build: (n) => { const r = base(n); r.git("branch", "-m", "WWWWWWWWWWWWWWWWWWWWWW-MAIN"); nb(r, "WWWWWWWWWWWWWWWWWWWWWW-WORK"); for (let i = 0; i < 12; i++) c(r, `f${i}`); sw(r, "WWWWWWWWWWWWWWWWWWWWWW-MAIN"); for (let i = 0; i < 11; i++) c(r, `m${i}`); return r; }, drop: [["local", "WWWWWWWWWWWWWWWWWWWWWW-WORK"], ["local", "WWWWWWWWWWWWWWWWWWWWWW-MAIN"]] },
+};
+
+async function drop(page: Page, d: [[string, string], [string, string]]) {
+  await expect(page.getByTestId("steam")).toHaveCount(0, { timeout: 20_000 });
+  await dragAndDrop(page, sidebarRow(page, d[0][0], d[0][1]), sidebarRow(page, d[1][0], d[1][1]));
+  await expect(page.getByRole("menuitem").first()).toBeVisible({ timeout: 20_000 });
+}
+
+const read = (page: Page) => page.evaluate(() => {
+  const picture = (p: Element | null) => p && {
+    dots: [...p.querySelectorAll("[data-dot]")].map((d) => `${d.getAttribute("data-dot")}@${(Number(d.getAttribute("cx")) - 16) / 32},${d.getAttribute("cy") === "24" ? 0 : 1}`).join(" "),
+    labels: [...p.querySelectorAll("text")].map((t) => `${t.firstChild!.textContent}@x${Math.round(Number(t.getAttribute("x")))} y${t.getAttribute("y")}`),
+  };
+  return {
+    now: picture(document.querySelector('[data-testid="history-now"]')),
+    entries: [...document.querySelectorAll('[role="menuitem"]')].map((item) => ({
+      name: item.getAttribute("aria-label") ?? item.textContent!.trim(),
+      disabled: item.getAttribute("aria-disabled"),
+      detail: item.querySelector(".detail")?.textContent ?? null,
+      picture: picture(item.querySelector("app-history-picture")),
+    })),
+  };
+});
+
+const refs = (r: Repo) => r.git("for-each-ref", "--format=%(refname:short) %(objectname)", "refs/heads", "refs/remotes").trim();
+const graph = (r: Repo) => r.git("log", "--graph", "--all", "--format=%h %s%d").trim();
+
+/** A normal push of the branch to where Push would send it: the upstream, otherwise the same name on origin. */
+function pushAfter(r: Repo, branch: string): string {
+  let remoteName = "", ref = "";
+  try { remoteName = r.git("config", `branch.${branch}.remote`).trim(); ref = r.git("config", `branch.${branch}.merge`).trim(); } catch { /* no upstream */ }
+  if (!remoteName) { try { r.git("remote", "get-url", "origin"); } catch { return "no remote"; } remoteName = "origin"; ref = `refs/heads/${branch}`; }
+  try { r.git("push", "--quiet", remoteName, `${branch}:${ref}`); return `accepted ${remoteName} ${ref}`; } catch { return `refused ${remoteName} ${ref}`; }
+}
+
+for (const [key, spec] of Object.entries(cases)) {
+  test(`case ${key}`, async ({ openApp }) => {
+    const page = await openApp();
+    test.setTimeout(240_000);
+    const first = spec.build(`${key}-0`);
+    const main = key === "longNames" ? "WWWWWWWWWWWWWWWWWWWWWW-MAIN" : key === "cjkNames" ? "メインブランチ開発用の長い名前" : "main";
+    await open(page, first, main);
+    await drop(page, spec.drop);
+    await page.waitForTimeout(800);
+    const shown = await read(page);
+    await page.screenshot({ path: join(OUT, `drop-${key}.png`) });
+    log({ key, graph: graph(first), shown });
+    if (shown.entries.some((e) => e.name.startsWith("Merge ")) && shown.entries.some((e) => e.name.startsWith("Rebase ") && e.disabled !== "true") && !shown.entries.some((e) => e.name.startsWith("Fast-forward")) && spec.drop[0][1] !== main) {
+      await page.keyboard.press("Escape");
+      const other = await openApp();
+      const repo = spec.build(`${key}-w`);
+      sw(repo, spec.drop[0][1]);
+      await open(other, repo, main);
+      await sidebarRow(other, "local", main).click({ button: "right" });
+      await menuItem(other, "What is the difference?").click();
+      await expect(other.getByTestId("explanation")).toBeVisible();
+      log({ key, window: await other.getByTestId("explain-rebase").innerText() });
+      await other.screenshot({ path: join(OUT, `window-${key}.png`) });
+    }
+    const actions = shown.entries.filter((e) => e.picture && e.disabled !== "true");
+    let n = 0;
+    for (const action of actions) {
+      await page.keyboard.press("Escape");
+      const fresh = await openApp();
+      const repo = spec.build(`${key}-${++n}`);
+      await open(fresh, repo, main);
+      await drop(fresh, spec.drop);
+      const [source, target] = [spec.drop[0][1], spec.drop[1][1]];
+      const rebase = action.name.startsWith("Rebase");
+      const mover = rebase ? source : target;
+      const other = rebase ? target : source;
+      const before = { mover: repo.git("rev-parse", mover).trim(), other: repo.git("rev-parse", other).trim() };
+      const response = fresh.waitForResponse((res) => res.url().includes("/integrate") && res.request().method() === "POST", { timeout: 25_000 });
+      let done = false;
+      void response.then(() => (done = true)).catch(() => undefined);
+      await menuItem(fresh, action.name).click();
+      let question: string | null = null;
+      const confirmation = fresh.getByTestId("confirmation");
+      await expect.poll(async () => done || (await confirmation.isVisible()), { timeout: 20_000 }).toBe(true);
+      if (await confirmation.isVisible()) {
+        question = await confirmation.innerText();
+        await fresh.getByTestId("confirmation-confirm").click();
+      }
+      const status = (await response).status();
+      const after = repo.git("rev-parse", mover).trim();
+      const count = (...a: string[]) => Number(repo.git("rev-list", "--count", ...a).trim());
+      const has = (ancestor: string, of: string) => { try { repo.git("merge-base", "--is-ancestor", ancestor, of); return true; } catch { return false; } };
+      const upstreams = repo.git("for-each-ref", "--format=%(refname:short)", "refs/remotes").trim().split("\n").filter(Boolean);
+      log({ key, action: action.name, status, question, changed: after !== before.mover, otherSame: repo.git("rev-parse", other).trim() === before.other,
+        oldKept: has(before.mover, after), newCommits: count(after, "--not", before.mover, before.other), newMerges: count("--merges", after, "--not", before.mover, before.other),
+        nowOwn: count(`${before.other}..${after}`), detail: action.detail, push: rebase ? pushAfter(repo, mover) : null, atOther: after === before.other,
+        remotesContainedInNew: upstreams.map((u) => `${u}:${has(u, after)}`), head: repo.git("branch", "--show-current").trim(), graph: graph(repo) });
+    }
+  });
+}
+
+/** Pull cases: the notice's window, then each button, compared with what happens. */
+type Pull = { key: string; upstream: string; prepare: (r: Repo, n: string) => void; after?: (r: Repo, n: string) => void; stale?: (r: Repo) => void };
+function pullRepo(name: string, upstream: string): Repo {
+  const r = base(name); remote(r, name);
+  nb(r, "feature"); c(r, "started"); r.git("push", "--quiet", "--set-upstream", "origin", `feature:${upstream}`);
+  return r;
+}
+const pulls: Pull[] = [
+  { key: "pullOwnElsewhere", upstream: "feature", prepare: (r, n) => { pushFromElsewhere(r, sandbox, `${n}-sam`, "feature"); c(r, "mine"); r.git("push", "--quiet", "origin", "feature:mine"); } },
+  { key: "pull", upstream: "feature", prepare: (r, n) => { pushFromElsewhere(r, sandbox, `${n}-sam`, "feature"); c(r, "mine"); } },
+  { key: "pullOtherName", upstream: "review/other-name", prepare: (r, n) => { pushFromElsewhere(r, sandbox, `${n}-sam`, "review/other-name"); c(r, "mine"); } },
+  { key: "pullNewer", upstream: "feature", prepare: (r, n) => { pushFromElsewhere(r, sandbox, `${n}-sam`, "feature"); c(r, "mine"); }, after: (r, n) => { pushFromElsewhere(r, sandbox, `${n}-lee`, "feature"); } },
+  // The notice stays after the user merged the upstream in a terminal.
+  { key: "pullStaleMerged", upstream: "feature", prepare: (r, n) => { pushFromElsewhere(r, sandbox, `${n}-sam`, "feature"); c(r, "mine"); }, stale: (r) => { merge(r, "origin/feature", "merged in a terminal"); } },
+  // The notice stays after the user pushed in the terminal by force: only own commits are left.
+  { key: "pullStaleReset", upstream: "feature", prepare: (r, n) => { pushFromElsewhere(r, sandbox, `${n}-sam`, "feature"); c(r, "mine"); }, stale: (r) => { r.git("reset", "--quiet", "--hard", "origin/feature"); } },
+];
+for (const p of pulls) {
+  test(`case ${p.key}`, async ({ openApp }) => {
+    for (const [n, button] of ["Pull and merge", "Pull and rebase"].entries()) {
+      const page = await openApp();
+      const name = `${p.key}-${n}`;
+      const repo = pullRepo(name, p.upstream);
+      p.prepare(repo, name);
+      await open(page, repo);
+      await toolbar(page, "pull").click();
+      await expect(notice(page)).toContainText("diverged");
+      p.stale?.(repo);
+      await page.waitForTimeout(1500);
+      p.after?.(repo, name);
+      const link = page.getByTestId("repo-notice-explain");
+      if (!(await link.isVisible())) { log({ key: p.key, noticeGone: true }); return; }
+      await link.click();
+      const win = page.getByTestId("explanation");
+      if (p.stale) {
+        await page.waitForTimeout(2500);
+        log({ key: p.key, stale: true, windows: await win.count(), notice: await page.getByTestId("repo-notice-text").allInnerTexts() });
+        await page.screenshot({ path: join(OUT, `stale-${p.key}.png`) });
+        return;
+      }
+      await expect(win).toBeVisible();
+      const text = await win.innerText();
+      const pictures = await win.locator("app-history-picture").evaluateAll((all) => all.map((x) => [...x.querySelectorAll("[data-dot]")].map((d) => `${d.getAttribute("data-dot")}@${(Number(d.getAttribute("cx")) - 16) / 32},${d.getAttribute("cy") === "24" ? 0 : 1}`).join(" ")));
+      await page.screenshot({ path: join(OUT, `window-${p.key}.png`) });
+      const before = repo.git("rev-parse", "feature").trim();
+      const b = win.getByRole("button", { name: button });
+      if (!(await b.count())) { log({ key: p.key, button, missing: true, text, pictures }); continue; }
+      const graphBefore = graph(repo);
+      await b.click();
+      let question: string | null = null;
+      await page.waitForTimeout(1500);
+      if (await page.getByTestId("confirmation").isVisible()) {
+        question = await page.getByTestId("confirmation").innerText();
+        await page.getByTestId("confirmation-confirm").click();
+      }
+      await page.waitForTimeout(3000);
+      const after = repo.git("rev-parse", "feature").trim();
+      log({ key: p.key, button, text, pictures, question, push: button === "Pull and rebase" ? pushAfter(repo, "feature") : null, changed: before !== after, graphBefore, graph: graph(repo), notice: await page.getByTestId("repo-notice-text").allInnerTexts() });
+    }
+  });
+}

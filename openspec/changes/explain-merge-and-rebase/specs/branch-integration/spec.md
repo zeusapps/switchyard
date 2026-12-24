@@ -72,6 +72,10 @@ Before a rebase that rewrites commits a remote branch already contains, the app 
 - **WHEN** the user rebases `feature`, which was never pushed, and two of its commits are on `origin/other`
 - **THEN** the question says that two commits are on another remote branch, which keeps the old ones, and says nothing of a force push
 
+#### Scenario: Tracked under another name, pushed under its own
+- **WHEN** `feature` tracks `origin/main`, two of its commits are on `origin/feature`, and the user rebases it onto the newer `main`
+- **THEN** the question says that `feature` will need a force push
+
 #### Scenario: Pull and rebase
 - **WHEN** `feature` has diverged from `origin/feature` and the user chooses Pull and rebase
 - **THEN** nothing says that a force push will be needed

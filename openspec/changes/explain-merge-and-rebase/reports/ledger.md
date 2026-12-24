@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T02:30Z
-- Stage: 3. Recheck of fix round 1
-- Target: base `4bb3398`, the commit "Step 8j: final reviews start"
+- Updated (UTC): 2026-12-24T04:07Z
+- Stage: 4. Fix round 2
+- Target: base `4bb3398`, the commit "Step 8j: fix round 1 rechecked"
 - Waiting for the user: nothing
-- Next: final reviews
+- Next: recheck of fix round 2, then gate B
 
 ## Current orchestrator
 
@@ -38,29 +38,35 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-001 | QA | Claude Code / role default | none | Final review of the whole change, with the full browser suite in Edge | the commit "Step 8j: final reviews start" | 2026-12-24T01:10Z | 2026-12-24T02:05Z | completed: five warnings | `reports/qa-001.md` | QA-001 to QA-030 |
 | analysis-001 | Code analyzer | Claude Code / role default | none | Final review of the whole change | the commit "Step 8j: final reviews start" | 2026-12-24T01:10Z | 2026-12-24T02:05Z | completed: two warnings | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-030 |
 | Build 3 | Developer | Claude Code / role default | none | Fix round 1: QA-001 to QA-007, ANALYSIS-001 to 003 | the commit "Step 8j: final reviews triaged" | 2026-12-24T02:05Z | 2026-12-24T02:30Z | handed off | inline handoff; target `head=91b7664 files=28 diff=aca2cc30ebc4` | none |
-| qa-002 | QA | Claude Code / role default | none | Recheck of QA-001 to QA-007 | the commit "Step 8j: fix round 1" | 2026-12-24T02:30Z |  | running | `reports/qa-002.md` | QA-031 to QA-040 |
-| analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001 to 003 and of the new reads | the commit "Step 8j: fix round 1" | 2026-12-24T02:30Z |  | running | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-040 |
+| qa-002 | QA | Claude Code / role default | none | Recheck of QA-001 to QA-007 | the commit "Step 8j: fix round 1" | 2026-12-24T02:30Z | 2026-12-24T04:07Z | completed: two warnings | `reports/qa-002.md` | QA-031 to QA-040 |
+| analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001 to 003 and of the new reads | the commit "Step 8j: fix round 1" | 2026-12-24T02:30Z | 2026-12-24T04:07Z | completed: one warning | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-040 |
+| Build 4 | Developer | Claude Code / role default | none | Fix round 2: ANALYSIS-031 to 033, QA-007, QA-032 | the commit "Step 8j: fix round 1 rechecked" | 2026-12-24T04:07Z |  | running | inline handoff | none |
 
 ## Findings
 
-Open 8 · deferred 4 · verified 0 · dismissed 0 · duplicate 2
+Open 5 · deferred 4 · verified 7 · dismissed 0 · duplicate 3
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-001 | [qa-001](qa-001.md) | 1.3 | warning | yes: commits that git keeps are called replaced, with a false force push | fixed | Build 3 | pending |
-| QA-002 | [qa-001](qa-001.md) | 1.3, 1.4 | warning | yes: a false force push for another remote branch and for a pull | fixed | Build 3 | pending |
-| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.3, 1.4 | warning | yes: the same as QA-002 | duplicate of QA-002 | Build 3 | pending |
-| QA-003 | [qa-001](qa-001.md) | 1.3 | warning | yes: "nothing changes", then a question about rewritten commits | fixed | Build 3 | pending |
-| ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.1, 1.3 | warning | yes: the same as QA-003 | duplicate of QA-003 | Build 3 | pending |
-| QA-004 | [qa-001](qa-001.md) | 1.4 | warning | yes: an old notice opens a window that promises what does not happen | fixed | Build 3 | pending |
-| ANALYSIS-003 | [analysis-001](analysis-001.md) | 1.4 | suggestion | no, taken in with QA-004: states of the window that cannot occur | fixed | Build 3 | pending |
-| QA-005 | [qa-001](qa-001.md) | 1.4 | warning | yes: in a low window the explanation opens at its end | fixed | Build 3 | pending |
-| QA-006 | [qa-001](qa-001.md) | 1.2 | suggestion | no, taken in: a name under the replaced commit | fixed | Build 3 | pending |
-| QA-007 | [qa-001](qa-001.md) | 1.2 | suggestion | no, taken in: cut names look the same | fixed | Build 3 | pending |
+| QA-001 | [qa-001](qa-001.md) | 1.3 | warning | yes: commits that git keeps are called replaced, with a false force push | verified | Build 3 | [qa-002](qa-002.md) |
+| QA-002 | [qa-001](qa-001.md) | 1.3, 1.4 | warning | yes: a false force push for another remote branch and for a pull | verified | Build 3 | [qa-002](qa-002.md) |
+| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.3, 1.4 | warning | yes: the same as QA-002 | duplicate of QA-002 | Build 3 | [analysis-002](analysis-002.md) |
+| QA-003 | [qa-001](qa-001.md) | 1.3 | warning | yes: "nothing changes", then a question about rewritten commits | verified | Build 3 | [qa-002](qa-002.md) |
+| ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.1, 1.3 | warning | yes: the same as QA-003 | duplicate of QA-003 | Build 3 | [analysis-002](analysis-002.md) |
+| QA-004 | [qa-001](qa-001.md) | 1.4 | warning | yes: an old notice opens a window that promises what does not happen | verified | Build 3 | [qa-002](qa-002.md) |
+| ANALYSIS-003 | [analysis-001](analysis-001.md) | 1.4 | suggestion | no, taken in with QA-004: states of the window that cannot occur | verified | Build 3 | [analysis-002](analysis-002.md) |
+| QA-005 | [qa-001](qa-001.md) | 1.4 | warning | yes: in a low window the explanation opens at its end | verified | Build 3 | [qa-002](qa-002.md) |
+| QA-006 | [qa-001](qa-001.md) | 1.2 | suggestion | no, taken in: a name under the replaced commit | verified | Build 3 | [qa-002](qa-002.md) |
+| QA-007 | [qa-001](qa-001.md) | 1.2 | suggestion | no, taken in: cut names look the same | assigned | Build 4 | pending: a count is still cut beside a name in a wide script |
 | QA-008 | [qa-001](qa-001.md) | 1.3 | suggestion | no: contrast of a name in a focused entry, 4.33 to 4.42 instead of 4.5 | deferred | unassigned | pending |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no: two git reads that the counts replace | deferred | unassigned | pending |
 | ANALYSIS-005 | [analysis-001](analysis-001.md) | 1.4 | suggestion | no: a pull button says nothing when the tab changes at once; a second read | deferred | unassigned | pending |
 | ANALYSIS-006 | [analysis-001](analysis-001.md) | 1.2 | suggestion | no: small unused parts | deferred | unassigned | pending |
+| ANALYSIS-031 | [analysis-002](analysis-002.md) | 1.3, 1.4 | warning | yes: a branch that tracks another name and is pushed under its own name is told that no force push is needed | assigned | Build 4 | pending |
+| QA-031 | [qa-002](qa-002.md) | 1.3, 1.4 | warning | yes: the same as ANALYSIS-031 (case A); case B stays, see History | duplicate of ANALYSIS-031 | Build 4 | pending |
+| ANALYSIS-032 | [analysis-002](analysis-002.md) | 1.1 | suggestion | no, taken in: unused reads before each action | assigned | Build 4 | pending |
+| ANALYSIS-033 | [analysis-002](analysis-002.md) | 1.4 | suggestion | no, taken in: Shift+Tab from the title goes past Close | assigned | Build 4 | pending |
+| QA-032 | [qa-002](qa-002.md) | step 8i, tab groups | warning | no for this step: the group menu does not open at times in a test; taken in to find the cause | assigned | Build 4 | pending |
 
 ## History
 
@@ -89,6 +95,11 @@ Open 8 · deferred 4 · verified 0 · dismissed 0 · duplicate 2
 
 - On Windows: Release build; 1085 .NET tests, among them real rebases with a real push to a test repository; 979 interface tests; format; six specs in Edge and in WebKit, 93 passed and 6 skipped in each. The three new browser tests failed on the old build.
 - Git keeps the first own commits that already stand on the target; the read now gives exactly that set.
+
+### 2026-12-24T04:07Z · Fix round 1 rechecked
+
+- On Windows: 1085 .NET tests; 979 interface tests; format; the full browser suite in Edge 742 passed, 1 failed (QA-032), 2 skipped; the changed views in WebKit 155 passed, 16 skipped. The set of commits that git keeps was right in 680 and 160 random histories.
+- The rule for a force push now takes the branch of the local name first when the upstream has another name, as the Push question does. Case B of QA-031 stays: when only the tracked branch of another name has the commits, the app speaks of a force push. That is true for an update of that branch, and not for the new branch that the Push question also offers.
 
 ## Follow-ups
 

@@ -1,0 +1,59 @@
+import { appendFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./app";
+import { Repo, Sandbox, git } from "./repository";
+import { menuItem, notice, pushFromElsewhere, toolbar } from "./branches";
+import { dragAndDrop, dropMenu, localRow, open } from "./integration";
+import { sidebarRow } from "./branches";
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+const OUT = process.env["QA_OUT"]!;
+const log = (value: unknown) => appendFileSync(join(OUT, "push.jsonl"), JSON.stringify(value) + "\n");
+
+const c = (r: Repo, m: string) => r.commit(m, { file: `${m}.txt` });
+const sw = (r: Repo, b: string) => r.git("switch", "--quiet", b);
+const nb = (r: Repo, b: string) => r.git("switch", "--quiet", "-c", b);
+const merge = (r: Repo, from: string, msg: string) => r.git("merge", "--quiet", "--no-ff", "--no-edit", "-m", msg, from);
+function base(name: string): Repo { const r = sandbox.create(name); c(r, "base"); return r; }
+function remote(r: Repo, name: string) { r.withRemote(`${name}-origin.git`, "main"); }
+
+type Build = (name: string) => Repo;
+function diverged(main: number, feature: number): Build {
+  return (name) => { const r = base(name); nb(r, "feature"); for (let i = 1; i <= feature; i++) c(r, `f${i}`); sw(r, "main"); for (let i = 1; i <= main; i++) c(r, `m${i}`); return r; };
+}
+const FM: [[string, string], [string, string]] = [["local", "feature"], ["local", "main"]];
+const builds: Record<string, (n: string) => Repo> = {
+  upstreamMainPushed: (n) => { const r = base(n); remote(r, n); r.git("switch", "--quiet", "-c", "feature", "--track", "origin/main"); c(r, "f1"); c(r, "f2"); r.git("push", "--quiet", "origin", "feature"); sw(r, "main"); c(r, "m1"); return r; },
+  upstreamOtherName: (n) => { const r = diverged(1, 2)(n); remote(r, n); r.git("push", "--quiet", "--set-upstream", "origin", "feature:review/other-name"); return r; },
+};
+for (const [key, build] of Object.entries(builds)) {
+  test(`push ${key}`, async ({ openApp }) => {
+    test.setTimeout(240_000);
+    const page = await openApp();
+    const repo = build(`push-${key}`);
+    await open(page, repo);
+    await expect(page.getByTestId("steam")).toHaveCount(0, { timeout: 20_000 });
+    await dragAndDrop(page, sidebarRow(page, ...FM[0]), sidebarRow(page, ...FM[1]));
+    const item = menuItem(page, "Rebase feature onto main (feature will be checked out first)");
+    await expect(item).toBeVisible({ timeout: 20_000 });
+    const entry = await item.innerText();
+    await item.click();
+    await expect(page.getByTestId("confirmation")).toBeVisible({ timeout: 20_000 });
+    const asked = await page.getByTestId("confirmation").innerText();
+    const before = repo.git("rev-parse", "feature").trim();
+    await page.getByTestId("confirmation-confirm").click();
+    await expect.poll(() => repo.git("rev-parse", "feature").trim(), { timeout: 20_000 }).not.toBe(before);
+    await page.waitForTimeout(3000);
+    await toolbar(page, "push").click();
+    await expect(page.getByTestId("confirmation")).toBeVisible({ timeout: 20_000 });
+    const pushQuestion = await page.getByTestId("confirmation").innerText();
+    await page.getByTestId("confirmation-confirm").click();
+    await page.waitForTimeout(6000);
+    const notices = await page.getByTestId("repo-notice-text").allInnerTexts();
+    const dialog = await page.getByTestId("confirmation").allInnerTexts();
+    await page.screenshot({ path: join(process.env["QA_SHOTS"]!, `qa-002-push-after-${key}.png`) });
+    log({ key, entry, asked, pushQuestion, notices, dialog, refs: repo.git("for-each-ref", "--format=%(refname:short) %(objectname:short)", "refs/heads", "refs/remotes") });
+  });
+}
