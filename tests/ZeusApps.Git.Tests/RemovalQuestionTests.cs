@@ -173,6 +173,76 @@ public sealed class RemovalQuestionTests
         Assert.Empty(repo.Git.Run("--git-dir=" + common, "log", "-g", "--format=%gs", "refs/heads/just-made", "--"));
     }
 
+    [Theory]
+    [InlineData("branch")]
+    [InlineData("noCommitYet")]
+    public async Task What_is_staged_in_a_worktree_whose_folder_is_gone_is_named(string kind)
+    {
+        using var repo = new RemovalRepo();
+        var work = repo.AddWorktree("work");
+        if (kind == "noCommitYet")
+        {
+            repo.Git.RunIn(work, "checkout", "-q", "--orphan", "fresh");
+            repo.Git.RunIn(work, "rm", "-q", "-r", "--cached", ".");
+        }
+
+        var before = await repo.ReadAsync(work);
+        RemovalRepo.Write(work, "new.txt", "new");
+        RemovalRepo.Write(work, "src/code.txt", "changed");
+        repo.Git.RunIn(work, "add", "new.txt", "src/code.txt");
+        var index = repo.Git.RunIn(work, "rev-parse", "--path-format=absolute", "--git-path", "index").Trim();
+        Directory.Move(work, repo.Inside(work + "-elsewhere"));
+        var bytes = File.ReadAllBytes(index);
+
+        var read = await repo.ReadAsync(work);
+        var result = await repo.Removal.RemoveAsync(repo.Inside(work), before.Keys.ToHashSet(), deleteBranch: false, CancellationToken.None);
+
+        Assert.Equal(["new.txt", "src/code.txt"], read.Changes);
+        Assert.True(read.FolderGone && read.LosesWork && !read.IndexUnread);
+        Assert.Equal(bytes, File.ReadAllBytes(index));
+        // The question from before the files were staged does not cover them.
+        Assert.Equal(Repositories.RemovalOutcome.Changed, result.Outcome);
+        Assert.True(repo.Lists(work));
+    }
+
+    [Theory]
+    [InlineData("nothingStaged")]
+    [InlineData("onlyADeletion")]
+    [InlineData("neverWritten")]
+    public async Task A_worktree_whose_folder_is_gone_loses_nothing_when_its_index_holds_nothing_of_its_own(string kind)
+    {
+        using var repo = new RemovalRepo();
+        var work = repo.AddWorktree("work", kind == "neverWritten" ? ["--no-checkout"] : []);
+        if (kind == "onlyADeletion")
+        {
+            repo.Git.RunIn(work, "rm", "-q", "src/code.txt");
+        }
+
+        Directory.Move(work, repo.Inside(work + "-elsewhere"));
+
+        var read = await repo.ReadAsync(work);
+
+        Assert.Empty(read.Changes);
+        Assert.False(read.LosesWork);
+    }
+
+    [Theory]
+    [InlineData("junk")]
+    [InlineData("")]
+    public async Task An_index_that_cannot_be_read_is_said_to_be_unchecked(string content)
+    {
+        using var repo = new RemovalRepo();
+        var work = repo.AddWorktree("work");
+        var index = repo.Git.RunIn(work, "rev-parse", "--path-format=absolute", "--git-path", "index").Trim();
+        Directory.Move(work, repo.Inside(work + "-elsewhere"));
+        File.WriteAllText(index, content);
+
+        var read = await repo.ReadAsync(work);
+
+        Assert.True(read.IndexUnread);
+        Assert.True(read.LosesWork);
+    }
+
     [Fact]
     public async Task Build_output_alone_is_named_and_loses_no_work()
     {

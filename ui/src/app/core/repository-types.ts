@@ -205,6 +205,8 @@ export interface RemovalQuestion {
   /** False when only ignored folders would go. */
   losesWork: boolean;
   refusal: { message: string } | null;
+  /** For a folder that is gone: what was staged there could not be read. */
+  indexUnread: boolean;
   changes: NamedList;
   ignoredFiles: NamedList;
   ignoredFolders: NamedList;

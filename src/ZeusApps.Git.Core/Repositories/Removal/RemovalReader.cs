@@ -25,8 +25,13 @@ public sealed record RemovalRead(
     IReadOnlyList<string> Links,
     BranchChoice? BranchChoice)
 {
-    /// <summary>True when work would be lost. Ignored folders alone, such as build output, do not count.</summary>
-    public bool LosesWork => Changes.Count > 0 || IgnoredFiles.Count > 0 || Commits.Count > 0 || Operation is not null;
+    /// <summary>For a folder that is gone: git could not read its index, so what was staged there is not known.</summary>
+    public bool IndexUnread { get; init; }
+
+    /// <summary>
+    /// True when work would be lost, or may be because it could not be read. Ignored folders alone, such as build output, do not count.
+    /// </summary>
+    public bool LosesWork => IndexUnread || Changes.Count > 0 || IgnoredFiles.Count > 0 || Commits.Count > 0 || Operation is not null;
 
     /// <summary>One key for each thing that would be lost, to tell whether something was added since the question.</summary>
     public IEnumerable<string> Keys =>
@@ -34,7 +39,8 @@ public sealed record RemovalRead(
             .Concat(IgnoredFiles.Select(path => "f:" + path))
             .Concat(IgnoredFolders.Select(path => "d:" + path))
             .Concat(Commits.Select(commit => "c:" + commit.Hash))
-            .Concat(Operation is null ? [] : ["o:" + Operation]);
+            .Concat(Operation is null ? [] : ["o:" + Operation])
+            .Concat(IndexUnread ? ["i:unread"] : []);
 }
 
 /// <summary>Reads <see cref="RemovalRead"/>. Nothing is changed.</summary>
@@ -95,7 +101,16 @@ internal static class RemovalReader
         var ignoredFiles = new List<string>();
         var ignoredFolders = new List<string>();
         var links = new List<string>();
-        if (!gone)
+        // A worktree on a branch without a commit yet has a HEAD of zeros.
+        var head = entry.Head?.Trim('0').Length > 0 ? entry.Head : null;
+        var indexUnread = false;
+        if (gone)
+        {
+            var staged = await ReadStagedAsync(repository, gitFolder, head, cancellationToken);
+            indexUnread = staged is null;
+            changes.AddRange(staged ?? []);
+        }
+        else
         {
             if (FolderTree.IsLinkFolder(folder))
             {
@@ -137,10 +152,11 @@ internal static class RemovalReader
             AddUnreported(indexed.StandardOutputText, content, changes);
         }
 
-        var commits = await ReadLostCommitsAsync(repository, entry.Head, cancellationToken);
+        var commits = await ReadLostCommitsAsync(repository, head, cancellationToken);
         return empty with
         {
             FolderGone = gone,
+            IndexUnread = indexUnread,
             Changes = changes,
             IgnoredFiles = ignoredFiles,
             IgnoredFolders = ignoredFolders,
@@ -149,6 +165,18 @@ internal static class RemovalReader
             Links = links,
             BranchChoice = entry.Branch is null ? null : await ReadBranchAsync(repository, entry.Branch, index, worktrees, cancellationToken),
         };
+    }
+
+    /// <summary>
+    /// What the index of a worktree without a folder holds and <c>HEAD</c> does not: forgetting the worktree drops it. A deletion holds
+    /// nothing, which is also why an index that was never written (<c>worktree add --no-checkout</c>) names no file. Null when git cannot
+    /// read it. Nothing is written or refreshed.
+    /// </summary>
+    private static async Task<IReadOnlyList<string>?> ReadStagedAsync(RepositoryFolder repository, string gitFolder, string? head, CancellationToken cancellationToken)
+    {
+        string[] read = head is null ? ["ls-files", "-z"] : ["diff-index", "--cached", "--name-only", "--diff-filter=d", "-z", "HEAD", "--"];
+        var result = await repository.Git.RunAsync(repository.Path, ["--git-dir=" + gitFolder, .. read], cancellationToken);
+        return result.ExitCode == 0 ? [.. result.StandardOutputText.Split('\0', StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.Ordinal)] : null;
     }
 
     /// <summary>

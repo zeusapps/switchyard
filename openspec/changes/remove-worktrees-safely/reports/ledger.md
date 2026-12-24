@@ -6,9 +6,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T20:45Z
-- Stage: 2. Fix of QA-051
-- Target: base `7dae974`, the commit "Step 9a: checkmarks, and branches in the cleanup"
+- Updated (UTC): 2026-12-24T21:04Z
+- Stage: 3. Recheck of QA-051
+- Target: base `7dae974`, the commit "Step 9a: staged files of a gone worktree are named"
 - Waiting for the user: the trial, then the approval of the push
 - Next: changes from the trial, then push, checks on both systems, archive and merge when approved
 
@@ -45,7 +45,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-003 | QA | Claude Code / role default | none | Recheck of QA-031 | the commit "Step 9a: fix round 2" | 2026-12-24T19:45Z | 2026-12-24T19:55Z | completed: no new finding | `reports/qa-003.md` | QA-041 to QA-050 |
 | Build 6 | Developer | Claude Code / role default | none | Tasks 2.4 and 2.5 | the commit "Step 9a: plan the checkmarks of the question" | 2026-12-24T20:10Z | 2026-12-24T20:36Z | handed off | inline handoff; target `head=6f2c65b files=59 diff=6378f8124080` (PM re-ran it, matches) | none |
 | qa-004 | QA | Claude Code / role default | none | Tasks 2.4 and 2.5, on the trial package | the commit "Step 9a: checkmarks, and branches in the cleanup" | 2026-12-24T20:36Z | 2026-12-24T20:45Z | completed: one warning | `reports/qa-004.md` | QA-051 to QA-060 |
-| Build 7 | Developer | Claude Code / role default | none | QA-051 | the commit "Step 9a: changes from the trial reviewed" | 2026-12-24T20:45Z |  | running | inline handoff | none |
+| Build 7 | Developer | Claude Code / role default | none | QA-051 | the commit "Step 9a: changes from the trial reviewed" | 2026-12-24T20:45Z | 2026-12-24T21:04Z | handed off | inline handoff; target `head=cced9d1 files=59 diff=199d8a786dbf` (PM re-ran it, matches) | none |
+| qa-005 | QA | Claude Code / role default | none | Recheck of QA-051 | the commit "Step 9a: staged files of a gone worktree are named" | 2026-12-24T21:04Z |  | running | `reports/qa-005.md` | QA-061 to QA-070 |
 
 ## Findings
 
@@ -64,7 +65,7 @@ Open 1 · deferred 2 · verified 11 · dismissed 0 · duplicate 0
 | ANALYSIS-008 | [analysis-001](analysis-001.md) | 1.5 | suggestion | no, taken in: a worktree finished more than 90 days ago gets no mark | verified | Build 4 | [analysis-002](analysis-002.md) |
 | ANALYSIS-009 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no, taken in as a known limit: on macOS a program that stands in the folder does not stop the removal | verified | Build 4 | [analysis-002](analysis-002.md) |
 | QA-031 | [qa-002](qa-002.md) | 1.5, "New branch" | warning | yes: where git keeps no reflog, a new branch is marked as merged and chosen at first in the cleanup | verified | Build 5 | [qa-003](qa-003.md) |
-| QA-051 | [qa-004](qa-004.md) | 2.4, "Say what will be lost" | warning | yes: staged files of a worktree whose folder is gone are dropped without a word, beside a checkmark in the cleanup | accepted | Build 7 | pending |
+| QA-051 | [qa-004](qa-004.md) | 2.4, "Say what will be lost" | warning | yes: staged files of a worktree whose folder is gone are dropped without a word, beside a checkmark in the cleanup | fixed | Build 7 | pending |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 1.5 | suggestion | no: other tabs are checked one after the other after each removal | deferred | unassigned | pending |
 | ANALYSIS-006 | [analysis-001](analysis-001.md) | 1.4 | suggestion | no: one walk of the folder too many | deferred | unassigned | pending |
 
@@ -137,6 +138,10 @@ Open 1 · deferred 2 · verified 11 · dismissed 0 · duplicate 0
 
 - qa-004, on Windows: 997 interface tests; format; the removal, overlay and theme specs, 45 passed and 16 skipped in Edge and in WebKit; with real git the choice deleted only the branches that the window named, and no branch on a remote changed. Not run: the full browser suite, macOS, the real window.
 - QA-051: the PM chose to read the staged files and name them, not only to drop the checkmark, because the question must name all that is lost.
+
+### 2026-12-24T21:04Z · QA-051 built
+
+- On Windows: Release build with 0 warnings; 1144 .NET tests; the removal classes 3 times, 51 of 51; 998 interface tests; the removal spec in Edge and in WebKit; format.
 
 ## Follow-ups
 

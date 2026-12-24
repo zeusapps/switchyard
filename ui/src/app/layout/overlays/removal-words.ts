@@ -39,11 +39,12 @@ const listed = (mark: QuestionLine["mark"], text: string, list: NamedList): Ques
  * confirmation, so no line speaks of them. The cleanup says in one line that nothing would be lost, and names the branches once.
  */
 export function questionLines(question: RemovalQuestion, deleteBranch: boolean, inCleanup: boolean): QuestionLine[] {
-  const { folderGone, losesWork, changes, ignoredFiles, ignoredFolders, commits, operation, links, branchChoice } = question;
+  const { folderGone, losesWork, indexUnread, changes, ignoredFiles, ignoredFolders, commits, operation, links, branchChoice } = question;
   const brief = inCleanup && !losesWork;
   const full = !inCleanup;
   const lines: QuestionLine[] = [];
   if (brief) lines.push(line("safe", "Nothing would be lost"));
+  if (indexUnread) lines.push(line(null, "What was staged here could not be read, so it is not checked"));
   if (changes.count > 0) lines.push(listed("lost", `${counted(changes.count, "changed or new file")} would be lost`, changes));
   else if (full && !folderGone) lines.push(line("safe", "No changed or new files"));
   if (ignoredFiles.count > 0) {

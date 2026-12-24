@@ -152,6 +152,7 @@ it.each([
   ["a changed file", changed, [["1 changed or new file would be lost", "lost"], noCommits, stays]],
   ["only ignored files", { ignoredFiles: { count: 2, names: [".env", "a.log"] } }, [noFiles, ["2 ignored files would be lost (git does not track them)", "lost"], noCommits, stays]],
   ["a folder that is gone", { folderGone: true }, [noCommits, stays]],
+  ["a gone folder whose index cannot be read", { folderGone: true, indexUnread: true }, [["What was staged here could not be read, so it is not checked", null], noCommits, stays]],
   ["a merge in progress", { operation: "merge", branchChoice: null }, [noFiles, noCommits, ["A merge is in progress and would be lost", "lost"]]],
 ])("marks only what the question proves with %s", async (_case, overrides, expected) => {
   const { element } = await setup(question(PATH, { losesWork: true, ...overrides }));
