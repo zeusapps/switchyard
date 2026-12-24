@@ -222,6 +222,13 @@ aside {
     }
   }
 
+  // A finished worktree: a word in a frame, unlike the round dot of uncommitted changes.
+  &.finished {
+    flex: none;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+
   &.gone,
   &.missing-badge {
     background: var(--warning-bg);

@@ -119,6 +119,10 @@ type Overlay =
   /** The update panel: the offer, Install update, Restart now and the automatic-check setting. */
   | { kind: "updates" }
   | { kind: "explain"; explanation: Explanation }
+  /** The question before a worktree is removed, and how it ended. `id` is a tab of its repository. */
+  | { kind: "removal"; id: string; path: string }
+  /** Clean up worktrees: the finished ones of the repository of the tab `id`. */
+  | { kind: "cleanup"; id: string }
   | { kind: "menu"; target: MenuTarget; x: number; y: number };
 
 export function withOverlay() {
@@ -140,6 +144,8 @@ export function withOverlay() {
         showCommands: (page: ThemeKind | null = null) => open({ kind: "commands", page }),
         showUpdates: () => open({ kind: "updates" }),
         showExplanation: (explanation: Explanation) => open({ kind: "explain", explanation }),
+        askRemoval: (id: string, path: string) => open({ kind: "removal", id, path }),
+        showCleanup: (id: string) => open({ kind: "cleanup", id }),
         showDraftSettings: (focus: "client" | "instructions" = "client") => open({ kind: "draft", focus }),
         showMenu: (target: MenuTarget, x: number, y: number) => open({ kind: "menu", target, x, y }),
         dismissOverlay: () => patchState(store, { overlay: null }),

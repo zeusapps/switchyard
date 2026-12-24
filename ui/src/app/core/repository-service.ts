@@ -20,6 +20,10 @@ import {
   OperationInfo,
   RefNameCheck,
   References,
+  FinishedWorktree,
+  RemovalItem,
+  RemovalQuestion,
+  RemovalResult,
   SearchResult,
   SidebarState,
   TabList,
@@ -161,6 +165,26 @@ export class RepositoryService {
 
   worktreeChanges(id: string): Promise<WorktreeChanges> {
     return this.get<WorktreeChanges>(`/api/repositories/${enc(id)}/worktrees/changes`);
+  }
+
+  /** What removing the worktree in this folder would lose. `id` is any tab of the repository. */
+  removalQuestion(id: string, path: string): Promise<RemovalQuestion> {
+    return this.get<RemovalQuestion>(`/api/repositories/${enc(id)}/worktrees/removal?${new URLSearchParams({ path })}`);
+  }
+
+  /** The linked worktrees that look finished, each with its question. */
+  async finishedWorktrees(id: string): Promise<FinishedWorktree[]> {
+    return (await this.get<{ worktrees: FinishedWorktree[] }>(`/api/repositories/${enc(id)}/worktrees/finished`)).worktrees;
+  }
+
+  /** Removes the worktrees one after the other. Every outcome is a result; only an unreachable repository or a lost connection throws. */
+  async removeWorktrees(id: string, items: RemovalItem[]): Promise<RemovalResult[]> {
+    return (await this.send<{ results: RemovalResult[] }>(`/api/repositories/${enc(id)}/worktrees/remove`, "POST", { items })).results;
+  }
+
+  /** Try again for the files that a removal left. */
+  deleteLeftover(leftover: string): Promise<RemovalResult> {
+    return this.send<RemovalResult>(`/api/worktree-leftovers/${enc(leftover)}/delete`, "POST");
   }
 
   /** Repairs a broken `refs/remotes/<remote>/HEAD`. A refusal or a failure of git throws a WriteError with the message. */

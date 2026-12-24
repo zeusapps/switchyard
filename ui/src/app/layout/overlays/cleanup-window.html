@@ -1,0 +1,87 @@
+@let now = phase();
+<section class="removal" data-testid="cleanup">
+  <h2 id="overlay-title">Clean up worktrees of {{ project() }}</h2>
+  @switch (now.kind) {
+    @case ("list") {
+      @if (now.worktrees.length === 0) {
+        <p>No worktree looks finished.</p>
+      } @else {
+        <div class="scroll" tabindex="0" role="group" aria-label="Finished worktrees">
+          <ul class="worktrees">
+            @for (tree of now.worktrees; track tree.path) {
+              <li class="worktree" data-testid="cleanup-worktree" [attr.data-name]="name(tree.path)" [class.unavailable]="!!tree.question.refusal">
+                <label>
+                  <input type="checkbox" [checked]="chosen().has(tree.path)" [disabled]="!!tree.question.refusal" [attr.aria-describedby]="'cleanup-about-' + $index" (change)="toggle(tree.path)" />
+                  {{ name(tree.path) }}
+                </label>
+                <span class="badge">{{ marks[tree.reason] }}</span>
+                <div [id]="'cleanup-about-' + $index">
+                  <p>{{ reasons[tree.reason] }}{{ tree.branch ? " Branch " + tree.branch + "." : "" }}</p>
+                  <p class="path">{{ tree.path }}</p>
+                  @if (tree.question.refusal; as refusal) {
+                    <p>
+                      <span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M3.8 12.2l8.4-8.4" /></svg>Cannot be removed</span>
+                      {{ refusal.message }}
+                    </p>
+                  } @else {
+                    <app-removal-loss [question]="tree.question" [namesBranch]="false" />
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+        <p class="note">The branches stay.{{ count() === 0 ? " Choose a worktree to remove." : "" }}</p>
+      }
+      <footer>
+        <button autofocus type="button" data-testid="cleanup-cancel" (click)="close()">{{ now.worktrees.length === 0 ? "Close" : "Cancel" }}</button>
+        @if (now.worktrees.length > 0) {
+          <button type="button" [class.danger]="losesWork()" [class.go]="!losesWork()" data-testid="cleanup-confirm" [disabled]="count() === 0" (keydown.enter)="keepFromEnter($event)" (click)="remove()">{{ confirmWords() }}</button>
+        }
+      </footer>
+    }
+    @case ("results") {
+      <div class="scroll" tabindex="0" role="group" aria-label="What happened">
+        @if (removed(now.results).length > 0) {
+          <h3>Removed</h3>
+          <ul data-testid="cleanup-removed">
+            @for (result of removed(now.results); track result.path) {
+              <li>{{ name(result.path) }}</li>
+            }
+          </ul>
+        }
+        @for (result of rest(now.results); track result.path) {
+          <div data-testid="cleanup-rest" [attr.data-name]="name(result.path)">
+            <h3>{{ name(result.path) }}: {{ words(result) }}</h3>
+            <app-removal-result [result]="result" />
+            @if (result.outcome === "inUse" || result.left) {
+              <p><button type="button" [attr.aria-label]="'Try again with ' + name(result.path)" [disabled]="working()" (click)="retry(result)">Try again</button></p>
+            }
+          </div>
+        }
+      </div>
+      <footer>
+        @if (somethingAdded(now.results)) {
+          <button type="button" data-testid="cleanup-again" (click)="read()">Look again</button>
+        }
+        <button autofocus type="button" data-testid="cleanup-cancel" (click)="close()">Close</button>
+      </footer>
+    }
+    @case ("error") {
+      <p role="alert">{{ now.message }}</p>
+      <footer>
+        <button autofocus type="button" data-testid="cleanup-cancel" (click)="close()">Close</button>
+        <button type="button" class="go" (click)="read()">Look again</button>
+      </footer>
+    }
+    @case ("reading") {
+      <p role="status">Reading the finished worktrees…</p>
+      <footer>
+        <button autofocus type="button" data-testid="cleanup-cancel" (click)="close()">Cancel</button>
+      </footer>
+    }
+    @default {
+      <p class="status" role="status" tabindex="-1" autofocus>Removing… A large folder takes a while.</p>
+    }
+  }
+</section>

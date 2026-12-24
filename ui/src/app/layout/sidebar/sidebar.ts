@@ -8,6 +8,7 @@ import { AppStore } from "../../state/app.store";
 import { SidebarRow, buildTree } from "./sidebar-tree";
 import { isMac } from "../../shared/platform";
 import { RefActions } from "../overlays/ref-actions";
+import { FINISHED_MARKS, FINISHED_REASONS } from "../overlays/removal-words";
 
 const NOTHING_COLLAPSED: SidebarState = { collapsedSections: [], collapsedFolders: [] };
 
@@ -21,6 +22,7 @@ const NOTHING_COLLAPSED: SidebarState = { collapsedSections: [], collapsedFolder
 })
 export class Sidebar {
   protected readonly store = inject(AppStore);
+  protected readonly marks = FINISHED_MARKS;
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly refActions = inject(RefActions);
 
@@ -182,7 +184,13 @@ export class Sidebar {
     return `${row.title}: ${branch.ahead} ahead, ${branch.behind} behind ${branch.upstream}`;
   }
 
+  protected finishedWords(row: SidebarRow): string {
+    const reason = row.worktree?.finished;
+    return reason ? `Looks finished. ${FINISHED_REASONS[reason]}` : "";
+  }
+
   protected worktreeTitle(row: SidebarRow): string {
-    return row.worktree?.missing ? `${row.title} (the folder is missing)` : row.title;
+    if (row.worktree?.missing) return `${row.title} (the folder is missing)`;
+    return row.worktree?.finished ? `${row.title} (${FINISHED_REASONS[row.worktree.finished]})` : row.title;
   }
 }

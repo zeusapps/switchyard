@@ -11,13 +11,13 @@
 
 ## 2. Interface
 
-- [ ] 2.1 Menus, the question, and the messages with Try again; unit tests
-- [ ] 2.2 Marks in the sidebar and the cleanup window; unit tests
-- [ ] 2.3 Browser tests in Edge and WebKit; pictures of the question, the marks and the window in light and dark
+- [x] 2.1 Menus, the question, and the messages with Try again; unit tests
+- [x] 2.2 Marks in the sidebar and the cleanup window; unit tests
+- [x] 2.3 Browser tests in Edge and WebKit; pictures of the question, the marks and the window in light and dark
 
 ## 3. Acceptance
 
-- [ ] 3.1 Update `docs/architecture.md`
+- [x] 3.1 Update `docs/architecture.md`
 - [ ] 3.2 QA and code analysis of the finished change, with the full browser suite once
 - [ ] 3.3 PM: trial package and trial script; Mac items on `docs/roadmaps/macos-checklist.md`
 - [ ] 3.4 PM: update the status and the notes of step 9a in `docs/roadmaps/v1.md`

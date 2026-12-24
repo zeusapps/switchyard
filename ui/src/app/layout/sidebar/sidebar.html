@@ -109,7 +109,9 @@
                 }
                 <span class="detail">{{ row.worktree!.branch ?? (row.worktree!.head ? row.worktree!.head!.slice(0, 7) : "") }}</span>
                 @if (row.worktree!.missing) {
-                  <span class="badge missing-badge" data-testid="worktree-missing">missing</span>
+                  <span class="badge missing-badge" data-testid="worktree-missing" [attr.role]="row.worktree!.finished ? 'img' : null" [attr.aria-label]="row.worktree!.finished ? 'missing: ' + finishedWords(row) : null" [attr.title]="row.worktree!.finished ? finishedWords(row) : null">missing</span>
+                } @else if (row.worktree!.finished; as reason) {
+                  <span class="badge finished" data-testid="worktree-finished" role="img" [attr.aria-label]="finishedWords(row)" [title]="finishedWords(row)">{{ marks[reason] }}</span>
                 }
               }
               @case ("stash") {

@@ -54,6 +54,10 @@
     <app-update-panel />
   } @else if (overlay && overlay.kind === "explain") {
     <app-explain-window [explanation]="overlay.explanation" (closed)="cancel()" />
+  } @else if (overlay && overlay.kind === "removal") {
+    <app-removal-window [tabId]="overlay.id" [path]="overlay.path" (closed)="closeRemoval($event)" />
+  } @else if (overlay && overlay.kind === "cleanup") {
+    <app-cleanup-window [tabId]="overlay.id" (closed)="closeRemoval($event)" />
   }
 </dialog>
 <span hidden [cdkContextMenuTriggerFor]="context" (cdkContextMenuClosed)="menuClosed()"></span>

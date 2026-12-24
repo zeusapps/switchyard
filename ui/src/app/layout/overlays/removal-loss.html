@@ -1,0 +1,30 @@
+@let asked = question();
+@if (asked.folderGone) {
+  <p>The folder is already gone. Only git's entry for this worktree is removed.</p>
+}
+@if (groups().length > 0) {
+  <div class="goes" [class.lost]="asked.losesWork" data-testid="removal-goes">
+    <p class="heading">{{ asked.losesWork ? "Lost for good:" : "Deleted with the folder:" }}</p>
+    @for (group of groups(); track group.heading) {
+      <p class="kind">{{ group.heading }}</p>
+      @if (group.names.length > 0) {
+        <ul>
+          @for (name of group.names; track $index) {
+            <li>{{ name }}</li>
+          }
+          @if (group.more > 0) {
+            <li class="more">and {{ group.more }} more</li>
+          }
+        </ul>
+      }
+    }
+  </div>
+} @else if (!asked.folderGone) {
+  <p>The folder holds no work that would be lost.</p>
+}
+@if (namesBranch() && asked.branchChoice; as branch) {
+  <p data-testid="removal-stays">{{ deleteBranch() ? "The branch " + branch.name + " is deleted too. A branch on a remote stays." : "The branch " + branch.name + " and its commits stay." }}</p>
+}
+@if (links(); as sentence) {
+  <p data-testid="removal-links">{{ sentence }}</p>
+}

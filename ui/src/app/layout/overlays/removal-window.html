@@ -1,0 +1,85 @@
+@let now = phase();
+<section class="removal" data-testid="removal">
+  @switch (now.kind) {
+    @case ("question") {
+      @let asked = now.question;
+      @if (asked.refusal; as refusal) {
+        <h2 id="overlay-title">Worktree {{ name() }} cannot be removed</h2>
+        <p class="path">{{ asked.path }}</p>
+        <p data-testid="removal-refusal">{{ refusal.message }}</p>
+        <footer>
+          <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Close</button>
+        </footer>
+      } @else {
+        <h2 id="overlay-title">{{ asked.folderGone ? "Forget" : "Remove" }} worktree {{ name() }}?</h2>
+        <p class="path">{{ asked.path }}</p>
+        @if (now.again) {
+          <p class="note asked-again" role="alert" data-testid="removal-again">{{ now.again }}</p>
+        }
+        <div class="scroll" tabindex="0" role="group" aria-label="What goes and what stays">
+          <app-removal-loss [question]="asked" [deleteBranch]="deleteBranch()" />
+        </div>
+        @if (asked.branchChoice; as branch) {
+          <div class="choice" [class.unavailable]="!branch.canDelete">
+            <label>
+              <input type="checkbox" data-testid="removal-branch" [checked]="deleteBranch()" [disabled]="!branch.canDelete" [attr.aria-describedby]="branch.canDelete ? null : 'removal-why'" (change)="chooseBranch($event)" />
+              Also delete the branch {{ branch.name }}
+            </label>
+            @if (!branch.canDelete) {
+              <p id="removal-why">
+                <span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M3.8 12.2l8.4-8.4" /></svg>Not available</span>
+                {{ branch.why }}
+              </p>
+            }
+          </div>
+        }
+        <footer>
+          <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Cancel</button>
+          <button type="button" [class.danger]="asked.losesWork" [class.go]="!asked.losesWork" data-testid="removal-confirm" (keydown.enter)="keepFromEnter($event, asked)" (click)="confirm(asked)">{{ confirmWords(asked) }}</button>
+        </footer>
+      }
+    }
+    @case ("result") {
+      <h2 id="overlay-title">{{ title(now.result) }}</h2>
+      <p class="path">{{ path() }}</p>
+      <div class="scroll" tabindex="0" role="group" aria-label="What happened">
+        @if (now.result.outcome === "filesLeft") {
+          <p>Git no longer lists the worktree.</p>
+        } @else if (now.result.outcome !== "removed") {
+          <p>Nothing was removed.</p>
+        }
+        <app-removal-result [result]="now.result" />
+      </div>
+      <footer>
+        <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Close</button>
+        @if (now.result.outcome === "inUse" || now.result.left) {
+          <button type="button" class="go" data-testid="removal-retry" (click)="retry(now.result)">Try again</button>
+        }
+      </footer>
+    }
+    @case ("error") {
+      <h2 id="overlay-title">{{ now.title }}</h2>
+      <p class="path">{{ path() }}</p>
+      <p role="alert">{{ now.message }}</p>
+      <footer>
+        <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Close</button>
+        @if (now.retry) {
+          <button type="button" class="go" data-testid="removal-retry" (click)="read()">Try again</button>
+        }
+      </footer>
+    }
+    @case ("reading") {
+      <h2 id="overlay-title">Remove worktree {{ name() }}?</h2>
+      <p class="path">{{ path() }}</p>
+      <p role="status">Reading what would be lost…</p>
+      <footer>
+        <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Cancel</button>
+      </footer>
+    }
+    @default {
+      <h2 id="overlay-title">Removing worktree {{ name() }}</h2>
+      <p class="path">{{ path() }}</p>
+      <p class="status" role="status" tabindex="-1" autofocus>Removing… A large folder takes a while.</p>
+    }
+  }
+</section>
