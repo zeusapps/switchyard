@@ -1,0 +1,7 @@
+Running 1 test using 1 worker
+focus Rebase main onto behind (main will be checked out first)
+head before other
+head after main refs same true status "" confirm 0 menu 0
+notice 
+  ok  1 e2e\noop.spec.ts:9:5 > enter on the first focus of a held menu (9.1s)
+  1 passed (16.2s)

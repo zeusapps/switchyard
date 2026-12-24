@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T09:07Z
-- Stage: 3. Review of Build 5
+- Updated (UTC): 2026-12-24T10:38Z
+- Stage: Gate B
 - Target: base `4bb3398`, the commit "Step 8j: entries that cannot run here"
 - Waiting for the user: a trial of the new drop menu
-- Next: qa-004 and analysis-004, then gate B
+- Next: push, macOS checks, archive and merge when approved
 
 ## Current orchestrator
 
@@ -45,12 +45,12 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-003 | QA | Claude Code / role default | none | Recheck of QA-007, QA-031, QA-032 and the full browser suite in Edge | the commit "Step 8j: fix round 2" | 2026-12-24T04:51Z | 2026-12-24T06:48Z | completed: one older warning | `reports/qa-003.md` | QA-041 to QA-050 |
 | analysis-003 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-031 to 033 and of the menu rule | the commit "Step 8j: fix round 2" | 2026-12-24T04:51Z | 2026-12-24T06:48Z | completed: no new finding | `reports/analysis-003.md` | ANALYSIS-041 to ANALYSIS-050 |
 | Build 5 | Developer | Claude Code / role default | none | Task 1.6 | the commit "Step 8j: entries that cannot run here, planned after the trial" | 2026-12-24T08:32Z | 2026-12-24T09:07Z | handed off | inline handoff; target `head=e20a62a files=31 diff=98b4de358201` (PM re-ran it, matches) | none |
-| qa-004 | QA | Claude Code / role default | none | Task 1.6 | the commit "Step 8j: entries that cannot run here" | 2026-12-24T09:07Z |  | running | `reports/qa-004.md` | QA-051 to QA-060 |
-| analysis-004 | Code analyzer | Claude Code / role default | none | Task 1.6 | the commit "Step 8j: entries that cannot run here" | 2026-12-24T09:07Z |  | running | `reports/analysis-004.md` | ANALYSIS-051 to ANALYSIS-060 |
+| qa-004 | QA | Claude Code / role default | none | Task 1.6 | the commit "Step 8j: entries that cannot run here" | 2026-12-24T09:07Z | 2026-12-24T10:38Z | completed: one suggestion | `reports/qa-004.md` | QA-051 to QA-060 |
+| analysis-004 | Code analyzer | Claude Code / role default | none | Task 1.6 | the commit "Step 8j: entries that cannot run here" | 2026-12-24T09:07Z | 2026-12-24T10:38Z | completed: two suggestions | `reports/analysis-004.md` | ANALYSIS-051 to ANALYSIS-060 |
 
 ## Findings
 
-Open 0 · deferred 5 · verified 12 · dismissed 0 · duplicate 3
+Open 0 · deferred 8 · verified 12 · dismissed 0 · duplicate 3
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -74,6 +74,9 @@ Open 0 · deferred 5 · verified 12 · dismissed 0 · duplicate 3
 | ANALYSIS-033 | [analysis-002](analysis-002.md) | 1.4 | suggestion | no, taken in: Shift+Tab from the title goes past Close | verified | Build 4 | [analysis-003](analysis-003.md) |
 | QA-032 | [qa-002](qa-002.md) | step 8i, tab groups | warning | no for this step: the group menu does not open at times in a test; taken in to find the cause | verified | Build 4 | [qa-003](qa-003.md) |
 | QA-041 | [qa-003](qa-003.md) | step 10, drag and drop | warning | no: older than this change, needs a late answer of a tab click | deferred | unassigned | pending |
+| QA-051 | [qa-004](qa-004.md) | 1.6 | suggestion | no: the first focus can stand on a rebase that changes nothing | deferred | unassigned | pending |
+| ANALYSIS-051 | [analysis-004](analysis-004.md) | 1.6 | suggestion | no: the focus passes over the entry that cannot run before it reaches the right one | deferred | unassigned | pending |
+| ANALYSIS-052 | [analysis-004](analysis-004.md) | 1.6 | suggestion | no: a rule covers states that cannot occur | deferred | unassigned | pending |
 
 ## History
 
@@ -123,11 +126,16 @@ Open 0 · deferred 5 · verified 12 · dismissed 0 · duplicate 3
 
 - On Windows: Release build; 1087 .NET tests; 979 interface tests; format; six specs in Edge and in WebKit, 146 passed and 18 skipped in each. The PM looked at the pictures of both drop directions and of a small window.
 
+### 2026-12-24T10:38Z · Task 1.6 reviewed
+
+- On Windows: Release build; 1087 .NET tests; interface tests; format; the full browser suite in Edge 747 passed, 2 skipped, and 2 stopped at a time limit in views that this step does not touch; both passed 5 of 5 when run again. Four specs in WebKit 65 passed, 6 skipped. The system ended a first run of the suite for low memory. Not tried: macOS, a screen reader.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
 | QA-041 | Close the drop menu when another tab becomes active | open for the user at gate B; proposed: a small fix before the release |
+| QA-051, ANALYSIS-051 | The first focus of the drop menu: choose it once, and not an entry that changes nothing | proposed: together with QA-041 |
 
 ## Completion
 

@@ -1,0 +1,254 @@
+import { appendFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "./app";
+import { Sandbox, type Repo } from "./repository";
+import { menuItem, notice, sidebarRow } from "./branches";
+import { diverged, dragAndDrop, dropMenu, featureAhead, localRow, open } from "./integration";
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+const out = process.env["QA_OUT"]!;
+const shots = process.env["QA_SHOTS"]!;
+const log = (name: string, value: unknown) => appendFileSync(join(out, "held.log"), `${name}: ${JSON.stringify(value)}\n`);
+const wt = (repo: Repo, folder: string, branch: string) => { repo.git("worktree", "add", "--quiet", `../${folder}`, branch); return join(repo.path, "..", folder); };
+const refs = (repo: Repo) => repo.git("for-each-ref", "--format=%(refname) %(objectname)", "refs/heads") + repo.git("worktree", "list", "--porcelain") + repo.git("status", "--short");
+
+async function state(page: Page) {
+  return dropMenu(page).evaluate((menu) => {
+    const m = menu.getBoundingClientRect();
+    const items = Array.from(menu.querySelectorAll("button")).map((b) => {
+      const r = b.getBoundingClientRect();
+      const s = getComputedStyle(b);
+      const ids = (b.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean);
+      return {
+        name: b.getAttribute("aria-label") ?? b.textContent!.trim(), disabled: b.getAttribute("aria-disabled"),
+        desc: ids.map((id) => document.getElementById(id)?.textContent?.trim()).join(" | "), focused: document.activeElement === b,
+        fill: s.backgroundColor, outline: `${s.outlineStyle} ${s.outlineColor}`, lineHeight: s.lineHeight,
+        visible: r.top >= m.top - 1 && r.bottom <= m.bottom + 1, height: Math.round(r.height),
+      };
+    });
+    const overflow = Array.from(menu.querySelectorAll("*")).filter((e) => e instanceof HTMLElement && getComputedStyle(e).overflowX === "visible" && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0).map((e) => e.className);
+    return { menu: { left: Math.round(m.left), top: Math.round(m.top), right: Math.round(m.right), bottom: Math.round(m.bottom), view: [innerWidth, innerHeight], sw: menu.scrollWidth, cw: menu.clientWidth, sh: menu.scrollHeight, ch: menu.clientHeight, scrollTop: menu.scrollTop }, overflow, items };
+  });
+}
+const focusedName = (page: Page) => page.evaluate(() => { const e = document.activeElement as HTMLElement; return e.getAttribute("aria-label") ?? e.textContent!.trim().slice(0, 80); });
+const tabs = async (page: Page) => ({
+  tabs: await page.getByRole("tab").evaluateAll((all) => all.map((t) => `${t.textContent!.trim()}${t.getAttribute("aria-selected") === "true" ? "*" : ""}`)),
+  server: ((await (await page.request.get("/api/repositories")).json()) as unknown),
+});
+async function drop(page: Page, from: string, to: string, name: string) {
+  if (await dropMenu(page).count()) { await page.keyboard.press("Escape"); await expect(dropMenu(page)).toHaveCount(0); }
+  await dragAndDrop(page, localRow(page, from), localRow(page, to));
+  await expect(dropMenu(page)).toBeVisible();
+  await page.waitForTimeout(400);
+  log(name, await state(page));
+  await page.screenshot({ path: join(shots, `${name}.png`) });
+}
+const head = (page: Page) => page.locator('[data-testid="sidebar-row"][data-kind="local"]').evaluateAll((rows) => rows.map((r) => `${r.getAttribute("data-name")}${r.getAttribute("aria-current") ?? ""} ${r.textContent!.trim()}`));
+
+test("feature held, from the main worktree: keys, click, open and activate", async ({ signedIn: page }) => {
+  const repo = await open(page, diverged(sandbox, "q4-a", (r) => wt(r, "q4-a-wt", "feature")));
+  const before = refs(repo);
+  await drop(page, "feature", "main", "a-f-on-m");
+  const keys: string[] = [];
+  for (const key of ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp", "Home", "End", "r", "o", "m", "r"]) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(500);
+    keys.push(`${key}>${await focusedName(page)}`);
+  }
+  log("a-keys", keys);
+  const rebase = menuItem(page, "Rebase feature onto main");
+  await expect(rebase).toBeFocused();
+  for (const key of ["Enter", "Space"]) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(600);
+    log(`a-after-${key}`, { open: await dropMenu(page).count(), focus: await focusedName(page), same: refs(repo) === before, confirm: await page.getByTestId("confirmation").count() });
+  }
+  await rebase.click({ force: true });
+  await rebase.click({ force: true, button: "right" });
+  await page.waitForTimeout(600);
+  log("a-after-click", { open: await dropMenu(page).count(), same: refs(repo) === before, state: await state(page) });
+  await page.keyboard.press("Escape");
+  await expect(dropMenu(page)).toHaveCount(0);
+
+  await drop(page, "main", "feature", "a-m-on-f");
+  await page.keyboard.press("Escape");
+
+  log("a-tabs-before", await tabs(page));
+  await drop(page, "feature", "main", "a-again");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("tab")).toHaveCount(2);
+  await page.waitForTimeout(800);
+  log("a-tabs-after-open", await tabs(page));
+  log("a-head-in-wt", await head(page));
+  await page.screenshot({ path: join(shots, "a-opened-wt.png") });
+  // Back to Main, then the same entry again: the tab is activated, not opened twice.
+  await page.getByRole("tab", { name: "Main" }).click();
+  await expect(localRow(page, "main")).toBeVisible();
+  await page.waitForTimeout(500);
+  await drop(page, "feature", "main", "a-second");
+  await menuItem(page, "Open worktree q4-a-wt").click();
+  await page.waitForTimeout(1000);
+  log("a-tabs-after-activate", await tabs(page));
+  expect(refs(repo)).toBe(before);
+});
+
+test("main held, from feature's worktree", async ({ signedIn: page }) => {
+  const repo = diverged(sandbox, "q4-b");
+  const path = wt(repo, "q4-b-wt", "main".length ? "feature" : "");
+  await open(page, { path } as Repo, "feature");
+  const before = refs(repo);
+  await drop(page, "feature", "main", "b-f-on-m");
+  await page.keyboard.press("ArrowUp");
+  log("b-up", await focusedName(page));
+  await drop(page, "main", "feature", "b-m-on-f");
+  await page.keyboard.press("Escape");
+  await drop(page, "feature", "main", "b-again");
+  await menuItem(page, "Open worktree q4-b").click();
+  await page.waitForTimeout(1200);
+  log("b-tabs", await tabs(page));
+  log("b-head", await head(page));
+  expect(refs(repo)).toBe(before);
+});
+
+test("both held elsewhere: nothing can run", async ({ signedIn: page }) => {
+  const repo = diverged(sandbox, "q4-c", (r) => r.git("switch", "--quiet", "--create", "other"));
+  wt(repo, "q4-c-main", "main");
+  wt(repo, "q4-c-feature", "feature");
+  await open(page, repo, "other");
+  const before = refs(repo);
+  await drop(page, "feature", "main", "c-f-on-m");
+  const keys: string[] = [];
+  for (const key of ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "m", "o", "o"]) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(500);
+    keys.push(`${key}>${await focusedName(page)}`);
+  }
+  log("c-keys", keys);
+  await drop(page, "main", "feature", "c-m-on-f");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(1200);
+  log("c-tabs-after-enter", await tabs(page));
+  log("c-head", await head(page));
+  expect(refs(repo)).toBe(before);
+});
+
+test("fast-forward: held target, and fast-forward beside a held rebase", async ({ signedIn: page }) => {
+  const held = featureAhead(sandbox, "q4-d");
+  const path = wt(held, "q4-d-wt", "feature");
+  await open(page, { path } as Repo, "feature");
+  await drop(page, "feature", "main", "d-ff-held");
+  await page.keyboard.press("Escape");
+  await drop(page, "main", "feature", "d-reverse");
+});
+
+test("fast-forward runs beside entries of a free and a held branch", async ({ signedIn: page }) => {
+  const repo = diverged(sandbox, "q4-e", (r) => {
+    r.git("switch", "--quiet", "--create", "other");
+    r.git("branch", "behind", "main~1");
+  });
+  wt(repo, "q4-e-feature", "feature");
+  wt(repo, "q4-e-behind", "behind");
+  await open(page, repo, "other");
+  await drop(page, "main", "behind", "e-held-behind");
+  await page.keyboard.press("Escape");
+  await drop(page, "feature", "main", "e-held-feature");
+});
+
+test("fast-forward offered and focused while the dragged branch is held", async ({ signedIn: page }) => {
+  const repo = featureAhead(sandbox, "q4-f", (r) => r.git("switch", "--quiet", "--create", "other"));
+  wt(repo, "q4-f-feature", "feature");
+  await open(page, repo, "other");
+  await drop(page, "feature", "main", "f-ff-beside");
+  await page.keyboard.press("Enter");
+  await expect(dropMenu(page)).toHaveCount(0);
+  await expect.poll(() => repo.git("rev-parse", "main")).toBe(repo.git("rev-parse", "feature"));
+});
+
+for (const held of [true, false]) {
+  test(`pushed branch, held=${held}`, async ({ signedIn: page }) => {
+    const name = `q4-g-${held}`;
+    const repo = diverged(sandbox, name, (r) => r.withRemote(`${name}.git`, "feature"));
+    if (held) wt(repo, `${name}-wt`, "feature");
+    await open(page, repo);
+    await drop(page, "feature", "main", `g-pushed-${held ? "held" : "free"}`);
+  });
+}
+
+test("long names, sizes and themes", async ({ signedIn: page }) => {
+  const long = `feature/ABC-1234-${"a-very-long-branch-name-".repeat(3)}end`;
+  const unbroken = `target/${"x".repeat(60)}`;
+  const repo = diverged(sandbox, "q4-h", (r) => {
+    r.git("branch", "--move", "feature", long);
+    r.git("branch", unbroken, "main");
+  });
+  wt(repo, `q4-h-wt-${"unusually-long-folder-name-".repeat(2)}end`, long);
+  wt(repo, `q4-h-${"y".repeat(50)}`, unbroken);
+  await open(page, repo);
+  for (const theme of ["light", "dark"]) {
+    for (const [width, height] of [[800, 600], [420, 600]]) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      expect((await page.request.put("/api/preferences", { data: { theme, lightTheme: "switchyard", darkTheme: "switchyard" } })).ok()).toBeTruthy();
+      await page.reload();
+      await expect(localRow(page, unbroken)).toBeVisible();
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(500);
+      const rows = [localRow(page, long), localRow(page, unbroken)];
+      if (!(await rows[0].isVisible()) || !(await rows[1].isVisible())) { log("h-rows-hidden", [width, height]); continue; }
+      await drop(page, long, unbroken, `h-long-${theme}-${width}`);
+      await page.keyboard.press("End");
+      await page.waitForTimeout(300);
+      log(`h-long-${theme}-${width}-end`, await state(page));
+      await page.screenshot({ path: join(shots, `h-long-${theme}-${width}-end.png`) });
+      await page.keyboard.press("Escape");
+      await expect(dropMenu(page)).toHaveCount(0);
+    }
+  }
+});
+
+test("short names, sizes and themes", async ({ signedIn: page }) => {
+  const repo = await open(page, diverged(sandbox, "q4-i", (r) => wt(r, "q4-i-wt", "feature")));
+  for (const theme of ["light", "dark"]) {
+    for (const [width, height] of [[800, 600], [420, 600]]) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.request.put("/api/preferences", { data: { theme, lightTheme: "switchyard", darkTheme: "switchyard" } });
+      await page.reload();
+      await expect(localRow(page, "main")).toBeVisible();
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(500);
+      await drop(page, "feature", "main", `i-${theme}-${width}`);
+      await page.keyboard.press("ArrowDown");
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: join(shots, `i-${theme}-${width}-on-held.png`) });
+      log(`i-${theme}-${width}-on-held`, await state(page));
+      await page.keyboard.press("Escape");
+    }
+  }
+});
+
+for (const when of ["before", "while"]) {
+  test(`worktree folder deleted ${when} the menu is open`, async ({ signedIn: page }) => {
+    const name = `q4-j-${when}`;
+    const repo = diverged(sandbox, name);
+    const path = wt(repo, `${name}-wt`, "feature");
+    await open(page, repo);
+    if (when === "before") { rmSync(path, { recursive: true, force: true }); await page.waitForTimeout(1500); }
+    await drop(page, "feature", "main", `j-${when}`);
+    if (when === "while") rmSync(path, { recursive: true, force: true });
+    const entry = menuItem(page, `Open worktree ${name}-wt`);
+    if (await entry.count()) await entry.click();
+    await page.waitForTimeout(1500);
+    log(`j-${when}-result`, { tabs: (await tabs(page)).tabs, body: (await page.locator("body").innerText()).split("\n").filter((l) => /worktree|folder|exist|not a git|repository/i.test(l)).slice(0, 8).map((l) => l.replace(/[A-Z]:\\[^ ]*/g, "<path>")) });
+    await page.screenshot({ path: join(shots, `j-${when}-result.png`) });
+  });
+}
+
+test("a branch menu keeps its rows", async ({ signedIn: page }) => {
+  await open(page, diverged(sandbox, "q4-k", (r) => wt(r, "q4-k-wt", "feature")));
+  await sidebarRow(page, "local", "feature").click({ button: "right" });
+  await page.waitForTimeout(600);
+  log("k-menu", await page.locator("[cdkmenu], [role=menu]").first().evaluate((menu) => ({ history: menu.classList.contains("history"), items: Array.from(menu.querySelectorAll("button")).map((b) => [b.textContent!.trim(), getComputedStyle(b).lineHeight, getComputedStyle(b).paddingTop, Math.round(b.getBoundingClientRect().height)]) })));
+  await page.screenshot({ path: join(shots, "k-branch-menu.png") });
+});

@@ -15,4 +15,4 @@
 - [x] 2.2 QA and code analysis of the finished change, with the full browser suite once
 - [x] 2.3 PM: trial package and trial script; Mac items on `docs/roadmaps/macos-checklist.md`
 - [x] 2.4 PM: update the status and the notes of step 8j in `docs/roadmaps/v1.md`
-- [ ] 2.5 QA and code analysis of 1.6, and a new trial package
+- [x] 2.5 QA and code analysis of 1.6, and a new trial package

@@ -1,0 +1,135 @@
+a-f-on-m
+   [focus] Merge feature into main | disabled=None | fill=rgb(225, 241, 238) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+           Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | feature is checked out in worktree q4-a-wt. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+           Open worktree q4-a-wt | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+a-keys ['ArrowDown>Rebase feature onto main', 'ArrowDown>Open worktree q4-a-wt', 'ArrowDown>Merge feature into main', 'ArrowUp>Open worktree q4-a-wt', 'Home>Merge feature into main', 'End>Open worktree q4-a-wt', 'r>Rebase feature onto main', 'o>Open worktree q4-a-wt', 'm>Merge feature into main', 'r>Rebase feature onto main']
+a-after-Enter {'open': 1, 'focus': 'Rebase feature onto main', 'same': True, 'confirm': 0}
+a-after-Space {'open': 1, 'focus': 'Rebase feature onto main', 'same': True, 'confirm': 0}
+a-after-click {'open': 1, 'same': True}
+a-after-click
+           Merge feature into main | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+   [focus] Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=solid | Not available here | feature is checked out in worktree q4-a-wt. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+           Open worktree q4-a-wt | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+a-m-on-f
+           Merge main into feature | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | feature is checked out in worktree q4-a-wt. | Every commit stays as it is. One new commit on feature joins the two sides.
+           Open worktree q4-a-wt | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+   [focus] Rebase main onto feature | disabled=None | fill=rgb(225, 241, 238) outline=none | main's commits are copied and put on top of feature, in one straight line. The old ones are replaced.
+a-tabs-before tabs ['q4-a*']
+a-again
+   [focus] Merge feature into main | disabled=None | fill=rgb(225, 241, 238) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+           Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | feature is checked out in worktree q4-a-wt. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+           Open worktree q4-a-wt | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+a-tabs-after-open tabs ['Main', 'wt*']
+a-head-in-wt ['featuretrue feature', 'main main']
+a-second
+   [focus] Merge feature into main | disabled=None | fill=rgb(225, 241, 238) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+           Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | feature is checked out in worktree q4-a-wt. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+           Open worktree q4-a-wt | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+a-tabs-after-activate tabs ['Main', 'wt*']
+b-f-on-m
+           Merge feature into main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | main is checked out in worktree q4-b. | Every commit stays as it is. One new commit on main joins the two sides.
+           Open worktree q4-b | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+   [focus] Rebase feature onto main | disabled=None | fill=rgb(225, 241, 238) outline=none | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+b-up Open worktree q4-b
+b-m-on-f
+   [focus] Merge main into feature | disabled=None | fill=rgb(225, 241, 238) outline=none | Every commit stays as it is. One new commit on feature joins the two sides.
+           Rebase main onto feature | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | main is checked out in worktree q4-b. | main's commits are copied and put on top of feature, in one straight line. The old ones are replaced.
+           Open worktree q4-b | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+b-again
+           Merge feature into main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | main is checked out in worktree q4-b. | Every commit stays as it is. One new commit on main joins the two sides.
+           Open worktree q4-b | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+   [focus] Rebase feature onto main | disabled=None | fill=rgb(225, 241, 238) outline=none | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+b-tabs tabs ['Main*', 'wt']
+b-head ['feature feature', 'maintrue main']
+c-f-on-m
+           Merge feature into main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | main is checked out in worktree q4-c-main. | Every commit stays as it is. One new commit on main joins the two sides.
+   [focus] Open worktree q4-c-main | disabled=None | fill=rgb(225, 241, 238) outline=none | 
+           Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | feature is checked out in worktree q4-c-feature. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+           Open worktree q4-c-feature | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+c-keys ['ArrowDown>Rebase feature onto main', 'ArrowDown>Open worktree q4-c-feature', 'ArrowDown>Merge feature into main', 'ArrowDown>Open worktree q4-c-main', 'm>Merge feature into main', 'o>Open worktree q4-c-main', 'o>Open worktree q4-c-feature']
+c-m-on-f
+           Merge main into feature | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | feature is checked out in worktree q4-c-feature. | Every commit stays as it is. One new commit on feature joins the two sides.
+   [focus] Open worktree q4-c-feature | disabled=None | fill=rgb(225, 241, 238) outline=none | 
+           Rebase main onto feature | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | main is checked out in worktree q4-c-main. | main's commits are copied and put on top of feature, in one straight line. The old ones are replaced.
+           Open worktree q4-c-main | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+c-tabs-after-enter tabs ['Main', 'feature*']
+c-head ['featuretrue feature', 'main main', 'other other']
+d-ff-held
+           Fast-forward main to feature | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | main is checked out in worktree q4-d. | main has nothing of its own, so it just moves up to feature. No new commit.
+           Merge feature into main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | main is checked out in worktree q4-d. | Every commit stays as it is. One new commit on main joins the two sides.
+           Open worktree q4-d | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+   [focus] Rebase feature onto main | disabled=None | fill=rgb(225, 241, 238) outline=none | feature already has every commit of main, so nothing changes.
+d-reverse
+   [focus] main and feature are already together | disabled=true | fill=rgb(225, 241, 238) outline=none | 
+e-held-behind
+           Fast-forward behind to main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | behind is checked out in worktree q4-e-behind. | behind has nothing of its own, so it just moves up to main. No new commit.
+           Merge main into behind | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | behind is checked out in worktree q4-e-behind. | Every commit stays as it is. One new commit on behind joins the two sides.
+           Open worktree q4-e-behind | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+   [focus] Rebase main onto behind (main will be checked out first) | disabled=None | fill=rgb(225, 241, 238) outline=none | main already has every commit of behind, so nothing changes.
+e-held-feature
+   [focus] Merge feature into main (main will be checked out first) | disabled=None | fill=rgb(225, 241, 238) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+           Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | feature is checked out in worktree q4-e-feature. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+           Open worktree q4-e-feature | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+f-ff-beside
+   [focus] Fast-forward main to feature | disabled=None | fill=rgb(225, 241, 238) outline=none | main has nothing of its own, so it just moves up to feature. No new commit.
+           Merge feature into main (main will be checked out first) | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+           Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | feature is checked out in worktree q4-f-feature. | feature already has every commit of main, so nothing changes.
+           Open worktree q4-f-feature | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+g-pushed-held
+   [focus] Merge feature into main | disabled=None | fill=rgb(225, 241, 238) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+           Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | feature is checked out in worktree q4-g-true-wt. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced. 2 of them are already on a remote, so feature will need a force push.
+           Open worktree q4-g-true-wt | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+g-pushed-free
+   [focus] Merge feature into main | disabled=None | fill=rgb(225, 241, 238) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+           Rebase feature onto main (feature will be checked out first) | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced. 2 of them are already on a remote, so feature will need a force push.
+h-long-light-800 menu [42, 14, 362, 598] view [800, 600] width scroll/client 318 318 height scroll/client 897 582 overflow [] focused ['Open worktree q4-h-yyyyyyyyyyy'] focused visible [True]
+h-long-light-800-end menu [42, 14, 362, 598] view [800, 600] width scroll/client 318 318 height scroll/client 897 582 overflow [] focused ['Open worktree q4-h-wt-unusuall'] focused visible [True]
+h-long-light-420 menu [42, 14, 362, 598] view [420, 600] width scroll/client 318 318 height scroll/client 897 582 overflow [] focused ['Open worktree q4-h-yyyyyyyyyyy'] focused visible [True]
+h-long-light-420-end menu [42, 14, 362, 598] view [420, 600] width scroll/client 318 318 height scroll/client 897 582 overflow [] focused ['Open worktree q4-h-wt-unusuall'] focused visible [True]
+h-long-dark-800 menu [42, 14, 362, 598] view [800, 600] width scroll/client 318 318 height scroll/client 897 582 overflow [] focused ['Open worktree q4-h-yyyyyyyyyyy'] focused visible [True]
+h-long-dark-800-end menu [42, 14, 362, 598] view [800, 600] width scroll/client 318 318 height scroll/client 897 582 overflow [] focused ['Open worktree q4-h-wt-unusuall'] focused visible [True]
+h-long-dark-420 menu [42, 14, 362, 598] view [420, 600] width scroll/client 318 318 height scroll/client 897 582 overflow [] focused ['Open worktree q4-h-yyyyyyyyyyy'] focused visible [True]
+h-long-dark-420-end menu [42, 14, 362, 598] view [420, 600] width scroll/client 318 318 height scroll/client 897 582 overflow [] focused ['Open worktree q4-h-wt-unusuall'] focused visible [True]
+i-light-800
+   [focus] Merge feature into main | disabled=None | fill=rgb(225, 241, 238) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+           Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | feature is checked out in worktree q4-i-wt. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+           Open worktree q4-i-wt | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+i-light-800-on-held
+           Merge feature into main | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+   [focus] Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=solid | Not available here | feature is checked out in worktree q4-i-wt. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+           Open worktree q4-i-wt | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+i-light-420
+   [focus] Merge feature into main | disabled=None | fill=rgb(225, 241, 238) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+           Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | feature is checked out in worktree q4-i-wt. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+           Open worktree q4-i-wt | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+i-light-420-on-held
+           Merge feature into main | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+   [focus] Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=solid | Not available here | feature is checked out in worktree q4-i-wt. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+           Open worktree q4-i-wt | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+i-dark-800
+   [focus] Merge feature into main | disabled=None | fill=rgb(25, 53, 47) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+           Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | feature is checked out in worktree q4-i-wt. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+           Open worktree q4-i-wt | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+i-dark-800-on-held
+           Merge feature into main | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+   [focus] Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=solid | Not available here | feature is checked out in worktree q4-i-wt. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+           Open worktree q4-i-wt | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+i-dark-420
+   [focus] Merge feature into main | disabled=None | fill=rgb(25, 53, 47) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+           Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | feature is checked out in worktree q4-i-wt. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+           Open worktree q4-i-wt | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+i-dark-420-on-held
+           Merge feature into main | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+   [focus] Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=solid | Not available here | feature is checked out in worktree q4-i-wt. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+           Open worktree q4-i-wt | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+j-before
+   [focus] Merge feature into main | disabled=None | fill=rgb(225, 241, 238) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+           Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | feature is checked out in worktree q4-j-before-wt. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+           Open worktree q4-j-before-wt | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+j-before-result tabs ['q4-j-before*']
+j-while
+   [focus] Merge feature into main | disabled=None | fill=rgb(225, 241, 238) outline=none | Every commit stays as it is. One new commit on main joins the two sides.
+           Rebase feature onto main | disabled=true | fill=rgba(0, 0, 0, 0) outline=none | Not available here | feature is checked out in worktree q4-j-while-wt. | feature's commits are copied and put on top of main, in one straight line. The old ones are replaced.
+           Open worktree q4-j-while-wt | disabled=None | fill=rgba(0, 0, 0, 0) outline=none | 
+j-while-result tabs ['q4-j-while*']
+k-menu {'history': False, 'items': [['Show in graph', '12px', '0px', 24], ['Copy name', '12px', '0px', 24], ['Check out', '12px', '0px', 24], ['Create branch here', '12px', '0px', 24], ['Rename', '12px', '0px', 24], ['Delete', '12px', '0px', 24]]}
