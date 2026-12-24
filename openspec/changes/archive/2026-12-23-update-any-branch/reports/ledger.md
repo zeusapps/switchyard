@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T00:36Z
-- Stage: 6. Close: archived, waiting for the checks
+- Updated (UTC): 2026-12-24T10:42Z
+- Stage: Closed
 - Target: base `bd593f1`
 - Waiting for the user: nothing
-- Next: the user decides on the merge into `main`
+- Next: nothing
 
 ## Current orchestrator
 
@@ -29,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23T20:18Z | Gate A: approved the plan with its four choices. Allowed a new branch with step 9 merged in, without waiting for step 9 on `main` | Build may start; push and merge wait for gate B |
 | 2026-12-23T20:18Z | Wants pictures and explanations where merge or rebase is offered | Roadmap step 8j; not part of this change |
 | 2026-12-23T22:33Z | Gate B: accepted the result with both choices that were pointed out. Allowed the push of the branch, the merge into `main` after its checks, the push of `main`, and the archive | No release |
+| 2026-12-24T10:42Z | Allowed the merge into `main` and the push of `main`, after the test that failed on macOS was corrected | No release |
 
 ## Runs
 
@@ -115,4 +116,8 @@ Open 0 · deferred 5 · verified 5 · dismissed 0 · duplicate 0
 
 ## Completion
 
-Not complete: waiting for the checks.
+- Acceptance: every scenario has evidence on Windows; the user accepted the step at gate B
+- Findings: 5 verified, 5 deferred, none open; the roadmap names the known limits
+- Gaps not verified: a real Mac, a screen reader
+- Commit: `360a35d` on `change/update-any-branch`; Validate 51468461492 passed on both systems
+- OpenSpec tasks: all done
