@@ -55,6 +55,77 @@ dialog:has(app-command-panel) { margin: min(12vh, 104px) auto auto; }
   }
 }
 
+// The menu of a drop: the picture of the two branches, then each entry with what it would do. It scrolls when the window is low.
+.menu.history {
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  // The menu is pushed up to the window's edge and then set 2 px lower, beside the pointer: the room keeps its end inside.
+  margin-bottom: 4px;
+  // The rows keep their height; the menu scrolls instead of squeezing them.
+  grid-auto-rows: max-content;
+
+  button {
+    height: auto;
+    min-height: var(--control-height);
+    min-width: 0;
+    // A button that wraps needs the line height of text; the plain button's is for one line.
+    padding-block: var(--space-1);
+    line-height: 1.35;
+    white-space: normal;
+    text-align: left;
+  }
+
+  // The word, the pictures and the sentences share one left edge. The 1px is the border of the entries below.
+  .now {
+    display: grid;
+    justify-items: start;
+    padding: var(--space-1) calc(var(--space-2) + 1px);
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  button.pictured {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+
+    .title { color: var(--ink); font-weight: 600; }
+    .detail { font-size: var(--text-sm); font-weight: 400; }
+  }
+
+  // An entry that cannot run here: a bar at its side, a mark in words, its title and picture dimmed, and no highlight. The reason and
+  // the sentence read as any text does.
+  button.pictured.unavailable {
+    box-shadow: inset 3px 0 0 var(--warning-border);
+    cursor: default;
+
+    &:hover, &:active, &:focus { background: transparent; }
+    &:focus { outline: 2px solid var(--muted); outline-offset: -2px; }
+    .heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+    .title { color: var(--muted); }
+    .mark { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--warning); font-size: var(--text-sm); font-weight: 600; }
+    .mark svg { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+    .reason, .detail { color: var(--text); font-size: var(--text-sm); }
+    app-history-picture { opacity: 0.45; }
+  }
+
+  // The way to open the worktree belongs to the entry above it: the same bar, and no line between them.
+  button.attached {
+    padding-inline: var(--space-3);
+    border-radius: 0;
+    box-shadow: inset 3px 0 0 var(--warning-border);
+    color: var(--ink);
+    text-decoration: underline;
+  }
+}
+
 // The colors of a group or a single tab, side by side. The one in use carries a check mark, so the choice does not rest on color alone.
 .menu .colors {
   display: flex;

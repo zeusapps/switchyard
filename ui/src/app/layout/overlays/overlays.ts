@@ -10,20 +10,33 @@ import type { Prompt as PromptSpec, PromptResult } from "../../state/with-overla
 import { Prompt } from "./prompt";
 import { UpdatePanel } from "../update-panel/update-panel";
 import { RefActions } from "./ref-actions";
+import { ExplainWindow } from "./explain-window";
+import { HistoryPicture } from "./history-picture";
 
-/** Focus through the menu so the first arrow moves from the first item, too. */
+/**
+ * Focus through the menu so the first arrow moves from the focused entry. The menu starts on its first entry; a drop menu on the
+ * first action that can run and changes something, or else on the first entry that can be chosen. The entry is picked first and
+ * focused once, so that no other one is read out on the way.
+ */
 @Directive({ selector: "[appFocusMenu]" })
 class FocusMenu {
   constructor() {
     const menu = inject(CdkMenu);
-    afterNextRender(() => menu.focusFirstItem("keyboard"));
+    const element = inject<ElementRef<HTMLElement>>(ElementRef);
+    afterNextRender(() => {
+      const wanted = element.nativeElement.querySelector(".pictured:not(.unavailable):not(.idle)");
+      const start = element.nativeElement.querySelector(".pictured")
+        ? (menu.items.find((item) => item._elementRef.nativeElement === wanted) ?? menu.items.find((item) => !item.disabled))
+        : menu.items.first;
+      if (start) menu.setActiveMenuItem(start);
+    });
   }
 }
 
 @Component({
   selector: "app-overlays",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommandPanel, DraftSettings, UpdatePanel, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu],
+  imports: [ExplainWindow, HistoryPicture, CommandPanel, DraftSettings, UpdatePanel, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu],
   templateUrl: "./overlays.html",
   styleUrl: "./overlays.scss",
 })
@@ -48,9 +61,21 @@ export class Overlays {
     return overlay?.kind === "menu" ? this.actions.menu(overlay.target) : [];
   });
 
+  protected readonly now = computed(() => {
+    const overlay = this.store.overlay();
+    return overlay?.kind === "menu" ? this.actions.now(overlay.target) : null;
+  });
+
   constructor() {
     effect(() => {
       if (this.tab() === undefined) this.store.dismissOverlay();
+    });
+
+    // The explanation and the drop menu are about one tab's branches: they go when another tab shows.
+    effect(() => {
+      const overlay = this.store.overlay();
+      const tab = overlay?.kind === "explain" ? overlay.explanation.id : overlay?.kind === "menu" && overlay.target.kind === "drop" ? overlay.target.tab : null;
+      if (tab !== null && tab !== this.store.activeId()) this.store.dismissOverlay();
     });
 
     // The check before a force push ended: the question follows, once, in the tab that asked. It waits while another overlay is open.
@@ -101,6 +126,7 @@ export class Overlays {
           trigger.close();
           this.previous?.focus({ preventScroll: true });
           this.previous = null;
+          this.store.startRename();
           return;
         }
         this.previous ??= document.activeElement as HTMLElement;
@@ -124,8 +150,10 @@ export class Overlays {
     if (event.key !== "Tab" || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
     event.preventDefault();
     const controls = Array.from(this.dialog().nativeElement.querySelectorAll<HTMLElement>("button:enabled, input:enabled, textarea:enabled, select:enabled"));
-    const index = controls.indexOf(document.activeElement as HTMLElement);
     const step = event.shiftKey ? -1 : 1;
+    // From a focus that is no control (the title of a window) Shift+Tab goes to the last one.
+    const found = controls.indexOf(document.activeElement as HTMLElement);
+    const index = found < 0 && event.shiftKey ? 0 : found;
     controls[(index + step + controls.length) % controls.length]?.focus();
   }
 

@@ -3,10 +3,24 @@ import { patchState, signalStoreFeature, withComputed, withMethods, withState } 
 import { LiveConnection } from "../core/live-connection";
 import { DialogUnavailableError, RepositoryService } from "../core/repository-service";
 import { movedByStep } from "./tab-order";
-import { OpenFailure, OpenResponse, RepositoryTab, TabList } from "../core/repository-types";
+import { NameScope, OpenFailure, OpenResponse, RepositoryTab, TabList } from "../core/repository-types";
 
 /** What the user is told when a folder could not be opened. */
 export interface OpenMessage {
+  text: string;
+}
+
+export const NAME_NOT_SAVED_TEXT = "The name was not saved.";
+
+/** Which label a name is for: a tab of a group, or the project, which a single tab carries. */
+export interface RenameTarget {
+  id: string;
+  scope: NameScope;
+}
+
+/** The label that is being typed. `original` is the shown name when the typing began. */
+export interface Renaming extends RenameTarget {
+  original: string;
   text: string;
 }
 
@@ -23,13 +37,25 @@ export function withRepositories() {
       openMessage: null as OpenMessage | null,
       /** How many worktrees of a group have no tab, read while the group's menu or the command panel is open; null until then. */
       unopened: null as { group: string; count: number } | null,
+      /** Asked from a menu or the command panel; the field opens when that has closed and given the focus back. */
+      renameAsked: null as RenameTarget | null,
+      renaming: null as Renaming | null,
     }),
     withComputed((store) => ({
       activeTab: computed(() => store.tabs().find((tab) => tab.id === store.activeId()) ?? null),
     })),
     withMethods((store, service = inject(RepositoryService), live = inject(LiveConnection)) => {
       function apply(list: TabList): void {
-        patchState(store, { tabs: list.tabs, activeId: list.activeId, tabsKnown: true });
+        patchState(store, { tabs: list.tabs, activeId: list.activeId, tabsKnown: true, renaming: keptRenaming(list.tabs) });
+      }
+
+      /** The typing goes on while its tab is open, and a project's while any tab of the project is. */
+      function keptRenaming(tabs: readonly RepositoryTab[]): Renaming | null {
+        const renaming = store.renaming();
+        if (!renaming || tabs.some((tab) => tab.id === renaming.id)) return renaming;
+        const main = store.tabs().find((tab) => tab.id === renaming.id)?.mainPath;
+        const other = renaming.scope === "project" && main ? tabs.find((tab) => tab.mainPath === main) : undefined;
+        return other ? { ...renaming, id: other.id } : null;
       }
 
       function report(outcome: OpenResponse): void {
@@ -108,6 +134,39 @@ export function withRepositories() {
         openWorktrees: (id: string) => request(() => service.openWorktrees(id)),
         closeTabs: (ids: string[]) => request(() => service.closeTabs(ids)),
         setGroupColor: (id: string, color: number | null) => request(() => service.setGroupColor(id, color)),
+
+        askRename(target: RenameTarget): void {
+          patchState(store, { renameAsked: target });
+        },
+        startRename(): void {
+          const asked = store.renameAsked();
+          if (!asked) return;
+          const tab = store.tabs().find((candidate) => candidate.id === asked.id);
+          const original = tab && (asked.scope === "project" && tab.group ? tab.groupName! : tab.shortName);
+          patchState(store, { renameAsked: null, renaming: original === undefined ? null : { ...asked, original, text: original } });
+        },
+        typeName(text: string): void {
+          const renaming = store.renaming();
+          if (renaming) patchState(store, { renaming: { ...renaming, text } });
+        },
+        cancelRename(): void {
+          patchState(store, { renaming: null });
+        },
+        /** Ends the typing and saves what was typed; a text that was not changed saves nothing. Never throws. */
+        async commitRename(): Promise<void> {
+          const renaming = store.renaming();
+          if (!renaming) return;
+          patchState(store, { renaming: null });
+          // Pasted text can hold tabs and line breaks, which the server refuses in a name.
+          const name = renaming.text.replace(/\r\n|\p{Cc}/gu, " ");
+          if (name === renaming.original) return;
+          try {
+            await service.setName(renaming.id, renaming.scope, name);
+          } catch (error) {
+            console.error(error);
+            patchState(store, { openMessage: { text: NAME_NOT_SAVED_TEXT } });
+          }
+        },
 
         dismissOpenMessage(): void {
           patchState(store, { openMessage: null });

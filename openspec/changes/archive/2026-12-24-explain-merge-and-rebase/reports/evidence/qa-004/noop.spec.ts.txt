@@ -1,0 +1,27 @@
+import { join } from "node:path";
+import { expect, test } from "./app";
+import { Sandbox } from "./repository";
+import { diverged, dragAndDrop, dropMenu, localRow, open } from "./integration";
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+
+test("enter on the first focus of a held menu", async ({ signedIn: page }) => {
+  const repo = diverged(sandbox, "q4-n", (r) => {
+    r.git("switch", "--quiet", "--create", "other");
+    r.git("branch", "behind", "main~1");
+  });
+  repo.git("worktree", "add", "--quiet", "../q4-n-behind", "behind");
+  await open(page, repo, "other");
+  const before = repo.git("rev-parse", "main", "behind", "other");
+  await dragAndDrop(page, localRow(page, "main"), localRow(page, "behind"));
+  await expect(dropMenu(page)).toBeVisible();
+  await page.waitForTimeout(500);
+  console.log("focus", await page.evaluate(() => document.activeElement!.getAttribute("aria-label")));
+  console.log("head before", repo.git("branch", "--show-current").trim());
+  await page.screenshot({ path: join(process.env["QA_SHOTS"]!, "n-noop-focus.png") });
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(2500);
+  console.log("head after", repo.git("branch", "--show-current").trim(), "refs same", repo.git("rev-parse", "main", "behind", "other") === before, "status", JSON.stringify(repo.git("status", "--short")), "confirm", await page.getByTestId("confirmation").count(), "menu", await dropMenu(page).count());
+  console.log("notice", (await page.getByTestId("repo-notice-text").allInnerTexts()).join(" / "));
+});

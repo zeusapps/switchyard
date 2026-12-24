@@ -1,0 +1,160 @@
+import { appendFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./app";
+import { Repo, Sandbox, git } from "./repository";
+import { menuItem, notice, pushFromElsewhere, toolbar } from "./branches";
+import { dragAndDrop, dropMenu, localRow, open } from "./integration";
+import { sidebarRow } from "./branches";
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+const OUT = process.env["QA_OUT"]!;
+const log = (value: unknown) => appendFileSync(join(OUT, "use.jsonl"), JSON.stringify(value) + "\n");
+
+const c = (r: Repo, m: string) => r.commit(m, { file: `${m}.txt` });
+const sw = (r: Repo, b: string) => r.git("switch", "--quiet", b);
+const nb = (r: Repo, b: string) => r.git("switch", "--quiet", "-c", b);
+const merge = (r: Repo, from: string, msg: string) => r.git("merge", "--quiet", "--no-ff", "--no-edit", "-m", msg, from);
+function base(name: string): Repo { const r = sandbox.create(name); c(r, "base"); return r; }
+function remote(r: Repo, name: string) { r.withRemote(`${name}-origin.git`, "main"); }
+
+type Build = (name: string) => Repo;
+function diverged(main: number, feature: number): Build {
+  return (name) => { const r = base(name); nb(r, "feature"); for (let i = 1; i <= feature; i++) c(r, `f${i}`); sw(r, "main"); for (let i = 1; i <= main; i++) c(r, `m${i}`); return r; };
+}
+const unused = 0;
+
+const shots = process.env["QA_SHOTS"]!;
+const win = (page: Page) => page.getByTestId("explanation");
+const focused = (page: Page) => page.evaluate(() => { const e = document.activeElement as HTMLElement; return `${e.tagName} ${e.getAttribute("role") ?? ""} ${e.getAttribute("data-testid") ?? ""} ${e.getAttribute("data-name") ?? ""} ${e.getAttribute("aria-label") ?? e.textContent?.trim().slice(0, 40)}`; });
+const state = (page: Page) => page.evaluate(() => {
+  const dialog = document.querySelector("dialog[open]") as HTMLElement | null;
+  if (!dialog) return null;
+  const box = dialog.getBoundingClientRect();
+  const visible = (selector: string) => { const e = dialog.querySelector(selector); if (!e) return null; const r = e.getBoundingClientRect(); return r.top >= box.top - 1 && r.bottom <= box.bottom + 1; };
+  return { scrollTop: dialog.scrollTop, scrollHeight: dialog.scrollHeight, clientHeight: dialog.clientHeight, scrollWidth: dialog.scrollWidth, clientWidth: dialog.clientWidth, heading: visible("h2"), now: visible(".now"), firstChoice: visible(".choice app-history-picture"), close: visible('[data-testid="explain-close"]') };
+});
+async function openExplain(page: Page, branch = "feature") {
+  await sidebarRow(page, "local", branch).click({ button: "right" });
+  await menuItem(page, "What is the difference?").click();
+  await expect(win(page)).toBeVisible();
+}
+
+test("window in low and narrow views", async ({ openApp }) => {
+  const page = await openApp();
+  await open(page, diverged(2, 3)("low"));
+  for (const [width, height] of [[800, 500], [1440, 500]]) {
+    await page.setViewportSize({ width, height });
+    await openExplain(page);
+    log({ view: [width, height], state: await state(page) });
+    await page.screenshot({ path: join(OUT, `window-${width}x${height}.png`) });
+    await page.keyboard.press("Escape");
+    await expect(win(page)).toHaveCount(0);
+  }
+});
+
+test("keyboard, focus and screen reader", async ({ openApp }) => {
+  const page = await openApp();
+  const repo = diverged(2, 3)("keys");
+  await open(page, repo);
+  await sidebarRow(page, "local", "feature").click();
+  const before = await focused(page);
+  await page.keyboard.press("Shift+F10");
+  await expect(dropMenu(page)).toBeVisible();
+  await expect(menuItem(page, "What is the difference?")).toBeVisible();
+  const names = await dropMenu(page).getByRole("menuitem").allInnerTexts();
+  const first = await focused(page);
+  await page.keyboard.type("wh");
+  await page.waitForTimeout(700);
+  const typed = await focused(page);
+  log({ menu: names, first, typed, head: repo.git("branch", "--show-current").trim() });
+  if (!typed.includes("difference")) { await page.keyboard.press("End"); log({ end: await focused(page) }); }
+  await page.keyboard.press("Enter");
+  await expect(win(page)).toBeVisible();
+  const inWindow = [await focused(page)];
+  for (let i = 0; i < 3; i++) { await page.keyboard.press("Tab"); inWindow.push(await focused(page)); }
+  const windowTree = await page.locator("dialog[open]").ariaSnapshot();
+  await page.keyboard.press("Escape");
+  await expect(win(page)).toHaveCount(0);
+  log({ keyboard: { before, typed, inWindow, after: await focused(page) }, windowTree });
+  await dragAndDrop(page, sidebarRow(page, "local", "feature"), sidebarRow(page, "local", "main"));
+  await expect(dropMenu(page)).toBeVisible();
+  const tree = await dropMenu(page).ariaSnapshot();
+  const order = [await focused(page)];
+  for (let i = 0; i < 3; i++) { await page.keyboard.press("ArrowDown"); order.push(await focused(page)); }
+  await page.keyboard.type("re");
+  await page.waitForTimeout(700);
+  order.push(await focused(page));
+  await page.keyboard.press("Escape");
+  log({ tree, order, afterDrop: await focused(page), unchanged: repo.git("status", "--porcelain") });
+  await openExplain(page);
+  repo.commit("agent", { file: "agent.txt" });
+  const main = repo.git("rev-parse", "main").trim();
+  await win(page).getByRole("button", { name: "Rebase main onto feature" }).click();
+  await page.waitForTimeout(1500);
+  log({ moved: { mainSame: repo.git("rev-parse", "main").trim() === main, notice: await page.getByTestId("repo-notice-text").allInnerTexts() } });
+});
+
+test("window and another tab", async ({ openApp }) => {
+  const page = await openApp();
+  const other = diverged(1, 1)("tab-other");
+  const repo = diverged(2, 3)("tab-one");
+  await open(page, other);
+  await open(page, repo);
+  await page.getByRole("tab", { name: "tab-one" }).click();
+  await openExplain(page);
+  await page.keyboard.press("Control+Tab");
+  await page.waitForTimeout(1000);
+  log({ ctrlTab: await win(page).count(), tabs: await page.getByRole("tab").evaluateAll((all) => all.map((t) => `${t.textContent!.trim()}:${t.getAttribute("aria-selected")}`)) });
+});
+
+test("realistic long names", async ({ openApp }) => {
+  const page = await openApp();
+  const make = (name: string, a: string, b: string) => { const r = base(name); r.git("branch", "-m", a); nb(r, b); for (let i = 0; i < 12; i++) c(r, `f${i}`); sw(r, a); for (let i = 0; i < 11; i++) c(r, `m${i}`); return r; };
+  let n = 0;
+  for (const [a, b] of [["RELEASE/2027-MAINTENANCE", "FEATURE/ABC-1234-ADD-EXPORT"], ["change/explain-merge-and-rebase", "change/explain-merge-and-revert"], ["dependabot/npm_and_yarn/mmmmm", "WIP-MMM-WWW-MIGRATION"]]) {
+    await open(page, make(`long${n++}`, a, b), a);
+    await dragAndDrop(page, sidebarRow(page, "local", b), sidebarRow(page, "local", a));
+    await expect(menuItem(page, `Merge ${b} into ${a}`)).toBeVisible();
+    log({ names: [a, b], labels: await page.locator('[data-testid="history-now"] text').evaluateAll((all) => all.map((t) => { const l = t.getBoundingClientRect(); const s = t.closest("svg")!.getBoundingClientRect(); return { text: t.firstChild!.textContent, over: Math.round(l.right - s.right) }; })) });
+    await page.screenshot({ path: join(OUT, `long-${n}.png`) });
+    await page.keyboard.press("Escape");
+  }
+});
+
+const contrast = (page: Page) => page.evaluate(() => {
+  const rgb = (v: string) => { const x = document.createElement("canvas").getContext("2d")!; x.fillStyle = v; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data]; };
+  const lum = (k: number[]) => [0, 1, 2].map((i) => k[i] / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a: number[], b: number[]) => { const [p, q] = [lum(a), lum(b)].sort((m, n) => n - m); return Math.round(((p + 0.05) / (q + 0.05)) * 100) / 100; };
+  const background = (e: Element | null): number[] => { while (e) { const k = rgb(getComputedStyle(e).backgroundColor); if (k[3] > 0) return k; e = e.parentElement; } return [255, 255, 255, 255]; };
+  return [...document.querySelectorAll("app-history-picture text")].map((t) => ({ side: t.getAttribute("data-label"), focused: !!t.closest(":focus"), ratio: ratio(rgb(getComputedStyle(t).fill), background(t)) }));
+});
+
+for (const [kind, theme] of [["light", "switchyard"], ["dark", "switchyard"], ["light", "ayu-light"], ["dark", "laserwave"], ["light", "github-light-default"]] as const) {
+  test(`contrast ${theme} ${kind}`, async ({ openApp }) => {
+    const page = await openApp(async (p) => { await p.context().request.put("/api/preferences", { data: { theme: kind, [kind === "light" ? "lightTheme" : "darkTheme"]: theme } }); }, { colorScheme: kind });
+    await open(page, diverged(2, 3)(`contrast-${theme}-${kind}`));
+    await page.waitForTimeout(1500);
+    await dragAndDrop(page, sidebarRow(page, "local", "feature"), sidebarRow(page, "local", "main"));
+    await expect(menuItem(page, "Merge feature into main")).toBeVisible();
+    log({ theme, kind, contrast: await contrast(page) });
+    await page.screenshot({ path: join(OUT, `theme-${theme}-${kind}.png`) });
+  });
+}
+
+for (const kind of ["light", "dark"] as const) {
+  test(`pictures ${kind}`, async ({ openApp }) => {
+    const page = await openApp(async (p) => { await p.context().request.put("/api/preferences", { data: { theme: kind, lightTheme: "switchyard", darkTheme: "switchyard" } }); }, { colorScheme: kind });
+    const merged = (name: string, mainMoved: boolean) => { const r = base(name); nb(r, "feature"); c(r, "f1"); sw(r, "main"); c(r, "m1"); sw(r, "feature"); merge(r, "main", "take main"); c(r, "f2"); sw(r, "main"); if (mainMoved) c(r, "m2"); return r; };
+    await open(page, merged(`merged-${kind}`, false));
+    await expect(page.getByTestId("steam")).toHaveCount(0);
+    await dragAndDrop(page, sidebarRow(page, "local", "feature"), sidebarRow(page, "local", "main"));
+    await expect(menuItem(page, "Merge feature into main")).toBeVisible();
+    await page.screenshot({ path: join(shots, `qa-001-merged-branch-drop-menu-${kind}.png`) });
+    await page.keyboard.press("Escape");
+    await open(page, merged(`merged-moved-${kind}`, true));
+    await openExplain(page);
+    await page.screenshot({ path: join(shots, `qa-001-merged-branch-window-${kind}.png`) });
+  });
+}

@@ -11,6 +11,7 @@ import { rowAt } from "../../state/with-graph";
 import { MenuTarget } from "../../state/with-overlay";
 import { ChosenFile, FileGroupId, groupsOf, writable } from "../../state/with-changes";
 import { RefActions, stashIndex } from "./ref-actions";
+import { pictureOf, sentenceOf, type Picture, effectOf } from "./integration-words";
 
 /** How many files the question of Discard all names before it says how many more there are. */
 const DISCARD_ALL_LISTED = 10;
@@ -35,10 +36,20 @@ export interface Action {
   choices?: readonly Action[];
   /** For a color choice: the number of its lane color, or null for No color. */
   swatch?: number | null;
+  /** A menu entry that shows what it would do: the picture and the sentence under its title. */
+  picture?: Picture;
+  detail?: string;
+  /** Why such an entry cannot run here. It is marked, and `disabled` is set with it. */
+  unavailable?: string;
+  /** The entry is the way out for the entry above it, and is shown as a part of it. */
+  attached?: boolean;
+  /** Its picture and sentence say that nothing changes, so it is not where a menu starts. */
+  idle?: boolean;
   run: () => void;
 }
 
 const ACTIONS: readonly IntegrationAction[] = ["fastForward", "merge", "rebase"];
+const EXPLAIN = "What is the difference?";
 
 /** The words of an integration action between two refs (design decision 7): who changes and in which direction. */
 export function integrationTitle(action: IntegrationAction, source: string, target: string): string {
@@ -125,6 +136,7 @@ export class Actions {
     const entry = (id: string, title: string, run: () => void, disabled = false): Action => ({ id, title, group: "Group", disabled, run });
     const actions: Action[] = [
       { ...entry("group-color", "Color", () => undefined), choices: this.colorChoices(first, "Group") },
+      entry("group-rename", "Rename project", () => store.askRename({ id: first.id, scope: "project" })),
       entry("open-worktrees", "Open all worktrees", () => void store.openWorktrees(first.id), !(unopened?.group === key && unopened.count > 0)),
       entry("group-fetch", "Fetch", () => source && void store.fetchGroup(source.id, project), !source || members.some((tab) => !!store.syncRuns()[tab.id])),
       { ...this.copy("group-path", "Copy project path", first.mainPath ?? ""), group: "Group" },
@@ -155,6 +167,12 @@ export class Actions {
     return [{ id: "tab-color", title: "Color", group: "Repository", run: () => undefined, choices: [...this.colorChoices(tab, "Repository"), none] }];
   }
 
+  /** Rename for a tab: a tab of a group names its worktree, a single tab its project, which must be known. */
+  private rename(tab: RepositoryTab, title = "Rename tab"): Action[] {
+    if (!tab.group && tab.mainPath === null) return [];
+    return [{ id: "rename", title, group: "Repository", run: () => this.store.askRename({ id: tab.id, scope: tab.group ? "tab" : "project" }) }];
+  }
+
   /** A row of choices as entries of the command panel, one by one, with the name of what they color. */
   private colorCommands(row: Action, name: string): Action[] {
     return row.choices!.map((color) => ({ ...color, title: `Color of ${name}: ${color.title}` }));
@@ -175,6 +193,7 @@ export class Actions {
   /** The group's entries of the command panel, each with the project's name: the colors one by one, and only what can run. */
   private groupCommands(key: string, project: string): Action[] {
     const titles: Record<string, string> = {
+      "group-rename": `Rename project ${project}`,
       "open-worktrees": `Open all worktrees of ${project}`,
       "group-fetch": `Fetch ${project}`,
       "group-path": `Copy project path of ${project}`,
@@ -396,10 +415,13 @@ export class Actions {
       }
     }
     for (const tab of store.tabs()) {
-      const duplicate = !tab.group && store.tabs().some((other) => !other.group && other.id !== tab.id && other.name.toLowerCase() === tab.name.toLowerCase());
-      add("Tab", tab.id, duplicate ? `${tab.name} · ${tab.parentName}` : tabName(tab), () => store.activate(tab.id));
+      const duplicate = !tab.group && store.tabs().some((other) => !other.group && !other.renamed && other.id !== tab.id && other.name.toLowerCase() === tab.name.toLowerCase());
+      // A renamed tab is also found by its folder's name.
+      const title = tab.renamed ? `${tabName(tab)} · ${tab.name}` : duplicate ? `${tab.name} · ${tab.parentName}` : tabName(tab);
+      add("Tab", tab.id, title, () => store.activate(tab.id));
     }
     const current = store.tabs().find((tab) => tab.id === id);
+    if (current) actions.push(...this.rename(current, `Rename tab ${tabName(current)}`));
     if (current?.group) actions.push(...this.groupCommands(current.group, current.groupName ?? ""));
     else if (current) actions.push(...this.tabColors(current).flatMap((row) => this.colorCommands(row, tabName(current))));
     if (!id) return actions;
@@ -425,6 +447,8 @@ export class Actions {
       add("Sync", "pull", "Pull", () => this.refs.pull());
       add("Sync", "pull-merge", "Pull and merge", () => this.refs.pullMerge());
       add("Sync", "pull-rebase", "Pull and rebase", () => this.refs.pullRebase());
+      const current = refs.local.find((branch) => branch.isHead);
+      if (current?.upstream && current.ahead > 0 && current.behind > 0) add("Sync", "explain", `${EXPLAIN} (pull: merge or rebase)`, () => void this.refs.explainPull());
     }
     if (buttons.push.enabled) add("Sync", "push", "Push", () => this.refs.push());
     if (buttons.updateAll.enabled) add("Sync", "update-all", "Update all branches", () => this.refs.updateAll());
@@ -548,26 +572,35 @@ export class Actions {
     const onto = read.headOnto;
     if (onto?.rebase.available) entries.push(item("rebase", integrationTitle("rebase", read.head, name), () => void this.refs.integrate(onto, "rebase")));
     if (into?.fastForward.available) entries.push(item("fast-forward", integrationTitle("fastForward", name, read.head), () => void this.refs.integrate(into, "fastForward")));
+    if (into?.merge.available && onto?.rebase.available) {
+      entries.push(item("explain", EXPLAIN, () => this.store.showExplanation({ id, head: read.head, name, intoHead: into, headOnto: onto, pull: false })));
+    }
     return entries;
   }
 
-  /** The drop menu: both branches and the direction in each entry, who is checked out first, the worktree that holds a branch, or that nothing is left to do. */
-  private dropEntries(options: IntegrationOptions, item: (id: string, title: string, run: () => void) => Action): Action[] {
+  /**
+   * The drop menu: each entry with its direction and what it would do, then, when nothing is left to do, that. An entry whose branch
+   * another worktree holds says so and cannot run; the way to open that worktree stands below the last entry that needs it.
+   */
+  private dropEntries(options: IntegrationOptions, tab: string, item: (id: string, title: string, run: () => void) => Action): Action[] {
+    const offered = ACTIONS.filter((action) => options[action].available);
     const entries: Action[] = [];
-    const holders = new Map<string, { path: string; name: string; tabId: string | null }>();
-    for (const action of ACTIONS) {
+    offered.forEach((action, index) => {
       const choice = options[action];
-      if (!choice.available) continue;
-      const title = integrationTitle(action, options.source, options.target);
       const holder = choice.worktree;
-      if (holder) {
-        entries.push({ ...item(action, `${title}: ${choice.branch} is checked out in worktree ${holder.name}`, () => undefined), disabled: true });
-        holders.set(holder.path, holder);
-      } else {
-        entries.push(item(action, action === "fastForward" || choice.checkedOutHere || !choice.branch ? title : `${title} (${choice.branch} will be checked out first)`, () => void this.refs.integrate(options, action)));
+      const title = integrationTitle(action, options.source, options.target);
+      const picture = pictureOf(options, action);
+      const entry = { picture, detail: sentenceOf(picture, options.pushedCommits, options.forcePush), idle: effectOf(picture) === "nothing" };
+      if (!holder) {
+        const name = action === "fastForward" || choice.checkedOutHere || !choice.branch ? title : `${title} (${choice.branch} will be checked out first)`;
+        entries.push({ ...item(action, name, () => void this.refs.integrate(options, action, tab)), ...entry });
+        return;
       }
-    }
-    for (const holder of holders.values()) entries.push(item(`open-${holder.path}`, `Open worktree ${holder.name}`, () => void this.store.showWorktree(holder)));
+      entries.push({ ...item(action, title, () => undefined), ...entry, disabled: true, unavailable: `${choice.branch} is checked out in worktree ${holder.name}.` });
+      if (offered.slice(index + 1).every((later) => options[later].worktree?.path !== holder.path)) {
+        entries.push({ ...item(`open-${holder.path}`, `Open worktree ${holder.name}`, () => void this.store.showWorktree(holder)), attached: true });
+      }
+    });
     if (entries.length === 0) entries.push({ ...item("together", `${options.source} and ${options.target} are already together`, () => undefined), disabled: true });
     return entries;
   }
@@ -586,6 +619,11 @@ export class Actions {
     return items.map(({ id, displayName }) => ({ id, title: displayName, group: "Theme", run: () => this.store.chooseColorTheme(kind, id) }));
   }
 
+  /** The picture of the two branches of a drop as they are, above the entries; none when there is nothing to do. */
+  now(target: MenuTarget): Picture | null {
+    return target.kind === "drop" && !target.options.contained ? pictureOf(target.options, "now") : null;
+  }
+
   menu(target: MenuTarget): Action[] {
     const id = this.store.activeId();
     const item = (id: string, title: string, run: () => void): Action => ({ id, title, run, group: "Menu" });
@@ -594,7 +632,7 @@ export class Actions {
     if (target.kind === "tab") {
       // The menu was opened with the tab as it was then; its color can have changed since.
       const tab = this.store.tabs().find((candidate) => candidate.id === target.tab.id) ?? target.tab;
-      return [...this.tabColors(tab), this.close(tab.id), this.copy("path", "Copy full path", tab.path)];
+      return [...this.tabColors(tab), ...this.rename(tab), this.close(tab.id), this.copy("path", "Copy full path", tab.path)];
     }
     if (!id) return [];
     if (target.kind === "branches") {
@@ -605,7 +643,7 @@ export class Actions {
     }
     if (target.kind === "stash-button") return [item("stash-message", "Stash with a message…", () => this.refs.stashWithMessage())];
     if (target.kind === "pull-button") return [item("update-all", "Update all branches", () => this.refs.updateAll())];
-    if (target.kind === "drop") return this.dropEntries(target.options, item);
+    if (target.kind === "drop") return this.dropEntries(target.options, target.tab, item);
     if (target.kind === "file") {
       const file = target.file;
       const chosen = target.files && target.files.length > 1 ? target.files : [file];

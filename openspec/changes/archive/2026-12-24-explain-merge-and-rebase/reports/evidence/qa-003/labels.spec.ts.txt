@@ -1,0 +1,90 @@
+import { appendFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./app";
+import { Repo, Sandbox } from "./repository";
+import { menuItem, sidebarRow, toolbar } from "./branches";
+import { dragAndDrop, open } from "./integration";
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+const OUT = process.env["QA_OUT"]!;
+const SHOTS = process.env["QA_SHOTS"]!;
+const engine = process.env["SWITCHYARD_BROWSER"] || "edge";
+const c = (r: Repo, m: string) => r.commit(m, { file: `${m}.txt` });
+const sw = (r: Repo, b: string) => r.git("switch", "--quiet", b);
+const nb = (r: Repo, b: string) => r.git("switch", "--quiet", "-c", b);
+function base(name: string): Repo { const r = sandbox.create(name); c(r, "base"); return r; }
+function diverged(name: string, main: number, feature: number): Repo { const r = base(name); nb(r, "feature"); for (let i = 1; i <= feature; i++) c(r, `f${i}`); sw(r, "main"); for (let i = 1; i <= main; i++) c(r, `m${i}`); return r; }
+const log = (v: unknown) => appendFileSync(join(OUT, `labels-${engine}.jsonl`), JSON.stringify(v) + "\n");
+
+const CJK = ["メインブランチ開発用の長い名前", "機能ブランチの長い長い名前テスト"];
+const names: Record<string, [string, string]> = {
+  ordinary: ["main", "feature"],
+  long: ["change/explain-merge-and-rebase", "change/explain-merge-and-revert"],
+  capitals: ["WWWWWWWWWWWWWWWWWWWWWW-MAIN", "WWWWWWWWWWWWWWWWWWWWWW-WORK"],
+  cjk: [CJK[0]!, CJK[1]!],
+  korean: ["주요-개발-브랜치-아주-긴-이름-테스트", "기능-개발-브랜치-아주-긴-이름-테스트"],
+  emoji: ["🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀-main", "🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥-work"],
+  thaiArabic: ["สาขาหลักสำหรับการพัฒนาระบบใหม่ทั้งหมด", "فرع-العمل-الطويل-جدا-للاختبار-فقط"],
+  halfAndFull: ["ＭＡＩＮ－ＢＲＡＮＣＨ－ＦＵＬＬＷＩＤＴＨ", "ﾒｲﾝﾌﾞﾗﾝﾁﾒｲﾝﾌﾞﾗﾝﾁﾒｲﾝﾌﾞﾗﾝﾁﾒｲﾝﾌﾞﾗﾝﾁ"],
+};
+const shapes: Record<string, [number, number]> = { div: [12, 11], ff: [0, 5], ffShort: [0, 2], small: [1, 1] };
+
+const measure = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[role="menu"] app-history-picture svg, dialog[open] app-history-picture svg')].map((svg) => {
+  const labels = [...svg.querySelectorAll("text")].map((t) => {
+    const box = (t as SVGTextElement).getBBox();
+    return { side: t.getAttribute("data-label"), text: t.firstChild!.textContent!, x: box.x, y: box.y, w: box.width };
+  });
+  const dots = [...svg.querySelectorAll("[data-dot]")].map((d) => ({ x: Number(d.getAttribute("cx")), y: Number(d.getAttribute("cy")) }));
+  return { labels, dots };
+}));
+type Measured = Awaited<ReturnType<typeof measure>>;
+function judge(key: string, all: Measured) {
+  const over: string[] = [], overlap: string[] = [], lost: string[] = [];
+  all.forEach((picture, i) => {
+    for (const l of picture.labels) {
+      if (l.x < -0.5 || l.x + l.w > 240.5) over.push(`${i}:${l.text} ${l.x.toFixed(1)}..${(l.x + l.w).toFixed(1)}`);
+      if (l.text.includes("·") && !/ · \d+ commits$/.test(l.text)) lost.push(l.text);
+    }
+    const [a, b] = picture.labels;
+    if (a && b && Math.abs(a.y - b.y) < 8 && a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5) overlap.push(`${i}:${a.text} / ${b.text}`);
+  });
+  log({ key, pictures: all.length, over, overlap, lost, labels: all.map((p) => p.labels.map((l) => `${l.text} [${l.x.toFixed(0)}..${(l.x + l.w).toFixed(0)} @${l.y.toFixed(0)}]`)), lastDot: all.map((p) => Math.max(...p.dots.map((d) => d.x))) });
+}
+
+for (const [nameKey, [top, bottom]] of Object.entries(names)) {
+  test(`labels ${nameKey}`, async ({ openApp }) => {
+    test.setTimeout(240_000);
+    for (const [shape, [m, f]] of Object.entries(shapes)) {
+      const page = await openApp();
+      const repo = diverged(`lb-${nameKey}-${shape}`, m, f);
+      repo.git("branch", "-m", "feature", bottom);
+      repo.git("branch", "-m", "main", top);
+      await open(page, repo, top);
+      await expect(page.getByTestId("steam")).toHaveCount(0, { timeout: 20_000 });
+      await dragAndDrop(page, sidebarRow(page, "local", bottom), sidebarRow(page, "local", top));
+      await expect(page.getByRole("menuitem").first()).toBeVisible({ timeout: 20_000 });
+      await page.waitForTimeout(500);
+      judge(`${nameKey}-${shape}`, await measure(page));
+      if ((shape === "ff" && (nameKey === "ordinary" || nameKey === "cjk")) ) await page.screenshot({ path: join(SHOTS, `${engine}-ff-${nameKey}.png`) });
+
+    }
+  });
+}
+
+test("labels only-merge pair", async ({ openApp }) => {
+  test.setTimeout(240_000);
+  for (const [nameKey, [top, bottom]] of Object.entries(names)) {
+    const page = await openApp();
+    const r = base(`om-${nameKey}`); nb(r, "side"); c(r, "s1"); sw(r, "main"); c(r, "m1"); nb(r, "feature"); r.git("merge", "--quiet", "--no-ff", "--no-edit", "side"); sw(r, "main"); r.git("merge", "--quiet", "--no-ff", "--no-edit", "side"); r.git("branch", "-D", "side");
+    r.git("branch", "-m", "feature", bottom); r.git("branch", "-m", "main", top);
+    await open(page, r, top);
+    await expect(page.getByTestId("steam")).toHaveCount(0, { timeout: 20_000 });
+    await dragAndDrop(page, sidebarRow(page, "local", bottom), sidebarRow(page, "local", top));
+    await expect(page.getByRole("menuitem").first()).toBeVisible({ timeout: 20_000 });
+    await page.waitForTimeout(500);
+    judge(`${nameKey}-onlyMerge`, await measure(page));
+
+  }
+});

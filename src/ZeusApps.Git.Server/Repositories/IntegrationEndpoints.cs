@@ -23,7 +23,12 @@ internal sealed record IntegrationDto(
     IntegrationChoiceDto FastForward,
     IntegrationChoiceDto Merge,
     IntegrationChoiceDto Rebase,
-    int PushedCommits);
+    int PushedCommits,
+    int SourceCommits,
+    int TargetCommits,
+    int SourceMerges,
+    int KeptCommits,
+    bool ForcePush);
 
 /// <summary><c>action</c> is <c>fastForward</c>, <c>merge</c> or <c>rebase</c>; both hashes are the ones the interface showed.</summary>
 internal sealed record IntegrateRequest(string? Action, string? Source, string? SourceHash, string? Target, string? TargetHash);
@@ -68,7 +73,7 @@ internal static class IntegrationEndpoints
 
                     return Results.Ok(new IntegrationDto(
                         read.Source, read.SourceHash, read.SourceIsRemote, read.Target, read.TargetHash, read.TargetIsRemote,
-                        read.Contained, read.CanFastForward, Choice(read.FastForward), Choice(read.Merge), Choice(read.Rebase), read.PushedCommits));
+                        read.Contained, read.CanFastForward, Choice(read.FastForward), Choice(read.Merge), Choice(read.Rebase), read.PushedCommits, read.SourceCommits, read.TargetCommits, read.SourceMerges, read.KeptCommits, read.ForcePush));
                 }));
 
         app.MapPost("/api/repositories/{id}/integrate", (string id, IntegrateRequest request, CancellationToken cancellationToken) =>

@@ -17,17 +17,23 @@
             [style.--group-text]="item.color === null ? null : 'var(--lane-text-' + item.color + ')'"
             cdkDrag
             cdkDragLockAxis="x"
+            [cdkDragDisabled]="item.key === typedGroup()"
           >
-            <span class="project" cdkDragHandle aria-hidden="true" data-testid="tab-group-name" [menuTarget]="{ kind: 'group', key: item.key }" [title]="item.project">{{ item.project }}</span>
+            @if (item.key === typedGroup()) {
+              <app-name-field class="project-field" [label]="'Name of project ' + item.project" />
+            } @else {
+              <span class="project" cdkDragHandle aria-hidden="true" data-testid="tab-group-name" [menuTarget]="{ kind: 'group', key: item.key }" [title]="item.project">{{ item.project }}</span>
+            }
             <div class="members" cdkDropList cdkDropListOrientation="horizontal" [cdkDropListData]="item" [cdkDropListSortPredicate]="keepMainFirst" (cdkDropListDropped)="droppedInGroup(item.key, $event)">
               @for (tab of item.tabs; track tab.id) {
                 <app-tab
                   cdkDrag
                   cdkDragLockAxis="x"
-                  [cdkDragDisabled]="tab.isMain"
+                  [cdkDragDisabled]="tab.isMain || tab.id === typedTab()"
                   [menuTarget]="{ kind: 'tab', tab: tab }"
                   [tab]="tab"
                   [active]="tab.id === store.activeId()"
+                  [typing]="tab.id === typedTab()"
                   (activate)="activate(tab.id)"
                   (closeAsked)="close(tab.id)"
                 />
@@ -39,10 +45,12 @@
             <app-tab
               cdkDrag
               cdkDragLockAxis="x"
+              [cdkDragDisabled]="tab.id === typedTab()"
               [menuTarget]="{ kind: 'tab', tab: tab }"
               [tab]="tab"
               [active]="tab.id === store.activeId()"
-              [withParent]="isDuplicate(tab.name)"
+              [typing]="tab.id === typedTab()"
+              [withParent]="!tab.renamed && isDuplicate(tab.name)"
               (activate)="activate(tab.id)"
               (closeAsked)="close(tab.id)"
             />

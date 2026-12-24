@@ -1,7 +1,7 @@
 import type { RepositoryTab } from "../core/repository-types";
 import { restartBlock, tabsWithTypedMessage } from "./update-restart";
 
-const tab = (id: string, name: string): RepositoryTab => ({ id, name, path: `/x/${name}`, parentName: "x", state: "ready", message: null, refreshError: null, group: null, groupName: null, shortName: name, isMain: true, changedFiles: null, filesLeft: false, canOpenMain: false, groupColor: null, mainPath: null });
+const tab = (id: string, name: string): RepositoryTab => ({ id, name, path: `/x/${name}`, parentName: "x", state: "ready", message: null, refreshError: null, group: null, groupName: null, shortName: name, isMain: true, changedFiles: null, filesLeft: false, canOpenMain: false, groupColor: null, mainPath: null, renamed: false });
 const tabs = [tab("a", "alpha"), tab("b", "beta")];
 
 describe("restartBlock", () => {

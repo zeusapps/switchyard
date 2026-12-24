@@ -120,6 +120,42 @@ internal static partial class SyncRunner
         return remotes.Count == 1 ? remotes[0] : throw new WriteRefusedException("Choose a remote.");
     }
 
+    /// <summary>
+    /// The remote-tracking branch of where Push sends <paramref name="branch"/>: its upstream; for an upstream of another name, the
+    /// branch of the local name on that remote when it exists, which is what the Push question offers first; without an upstream, the
+    /// branch of the same name on the remote that a first push would use (the only one, or <c>origin</c>, or the first, as the
+    /// interface proposes). Null when there is none yet.
+    /// </summary>
+    internal static async Task<string?> PushTrackingRefAsync(GitClient git, RepositoryLocation location, string branch, CancellationToken cancellationToken)
+    {
+        var upstream = (await RefWriter.ReadUpstreamAsync(git, location, branch, cancellationToken)).Upstream;
+        string tracking;
+        if (upstream is { RemoteName.Length: > 0, RemoteRef.Length: > 0 })
+        {
+            if (upstream.RemoteName == ".")
+            {
+                return null;
+            }
+
+            var own = $"refs/remotes/{upstream.RemoteName}/{branch}";
+            tracking = upstream.RemoteRef != "refs/heads/" + branch && await RefWriter.ResolveAsync(git, location, own + "^{commit}", cancellationToken) is not null
+                ? own
+                : upstream.Full;
+        }
+        else
+        {
+            var remotes = await RefWriter.ReadRemotesAsync(git, location, cancellationToken);
+            if (remotes.Count == 0)
+            {
+                return null;
+            }
+
+            tracking = $"refs/remotes/{(remotes.Contains("origin", StringComparer.Ordinal) ? "origin" : remotes[0])}/{branch}";
+        }
+
+        return await RefWriter.ResolveAsync(git, location, tracking + "^{commit}", cancellationToken) is null ? null : tracking;
+    }
+
     /// <summary>Reads what a request means, and refuses it with a sentence when it cannot run. A request that is not well formed is an <see cref="ArgumentException"/>.</summary>
     public static async Task<SyncPlan> PlanAsync(GitClient git, RepositoryLocation location, SyncRequest request, CancellationToken cancellationToken)
     {

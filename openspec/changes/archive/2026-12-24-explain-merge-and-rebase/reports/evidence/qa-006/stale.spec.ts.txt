@@ -1,0 +1,42 @@
+import { appendFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "./app";
+import { Sandbox } from "./repository";
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+const log = (name: string, value: unknown) => appendFileSync(join(process.env["QA_OUT"]!, "stale2.log"), `${name}: ${JSON.stringify(value)}\n`);
+
+test("what the removed message says after git worktree remove, and after the app comes back to the front", async ({ signedIn: page }) => {
+  test.setTimeout(240_000);
+  const repo = sandbox.create("t");
+  for (let i = 0; i < 600; i++) repo.write(`data/${i % 20}/f${i}.txt`, `${i}\n`);
+  repo.commit("first", { file: "a.txt" });
+  await page.request.post("/api/repositories", { data: { path: repo.path } });
+  for (let round = 0; round < 12; round++) {
+    const path = join(repo.path, "..", `t-wt${round}`);
+    repo.git("worktree", "add", "--quiet", "-b", `b${round}`, path);
+    await page.request.post("/api/repositories", { data: { path } });
+    const tab = page.getByTestId("tab").and(page.getByTitle(`t-wt${round}`));
+    await expect(page.getByTestId("tab-list")).toContainText(`wt${round}`);
+    await expect(page.getByTestId("repo-toolbar")).toBeVisible();
+    await page.waitForTimeout(1500);
+    repo.git("worktree", "remove", "--force", path);
+    await expect(page.getByTestId("tab-removed")).toBeVisible({ timeout: 20_000 });
+    await page.waitForTimeout(3000);
+    const before = await page.getByTestId("removed-files").innerText();
+    const exists = existsSync(path);
+    let after = "";
+    if (before.includes("no longer a worktree") && !exists) {
+      await page.getByTestId("tab-removed").locator(".path").evaluate((e) => (e.textContent = "<folder of the removed worktree>"));
+      await page.screenshot({ path: join(process.env["QA_SHOTS"]!, "stale-masked.png") });
+      await page.evaluate(() => { window.dispatchEvent(new Event("blur")); window.dispatchEvent(new Event("focus")); document.dispatchEvent(new Event("visibilitychange")); });
+      await page.waitForTimeout(3000);
+      after = await page.getByTestId("removed-files").innerText();
+    }
+    log(`round${round}`, { before, folderExists: exists, afterFocus: after });
+    const active = ((await (await page.request.get("/api/repositories")).json()) as { activeId: string }).activeId;
+    await page.request.delete(`/api/repositories/${active}`);
+    await expect(page.getByTestId("tab-removed")).toHaveCount(0);
+  }
+});

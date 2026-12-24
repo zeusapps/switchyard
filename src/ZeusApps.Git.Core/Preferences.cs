@@ -62,6 +62,14 @@ public sealed record SidebarState(IReadOnlyList<string> CollapsedSections, IRead
 /// <summary>The repository of an open tab: git's common folder, and the folder of the main worktree (the common folder itself for a bare repository).</summary>
 public sealed record TabRepository(string CommonFolder, string MainWorktree);
 
+/// <summary>The rules of a name that the user gives a tab or a project.</summary>
+public static class GivenNames
+{
+    public const int MaximumLength = 100;
+
+    public static bool IsValid(string? value) => value is { Length: > 0 and <= MaximumLength } && !string.IsNullOrWhiteSpace(value) && !value.Any(char.IsControl);
+}
+
 public sealed record Preferences
 {
     public const int DefaultLabelsWidth = 220;
@@ -123,6 +131,14 @@ public sealed record Preferences
 
     public const int GroupColorCount = 8;
 
+    /// <summary>The names that the user gave worktree tabs, by the worktree's folder. They show only in a group. Entries stay when the tabs are closed.</summary>
+    [JsonConverter(typeof(GivenNamesConverter))]
+    public Dictionary<string, string>? TabNames { get; init; }
+
+    /// <summary>The names that the user gave projects, by git's common folder. Entries stay when the tabs are closed.</summary>
+    [JsonConverter(typeof(GivenNamesConverter))]
+    public Dictionary<string, string>? ProjectNames { get; init; }
+
     /// <summary>Sidebar state by repository top folder. Null until one is saved.</summary>
     public Dictionary<string, SidebarState>? SidebarStates { get; init; }
 
@@ -171,6 +187,41 @@ internal sealed class GroupColorsConverter : JsonConverter<Dictionary<string, in
         foreach (var (folder, color) in value)
         {
             writer.WriteNumber(folder, color);
+        }
+
+        writer.WriteEndObject();
+    }
+}
+
+/// <summary>Leaves out the given names that are not usable, while keeping the others and every other preference.</summary>
+internal sealed class GivenNamesConverter : JsonConverter<Dictionary<string, string>>
+{
+    public override Dictionary<string, string>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        using var value = JsonDocument.ParseValue(ref reader);
+        if (value.RootElement.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var names = new Dictionary<string, string>();
+        foreach (var entry in value.RootElement.EnumerateObject())
+        {
+            if (entry.Value.ValueKind == JsonValueKind.String && entry.Value.GetString() is { } name && GivenNames.IsValid(name))
+            {
+                names[entry.Name] = name;
+            }
+        }
+
+        return names;
+    }
+
+    public override void Write(Utf8JsonWriter writer, Dictionary<string, string> value, JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        foreach (var (folder, name) in value)
+        {
+            writer.WriteString(folder, name);
         }
 
         writer.WriteEndObject();

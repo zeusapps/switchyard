@@ -359,7 +359,8 @@ public sealed class SyncBranchTests
         Assert.Equal(
             [("ABC-101", "otherWorktree"), ("feature/b", "diverged"), ("other", "otherUpstream")],
             outcome.LeftOut!.Select(left => (left.Branch, left.Reason)));
-        Assert.True(RepositoryPath.AreSame(worktree, outcome.LeftOut![0].Worktree!));
+        // Git reports the worktree's real path (on macOS the temporary folder is reached through a link).
+        Assert.True(RepositoryPath.AreSame(GitTestRepo.Real(worktree), outcome.LeftOut![0].Worktree!));
         Assert.Equal((a, own, held, other), (world.Tip("feature/a"), world.Tip("feature/b"), world.Tip("ABC-101"), world.Tip("other")));
     }
 

@@ -1,0 +1,86 @@
+import { appendFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "./app";
+import { Repo, Sandbox } from "./repository";
+
+const OUT = process.env["QA_OUT"]!;
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+
+/** Random histories: compare what the read reports with what the real rebase and the real push do. */
+for (let block = 0; block < 4; block++) {
+  test(`fuzz block ${block}`, async ({ openApp }) => {
+    test.setTimeout(900_000);
+    const page = await openApp();
+    for (let n = block * 40; n < block * 40 + 40; n++) {
+      let seed = n * 7919 + 17;
+      const random = (k: number) => { seed = (seed * 48271) % 2147483647; return seed % k; };
+      const r: Repo = sandbox.create(`fz${n}`);
+      const steps: string[] = [];
+      let file = 0;
+      const commit = () => { r.commit(`c${++file}`, { file: `c${file}.txt` }); steps.push(`c${file}`); };
+      const run = (...a: string[]) => { r.git(...a); steps.push(a.filter((x) => x !== "--quiet" && x !== "--no-edit").join(" ")); };
+      const has = (a: string, b: string) => { try { r.git("merge-base", "--is-ancestor", a, b); return true; } catch { return false; } };
+      commit();
+      r.withRemote(`fz${n}-origin.git`, "main");
+      const early = r.git("rev-parse", "main").trim();
+      commit();
+      run("switch", "--quiet", "-c", "side", random(2) ? "main" : early);
+      commit();
+      if (random(2)) commit();
+      run("switch", "--quiet", "-c", "feature", "main");
+      const style = random(4);
+      if (style === 1) run("push", "--quiet", "--set-upstream", "origin", "feature");
+      const length = 2 + random(5);
+      let sides = 0;
+      for (let i = 0; i < length; i++) {
+        const what = random(8);
+        if (what < 4) commit();
+        else if (what === 4 && !has("side", "feature")) run("merge", "--quiet", "--no-ff", "--no-edit", "side");
+        else if (what === 5) { run("switch", "--quiet", "-c", `s${++sides}`, random(2) ? "main" : "HEAD"); commit(); run("switch", "--quiet", "feature"); if (random(2)) commit(); run("merge", "--quiet", "--no-ff", "--no-edit", `s${sides}`); }
+        else if (what === 6 && !has(early, "feature~0")) commit();
+        else if (what === 6) { try { run("merge", "--quiet", "--no-ff", "--no-edit", early); } catch { commit(); } }
+        else {
+          const where = random(3);
+          if (where === 0) run("push", "--quiet", "--force", "origin", "feature");
+          else if (where === 1) run("push", "--quiet", "--force", "origin", "feature:other");
+          else commit();
+        }
+      }
+      if (random(3) === 0) run("push", "--quiet", "--force", "origin", "feature");
+      run("switch", "--quiet", "main");
+      const moved = random(4) === 0;
+      if (moved) commit();
+      const lines = (...a: string[]) => r.git("rev-list", ...a).split("\n").map((x) => x.trim()).filter(Boolean);
+      const own = lines("main..feature");
+      if (own.length === 0) continue;
+      const before = r.git("rev-parse", "feature").trim();
+      const local = new Set(lines("feature", "--not", "main", "--remotes"));
+      let tracking: string | null = null;
+      try { r.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/feature"); tracking = "origin/feature"; } catch { /* never pushed */ }
+      const trackingWasBehind = tracking !== null && has(tracking, before);
+
+      const added = (await (await page.request.post("/api/repositories", { data: { path: r.path } })).json()) as Record<string, unknown>;
+      const tabs = (await (await page.request.get("/api/repositories")).json()) as { tabs: { id: string; path: string }[] };
+      const tab = tabs.tabs.find((t) => t.path.endsWith(`fz${n}`));
+      if (!tab) throw new Error("no tab " + JSON.stringify(added));
+      const read = (await (await page.request.get(`/api/repositories/${tab.id}/integration?source=feature&target=main`)).json()) as Record<string, any>;
+      let status = 0;
+      if (read.rebase?.available) {
+        const response = await page.request.post(`/api/repositories/${tab.id}/integrate`, { data: { action: "rebase", source: "feature", sourceHash: read.sourceHash, target: "main", targetHash: read.targetHash } });
+        status = response.status();
+      }
+      await page.request.delete(`/api/repositories/${tab.id}`);
+      const after = r.git("rev-parse", "feature").trim();
+      const stay = own.filter((h) => has(h, after));
+      const copies = lines(after, "--not", before, "main").length;
+      const pushed = own.filter((h) => !stay.includes(h) && !local.has(h)).length;
+      let refused = false;
+      try { r.git("push", "--quiet", "origin", "feature"); } catch { refused = true; }
+      const expected = { kept: stay.length, copies, pushed, force: refused };
+      const got = { kept: read.keptCommits, copies: read.sourceCommits - read.sourceMerges - read.keptCommits, pushed: read.pushedCommits, force: read.forcePush };
+      const same = expected.kept === got.kept && expected.copies === got.copies && expected.pushed === got.pushed && (!trackingWasBehind && tracking ? true : expected.force === got.force);
+      appendFileSync(join(OUT, "fuzz.jsonl"), JSON.stringify({ n, status, same, moved, merges: read.sourceMerges, expected, got, trackingWasBehind, tracking, ...(same ? {} : { steps, graph: r.git("log", "--graph", "--all", "--format=%h %s%d") }) }) + "\n");
+    }
+  });
+}

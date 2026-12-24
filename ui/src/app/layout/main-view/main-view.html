@@ -55,6 +55,7 @@
                 @if (!elsewhere) {
                   <button type="button" data-testid="repo-notice-pull-merge" (click)="refActions.pullMerge()">Pull and merge</button>
                   <button type="button" data-testid="repo-notice-pull-rebase" (click)="refActions.pullRebase()">Pull and rebase</button>
+                  <button type="button" data-testid="repo-notice-explain" (click)="refActions.explainPull()">What is the difference?</button>
                 }
               }
               @if (notice.kind === "rejected" && !elsewhere && !notice.newBranch) {

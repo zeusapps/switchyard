@@ -7,13 +7,14 @@ import { ThemePicker } from "../../shared/theme-picker/theme-picker";
 import { MenuItem } from "../../shared/menu-target";
 import { AppStore } from "../../state/app.store";
 import { BarItem, barItems, movedInGroup, movedItem } from "../../state/tab-order";
+import { NameField } from "./name-field";
 import { TabItem } from "./tab-item";
 
 /** The top bar: the app name, the repository tabs, the open button and the theme choice. Also takes the tab shortcuts. */
 @Component({
   selector: "app-tab-bar",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuItem, TabItem, ThemePicker, DragDropModule, CdkScrollable],
+  imports: [MenuItem, NameField, TabItem, ThemePicker, DragDropModule, CdkScrollable],
   templateUrl: "./tab-bar.html",
   styleUrl: "./tab-bar.scss",
 })
@@ -25,7 +26,7 @@ export class TabBar {
   private readonly list = viewChild.required<ElementRef<HTMLElement>>("list");
   /** What can move the active tab out of view: another active tab, and another order or other names of the tabs. */
   private readonly layout = computed(() =>
-    [this.store.activeId(), ...this.store.tabs().map((tab) => `${tab.id} ${tab.groupName ?? ""} ${tab.shortName} ${tab.state}`)].join("\n"),
+    [this.store.activeId(), ...this.store.tabs().map((tab) => `${tab.id} ${tab.groupName ?? ""} ${tab.shortName} ${tab.state}`), !!this.store.renaming()].join("\n"),
   );
 
   constructor() {
@@ -50,6 +51,8 @@ export class TabBar {
 
   /** Scrolls the bar until the active tab is fully visible. The first tab of a group brings the project name with it when both fit. */
   private reveal(): void {
+    // The field brings itself into view, and the bar does not move while the user types.
+    if (this.store.renaming()) return;
     const list = this.list().nativeElement;
     const tab = list.querySelector("app-tab.active");
     if (!tab) return;
@@ -75,10 +78,25 @@ export class TabBar {
   /** Main is the first tab of its group and nothing sorts before it. */
   protected readonly keepMainFirst = (index: number, _drag: CdkDrag, list: CdkDropList<BarItem>) => index > 0 || !list.data.tabs[0].isMain;
 
-  /** Plain tabs whose folder name another plain tab shares also show their parent folder. A group tells its tabs apart by itself. */
+  /** The tab whose label is being typed: the tab's own, or a project's name on its single tab. */
+  protected readonly typedTab = computed(() => {
+    const renaming = this.store.renaming();
+    if (!renaming) return null;
+    const tab = this.store.tabs().find((candidate) => candidate.id === renaming.id);
+    return tab && !(renaming.scope === "project" && tab.group) ? tab.id : null;
+  });
+
+  /** The group whose project name is being typed. */
+  protected readonly typedGroup = computed(() => {
+    const renaming = this.store.renaming();
+    if (renaming?.scope !== "project") return null;
+    return this.store.tabs().find((tab) => tab.id === renaming.id)?.group ?? null;
+  });
+
+  /** Plain tabs with their ordinary name, a folder name that another such tab shares, also show their parent folder. A group tells its tabs apart by itself. */
   protected readonly duplicates = computed(() => {
     const counts = new Map<string, number>();
-    for (const tab of this.store.tabs().filter((candidate) => !candidate.group)) {
+    for (const tab of this.store.tabs().filter((candidate) => !candidate.group && !candidate.renamed)) {
       const key = tab.name.toLowerCase();
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
@@ -114,6 +132,8 @@ export class TabBar {
   }
 
   protected key(event: KeyboardEvent): void {
+    // The field in which a name is typed keeps its keys.
+    if (event.target instanceof Element && event.target.closest("app-name-field")) return;
     const modifier = isMac() ? event.metaKey : event.ctrlKey;
     const key = shortcutLetter(event);
     const overlay = this.store.overlay();

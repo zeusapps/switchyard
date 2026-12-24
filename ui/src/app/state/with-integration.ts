@@ -3,7 +3,7 @@ import { patchState, signalStoreFeature, type, withMethods, withState } from "@n
 import { ConflictMarkersError, RepositoryService } from "../core/repository-service";
 import type { IntegrateRequest, IntegrationOptions, IntegrationResult, OperationInfo } from "../core/repository-types";
 import { drop, put } from "./keyed";
-import { keepGitsWords } from "./notice";
+import { errorText, keepGitsWords } from "./notice";
 import type { RepoNotice } from "./with-sync";
 
 /**
@@ -80,6 +80,17 @@ export function withIntegration() {
 
         /** What the drop menu may offer, or null when a branch is gone (its message becomes the tab's notice). */
         readIntegration: (id: string, source: string, target: string): Promise<IntegrationOptions | null> => keepGitsWords(store, id, () => service.integration(id, source, target)),
+
+        /** The same read for something that must not change the tab: the notice stays, and only a failure replaces it. */
+        async peekIntegration(id: string, source: string, target: string): Promise<IntegrationOptions | null> {
+          try {
+            return await service.integration(id, source, target);
+          } catch (error) {
+            console.error(error);
+            store.setNotice(id, { kind: "message", text: errorText(error) });
+            return null;
+          }
+        },
 
         /** Fast-forward, merge or rebase. Answers the result (done, or stopped on conflicts), or null when it was refused or failed. */
         integrate: (id: string, request: IntegrateRequest): Promise<IntegrationResult | null> => run(id, () => service.integrate(id, request)),

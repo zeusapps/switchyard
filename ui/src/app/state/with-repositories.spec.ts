@@ -126,6 +126,50 @@ describe("withRepositories", () => {
     expect(reorder).toHaveBeenCalledWith(["b", "a", "c"]);
   });
 
+  it("keeps the typed name while its tab is open, saves only a changed text and says when that fails", async () => {
+    const setName = vi.fn(async () => tabs("a"));
+    const { store } = setup({ setName });
+    store.applyTabs(tabs("a", "b"));
+
+    store.askRename({ id: "b", scope: "tab" });
+    store.startRename();
+    store.typeName("Login");
+    store.applyTabs(tabs("a", "b"));
+    expect(store.renaming()?.text).toBe("Login");
+
+    store.applyTabs(tabs("a"));
+    await store.commitRename();
+    expect(store.renaming()).toBeNull();
+    expect(setName).not.toHaveBeenCalled();
+
+    store.askRename({ id: "a", scope: "tab" });
+    store.startRename();
+    await store.commitRename();
+    expect(setName).not.toHaveBeenCalled();
+
+    setName.mockRejectedValueOnce(new Error("disk"));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    store.askRename({ id: "a", scope: "tab" });
+    store.startRename();
+    store.typeName("Main work");
+    await store.commitRename();
+    expect(setName).toHaveBeenCalledWith("a", "tab", "Main work");
+    expect(store.openMessage()?.text).toBe("The name was not saved.");
+  });
+
+  it("saves pasted tabs and line breaks as spaces", async () => {
+    const setName = vi.fn(async () => tabs("a"));
+    const { store } = setup({ setName });
+    store.applyTabs(tabs("a"));
+    store.askRename({ id: "a", scope: "tab" });
+    store.startRename();
+    store.typeName("a\tb\r\nc\u0007d");
+
+    await store.commitRename();
+
+    expect(setName).toHaveBeenCalledWith("a", "tab", "a b c d");
+  });
+
   it("opens the main worktree of a removed one and shows why when that is refused", async () => {
     const openMain = vi.fn(async () => ({ outcome: "refused", id: null, refusal: "folderMissing", message: "The folder does not exist." }) as const);
     const { store } = setup({ openMain });

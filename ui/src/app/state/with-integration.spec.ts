@@ -16,7 +16,7 @@ const Store = signalStore(
 const choice = (available = true) => ({ available, branch: "main", checkedOutHere: true, worktree: null });
 const options = (overrides: Partial<IntegrationOptions> = {}): IntegrationOptions => ({
   source: "feature", sourceHash: "a", sourceIsRemote: false, target: "main", targetHash: "b", targetIsRemote: false, contained: false, canFastForward: false,
-  pushedCommits: 0, fastForward: choice(false), merge: choice(), rebase: choice(), ...overrides,
+  pushedCommits: 0, sourceCommits: 2, targetCommits: 0, sourceMerges: 0, keptCommits: 0, forcePush: false, fastForward: choice(false), merge: choice(), rebase: choice(), ...overrides,
 });
 const merging: OperationInfo = { kind: "merge", source: "feature", target: "main", hash: "a", step: null, total: null, conflicted: 2 };
 

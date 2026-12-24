@@ -2,17 +2,19 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from "@an
 import type { RepositoryTab } from "../../core/repository-types";
 import { tabName } from "../../core/tab-name";
 import { ChangesMark } from "../../shared/changes-mark/changes-mark";
+import { NameField } from "./name-field";
 
 /** One tab of the bar. It only shows what it is given; the bar puts the drag and the menu on its element. */
 @Component({
   selector: "app-tab",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChangesMark],
+  imports: [ChangesMark, NameField],
   templateUrl: "./tab-item.html",
   styleUrl: "./tab-item.scss",
   host: {
     "data-testid": "tab",
     "[class.active]": "active()",
+    "[class.typing]": "typing()",
     "[class.problem]": 'tab().state !== "ready"',
     "[class.colored]": "color() !== null",
     "[attr.data-color]": "color()",
@@ -28,6 +30,8 @@ export class TabItem {
   readonly active = input.required<boolean>();
   /** Whether the parent folder is shown too, because another plain tab has the same folder name. */
   readonly withParent = input(false);
+  /** Whether the label is being typed: the field stands in the place of the tab's button. */
+  readonly typing = input(false);
   readonly activate = output<void>();
   readonly closeAsked = output<void>();
 

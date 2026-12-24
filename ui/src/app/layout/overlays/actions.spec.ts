@@ -73,7 +73,7 @@ describe("integration menus", () => {
   const choice = (overrides: Record<string, unknown> = {}) => ({ available: true, branch: "main", checkedOutHere: true, worktree: null, ...overrides });
   const options = (overrides: Record<string, unknown> = {}) => ({
     source: "feature", sourceHash: "a", sourceIsRemote: false, target: "main", targetHash: "b", targetIsRemote: false, contained: false, canFastForward: true,
-    pushedCommits: 0, fastForward: choice(), merge: choice(), rebase: choice({ branch: "feature", checkedOutHere: false }), ...overrides,
+    pushedCommits: 0, sourceCommits: 2, targetCommits: 0, sourceMerges: 0, keptCommits: 0, forcePush: false, fastForward: choice(), merge: choice(), rebase: choice({ branch: "feature", checkedOutHere: false }), ...overrides,
   });
   const setup = (branchMenu: unknown = null) => {
     const refs = { integrate: vi.fn(), integrateWithHead: vi.fn() };
@@ -88,27 +88,38 @@ describe("integration menus", () => {
 
   it("names both branches and the direction in the drop menu, and says which branch is checked out first", () => {
     const { actions, refs } = setup();
-    const entries = actions.menu({ kind: "drop", options: options() as never });
+    const entries = actions.menu({ kind: "drop", tab: "tab", options: options() as never });
     expect(entries.map((entry) => entry.title)).toEqual([
       "Fast-forward main to feature",
       "Merge feature into main",
       "Rebase feature onto main (feature will be checked out first)",
     ]);
     // A fast-forward needs no checkout and speaks of none.
-    expect(actions.menu({ kind: "drop", options: options({ fastForward: choice({ checkedOutHere: false }) }) as never })[0].title).toBe("Fast-forward main to feature");
+    expect(actions.menu({ kind: "drop", tab: "tab", options: options({ fastForward: choice({ checkedOutHere: false }) }) as never })[0].title).toBe("Fast-forward main to feature");
+    // Each entry that can run has its picture and sentence; the picture of now has both branches.
+    expect(entries.every((entry) => entry.picture && entry.detail)).toBe(true);
+    expect(actions.now({ kind: "drop", tab: "tab", options: options() as never })).toMatchObject({ top: { name: "main", count: 0 }, bottom: { name: "feature", count: 2 }, action: "now" });
     entries[1].run();
-    expect(refs.integrate).toHaveBeenCalledWith(expect.objectContaining({ source: "feature", target: "main" }), "merge");
+    expect(refs.integrate).toHaveBeenCalledWith(expect.objectContaining({ source: "feature", target: "main" }), "merge", "tab");
   });
 
   it("leaves out what cannot run, names the worktree that holds a branch, and says when the branches are together", () => {
     const { actions } = setup();
     const holder = { path: "C:/repos/main-wt", name: "main-wt", tabId: null };
-    const held = actions.menu({ kind: "drop", options: options({ fastForward: choice({ available: false, branch: null }), merge: choice({ checkedOutHere: false, worktree: holder }), rebase: choice({ available: false, branch: null }) }) as never });
-    expect(held.map((entry) => [entry.title, !!entry.disabled])).toEqual([
-      ["Merge feature into main: main is checked out in worktree main-wt", true],
-      ["Open worktree main-wt", false],
+    const held = actions.menu({ kind: "drop", tab: "tab", options: options({ fastForward: choice({ available: false, branch: null }), merge: choice({ checkedOutHere: false, worktree: holder }), rebase: choice({ available: false, branch: null }) }) as never });
+    expect(held.map((entry) => [entry.title, !!entry.disabled, !!entry.attached])).toEqual([
+      ["Merge feature into main", true, false],
+      ["Open worktree main-wt", false, true],
     ]);
-    const together = actions.menu({ kind: "drop", options: options({ contained: true, fastForward: choice({ available: false }), merge: choice({ available: false }), rebase: choice({ available: false }) }) as never });
+    // It shows what it would do, as an entry that can run does, and says why it cannot.
+    expect(held[0]).toMatchObject({ unavailable: "main is checked out in worktree main-wt.", picture: { action: "merge" }, detail: expect.stringContaining("main") });
+    // Two entries that need the same worktree are followed by one way to open it; a rebase that needs another has its own.
+    const other = { path: "C:/repos/feature-wt", name: "feature-wt", tabId: null };
+    const both = actions.menu({ kind: "drop", tab: "tab", options: options({ fastForward: choice({ worktree: holder }), merge: choice({ worktree: holder }), rebase: choice({ branch: "feature", worktree: other }), pushedCommits: 1, forcePush: true, keptCommits: 0, sourceCommits: 2, targetCommits: 1 }) as never });
+    expect(both.map((entry) => entry.title)).toEqual(["Fast-forward main to feature", "Merge feature into main", "Open worktree main-wt", "Rebase feature onto main", "Open worktree feature-wt"]);
+    expect(both[3].unavailable).toBe("feature is checked out in worktree feature-wt.");
+    expect(both[3].detail).toContain("1 of them is already on a remote, so feature will need a force push.");
+    const together = actions.menu({ kind: "drop", tab: "tab", options: options({ contained: true, fastForward: choice({ available: false }), merge: choice({ available: false }), rebase: choice({ available: false }) }) as never });
     expect(together.map((entry) => [entry.title, !!entry.disabled])).toEqual([["feature and main are already together", true]]);
   });
 
@@ -120,6 +131,7 @@ describe("integration menus", () => {
     const row = { hash: "a".repeat(40), title: "feature", kind: "local" };
     const menu = actions.menu({ kind: "reference", row });
     expect(titles(menu).filter((title) => /main/.test(title))).toEqual(["Merge feature into main", "Rebase main onto feature", "Fast-forward main to feature"]);
+    expect(titles(menu)).toContain("What is the difference?");
     // Before the answer, and for another branch than the one that was read, there are none.
     TestBed.resetTestingModule();
     expect(titles(setup().actions.menu({ kind: "reference", row })).filter((title) => /main/.test(title))).toEqual([]);
@@ -318,7 +330,7 @@ describe("the menu of a group", () => {
 
   it("has its entries in order, with the two that close some tabs only when there are such tabs", () => {
     const { menu } = setup([member("main", { isMain: true }), member("one"), member("gone", { state: "removed" })]);
-    expect(titles(menu())).toEqual(["Color", "Open all worktrees", "Fetch", "Copy project path", "Close removed worktrees", "Close all but Main", "Close group"]);
+    expect(titles(menu())).toEqual(["Color", "Rename project", "Open all worktrees", "Fetch", "Copy project path", "Close removed worktrees", "Close all but Main", "Close group"]);
     const colors = menu()[0].choices!;
     expect(colors.map((color) => color.title)).toEqual(["Blue", "Orange", "Green", "Purple", "Yellow", "Pink", "Teal", "Indigo"]);
     expect(colors.map((color) => color.current)).toEqual([false, false, true, false, false, false, false, false]);
@@ -326,7 +338,7 @@ describe("the menu of a group", () => {
 
   it("disables Open all worktrees when none is left and Fetch when no tab can be read, and has no Close all but Main without Main", () => {
     const { menu } = setup([member("gone", { state: "removed" })], "other", 0);
-    expect(titles(menu())).toEqual(["Color", "(Open all worktrees)", "(Fetch)", "Copy project path", "Close removed worktrees", "Close group"]);
+    expect(titles(menu())).toEqual(["Color", "Rename project", "(Open all worktrees)", "(Fetch)", "Copy project path", "Close removed worktrees", "Close group"]);
   });
 
   it("fetches in the active tab of the project, else in its first ready one", () => {
@@ -365,7 +377,7 @@ describe("the color of a single tab", () => {
 
   it("offers the eight colors and No color above the other entries, and marks the choice in use", () => {
     const { store, menu } = setup(tab("one", { mainPath: "C:/repos/one", groupColor: 3 }));
-    expect(titles(menu())).toEqual(["Color", "Close tab", "Copy full path"]);
+    expect(titles(menu())).toEqual(["Color", "Rename tab", "Close tab", "Copy full path"]);
     const choices = menu()[0].choices!;
     expect(titles(choices)).toEqual(["Blue", "Orange", "Green", "Purple", "Yellow", "Pink", "Teal", "Indigo", "No color"]);
     expect(choices.map((choice) => choice.current)).toEqual([false, false, false, true, false, false, false, false, false]);
@@ -383,8 +395,33 @@ describe("the color of a single tab", () => {
   it("offers no colors when the repository is not known, and none in the menu of a tab of a group", () => {
     expect(titles(setup(tab("gone", { state: "missing" })).menu())).toEqual(["Close tab", "Copy full path"]);
     TestBed.resetTestingModule();
-    expect(titles(setup(tab("one", { group: "g", mainPath: "C:/repos/one", groupColor: 1 })).menu())).toEqual(["Close tab", "Copy full path"]);
+    expect(titles(setup(tab("one", { group: "g", mainPath: "C:/repos/one", groupColor: 1 })).menu())).toEqual(["Rename tab", "Close tab", "Copy full path"]);
   });
+});
+
+it("offers Rename with the name in the command panel, sends a single tab to the project, and finds a renamed tab by its folder", () => {
+  const single = tab("shop", { name: "website", shortName: "Shop", renamed: true, mainPath: "C:/repos/website" });
+  const member = tab("one", { name: "ABC-101", group: "g", groupName: "Project", shortName: "Login page", renamed: true, mainPath: "C:/repos/Project" });
+  const tabs = signal([single, member]);
+  const activeId = signal("one");
+  const none = () => null;
+  const store = {
+    activeId, tabs, activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none,
+    activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: () => "no", references: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
+    unopened: none, syncRuns: () => ({}), askRename: vi.fn(),
+  };
+  TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+  const actions = TestBed.inject(Actions);
+  const titles = () => actions.commands().map((action) => action.title);
+  const run = (title: string) => actions.commands().find((action) => action.title === title)!.run();
+
+  expect(titles()).toEqual(expect.arrayContaining(["Shop · website", "Login page of Project · ABC-101", "Close tab Login page of Project"]));
+  run("Rename tab Login page of Project");
+  run("Rename project Project");
+  activeId.set("shop");
+  run("Rename tab Shop");
+
+  expect(store.askRename.mock.calls).toEqual([[{ id: "one", scope: "tab" }], [{ id: "one", scope: "project" }], [{ id: "shop", scope: "project" }]]);
 });
 
 describe("updating a branch that is not checked out", () => {
