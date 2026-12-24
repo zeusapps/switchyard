@@ -1250,6 +1250,70 @@ test.describe("renaming tabs and projects", () => {
     await expect(labels(page)).toHaveText(["Shop", "Web"]);
   });
 
+  // The field is wider than these labels, so saving makes its tab narrower and everything to the right of it moves. The button is held
+  // down for a moment, as a hand does, so that the page has the time to be drawn again before the release.
+  const held = { delay: 100 };
+  const clicks: [string, (page: Page) => Promise<void>][] = [
+    ["another tab becomes active", async (page) => {
+      await tabNamed(page, "Elsewhere").getByRole("tab").click(held);
+      await expect(selectedTab(page)).toContainText("Elsewhere");
+    }],
+    ["the Open button opens", async (page) => {
+      await page.getByTestId("open-tab").click(held);
+      await expect(page.getByTestId("open-message")).toContainText("The folder dialog is not available");
+    }],
+    ["the tab's own close button asks", async (page) => {
+      await tabs(page).nth(1).getByRole("button", { name: /^Close / }).click(held);
+      await expect(page.getByRole("heading", { name: /^Close .+ of Project\?$/ })).toBeVisible();
+    }],
+    ["a right click opens the menu of the tab under the pointer", async (page) => {
+      await tabNamed(page, "Elsewhere").click({ button: "right", ...held });
+      await page.getByRole("menuitem", { name: "Rename tab", exact: true }).click();
+      await expect(nameField(page)).toHaveAccessibleName("Name of tab Elsewhere");
+    }],
+  ];
+  for (const [index, [what, click]] of clicks.entries()) {
+    test(`a click that ends the typing saves once, and ${what}`, async ({ signedIn: page }) => {
+      const { repo, paths } = project(`click-${index}`, "one");
+      const others = ["Elsewhere", "Third"].map((name) => simple(name, "Start", `click-other-${index}`).path);
+      await openAll(page, repo.path, ...paths, ...others);
+      await tabNamed(page, "one").getByRole("tab").click();
+      await expect(selectedTab(page)).toContainText("one");
+      await expect(subjects(page).first()).toHaveText("Start the project");
+      const sent = nameRequests(page);
+
+      await openRename(page, tabNamed(page, "one"));
+      await page.keyboard.type("x");
+      await click(page);
+      await expect(labels(page).nth(1)).toHaveText("x");
+      expect(sent).toEqual([{ scope: "tab", name: "x" }]);
+    });
+  }
+
+  test("a press that began in the field, or a drag of another tab, does not lose the typing or move the wrong tab", async ({ signedIn: page }) => {
+    const { repo, paths } = project("pressing", "one");
+    const others = ["Elsewhere", "Third"].map((name) => simple(name, "Start", "pressing-other").path);
+    await openAll(page, repo.path, ...paths, ...others);
+    const sent = nameRequests(page);
+
+    // Selecting text with the mouse can end outside the field.
+    await openRename(page, tabNamed(page, "one"));
+    const box = (await nameField(page).boundingBox())!;
+    await page.mouse.move(box.x + 8, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 100, box.y + 200, { steps: 5 });
+    await page.mouse.up();
+    await expect(nameField(page)).toBeFocused();
+    expect(sent).toEqual([]);
+
+    // Pasted text can hold tabs and line breaks.
+    await nameField(page).selectText();
+    await page.keyboard.insertText("Log\tin\r\npage");
+    await drag(page, tabNamed(page, "Third"), tabNamed(page, "Elsewhere"), 0.1);
+    await expect(labels(page)).toHaveText(["Main", "Log in page", "Third", "Elsewhere"]);
+    expect(sent).toEqual([{ scope: "tab", name: "Log in page" }]);
+  });
+
   test("a renamed tab needs no parent folder, and the field of a tab out of view is brought into view", async ({ openApp }) => {
     const page = await openApp(undefined, { viewport: { width: 800, height: 600 } });
     const paths = ["a", "b"].map((parent) => simple("same-name", "Start", `rename-view/${parent}`).path);
