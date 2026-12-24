@@ -498,6 +498,8 @@ export interface IntegrationOptions {
   /** The commits that only the source has, and that only the target has. */
   sourceCommits: number;
   targetCommits: number;
+  /** For rebase, how many of the source's own commits are merge commits, which a rebase leaves out. */
+  sourceMerges: number;
   fastForward: IntegrationChoice;
   merge: IntegrationChoice;
   rebase: IntegrationChoice;

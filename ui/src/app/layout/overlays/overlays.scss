@@ -76,23 +76,23 @@ dialog:has(app-command-panel) { margin: min(12vh, 104px) auto auto; }
     text-align: left;
   }
 
+  // The word, the pictures and the sentences share one left edge. The 1px is the border of the entries below.
   .now {
     display: grid;
-    justify-items: center;
-    padding: var(--space-1) var(--space-2);
+    justify-items: start;
+    padding: var(--space-1) calc(var(--space-2) + 1px);
     color: var(--muted);
     font-size: var(--text-sm);
   }
 
   button.pictured {
     display: grid;
-    justify-items: center;
+    justify-items: start;
     gap: var(--space-1);
     padding: var(--space-2);
     border-top: 1px solid var(--border);
     border-radius: 0;
 
-    .title, .detail { justify-self: start; }
     .title { color: var(--ink); font-weight: 600; line-height: 1.35; }
     .detail { font-size: var(--text-sm); font-weight: 400; line-height: 1.35; }
   }

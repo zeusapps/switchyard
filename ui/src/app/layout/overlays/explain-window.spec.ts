@@ -7,7 +7,7 @@ import { RefActions } from "./ref-actions";
 const choice = { available: true, branch: "feature", checkedOutHere: true, worktree: null };
 const options = (source: string, target: string, sourceCommits: number, targetCommits: number) => ({
   source, sourceHash: `${source}-hash`, sourceIsRemote: false, target, targetHash: `${target}-hash`, targetIsRemote: false,
-  contained: false, canFastForward: false, pushedCommits: 0, sourceCommits, targetCommits, fastForward: { ...choice, available: false }, merge: choice, rebase: choice,
+  contained: false, canFastForward: false, pushedCommits: 0, sourceCommits, targetCommits, sourceMerges: 0, fastForward: { ...choice, available: false }, merge: choice, rebase: choice,
 });
 
 function open(pull: boolean, refs: unknown) {

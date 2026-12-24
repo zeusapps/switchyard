@@ -73,7 +73,7 @@ describe("integration menus", () => {
   const choice = (overrides: Record<string, unknown> = {}) => ({ available: true, branch: "main", checkedOutHere: true, worktree: null, ...overrides });
   const options = (overrides: Record<string, unknown> = {}) => ({
     source: "feature", sourceHash: "a", sourceIsRemote: false, target: "main", targetHash: "b", targetIsRemote: false, contained: false, canFastForward: true,
-    pushedCommits: 0, sourceCommits: 2, targetCommits: 0, fastForward: choice(), merge: choice(), rebase: choice({ branch: "feature", checkedOutHere: false }), ...overrides,
+    pushedCommits: 0, sourceCommits: 2, targetCommits: 0, sourceMerges: 0, fastForward: choice(), merge: choice(), rebase: choice({ branch: "feature", checkedOutHere: false }), ...overrides,
   });
   const setup = (branchMenu: unknown = null) => {
     const refs = { integrate: vi.fn(), integrateWithHead: vi.fn() };

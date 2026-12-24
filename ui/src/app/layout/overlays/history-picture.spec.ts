@@ -3,7 +3,7 @@ import { HistoryPicture } from "./history-picture";
 import { sentenceOf, type Picture } from "./integration-words";
 
 const picture = (top: number, bottom: number, action: Picture["action"], mover: Picture["mover"] = "top"): Picture => ({
-  top: { name: "main", count: top }, bottom: { name: "feature", count: bottom }, action, mover,
+  top: { name: "main", count: top }, bottom: { name: "feature", count: bottom }, action, mover, merges: 0,
 });
 
 function render(shown: Picture) {
@@ -51,6 +51,19 @@ it("writes a copied branch's name on the line of the dots it moved to, when ther
   expect(line(picture(1, 2, "rebase", "bottom"), 1)).toBe(line(picture(1, 2, "rebase", "bottom"), 0));
   // A fast-forward puts both names at one dot, so each keeps its own line.
   expect(line(picture(0, 2, "fastForward"), 0)).not.toBe(line(picture(0, 2, "fastForward"), 1));
+});
+
+it("shows a rebase that leaves merge commits out, also when the branch already contains the other one", () => {
+  const merged = (top: number, bottom: number, merges: number): Picture => ({ ...picture(top, bottom, "rebase", "bottom"), merges });
+  expect(sentenceOf(merged(0, 3, 1), 2)).toBe(
+    "feature's commits are copied into one straight line on top of main, without the merge commit. The old ones are replaced. 2 of them are already on a remote, so feature will need a force push.",
+  );
+  // Three commits stay faint where they were, and only the two that are not merges are drawn again.
+  expect(render(merged(0, 3, 1)).dots().join(" ").match(/copy|replaced/g)).toEqual(["replaced", "replaced", "replaced", "copy", "copy"]);
+  expect(render(merged(0, 5, 1)).text(1)).toBe("feature · 4 commits");
+  expect(render(merged(0, 4, 2)).text(1)).toBe("feature");
+  expect(sentenceOf(merged(0, 1, 1))).toBe("feature has only a merge commit of its own, and a rebase leaves it out, so feature moves to main's last commit.");
+  expect(render(merged(0, 1, 1)).dots().join()).not.toContain("copy");
 });
 
 it("says what happens in one sentence, and speaks of a force push only when a remote has commits", () => {

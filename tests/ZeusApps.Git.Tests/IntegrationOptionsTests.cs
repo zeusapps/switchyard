@@ -42,6 +42,44 @@ public sealed class IntegrationOptionsTests
         Assert.Equal(new IntegrationChoice(true, "feature", false, null), options.Rebase);
     }
 
+    [Theory]
+    [InlineData(false, false, 0, false)] // The branch already contains main and is one straight line: a rebase leaves it alone.
+    [InlineData(true, false, 1, true)] // It took main in by a merge: a rebase rewrites it, though it contains main.
+    [InlineData(true, true, 1, true)] // As before, and main has moved on since.
+    public async Task The_merge_commits_of_the_source_tell_what_a_real_rebase_leaves(bool mergedMain, bool mainMovedOn, int merges, bool rewritten)
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("base");
+        repo.Run("switch", "-q", "-c", "feature");
+        repo.Commit("one", "one.txt", content: "one\n");
+        if (mergedMain)
+        {
+            repo.Run("switch", "-q", "main");
+            repo.Commit("main work", "main.txt", content: "main\n");
+            repo.Run("switch", "-q", "feature");
+            repo.Run("merge", "-q", "--no-ff", "--no-edit", "main");
+        }
+
+        repo.Commit("two", "two.txt", content: "two\n");
+        repo.Run("switch", "-q", "main");
+        if (mainMovedOn)
+        {
+            repo.Commit("later", "later.txt", content: "later\n");
+        }
+
+        var open = await ChangeTestSupport.OpenAsync(repo);
+        var before = IntegrationTestSupport.Hash(repo, "feature");
+
+        var options = await open.ReadIntegrationAsync("feature", "main");
+        await open.IntegrateAsync(new IntegrationRequest(IntegrationKind.Rebase, "feature", options.SourceHash, "main", options.TargetHash));
+
+        Assert.Equal(merges, options.SourceMerges);
+        Assert.Equal(mainMovedOn ? 1 : 0, options.TargetCommits);
+        Assert.Equal(rewritten, IntegrationTestSupport.Hash(repo, "feature") != before);
+        Assert.Equal((options.SourceCommits - options.SourceMerges).ToString(System.Globalization.CultureInfo.InvariantCulture), repo.Run("rev-list", "--count", "main..feature").Trim());
+        Assert.Equal("0", repo.Run("rev-list", "--count", "--merges", "main..feature").Trim());
+    }
+
     [Fact]
     public async Task Each_side_counts_the_commits_that_only_it_has()
     {

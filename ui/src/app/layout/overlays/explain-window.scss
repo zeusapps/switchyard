@@ -11,17 +11,19 @@ h2 { margin: 0; font-size: var(--text-lg); color: var(--ink); }
 h3 { margin: 0; font-size: var(--text-md); color: var(--ink); }
 p { margin: 0; }
 
+// The picture of now stands over the picture of the first action: the same left edge as inside the cards.
 .now {
   display: grid;
-  justify-items: center;
+  justify-items: start;
   margin: var(--space-3) 0;
+  padding-left: calc(var(--space-3) + 1px);
   color: var(--muted);
   font-size: var(--text-sm);
 }
 
 .now app-history-picture { width: 252px; }
 .note { color: var(--muted); font-size: var(--text-sm); }
-.explain > .note { text-align: center; margin-bottom: var(--space-3); }
+.explain > .note { margin-bottom: var(--space-3); }
 
 // The actions stand side by side, so that their pictures can be compared; in a narrow window they stand under each other.
 .choices {
@@ -39,7 +41,7 @@ p { margin: 0; }
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
 
-  app-history-picture { align-self: center; }
+  app-history-picture { align-self: flex-start; }
   button { margin-top: auto; }
 }
 

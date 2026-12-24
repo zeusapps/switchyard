@@ -18,7 +18,9 @@ public sealed record IntegrationChoice(bool Available, string? Branch, bool Chec
 /// What the drop menu may offer for two branches (decision 2 of step 10), from reads only. A side is a local branch or a remote-tracking
 /// branch (<c>origin/feature</c>). Fast-forward and merge need a local <c>Target</c>; rebase needs a local <c>Source</c>, which is the
 /// branch that is replayed onto <c>Target</c>. <c>SourceCommits</c> and <c>TargetCommits</c> count the commits that only that side has.
-/// <c>PushedCommits</c> is, for rebase, how many of the source's own commits a remote-tracking branch contains.
+/// <c>PushedCommits</c> is, for rebase, how many of the source's own commits a remote-tracking branch contains. <c>SourceMerges</c> is,
+/// for rebase, how many of the source's own commits are merge commits: git leaves them out, and rewrites the branch because of them
+/// also when it already contains the target.
 /// </summary>
 public sealed record IntegrationOptions(
     string Source,
@@ -34,7 +36,8 @@ public sealed record IntegrationOptions(
     IntegrationChoice Rebase,
     int PushedCommits,
     int SourceCommits,
-    int TargetCommits);
+    int TargetCommits,
+    int SourceMerges);
 
 /// <summary>A fast-forward, merge or rebase. Both hashes are what the interface showed; a different hash refuses with "look again".</summary>
 public sealed record IntegrationRequest(IntegrationKind Kind, string Source, string? SourceHash, string Target, string? TargetHash);
@@ -124,11 +127,13 @@ internal static class IntegrationRunner
 
         var (sourceOnly, targetOnly) = await CountSidesAsync(git, location, from.Hash, onto.Hash, cancellationToken);
         var pushed = 0;
+        var merges = 0;
         var rebase = !from.Remote && !contained;
         if (rebase)
         {
             var unpushed = await CountAsync(git, location, [from.Ref, "--not", onto.Ref, "--remotes"], cancellationToken);
             pushed = Math.Max(0, sourceOnly - unpushed);
+            merges = await CountAsync(git, location, ["--merges", from.Ref, "--not", onto.Ref], cancellationToken);
         }
 
         return new IntegrationOptions(
@@ -145,7 +150,8 @@ internal static class IntegrationRunner
             Choice(rebase, from),
             pushed,
             sourceOnly,
-            targetOnly);
+            targetOnly,
+            merges);
     }
 
     private static async Task<int> CountAsync(GitClient git, RepositoryLocation location, string[] range, CancellationToken cancellationToken) =>

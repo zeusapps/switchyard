@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
-import { effectOf, type Picture, type PictureSide } from "./integration-words";
+import { copiesOf, effectOf, type Picture, type PictureSide } from "./integration-words";
 
 const WIDTH = 240;
 const BASE_X = 16;
@@ -97,11 +97,15 @@ export function draw(picture: Picture): { dots: Dot[]; lines: Line[]; labels: La
     dots.push({ kind: "merge", side: mover, ...merge });
     labelTips[mover] = merge;
   } else if (effect === "copy") {
-    run(mover, other, tips[other], drawn[other] + 1, branches[mover], "copy");
-    labelTips[mover] = { x: at(drawn[other] + drawn[mover]), y: ROW[other] };
+    const copies = { name: branches[mover].name, count: copiesOf(picture) };
+    run(mover, other, tips[other], drawn[other] + 1, copies, "copy");
+    // Only merge commits of its own: the branch ends at the other one's last commit.
+    labelTips[mover] = copies.count === 0 ? { ...tips[other] } : { x: at(drawn[other] + Math.min(copies.count, DOTS)), y: ROW[other] };
   }
 
-  const labels = [0, 1].map((side) => labelOf(side, branches[side], labelTips[side].x));
+  // After a rebase the branch that moved counts the copies, not the commits it had.
+  const counted = (side: number) => (effect === "copy" && side === mover ? { name: branches[side].name, count: copiesOf(picture) } : branches[side]);
+  const labels = [0, 1].map((side) => labelOf(side, counted(side), labelTips[side].x));
   // A name whose dot is on the other row stands by that row when the other name leaves room for it (a copied branch is then read
   // on one straight line), moved aside a little if it still covers its dot; otherwise it stays on its own line, with a thin line.
   labelTips.forEach((tip, side) => {
