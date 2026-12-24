@@ -6,9 +6,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T04:07Z
-- Stage: 4. Fix round 2
-- Target: base `4bb3398`, the commit "Step 8j: fix round 1 rechecked"
+- Updated (UTC): 2026-12-24T04:51Z
+- Stage: 3. Recheck of fix round 2
+- Target: base `4bb3398`, the commit "Step 8j: fix round 2"
 - Waiting for the user: nothing
 - Next: recheck of fix round 2, then gate B
 
@@ -40,7 +40,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 3 | Developer | Claude Code / role default | none | Fix round 1: QA-001 to QA-007, ANALYSIS-001 to 003 | the commit "Step 8j: final reviews triaged" | 2026-12-24T02:05Z | 2026-12-24T02:30Z | handed off | inline handoff; target `head=91b7664 files=28 diff=aca2cc30ebc4` | none |
 | qa-002 | QA | Claude Code / role default | none | Recheck of QA-001 to QA-007 | the commit "Step 8j: fix round 1" | 2026-12-24T02:30Z | 2026-12-24T04:07Z | completed: two warnings | `reports/qa-002.md` | QA-031 to QA-040 |
 | analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001 to 003 and of the new reads | the commit "Step 8j: fix round 1" | 2026-12-24T02:30Z | 2026-12-24T04:07Z | completed: one warning | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-040 |
-| Build 4 | Developer | Claude Code / role default | none | Fix round 2: ANALYSIS-031 to 033, QA-007, QA-032 | the commit "Step 8j: fix round 1 rechecked" | 2026-12-24T04:07Z |  | running | inline handoff | none |
+| Build 4 | Developer | Claude Code / role default | none | Fix round 2: ANALYSIS-031 to 033, QA-007, QA-032 | the commit "Step 8j: fix round 1 rechecked" | 2026-12-24T04:07Z | 2026-12-24T04:51Z | handed off | inline handoff; target `head=af2502a files=31 diff=8273697c2b85` (PM re-ran it, matches) | none |
+| qa-003 | QA | Claude Code / role default | none | Recheck of QA-007, QA-031, QA-032 and the full browser suite in Edge | the commit "Step 8j: fix round 2" | 2026-12-24T04:51Z |  | running | `reports/qa-003.md` | QA-041 to QA-050 |
+| analysis-003 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-031 to 033 and of the menu rule | the commit "Step 8j: fix round 2" | 2026-12-24T04:51Z |  | running | `reports/analysis-003.md` | ANALYSIS-041 to ANALYSIS-050 |
 
 ## Findings
 
@@ -57,16 +59,16 @@ Open 5 · deferred 4 · verified 7 · dismissed 0 · duplicate 3
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 1.4 | suggestion | no, taken in with QA-004: states of the window that cannot occur | verified | Build 3 | [analysis-002](analysis-002.md) |
 | QA-005 | [qa-001](qa-001.md) | 1.4 | warning | yes: in a low window the explanation opens at its end | verified | Build 3 | [qa-002](qa-002.md) |
 | QA-006 | [qa-001](qa-001.md) | 1.2 | suggestion | no, taken in: a name under the replaced commit | verified | Build 3 | [qa-002](qa-002.md) |
-| QA-007 | [qa-001](qa-001.md) | 1.2 | suggestion | no, taken in: cut names look the same | assigned | Build 4 | pending: a count is still cut beside a name in a wide script |
+| QA-007 | [qa-001](qa-001.md) | 1.2 | suggestion | no, taken in: cut names look the same | fixed | Build 4 | pending: a count is still cut beside a name in a wide script |
 | QA-008 | [qa-001](qa-001.md) | 1.3 | suggestion | no: contrast of a name in a focused entry, 4.33 to 4.42 instead of 4.5 | deferred | unassigned | pending |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no: two git reads that the counts replace | deferred | unassigned | pending |
 | ANALYSIS-005 | [analysis-001](analysis-001.md) | 1.4 | suggestion | no: a pull button says nothing when the tab changes at once; a second read | deferred | unassigned | pending |
 | ANALYSIS-006 | [analysis-001](analysis-001.md) | 1.2 | suggestion | no: small unused parts | deferred | unassigned | pending |
-| ANALYSIS-031 | [analysis-002](analysis-002.md) | 1.3, 1.4 | warning | yes: a branch that tracks another name and is pushed under its own name is told that no force push is needed | assigned | Build 4 | pending |
+| ANALYSIS-031 | [analysis-002](analysis-002.md) | 1.3, 1.4 | warning | yes: a branch that tracks another name and is pushed under its own name is told that no force push is needed | fixed | Build 4 | pending |
 | QA-031 | [qa-002](qa-002.md) | 1.3, 1.4 | warning | yes: the same as ANALYSIS-031 (case A); case B stays, see History | duplicate of ANALYSIS-031 | Build 4 | pending |
-| ANALYSIS-032 | [analysis-002](analysis-002.md) | 1.1 | suggestion | no, taken in: unused reads before each action | assigned | Build 4 | pending |
-| ANALYSIS-033 | [analysis-002](analysis-002.md) | 1.4 | suggestion | no, taken in: Shift+Tab from the title goes past Close | assigned | Build 4 | pending |
-| QA-032 | [qa-002](qa-002.md) | step 8i, tab groups | warning | no for this step: the group menu does not open at times in a test; taken in to find the cause | assigned | Build 4 | pending |
+| ANALYSIS-032 | [analysis-002](analysis-002.md) | 1.1 | suggestion | no, taken in: unused reads before each action | fixed | Build 4 | pending |
+| ANALYSIS-033 | [analysis-002](analysis-002.md) | 1.4 | suggestion | no, taken in: Shift+Tab from the title goes past Close | fixed | Build 4 | pending |
+| QA-032 | [qa-002](qa-002.md) | step 8i, tab groups | warning | no for this step: the group menu does not open at times in a test; taken in to find the cause | fixed | Build 4 | pending |
 
 ## History
 
@@ -100,6 +102,12 @@ Open 5 · deferred 4 · verified 7 · dismissed 0 · duplicate 3
 
 - On Windows: 1085 .NET tests; 979 interface tests; format; the full browser suite in Edge 742 passed, 1 failed (QA-032), 2 skipped; the changed views in WebKit 155 passed, 16 skipped. The set of commits that git keeps was right in 680 and 160 random histories.
 - The rule for a force push now takes the branch of the local name first when the upstream has another name, as the Push question does. Case B of QA-031 stays: when only the tracked branch of another name has the commits, the app speaks of a force push. That is true for an update of that branch, and not for the new branch that the Push question also offers.
+
+### 2026-12-24T04:51Z · Fix round 2 built
+
+- On Windows: Release build; 1087 .NET tests; 979 interface tests; format; six specs in Edge 126 passed, 14 skipped; in WebKit 125 passed, 14 skipped, and one new test failed, which was corrected and then passed in both. The test of QA-032 passed 30 of 30 in each engine. The system stopped the first check run for low memory; the rest ran one at a time.
+- QA-032 was a fault of the app: a click on a tab makes it active only when the server has answered, and that answer closed a tab or group menu opened in between. Such a menu now stays.
+- Seen once in a probe and not again in 60 repeats: the same test read "missing" where it expects "removed". The cause is not known. The WebKit failure in `overlays.spec.ts` seen once in step 8i has another cause, also not known.
 
 ## Follow-ups
 

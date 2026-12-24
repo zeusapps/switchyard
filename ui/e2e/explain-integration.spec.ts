@@ -68,6 +68,26 @@ test.describe("pictures in the drop menu", () => {
     expect(await outside(page)).toEqual([]);
   });
 
+  test("keeps the count of a name in a wide script, and sets two names close together", async ({ signedIn: page }) => {
+    const wide = "機能ブランチの説明と統合の図を分かりやすく追加する長い作業";
+    await open(page, featureAhead(sandbox, "ex-wide", (repo) => {
+      repo.git("switch", "--quiet", "feature");
+      for (let index = 3; index <= 12; index++) repo.commit(`Feature ${index}`, { file: `more${index}.txt` });
+      repo.git("switch", "--quiet", "main");
+      repo.git("branch", "--quiet", "--move", "feature", wide);
+    }));
+    await drop(page, wide, "main");
+    expect((await names(now(page)))[1]).toMatch(/…[^…]* · 12 commits$/);
+    expect(await outside(page)).toEqual([]);
+    // Both names at the end of a fast-forward: the second stands just after the first, by the width that the text really has.
+    const gap = await menuItem(page, `Fast-forward main to ${wide}`).locator("app-history-picture").evaluate((picture) => {
+      const [main, other] = [0, 1].map((side) => picture.querySelector<SVGTextElement>(`[data-label="${side}"]`)!);
+      return Number(main!.getAttribute("x")) - Number(other!.getAttribute("x")) - other!.getComputedTextLength();
+    });
+    expect(gap).toBeGreaterThanOrEqual(2);
+    expect(gap).toBeLessThanOrEqual(10);
+  });
+
   test("stays inside a small window, scrolls, and reaches every entry with the keyboard", async ({ signedIn: page }) => {
     await page.setViewportSize({ width: 760, height: 420 });
     await open(page, featureAhead(sandbox, "ex-small"));
@@ -106,6 +126,9 @@ test.describe("the explanation window", () => {
     expect(await names(window_(page).getByTestId("history-now"))).toEqual(["feature", "origin/feature"]);
     await expect(window_(page).getByRole("button")).toHaveText(["Pull and merge", "Pull and rebase", "Close"]);
     await expect(window_(page).getByRole("heading", { name: "What is the difference?" })).toBeFocused();
+    // Back from the title is the last button, on from there the first.
+    await page.keyboard.press("Shift+Tab");
+    await expect(window_(page).getByRole("button", { name: "Close" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(window_(page).getByRole("button", { name: "Pull and merge" })).toBeFocused();
     await expect(window_(page)).toContainText("Switchyard has no squash merge.");

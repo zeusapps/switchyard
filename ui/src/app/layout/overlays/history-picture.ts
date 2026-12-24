@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
+import { textWidth } from "../graph/label-fit";
 import { copiesOf, effectOf, type Picture, type PictureSide } from "./integration-words";
 
 const WIDTH = 240;
@@ -39,8 +40,10 @@ interface Label {
 
 const at = (column: number) => BASE_X + STEP * column;
 
-/** A guess of the text's width that errs to the wide side, so that a name is cut rather than run over the edge. */
-const widthOf = (text: string) => Array.from(text).reduce((sum, character) => sum + (/[MWmw@%]/.test(character) ? 10.5 : /[A-Z]/.test(character) ? 8 : CHARACTER), 0);
+/** A guess of a text's width that errs to the wide side, so that a name is cut rather than run over the edge. */
+const guess = (text: string) =>
+  Array.from(text).reduce((sum, character) => sum + (/[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\uffef]/.test(character) ? 11 : /[MWmw@%]/.test(character) ? 10.5 : /[A-Z]/.test(character) ? 8 : CHARACTER), 0);
+const widthOf = (text: string) => textWidth(text, guess);
 
 /** The name, cut in the middle when it is wider than `room`: two long names mostly differ at their ends. */
 function cut(name: string, room: number): string {

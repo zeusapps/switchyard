@@ -49,7 +49,10 @@ export class ContextMenus {
         const current = targetOf(this.marked);
         const recycled = (target.kind === "commit" && (current?.kind !== "commit" || target.row.hash !== current.row.hash))
           || (target.kind === "file" && (current?.kind !== "file" || target.file.path !== current.file.path || target.file.group !== current.file.group));
-        if (gone || recycled || this.owner !== this.store.activeId()) this.store.dismissOverlay();
+        // The menu of a tab, a group or the mascot is not about what the active tab shows. It stays when another tab becomes
+        // active, which can be the answer to a click made just before the menu was opened.
+        const ofActiveTab = target.kind !== "tab" && target.kind !== "group" && target.kind !== "mascot";
+        if (gone || recycled || (ofActiveTab && this.owner !== this.store.activeId())) this.store.dismissOverlay();
       }
     });
 

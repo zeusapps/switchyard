@@ -21,21 +21,20 @@ export const MORE_WIDTH = 34;
 let context: CanvasRenderingContext2D | null | undefined;
 const widths = new Map<string, number>();
 
-function textWidth(text: string): number {
+/** The width of a text in the labels' font (11px, semibold), measured; `estimate` stands in where nothing can measure. */
+export function textWidth(text: string, estimate: (text: string) => number = (value) => value.length * 6.6): number {
   const cached = widths.get(text);
   if (cached !== undefined) return cached;
   // jsdom has no canvas and complains when asked for one, so tests use the estimate.
   context ??= typeof document === "undefined" || navigator.userAgent.includes("jsdom") ? null : (document.createElement("canvas").getContext("2d") ?? null);
-  let width = text.length * 6.6;
-  if (context) {
-    context.font = FONT;
-    const measured = context.measureText(text).width;
-    // A test environment without a canvas measures 0.
-    if (measured > 0) width = measured;
-  }
+  if (!context) return estimate(text);
+  context.font = FONT;
+  const measured = context.measureText(text).width;
+  // A test environment without a canvas measures 0.
+  if (!(measured > 0)) return estimate(text);
   if (widths.size > 5000) widths.clear();
-  widths.set(text, width);
-  return width;
+  widths.set(text, measured);
+  return measured;
 }
 
 export function chipWidth(label: DisplayLabel): number {

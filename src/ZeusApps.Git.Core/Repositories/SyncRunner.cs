@@ -121,9 +121,10 @@ internal static partial class SyncRunner
     }
 
     /// <summary>
-    /// The remote-tracking branch of where Push sends <paramref name="branch"/> (its upstream, otherwise the branch of the same name on
-    /// the remote that a first push would use: the only one, or <c>origin</c>, or the first, as the interface proposes), or null when
-    /// there is none yet.
+    /// The remote-tracking branch of where Push sends <paramref name="branch"/>: its upstream; for an upstream of another name, the
+    /// branch of the local name on that remote when it exists, which is what the Push question offers first; without an upstream, the
+    /// branch of the same name on the remote that a first push would use (the only one, or <c>origin</c>, or the first, as the
+    /// interface proposes). Null when there is none yet.
     /// </summary>
     internal static async Task<string?> PushTrackingRefAsync(GitClient git, RepositoryLocation location, string branch, CancellationToken cancellationToken)
     {
@@ -136,7 +137,10 @@ internal static partial class SyncRunner
                 return null;
             }
 
-            tracking = upstream.Full;
+            var own = $"refs/remotes/{upstream.RemoteName}/{branch}";
+            tracking = upstream.RemoteRef != "refs/heads/" + branch && await RefWriter.ResolveAsync(git, location, own + "^{commit}", cancellationToken) is not null
+                ? own
+                : upstream.Full;
         }
         else
         {

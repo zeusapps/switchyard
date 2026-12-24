@@ -255,6 +255,29 @@ public sealed class IntegrationOptionsTests
         Assert.Equal(force, rejected);
     }
 
+    /// <summary>A branch made from <c>origin/main</c> tracks it; the Push question then offers the branch of the local name first.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_branch_that_tracks_another_name_is_judged_by_the_branch_of_its_own_name(bool published)
+    {
+        using var repo = IntegrationTestSupport.Diverged();
+        RemoteTestSupport.AddRemote(repo);
+        repo.Run("push", "-q", "-u", "origin", "main");
+        repo.Run("switch", "-q", "feature");
+        repo.Run("branch", "-q", "--set-upstream-to=origin/main");
+        repo.Commit("feature two", "feature.txt", content: "two\n");
+        if (published)
+        {
+            repo.Run("push", "-q", "origin", "feature");
+        }
+
+        var (options, rejected) = await RebaseAndPushAsync(repo, "main", "feature");
+
+        Assert.Equal((published ? 2 : 0, published), (options.PushedCommits, options.ForcePush));
+        Assert.Equal(published, rejected);
+    }
+
     [Fact]
     public async Task A_branch_on_top_of_a_pushed_branch_needs_no_force_push()
     {

@@ -107,10 +107,10 @@ internal static class IntegrationRunner
     {
         var from = await ResolveSideAsync(git, location, source, null, cancellationToken);
         var onto = await ResolveSideAsync(git, location, target, null, cancellationToken);
-        return await BuildOptionsAsync(git, location, from, onto, cancellationToken);
+        return await BuildOptionsAsync(git, location, from, onto, forDisplay: true, cancellationToken);
     }
 
-    private static async Task<IntegrationOptions> BuildOptionsAsync(GitClient git, RepositoryLocation location, Side from, Side onto, CancellationToken cancellationToken)
+    private static async Task<IntegrationOptions> BuildOptionsAsync(GitClient git, RepositoryLocation location, Side from, Side onto, bool forDisplay, CancellationToken cancellationToken)
     {
         var contained = await IsAncestorAsync(git, location, from.Hash, onto.Hash, cancellationToken);
         var canFastForward = !contained && await IsAncestorAsync(git, location, onto.Hash, from.Hash, cancellationToken);
@@ -129,7 +129,8 @@ internal static class IntegrationRunner
 
         var (sourceOnly, targetOnly) = await CountSidesAsync(git, location, from.Hash, onto.Hash, cancellationToken);
         var rebase = !from.Remote && !contained;
-        var rewrite = rebase ? await ReadRewriteAsync(git, location, from, onto, targetOnly, cancellationToken) : new Rewrite(0, 0, 0, false);
+        // What a rebase would rewrite is only shown and asked about; an action does not wait for it.
+        var rewrite = rebase && forDisplay ? await ReadRewriteAsync(git, location, from, onto, targetOnly, cancellationToken) : new Rewrite(0, 0, 0, false);
 
         return new IntegrationOptions(
             from.Name,
@@ -217,7 +218,7 @@ internal static class IntegrationRunner
         OperationReader.RefuseWhileInProgress(location);
         var from = await ResolveSideAsync(git, location, request.Source, request.SourceHash ?? throw new ArgumentException(HashNeeded), CancellationToken.None);
         var onto = await ResolveSideAsync(git, location, request.Target, request.TargetHash ?? throw new ArgumentException(HashNeeded), CancellationToken.None);
-        var options = await BuildOptionsAsync(git, location, from, onto, CancellationToken.None);
+        var options = await BuildOptionsAsync(git, location, from, onto, forDisplay: false, CancellationToken.None);
         IntegrationChoice choice;
         string[] command;
         switch (request.Kind)

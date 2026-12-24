@@ -138,8 +138,10 @@ export class Overlays {
     if (event.key !== "Tab" || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
     event.preventDefault();
     const controls = Array.from(this.dialog().nativeElement.querySelectorAll<HTMLElement>("button:enabled, input:enabled, textarea:enabled, select:enabled"));
-    const index = controls.indexOf(document.activeElement as HTMLElement);
     const step = event.shiftKey ? -1 : 1;
+    // From a focus that is no control (the title of a window) Shift+Tab goes to the last one.
+    const found = controls.indexOf(document.activeElement as HTMLElement);
+    const index = found < 0 && event.shiftKey ? 0 : found;
     controls[(index + step + controls.length) % controls.length]?.focus();
   }
 

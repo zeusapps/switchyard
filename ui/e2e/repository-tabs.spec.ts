@@ -812,6 +812,30 @@ test.describe("the color and the menu of a group", () => {
     expect(fetches).toBe(1);
   });
 
+  test("a group's or a tab's menu stays when the answer to a tab click comes after it opened", async ({ signedIn: page }) => {
+    const { repo, paths } = project("late-answer", "one");
+    await openAll(page, repo.path, ...paths);
+    await expect(selectedTab(page)).toContainText("one");
+    let answer = () => {};
+    let held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route("**/activate", async (route) => {
+      await held;
+      await route.continue();
+    });
+
+    for (const [clicked, open] of [["Main", () => openMenu(page, "Project")], ["one", () => tabNamed(page, "one").getByRole("tab").click({ button: "right" })]] as const) {
+      held = new Promise<void>((resolve) => (answer = resolve));
+      await tabNamed(page, clicked).getByRole("tab").click();
+      await open();
+      await expect(page.getByRole("menu")).toBeVisible();
+      answer();
+      await expect(selectedTab(page)).toContainText(clicked);
+      await expect(page.getByRole("menu")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toHaveCount(0);
+    }
+  });
+
   test("the menu closes several tabs after one question, without touching the worktrees", async ({ signedIn: page }) => {
     const { repo, paths } = project("closing", "one", "two", "gone");
     const before = simple("Before");
