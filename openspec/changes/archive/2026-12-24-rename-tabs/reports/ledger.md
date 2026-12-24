@@ -6,11 +6,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T09:07Z
-- Stage: Gate B
-- Target: base `79093f6`
-- Waiting for the user: the push, together with step 8j
-- Next: changes from the trial, then push, macOS checks, archive and merge when approved
+- Updated (UTC): 2026-12-24T15:09Z
+- Stage: 6. Closed: archived and merged into `main`
+- Waiting for the user: nothing
+- Next: the macOS checks run with the next work; the release is asked for separately
 
 ## Current orchestrator
 
@@ -28,6 +27,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23T22:41Z | Gate A approved by the PM under that permission. Chosen: a single tab carries the project's name (other option: a name for the tab alone, lost when a group forms) | To be shown at gate B |
 | 2026-12-23T22:41Z | Chosen by the PM: a click outside the field saves the name (other option: it cancels) | To be shown at gate B |
 | 2026-12-24T09:07Z | Tried the package and accepted the rename, with the choices above kept | Ready for push, macOS checks and merge when approved |
+| 2026-12-24T15:09Z | Approved the merge into `main` without waiting for the repeated macOS check; macOS is checked the next time | Merged and pushed; no release |
 
 ## Runs
 
@@ -43,7 +43,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Findings
 
-Open 0 · deferred 5 · verified 0 · dismissed 0 · duplicate 0
+Open 0 · deferred 5 · verified 4 · dismissed 1 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -90,6 +90,12 @@ Open 0 · deferred 5 · verified 0 · dismissed 0 · duplicate 0
 - analysis-002: the three findings verified. One run of a single .NET test ended because the test host crashed, with no trace in the event log; the next run passed. The cause is not known. Both are watched in the runs of step 8j.
 - Not tried: macOS, a real window, a real touch screen or middle button.
 
+### 2026-12-24T15:09Z · Closed
+
+- Validate 51605445231 on `288d012`: Windows passed 1089 .NET tests, 979 interface tests and 637 browser tests, 116 skipped. The macOS job got no machine from the host and was started again; the user did not wait for it.
+- macOS passed the version before, `e9cf803` (run 51596026213): 1088 .NET, 979 interface and 637 browser tests. Only tests and records changed since then.
+- Specs synced into the main specs, change archived.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -97,4 +103,8 @@ Open 0 · deferred 5 · verified 0 · dismissed 0 · duplicate 0
 
 ## Completion
 
-Not complete: waiting for the trial by the user.
+- Acceptance: every scenario has evidence on Windows; the user tried the package and accepted the step
+- Findings: 4 verified, 5 deferred, 1 dismissed, none open
+- Gaps not verified: a real Mac, a screen reader, an input method, a touch screen
+- Commit: `288d012` on `change/explain-merge-and-rebase`, together with step 8j
+- OpenSpec tasks: all done

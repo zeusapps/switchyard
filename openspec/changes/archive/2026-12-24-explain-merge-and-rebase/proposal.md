@@ -2,7 +2,7 @@
 
 ## Why
 
-Switchyard offers fast-forward, merge and rebase by name. What each one does to the history is hard to picture from the names, so the choice is a guess. The user asked for pictures with explanations at the places where the choice is offered. This is step 8j of the [roadmap](../../../docs/roadmaps/v1.md). It goes out in one release with steps 8h, 8i and 9.
+Switchyard offers fast-forward, merge and rebase by name. What each one does to the history is hard to picture from the names, so the choice is a guess. The user asked for pictures with explanations at the places where the choice is offered. This is step 8j of the [roadmap](../../../../docs/roadmaps/v1.md). It goes out in one release with steps 8h, 8i and 9.
 
 ## What Changes
 

@@ -6,11 +6,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T14:32Z
-- Stage: 5. Reviews passed; the branch is pushed again for the checks on both systems
-- Target: base `4bb3398`, the commit "Merge the tab state fixes and step 8h as closed"
+- Updated (UTC): 2026-12-24T15:09Z
+- Stage: 6. Closed: archived and merged into `main`
 - Waiting for the user: nothing
-- Next: the checks on both systems, then the question of the merge
+- Next: the macOS checks run with the next work; the release is asked for separately
 
 ## Current orchestrator
 
@@ -30,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-24T02:05Z | Chosen by the PM: the app speaks of a force push only when the branch's own remote branch has the commits, also in the older question before a rebase, and a rebase that changes nothing asks nothing (other option: the old words, which were untrue in these cases) | To be shown at gate B; the spec of the change says it |
 | 2026-12-24T08:32Z | After a first trial: it is not clear in the drop menu that an entry is not available, and the highlight can stand on it | Task 1.6; the requirement "Entries that cannot run here" |
 | 2026-12-24T10:43Z | Gate B: accepted the result with the new drop menu. Allowed the two small fixes of the drop menu, and the push of the branch, which also has step 8i, for the macOS checks after them. Finish these steps before step 9a is built | The merge into `main` is asked for again; no release |
+| 2026-12-24T15:09Z | Approved the merge into `main` without waiting for the repeated macOS check; macOS is checked the next time | Merged and pushed; no release |
 
 ## Runs
 
@@ -176,6 +176,12 @@ Open 0 · deferred 8 · verified 17 · dismissed 0 · duplicate 3
 - Only tests changed. On Windows: Release build; the four changed test classes 61 of 61; the test that failed 10 of 10; format. A new test shows that the old way of reading is refused while the app writes, and the new way is not. No separate review: the PM read the change, and the full checks run on both systems after the push.
 - The push ends the repeated Windows job before its browser result; its .NET tests had finished. The new run gives the result for the final version.
 
+### 2026-12-24T15:09Z · Closed
+
+- Validate 51605445231 on `288d012`: Windows passed 1089 .NET tests, 979 interface tests and 637 browser tests, 116 skipped. The macOS job got no machine from the host and was started again; the user did not wait for it.
+- macOS passed the version before, `e9cf803` (run 51596026213): 1088 .NET, 979 interface and 637 browser tests. Only tests and records changed since then.
+- Specs synced into the main specs, change archived.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -190,4 +196,8 @@ Open 0 · deferred 8 · verified 17 · dismissed 0 · duplicate 3
 
 ## Completion
 
-Not complete: waiting for the checks on both systems and for the approval of the merge.
+- Acceptance: every scenario has evidence on Windows; the user tried the package and accepted the step
+- Findings: 17 verified, 8 deferred, 3 duplicates, none open; the roadmap names the known limits
+- Gaps not verified: a real Mac, a screen reader; the hosted macOS check of the last commit
+- Commit: `288d012` on `change/explain-merge-and-rebase`
+- OpenSpec tasks: all done

@@ -2,7 +2,7 @@
 
 ## Why
 
-Tabs are named by their folders. Folder names can be long, or be ticket numbers that say little about the work. The user wants to name a tab. This is step 8i of the [roadmap](../../../docs/roadmaps/v1.md). It goes out in one release with steps 8h and 9.
+Tabs are named by their folders. Folder names can be long, or be ticket numbers that say little about the work. The user wants to name a tab. This is step 8i of the [roadmap](../../../../docs/roadmaps/v1.md). It goes out in one release with steps 8h and 9.
 
 ## What Changes
 

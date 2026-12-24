@@ -197,7 +197,7 @@ Items for [`update-any-branch`](../../openspec/changes/archive/2026-12-23-update
 
 ## Rename tabs (step 8i)
 
-Items for [`rename-tabs`](../../openspec/changes/rename-tabs/proposal.md). Use a throwaway repository with one worktree, and a second repository.
+Items for [`rename-tabs`](../../openspec/changes/archive/2026-12-24-rename-tabs/proposal.md). Use a throwaway repository with one worktree, and a second repository.
 
 - [ ] Rename a worktree tab, a group and a single tab from their menus, also opened with a two-finger click: the field has the old name selected, Enter keeps the new name, Escape keeps the old one. The names are there after a restart.
 - [ ] Type a name with an accent through the press-and-hold popup and with an input method such as Pinyin: the Enter that accepts a candidate does not close the field.
@@ -206,7 +206,7 @@ Items for [`rename-tabs`](../../openspec/changes/rename-tabs/proposal.md). Use a
 
 ## Explain merge and rebase (step 8j)
 
-Items for [`explain-merge-and-rebase`](../../openspec/changes/explain-merge-and-rebase/proposal.md). Use a throwaway repository with its own bare remote and two branches that have diverged.
+Items for [`explain-merge-and-rebase`](../../openspec/changes/archive/2026-12-24-explain-merge-and-rebase/proposal.md). Use a throwaway repository with its own bare remote and two branches that have diverged.
 
 - [ ] Drag one branch onto the other, with a mouse and with a trackpad: each entry of the menu has its picture and a sentence, sharp on a Retina screen, in light and dark, and no name is cut or lies over another.
 - [ ] Open "What is the difference?" from the notice after a pull that diverged: the window opens at its top, Tab and Shift+Tab reach its buttons, and Escape closes it.
