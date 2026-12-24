@@ -7,8 +7,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 ## Now
 
 - Updated (UTC): 2026-12-24T01:10Z
-- Stage: 2. Build
-- Target: base `13c25a7`
+- Stage: 3. Final reviews
+- Target: base `4bb3398`, the commit "Step 8j: final reviews start"
 - Waiting for the user: nothing
 - Next: final reviews
 
@@ -34,6 +34,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Build 1 | Developer | Claude Code / role default | none | Tasks 1.1-1.5, 2.1 | the commit "Step 8j: build starts" | 2026-12-23T23:13Z | 2026-12-24T00:57Z | handed off | inline handoff; target `head=08bf104 files=26 diff=038ad7e31502 untracked=9/93e5ff0a1f33` (PM re-ran it, matches) | none |
 | Build 2 | Developer | Claude Code / role default | none | Two points of the PM on Build 1, see History | the commit "Merge and rebase are explained with pictures" | 2026-12-24T00:57Z | 2026-12-24T01:10Z | handed off | inline handoff; target `head=310752d files=26 diff=95dc41900d30` (PM re-ran it, matches) | none |
+| qa-001 | QA | Claude Code / role default | none | Final review of the whole change, with the full browser suite in Edge | the commit "Step 8j: final reviews start" | 2026-12-24T01:10Z |  | running | `reports/qa-001.md` | QA-001 to QA-030 |
+| analysis-001 | Code analyzer | Claude Code / role default | none | Final review of the whole change | the commit "Step 8j: final reviews start" | 2026-12-24T01:10Z |  | running | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-030 |
 
 ## Findings
 
