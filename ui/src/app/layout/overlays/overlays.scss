@@ -55,6 +55,49 @@ dialog:has(app-command-panel) { margin: min(12vh, 104px) auto auto; }
   }
 }
 
+// The menu of a drop: the picture of the two branches, then each entry with what it would do. It scrolls when the window is low.
+.menu.history {
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  // The menu is pushed up to the window's edge and then set 2 px lower, beside the pointer: the room keeps its end inside.
+  margin-bottom: 4px;
+  // The rows keep their height; the menu scrolls instead of squeezing them.
+  grid-auto-rows: max-content;
+
+  button {
+    height: auto;
+    min-height: var(--control-height);
+    min-width: 0;
+    white-space: normal;
+    text-align: left;
+  }
+
+  .now {
+    display: grid;
+    justify-items: center;
+    padding: var(--space-1) var(--space-2);
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  button.pictured {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+
+    .title, .detail { justify-self: start; }
+    .title { color: var(--ink); font-weight: 600; line-height: 1.35; }
+    .detail { font-size: var(--text-sm); font-weight: 400; line-height: 1.35; }
+  }
+}
+
 // The colors of a group or a single tab, side by side. The one in use carries a check mark, so the choice does not rest on color alone.
 .menu .colors {
   display: flex;

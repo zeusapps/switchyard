@@ -1,0 +1,34 @@
+<section class="explain" data-testid="explanation">
+  <h2 id="overlay-title">What is the difference?</h2>
+  <div class="now" data-testid="history-now">
+    <span>Now</span>
+    <app-history-picture [picture]="now()" />
+  </div>
+  @if (explanation().pull) {
+    <p class="note">Both buttons get the newest commits from the remote first.</p>
+  }
+  <div class="choices">
+    @for (choice of choices(); track choice.action) {
+      <section class="choice" [attr.data-testid]="'explain-' + choice.action">
+        <h3>{{ choice.heading }}</h3>
+        <app-history-picture [picture]="choice.picture" />
+        <p [id]="'explain-text-' + choice.action">{{ choice.sentence }}</p>
+        @if (choice.changes) {
+          <p class="note">{{ choice.changes }}</p>
+        }
+        @if (choice.comparison) {
+          <p class="comparison">{{ choice.comparison }}</p>
+        }
+        <button type="button" [attr.aria-describedby]="'explain-text-' + choice.action" (click)="run(choice.action)">{{ choice.button }}</button>
+      </section>
+    }
+  </div>
+  <div class="squash">
+    <h3>Squash merge</h3>
+    <p class="comparison">{{ squashComparison }}</p>
+    <p class="note">{{ squash }}</p>
+  </div>
+  <footer>
+    <button autofocus type="button" data-testid="explain-close" (click)="closed.emit()">Close</button>
+  </footer>
+</section>

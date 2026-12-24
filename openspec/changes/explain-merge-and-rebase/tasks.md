@@ -2,15 +2,15 @@
 
 ## 1. Pictures and explanations
 
-- [ ] 1.1 The server counts the commits of each side for two branches; tests
-- [ ] 1.2 The drawing component for now, fast-forward, merge and rebase; unit tests for counts, names and the signs besides color
-- [ ] 1.3 Pictures and sentences in the drop menu; unit tests
-- [ ] 1.4 The explanation window from the diverged notice, the branch menu and the command panel; unit tests
-- [ ] 1.5 Browser tests in Edge and WebKit for the scenarios; pictures of the drop menu, the window and a small window in light and dark
+- [x] 1.1 The server counts the commits of each side for two branches; tests
+- [x] 1.2 The drawing component for now, fast-forward, merge and rebase; unit tests for counts, names and the signs besides color
+- [x] 1.3 Pictures and sentences in the drop menu; unit tests
+- [x] 1.4 The explanation window from the diverged notice, the branch menu and the command panel; unit tests
+- [x] 1.5 Browser tests in Edge and WebKit for the scenarios; pictures of the drop menu, the window and a small window in light and dark
 
 ## 2. Acceptance
 
-- [ ] 2.1 Update `docs/architecture.md`
+- [x] 2.1 Update `docs/architecture.md`
 - [ ] 2.2 QA and code analysis of the finished change, with the full browser suite once
 - [ ] 2.3 PM: trial package and trial script; Mac items on `docs/roadmaps/macos-checklist.md`
 - [ ] 2.4 PM: update the status and the notes of step 8j in `docs/roadmaps/v1.md`

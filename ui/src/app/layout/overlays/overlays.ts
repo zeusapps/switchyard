@@ -10,6 +10,8 @@ import type { Prompt as PromptSpec, PromptResult } from "../../state/with-overla
 import { Prompt } from "./prompt";
 import { UpdatePanel } from "../update-panel/update-panel";
 import { RefActions } from "./ref-actions";
+import { ExplainWindow } from "./explain-window";
+import { HistoryPicture } from "./history-picture";
 
 /** Focus through the menu so the first arrow moves from the first item, too. */
 @Directive({ selector: "[appFocusMenu]" })
@@ -23,7 +25,7 @@ class FocusMenu {
 @Component({
   selector: "app-overlays",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommandPanel, DraftSettings, UpdatePanel, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu],
+  imports: [ExplainWindow, HistoryPicture, CommandPanel, DraftSettings, UpdatePanel, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu],
   templateUrl: "./overlays.html",
   styleUrl: "./overlays.scss",
 })
@@ -48,9 +50,20 @@ export class Overlays {
     return overlay?.kind === "menu" ? this.actions.menu(overlay.target) : [];
   });
 
+  protected readonly now = computed(() => {
+    const overlay = this.store.overlay();
+    return overlay?.kind === "menu" ? this.actions.now(overlay.target) : null;
+  });
+
   constructor() {
     effect(() => {
       if (this.tab() === undefined) this.store.dismissOverlay();
+    });
+
+    // The explanation is about one tab's branches: it goes when another tab shows.
+    effect(() => {
+      const overlay = this.store.overlay();
+      if (overlay?.kind === "explain" && overlay.explanation.id !== this.store.activeId()) this.store.dismissOverlay();
     });
 
     // The check before a force push ended: the question follows, once, in the tab that asked. It waits while another overlay is open.

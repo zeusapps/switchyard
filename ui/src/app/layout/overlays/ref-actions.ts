@@ -3,6 +3,7 @@ import type { IntegrationAction, IntegrationOptions, LocalBranch, References, St
 import { branchGroups } from "./branch-groups";
 import { AppStore } from "../../state/app.store";
 import type { PreparedForcePush } from "../../state/with-sync";
+import type { Explanation } from "../../state/with-overlay";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
@@ -118,6 +119,33 @@ export class RefActions {
     if (!options) return;
     if (options.pushedCommits > 0) this.askRebase(options, () => this.start({ kind: "pullRebase" }));
     else this.start({ kind: "pullRebase" });
+  }
+
+  /** Opens the explanation for the checked-out branch and its upstream. It reads only; nothing changes. */
+  async explainPull(): Promise<void> {
+    const found = this.references();
+    const branch = found?.refs.local.find((candidate) => candidate.isHead);
+    if (!found || !branch?.upstream) return;
+    const [intoHead, headOnto] = await Promise.all([this.store.peekIntegration(found.id, branch.upstream, branch.name), this.store.peekIntegration(found.id, branch.name, branch.upstream)]);
+    if (intoHead && headOnto && this.store.activeId() === found.id) this.store.showExplanation({ id: found.id, head: branch.name, name: branch.upstream, intoHead, headOnto, pull: true });
+  }
+
+  /**
+   * Pull and merge, or Pull and rebase, from the explanation window. The window showed two commits; when the checked-out branch or
+   * its upstream is elsewhere now, nothing runs and the tab says so, as the other buttons of the window do.
+   */
+  async pullFromExplanation(shown: Explanation, action: IntegrationAction): Promise<void> {
+    if (this.store.activeId() !== shown.id) return;
+    const now = await this.store.peekIntegration(shown.id, shown.name, shown.head);
+    const found = this.references();
+    if (!now || found?.id !== shown.id) return;
+    const head = found.refs.local.find((candidate) => candidate.isHead);
+    if (head?.name !== shown.head || head.upstream !== shown.name || now.sourceHash !== shown.intoHead.sourceHash || now.targetHash !== shown.intoHead.targetHash) {
+      this.store.setNotice(shown.id, { kind: "message", text: "The branches changed; look again." });
+      return;
+    }
+    if (action === "rebase") await this.pullRebase();
+    else this.pullMerge();
   }
 
   /** Pushes the checked-out branch, or the named one. A branch without an upstream goes to the only remote, or to the one the user chooses. */

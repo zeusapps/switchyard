@@ -73,7 +73,7 @@ describe("integration menus", () => {
   const choice = (overrides: Record<string, unknown> = {}) => ({ available: true, branch: "main", checkedOutHere: true, worktree: null, ...overrides });
   const options = (overrides: Record<string, unknown> = {}) => ({
     source: "feature", sourceHash: "a", sourceIsRemote: false, target: "main", targetHash: "b", targetIsRemote: false, contained: false, canFastForward: true,
-    pushedCommits: 0, fastForward: choice(), merge: choice(), rebase: choice({ branch: "feature", checkedOutHere: false }), ...overrides,
+    pushedCommits: 0, sourceCommits: 2, targetCommits: 0, fastForward: choice(), merge: choice(), rebase: choice({ branch: "feature", checkedOutHere: false }), ...overrides,
   });
   const setup = (branchMenu: unknown = null) => {
     const refs = { integrate: vi.fn(), integrateWithHead: vi.fn() };
@@ -96,6 +96,9 @@ describe("integration menus", () => {
     ]);
     // A fast-forward needs no checkout and speaks of none.
     expect(actions.menu({ kind: "drop", options: options({ fastForward: choice({ checkedOutHere: false }) }) as never })[0].title).toBe("Fast-forward main to feature");
+    // Each entry that can run has its picture and sentence; the picture of now has both branches.
+    expect(entries.every((entry) => entry.picture && entry.detail)).toBe(true);
+    expect(actions.now({ kind: "drop", options: options() as never })).toMatchObject({ top: { name: "main", count: 0 }, bottom: { name: "feature", count: 2 }, action: "now" });
     entries[1].run();
     expect(refs.integrate).toHaveBeenCalledWith(expect.objectContaining({ source: "feature", target: "main" }), "merge");
   });
@@ -108,6 +111,7 @@ describe("integration menus", () => {
       ["Merge feature into main: main is checked out in worktree main-wt", true],
       ["Open worktree main-wt", false],
     ]);
+    expect(held[0].picture ?? held[0].detail).toBeUndefined();
     const together = actions.menu({ kind: "drop", options: options({ contained: true, fastForward: choice({ available: false }), merge: choice({ available: false }), rebase: choice({ available: false }) }) as never });
     expect(together.map((entry) => [entry.title, !!entry.disabled])).toEqual([["feature and main are already together", true]]);
   });
@@ -120,6 +124,7 @@ describe("integration menus", () => {
     const row = { hash: "a".repeat(40), title: "feature", kind: "local" };
     const menu = actions.menu({ kind: "reference", row });
     expect(titles(menu).filter((title) => /main/.test(title))).toEqual(["Merge feature into main", "Rebase main onto feature", "Fast-forward main to feature"]);
+    expect(titles(menu)).toContain("What is the difference?");
     // Before the answer, and for another branch than the one that was read, there are none.
     TestBed.resetTestingModule();
     expect(titles(setup().actions.menu({ kind: "reference", row })).filter((title) => /main/.test(title))).toEqual([]);

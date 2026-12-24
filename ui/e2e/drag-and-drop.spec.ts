@@ -1,7 +1,7 @@
 import { expect, test } from "./app";
 import { Sandbox } from "./repository";
 import { menuItem, notice, sidebarRow } from "./branches";
-import { diverged, dragAndDrop, dragOver, dropMenu, featureAhead, ghost, label, localRow, open, press, startDrag } from "./integration";
+import { entryNames, diverged, dragAndDrop, dragOver, dropMenu, featureAhead, ghost, label, localRow, open, press, startDrag } from "./integration";
 
 const sandbox = new Sandbox();
 test.afterAll(() => sandbox.dispose());
@@ -118,7 +118,7 @@ test.describe("the drop menu", () => {
     const repo = await open(page, featureAhead(sandbox, "dm-three"));
     const before = repo.git("rev-parse", "main", "feature");
     await dragAndDrop(page, localRow(page, "feature"), localRow(page, "main"));
-    await expect(dropMenu(page).getByRole("menuitem")).toHaveText([
+    await expect.poll(() => entryNames(dropMenu(page).getByRole("menuitem"))).toEqual([
       "Fast-forward main to feature",
       "Merge feature into main",
       "Rebase feature onto main (feature will be checked out first)",
@@ -133,13 +133,13 @@ test.describe("the drop menu", () => {
   test("leaves fast-forward out when the target has a commit of its own", async ({ signedIn: page }) => {
     await open(page, diverged(sandbox, "dm-diverged"));
     await dragAndDrop(page, localRow(page, "feature"), localRow(page, "main"));
-    await expect(dropMenu(page).getByRole("menuitem")).toHaveText(["Merge feature into main", "Rebase feature onto main (feature will be checked out first)"]);
+    await expect.poll(() => entryNames(dropMenu(page).getByRole("menuitem"))).toEqual(["Merge feature into main", "Rebase feature onto main (feature will be checked out first)"]);
   });
 
   test("offers rebase only for a local branch, and a remote branch can be merged", async ({ signedIn: page }) => {
     await open(page, diverged(sandbox, "dm-remote", (repo) => repo.withRemote("dm-remote-origin.git", "main", "feature")));
     await dragAndDrop(page, sidebarRow(page, "remote-branch", "origin/feature"), localRow(page, "main"));
-    await expect(dropMenu(page).getByRole("menuitem")).toHaveText(["Merge origin/feature into main"]);
+    await expect.poll(() => entryNames(dropMenu(page).getByRole("menuitem"))).toEqual(["Merge origin/feature into main"]);
   });
 
   test("says that the branches are already together and offers nothing to run", async ({ signedIn: page }) => {
@@ -161,7 +161,7 @@ test.describe("the drop menu", () => {
     await expect(items.nth(0)).toHaveText("Fast-forward release to feature: release is checked out in worktree dm-worktree-wt");
     await expect(items.nth(0)).toHaveAttribute("aria-disabled", "true");
     await expect(items.nth(1)).toHaveText("Merge feature into release: release is checked out in worktree dm-worktree-wt");
-    await expect(items.nth(2)).toHaveText("Rebase feature onto release (feature will be checked out first)");
+    await expect(items.nth(2)).toHaveAccessibleName("Rebase feature onto release (feature will be checked out first)");
     await expect(items.nth(3)).toHaveText("Open worktree dm-worktree-wt");
     await items.nth(1).click({ force: true });
     await expect(dropMenu(page)).toBeVisible();

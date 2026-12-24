@@ -17,8 +17,8 @@ public sealed record IntegrationChoice(bool Available, string? Branch, bool Chec
 /// <summary>
 /// What the drop menu may offer for two branches (decision 2 of step 10), from reads only. A side is a local branch or a remote-tracking
 /// branch (<c>origin/feature</c>). Fast-forward and merge need a local <c>Target</c>; rebase needs a local <c>Source</c>, which is the
-/// branch that is replayed onto <c>Target</c>. <c>PushedCommits</c> is, for rebase, how many of the source's own commits a remote-tracking
-/// branch contains.
+/// branch that is replayed onto <c>Target</c>. <c>SourceCommits</c> and <c>TargetCommits</c> count the commits that only that side has.
+/// <c>PushedCommits</c> is, for rebase, how many of the source's own commits a remote-tracking branch contains.
 /// </summary>
 public sealed record IntegrationOptions(
     string Source,
@@ -32,7 +32,9 @@ public sealed record IntegrationOptions(
     IntegrationChoice FastForward,
     IntegrationChoice Merge,
     IntegrationChoice Rebase,
-    int PushedCommits);
+    int PushedCommits,
+    int SourceCommits,
+    int TargetCommits);
 
 /// <summary>A fast-forward, merge or rebase. Both hashes are what the interface showed; a different hash refuses with "look again".</summary>
 public sealed record IntegrationRequest(IntegrationKind Kind, string Source, string? SourceHash, string Target, string? TargetHash);
@@ -120,13 +122,13 @@ internal static class IntegrationRunner
             return new IntegrationChoice(true, branch.Name, holder?.IsCurrent == true, holder is { IsCurrent: false } ? holder.Path : null);
         }
 
+        var (sourceOnly, targetOnly) = await CountSidesAsync(git, location, from.Hash, onto.Hash, cancellationToken);
         var pushed = 0;
         var rebase = !from.Remote && !contained;
         if (rebase)
         {
-            var own = await CountAsync(git, location, [from.Ref, "--not", onto.Ref], cancellationToken);
             var unpushed = await CountAsync(git, location, [from.Ref, "--not", onto.Ref, "--remotes"], cancellationToken);
-            pushed = own - unpushed;
+            pushed = Math.Max(0, sourceOnly - unpushed);
         }
 
         return new IntegrationOptions(
@@ -141,11 +143,21 @@ internal static class IntegrationRunner
             Choice(canFastForward && !onto.Remote, onto),
             Choice(!contained && !onto.Remote, onto),
             Choice(rebase, from),
-            pushed);
+            pushed,
+            sourceOnly,
+            targetOnly);
     }
 
     private static async Task<int> CountAsync(GitClient git, RepositoryLocation location, string[] range, CancellationToken cancellationToken) =>
         int.Parse((await git.RunCheckedAsync(location.TopFolder, ["rev-list", "--count", .. range, "--"], cancellationToken)).StandardOutputText.Trim(), CultureInfo.InvariantCulture);
+
+    /// <summary>How many commits only <paramref name="source"/> has, and how many only <paramref name="target"/> has.</summary>
+    private static async Task<(int Source, int Target)> CountSidesAsync(GitClient git, RepositoryLocation location, string source, string target, CancellationToken cancellationToken)
+    {
+        var output = (await git.RunCheckedAsync(location.TopFolder, ["rev-list", "--left-right", "--count", source + "..." + target, "--"], cancellationToken)).StandardOutputText;
+        var counts = output.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return (int.Parse(counts[0], CultureInfo.InvariantCulture), int.Parse(counts[1], CultureInfo.InvariantCulture));
+    }
 
     // ---- Fast-forward, merge, rebase -------------------------------------------------------------------------------------
 

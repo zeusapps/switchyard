@@ -11,6 +11,7 @@ import { rowAt } from "../../state/with-graph";
 import { MenuTarget } from "../../state/with-overlay";
 import { ChosenFile, FileGroupId, groupsOf, writable } from "../../state/with-changes";
 import { RefActions, stashIndex } from "./ref-actions";
+import { pictureOf, sentenceOf, type Picture } from "./integration-words";
 
 /** How many files the question of Discard all names before it says how many more there are. */
 const DISCARD_ALL_LISTED = 10;
@@ -35,10 +36,14 @@ export interface Action {
   choices?: readonly Action[];
   /** For a color choice: the number of its lane color, or null for No color. */
   swatch?: number | null;
+  /** A menu entry that shows what it would do: the picture and the sentence under its title. */
+  picture?: Picture;
+  detail?: string;
   run: () => void;
 }
 
 const ACTIONS: readonly IntegrationAction[] = ["fastForward", "merge", "rebase"];
+const EXPLAIN = "What is the difference?";
 
 /** The words of an integration action between two refs (design decision 7): who changes and in which direction. */
 export function integrationTitle(action: IntegrationAction, source: string, target: string): string {
@@ -436,6 +441,8 @@ export class Actions {
       add("Sync", "pull", "Pull", () => this.refs.pull());
       add("Sync", "pull-merge", "Pull and merge", () => this.refs.pullMerge());
       add("Sync", "pull-rebase", "Pull and rebase", () => this.refs.pullRebase());
+      const current = refs.local.find((branch) => branch.isHead);
+      if (current?.upstream && current.ahead > 0 && current.behind > 0) add("Sync", "explain", `${EXPLAIN} (pull: merge or rebase)`, () => void this.refs.explainPull());
     }
     if (buttons.push.enabled) add("Sync", "push", "Push", () => this.refs.push());
     if (buttons.updateAll.enabled) add("Sync", "update-all", "Update all branches", () => this.refs.updateAll());
@@ -559,6 +566,9 @@ export class Actions {
     const onto = read.headOnto;
     if (onto?.rebase.available) entries.push(item("rebase", integrationTitle("rebase", read.head, name), () => void this.refs.integrate(onto, "rebase")));
     if (into?.fastForward.available) entries.push(item("fast-forward", integrationTitle("fastForward", name, read.head), () => void this.refs.integrate(into, "fastForward")));
+    if (into?.merge.available && onto?.rebase.available) {
+      entries.push(item("explain", EXPLAIN, () => this.store.showExplanation({ id, head: read.head, name, intoHead: into, headOnto: onto, pull: false })));
+    }
     return entries;
   }
 
@@ -575,7 +585,9 @@ export class Actions {
         entries.push({ ...item(action, `${title}: ${choice.branch} is checked out in worktree ${holder.name}`, () => undefined), disabled: true });
         holders.set(holder.path, holder);
       } else {
-        entries.push(item(action, action === "fastForward" || choice.checkedOutHere || !choice.branch ? title : `${title} (${choice.branch} will be checked out first)`, () => void this.refs.integrate(options, action)));
+        const picture = pictureOf(options, action);
+        const name = action === "fastForward" || choice.checkedOutHere || !choice.branch ? title : `${title} (${choice.branch} will be checked out first)`;
+        entries.push({ ...item(action, name, () => void this.refs.integrate(options, action)), picture, detail: sentenceOf(picture, options.pushedCommits) });
       }
     }
     for (const holder of holders.values()) entries.push(item(`open-${holder.path}`, `Open worktree ${holder.name}`, () => void this.store.showWorktree(holder)));
@@ -595,6 +607,11 @@ export class Actions {
   themes(kind: ThemeKind): Action[] {
     const items = [{ id: "switchyard", displayName: "Switchyard" }, ...bundledThemesInfo.filter((theme) => theme.type === kind)];
     return items.map(({ id, displayName }) => ({ id, title: displayName, group: "Theme", run: () => this.store.chooseColorTheme(kind, id) }));
+  }
+
+  /** The picture of the two branches of a drop as they are, above the entries; none when there is nothing to do. */
+  now(target: MenuTarget): Picture | null {
+    return target.kind === "drop" && !target.options.contained ? pictureOf(target.options, "now") : null;
   }
 
   menu(target: MenuTarget): Action[] {

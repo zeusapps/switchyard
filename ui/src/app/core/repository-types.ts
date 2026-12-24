@@ -495,6 +495,9 @@ export interface IntegrationOptions {
   canFastForward: boolean;
   /** How many of the source's own commits a remote-tracking branch already holds (for the rebase question). */
   pushedCommits: number;
+  /** The commits that only the source has, and that only the target has. */
+  sourceCommits: number;
+  targetCommits: number;
   fastForward: IntegrationChoice;
   merge: IntegrationChoice;
   rebase: IntegrationChoice;

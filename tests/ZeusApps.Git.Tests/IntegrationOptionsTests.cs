@@ -43,6 +43,26 @@ public sealed class IntegrationOptionsTests
     }
 
     [Fact]
+    public async Task Each_side_counts_the_commits_that_only_it_has()
+    {
+        using var repo = IntegrationTestSupport.Diverged();
+        repo.Run("switch", "-q", "feature");
+        repo.Commit("more");
+        var open = await ChangeTestSupport.OpenAsync(repo);
+        var feature = int.Parse(repo.Run("rev-list", "--count", "main..feature").Trim(), System.Globalization.CultureInfo.InvariantCulture);
+        var main = int.Parse(repo.Run("rev-list", "--count", "feature..main").Trim(), System.Globalization.CultureInfo.InvariantCulture);
+
+        var options = await open.ReadIntegrationAsync("feature", "main");
+        var reversed = await open.ReadIntegrationAsync("main", "feature");
+        var same = await open.ReadIntegrationAsync("main", "main");
+
+        Assert.NotEqual(feature, main);
+        Assert.Equal((feature, main), (options.SourceCommits, options.TargetCommits));
+        Assert.Equal((main, feature), (reversed.SourceCommits, reversed.TargetCommits));
+        Assert.Equal((0, 0), (same.SourceCommits, same.TargetCommits));
+    }
+
+    [Fact]
     public async Task A_branch_that_is_already_in_the_target_offers_nothing()
     {
         using var repo = new GitTestRepo();
