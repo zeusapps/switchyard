@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T01:01Z
-- Stage: 5. Accept: trial package together with step 8j
+- Updated (UTC): 2026-12-24T06:48Z
+- Stage: Gate B
 - Target: base `79093f6`
-- Waiting for the user: nothing
-- Next: trial package, gate B
+- Waiting for the user: a trial of the package with steps 8i and 8j
+- Next: changes from the trial, then push, macOS checks, archive and merge when approved
 
 ## Current orchestrator
 
@@ -96,4 +96,4 @@ Open 0 · deferred 5 · verified 0 · dismissed 0 · duplicate 0
 
 ## Completion
 
-Not complete: building.
+Not complete: waiting for the trial by the user.

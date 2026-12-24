@@ -194,3 +194,20 @@ Items for [`update-any-branch`](../../openspec/changes/archive/2026-12-23-update
 - [ ] The menu beside Pull opens and closes with the mouse and the keyboard. Update all branches shows its progress, and a notice names each branch that it left out.
 - [ ] Pull a branch that another worktree has open in a tab: its files change, and that tab shows the new commit when you go to it.
 - [ ] Push a branch that is not checked out to a remote that needs a sign-in: the system's sign-in works as for the checked-out branch.
+
+## Rename tabs (step 8i)
+
+Items for [`rename-tabs`](../../openspec/changes/rename-tabs/proposal.md). Use a throwaway repository with one worktree, and a second repository.
+
+- [ ] Rename a worktree tab, a group and a single tab from their menus, also opened with a two-finger click: the field has the old name selected, Enter keeps the new name, Escape keeps the old one. The names are there after a restart.
+- [ ] Type a name with an accent through the press-and-hold popup and with an input method such as Pinyin: the Enter that accepts a candidate does not close the field.
+- [ ] While the field is open, select text in it with the mouse: no tab is dragged.
+- [ ] Click a tab in the background and right-click it at once: its menu stays open.
+
+## Explain merge and rebase (step 8j)
+
+Items for [`explain-merge-and-rebase`](../../openspec/changes/explain-merge-and-rebase/proposal.md). Use a throwaway repository with its own bare remote and two branches that have diverged.
+
+- [ ] Drag one branch onto the other, with a mouse and with a trackpad: each entry of the menu has its picture and a sentence, sharp on a Retina screen, in light and dark, and no name is cut or lies over another.
+- [ ] Open "What is the difference?" from the notice after a pull that diverged: the window opens at its top, Tab and Shift+Tab reach its buttons, and Escape closes it.
+- [ ] With VoiceOver on, each choice is read with its name and its sentence, and the picture is skipped.

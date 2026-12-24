@@ -13,6 +13,6 @@
 ## 3. Acceptance
 
 - [x] 3.1 Update `docs/architecture.md`
-- [ ] 3.2 QA and code analysis of the finished change, with the full browser suite once
-- [ ] 3.3 PM: trial package and trial script; Mac items on `docs/roadmaps/macos-checklist.md`
-- [ ] 3.4 PM: update the status and the notes of step 8i in `docs/roadmaps/v1.md`
+- [x] 3.2 QA and code analysis of the finished change, with the full browser suite once
+- [x] 3.3 PM: trial package and trial script; Mac items on `docs/roadmaps/macos-checklist.md`
+- [x] 3.4 PM: update the status and the notes of step 8i in `docs/roadmaps/v1.md`

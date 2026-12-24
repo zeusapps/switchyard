@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T04:51Z
-- Stage: 3. Recheck of fix round 2
+- Updated (UTC): 2026-12-24T06:48Z
+- Stage: Gate B
 - Target: base `4bb3398`, the commit "Step 8j: fix round 2"
-- Waiting for the user: nothing
-- Next: recheck of fix round 2, then gate B
+- Waiting for the user: a trial of the package with steps 8i and 8j
+- Next: changes from the trial, then push, macOS checks, archive and merge when approved
 
 ## Current orchestrator
 
@@ -41,12 +41,12 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-002 | QA | Claude Code / role default | none | Recheck of QA-001 to QA-007 | the commit "Step 8j: fix round 1" | 2026-12-24T02:30Z | 2026-12-24T04:07Z | completed: two warnings | `reports/qa-002.md` | QA-031 to QA-040 |
 | analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001 to 003 and of the new reads | the commit "Step 8j: fix round 1" | 2026-12-24T02:30Z | 2026-12-24T04:07Z | completed: one warning | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-040 |
 | Build 4 | Developer | Claude Code / role default | none | Fix round 2: ANALYSIS-031 to 033, QA-007, QA-032 | the commit "Step 8j: fix round 1 rechecked" | 2026-12-24T04:07Z | 2026-12-24T04:51Z | handed off | inline handoff; target `head=af2502a files=31 diff=8273697c2b85` (PM re-ran it, matches) | none |
-| qa-003 | QA | Claude Code / role default | none | Recheck of QA-007, QA-031, QA-032 and the full browser suite in Edge | the commit "Step 8j: fix round 2" | 2026-12-24T04:51Z |  | running | `reports/qa-003.md` | QA-041 to QA-050 |
-| analysis-003 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-031 to 033 and of the menu rule | the commit "Step 8j: fix round 2" | 2026-12-24T04:51Z |  | running | `reports/analysis-003.md` | ANALYSIS-041 to ANALYSIS-050 |
+| qa-003 | QA | Claude Code / role default | none | Recheck of QA-007, QA-031, QA-032 and the full browser suite in Edge | the commit "Step 8j: fix round 2" | 2026-12-24T04:51Z | 2026-12-24T06:48Z | completed: one older warning | `reports/qa-003.md` | QA-041 to QA-050 |
+| analysis-003 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-031 to 033 and of the menu rule | the commit "Step 8j: fix round 2" | 2026-12-24T04:51Z | 2026-12-24T06:48Z | completed: no new finding | `reports/analysis-003.md` | ANALYSIS-041 to ANALYSIS-050 |
 
 ## Findings
 
-Open 5 · deferred 4 · verified 7 · dismissed 0 · duplicate 3
+Open 0 · deferred 5 · verified 12 · dismissed 0 · duplicate 3
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -59,16 +59,17 @@ Open 5 · deferred 4 · verified 7 · dismissed 0 · duplicate 3
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 1.4 | suggestion | no, taken in with QA-004: states of the window that cannot occur | verified | Build 3 | [analysis-002](analysis-002.md) |
 | QA-005 | [qa-001](qa-001.md) | 1.4 | warning | yes: in a low window the explanation opens at its end | verified | Build 3 | [qa-002](qa-002.md) |
 | QA-006 | [qa-001](qa-001.md) | 1.2 | suggestion | no, taken in: a name under the replaced commit | verified | Build 3 | [qa-002](qa-002.md) |
-| QA-007 | [qa-001](qa-001.md) | 1.2 | suggestion | no, taken in: cut names look the same | fixed | Build 4 | pending: a count is still cut beside a name in a wide script |
+| QA-007 | [qa-001](qa-001.md) | 1.2 | suggestion | no, taken in: cut names look the same | verified | Build 4 | [qa-003](qa-003.md) |
 | QA-008 | [qa-001](qa-001.md) | 1.3 | suggestion | no: contrast of a name in a focused entry, 4.33 to 4.42 instead of 4.5 | deferred | unassigned | pending |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 1.1 | suggestion | no: two git reads that the counts replace | deferred | unassigned | pending |
 | ANALYSIS-005 | [analysis-001](analysis-001.md) | 1.4 | suggestion | no: a pull button says nothing when the tab changes at once; a second read | deferred | unassigned | pending |
 | ANALYSIS-006 | [analysis-001](analysis-001.md) | 1.2 | suggestion | no: small unused parts | deferred | unassigned | pending |
-| ANALYSIS-031 | [analysis-002](analysis-002.md) | 1.3, 1.4 | warning | yes: a branch that tracks another name and is pushed under its own name is told that no force push is needed | fixed | Build 4 | pending |
-| QA-031 | [qa-002](qa-002.md) | 1.3, 1.4 | warning | yes: the same as ANALYSIS-031 (case A); case B stays, see History | duplicate of ANALYSIS-031 | Build 4 | pending |
-| ANALYSIS-032 | [analysis-002](analysis-002.md) | 1.1 | suggestion | no, taken in: unused reads before each action | fixed | Build 4 | pending |
-| ANALYSIS-033 | [analysis-002](analysis-002.md) | 1.4 | suggestion | no, taken in: Shift+Tab from the title goes past Close | fixed | Build 4 | pending |
-| QA-032 | [qa-002](qa-002.md) | step 8i, tab groups | warning | no for this step: the group menu does not open at times in a test; taken in to find the cause | fixed | Build 4 | pending |
+| ANALYSIS-031 | [analysis-002](analysis-002.md) | 1.3, 1.4 | warning | yes: a branch that tracks another name and is pushed under its own name is told that no force push is needed | verified | Build 4 | [analysis-003](analysis-003.md) |
+| QA-031 | [qa-002](qa-002.md) | 1.3, 1.4 | warning | yes: the same as ANALYSIS-031 (case A); case B stays, see History | duplicate of ANALYSIS-031 | Build 4 | [qa-003](qa-003.md) |
+| ANALYSIS-032 | [analysis-002](analysis-002.md) | 1.1 | suggestion | no, taken in: unused reads before each action | verified | Build 4 | [analysis-003](analysis-003.md) |
+| ANALYSIS-033 | [analysis-002](analysis-002.md) | 1.4 | suggestion | no, taken in: Shift+Tab from the title goes past Close | verified | Build 4 | [analysis-003](analysis-003.md) |
+| QA-032 | [qa-002](qa-002.md) | step 8i, tab groups | warning | no for this step: the group menu does not open at times in a test; taken in to find the cause | verified | Build 4 | [qa-003](qa-003.md) |
+| QA-041 | [qa-003](qa-003.md) | step 10, drag and drop | warning | no: older than this change, needs a late answer of a tab click | deferred | unassigned | pending |
 
 ## History
 
@@ -109,11 +110,17 @@ Open 5 · deferred 4 · verified 7 · dismissed 0 · duplicate 3
 - QA-032 was a fault of the app: a click on a tab makes it active only when the server has answered, and that answer closed a tab or group menu opened in between. Such a menu now stays.
 - Seen once in a probe and not again in 60 repeats: the same test read "missing" where it expects "removed". The cause is not known. The WebKit failure in `overlays.spec.ts` seen once in step 8i has another cause, also not known.
 
+### 2026-12-24T06:48Z · Reviews passed
+
+- On Windows: Release build; 1087 .NET tests; 979 interface tests; format; the full browser suite in Edge 745 passed, 2 skipped; four specs in WebKit 87 passed, 18 skipped. Not tried: macOS, a real screen reader, the real window.
+- QA-041: a drop menu stays open when another tab becomes active, and its action then runs in that worktree. It was forced in a trial and exists since the drop menu does. The user is told at gate B.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| QA-041 | Close the drop menu when another tab becomes active | open for the user at gate B; proposed: a small fix before the release |
 
 ## Completion
 
-Not complete: building.
+Not complete: waiting for the trial by the user.

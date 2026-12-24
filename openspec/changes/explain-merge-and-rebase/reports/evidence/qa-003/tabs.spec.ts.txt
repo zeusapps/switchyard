@@ -1,0 +1,192 @@
+import { appendFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./app";
+import { Repo, Sandbox } from "./repository";
+import { menuItem, sidebarRow } from "./branches";
+import { dragAndDrop, open } from "./integration";
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+const log = (v: unknown) => appendFileSync(join(process.env["QA_OUT"]!, "tabs.jsonl"), JSON.stringify(v) + "\n");
+
+const tabs = (page: Page) => page.getByTestId("tab");
+const tabNamed = (page: Page, name: string) => page.getByTestId("tab").filter({ has: page.locator(".label", { hasText: name }) });
+const selected = (page: Page) => page.getByRole("tab", { selected: true });
+const groupName = (page: Page) => page.getByTestId("tab-group-name");
+const menu = (page: Page) => page.getByRole("menu");
+
+function plain(n: string): Repo { const r = sandbox.create(n); r.commit(`first of ${n}`, { file: "a.txt" }); return r; }
+function project(n: string) {
+  const repo = plain(`proj${n}`);
+  repo.git("branch", "side");
+  const paths = ["wt-one", "wt-two"].map((w) => { const path = join(repo.path, "..", `${n}-trees`, w); repo.git("worktree", "add", "--quiet", "-b", `${w}-${n}`, path); return path; });
+  return { repo, paths };
+}
+type Tab = { id: string; path: string; name: string; groupColor: number | null };
+const list = async (page: Page) => ((await (await page.request.get("/api/repositories")).json()) as { tabs: Tab[] }).tabs;
+async function add(page: Page, path: string) { await page.request.post("/api/repositories", { data: { path } }); }
+const idOf = async (page: Page, ending: string) => (await list(page)).find((t) => t.path.replaceAll("\\", "/").endsWith(ending))!.id;
+const activate = (page: Page, id: string) => page.request.post(`/api/repositories/${id}/activate`);
+const close = (page: Page, id: string) => page.request.delete(`/api/repositories/${id}`);
+async function activeIs(page: Page, id: string) { await expect.poll(async () => ((await (await page.request.get("/api/repositories")).json()) as { activeId: string }).activeId).toBe(id); }
+
+async function setup(page: Page, n: string) {
+  const { repo, paths } = project(n);
+  const other = plain(`other${n}`);
+  for (const path of [repo.path, ...paths, other.path]) await add(page, path);
+  const ids = { main: await idOf(page, `proj${n}`), one: await idOf(page, `${n}-trees/wt-one`), two: await idOf(page, `${n}-trees/wt-two`), other: await idOf(page, `other${n}`) };
+  await expect(tabNamed(page, "wt-one")).toBeVisible();
+  return { repo, paths, other, ids };
+}
+async function goTo(page: Page, id: string) { await activate(page, id); await activeIs(page, id); }
+
+test("menus about the active tab's content close when another tab becomes active", async ({ signedIn: page }) => {
+  test.setTimeout(180_000);
+  const { repo, ids } = await setup(page, "c");
+  repo.write("a.txt", "changed\n");
+  await goTo(page, ids.main);
+  await expect(sidebarRow(page, "local", "side")).toBeVisible();
+  const openers: Record<string, () => Promise<unknown>> = {
+    commit: () => page.getByTestId("graph").locator(".subject").first().click({ button: "right" }),
+    branch: () => sidebarRow(page, "local", "side").click({ button: "right" }),
+    drop: () => dragAndDrop(page, sidebarRow(page, "local", "side"), sidebarRow(page, "local", "wt-one-c")),
+    file: async () => { await page.getByTestId("graph").getByText(/uncommitted/i).first().click(); await page.getByTestId("file-entry").first().click({ button: "right" }); },
+  };
+  for (const [kind, opener] of Object.entries(openers)) {
+    await goTo(page, ids.main);
+    await expect(selected(page)).toContainText("Main");
+    await page.waitForTimeout(1500);
+    try {
+      await opener();
+      await expect(menu(page)).toBeVisible({ timeout: 8000 });
+    } catch (error) { log({ kind, opened: false, why: String(error).split("\n")[0] }); continue; }
+    const items = await page.getByRole("menuitem").allInnerTexts();
+    await activate(page, ids.other);
+    await expect(selected(page)).toContainText("otherc");
+    await page.waitForTimeout(1000);
+    log({ kind, opened: true, first: items[0]?.split("\n")[0], menusAfter: await menu(page).count() });
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("tab and group menus stay, act on their own tab, and close when it goes", async ({ signedIn: page }) => {
+  test.setTimeout(180_000);
+  await page.addInitScript(() => { Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t: string) => { (window as never as { copied: string }).copied = t; } } }); });
+  await page.reload();
+  const { ids } = await setup(page, "t");
+  const tail = async () => (await page.evaluate(() => (window as never as { copied?: string }).copied))?.split(/[\\/]/).pop();
+  const openTab = async (name: string) => { await tabNamed(page, name).click({ button: "right" }); await expect(menu(page)).toBeVisible(); };
+  const openGroup = async () => { await groupName(page).first().click({ button: "right" }); await expect(menu(page)).toBeVisible(); };
+  const switchUnder = async () => { await activate(page, ids.two); await expect(selected(page)).toContainText("wt-two"); await page.waitForTimeout(700); return menu(page).count(); };
+
+  await goTo(page, ids.main);
+  await openTab("wt-one");
+  let stays = await switchUnder();
+  await menuItem(page, "Copy full path").click();
+  log({ what: "tab menu: copy path", stays, copied: await tail() });
+
+  await goTo(page, ids.main);
+  await openTab("wt-one");
+  stays = await switchUnder();
+  await menuItem(page, "Rename tab").click();
+  const field = page.getByTestId("tab-list").getByRole("textbox");
+  await expect(field).toBeVisible();
+  log({ what: "tab menu: rename", stays, field: await field.inputValue() });
+  await page.keyboard.press("Escape");
+
+  await goTo(page, ids.main);
+  await openTab("othert");
+  stays = await switchUnder();
+  await page.getByRole("menuitemradio").nth(2).click();
+  await page.waitForTimeout(1500);
+  log({ what: "tab menu: color", stays, colors: (await list(page)).map((t) => `${t.path.split(/[\\/]/).pop()}=${t.groupColor}`) });
+
+  await goTo(page, ids.other);
+  await openGroup();
+  stays = await switchUnder();
+  await menuItem(page, "Copy project path").click();
+  log({ what: "group menu: copy project path", stays, copied: await tail() });
+
+  await goTo(page, ids.other);
+  await openGroup();
+  stays = await switchUnder();
+  await menuItem(page, "Rename project").click();
+  await expect(page.getByTestId("tab-list").getByRole("textbox")).toBeVisible();
+  log({ what: "group menu: rename", stays, field: await page.getByTestId("tab-list").getByRole("textbox").inputValue() });
+  await page.keyboard.press("Escape");
+
+  await goTo(page, ids.main);
+  await openTab("wt-one");
+  stays = await switchUnder();
+  await menuItem(page, "Close tab").click();
+  await page.waitForTimeout(1000);
+  const ask = page.getByTestId("confirm-close");
+  if (await ask.isVisible()) { log({ what: "close asks", text: (await page.getByRole("dialog").innerText()).replaceAll("\n", " ") }); await ask.click(); }
+  await page.waitForTimeout(1500);
+  log({ what: "tab menu: close", stays, left: (await list(page)).map((t) => t.path.split(/[\\/]/).pop()) });
+
+  await openTab("othert");
+  await close(page, ids.other);
+  await page.waitForTimeout(1500);
+  log({ what: "tab menu: its tab goes", menus: await menu(page).count() });
+
+  await add(page, sandbox.folder("othert"));
+  await openGroup();
+  await close(page, ids.two);
+  await page.waitForTimeout(1500);
+  log({ what: "group menu: one member goes", menus: await menu(page).count() });
+  await close(page, ids.main);
+  await page.waitForTimeout(1500);
+  log({ what: "group menu: all members go", menus: await menu(page).count(), left: (await list(page)).map((t) => t.path.split(/[\\/]/).pop()) });
+
+  await add(page, sandbox.folder("projt"));
+  await add(page, sandbox.folder("t-trees/wt-one"));
+  await expect(groupName(page)).toHaveCount(1);
+  await openGroup();
+  await menuItem(page, "Close group").click();
+  const confirm = page.getByTestId("confirmation-confirm");
+  if (await confirm.isVisible()) await confirm.click();
+  await page.waitForTimeout(1500);
+  log({ what: "group menu: close group", left: (await list(page)).map((t) => t.path.split(/[\\/]/).pop()) });
+});
+
+test("Shift+Tab from the title of the window", async ({ openApp }) => {
+  const page = await openApp();
+  const r = plain("key"); r.git("switch", "--quiet", "-c", "feature"); r.commit("f", { file: "f.txt" }); r.git("switch", "--quiet", "main"); r.commit("m", { file: "m.txt" });
+  await open(page, r);
+  await page.setViewportSize({ width: 800, height: 500 });
+  const at = () => page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.textContent?.trim().slice(0, 40)}`);
+  const run = async (keys: string[]) => {
+    await sidebarRow(page, "local", "feature").click({ button: "right" });
+    await menuItem(page, "What is the difference?").click();
+    await expect(page.getByTestId("explanation")).toBeVisible();
+    const seen = [await at()];
+    for (const k of keys) { await page.keyboard.press(k); seen.push(await at()); }
+    await page.keyboard.press("Escape");
+    return seen;
+  };
+  log({ back: await run(["Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab"]), forward: await run(["Tab", "Tab", "Tab", "Tab"]) });
+});
+
+test("stale drop menu action", async ({ signedIn: page }) => {
+  test.setTimeout(120_000);
+  const { repo, ids } = await setup(page, "d");
+  for (const b of ["x", "y"]) { repo.git("switch", "--quiet", "-c", b, "main"); repo.commit(`on ${b}`, { file: `${b}.txt` }); }
+  repo.git("switch", "--quiet", "main");
+  await goTo(page, ids.main);
+  await expect(sidebarRow(page, "local", "x")).toBeVisible();
+  await page.waitForTimeout(1500);
+  await dragAndDrop(page, sidebarRow(page, "local", "x"), sidebarRow(page, "local", "y"));
+  await expect(menu(page)).toBeVisible();
+  const trees = () => repo.git("worktree", "list").split("\n").map((l) => l.trim().replace(/^.*[\\/]([^\\/\s]+)\s+\w+\s+/, "$1 ")).filter(Boolean);
+  const before = trees();
+  await activate(page, ids.two);
+  await expect(selected(page)).toContainText("wt-two");
+  await page.waitForTimeout(1000);
+  const open = await menu(page).count();
+  const items = await page.getByRole("menuitem").evaluateAll((all) => all.map((a) => a.getAttribute("aria-label") ?? a.textContent));
+  if (open) await page.getByRole("menuitem", { name: /Merge x into y/ }).click();
+  await page.waitForTimeout(4000);
+  log({ what: "drop menu after another tab became active", open, items, before, after: trees(), notices: await page.getByTestId("repo-notice-text").allInnerTexts() });
+});
