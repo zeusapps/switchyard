@@ -1,0 +1,31 @@
+api: {"items":["Merge x into y (y will be checked out first)","Rebase x onto y (x will be checked out first)"],"menus":0,"same":true,"notices":[],"focus":"Branches, remotes, worktrees, stashes and tags"}
+api-back: {"menus":0}
+held-answer: {"menus":0,"before":["main feature=4bda9a2 main=c92ddf0 status[]","main feature=ffd8dd8 main=567dbe9 status[]"],"after":["main feature=4bda9a2 main=c92ddf0 status[]","main feature=ffd8dd8 main=567dbe9 status[]"]}
+question-api: {"open":1,"dialogs":["Rebase feature onto main?\n\n2 commits of feature are already on a remote, so feature will need a force push.\n\nThe rebase rewrites them, and others who use that remote branch will have to fetch it again.\n\nCancel\nRebase"],"before":["main feature=271630a main=5716230 status[]","main feature=297664c main=23dc857 status[]"],"after":["feature feature=09f3a2f main=5716230 status[]","main feature=297664c main=23dc857 status[]"],"shownTab":"p5-qapi-b","notices":[]}
+question-held: {"open":1,"dialogs":["Rebase feature onto main?\n\n2 commits of feature are already on a remote, so feature will need a force push.\n\nThe rebase rewrites them, and others who use that remote branch will have to fetch it again.\n\nCancel\nRebase"],"before":["main feature=fe57048 main=3ac3b59 status[]","main feature=f1c70f7 main=3a76131 status[]"],"after":["feature feature=b217081 main=3ac3b59 status[]","main feature=f1c70f7 main=3a76131 status[]"],"shownTab":"p5-qheld-b","notices":[]}
+drag-both-have: {"during":{"ghost":["feature"],"hover":1},"menus":1,"items":["Merge feature into main :: Every commit stays as it is. One new commit on main joins the two sides.","Rebase feature onto main (feature will be checked out first) :: feature's commits are copied and put on top of main, in one straight line. The old ones are replaced."],"notices":[],"before":["main feature=4fe1638 main=26e3736 status[]","main feature=801c267 main=0abb8bc status[]"],"afterDrop":["main feature=4fe1638 main=26e3736 status[]","main feature=801c267 main=0abb8bc status[]"]}
+drag-both-have-merged: {"after":["main feature=4fe1638 main=26e3736 status[]","main feature=801c267 main=79cafd1 status[]"],"bParents":"Merge branch 'feature' | 0abb8bc044a186401dacbc4a5c27fe1153236268 801c267e5a1623ffdc6d91082040f7a60973577c","bFeature":"801c267e5a1623ffdc6d91082040f7a60973577c"}
+drag-new-lacks-dragged: {"during":{"ghost":["feature"],"hover":1},"menus":0,"items":[],"notices":["The branch 'feature' no longer exists; look again."],"before":["main feature=8fc31cc main=afc283a status[]","main elsewhere=af6594a main=1c81dd0 status[]"],"afterDrop":["main feature=8fc31cc main=afc283a status[]","main elsewhere=af6594a main=1c81dd0 status[]"]}
+f-held-and-idle: {"items":["Fast-forward behind to main [disabled]","Merge main into behind [disabled]","Open worktree p5-f-behind","Rebase main onto behind (main will be checked out first)"],"focus":"Open worktree p5-f-behind","focusEvents":["Open worktree p5-f-behind"]}
+f-arrows: ["ArrowDown>Rebase main onto behind (main will be checked out first)","ArrowDown>Fast-forward behind to main","ArrowUp>Rebase main onto behind (main will be checked out first)","ArrowUp>Open worktree p5-f-behind","ArrowUp>Merge main into behind","Home>Fast-forward behind to main","End>Rebase main onto behind (main will be checked out first)"]
+f-again: {"items":["Fast-forward behind to main [disabled]","Merge main into behind [disabled]","Open worktree p5-f-behind","Rebase main onto behind (main will be checked out first)"],"focus":"Open worktree p5-f-behind","focusEvents":["Open worktree p5-f-behind"]}
+f-enter: {"tab":"behind","same":true}
+f-idle-rebase-none-held: {"items":["Fast-forward base to main","Merge main into base (base will be checked out first)","Rebase main onto base (main will be checked out first)"],"focus":"Fast-forward base to main","focusEvents":["Fast-forward base to main"]}
+f-diverged-first: {"items":["Merge feature into main (main will be checked out first)","Rebase feature onto main (feature will be checked out first)"],"focus":"Merge feature into main (main will be checked out first)","focusEvents":["Merge feature into main (main will be checked out first)"]}
+f-together: {"items":["base and main are already together [disabled]"],"focus":"base and main are already together","focusEvents":["base and main are already together"]}
+f-first-held: {"items":["Fast-forward behind to feature [disabled]","Merge feature into behind [disabled]","Open worktree p5-f-behind","Rebase feature onto behind (feature will be checked out first)"],"focus":"Open worktree p5-f-behind","focusEvents":["Open worktree p5-f-behind"]}
+g-all-held: {"items":["Fast-forward main to feature [disabled]","Merge feature into main [disabled]","Open worktree p5-g-main","Rebase feature onto main [disabled]","Open worktree p5-g-feature"],"focus":"Open worktree p5-g-main","focusEvents":["Open worktree p5-g-main"]}
+menu-branch: {"menus":1,"info":{"count":9,"index":0,"focus":"Show in graph","fill":"rgb(225, 241, 238)","outline":"none"}}
+menu-commit: {"menus":1,"info":{"count":5,"index":0,"focus":"Copy commit hash","fill":"rgb(225, 241, 238)","outline":"none"}}
+menu-tab: {"menus":1,"info":{"count":12,"index":0,"focus":"Blue","fill":"rgb(90, 169, 230)","outline":"solid"}}
+menu-keyboard: {"menus":1,"info":{"count":9,"index":0,"focus":"Show in graph","fill":"rgb(225, 241, 238)","outline":"none"}}
+menu-pull: {"menus":0,"info":null}
+run-merge-panel: {"ok":true,"featureSame":true,"head":"main","status":"","notices":[]}
+run-merge-branch: {"ok":true,"featureSame":true,"head":"main","status":"","notices":[]}
+run-merge-drop: {"ok":true,"featureSame":true,"head":"main","status":"","notices":[]}
+run-rebase-panel: {"ok":true,"featureSame":true,"head":"main","status":"","notices":[]}
+run-rebase-branch: {"ok":true,"featureSame":true,"head":"main","status":"","notices":[]}
+run-rebase-drop: {"ok":true,"featureSame":true,"head":"main","status":"","notices":[]}
+run-ff-panel: {"ok":true,"featureSame":true,"head":"main","status":"","notices":[]}
+run-ff-branch: {"ok":true,"featureSame":true,"head":"main","status":"","notices":[]}
+run-ff-drop: {"ok":true,"featureSame":true,"head":"main","status":"","notices":[]}

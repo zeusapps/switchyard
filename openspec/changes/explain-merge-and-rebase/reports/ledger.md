@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T11:02Z
-- Stage: 3. Recheck of the two small fixes
-- Target: base `4bb3398`, the commit "Step 8j: entries that cannot run here"
+- Updated (UTC): 2026-12-24T12:25Z
+- Stage: 5. Accepted by the user; the small fixes are verified
+- Target: base `4bb3398`, the commit "Step 8j: the drop menu belongs to its tab"
 - Waiting for the user: nothing
-- Next: push of the branch, macOS checks, then the question of the merge
+- Next: take in `fix/tab-states`, push the branch for the checks on both systems, then the question of the merge
 
 ## Current orchestrator
 
@@ -49,12 +49,12 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-004 | QA | Claude Code / role default | none | Task 1.6 | the commit "Step 8j: entries that cannot run here" | 2026-12-24T09:07Z | 2026-12-24T10:38Z | completed: one suggestion | `reports/qa-004.md` | QA-051 to QA-060 |
 | analysis-004 | Code analyzer | Claude Code / role default | none | Task 1.6 | the commit "Step 8j: entries that cannot run here" | 2026-12-24T09:07Z | 2026-12-24T10:38Z | completed: two suggestions | `reports/analysis-004.md` | ANALYSIS-051 to ANALYSIS-060 |
 | Build 6 | Developer | Claude Code / role default | none | QA-041, QA-051, ANALYSIS-051 | the commit "Step 8j: accepted, two small fixes of the drop menu" | 2026-12-24T10:43Z | 2026-12-24T11:02Z | handed off | inline handoff; target `head=bd1e6d7 files=31 diff=6e24eb9eba8d` (PM re-ran it, matches) | none |
-| qa-005 | QA | Claude Code / role default | none | Recheck of QA-041 and QA-051 | the commit "Step 8j: the drop menu belongs to its tab" | 2026-12-24T11:02Z |  | running | `reports/qa-005.md` | QA-061 to QA-070 |
-| analysis-005 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-051; the cause of a test that fails at times | the commit "Step 8j: the drop menu belongs to its tab" | 2026-12-24T11:02Z |  | running | `reports/analysis-005.md` | ANALYSIS-061 to ANALYSIS-070 |
+| qa-005 | QA | Claude Code / role default | none | Recheck of QA-041 and QA-051 | the commit "Step 8j: the drop menu belongs to its tab" | 2026-12-24T11:02Z | 2026-12-24T12:25Z | completed: no new finding | `reports/qa-005.md` | QA-061 to QA-070 |
+| analysis-005 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-051; the cause of a test that fails at times | the commit "Step 8j: the drop menu belongs to its tab" | 2026-12-24T11:02Z | 2026-12-24T12:25Z | completed: one warning and one suggestion, both older than this change | `reports/analysis-005.md` | ANALYSIS-061 to ANALYSIS-070 |
 
 ## Findings
 
-Open 3 · deferred 5 · verified 12 · dismissed 0 · duplicate 3
+Open 0 · deferred 7 · verified 15 · dismissed 0 · duplicate 3
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -77,10 +77,12 @@ Open 3 · deferred 5 · verified 12 · dismissed 0 · duplicate 3
 | ANALYSIS-032 | [analysis-002](analysis-002.md) | 1.1 | suggestion | no, taken in: unused reads before each action | verified | Build 4 | [analysis-003](analysis-003.md) |
 | ANALYSIS-033 | [analysis-002](analysis-002.md) | 1.4 | suggestion | no, taken in: Shift+Tab from the title goes past Close | verified | Build 4 | [analysis-003](analysis-003.md) |
 | QA-032 | [qa-002](qa-002.md) | step 8i, tab groups | warning | no for this step: the group menu does not open at times in a test; taken in to find the cause | verified | Build 4 | [qa-003](qa-003.md) |
-| QA-041 | [qa-003](qa-003.md) | step 10, drag and drop | warning | no: older than this change, needs a late answer of a tab click | fixed | Build 6 | pending |
-| QA-051 | [qa-004](qa-004.md) | 1.6 | suggestion | no: the first focus can stand on a rebase that changes nothing | fixed | Build 6 | pending |
-| ANALYSIS-051 | [analysis-004](analysis-004.md) | 1.6 | suggestion | no: the focus passes over the entry that cannot run before it reaches the right one | fixed | Build 6 | pending |
+| QA-041 | [qa-003](qa-003.md) | step 10, drag and drop | warning | no: older than this change, needs a late answer of a tab click | verified | Build 6 | [qa-005](qa-005.md) |
+| QA-051 | [qa-004](qa-004.md) | 1.6 | suggestion | no: the first focus can stand on a rebase that changes nothing | verified | Build 6 | [qa-005](qa-005.md) |
+| ANALYSIS-051 | [analysis-004](analysis-004.md) | 1.6 | suggestion | no: the focus passes over the entry that cannot run before it reaches the right one | verified | Build 6 | [analysis-005](analysis-005.md) |
 | ANALYSIS-052 | [analysis-004](analysis-004.md) | 1.6 | suggestion | no: a rule covers states that cannot occur | deferred | unassigned | pending |
+| ANALYSIS-061 | [analysis-005](analysis-005.md) | tabs, older | suggestion | no: a worktree removed during a check is shown as a missing folder | deferred | `fix/tab-states` | pending |
+| ANALYSIS-062 | [analysis-005](analysis-005.md) | tabs, older | warning | no: older than this change; an older tab list can arrive after a newer one and stay | deferred | `fix/tab-states` | pending |
 
 ## History
 
@@ -138,13 +140,22 @@ Open 3 · deferred 5 · verified 12 · dismissed 0 · duplicate 3
 
 - On Windows: 979 interface tests; format; five specs in Edge 111 passed, 14 skipped; in WebKit 110 passed, 14 skipped, 1 failed: the test of closing several tabs waits for a tab to be marked as removed and read another state, before any menu opened. It then passed 12 of 12. The .NET code did not change.
 
+### 2026-12-24T12:25Z · Small fixes verified
+
+- qa-005, on Windows: Release build; 979 interface tests; format; the full browser suite in Edge 750 passed, 2 skipped, 1 failed: a picture spec lost a sidebar row while it scrolled, and then passed 10 of 10; the cause was not traced. Four specs in WebKit 67 passed, 6 skipped. The .NET tests were not run again, as that code did not change. Not tried: macOS, a screen reader, the real window.
+- The end times of qa-005 and analysis-005 are the time of this entry.
+- Known, older than this change: the question about pushed commits stays open when another tab comes into view, and Confirm rebases where the branch was dropped, not in the tab on screen. The question names no repository. A drag held across a tab change acts on the tab on screen.
+- ANALYSIS-061 and ANALYSIS-062 explain a test that fails at times. They are corrected on a branch of their own, which this branch takes in before the push.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
 | QA-041 | Close the drop menu when another tab becomes active | fixed in this change, Build 6 |
 | QA-051, ANALYSIS-051 | The first focus of the drop menu: choose it once, and not an entry that changes nothing | fixed in this change, Build 6 |
+| ANALYSIS-061, ANALYSIS-062 | The order of tab lists, and a worktree that is removed during a check | branch `fix/tab-states` |
+| qa-005, note | Name the repository in the question about pushed commits, or close it with its tab | not planned |
 
 ## Completion
 
-Not complete: waiting for the trial by the user.
+Not complete: waiting for the checks on both systems and for the approval of the merge.

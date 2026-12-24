@@ -1,0 +1,231 @@
+import { appendFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./app";
+import { Repo, Sandbox } from "./repository";
+import { command, menuItem, notice, sidebarRow } from "./branches";
+import { diverged, dragAndDrop, dragOver, dropMenu, featureAhead, ghost, localRow, open, startDrag } from "./integration";
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+const log = (name: string, value: unknown) => appendFileSync(join(process.env["QA_OUT"]!, "recheck.log"), `${name}: ${JSON.stringify(value)}\n`);
+const shot = (page: Page, name: string) => page.screenshot({ path: join(process.env["QA_SHOTS"]!, `${name}.png`) });
+const snap = (...repos: Repo[]) => repos.map((r) => `${r.git("branch", "--show-current").trim()} ${r.git("for-each-ref", "--format=%(refname:short)=%(objectname:short=7)", "refs/heads").trim().replaceAll("\n", " ")} status[${r.git("status", "--short").trim()}]`);
+const selected = (page: Page) => page.getByRole("tab", { selected: true });
+type Tab = { id: string; path: string };
+const list = async (page: Page) => (await (await page.request.get("/api/repositories")).json()) as { tabs: Tab[]; activeId: string };
+const idOf = async (page: Page, ending: string) => (await list(page)).tabs.find((t) => t.path.replaceAll("\\", "/").endsWith(ending))!.id;
+const activate = (page: Page, id: string) => page.request.post(`/api/repositories/${id}/activate`);
+const menuNames = async (page: Page) => page.getByRole("menuitem").evaluateAll((all) => all.map((a) => `${a.getAttribute("aria-label") ?? a.textContent!.trim()}${a.getAttribute("aria-disabled") === "true" ? " [disabled]" : ""} :: ${document.getElementById((a.getAttribute("aria-describedby") ?? "").split(" ").pop()!)?.textContent ?? ""}`));
+const focused = (page: Page) => page.evaluate(() => { const e = document.activeElement as HTMLElement; return e.getAttribute("aria-label") ?? e.textContent!.trim().slice(0, 80); });
+function hold(page: Page, url: string | RegExp) {
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  const ready = page.route(url, async (route) => { await held; await route.continue(); });
+  return { ready, answer: () => answer() };
+}
+
+test("QA-041: forced through the API", async ({ signedIn: page }) => {
+  const repo = diverged(sandbox, "p5-a", (r) => {
+    for (const b of ["x", "y"]) { r.git("switch", "--quiet", "-c", b, "main"); r.commit(`on ${b}`, { file: `${b}.txt` }); }
+    r.git("switch", "--quiet", "main");
+    r.git("worktree", "add", "--quiet", "-b", "two", "../p5-a-two");
+  });
+  const two = { path: join(repo.path, "..", "p5-a-two") } as Repo;
+  await open(page, repo);
+  await page.request.post("/api/repositories", { data: { path: two.path } });
+  await activate(page, await idOf(page, "p5-a"));
+  await expect(selected(page)).toContainText("Main");
+  await expect(localRow(page, "x")).toBeVisible();
+  await page.waitForTimeout(1200);
+  const state = () => repo.git("for-each-ref", "--format=%(refname)=%(objectname)", "refs/heads") + repo.git("worktree", "list", "--porcelain");
+  const before = state();
+  await dragAndDrop(page, localRow(page, "x"), localRow(page, "y"));
+  await expect(dropMenu(page)).toBeVisible();
+  const items = await menuNames(page);
+  await activate(page, await idOf(page, "p5-a-two"));
+  await expect(selected(page)).toContainText("two");
+  await expect(dropMenu(page)).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(1500);
+  log("api", { items: items.map((i) => i.split(" ::")[0]), menus: await page.getByRole("menu").count(), same: state() === before, notices: await page.getByTestId("repo-notice-text").allInnerTexts(), focus: await focused(page) });
+  // Back to the tab of the drop: the menu does not come back.
+  await activate(page, await idOf(page, "p5-a"));
+  await expect(selected(page)).toContainText("Main");
+  await page.waitForTimeout(800);
+  log("api-back", { menus: await page.getByRole("menu").count() });
+});
+
+async function pair(page: Page, n: string, extra?: (a: Repo, b: Repo) => void) {
+  const b = diverged(sandbox, `p5-${n}-b`, (r) => { r.git("switch", "--quiet", "feature"); r.commit("Only in B", { file: "b.txt" }); r.git("switch", "--quiet", "main"); });
+  const a = diverged(sandbox, `p5-${n}-a`);
+  extra?.(a, b);
+  await open(page, b);
+  await open(page, a);
+  await expect(selected(page)).toContainText(`p5-${n}-a`);
+  await page.waitForTimeout(1200);
+  return { a, b };
+}
+
+test("QA-041: held-back tab answer", async ({ signedIn: page }) => {
+  const { a, b } = await pair(page, "h");
+  const before = snap(a, b);
+  const h = hold(page, "**/activate");
+  await h.ready;
+  await page.getByRole("tab", { name: "p5-h-b" }).click();
+  await dragAndDrop(page, localRow(page, "feature"), localRow(page, "main"));
+  await expect(dropMenu(page)).toBeVisible();
+  h.answer();
+  await expect(selected(page)).toContainText("p5-h-b");
+  await expect(dropMenu(page)).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(1200);
+  log("held-answer", { menus: await page.getByRole("menu").count(), before, after: snap(a, b) });
+});
+
+for (const how of ["api", "held"] as const) {
+  test(`question for pushed commits open while the tab changes (${how})`, async ({ signedIn: page }) => {
+    const { a, b } = await pair(page, `q${how}`, (a, b) => { a.withRemote(`p5-q${how}-a.git`, "feature"); b.withRemote(`p5-q${how}-b.git`, "feature"); });
+    const before = snap(a, b);
+    const h = hold(page, "**/activate");
+    if (how === "held") { await h.ready; await page.getByRole("tab", { name: `p5-q${how}-b` }).click(); }
+    await dragAndDrop(page, localRow(page, "feature"), localRow(page, "main"));
+    await menuItem(page, "Rebase feature onto main (feature will be checked out first)").click();
+    await expect(page.getByTestId("confirmation")).toBeVisible();
+    if (how === "held") h.answer(); else await activate(page, await idOf(page, `p5-q${how}-b`));
+    await expect(selected(page)).toContainText(`p5-q${how}-b`);
+    await page.waitForTimeout(1000);
+    const dialogs = await page.getByRole("dialog").allInnerTexts();
+    await shot(page, `question-${how}`);
+    const open = await page.getByTestId("confirmation").count();
+    if (open) await page.getByTestId("confirmation-confirm").click();
+    await page.waitForTimeout(4000);
+    log(`question-${how}`, { open, dialogs, before, after: snap(a, b), shownTab: await selected(page).innerText(), notices: await page.getByTestId("repo-notice-text").allInnerTexts() });
+  });
+}
+
+for (const variant of ["both-have", "new-lacks-dragged"] as const) {
+  test(`drag held while another tab comes into view (${variant})`, async ({ signedIn: page }) => {
+    const n = variant === "both-have" ? "d1" : "d2";
+    const { a, b } = await pair(page, n, (_a, b) => { if (variant === "new-lacks-dragged") b.git("branch", "--move", "feature", "elsewhere"); });
+    const before = snap(a, b);
+    await startDrag(page, localRow(page, "feature"));
+    await page.keyboard.press("Control+Tab");
+    await expect(selected(page)).toContainText(`p5-${n}-b`);
+    await expect(localRow(page, variant === "both-have" ? "feature" : "elsewhere")).toBeVisible();
+    await page.waitForTimeout(800);
+    await dragOver(page, localRow(page, "main"));
+    const during = { ghost: await ghost(page).allInnerTexts(), hover: await page.locator("[data-drop-hover]").count() };
+    await page.mouse.up();
+    await page.waitForTimeout(2000);
+    await shot(page, `drag-${variant}`);
+    const menus = await dropMenu(page).count();
+    const items = menus ? await menuNames(page) : [];
+    log(`drag-${variant}`, { during, menus, items, notices: await page.getByTestId("repo-notice-text").allInnerTexts(), before, afterDrop: snap(a, b) });
+    if (menus && variant === "both-have") {
+      await menuItem(page, "Merge feature into main").click();
+      await page.waitForTimeout(3000);
+      log(`drag-${variant}-merged`, { after: snap(a, b), bParents: b.git("log", "-1", "--format=%s | %P", "main").trim(), bFeature: b.git("rev-parse", "feature").trim() });
+    }
+  });
+}
+
+test("QA-051 and the fallbacks of the first focus", async ({ signedIn: page }) => {
+  await page.addInitScript(() => document.addEventListener("focusin", (e) => { const t = e.target as HTMLElement; if (t.getAttribute("role") === "menuitem") ((window as never as { seen: string[] }).seen ??= []).push(t.getAttribute("aria-label") ?? t.textContent!.trim()); }, true));
+  await page.reload();
+  const seen = () => page.evaluate(() => { const w = window as never as { seen?: string[] }; const s = w.seen ?? []; w.seen = []; return s; });
+  const drop = async (name: string, from: string, to: string) => {
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await seen();
+    await dragAndDrop(page, localRow(page, from), localRow(page, to));
+    await expect(dropMenu(page)).toBeVisible();
+    await page.waitForTimeout(500);
+    log(name, { items: (await menuNames(page)).map((i) => i.split(" ::")[0]), focus: await focused(page), focusEvents: await seen() });
+    await shot(page, name);
+  };
+
+  const repo = await open(page, diverged(sandbox, "p5-f", (r) => {
+    r.git("switch", "--quiet", "--create", "other");
+    r.git("branch", "behind", "main~1");
+    r.git("branch", "base", "main~1");
+    r.git("worktree", "add", "--quiet", "../p5-f-behind", "behind");
+  }), "other");
+  const before = snap(repo);
+  await drop("f-held-and-idle", "main", "behind");
+  const walk: string[] = [];
+  for (const key of ["ArrowDown", "ArrowDown", "ArrowUp", "ArrowUp", "ArrowUp", "Home", "End"]) { await page.keyboard.press(key); await page.waitForTimeout(200); walk.push(`${key}>${await focused(page)}`); }
+  log("f-arrows", walk);
+  await drop("f-again", "main", "behind");
+  await page.keyboard.press("Enter");
+  await expect(selected(page)).toContainText("behind");
+  await page.waitForTimeout(1000);
+  log("f-enter", { tab: await selected(page).innerText(), same: JSON.stringify(snap(repo)) === JSON.stringify(before) });
+  await page.getByRole("tab", { name: "Main" }).click();
+  await expect(localRow(page, "base")).toBeVisible();
+  await page.waitForTimeout(800);
+  await drop("f-idle-rebase-none-held", "main", "base");
+  await drop("f-diverged-first", "feature", "main");
+  await drop("f-together", "base", "main");
+  await drop("f-first-held", "feature", "behind");
+
+  const held = featureAhead(sandbox, "p5-g", (r) => { r.git("switch", "--quiet", "--create", "other"); r.git("worktree", "add", "--quiet", "../p5-g-main", "main"); r.git("worktree", "add", "--quiet", "../p5-g-feature", "feature"); });
+  await page.keyboard.press("Escape");
+  await open(page, held, "other");
+  await page.waitForTimeout(1000);
+  await drop("g-all-held", "feature", "main");
+});
+
+test("other menus start on their first entry and show the focus", async ({ signedIn: page }) => {
+  const repo = await open(page, diverged(sandbox, "p5-m"));
+  repo.write("notes.txt", "changed\n");
+  const openers: Record<string, () => Promise<unknown>> = {
+    branch: () => sidebarRow(page, "local", "feature").click({ button: "right" }),
+    commit: () => page.getByTestId("graph").locator(".subject").nth(1).click({ button: "right" }),
+    tab: () => page.getByTestId("tab").first().click({ button: "right" }),
+    keyboard: async () => { await sidebarRow(page, "local", "feature").click(); await page.keyboard.press("Shift+F10"); },
+    pull: () => page.getByTestId("toolbar-stash").click({ button: "right" }),
+  };
+  await page.waitForTimeout(1500);
+  for (const [name, opener] of Object.entries(openers)) {
+    await opener();
+    await page.waitForTimeout(900);
+    const menus = await page.getByRole("menu").count();
+    const info = menus ? await page.getByRole("menu").first().evaluate((menu) => {
+      const all = Array.from(menu.querySelectorAll("button"));
+      const e = document.activeElement as HTMLElement;
+      const s = getComputedStyle(e);
+      return { count: all.length, index: all.indexOf(e as HTMLButtonElement), focus: e.getAttribute("aria-label") ?? e.textContent!.trim(), fill: s.backgroundColor, outline: s.outlineStyle };
+    }) : null;
+    log(`menu-${name}`, { menus, info });
+    await shot(page, `menu-${name}`);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
+  }
+});
+
+for (const [action, label] of [["merge", "Merge feature into main"], ["rebase", "Rebase main onto feature"], ["ff", "Fast-forward main to feature"]] as const) {
+  for (const route of ["panel", "branch", "drop"] as const) {
+    test(`${action} from the ${route}`, async ({ signedIn: page }) => {
+      const make = action === "ff" ? featureAhead : diverged;
+      const repo = await open(page, make(sandbox, `p5-r-${action}-${route}`));
+      await page.waitForTimeout(800);
+      const main = repo.git("rev-parse", "main").trim();
+      const feature = repo.git("rev-parse", "feature").trim();
+      if (route === "panel") await command(page, label);
+      else if (route === "branch") { await sidebarRow(page, "local", "feature").click({ button: "right" }); await menuItem(page, label).click(); }
+      else {
+        // In the drop menu the target of a rebase is the branch dropped on.
+        const [from, to] = action === "rebase" ? ["main", "feature"] : ["feature", "main"];
+        await dragAndDrop(page, localRow(page, from), localRow(page, to));
+        await menuItem(page, label).click();
+      }
+      await expect.poll(() => repo.git("rev-parse", "main").trim()).not.toBe(main);
+      await page.waitForTimeout(800);
+      const parents = repo.git("log", "-1", "--format=%P", "main").trim().split(" ");
+      const ok = action === "merge" ? parents.length === 2 && parents.includes(feature) : action === "ff" ? repo.git("rev-parse", "main").trim() === feature : parents.length === 1 && repo.git("merge-base", "main", "feature").trim() === feature;
+      log(`run-${action}-${route}`, { ok, featureSame: repo.git("rev-parse", "feature").trim() === feature, head: repo.git("branch", "--show-current").trim(), status: repo.git("status", "--short").trim(), notices: await page.getByTestId("repo-notice-text").allInnerTexts() });
+      expect(ok).toBeTruthy();
+    });
+  }
+}
