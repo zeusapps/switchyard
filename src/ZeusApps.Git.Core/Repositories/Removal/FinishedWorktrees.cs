@@ -66,7 +66,8 @@ public static class FinishedWorktrees
 
     /// <summary>
     /// The branches whose reflog shows a commit made on them, or that they were made from a remote branch of their own name. A branch
-    /// with no entry at all counts too: a new branch has one, and git drops the entries of old work after a while.
+    /// with no entry at all counts too, where git keeps reflogs for branches: a new branch has one there, and git drops the entries of
+    /// old work after a while.
     /// </summary>
     private static async Task<HashSet<string>> ReadWithOwnWorkAsync(RepositoryFolder repository, string[] branches, IReadOnlyList<string> remotes, CancellationToken cancellationToken)
     {
@@ -86,9 +87,36 @@ public static class FinishedWorktrees
             }
         }
 
-        own.UnionWith(unlogged);
+        // Asked only now, so that the usual read of the sidebar starts no process for it.
+        if (unlogged.Count > 0 && await KeepsReflogsAsync(repository, cancellationToken))
+        {
+            own.UnionWith(unlogged);
+        }
 
         return own;
+    }
+
+    /// <summary>
+    /// Whether git writes a reflog for a new branch: <c>core.logAllRefUpdates</c> is true or <c>always</c>, or it is not set and the
+    /// repository is not bare. Without reflogs a missing entry says nothing.
+    /// </summary>
+    private static async Task<bool> KeepsReflogsAsync(RepositoryFolder repository, CancellationToken cancellationToken)
+    {
+        // Exit code 1 means that neither is set. The last value of a name wins, and a name without a value means true.
+        var result = await repository.ReadAsync(cancellationToken, "config", "-z", "--get-regexp", @"^core\.(logallrefupdates|bare)$");
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var record in result.StandardOutputText.Split('\0', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = record.Split('\n', 2);
+            values[parts[0]] = parts.Length == 2 ? parts[1] : "true";
+        }
+
+        return values.TryGetValue("core.logallrefupdates", out var log)
+            ? IsTrue(log) || log.Equals("always", StringComparison.OrdinalIgnoreCase)
+            : !(values.TryGetValue("core.bare", out var bare) && IsTrue(bare));
+
+        static bool IsTrue(string value) =>
+            value.ToLowerInvariant() is "true" or "yes" or "on" || (int.TryParse(value, out var number) && number != 0);
     }
 
     /// <summary>The reflog entry of a branch that was made from <c>origin/its-name</c>, however git spelled that.</summary>

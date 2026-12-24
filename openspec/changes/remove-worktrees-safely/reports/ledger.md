@@ -6,9 +6,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T19:33Z
-- Stage: 2. Fix round 2
-- Target: base `7dae974`, the commit "Step 9a: fix round 1"
+- Updated (UTC): 2026-12-24T19:45Z
+- Stage: 3. Recheck of fix round 2
+- Target: base `7dae974`, the commit "Step 9a: fix round 2"
 - Waiting for the user: nothing
 - Next: recheck, then the trial by the user
 
@@ -41,7 +41,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 4 | Developer | Claude Code / role default | none | Fix round 1: ANALYSIS-001 to 003, 005, 007 to 009, QA-001 to 003, and a faster cleanup list | the commit "Step 9a: final reviews triaged" | 2026-12-24T18:38Z | 2026-12-24T19:07Z | handed off | inline handoff; target `head=7bb32a1 files=59 diff=55859fc65cb2` (PM re-ran it, matches) | none |
 | qa-002 | QA | Claude Code / role default | none | Recheck of QA-001 to QA-003, and a start in a worktree | the commit "Step 9a: fix round 1" | 2026-12-24T19:07Z | 2026-12-24T19:33Z | completed: one warning | `reports/qa-002.md` | QA-031 to QA-040 |
 | analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001 to 003, 005, 007 to 009 | the commit "Step 9a: fix round 1" | 2026-12-24T19:07Z | 2026-12-24T19:33Z | completed: no new finding | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-040 |
-| Build 5 | Developer | Claude Code / role default | none | Fix round 2: QA-031, and plain words for a folder that cannot be read | the commit "Step 9a: fix round 1 rechecked" | 2026-12-24T19:33Z |  | running | inline handoff | none |
+| Build 5 | Developer | Claude Code / role default | none | Fix round 2: QA-031, and plain words for a folder that cannot be read | the commit "Step 9a: fix round 1 rechecked" | 2026-12-24T19:33Z | 2026-12-24T19:45Z | handed off | inline handoff; target `head=e250268 files=59 diff=de99e4a18c72` (PM re-ran it, matches) | none |
+| qa-003 | QA | Claude Code / role default | none | Recheck of QA-031 | the commit "Step 9a: fix round 2" | 2026-12-24T19:45Z |  | running | `reports/qa-003.md` | QA-041 to QA-050 |
 
 ## Findings
 
@@ -59,7 +60,7 @@ Open 1 · deferred 2 · verified 10 · dismissed 0 · duplicate 0
 | ANALYSIS-007 | [analysis-001](analysis-001.md) | 1.1, 1.4 | suggestion | no, taken in: unused parts | verified | Build 4 | [analysis-002](analysis-002.md) |
 | ANALYSIS-008 | [analysis-001](analysis-001.md) | 1.5 | suggestion | no, taken in: a worktree finished more than 90 days ago gets no mark | verified | Build 4 | [analysis-002](analysis-002.md) |
 | ANALYSIS-009 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no, taken in as a known limit: on macOS a program that stands in the folder does not stop the removal | verified | Build 4 | [analysis-002](analysis-002.md) |
-| QA-031 | [qa-002](qa-002.md) | 1.5, "New branch" | warning | yes: where git keeps no reflog, a new branch is marked as merged and chosen at first in the cleanup | accepted | Build 5 | pending |
+| QA-031 | [qa-002](qa-002.md) | 1.5, "New branch" | warning | yes: where git keeps no reflog, a new branch is marked as merged and chosen at first in the cleanup | fixed | Build 5 | pending |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 1.5 | suggestion | no: other tabs are checked one after the other after each removal | deferred | unassigned | pending |
 | ANALYSIS-006 | [analysis-001](analysis-001.md) | 1.4 | suggestion | no: one walk of the folder too many | deferred | unassigned | pending |
 
@@ -109,6 +110,10 @@ Open 1 · deferred 2 · verified 10 · dismissed 0 · duplicate 0
 - qa-002, on Windows: Release build; 1135 .NET tests; 988 interface tests; format; four specs in Edge and in WebKit, 85 passed and 20 skipped in each. The packaged app, started with `.` in a worktree and with no window, lets that worktree be removed. The cleanup list of 60 worktrees takes 8.6 s, before 28.7 s; their removal takes 72 s. Not tried: macOS, the real window, the full browser suite on this version.
 - analysis-002, by reading: all points verified.
 - QA-031 comes from ANALYSIS-008: no reflog can also mean that git keeps none.
+
+### 2026-12-24T19:45Z · Fix round 2 built
+
+- On Windows: Release build with 0 warnings; 1137 .NET tests; the removal classes 3 times, 44 of 44; format. The interface did not change.
 
 ## Follow-ups
 

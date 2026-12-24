@@ -115,7 +115,7 @@ internal static class RemovalReader
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                return Refused("A folder cannot be read: " + e.Message);
+                return Refused(e.Message);
             }
 
             if (Blocked(content) is { } refusal)

@@ -48,8 +48,7 @@ public static class FolderTree
         return info.Exists && IsLink(info);
     }
 
-    /// <exception cref="IOException">A folder cannot be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">A folder may not be read.</exception>
+    /// <exception cref="IOException">A folder cannot be read. The message is for the user and names it.</exception>
     public static FolderContent Walk(string root, CancellationToken cancellationToken = default)
     {
         root = RepositoryPath.Normalize(root);
@@ -68,32 +67,41 @@ public static class FolderTree
             cancellationToken.ThrowIfCancellationRequested();
             var nested = folder.Length > root.Length;
             bool head = false, objects = false, refs = false, git = false;
-            foreach (var entry in new DirectoryInfo(Extended(folder)).EnumerateFileSystemInfos("*", Everything))
+            try
             {
-                var path = Path.Combine(folder, entry.Name);
-                git |= entry.Name.Equals(".git", StringComparison.OrdinalIgnoreCase);
-                if (IsLink(entry))
+                foreach (var entry in new DirectoryInfo(Extended(folder)).EnumerateFileSystemInfos("*", Everything))
                 {
-                    links.Add(path);
-                }
-                else if (entry is DirectoryInfo)
-                {
-                    objects |= entry.Name.Equals("objects", StringComparison.OrdinalIgnoreCase);
-                    refs |= entry.Name.Equals("refs", StringComparison.OrdinalIgnoreCase);
-                    if (drives?.Contains(path) == true)
+                    var path = Path.Combine(folder, entry.Name);
+                    git |= entry.Name.Equals(".git", StringComparison.OrdinalIgnoreCase);
+                    if (IsLink(entry))
                     {
-                        mounted.Add(path);
+                        links.Add(path);
+                    }
+                    else if (entry is DirectoryInfo)
+                    {
+                        objects |= entry.Name.Equals("objects", StringComparison.OrdinalIgnoreCase);
+                        refs |= entry.Name.Equals("refs", StringComparison.OrdinalIgnoreCase);
+                        if (drives?.Contains(path) == true)
+                        {
+                            mounted.Add(path);
+                        }
+                        else
+                        {
+                            folders.Push(path);
+                        }
                     }
                     else
                     {
-                        folders.Push(path);
+                        head |= entry.Name.Equals("HEAD", StringComparison.OrdinalIgnoreCase);
+                        files.Add(path);
                     }
                 }
-                else
-                {
-                    head |= entry.Name.Equals("HEAD", StringComparison.OrdinalIgnoreCase);
-                    files.Add(path);
-                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // .NET's own text holds the extended form of the path.
+                var name = nested ? folder[(root.Length + 1)..].Replace(Path.DirectorySeparatorChar, '/') : root;
+                throw new IOException($"The folder '{name}' cannot be read, so what would be lost cannot all be named. Allow access to it, then try again.", e);
             }
 
             // A clone or a submodule has a .git; a bare repository is a folder with HEAD, objects and refs.

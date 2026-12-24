@@ -105,7 +105,7 @@ public sealed class RemovalQuestionTests
         {
             var read = await repo.ReadAsync(work);
 
-            Assert.Contains("closed", read.Refusal?.Message);
+            Assert.StartsWith("The folder 'closed' cannot be read", read.Refusal?.Message);
         }
     }
 
@@ -143,6 +143,34 @@ public sealed class RemovalQuestionTests
     private sealed class Restore(Action undo) : IDisposable
     {
         public void Dispose() => undo();
+    }
+
+    [Theory]
+    [InlineData("bare")]
+    [InlineData("turnedOff")]
+    public async Task A_new_branch_is_not_finished_where_git_keeps_no_reflog(string kind)
+    {
+        using var repo = new RemovalRepo();
+        var common = Path.Combine(repo.Main, ".git");
+        if (kind == "bare")
+        {
+            common = Path.Combine(repo.Root, "bare.git");
+            repo.Git.Run("clone", "-q", "--bare", repo.Main, common);
+        }
+        else
+        {
+            repo.Git.Run("config", "core.logAllRefUpdates", "false");
+        }
+
+        var work = Path.Combine(repo.Root, "wt-just-made");
+        repo.Git.Run("--git-dir=" + common, "worktree", "add", "-q", "-b", "just-made", work, "main");
+        var folder = new Repositories.RepositoryFolder(repo.Git.Client, common);
+        var references = await Repositories.ReferenceReader.ReadAsync(folder.Git, folder.Location, CancellationToken.None);
+
+        var finished = await Repositories.FinishedWorktrees.ReadAsync(folder, await folder.ReadWorktreesAsync(CancellationToken.None), references, CancellationToken.None);
+
+        Assert.Empty(finished);
+        Assert.Empty(repo.Git.Run("--git-dir=" + common, "log", "-g", "--format=%gs", "refs/heads/just-made", "--"));
     }
 
     [Fact]
