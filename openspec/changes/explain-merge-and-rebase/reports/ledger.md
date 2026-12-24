@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T10:38Z
-- Stage: Gate B
+- Updated (UTC): 2026-12-24T10:43Z
+- Stage: 2. Two small fixes, then the push for the macOS checks
 - Target: base `4bb3398`, the commit "Step 8j: entries that cannot run here"
-- Waiting for the user: a trial of the new drop menu
-- Next: push, macOS checks, archive and merge when approved
+- Waiting for the user: nothing
+- Next: Build 6 and its recheck, push of the branch, macOS checks, then the question of the merge
 
 ## Current orchestrator
 
@@ -29,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23T22:42Z | Chosen by the PM: everyday comparisons in the window (wedding, move, family photo; other option: plain sentences only) | To be shown at gate B |
 | 2026-12-24T02:05Z | Chosen by the PM: the app speaks of a force push only when the branch's own remote branch has the commits, also in the older question before a rebase, and a rebase that changes nothing asks nothing (other option: the old words, which were untrue in these cases) | To be shown at gate B; the spec of the change says it |
 | 2026-12-24T08:32Z | After a first trial: it is not clear in the drop menu that an entry is not available, and the highlight can stand on it | Task 1.6; the requirement "Entries that cannot run here" |
+| 2026-12-24T10:43Z | Gate B: accepted the result with the new drop menu. Allowed the two small fixes of the drop menu, and the push of the branch, which also has step 8i, for the macOS checks after them. Finish these steps before step 9a is built | The merge into `main` is asked for again; no release |
 
 ## Runs
 
@@ -47,10 +48,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 5 | Developer | Claude Code / role default | none | Task 1.6 | the commit "Step 8j: entries that cannot run here, planned after the trial" | 2026-12-24T08:32Z | 2026-12-24T09:07Z | handed off | inline handoff; target `head=e20a62a files=31 diff=98b4de358201` (PM re-ran it, matches) | none |
 | qa-004 | QA | Claude Code / role default | none | Task 1.6 | the commit "Step 8j: entries that cannot run here" | 2026-12-24T09:07Z | 2026-12-24T10:38Z | completed: one suggestion | `reports/qa-004.md` | QA-051 to QA-060 |
 | analysis-004 | Code analyzer | Claude Code / role default | none | Task 1.6 | the commit "Step 8j: entries that cannot run here" | 2026-12-24T09:07Z | 2026-12-24T10:38Z | completed: two suggestions | `reports/analysis-004.md` | ANALYSIS-051 to ANALYSIS-060 |
+| Build 6 | Developer | Claude Code / role default | none | QA-041, QA-051, ANALYSIS-051 | the commit "Step 8j: accepted, two small fixes of the drop menu" | 2026-12-24T10:43Z |  | running | inline handoff | none |
 
 ## Findings
 
-Open 0 · deferred 8 · verified 12 · dismissed 0 · duplicate 3
+Open 3 · deferred 5 · verified 12 · dismissed 0 · duplicate 3
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -73,9 +75,9 @@ Open 0 · deferred 8 · verified 12 · dismissed 0 · duplicate 3
 | ANALYSIS-032 | [analysis-002](analysis-002.md) | 1.1 | suggestion | no, taken in: unused reads before each action | verified | Build 4 | [analysis-003](analysis-003.md) |
 | ANALYSIS-033 | [analysis-002](analysis-002.md) | 1.4 | suggestion | no, taken in: Shift+Tab from the title goes past Close | verified | Build 4 | [analysis-003](analysis-003.md) |
 | QA-032 | [qa-002](qa-002.md) | step 8i, tab groups | warning | no for this step: the group menu does not open at times in a test; taken in to find the cause | verified | Build 4 | [qa-003](qa-003.md) |
-| QA-041 | [qa-003](qa-003.md) | step 10, drag and drop | warning | no: older than this change, needs a late answer of a tab click | deferred | unassigned | pending |
-| QA-051 | [qa-004](qa-004.md) | 1.6 | suggestion | no: the first focus can stand on a rebase that changes nothing | deferred | unassigned | pending |
-| ANALYSIS-051 | [analysis-004](analysis-004.md) | 1.6 | suggestion | no: the focus passes over the entry that cannot run before it reaches the right one | deferred | unassigned | pending |
+| QA-041 | [qa-003](qa-003.md) | step 10, drag and drop | warning | no: older than this change, needs a late answer of a tab click | assigned | Build 6 | pending |
+| QA-051 | [qa-004](qa-004.md) | 1.6 | suggestion | no: the first focus can stand on a rebase that changes nothing | assigned | Build 6 | pending |
+| ANALYSIS-051 | [analysis-004](analysis-004.md) | 1.6 | suggestion | no: the focus passes over the entry that cannot run before it reaches the right one | assigned | Build 6 | pending |
 | ANALYSIS-052 | [analysis-004](analysis-004.md) | 1.6 | suggestion | no: a rule covers states that cannot occur | deferred | unassigned | pending |
 
 ## History
@@ -134,8 +136,8 @@ Open 0 · deferred 8 · verified 12 · dismissed 0 · duplicate 3
 
 | ID | What | Moved to |
 | --- | --- | --- |
-| QA-041 | Close the drop menu when another tab becomes active | open for the user at gate B; proposed: a small fix before the release |
-| QA-051, ANALYSIS-051 | The first focus of the drop menu: choose it once, and not an entry that changes nothing | proposed: together with QA-041 |
+| QA-041 | Close the drop menu when another tab becomes active | fixed in this change, Build 6 |
+| QA-051, ANALYSIS-051 | The first focus of the drop menu: choose it once, and not an entry that changes nothing | fixed in this change, Build 6 |
 
 ## Completion
 

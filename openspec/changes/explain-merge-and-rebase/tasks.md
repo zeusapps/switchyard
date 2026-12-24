@@ -8,6 +8,7 @@
 - [x] 1.4 The explanation window from the diverged notice, the branch menu and the command panel; unit tests
 - [x] 1.5 Browser tests in Edge and WebKit for the scenarios; pictures of the drop menu, the window and a small window in light and dark
 - [x] 1.6 Entries that cannot run here: picture, mark, reason, and the way to the worktree; first focus on an entry that can run; unit and browser tests; pictures in light and dark
+- [ ] 1.7 The drop menu closes when another tab becomes active; its first focus is set once, on an entry that can run and changes something; tests
 
 ## 2. Acceptance
 

@@ -22,7 +22,7 @@ The drop menu SHALL show a small picture of the history of the two branches as i
 - **THEN** it stays inside the window and scrolls, and every entry can be reached with the keyboard
 
 ### Requirement: Entries that cannot run here
-An entry of the drop menu that cannot run because another worktree has the branch SHALL still show its picture and its sentence. It SHALL look clearly different from an entry that can run, by a mark and words and not by color alone, and SHALL NOT get the highlight of an entry that can run. It SHALL say why, and the way to open that worktree SHALL stand with it. An entry that can run SHALL have the first focus when there is one.
+An entry of the drop menu that cannot run because another worktree has the branch SHALL still show its picture and its sentence. It SHALL look clearly different from an entry that can run, by a mark and words and not by color alone, and SHALL NOT get the highlight of an entry that can run. It SHALL say why, and the way to open that worktree SHALL stand with it. An entry that can run and changes something SHALL have the first focus when there is one.
 
 #### Scenario: Rebase of a branch in another worktree
 - **WHEN** `feature` is checked out in worktree `feature-wt` and the user drops it on the checked-out `main`
@@ -35,6 +35,13 @@ An entry of the drop menu that cannot run because another worktree has the branc
 #### Scenario: Choose an entry that cannot run
 - **WHEN** the user clicks the entry that is not available here, or presses Enter on it
 - **THEN** nothing runs and the menu stays open
+
+### Requirement: Drop menu of another tab
+The drop menu SHALL close when another tab becomes active, so that no entry of it runs in another repository or worktree.
+
+#### Scenario: Another tab becomes active
+- **WHEN** the drop menu is open and another tab becomes active
+- **THEN** the menu closes and nothing runs
 
 ### Requirement: Explanation window
 The notice of a diverged branch that offers a merge and a rebase, and the menu of a branch that offers them, SHALL offer "What is the difference?". It SHALL open a window with the picture of now and, for each action that can run, its picture, an explanation and a button that runs it. Opening the window SHALL change nothing. The command panel SHALL offer the same for a diverged checked-out branch.
