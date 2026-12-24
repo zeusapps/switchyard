@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T13:35Z
-- Stage: 5. Reviews passed; the branch is pushed for the checks on both systems
+- Updated (UTC): 2026-12-24T14:20Z
+- Stage: 5. Reviews passed; macOS check passed; one test that fails at times on Windows is corrected
 - Target: base `4bb3398`, the commit "Merge the tab state fixes and step 8h as closed"
 - Waiting for the user: nothing
-- Next: the checks on both systems, then the question of the merge
+- Next: push again, the checks on both systems, then the question of the merge
 
 ## Current orchestrator
 
@@ -54,6 +54,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 7 | Developer | Claude Code / role default | none | ANALYSIS-061, ANALYSIS-062, and a browser test of step 8h that failed on Windows in the checks of `main`; on branch `fix/tab-states` | the commit "Merge step 8h: update any branch" | unknown | 2026-12-24T12:37Z | handed off | inline handoff; target `head=76c2eec files=5 diff=a1a9f3c94d9a untracked=1/868dccae35f8` (PM re-ran it, matches) | none |
 | qa-006 | QA | Claude Code / role default | none | The merged branch: the fixes of Build 7 with the menus of this change | the commit "Merge the tab state fixes and step 8h as closed" | 2026-12-24T12:37Z | 2026-12-24T13:35Z | completed: one warning and one suggestion, both older than this change | `reports/qa-006.md` | QA-071 to QA-080 |
 | analysis-006 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-061 and ANALYSIS-062 | the commit "Merge the tab state fixes and step 8h as closed" | 2026-12-24T12:37Z | 2026-12-24T13:35Z | completed: one suggestion | `reports/analysis-006.md` | ANALYSIS-071 to ANALYSIS-080 |
+| Build 8 | Developer | Claude Code / role default | none | Tests read the log file of a running app without locking it out | the commit "Step 8j: macOS passed, one Windows test to correct" | 2026-12-24T14:20Z |  | running | inline handoff | none |
 
 ## Findings
 
@@ -164,6 +165,11 @@ Open 0 · deferred 8 · verified 17 · dismissed 0 · duplicate 3
 - qa-006, on Windows: Release build; 1088 .NET tests; 979 interface tests; format; six specs in Edge and in WebKit, 123 passed and 20 skipped in each; the two tests that failed at times passed 10 of 10 in each. In the running app 36 removed worktrees read "removed" and a deleted main folder read "missing". The full browser suite was not run on the merged branch; the hosted checks run it. Not tried: macOS, a screen reader.
 - analysis-006: no deadlock. When one connected window stops reading, another window can wait about 8 seconds for its tab list. Accepted by the PM, as the app opens one window.
 - The end times of both runs are the time of this entry.
+
+### 2026-12-24T14:20Z · First run of the checks on both systems
+
+- Validate 51596026213 on the commit "Step 8j: the merged branch is reviewed". macOS passed: 1088 .NET tests, 979 interface tests, 637 browser tests passed and 116 skipped.
+- Windows: 1087 .NET tests passed and 1 failed, so the browser tests did not run. The test that stops the app during a fetch opened the log file while the app still wrote to it, and Windows refused. The test is wrong, not the app; it is older than this change. The Windows job was started again to get the browser result.
 
 ## Follow-ups
 
