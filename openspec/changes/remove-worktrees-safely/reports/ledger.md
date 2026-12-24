@@ -6,8 +6,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T19:07Z
-- Stage: 3. Recheck of fix round 1
+- Updated (UTC): 2026-12-24T19:33Z
+- Stage: 2. Fix round 2
 - Target: base `7dae974`, the commit "Step 9a: fix round 1"
 - Waiting for the user: nothing
 - Next: recheck, then the trial by the user
@@ -39,25 +39,27 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-001 | QA | Claude Code / role default | none | Final review of the whole change, with the full browser suite in Edge | the commit "Step 9a: menus, question, marks and cleanup" | 2026-12-24T17:38Z | 2026-12-24T18:38Z | completed: two warnings, one suggestion | `reports/qa-001.md` | QA-001 to QA-030 |
 | analysis-001 | Code analyzer | Claude Code / role default | none | Final review of the whole change | the commit "Step 9a: menus, question, marks and cleanup" | 2026-12-24T17:38Z | 2026-12-24T18:38Z | completed: three warnings, six suggestions | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-030 |
 | Build 4 | Developer | Claude Code / role default | none | Fix round 1: ANALYSIS-001 to 003, 005, 007 to 009, QA-001 to 003, and a faster cleanup list | the commit "Step 9a: final reviews triaged" | 2026-12-24T18:38Z | 2026-12-24T19:07Z | handed off | inline handoff; target `head=7bb32a1 files=59 diff=55859fc65cb2` (PM re-ran it, matches) | none |
-| qa-002 | QA | Claude Code / role default | none | Recheck of QA-001 to QA-003, and a start in a worktree | the commit "Step 9a: fix round 1" | 2026-12-24T19:07Z |  | running | `reports/qa-002.md` | QA-031 to QA-040 |
-| analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001 to 003, 005, 007 to 009 | the commit "Step 9a: fix round 1" | 2026-12-24T19:07Z |  | running | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-040 |
+| qa-002 | QA | Claude Code / role default | none | Recheck of QA-001 to QA-003, and a start in a worktree | the commit "Step 9a: fix round 1" | 2026-12-24T19:07Z | 2026-12-24T19:33Z | completed: one warning | `reports/qa-002.md` | QA-031 to QA-040 |
+| analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001 to 003, 005, 007 to 009 | the commit "Step 9a: fix round 1" | 2026-12-24T19:07Z | 2026-12-24T19:33Z | completed: no new finding | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-040 |
+| Build 5 | Developer | Claude Code / role default | none | Fix round 2: QA-031, and plain words for a folder that cannot be read | the commit "Step 9a: fix round 1 rechecked" | 2026-12-24T19:33Z |  | running | inline handoff | none |
 
 ## Findings
 
-Open 10 · deferred 2 · verified 0 · dismissed 0 · duplicate 0
+Open 1 · deferred 2 · verified 10 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.3, 1.4 | warning | yes: a file in use in git's own folder leaves a broken worktree, and the app says that nothing was removed | fixed | Build 4 | pending |
-| ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.3 | warning | yes: Switchyard, started in the worktree, blocks the removal and does not name itself | fixed | Build 4 | pending |
-| ANALYSIS-003 | [analysis-001](analysis-001.md) | 1.2 | warning | yes: on macOS a link to a read-only file makes the file behind it writable | fixed | Build 4 | pending |
-| QA-001 | [qa-001](qa-001.md) | 1.1 | warning | yes: a link that leads nowhere refuses the removal with a raw line of git | fixed | Build 4 | pending |
-| QA-002 | [qa-001](qa-001.md) | 1.1 | warning | yes: files in the folder of a submodule that was never initialized are deleted without a word | fixed | Build 4 | pending |
-| QA-003 | [qa-001](qa-001.md) | 2.2 | suggestion | no, taken in: Try again fails after a cleanup from the repository's only tab | fixed | Build 4 | pending |
-| ANALYSIS-005 | [analysis-001](analysis-001.md) | 1.5 | suggestion | no, taken in: two git processes at each read of the sidebar that are not needed | fixed | Build 4 | pending |
-| ANALYSIS-007 | [analysis-001](analysis-001.md) | 1.1, 1.4 | suggestion | no, taken in: unused parts | fixed | Build 4 | pending |
-| ANALYSIS-008 | [analysis-001](analysis-001.md) | 1.5 | suggestion | no, taken in: a worktree finished more than 90 days ago gets no mark | fixed | Build 4 | pending |
-| ANALYSIS-009 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no, taken in as a known limit: on macOS a program that stands in the folder does not stop the removal | fixed | Build 4 | pending |
+| ANALYSIS-001 | [analysis-001](analysis-001.md) | 1.3, 1.4 | warning | yes: a file in use in git's own folder leaves a broken worktree, and the app says that nothing was removed | verified | Build 4 | [analysis-002](analysis-002.md) |
+| ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.3 | warning | yes: Switchyard, started in the worktree, blocks the removal and does not name itself | verified | Build 4 | [analysis-002](analysis-002.md) |
+| ANALYSIS-003 | [analysis-001](analysis-001.md) | 1.2 | warning | yes: on macOS a link to a read-only file makes the file behind it writable | verified | Build 4 | [analysis-002](analysis-002.md) |
+| QA-001 | [qa-001](qa-001.md) | 1.1 | warning | yes: a link that leads nowhere refuses the removal with a raw line of git | verified | Build 4 | [qa-002](qa-002.md) |
+| QA-002 | [qa-001](qa-001.md) | 1.1 | warning | yes: files in the folder of a submodule that was never initialized are deleted without a word | verified | Build 4 | [qa-002](qa-002.md) |
+| QA-003 | [qa-001](qa-001.md) | 2.2 | suggestion | no, taken in: Try again fails after a cleanup from the repository's only tab | verified | Build 4 | [qa-002](qa-002.md) |
+| ANALYSIS-005 | [analysis-001](analysis-001.md) | 1.5 | suggestion | no, taken in: two git processes at each read of the sidebar that are not needed | verified | Build 4 | [analysis-002](analysis-002.md) |
+| ANALYSIS-007 | [analysis-001](analysis-001.md) | 1.1, 1.4 | suggestion | no, taken in: unused parts | verified | Build 4 | [analysis-002](analysis-002.md) |
+| ANALYSIS-008 | [analysis-001](analysis-001.md) | 1.5 | suggestion | no, taken in: a worktree finished more than 90 days ago gets no mark | verified | Build 4 | [analysis-002](analysis-002.md) |
+| ANALYSIS-009 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no, taken in as a known limit: on macOS a program that stands in the folder does not stop the removal | verified | Build 4 | [analysis-002](analysis-002.md) |
+| QA-031 | [qa-002](qa-002.md) | 1.5, "New branch" | warning | yes: where git keeps no reflog, a new branch is marked as merged and chosen at first in the cleanup | accepted | Build 5 | pending |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 1.5 | suggestion | no: other tabs are checked one after the other after each removal | deferred | unassigned | pending |
 | ANALYSIS-006 | [analysis-001](analysis-001.md) | 1.4 | suggestion | no: one walk of the folder too many | deferred | unassigned | pending |
 
@@ -101,6 +103,12 @@ Open 10 · deferred 2 · verified 0 · dismissed 0 · duplicate 0
 - One part of ANALYSIS-007 stays: two small git helpers are not merged, because the shared ones do not name git's folder.
 - The app and the launcher leave the folder in which they were started; that reaches the startup code, so QA looks at it too.
 - The commit "Step 9a: final reviews triaged" has only the reports and the brief; the triage in this file came with the next commit.
+
+### 2026-12-24T19:33Z · Fix round 1 rechecked
+
+- qa-002, on Windows: Release build; 1135 .NET tests; 988 interface tests; format; four specs in Edge and in WebKit, 85 passed and 20 skipped in each. The packaged app, started with `.` in a worktree and with no window, lets that worktree be removed. The cleanup list of 60 worktrees takes 8.6 s, before 28.7 s; their removal takes 72 s. Not tried: macOS, the real window, the full browser suite on this version.
+- analysis-002, by reading: all points verified.
+- QA-031 comes from ANALYSIS-008: no reflog can also mean that git keeps none.
 
 ## Follow-ups
 
