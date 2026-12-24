@@ -46,12 +46,14 @@ const lost = question(PATH, {
 
 it("names what is lost in order, says so on the button, keeps the focus on Cancel and Enter from removing", async () => {
   const { element, at, store } = await setup(lost);
-  expect(Array.from(element.querySelectorAll(".goes .kind"), (kind) => kind.textContent)).toEqual([
-    "23 changed or new files", "1 ignored file (git does not track it)", "1 ignored folder, such as build output",
-    "1 commit that no branch, tag or remote has", "A rebase is in progress. It cannot be continued afterwards.",
+  expect(lines(element)).toEqual([
+    ["23 changed or new files would be lost", "lost"], ["1 ignored file would be lost (git does not track it)", "lost"],
+    ["1 ignored folder, such as build output, is deleted with the folder", null], ["1 commit that no branch, tag or remote has would be lost", "lost"],
+    ["A rebase is in progress and would be lost", "lost"],
+    ["The branch feature and its commits stay", "safe"],
   ]);
-  expect(element.querySelector(".goes")!.textContent).toContain("and 22 more");
-  expect(element.querySelector(".goes")!.textContent).toContain("0123456 Try the parser");
+  const under = Array.from(element.querySelectorAll(".lines ul li"), (name) => name.textContent!.trim());
+  expect(under).toEqual(["notes.txt", "and 22 more", ".env", "node_modules/", "0123456 Try the parser"]);
   expect(at("removal-confirm").textContent!.trim()).toBe("Remove and lose this work");
   expect(document.activeElement).toBe(at("removal-cancel"));
   const enter = new KeyboardEvent("keydown", { key: "Enter", cancelable: true });
@@ -118,4 +120,40 @@ it("shows why a worktree cannot be removed, with nothing to confirm", async () =
   expect(element.textContent).toContain("agent works here");
   expect(at("removal-confirm")).toBeNull();
   expect(document.activeElement).toBe(at("removal-cancel"));
+});
+
+/** Each statement of the question with its mark; a mark is an icon that a screen reader does not read. */
+function lines(element: HTMLElement) {
+  return Array.from(element.querySelectorAll(".lines > li"), (line) => {
+    const icon = line.querySelector(':scope > svg[aria-hidden="true"]');
+    const mark = line.classList.contains("checked") ? "safe" : line.classList.contains("lost") ? "lost" : null;
+    expect(!!icon).toBe(mark !== null);
+    return [line.firstChild && Array.from(line.childNodes).filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join("").trim(), mark];
+  });
+}
+
+it("checks each safe statement of a clean worktree, and gives the branch no mark once it goes too", async () => {
+  const { element, press } = await setup(question(PATH, { links: { count: 1, names: ["docs"] } }));
+  expect(lines(element)).toEqual([
+    ["No changed or new files", "safe"], ["No commits would be lost", "safe"], ["The branch feature and its commits stay", "safe"],
+    ["The link is removed, and what it points at stays: docs", "safe"],
+  ]);
+  expect(element.textContent).not.toMatch(/in use|program/i);
+  await press("removal-branch");
+  expect(lines(element)[2]).toEqual(["The branch feature is deleted too. A branch on a remote stays.", null]);
+});
+
+const changed = { changes: { count: 1, names: ["a"] } };
+const stays = ["The branch feature and its commits stay", "safe"];
+const noFiles = ["No changed or new files", "safe"];
+const noCommits = ["No commits would be lost", "safe"];
+
+it.each([
+  ["a changed file", changed, [["1 changed or new file would be lost", "lost"], noCommits, stays]],
+  ["only ignored files", { ignoredFiles: { count: 2, names: [".env", "a.log"] } }, [noFiles, ["2 ignored files would be lost (git does not track them)", "lost"], noCommits, stays]],
+  ["a folder that is gone", { folderGone: true }, [noCommits, stays]],
+  ["a merge in progress", { operation: "merge", branchChoice: null }, [noFiles, noCommits, ["A merge is in progress and would be lost", "lost"]]],
+])("marks only what the question proves with %s", async (_case, overrides, expected) => {
+  const { element } = await setup(question(PATH, { losesWork: true, ...overrides }));
+  expect(lines(element)).toEqual(expected);
 });

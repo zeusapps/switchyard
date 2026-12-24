@@ -1,30 +1,25 @@
-@let asked = question();
-@if (asked.folderGone) {
+@if (question().folderGone) {
   <p>The folder is already gone. Only git's entry for this worktree is removed.</p>
 }
-@if (groups().length > 0) {
-  <div class="goes" [class.lost]="asked.losesWork" data-testid="removal-goes">
-    <p class="heading">{{ asked.losesWork ? "Lost for good:" : "Deleted with the folder:" }}</p>
-    @for (group of groups(); track group.heading) {
-      <p class="kind">{{ group.heading }}</p>
-      @if (group.names.length > 0) {
+<ul class="lines">
+  @for (line of lines(); track line.text) {
+    <li [class.checked]="line.mark === 'safe'" [class.lost]="line.mark === 'lost'" [attr.data-testid]="line.about ? (line.about === 'branch' ? 'removal-stays' : 'removal-links') : null">
+      @if (line.mark === "safe") {
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" /></svg>
+      } @else if (line.mark === "lost") {
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2l6.2 11.3H1.8z" /><path d="M8 6.5v3.2M8 11.6v.1" /></svg>
+      }
+      {{ line.text }}
+      @if (line.names.length > 0) {
         <ul>
-          @for (name of group.names; track $index) {
+          @for (name of line.names; track $index) {
             <li>{{ name }}</li>
           }
-          @if (group.more > 0) {
-            <li class="more">and {{ group.more }} more</li>
+          @if (line.more > 0) {
+            <li class="more">and {{ line.more }} more</li>
           }
         </ul>
       }
-    }
-  </div>
-} @else if (!asked.folderGone) {
-  <p>The folder holds no work that would be lost.</p>
-}
-@if (namesBranch() && asked.branchChoice; as branch) {
-  <p data-testid="removal-stays">{{ deleteBranch() ? "The branch " + branch.name + " is deleted too. A branch on a remote stays." : "The branch " + branch.name + " and its commits stay." }}</p>
-}
-@if (links(); as sentence) {
-  <p data-testid="removal-links">{{ sentence }}</p>
-}
+    </li>
+  }
+</ul>

@@ -6,9 +6,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T20:10Z
-- Stage: 2. Build of a change from the trial
-- Target: base `7dae974`, the commit "Step 9a: fix round 2"
+- Updated (UTC): 2026-12-24T20:36Z
+- Stage: 3. Review of the changes from the trial
+- Target: base `7dae974`, the commit "Step 9a: checkmarks, and branches in the cleanup"
 - Waiting for the user: the trial, then the approval of the push
 - Next: changes from the trial, then push, checks on both systems, archive and merge when approved
 
@@ -43,7 +43,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001 to 003, 005, 007 to 009 | the commit "Step 9a: fix round 1" | 2026-12-24T19:07Z | 2026-12-24T19:33Z | completed: no new finding | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-040 |
 | Build 5 | Developer | Claude Code / role default | none | Fix round 2: QA-031, and plain words for a folder that cannot be read | the commit "Step 9a: fix round 1 rechecked" | 2026-12-24T19:33Z | 2026-12-24T19:45Z | handed off | inline handoff; target `head=e250268 files=59 diff=de99e4a18c72` (PM re-ran it, matches) | none |
 | qa-003 | QA | Claude Code / role default | none | Recheck of QA-031 | the commit "Step 9a: fix round 2" | 2026-12-24T19:45Z | 2026-12-24T19:55Z | completed: no new finding | `reports/qa-003.md` | QA-041 to QA-050 |
-| Build 6 | Developer | Claude Code / role default | none | Task 2.4 | the commit "Step 9a: plan the checkmarks of the question" | 2026-12-24T20:10Z |  | running | inline handoff | none |
+| Build 6 | Developer | Claude Code / role default | none | Tasks 2.4 and 2.5 | the commit "Step 9a: plan the checkmarks of the question" | 2026-12-24T20:10Z | 2026-12-24T20:36Z | handed off | inline handoff; target `head=6f2c65b files=59 diff=6378f8124080` (PM re-ran it, matches) | none |
+| qa-004 | QA | Claude Code / role default | none | Tasks 2.4 and 2.5, on the trial package | the commit "Step 9a: checkmarks, and branches in the cleanup" | 2026-12-24T20:36Z |  | running | `reports/qa-004.md` | QA-051 to QA-060 |
 
 ## Findings
 
@@ -123,8 +124,12 @@ Open 0 · deferred 2 · verified 11 · dismissed 0 · duplicate 0
 
 ### 2026-12-24T20:10Z · Change from the trial
 
-- The user asked during the trial for green checkmarks beside what the question has verified: task 2.4. The trial goes on.
+- The user asked during the trial for green checkmarks beside what the question has verified, and for an exclamation mark beside each check that fails: task 2.4. The user also decided that the cleanup gets a choice to delete merged branches: task 2.5. The trial goes on.
 - The PM's choices: a checkmark only for a line that is checked and safe; the cleanup window has one such line for each worktree with nothing to lose, because a list of many would be hard to read.
+
+### 2026-12-24T20:36Z · Changes from the trial built
+
+- On Windows: Release build with 0 warnings; 997 interface tests; the removal specs in Edge and in WebKit; sidebar and repository-tabs in Edge; format. No server change. The PM read the change and looked at the pictures.
 
 ## Follow-ups
 

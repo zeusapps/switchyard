@@ -1,9 +1,10 @@
+import type { Page } from "@playwright/test";
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./app";
 import { menuItem, sidebarRow } from "./branches";
-import { addWorktree, cleanup, createProject, expectGone, hasBranch, inside, listed, openTabs, removal, tabNamed, worktreeRow } from "./removal";
+import { addSquashMerged, addWorktree, cleanup, createProject, expectGone, hasBranch, inside, listed, openTabs, removal, tabNamed, worktreeRow } from "./removal";
 import { Sandbox, removeFolder } from "./repository";
 
 const sandbox = new Sandbox();
@@ -29,7 +30,7 @@ test("the question from the sidebar names what is lost and what stays, Enter doe
   await expect(window).toContainText("and 4 more");
   await expect(window).toContainText(".env");
   await expect(window).toContainText("node_modules/");
-  await expect(window).toContainText("The branch work and its commits stay.");
+  await expect(window).toContainText("The branch work and its commits stay");
   await expect(window).toContainText("what it points at stays: shared-documents");
   const confirm = window.getByTestId("removal-confirm");
   await expect(confirm).toHaveText("Remove and lose this work");
@@ -76,7 +77,7 @@ test("the menu of a linked tab and the command panel remove a clean worktree, wi
 
   await tabNamed(page, "done").locator(".label").click({ button: "right" });
   await menuItem(page, "Remove worktree").click();
-  await expect(window).toContainText("The folder holds no work that would be lost.");
+  await expect(window).toContainText("No changed or new files");
   await expect(window.getByTestId("removal-confirm")).toHaveText("Remove worktree");
   await expect(window.getByTestId("removal-cancel")).toBeFocused();
   const branch = window.getByRole("checkbox", { name: "Also delete the branch done" });
@@ -96,6 +97,37 @@ test("the menu of a linked tab and the command panel remove a clean worktree, wi
   await page.keyboard.press("Escape");
   await expect(window).toHaveCount(0);
   expect(existsSync(inside(sandbox, other))).toBe(true);
+});
+
+test("the question checks what is safe: a clean worktree with a link, a new file, and a branch that goes too", async ({ signedIn: page }) => {
+  const repo = createProject(sandbox, "checks");
+  const path = addWorktree(sandbox, repo, "work", { merged: true });
+  symlinkSync(sandbox.folder("checks-documents"), join(path, "docs"), "junction");
+  await openTabs(page, repo.path);
+  const window = removal(page);
+  const checked = window.locator(".lines > li.checked");
+  const lost = window.locator(".lines > li.lost");
+  const ask = async () => {
+    await worktreeRow(page, "checks-work").click({ button: "right" });
+    await menuItem(page, "Remove worktree").click();
+    await expect(window.getByTestId("removal-confirm")).toBeVisible();
+  };
+
+  await ask();
+  await expect(checked).toHaveText(["No changed or new files", "No commits would be lost", "The branch work and its commits stay", "The link is removed, and what it points at stays: docs"]);
+  await window.getByRole("checkbox", { name: "Also delete the branch work" }).check();
+  await expect(checked).toHaveText(["No changed or new files", "No commits would be lost", "The link is removed, and what it points at stays: docs"]);
+  await expect(window.getByTestId("removal-stays")).toContainText("The branch work is deleted too.");
+  await expect(window.getByTestId("removal-stays")).not.toHaveClass(/checked|lost/);
+  await expect(lost).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  repo.write("../checks-work/draft.txt", "not committed\n");
+  await ask();
+  await expect(lost).toHaveCount(1);
+  await expect(lost).toContainText("1 changed or new file would be lost");
+  await expect(lost).toContainText("draft.txt");
+  await expect(checked).toHaveText(["No commits would be lost", "The branch work and its commits stay", "The link is removed, and what it points at stays: docs"]);
 });
 
 test("a file that appears while the question is open brings the question again", async ({ signedIn: page }) => {
@@ -184,10 +216,13 @@ test("finished worktrees are marked, and the cleanup removes the ones without an
   await expect(item("clean-gone").getByRole("checkbox")).toBeChecked();
   await expect(item("clean-gone")).toContainText("The folder is already gone.");
   await expect(item("clean-dirty").getByRole("checkbox")).not.toBeChecked();
-  await expect(item("clean-dirty")).toContainText("draft.txt");
+  await expect(item("clean-dirty").locator(".lines > li.lost")).toContainText("draft.txt");
+  await expect(item("clean-one").locator(".lines > li")).toHaveText(["Nothing would be lost"]);
   await expect(item("clean-fresh")).toHaveCount(0);
   await expect(window.getByTestId("cleanup-cancel")).toBeFocused();
   await expect(window.getByTestId("cleanup-confirm")).toHaveText("Remove 4 worktrees");
+  await expect(window.getByTestId("cleanup-branches")).not.toBeChecked();
+  await expect(window).toContainText("The branches stay.");
 
   await window.getByTestId("cleanup-confirm").click();
   await expect(window.getByTestId("cleanup-removed").getByRole("listitem")).toHaveCount(4);
@@ -196,11 +231,83 @@ test("finished worktrees are marked, and the cleanup removes the ones without an
   await expectGone(sent);
   expect(listed(repo, "gone")).toBe(false);
   expect(listed(repo, "one")).toBe(false);
-  expect(hasBranch(repo, "one")).toBe(true);
+  for (const branch of ["one", "two", "gone", "sent"]) expect(hasBranch(repo, branch)).toBe(true);
   expect(existsSync(join(dirty, "draft.txt"))).toBe(true);
   expect(existsSync(fresh)).toBe(true);
   await window.getByTestId("cleanup-cancel").click();
   await expect(worktreeRow(page, "clean-one")).toHaveCount(0);
+});
+
+/** Opens Clean up worktrees from the command panel. */
+async function openCleanup(page: Page) {
+  await page.getByRole("button", { name: "Commands" }).click();
+  await page.getByRole("combobox").fill("clean up worktrees");
+  await page.keyboard.press("Enter");
+  await expect(cleanup(page).getByTestId("cleanup-confirm")).toBeVisible();
+  return cleanup(page);
+}
+
+test("the cleanup removes two worktrees together and deletes the merged branch, not the squash merged one", async ({ signedIn: page }) => {
+  const repo = createProject(sandbox, "merged");
+  repo.withRemote("merged-origin.git", "main");
+  const done = addWorktree(sandbox, repo, "done", { merged: true });
+  const squash = addSquashMerged(sandbox, repo, "squash");
+  await openTabs(page, repo.path);
+  const window = await openCleanup(page);
+  const choice = window.getByRole("checkbox", { name: "Also delete their merged branches" });
+  const plan = window.getByTestId("cleanup-branch-plan");
+  const confirm = window.getByTestId("cleanup-confirm");
+  await expect(choice).not.toBeChecked();
+  await expect(confirm).toHaveText("Remove 2 worktrees");
+  await choice.check();
+  await expect(plan).toContainText("Branches deleted too: done. A branch on a remote stays.");
+  await expect(plan).toContainText("merged-squash: the branch squash stays. git does not find 1 commit of it in main.");
+  await expect(confirm).toHaveText("Remove 2 worktrees and 1 branch");
+
+  // Without the merged worktree nothing can go; with it again, the choice is still on.
+  const merged = window.locator('[data-name="merged-done"]').getByRole("checkbox");
+  await merged.uncheck();
+  await expect(choice).toBeDisabled();
+  await expect(window).toContainText("No chosen worktree has a branch that can be deleted.");
+  await merged.check();
+  await expect(choice).toBeChecked();
+
+  await confirm.click();
+  const removed = window.getByTestId("cleanup-removed").getByRole("listitem");
+  await expect(removed).toHaveText(["merged-done: the branch done was deleted", "merged-squash"]);
+  await expectGone(done);
+  await expectGone(squash);
+  expect(hasBranch(repo, "done")).toBe(false);
+  expect(hasBranch(repo, "squash")).toBe(true);
+});
+
+test("a worktree that a program stands in keeps its branch, and Try again deletes both", async ({ signedIn: page }) => {
+  test.skip(process.platform !== "win32", "Elsewhere a current folder does not stop a removal.");
+  const repo = createProject(sandbox, "held");
+  const free = addWorktree(sandbox, repo, "free", { merged: true });
+  const used = addWorktree(sandbox, repo, "used", { merged: true });
+  await openTabs(page, repo.path);
+  const program = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { cwd: used, windowsHide: true, stdio: "ignore" });
+  const ended = new Promise((done) => program.once("exit", done));
+  const window = cleanup(page);
+  try {
+    await openCleanup(page);
+    await window.getByTestId("cleanup-branches").check();
+    await expect(window.getByTestId("cleanup-confirm")).toHaveText("Remove 2 worktrees and 2 branches");
+    await window.getByTestId("cleanup-confirm").click();
+    await expect(window.getByTestId("cleanup-rest")).toContainText("A program uses the folder");
+    await expectGone(free);
+    expect(hasBranch(repo, "free")).toBe(false);
+    expect(existsSync(join(used, "readme.md"))).toBe(true);
+    expect(hasBranch(repo, "used")).toBe(true);
+  } finally {
+    program.kill();
+    await ended;
+  }
+  await window.getByRole("button", { name: "Try again with held-used" }).click();
+  await expect(window.getByTestId("cleanup-removed")).toContainText("held-used: the branch used was deleted");
+  await expectGone(used);
+  expect(hasBranch(repo, "used")).toBe(false);
 });
 
 test("the menu of a project offers the cleanup when a worktree looks finished", async ({ signedIn: page }) => {

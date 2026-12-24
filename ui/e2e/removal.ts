@@ -36,6 +36,23 @@ export function addWorktree(sandbox: Sandbox, repo: Repo, branch: string, option
   return path;
 }
 
+/**
+ * A worktree whose branch was pushed, squash merged into main and deleted on the remote: it looks finished, but git does not find
+ * its commit in main, so the branch cannot be deleted. The repository needs a remote with main.
+ */
+export function addSquashMerged(sandbox: Sandbox, repo: Repo, branch: string): string {
+  const path = addWorktree(sandbox, repo, branch);
+  repo.write(`${relative(repo.path, path)}/${branch}.txt`, "work\n");
+  repo.git("-C", path, "add", "--all");
+  repo.git("-C", path, "commit", "--quiet", "--message", `Work of ${branch}`);
+  repo.git("push", "--quiet", "--set-upstream", "origin", branch);
+  repo.git("merge", "--squash", "--quiet", branch);
+  repo.git("commit", "--quiet", "--message", `Squash of ${branch}`);
+  repo.git("push", "--quiet", "origin", "main");
+  repo.git("push", "--quiet", "origin", "--delete", branch);
+  return path;
+}
+
 export const listed = (repo: Repo, branch: string) => repo.git("worktree", "list", "--porcelain").includes(`branch refs/heads/${branch}\n`);
 export const hasBranch = (repo: Repo, branch: string) => repo.git("branch", "--list", branch).trim() !== "";
 

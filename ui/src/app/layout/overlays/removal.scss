@@ -34,21 +34,26 @@ ul {
 
 li.more { list-style: none; color: var(--muted); }
 
-.goes { margin-top: var(--space-2); }
-.goes .heading { margin: 0; font-weight: 600; color: var(--ink); }
-.goes .kind { font-size: var(--text-sm); }
-// Work that is lost has a bar at its side and a heading in words, so that color is not the only sign.
-.goes.lost {
-  padding-left: var(--space-2);
-  box-shadow: inset 3px 0 0 var(--warning-border);
+// One statement to a line: the marks stand in one column, and the words and the names under them start at one edge, also when
+// they wrap. A mark says it by its shape and by the words beside it; the color only helps.
+.lines {
+  margin-top: var(--space-2);
+  padding: 0;
+  list-style: none;
+  background: transparent;
+  font-size: inherit;
 
-  .heading { color: var(--warning); }
+  > li { position: relative; padding-left: 22px; }
+  > li + li { margin-top: var(--space-2); }
+  > li > svg { position: absolute; top: 0.2em; left: 0; width: 14px; height: 14px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  > .checked > svg { stroke: var(--success); stroke-width: 2; }
+  > .lost > svg { stroke: var(--warning); }
 }
 
 // A choice that cannot be taken: dimmed, a mark in words and the reason, and no highlight.
 label { display: inline-flex; align-items: center; gap: var(--space-2); }
 label input { margin: 0; accent-color: var(--accent); }
-.choice { margin-top: var(--space-3); }
+.choice { flex: none; margin-top: var(--space-3); }
 .choice.unavailable label { color: var(--muted); }
 .mark {
   display: inline-flex;
@@ -77,6 +82,14 @@ label input { margin: 0; accent-color: var(--accent); }
   label { color: var(--ink); font-weight: 600; }
   .badge { margin-left: var(--space-2); padding: 0 var(--space-1); border-radius: var(--radius-sm); background: var(--surface-muted); font-size: var(--text-xs); }
   &.unavailable label { color: var(--muted); }
+}
+
+// Which branches go and which stay. It keeps its height and the list of worktrees scrolls; a long one scrolls within itself.
+.branch-plan {
+  flex: none;
+  max-height: 22vh;
+  overflow-y: auto;
+  font-size: var(--text-sm);
 }
 
 .note { flex: none; font-size: var(--text-sm); color: var(--muted); }

@@ -41,7 +41,7 @@ The question SHALL name everything that would be lost: uncommitted and untracked
 - **THEN** the question names this file
 
 ### Requirement: Show what was checked
-The question SHALL show a green checkmark beside each statement that the app has checked and that is safe: no changed or new files, no commits that would be lost, the branch that stays, and the targets of links that stay. A statement about something that goes, or that was not checked, SHALL have no checkmark. The meaning SHALL NOT depend on the color alone.
+The question SHALL show a green checkmark beside each checked, safe statement: no changed or new files, no commits that would be lost, the branch that stays, and the targets of links that stay. It SHALL show an exclamation mark beside each kind of work that would be lost. Ignored folders, a branch that the user chose to delete, and anything not checked SHALL have neither. The meaning SHALL NOT depend on the color alone.
 
 #### Scenario: Clean worktree with a link
 - **WHEN** the user asks to remove a clean worktree that has a link to a folder outside
@@ -49,11 +49,11 @@ The question SHALL show a green checkmark beside each statement that the app has
 
 #### Scenario: Some work would be lost
 - **WHEN** the worktree has a new file, and all its commits are on its branch
-- **THEN** the new file is named as lost with no checkmark, and the line about commits has one
+- **THEN** the new file is named as lost beside an exclamation mark, and the line about commits has a checkmark
 
 #### Scenario: The branch goes too
 - **WHEN** the user turns on the choice to delete the branch
-- **THEN** the line about the branch says that it is deleted and has no checkmark
+- **THEN** the line about the branch says that it is deleted and has neither mark
 
 ### Requirement: Links stay links
 The app SHALL NEVER delete or change anything behind a link: a junction, a symbolic link or a mount point, at any depth. It SHALL remove the link itself. When a link cannot be removed, the app SHALL stop before it deletes any file.
@@ -120,3 +120,18 @@ The menu of a project's group and the command panel SHALL offer Clean up worktre
 #### Scenario: Folder already gone
 - **WHEN** a worktree's folder was deleted outside the app
 - **THEN** the window offers to forget it, and only this entry of git is removed
+
+### Requirement: Delete merged branches in the cleanup
+The cleanup window SHALL have one choice to delete the branches of the chosen worktrees too, off at first. It SHALL apply only to a branch that the question of one worktree would allow to delete, SHALL name the branches that go, and SHALL say which chosen ones keep their branch and why. A branch SHALL be deleted only after its worktree was removed. A branch on a remote SHALL NOT be deleted. The result SHALL say which branches were deleted.
+
+#### Scenario: Merged and squash merged
+- **WHEN** the user chooses one merged worktree and one whose branch was merged with a squash, and turns the choice on
+- **THEN** both worktrees are removed, the merged branch is deleted, the other branch stays, and the window said so before the confirmation
+
+#### Scenario: Choice left off
+- **WHEN** the user cleans up without the choice
+- **THEN** all branches stay
+
+#### Scenario: Worktree in use
+- **WHEN** the choice is on and a program uses one of the chosen worktrees
+- **THEN** that worktree and its branch stay

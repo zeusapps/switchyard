@@ -1,8 +1,9 @@
 import { spawn } from "node:child_process";
+import { symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./app";
 import { menuItem } from "./branches";
-import { addWorktree, cleanup, createProject, inside, openTabs, removal, worktreeRow } from "./removal";
+import { addSquashMerged, addWorktree, cleanup, createProject, inside, openTabs, removal, worktreeRow } from "./removal";
 import { Sandbox, removeFolder } from "./repository";
 
 // Takes the review pictures of step 9a: the question for work that would be lost and for a clean worktree, a small window, a refusal,
@@ -24,7 +25,8 @@ for (const kind of ["light", "dark"] as const) {
     );
     const shot = (name: string) => page.screenshot({ path: join(folder!, `step9a-${name}-${kind}.png`) });
     const repo = createProject(sandbox, `shop-${kind}`);
-    addWorktree(sandbox, repo, "checkout", { merged: true });
+    const checkout = addWorktree(sandbox, repo, "checkout", { merged: true });
+    symlinkSync(sandbox.folder(`shop-${kind}-documents`), join(checkout, "docs"), "junction");
     const search = addWorktree(sandbox, repo, "search", { merged: true });
     repo.write(`../shop-${kind}-search/notes-on-ranking.md`, "Ideas\n");
     repo.write(`../shop-${kind}-search/.env`, "KEY=1\n");
@@ -39,6 +41,7 @@ for (const kind of ["light", "dark"] as const) {
     repo.write(`../shop-${kind}-sent/draft.txt`, "not committed\n");
     repo.withRemote(`shop-${kind}-origin.git`, "main", "sent");
     repo.git("push", "--quiet", "origin", "--delete", "sent");
+    addSquashMerged(sandbox, repo, "filters");
     await openTabs(page, repo.path, search);
     await expect(worktreeRow(page, `shop-${kind}-checkout`).getByTestId("worktree-finished")).toBeVisible();
     await expect(page.getByTestId("steam")).toHaveCount(0);
@@ -55,13 +58,13 @@ for (const kind of ["light", "dark"] as const) {
     await shot("menu");
     await page.keyboard.press("Escape");
     await ask("search");
-    await shot("question-lost");
+    await shot("checks-question-lost");
     await page.setViewportSize({ width: 800, height: 600 });
     await shot("question-small-window");
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.keyboard.press("Escape");
     await ask("checkout");
-    await shot("question-clean");
+    await shot("checks-question-clean");
     await page.keyboard.press("Escape");
     await ask("release");
     await shot("question-refused");
@@ -85,7 +88,10 @@ for (const kind of ["light", "dark"] as const) {
     await page.getByTestId("tab-group-name").click({ button: "right" });
     await menuItem(page, "Clean up worktrees").click();
     await expect(cleanup(page).getByTestId("cleanup-confirm")).toBeVisible();
-    await shot("cleanup");
+    await shot("checks-cleanup");
+    await cleanup(page).getByTestId("cleanup-branches").check();
+    await expect(cleanup(page).getByTestId("cleanup-branch-plan")).toBeVisible();
+    await shot("checks-cleanup-branches");
     await page.setViewportSize({ width: 800, height: 600 });
     await shot("cleanup-small-window");
     await page.setViewportSize({ width: 1440, height: 900 });

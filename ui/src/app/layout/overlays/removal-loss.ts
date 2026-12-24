@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
 import type { RemovalQuestion } from "../../core/repository-types";
-import { counted, lossGroups } from "./removal-words";
+import { questionLines } from "./removal-words";
 
 /** What a removal takes and what it leaves, for the question and for each worktree of the cleanup. */
 @Component({
@@ -13,14 +13,8 @@ export class RemovalLoss {
   readonly question = input.required<RemovalQuestion>();
   /** Whether the branch of the worktree goes too. */
   readonly deleteBranch = input(false);
-  /** Whether the branch that stays is named; the cleanup says once that all branches stay. */
-  readonly namesBranch = input(true);
+  /** The cleanup says only that nothing would be lost, and says once for all that the branches stay. */
+  readonly inCleanup = input(false);
 
-  protected readonly groups = computed(() => lossGroups(this.question()));
-  protected readonly links = computed(() => {
-    const { count, names } = this.question().links;
-    if (count === 0) return null;
-    const rest = count > names.length ? ` and ${count - names.length} more` : "";
-    return `${count === 1 ? "The link is removed, and what it points at stays" : `${counted(count, "link")} are removed, and what they point at stays`}: ${names.join(", ")}${rest}`;
-  });
+  protected readonly lines = computed(() => questionLines(this.question(), this.deleteBranch(), this.inCleanup()));
 }

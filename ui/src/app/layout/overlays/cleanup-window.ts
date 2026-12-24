@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterRenderEffect, computed, inject, input, output, signal } from "@angular/core";
-import type { FinishedWorktree, RemovalResult } from "../../core/repository-types";
+import type { FinishedWorktree, RemovalItem, RemovalQuestion, RemovalResult } from "../../core/repository-types";
 import { tabName } from "../../core/tab-name";
 import { samePath } from "../../core/same-path";
 import { AppStore } from "../../state/app.store";
 import { errorText } from "../../state/notice";
 import { RemovalLoss } from "./removal-loss";
 import { RemovalResultLines } from "./removal-results";
-import { FINISHED_MARKS, FINISHED_REASONS, cleanupWords, folderName } from "./removal-words";
+import { FINISHED_MARKS, FINISHED_REASONS, branchPlan, cleanupWords, folderName } from "./removal-words";
 import { hasRepositoryTab, repositoryTab } from "./repository-tab";
 
 type Phase =
@@ -18,7 +18,8 @@ type Phase =
 
 /**
  * Clean up worktrees: the ones that look finished, each with its reason and what it would lose. Only those with nothing to lose are
- * chosen at first. The button is the one confirmation; then the window says what was removed and what was not. Branches stay.
+ * chosen at first. The button is the one confirmation; then the window says what was removed and what was not. Branches stay
+ * unless the user chooses to delete the merged ones.
  */
 @Component({
   selector: "app-cleanup-window",
@@ -50,7 +51,11 @@ export class CleanupWindow implements OnInit {
     const now = this.phase();
     return now.kind === "list" ? now.worktrees.filter((tree) => this.chosen().has(tree.path)).map((tree) => tree.question) : [];
   });
-  protected readonly confirmWords = computed(() => cleanupWords(this.questions()));
+  /** "Also delete their merged branches", off at first. Reading the list again keeps it. */
+  private readonly alsoBranches = signal(false);
+  protected readonly plan = computed(() => branchPlan(this.questions()));
+  protected readonly deletesBranches = computed(() => this.alsoBranches() && this.plan().going.length > 0);
+  protected readonly confirmWords = computed(() => cleanupWords(this.questions(), this.deletesBranches() ? this.plan().going.length : 0));
   protected readonly losesWork = computed(() => this.questions().some((question) => question.losesWork));
   protected readonly count = computed(() => this.questions().length);
   private repository = "";
@@ -103,12 +108,25 @@ export class CleanupWindow implements OnInit {
     this.chosen.set(next);
   }
 
+  protected chooseBranches(event: Event): void {
+    this.alsoBranches.set((event.target as HTMLInputElement).checked);
+  }
+
+  /** A branch goes only when the question of its own worktree allows it. */
+  private item({ path, token, branchChoice }: RemovalQuestion): RemovalItem {
+    return { path, token, deleteBranch: this.alsoBranches() && !!branchChoice?.canDelete };
+  }
+
+  protected branchOf(path: string): string | null {
+    return this.listed.find((tree) => samePath(tree.path, path))?.question.branchChoice?.name ?? null;
+  }
+
   protected keepFromEnter(event: Event): void {
     if (this.losesWork()) event.preventDefault();
   }
 
   protected async remove(): Promise<void> {
-    const items = this.questions().map((question) => ({ path: question.path, token: question.token, deleteBranch: false }));
+    const items = this.questions().map((question) => this.item(question));
     if (items.length === 0) return;
     this.phase.set({ kind: "removing" });
     try {
@@ -127,10 +145,13 @@ export class CleanupWindow implements OnInit {
     try {
       let next: RemovalResult;
       if (result.outcome === "inUse") {
-        [next] = await this.store.removeWorktrees(this.requestTab([result.path]), [{ path: asked!.path, token: asked!.token, deleteBranch: false }]);
+        [next] = await this.store.removeWorktrees(this.requestTab([result.path]), [this.item(asked!)]);
       } else {
         const again = await this.store.deleteLeftover(result.left!.id);
-        next = again.outcome === "removed" ? { ...again, path: result.path } : { ...result, message: again.message, files: again.files };
+        // Deleting the files that were left says nothing about the branch, which the removal dealt with already.
+        next = again.outcome === "removed"
+          ? { ...again, path: result.path, branchDeleted: result.branchDeleted, branchMessage: result.branchMessage }
+          : { ...result, message: again.message, files: again.files };
       }
       this.replace(result, next);
     } catch (error) {

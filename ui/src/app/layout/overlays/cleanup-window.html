@@ -24,14 +24,35 @@
                       {{ refusal.message }}
                     </p>
                   } @else {
-                    <app-removal-loss [question]="tree.question" [namesBranch]="false" />
+                    <app-removal-loss [question]="tree.question" [inCleanup]="true" />
                   }
                 </div>
               </li>
             }
           </ul>
         </div>
-        <p class="note">The branches stay.{{ count() === 0 ? " Choose a worktree to remove." : "" }}</p>
+        <div class="choice" [class.unavailable]="plan().going.length === 0">
+          <label>
+            <input type="checkbox" data-testid="cleanup-branches" [checked]="deletesBranches()" [disabled]="plan().going.length === 0" [attr.aria-describedby]="plan().going.length === 0 ? 'cleanup-no-branch' : null" (change)="chooseBranches($event)" />
+            Also delete their merged branches
+          </label>
+          @if (plan().going.length === 0) {
+            <p id="cleanup-no-branch">
+              <span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M3.8 12.2l8.4-8.4" /></svg>Not available</span>
+              No chosen worktree has a branch that can be deleted.
+            </p>
+          }
+        </div>
+        @if (deletesBranches()) {
+          <div class="branch-plan" tabindex="0" role="group" aria-label="What happens to the branches" data-testid="cleanup-branch-plan">
+            <p>Branches deleted too: {{ plan().going.join(", ") }}. A branch on a remote stays.</p>
+            @for (kept of plan().kept; track kept.path) {
+              <p>{{ name(kept.path) }}: the branch {{ kept.branch }} stays. {{ kept.why }}</p>
+            }
+          </div>
+        } @else {
+          <p class="note">The branches stay.{{ count() === 0 ? " Choose a worktree to remove." : "" }}</p>
+        }
       }
       <footer>
         <button autofocus type="button" data-testid="cleanup-cancel" (click)="close()">{{ now.worktrees.length === 0 ? "Close" : "Cancel" }}</button>
@@ -46,14 +67,19 @@
           <h3>Removed</h3>
           <ul data-testid="cleanup-removed">
             @for (result of removed(now.results); track result.path) {
-              <li>{{ name(result.path) }}</li>
+              <li>
+                {{ name(result.path) }}{{ result.branchDeleted ? ": the branch " + branchOf(result.path) + " was deleted" : "" }}
+                @if (result.branchMessage) {
+                  <p>{{ result.branchMessage }}</p>
+                }
+              </li>
             }
           </ul>
         }
         @for (result of rest(now.results); track result.path) {
           <div data-testid="cleanup-rest" [attr.data-name]="name(result.path)">
             <h3>{{ name(result.path) }}: {{ words(result) }}</h3>
-            <app-removal-result [result]="result" />
+            <app-removal-result [result]="result" [branch]="branchOf(result.path)" />
             @if ((result.outcome === "inUse" && reachable()) || result.left) {
               <p><button type="button" [attr.aria-label]="'Try again with ' + name(result.path)" [disabled]="working()" (click)="retry(result)">Try again</button></p>
             }

@@ -33,7 +33,7 @@ import type { RemovalResult } from "../../core/repository-types";
       <p>Close the program, then try again.</p>
     }
     @if (ended.branchDeleted) {
-      <p>Its branch was deleted.</p>
+      <p>{{ branch() ? "The branch " + branch() + " was deleted." : "Its branch was deleted." }}</p>
     }
     @if (ended.branchMessage) {
       <p>{{ ended.branchMessage }}</p>
@@ -43,4 +43,6 @@ import type { RemovalResult } from "../../core/repository-types";
 })
 export class RemovalResultLines {
   readonly result = input.required<RemovalResult>();
+  /** The name of the worktree's branch, when it is known. */
+  readonly branch = input<string | null>(null);
 }
