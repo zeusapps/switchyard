@@ -57,7 +57,7 @@ public sealed class SyncEndpointTests
         var guard = new CancellationTokenSource(TimeSpan.FromSeconds(60)).Token;
         while (true)
         {
-            var log = await File.ReadAllTextAsync(path, guard);
+            var log = await AppLog.ReadAsync(path, guard);
             if (log.Contains(text, StringComparison.Ordinal))
             {
                 return log;
@@ -260,7 +260,7 @@ public sealed class SyncEndpointTests
         await fixture.Api.PostAsync(Sync(fixture.Id), new { kind = "push" });
         var finished = await fixture.Live.NextAsync("SyncFinished");
         await fixture.App.Server.StopAsync();
-        var log = await File.ReadAllTextAsync(fixture.App.LogFile);
+        var log = await AppLog.ReadAsync(fixture.App.LogFile);
 
         Assert.Equal("failed", Outcome(finished));
         var message = finished.GetProperty("message").GetString()!;

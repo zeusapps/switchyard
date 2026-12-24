@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T14:20Z
-- Stage: 5. Reviews passed; macOS check passed; one test that fails at times on Windows is corrected
+- Updated (UTC): 2026-12-24T14:32Z
+- Stage: 5. Reviews passed; the branch is pushed again for the checks on both systems
 - Target: base `4bb3398`, the commit "Merge the tab state fixes and step 8h as closed"
 - Waiting for the user: nothing
-- Next: push again, the checks on both systems, then the question of the merge
+- Next: the checks on both systems, then the question of the merge
 
 ## Current orchestrator
 
@@ -54,7 +54,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 7 | Developer | Claude Code / role default | none | ANALYSIS-061, ANALYSIS-062, and a browser test of step 8h that failed on Windows in the checks of `main`; on branch `fix/tab-states` | the commit "Merge step 8h: update any branch" | unknown | 2026-12-24T12:37Z | handed off | inline handoff; target `head=76c2eec files=5 diff=a1a9f3c94d9a untracked=1/868dccae35f8` (PM re-ran it, matches) | none |
 | qa-006 | QA | Claude Code / role default | none | The merged branch: the fixes of Build 7 with the menus of this change | the commit "Merge the tab state fixes and step 8h as closed" | 2026-12-24T12:37Z | 2026-12-24T13:35Z | completed: one warning and one suggestion, both older than this change | `reports/qa-006.md` | QA-071 to QA-080 |
 | analysis-006 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-061 and ANALYSIS-062 | the commit "Merge the tab state fixes and step 8h as closed" | 2026-12-24T12:37Z | 2026-12-24T13:35Z | completed: one suggestion | `reports/analysis-006.md` | ANALYSIS-071 to ANALYSIS-080 |
-| Build 8 | Developer | Claude Code / role default | none | Tests read the log file of a running app without locking it out | the commit "Step 8j: macOS passed, one Windows test to correct" | 2026-12-24T14:20Z |  | running | inline handoff | none |
+| Build 8 | Developer | Claude Code / role default | none | Tests read the log file of a running app without locking it out | the commit "Step 8j: macOS passed, one Windows test to correct" | 2026-12-24T14:20Z | 2026-12-24T14:32Z | handed off | inline handoff; target `head=505e9a4 files=41 diff=331d100b535b untracked=1/1af3921c7a57` (PM re-ran it, matches) | none |
 
 ## Findings
 
@@ -170,6 +170,11 @@ Open 0 · deferred 8 · verified 17 · dismissed 0 · duplicate 3
 
 - Validate 51596026213 on the commit "Step 8j: the merged branch is reviewed". macOS passed: 1088 .NET tests, 979 interface tests, 637 browser tests passed and 116 skipped.
 - Windows: 1087 .NET tests passed and 1 failed, so the browser tests did not run. The test that stops the app during a fetch opened the log file while the app still wrote to it, and Windows refused. The test is wrong, not the app; it is older than this change. The Windows job was started again to get the browser result.
+
+### 2026-12-24T14:32Z · Build 8: tests read the log of a running app
+
+- Only tests changed. On Windows: Release build; the four changed test classes 61 of 61; the test that failed 10 of 10; format. A new test shows that the old way of reading is refused while the app writes, and the new way is not. No separate review: the PM read the change, and the full checks run on both systems after the push.
+- The push ends the repeated Windows job before its browser result; its .NET tests had finished. The new run gives the result for the final version.
 
 ## Follow-ups
 

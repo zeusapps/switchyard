@@ -168,7 +168,7 @@ public sealed class BrokenReferenceEndpointTests
         Assert.Single(sidebar.GetProperty("brokenReferences").EnumerateArray());
         // The refusal is the app's own: no git run is reported.
         await app.Server.StopAsync();
-        Assert.DoesNotContain("git update-ref failed", await File.ReadAllTextAsync(app.LogFile), StringComparison.Ordinal);
+        Assert.DoesNotContain("git update-ref failed", await AppLog.ReadAsync(app.LogFile), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -273,7 +273,7 @@ public sealed class BrokenReferenceEndpointTests
             Assert.Equal(HttpStatusCode.InternalServerError, status);
             Assert.Contains(first, body.GetProperty("error").GetString(), StringComparison.Ordinal);
             await app.Server.StopAsync();
-            log = await File.ReadAllTextAsync(app.LogFile);
+            log = await AppLog.ReadAsync(app.LogFile);
         }
 
         var line = Assert.Single(log.Split('\n'), entry => entry.Contains("git log failed", StringComparison.Ordinal));
@@ -332,7 +332,7 @@ public sealed class BrokenReferenceEndpointTests
             Assert.Equal(HttpStatusCode.Conflict, status);
             Assert.Contains("secret file content", body.GetProperty("error").GetString(), StringComparison.Ordinal);
             await app.Server.StopAsync();
-            log = await File.ReadAllTextAsync(app.LogFile);
+            log = await AppLog.ReadAsync(app.LogFile);
         }
 
         var line = Assert.Single(log.Split('\n'), entry => entry.Contains("git commit failed", StringComparison.Ordinal));
@@ -362,7 +362,7 @@ public sealed class BrokenReferenceEndpointTests
         app.Time.Advance(TimeSpan.FromMilliseconds(300));
         await tab.WhenIdleAsync();
         await app.Server.StopAsync();
-        var log = await File.ReadAllTextAsync(app.LogFile);
+        var log = await AppLog.ReadAsync(app.LogFile);
         await app.DisposeAsync();
 
         var lines = log.Split('\n').Where(entry => entry.Contains("failed with exit code", StringComparison.Ordinal)).ToList();

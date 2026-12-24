@@ -40,9 +40,26 @@ public sealed class LoggingTests
         Assert.Equal(expected, FileLoggerProvider.RedactPatterns(line));
     }
 
+    [Fact]
+    public async Task A_log_that_is_still_written_can_be_read()
+    {
+        using var folder = new TempFolder();
+        var path = folder.File("log.txt");
+        // Held as File.AppendAllText, the app's writer, holds it.
+        using var writer = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read);
+        writer.Write("a line"u8);
+        writer.Flush();
+
+        Assert.Equal("a line", await AppLog.ReadAsync(path));
+        if (OperatingSystem.IsWindows())
+        {
+            await Assert.ThrowsAsync<IOException>(() => File.ReadAllTextAsync(path));
+        }
+    }
+
     private static async Task<string> ReadLogAfterStopAsync(TestServer app)
     {
         await app.Server.StopAsync();
-        return await File.ReadAllTextAsync(app.LogFile);
+        return await AppLog.ReadAsync(app.LogFile);
     }
 }
