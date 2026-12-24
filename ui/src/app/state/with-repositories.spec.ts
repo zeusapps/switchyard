@@ -157,6 +157,19 @@ describe("withRepositories", () => {
     expect(store.openMessage()?.text).toBe("The name was not saved.");
   });
 
+  it("saves pasted tabs and line breaks as spaces", async () => {
+    const setName = vi.fn(async () => tabs("a"));
+    const { store } = setup({ setName });
+    store.applyTabs(tabs("a"));
+    store.askRename({ id: "a", scope: "tab" });
+    store.startRename();
+    store.typeName("a\tb\r\nc\u0007d");
+
+    await store.commitRename();
+
+    expect(setName).toHaveBeenCalledWith("a", "tab", "a b c d");
+  });
+
   it("opens the main worktree of a removed one and shows why when that is refused", async () => {
     const openMain = vi.fn(async () => ({ outcome: "refused", id: null, refusal: "folderMissing", message: "The folder does not exist." }) as const);
     const { store } = setup({ openMain });

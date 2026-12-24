@@ -259,7 +259,8 @@ public sealed class RepositoryTabFirstReadTests
             runner.Release();
         }
 
-        await overlapping.WaitAsync(TimeSpan.FromSeconds(10));
+        // Without this the check did not overlap the start, and the test would prove nothing.
+        Assert.Contains(ChangeParts.Operation, await overlapping.WaitAsync(TimeSpan.FromSeconds(10)));
         repo.WriteFile("f.txt", "resolved\n");
         repo.Run("add", "--", "f.txt");
 

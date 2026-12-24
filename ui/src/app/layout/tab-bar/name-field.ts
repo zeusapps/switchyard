@@ -4,6 +4,8 @@ import { AppStore } from "../../state/app.store";
 
 /**
  * The text field in which a tab's or a project's name is typed. Enter and leaving it (a click elsewhere or Tab) save; Escape does not.
+ * A press outside saves only after it has ended: saving changes the label's width, and the tabs that moved under the pointer would get
+ * no click.
  * The store keeps the text, so that a field that is made anew (a single tab became a group) goes on with it. Losing the window's focus
  * changes nothing.
  */
@@ -21,15 +23,13 @@ export class NameField {
   protected readonly text = this.store.renaming()?.text ?? "";
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>("field");
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  /** A press outside the field that has not ended. */
+  private pressed = false;
   /** Where the focus was when the typing began; null for a field that was made anew. */
   private before: HTMLElement | null = null;
 
   constructor() {
-    const outside = (event: PointerEvent) => {
-      if (!this.host.contains(event.target as Node)) void this.store.commitRename();
-    };
-    document.addEventListener("pointerdown", outside, true);
-    inject(DestroyRef).onDestroy(() => document.removeEventListener("pointerdown", outside, true));
+    this.watchPresses();
 
     afterNextRender(() => {
       const input = this.field().nativeElement;
@@ -45,9 +45,53 @@ export class NameField {
     });
   }
 
-  /** The focus went to another element. A field that is moved or removed has no such element and saves nothing. */
+  /**
+   * The focus went to another element. A field that is moved or removed has no such element and saves nothing. The focus that a press
+   * moves waits for the end of the press.
+   */
   protected left(event: FocusEvent): void {
-    if (event.relatedTarget) void this.store.commitRename();
+    if (event.relatedTarget && !this.pressed) void this.store.commitRename();
+  }
+
+  /** Ends the typing after a press outside the field, when what the press does has happened. */
+  private watchPresses(): void {
+    let mouse = false;
+    // In a later task, so that the click, which follows the release at once, finds the page as it was at the press.
+    const end = () => {
+      if (!this.pressed) return;
+      setTimeout(() => {
+        this.pressed = false;
+        void this.store.commitRename();
+      });
+    };
+    const listeners: Partial<Record<keyof DocumentEventMap, (event: Event) => void>> = {
+      pointerdown: (event) => {
+        this.pressed = !this.host.contains(event.target as Node);
+        mouse = (event as PointerEvent).pointerType === "mouse";
+      },
+      // The click of a finger or a pen can come much later than its release.
+      pointerup: () => {
+        if (mouse) end();
+      },
+      click: end,
+      auxclick: end,
+      // On a Mac the menu opens at the press, and it can keep the release for itself.
+      contextmenu: end,
+      // The press became a scroll or a drag of the system, which is no click elsewhere: the typing goes on if the field kept the focus.
+      pointercancel: () => {
+        if (!this.pressed) return;
+        this.pressed = false;
+        if (document.activeElement !== this.field().nativeElement) void this.store.commitRename();
+      },
+    };
+    // The release does not come when the window loses the focus first, and that alone leaves the field open.
+    const lost = () => (this.pressed = false);
+    for (const [type, listener] of Object.entries(listeners)) document.addEventListener(type, listener, true);
+    window.addEventListener("blur", lost);
+    inject(DestroyRef).onDestroy(() => {
+      for (const [type, listener] of Object.entries(listeners)) document.removeEventListener(type, listener, true);
+      window.removeEventListener("blur", lost);
+    });
   }
 
   /** No key of the field reaches the app's shortcuts. */

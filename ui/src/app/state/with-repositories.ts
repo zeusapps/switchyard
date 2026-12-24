@@ -157,9 +157,11 @@ export function withRepositories() {
           const renaming = store.renaming();
           if (!renaming) return;
           patchState(store, { renaming: null });
-          if (renaming.text === renaming.original) return;
+          // Pasted text can hold tabs and line breaks, which the server refuses in a name.
+          const name = renaming.text.replace(/\r\n|\p{Cc}/gu, " ");
+          if (name === renaming.original) return;
           try {
-            await service.setName(renaming.id, renaming.scope, renaming.text);
+            await service.setName(renaming.id, renaming.scope, name);
           } catch (error) {
             console.error(error);
             patchState(store, { openMessage: { text: NAME_NOT_SAVED_TEXT } });
