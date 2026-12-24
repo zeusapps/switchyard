@@ -8,7 +8,7 @@ Every assignment names this file. Where an assignment differs from the brief, th
 - Branch: `change/create-worktrees`
 - Worktree: `D:\Code\ZeusApps.Git-worktrees\create-worktrees`
 - Overlay: none
-- Base commit: `52bc2c2`, "Archive step 9a; specs synced"
+- Base commit: `e52d7ed`, "Merge main into step 9c before the build"
 
 ## Goal
 
@@ -31,7 +31,7 @@ The user types a name and gets a worktree with its branch, folder and links, ope
 | 1 | Server | 1.1-1.4, 3.1 | `src/ZeusApps.Git.Core/`, `src/ZeusApps.Git.Server/`, `src/ZeusApps.Git.Desktop/` only if opening a folder needs it, `tests/`, `docs/architecture.md` |
 | 2 | Interface | 2.1-2.4, 3.1 | `ui/src/`, `ui/e2e/`, `docs/architecture.md` |
 
-Review identity of every run, from the worktree root: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugin/bin/review-identity.ps1 -Baseline 52bc2c2 -Paths src tests ui/src ui/e2e docs/architecture.md`
+Review identity of every run, from the worktree root: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugin/bin/review-identity.ps1 -Baseline e52d7ed -Paths src tests ui/src ui/e2e docs/architecture.md`
 
 ## Writes that no specialist makes
 

@@ -6,8 +6,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T21:31Z
-- Stage: 2. Build, starts when step 9a is merged
+- Updated (UTC): 2026-12-24T22:04Z
+- Stage: 2. Build
 - Target: none yet
 - Waiting for the user: nothing until gate B
 - Next: the build of groups 1 and 2
@@ -34,6 +34,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Build 1 | Developer | Claude Code / role default | none | Groups 1 and 2: tasks 1.1-2.4, 3.1 | the commit "Step 9c: build starts" | 2026-12-24T22:04Z |  | running | inline handoff | none |
 
 ## Findings
 
@@ -48,6 +49,10 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 
 - The PM probed git's creation of worktrees in throwaway repositories; the results are in `design.md`.
 - The branch starts from the finished step 9a, whose hosted checks are still running.
+
+### 2026-12-24T22:04Z · Build starts
+
+- Step 9a is on `main` after its Windows checks passed; `main` is merged into this branch.
 
 ## Follow-ups
 
