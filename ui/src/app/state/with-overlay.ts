@@ -10,8 +10,11 @@ export type MenuTarget =
   | { kind: "group"; key: string }
   | { kind: "commit"; row: GraphRow }
   | { kind: "reference"; row: ReferenceRow }
-  /** The menu where a branch was dropped on another (step 10): its entries come from what the backend said the two may do. */
-  | { kind: "drop"; options: IntegrationOptions }
+  /**
+   * The menu where a branch was dropped on another (step 10): its entries come from what the backend said the two may do in `tab`,
+   * the tab of the drop. It goes when another tab becomes active.
+   */
+  | { kind: "drop"; options: IntegrationOptions; tab: string }
   /** The local branches of one commit, from a double-click on its dot: the menu lists them to check one out. */
   | { kind: "branches"; hash: string; names: string[] }
   /** The menus beside the Pull and the Stash buttons in the toolbar. */

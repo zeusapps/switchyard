@@ -11,7 +11,7 @@ import { rowAt } from "../../state/with-graph";
 import { MenuTarget } from "../../state/with-overlay";
 import { ChosenFile, FileGroupId, groupsOf, writable } from "../../state/with-changes";
 import { RefActions, stashIndex } from "./ref-actions";
-import { pictureOf, sentenceOf, type Picture } from "./integration-words";
+import { pictureOf, sentenceOf, type Picture, effectOf } from "./integration-words";
 
 /** How many files the question of Discard all names before it says how many more there are. */
 const DISCARD_ALL_LISTED = 10;
@@ -43,6 +43,8 @@ export interface Action {
   unavailable?: string;
   /** The entry is the way out for the entry above it, and is shown as a part of it. */
   attached?: boolean;
+  /** Its picture and sentence say that nothing changes, so it is not where a menu starts. */
+  idle?: boolean;
   run: () => void;
 }
 
@@ -580,7 +582,7 @@ export class Actions {
    * The drop menu: each entry with its direction and what it would do, then, when nothing is left to do, that. An entry whose branch
    * another worktree holds says so and cannot run; the way to open that worktree stands below the last entry that needs it.
    */
-  private dropEntries(options: IntegrationOptions, item: (id: string, title: string, run: () => void) => Action): Action[] {
+  private dropEntries(options: IntegrationOptions, tab: string, item: (id: string, title: string, run: () => void) => Action): Action[] {
     const offered = ACTIONS.filter((action) => options[action].available);
     const entries: Action[] = [];
     offered.forEach((action, index) => {
@@ -588,10 +590,10 @@ export class Actions {
       const holder = choice.worktree;
       const title = integrationTitle(action, options.source, options.target);
       const picture = pictureOf(options, action);
-      const entry = { picture, detail: sentenceOf(picture, options.pushedCommits, options.forcePush) };
+      const entry = { picture, detail: sentenceOf(picture, options.pushedCommits, options.forcePush), idle: effectOf(picture) === "nothing" };
       if (!holder) {
         const name = action === "fastForward" || choice.checkedOutHere || !choice.branch ? title : `${title} (${choice.branch} will be checked out first)`;
-        entries.push({ ...item(action, name, () => void this.refs.integrate(options, action)), ...entry });
+        entries.push({ ...item(action, name, () => void this.refs.integrate(options, action, tab)), ...entry });
         return;
       }
       entries.push({ ...item(action, title, () => undefined), ...entry, disabled: true, unavailable: `${choice.branch} is checked out in worktree ${holder.name}.` });
@@ -641,7 +643,7 @@ export class Actions {
     }
     if (target.kind === "stash-button") return [item("stash-message", "Stash with a message…", () => this.refs.stashWithMessage())];
     if (target.kind === "pull-button") return [item("update-all", "Update all branches", () => this.refs.updateAll())];
-    if (target.kind === "drop") return this.dropEntries(target.options, item);
+    if (target.kind === "drop") return this.dropEntries(target.options, target.tab, item);
     if (target.kind === "file") {
       const file = target.file;
       const chosen = target.files && target.files.length > 1 ? target.files : [file];

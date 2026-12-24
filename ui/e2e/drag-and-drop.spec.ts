@@ -217,10 +217,19 @@ test.describe("the drop menu", () => {
     const repo = diverged(sandbox, "dm-held-target", (r) => r.git("worktree", "add", "--quiet", "../dm-held-target-wt", "feature"));
     const linked = join(repo.path, "..", "dm-held-target-wt");
     await open(page, { path: linked } as Repo, "feature");
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      (window as unknown as { focused: string[] }).focused = seen;
+      document.addEventListener("focusin", (event) => {
+        const entry = event.target as Element;
+        if (entry.closest(".menu")) seen.push(entry.getAttribute("aria-label") ?? entry.textContent!.trim());
+      });
+    });
     await dragAndDrop(page, localRow(page, "feature"), localRow(page, "main"));
     const merge = menuItem(page, "Merge feature into main");
     const rebase = menuItem(page, "Rebase feature onto main");
     await expect(rebase).toBeFocused();
+    expect(await page.evaluate(() => (window as unknown as { focused: string[] }).focused)).toEqual(["Rebase feature onto main"]);
     await expect(merge).toHaveAttribute("aria-disabled", "true");
     await expect(merge).toContainText("main is checked out in worktree");
     expect((await look(merge)).fill).toBe("rgba(0, 0, 0, 0)");
@@ -252,6 +261,58 @@ test.describe("the drop menu", () => {
       for (const ratio of ratios) expect(ratio).toBeGreaterThanOrEqual(4.5);
     });
   }
+
+  test("closes the drop menu when another tab becomes active, and opens none for a tab that is gone from view", async ({ signedIn: page }) => {
+    const other = await open(page, featureAhead(sandbox, "dm-tab-other"));
+    const repo = await open(page, diverged(sandbox, "dm-tab-here"));
+    const selected = page.getByRole("tab", { selected: true });
+    await expect(selected).toContainText("dm-tab-here");
+    const refs = () => [repo, other].map((each) => each.git("rev-parse", "main", "feature") + each.git("branch", "--show-current"));
+    const before = refs();
+    let answer = () => {};
+    const hold = async (url: string | RegExp) => {
+      const held = new Promise<void>((resolve) => (answer = resolve));
+      await page.route(url, async (route) => {
+        await held;
+        await route.continue();
+      });
+    };
+
+    // The answer to the click on the other tab comes after the menu opened.
+    await hold("**/activate");
+    await page.getByRole("tab", { name: "dm-tab-other" }).click();
+    await dragAndDrop(page, localRow(page, "feature"), localRow(page, "main"));
+    await expect(dropMenu(page)).toBeVisible();
+    answer();
+    await expect(selected).toContainText("dm-tab-other");
+    await expect(dropMenu(page)).toHaveCount(0);
+    await page.unroute("**/activate");
+
+    // What the two branches may do arrives after another tab became active.
+    await page.getByRole("tab", { name: "dm-tab-here" }).click();
+    await expect(selected).toContainText("dm-tab-here");
+    await hold(/\/integration\?/);
+    const read = page.waitForResponse(/\/integration\?/);
+    await dragAndDrop(page, localRow(page, "feature"), localRow(page, "main"));
+    await page.getByRole("tab", { name: "dm-tab-other" }).click();
+    await expect(selected).toContainText("dm-tab-other");
+    answer();
+    await read;
+    await expect(dropMenu(page)).toHaveCount(0);
+    expect(refs()).toEqual(before);
+  });
+
+  test("starts on an entry that changes something, and not on a rebase that would only check a branch out", async ({ signedIn: page }) => {
+    const repo = diverged(sandbox, "dm-idle", (r) => {
+      r.git("switch", "--quiet", "--create", "other");
+      r.git("branch", "behind", "main~1");
+      r.git("worktree", "add", "--quiet", "../dm-idle-behind", "behind");
+    });
+    await open(page, repo, "other");
+    await dragAndDrop(page, localRow(page, "main"), localRow(page, "behind"));
+    await expect(menuItem(page, "Open worktree dm-idle-behind")).toBeFocused();
+    await expect(menuItem(page, "Rebase main onto behind (main will be checked out first)")).toHaveAccessibleDescription("main already has every commit of behind, so nothing changes.");
+  });
 
   test("says that a branch is gone when it was deleted while the drag was under way", async ({ signedIn: page }) => {
     const repo = await open(page, featureAhead(sandbox, "dm-gone", (r) => r.git("branch", "other")));

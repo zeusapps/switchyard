@@ -14,8 +14,9 @@ import { ExplainWindow } from "./explain-window";
 import { HistoryPicture } from "./history-picture";
 
 /**
- * Focus through the menu so the first arrow moves from the first item, too. Where an entry is marked as not available here, the
- * focus starts on the first one that can run.
+ * Focus through the menu so the first arrow moves from the focused entry. The menu starts on its first entry; a drop menu on the
+ * first action that can run and changes something, or else on the first entry that can be chosen. The entry is picked first and
+ * focused once, so that no other one is read out on the way.
  */
 @Directive({ selector: "[appFocusMenu]" })
 class FocusMenu {
@@ -23,12 +24,11 @@ class FocusMenu {
     const menu = inject(CdkMenu);
     const element = inject<ElementRef<HTMLElement>>(ElementRef);
     afterNextRender(() => {
-      menu.focusFirstItem("keyboard");
-      if (!element.nativeElement.querySelector(".unavailable")) return;
-      // The first entry with a picture that can run; without one, the first that can be chosen, which opens the worktree.
-      const pictured = Array.from(element.nativeElement.querySelectorAll("button")).findIndex((button) => button.matches(".pictured:not(.unavailable)"));
-      const runnable = pictured < 0 ? menu.items.find((item) => !item.disabled) : menu.items.get(pictured);
-      if (runnable) menu.setActiveMenuItem(runnable);
+      const wanted = element.nativeElement.querySelector(".pictured:not(.unavailable):not(.idle)");
+      const start = element.nativeElement.querySelector(".pictured")
+        ? (menu.items.find((item) => item._elementRef.nativeElement === wanted) ?? menu.items.find((item) => !item.disabled))
+        : menu.items.first;
+      if (start) menu.setActiveMenuItem(start);
     });
   }
 }
@@ -71,10 +71,11 @@ export class Overlays {
       if (this.tab() === undefined) this.store.dismissOverlay();
     });
 
-    // The explanation is about one tab's branches: it goes when another tab shows.
+    // The explanation and the drop menu are about one tab's branches: they go when another tab shows.
     effect(() => {
       const overlay = this.store.overlay();
-      if (overlay?.kind === "explain" && overlay.explanation.id !== this.store.activeId()) this.store.dismissOverlay();
+      const tab = overlay?.kind === "explain" ? overlay.explanation.id : overlay?.kind === "menu" && overlay.target.kind === "drop" ? overlay.target.tab : null;
+      if (tab !== null && tab !== this.store.activeId()) this.store.dismissOverlay();
     });
 
     // The check before a force push ended: the question follows, once, in the tab that asked. It waits while another overlay is open.

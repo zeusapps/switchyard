@@ -82,7 +82,7 @@
           </div>
         </div>
       } @else if (action.picture) {
-        <button type="button" cdkMenuItem class="pictured" [class.unavailable]="!!action.unavailable" [cdkMenuItemDisabled]="!!action.disabled" [cdkMenuitemTypeaheadLabel]="action.title" [attr.aria-label]="action.title" [attr.aria-describedby]="(action.unavailable ? 'menu-mark-' + action.id + ' menu-reason-' + action.id + ' ' : '') + 'menu-detail-' + action.id" (cdkMenuItemTriggered)="execute(action)">
+        <button type="button" cdkMenuItem class="pictured" [class.unavailable]="!!action.unavailable" [class.idle]="action.idle" [cdkMenuItemDisabled]="!!action.disabled" [cdkMenuitemTypeaheadLabel]="action.title" [attr.aria-label]="action.title" [attr.aria-describedby]="(action.unavailable ? 'menu-mark-' + action.id + ' menu-reason-' + action.id + ' ' : '') + 'menu-detail-' + action.id" (cdkMenuItemTriggered)="execute(action)">
           <span class="heading">
             <span class="title">{{ action.title }}</span>
             @if (action.unavailable) {

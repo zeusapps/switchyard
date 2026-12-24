@@ -289,7 +289,7 @@ export class RefActions {
     const id = this.store.activeId();
     if (!id || source === target) return;
     const options = await this.store.readIntegration(id, source, target);
-    if (options && this.store.activeId() === id) this.store.showMenu({ kind: "drop", options }, x, y);
+    if (options && this.store.activeId() === id) this.store.showMenu({ kind: "drop", options, tab: id }, x, y);
   }
 
   /**
@@ -310,11 +310,14 @@ export class RefActions {
     });
   }
 
-  /** Runs one action of the drop menu or a branch menu, with the question for pushed commits first when a rebase needs it. */
-  async integrate(options: IntegrationOptions, action: IntegrationAction): Promise<void> {
+  /**
+   * Runs one action of the drop menu or a branch menu, with the question for pushed commits first when a rebase needs it. `tab` is
+   * the tab that the options were read in: nothing runs when another one is active.
+   */
+  async integrate(options: IntegrationOptions, action: IntegrationAction, tab?: string): Promise<void> {
     const id = this.store.activeId();
     const choice = options[action];
-    if (!id || !choice.available || choice.worktree) return;
+    if (!id || (tab !== undefined && tab !== id) || !choice.available || choice.worktree) return;
     const request = { action, source: options.source, sourceHash: options.sourceHash, target: options.target, targetHash: options.targetHash };
     const run = async () => {
       const result = await this.store.integrate(id, request);
@@ -334,7 +337,7 @@ export class RefActions {
     const options = await this.store.readIntegration(found.id, source, target);
     if (!options) return;
     if (options[action].available) {
-      await this.integrate(options, action);
+      await this.integrate(options, action, found.id);
       return;
     }
     const text = options.contained ? `${source} and ${target} are already together.` : action === "fastForward" ? `${target} cannot be fast-forwarded to ${source}: it has commits that ${source} lacks.` : `${source} cannot be ${action === "merge" ? "merged into" : "rebased onto"} ${target}.`;
