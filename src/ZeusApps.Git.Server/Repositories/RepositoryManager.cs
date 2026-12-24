@@ -97,6 +97,8 @@ public sealed class RepositoryManager : IDisposable
     private readonly ILogger log;
     private readonly Lock gate = new();
     private readonly SemaphoreSlim opening = new(1, 1);
+    // A list is built and sent as one step, so that an older one never arrives after a newer one. No holder of the gate sends.
+    private readonly SemaphoreSlim pushing = new(1, 1);
     private readonly List<RepositoryTab> tabs = [];
     private string? activeId;
     private OpenFailedDto? unconfirmedFailure;
@@ -325,7 +327,7 @@ public sealed class RepositoryManager : IDisposable
 
     internal async Task SendTabsToAsync(IClientProxy client)
     {
-        await client.SendAsync(TabsMessage, List());
+        await SendListAsync(client);
         OpenFailedDto? failure;
         lock (gate)
         {
@@ -967,7 +969,20 @@ public sealed class RepositoryManager : IDisposable
         options.Preferences.Update(current => current with { OpenRepositories = paths, ActiveRepository = active, TabRepositories = repositories });
     }
 
-    private Task ChangedWithoutSaveAsync() => hub.Clients.All.SendAsync(TabsMessage, List());
+    private Task ChangedWithoutSaveAsync() => SendListAsync(hub.Clients.All);
+
+    private async Task SendListAsync(IClientProxy clients)
+    {
+        await pushing.WaitAsync();
+        try
+        {
+            await clients.SendAsync(TabsMessage, List());
+        }
+        finally
+        {
+            pushing.Release();
+        }
+    }
 
     private Task PublishAsync(RepositoryTab tab, IReadOnlyList<string> parts, RepositoryChangeSummary summary) =>
         hub.Clients.All.SendAsync(ChangedMessage, new RepositoryChangedDto(tab.Id, tab.Repository?.Snapshot?.Version ?? 0, parts, summary));

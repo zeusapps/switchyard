@@ -348,12 +348,15 @@ internal sealed class RepositoryTab : IDisposable
         }
 
         ChecksRun++;
+        // The folder is looked at first: one that goes between the two looks is then found removed by the next check or below, and
+        // not left as a missing folder.
+        var exists = Directory.Exists(repository.Location.TopFolder);
         if (await EndIfRemovedAsync())
         {
             return [];
         }
 
-        if (!Directory.Exists(repository.Location.TopFolder))
+        if (!exists)
         {
             MarkMissing("The folder no longer exists.");
             await TabsChanged();

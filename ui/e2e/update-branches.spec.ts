@@ -178,6 +178,8 @@ test("a branch that another worktree has is pulled there, and that worktree's ta
   await tabs.nth(1).click();
   await expect(toolbar(page, "pull").getByTestId("toolbar-behind")).toHaveText("1");
   await tabs.first().click();
+  // The tab becomes active when the server answers; a menu of the other tab's branches would close then.
+  await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
   await openMenu(page, "feature");
   await expect(menuItem(page, "Check out and pull")).toHaveCount(0);
   await menuItem(page, "Pull in worktree ub-worktree-wt").click();
