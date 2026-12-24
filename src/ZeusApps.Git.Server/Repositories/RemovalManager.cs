@@ -12,7 +12,7 @@ internal sealed record LostCommitDto(string Hash, string Subject);
 
 internal sealed record LostCommitsDto(int Count, IReadOnlyList<LostCommitDto> Items);
 
-internal sealed record RefusalDto(string Kind, string Message, string? Folder);
+internal sealed record RefusalDto(string Message);
 
 internal sealed record BranchChoiceDto(string Name, bool CanDelete, string? Why);
 
@@ -69,6 +69,7 @@ internal sealed record FinishedWorktreesDto(IReadOnlyList<FinishedWorktreeDto> W
 internal sealed class RemovalManager(RepositoryManager repositories, ILogger<RemovalManager> log)
 {
     private const int Shown = 20;
+    private const int ReadsAtOnce = 4;
 
     private sealed record Question(string Repository, string Path, IReadOnlySet<string> Keys);
 
@@ -76,9 +77,6 @@ internal sealed class RemovalManager(RepositoryManager repositories, ILogger<Rem
 
     private readonly ConcurrentDictionary<string, Question> questions = new();
     private readonly ConcurrentDictionary<string, Leftover> leftovers = new();
-
-    /// <summary>For tests: runs before each step of a removal.</summary>
-    internal Func<RemovalStep, string, Task>? Before { get; set; }
 
     public static string Name(FinishedReason reason) => reason switch
     {
@@ -99,44 +97,52 @@ internal sealed class RemovalManager(RepositoryManager repositories, ILogger<Rem
         var repository = await OpenAsync(tab, cancellationToken);
         var worktrees = await repository.ReadWorktreesAsync(cancellationToken);
         var references = await ReferenceReader.ReadAsync(repository.Git, repository.Location, cancellationToken);
-        var finished = await FinishedWorktrees.ReadAsync(repository, worktrees, references.References, cancellationToken);
+        var finished = await FinishedWorktrees.ReadAsync(repository, worktrees, references, cancellationToken);
         var removal = new WorktreeRemoval(repository);
-        var listed = new List<FinishedWorktreeDto>();
-        foreach (var entry in worktrees.Where(entry => finished.ContainsKey(entry.Path)))
+        using var slots = new SemaphoreSlim(ReadsAtOnce);
+        // A few at a time, and listed in git's order whatever ends first.
+        return await Task.WhenAll(worktrees.Where(entry => finished.ContainsKey(entry.Path)).Select(async entry =>
         {
-            RemovalRead read;
+            await slots.WaitAsync(cancellationToken);
             try
             {
-                read = await removal.ReadAsync(entry.Path, cancellationToken);
+                RemovalRead read;
+                try
+                {
+                    read = await removal.ReadAsync(entry.Path, cancellationToken);
+                }
+                catch (Exception e) when (e is GitException or IOException or UnauthorizedAccessException)
+                {
+                    // One worktree that cannot be read does not hide the others.
+                    read = new(entry.Path, entry.Branch, false, new(e.Message), [], [], [], [], null, [], null);
+                }
+
+                return new FinishedWorktreeDto(entry.Path, entry.Branch, Name(finished[entry.Path]), Ask(repository, read));
             }
-            catch (Exception e) when (e is GitException or IOException or UnauthorizedAccessException)
+            finally
             {
-                // One worktree that cannot be read does not hide the others.
-                read = new(entry.Path, entry.Branch, false, new("unreadable", e.Message), [], [], [], [], null, [], null);
+                slots.Release();
             }
-
-            listed.Add(new(entry.Path, entry.Branch, Name(finished[entry.Path]), Ask(repository, read)));
-        }
-
-        return listed;
+        }));
     }
 
     /// <summary>The marks of the sidebar. A failure leaves the worktrees without marks and the sidebar as it is.</summary>
     public async Task<IReadOnlyDictionary<string, FinishedReason>> ReadMarksAsync(
-        RepositoryTab tab, IReadOnlyList<WorktreeEntry> worktrees, IReadOnlyList<GitReference> references, CancellationToken cancellationToken)
+        RepositoryTab tab, IReadOnlyList<WorktreeEntry> worktrees, ReferenceSet references, CancellationToken cancellationToken)
     {
         try
         {
-            return worktrees.Count < 2
+            // The sidebar is read through the tab's open repository, so its git client serves the marks too.
+            return worktrees.Count < 2 || tab.Repository is not { } open
                 ? new Dictionary<string, FinishedReason>()
-                : await FinishedWorktrees.ReadAsync(await OpenAsync(tab, cancellationToken), worktrees, references, cancellationToken);
+                : await FinishedWorktrees.ReadAsync(new RepositoryFolder(open.Git, open.Location.CommonFolder), worktrees, references, cancellationToken);
         }
         catch (GitException e)
         {
             GitFailureLog.Read(log, tab.Id, e);
             return new Dictionary<string, FinishedReason>();
         }
-        catch (Exception e) when (e is WriteRefusedException or Win32Exception or IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is Win32Exception or IOException or UnauthorizedAccessException)
         {
             GitFailureLog.Unreachable(log, tab.Id, e);
             return new Dictionary<string, FinishedReason>();
@@ -201,7 +207,7 @@ internal sealed class RemovalManager(RepositoryManager repositories, ILogger<Rem
                     await tab.PauseForRemovalAsync();
                 }
 
-                var removal = new WorktreeRemoval(repository) { Before = Before };
+                var removal = new WorktreeRemoval(repository);
                 RemovalResult result;
                 // An unknown or old token accepts nothing, so the user is asked again.
                 var accepted = item.Token is { } token && questions.TryGetValue(token, out var question)
@@ -309,7 +315,7 @@ internal sealed class RemovalManager(RepositoryManager repositories, ILogger<Rem
             read.Branch,
             read.FolderGone,
             read.LosesWork,
-            read.Refusal is { } refusal ? new(refusal.Kind, refusal.Message, refusal.Folder) : null,
+            read.Refusal is { } refusal ? new(refusal.Message) : null,
             Names(read.Changes),
             Names(read.IgnoredFiles),
             Names(read.IgnoredFolders),

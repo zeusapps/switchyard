@@ -204,7 +204,7 @@ export interface RemovalQuestion {
   folderGone: boolean;
   /** False when only ignored folders would go. */
   losesWork: boolean;
-  refusal: { kind: string; message: string; folder: string | null } | null;
+  refusal: { message: string } | null;
   changes: NamedList;
   ignoredFiles: NamedList;
   ignoredFolders: NamedList;

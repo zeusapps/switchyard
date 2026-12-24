@@ -36,6 +36,26 @@ public sealed class VersionLauncherTests
     }
 
     [Fact]
+    public async Task Every_version_that_is_started_gets_the_start_folder()
+    {
+        using var install = new FakeInstallation();
+        using var start = new TempFolder();
+        var seen = start.File("seen.txt");
+        install.AddVersion("0.1.0", "where", seen);
+        install.AddVersion("0.1.1", "where", seen);
+        // The new version ends without its marker, so the launcher starts a second one.
+        install.Select(new VersionSelection("0.1.1", "0.1.0", "0.1.1"));
+
+        var launcher = new VersionLauncher(install.Open(), new FakeTimeProvider(Start)) { StartFolder = start.Path };
+        Assert.Equal(0, await launcher.RunAsync([]));
+
+        var folders = File.ReadAllLines(seen);
+        Assert.Equal(2, folders.Length);
+        // macOS names a temporary folder by a link and by its target; the folder's own name is the same.
+        Assert.All(folders, folder => Assert.Equal(Path.GetFileName(start.Path), Path.GetFileName(folder)));
+    }
+
+    [Fact]
     public async Task A_version_that_is_not_pending_starts_without_waiting_for_a_marker()
     {
         using var install = new FakeInstallation();

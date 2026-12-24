@@ -19,7 +19,7 @@ public static class FinishedWorktrees
     public static async Task<IReadOnlyDictionary<string, FinishedReason>> ReadAsync(
         RepositoryFolder repository,
         IReadOnlyList<WorktreeEntry> worktrees,
-        IReadOnlyList<GitReference> references,
+        ReferenceSet references,
         CancellationToken cancellationToken)
     {
         var found = new Dictionary<string, FinishedReason>(RepositoryPath.Comparer);
@@ -29,7 +29,7 @@ public static class FinishedWorktrees
             found[entry.Path] = FinishedReason.FolderGone;
         }
 
-        var branches = references.Where(reference => reference.Kind == ReferenceKind.LocalBranch).ToDictionary(reference => reference.Name, StringComparer.Ordinal);
+        var branches = references.References.Where(reference => reference.Kind == ReferenceKind.LocalBranch).ToDictionary(reference => reference.Name, StringComparer.Ordinal);
         var candidates = linked.Where(entry => !entry.Missing && entry.Branch is not null && branches.ContainsKey(entry.Branch)).ToList();
         if (candidates.Count == 0)
         {
@@ -49,8 +49,7 @@ public static class FinishedWorktrees
 
         if (merged.Count > 0)
         {
-            var remotes = await RefWriter.ReadRemotesAsync(repository.Git, repository.Location, cancellationToken);
-            var own = await ReadWithOwnWorkAsync(repository, [.. merged.Select(entry => "refs/heads/" + entry.Branch)], remotes, cancellationToken);
+            var own = await ReadWithOwnWorkAsync(repository, [.. merged.Select(entry => "refs/heads/" + entry.Branch)], references.Remotes, cancellationToken);
             foreach (var entry in merged.Where(entry => own.Contains("refs/heads/" + entry.Branch)))
             {
                 found[entry.Path] = FinishedReason.Merged;
@@ -65,20 +64,29 @@ public static class FinishedWorktrees
         return found;
     }
 
-    /// <summary>The branches whose reflog shows a commit made on them, or that they were made from a remote branch of their own name.</summary>
+    /// <summary>
+    /// The branches whose reflog shows a commit made on them, or that they were made from a remote branch of their own name. A branch
+    /// with no entry at all counts too: a new branch has one, and git drops the entries of old work after a while.
+    /// </summary>
     private static async Task<HashSet<string>> ReadWithOwnWorkAsync(RepositoryFolder repository, string[] branches, IReadOnlyList<string> remotes, CancellationToken cancellationToken)
     {
         var log = await repository.ReadCheckedAsync(cancellationToken, ["-c", "log.showSignature=false", "log", "-g", "--format=%gD%x1f%gs", .. branches, "--"]);
         var own = new HashSet<string>(StringComparer.Ordinal);
+        var unlogged = branches.ToHashSet(StringComparer.Ordinal);
         foreach (var line in log.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var parts = line.Split(GitCommands.FieldSeparator, 2);
-            if (parts.Length == 2 && parts[0].LastIndexOf("@{", StringComparison.Ordinal) is var at and > 0
-                && (MadeACommit(parts[1]) || MadeFromItsRemote(parts[1], parts[0][..at], remotes)))
+            if (parts.Length == 2 && parts[0].LastIndexOf("@{", StringComparison.Ordinal) is var at and > 0)
             {
-                own.Add(parts[0][..at]);
+                unlogged.Remove(parts[0][..at]);
+                if (MadeACommit(parts[1]) || MadeFromItsRemote(parts[1], parts[0][..at], remotes))
+                {
+                    own.Add(parts[0][..at]);
+                }
             }
         }
+
+        own.UnionWith(unlogged);
 
         return own;
     }

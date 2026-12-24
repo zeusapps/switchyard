@@ -54,14 +54,17 @@
           <div data-testid="cleanup-rest" [attr.data-name]="name(result.path)">
             <h3>{{ name(result.path) }}: {{ words(result) }}</h3>
             <app-removal-result [result]="result" />
-            @if (result.outcome === "inUse" || result.left) {
+            @if ((result.outcome === "inUse" && reachable()) || result.left) {
               <p><button type="button" [attr.aria-label]="'Try again with ' + name(result.path)" [disabled]="working()" (click)="retry(result)">Try again</button></p>
             }
           </div>
         }
+        @if (!reachable() && needsTab(now.results)) {
+          <p data-testid="cleanup-no-tab">To go on, open a tab of this repository and start Clean up worktrees again.</p>
+        }
       </div>
       <footer>
-        @if (somethingAdded(now.results)) {
+        @if (somethingAdded(now.results) && reachable()) {
           <button type="button" data-testid="cleanup-again" (click)="read()">Look again</button>
         }
         <button autofocus type="button" data-testid="cleanup-cancel" (click)="close()">Close</button>
@@ -71,7 +74,9 @@
       <p role="alert">{{ now.message }}</p>
       <footer>
         <button autofocus type="button" data-testid="cleanup-cancel" (click)="close()">Close</button>
-        <button type="button" class="go" (click)="read()">Look again</button>
+        @if (reachable()) {
+          <button type="button" class="go" (click)="read()">Look again</button>
+        }
       </footer>
     }
     @case ("reading") {

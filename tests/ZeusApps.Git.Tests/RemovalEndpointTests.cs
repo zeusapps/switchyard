@@ -178,6 +178,9 @@ public sealed class RemovalEndpointTests
         repo.Git.Run("push", "-q", "origin", "main:colleague");
         repo.Git.Run("fetch", "-q");
         repo.Git.Run("worktree", "add", "-q", Path.Combine(repo.Root, "wt-colleague"), "colleague");
+        // Old finished work: git has dropped what the reflog held.
+        var old = repo.AddWorktree("old");
+        repo.Git.Run("reflog", "expire", "--expire=now", "refs/heads/old");
         var open = repo.AddWorktree("open");
         repo.Commit(open, "open.txt");
 
@@ -199,13 +202,14 @@ public sealed class RemovalEndpointTests
             ["wt-from-remote"] = null,
             ["wt-pushed"] = null,
             ["wt-colleague"] = "merged",
+            ["wt-old"] = "merged",
             ["wt-open"] = null,
         };
         Assert.Equal(expected.OrderBy(pair => pair.Key), marks.OrderBy(pair => pair.Key));
         Assert.Equal(HttpStatusCode.OK, status);
         var finished = listed.GetProperty("worktrees").EnumerateArray()
             .ToDictionary(worktree => Path.GetFileName(Text(worktree, "path")), worktree => worktree.GetProperty("question"));
-        Assert.Equal(["wt-colleague", "wt-dirty", "wt-gone", "wt-merged", "wt-missing"], finished.Keys.Order());
+        Assert.Equal(["wt-colleague", "wt-dirty", "wt-gone", "wt-merged", "wt-missing", "wt-old"], finished.Keys.Order());
         Assert.False(finished["wt-merged"].GetProperty("losesWork").GetBoolean());
         Assert.True(finished["wt-dirty"].GetProperty("losesWork").GetBoolean());
         Assert.Equal("left over.txt", finished["wt-dirty"].GetProperty("changes").GetProperty("names")[0].GetString());

@@ -19,7 +19,7 @@ public enum RemovalOutcome
     /// <summary>Git does not list the worktree any more, and files are left in <see cref="RemovalResult.LeftFolder"/>.</summary>
     FilesLeft,
 
-    /// <summary>A step failed and nothing was removed.</summary>
+    /// <summary>A step failed. No file of the worktree was deleted; the message says when git may have dropped a part of its entry.</summary>
     Failed,
 }
 
@@ -44,9 +44,6 @@ public sealed record RemovalResult(RemovalOutcome Outcome, string? Message = nul
 /// <summary>The steps of a removal, for tests that make one fail.</summary>
 public enum RemovalStep
 {
-    EndReads,
-    CheckFiles,
-    Rename,
     LastLook,
     Forget,
     Delete,
@@ -64,6 +61,7 @@ public sealed class WorktreeRemoval(RepositoryFolder repository)
     public const string Marker = ".removing-";
 
     private const int RenameTries = 5;
+    private const int EntryTries = 3;
 
     /// <summary>For tests: runs before each step.</summary>
     public Func<RemovalStep, string, Task>? Before { get; set; }
@@ -91,16 +89,27 @@ public sealed class WorktreeRemoval(RepositoryFolder repository)
         }
 
         path = read.Path;
-        await StepAsync(RemovalStep.EndReads, path);
         using var block = await FolderReads.BlockAsync(path);
         return read.FolderGone
-            ? await ForgetGoneAsync(read, deleteBranch)
+            ? await ForgetGoneAsync(read, deleteBranch, cancellationToken)
             : await RemoveFolderAsync(read, accepted, deleteBranch, cancellationToken);
     }
 
     /// <summary>For a folder that is not there, git drops only this one entry.</summary>
-    private async Task<RemovalResult> ForgetGoneAsync(RemovalRead read, bool deleteBranch)
+    private async Task<RemovalResult> ForgetGoneAsync(RemovalRead read, bool deleteBranch, CancellationToken cancellationToken)
     {
+        try
+        {
+            if (await CheckEntryAsync(read.Path, cancellationToken) is { } busy)
+            {
+                return busy;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or Win32Exception)
+        {
+            return NotChecked(e);
+        }
+
         await StepAsync(RemovalStep.Forget, read.Path);
         return await ForgetAsync(read.Path) is { } problem
             ? new(RemovalOutcome.Failed, problem)
@@ -110,7 +119,6 @@ public sealed class WorktreeRemoval(RepositoryFolder repository)
     private async Task<RemovalResult> RemoveFolderAsync(RemovalRead read, IReadOnlySet<string> accepted, bool deleteBranch, CancellationToken cancellationToken)
     {
         var path = read.Path;
-        await StepAsync(RemovalStep.CheckFiles, path);
         FolderContent content;
         FilesInUse use;
         try
@@ -123,10 +131,14 @@ public sealed class WorktreeRemoval(RepositoryFolder repository)
             }
 
             use = FilesInUseCheck.Find(content.Files, content.Links, cancellationToken);
+            if (!use.Any && await CheckEntryAsync(path, cancellationToken) is { } busy)
+            {
+                return busy;
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            return new(RemovalOutcome.Failed, "The folder could not be checked: " + e.Message);
+            return NotChecked(e);
         }
 
         if (use.Any)
@@ -139,7 +151,6 @@ public sealed class WorktreeRemoval(RepositoryFolder repository)
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        await StepAsync(RemovalStep.Rename, path);
         var renamed = FreeName(path);
         if (!await TryRenameAsync(path, renamed))
         {
@@ -180,6 +191,41 @@ public sealed class WorktreeRemoval(RepositoryFolder repository)
                 Files = Relative(renamed, left),
             };
         return await DeleteBranchAsync(result, read, deleteBranch);
+    }
+
+    private static RemovalResult NotChecked(Exception e) => new(RemovalOutcome.Failed, $"The folder could not be checked: {e.Message} Nothing was removed.");
+
+    /// <summary>
+    /// Asks about the files of git's own folder for this worktree. Git deletes them one by one and stops at one that is held, which
+    /// leaves a broken worktree, so this comes before anything changes. A second look or two lets a read of the app itself end.
+    /// </summary>
+    private async Task<RemovalResult?> CheckEntryAsync(string path, CancellationToken cancellationToken)
+    {
+        if (repository.FindWorktreeGitFolder(path) is not { } folder)
+        {
+            return null;
+        }
+
+        for (var attempt = 1; ; attempt++)
+        {
+            var use = FilesInUseCheck.Find(FolderTree.Walk(folder, cancellationToken).Files, [], cancellationToken);
+            if (!use.Any)
+            {
+                return null;
+            }
+
+            if (attempt == EntryTries)
+            {
+                var top = Path.GetDirectoryName(repository.Path)!;
+                return new(RemovalOutcome.InUse, "A program uses files in git's own folder for this worktree.")
+                {
+                    Files = Relative(top, use.Files),
+                    Programs = use.Programs,
+                };
+            }
+
+            await Task.Delay(100, cancellationToken);
+        }
     }
 
     /// <summary>
@@ -229,7 +275,9 @@ public sealed class WorktreeRemoval(RepositoryFolder repository)
     private async Task<string?> ForgetAsync(string path)
     {
         var result = await repository.WriteAsync("worktree", "remove", path);
-        return result.ExitCode == 0 ? null : RepositoryWriter.Message(result);
+        return result.ExitCode == 0
+            ? null
+            : $"git: {RepositoryWriter.Message(result).TrimEnd()}\nGit may have deleted a part of its own entry for this worktree. No file of the folder was deleted.";
     }
 
     /// <summary>

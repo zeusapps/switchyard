@@ -45,14 +45,17 @@
       <div class="scroll" tabindex="0" role="group" aria-label="What happened">
         @if (now.result.outcome === "filesLeft") {
           <p>Git no longer lists the worktree.</p>
-        } @else if (now.result.outcome !== "removed") {
+        } @else if (now.result.outcome === "inUse" || now.result.outcome === "refused") {
           <p>Nothing was removed.</p>
         }
         <app-removal-result [result]="now.result" />
+        @if (now.result.outcome === "inUse" && !reachable()) {
+          <p>To go on, open a tab of this repository and remove the worktree again.</p>
+        }
       </div>
       <footer>
         <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Close</button>
-        @if (now.result.outcome === "inUse" || now.result.left) {
+        @if ((now.result.outcome === "inUse" && reachable()) || now.result.left) {
           <button type="button" class="go" data-testid="removal-retry" (click)="retry(now.result)">Try again</button>
         }
       </footer>
@@ -63,7 +66,7 @@
       <p role="alert">{{ now.message }}</p>
       <footer>
         <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Close</button>
-        @if (now.retry) {
+        @if (now.retry && reachable()) {
           <button type="button" class="go" data-testid="removal-retry" (click)="read()">Try again</button>
         }
       </footer>

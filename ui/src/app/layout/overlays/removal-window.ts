@@ -7,7 +7,7 @@ import { Actions } from "./actions";
 import { RemovalLoss } from "./removal-loss";
 import { RemovalResultLines } from "./removal-results";
 import { confirmWords, folderName } from "./removal-words";
-import { repositoryTab } from "./repository-tab";
+import { hasRepositoryTab, repositoryTab } from "./repository-tab";
 
 /** How long the window waits for the tab of a removed worktree to leave the list before it closes all the same. */
 const TAB_GRACE_MS = 1500;
@@ -51,6 +51,8 @@ export class RemovalWindow implements OnInit {
   private repository = "";
   /** The tab that was active when the window opened. */
   private opened: string | null = null;
+  /** False when no tab of the repository is open any more, so that git cannot be asked. */
+  protected readonly reachable = computed(() => hasRepositoryTab(this.store.tabs(), this.tabId(), this.repository));
   /** The question that was confirmed last, for Try again. */
   private asked: RemovalQuestion | null = null;
 

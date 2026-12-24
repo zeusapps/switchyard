@@ -7,7 +7,7 @@ import { errorText } from "../../state/notice";
 import { RemovalLoss } from "./removal-loss";
 import { RemovalResultLines } from "./removal-results";
 import { FINISHED_MARKS, FINISHED_REASONS, cleanupWords, folderName } from "./removal-words";
-import { repositoryTab } from "./repository-tab";
+import { hasRepositoryTab, repositoryTab } from "./repository-tab";
 
 type Phase =
   | { kind: "reading" }
@@ -37,6 +37,8 @@ export class CleanupWindow implements OnInit {
   /** The paths that are chosen. */
   protected readonly chosen = signal<ReadonlySet<string>>(new Set());
   protected readonly project = signal("");
+  /** False when the removal closed the last tab of the repository: nothing that needs git can be asked any more. */
+  protected readonly reachable = computed(() => hasRepositoryTab(this.store.tabs(), this.tabId(), this.repository));
   private readonly retrying = signal(false);
   readonly busy = computed(() => this.phase().kind === "removing" || this.retrying());
   protected readonly working = this.retrying.asReadonly();
@@ -155,6 +157,10 @@ export class CleanupWindow implements OnInit {
   protected words(result: RemovalResult): string {
     if (result.outcome === "filesLeft") return "removed, but files are left";
     return "not removed";
+  }
+
+  protected needsTab(results: RemovalResult[]): boolean {
+    return results.some((result) => result.outcome === "inUse" || result.outcome === "changed");
   }
 
   protected somethingAdded(results: RemovalResult[]): boolean {

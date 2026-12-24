@@ -90,9 +90,6 @@ public sealed class LocalServer : IAsyncDisposable
 
     public ClientReadiness Readiness { get; }
 
-    /// <summary>The removals of this run. For tests that make a step of one fail.</summary>
-    internal RemovalManager Removals => app.Services.GetRequiredService<RemovalManager>();
-
     /// <summary>The picture service of this run. For tests of the cache and the background fetch.</summary>
     internal AvatarService Avatars => app.Services.GetRequiredService<AvatarService>();
 

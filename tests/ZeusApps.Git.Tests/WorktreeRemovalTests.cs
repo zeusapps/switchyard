@@ -167,7 +167,32 @@ public sealed class WorktreeRemovalTests
         var result = await repo.RemoveAsync(work, deleteBranch: true, removal);
 
         Assert.Equal(RemovalOutcome.Failed, result.Outcome);
+        Assert.Contains("may have deleted a part of its own entry", result.Message);
         AssertUntouched(repo, work, before);
+    }
+
+    [Fact]
+    public async Task A_held_file_of_git_s_own_folder_stops_the_removal_and_the_worktree_still_works()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var (repo, work) = Setup();
+        using var owned = repo;
+        var before = RemovalRepo.Snapshot(work);
+        var index = repo.Git.RunIn(work, "rev-parse", "--path-format=absolute", "--git-path", "index").Trim();
+        RemovalResult result;
+        using (new FileStream(index, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+        {
+            result = await repo.RemoveAsync(work, deleteBranch: true);
+        }
+
+        Assert.Equal(RemovalOutcome.InUse, result.Outcome);
+        Assert.Equal([".git/worktrees/wt-work/index"], result.Files);
+        AssertUntouched(repo, work, before);
+        Assert.Equal(string.Empty, repo.Git.RunIn(work, "status", "--porcelain", "--untracked-files=no").Trim());
     }
 
     [Fact]

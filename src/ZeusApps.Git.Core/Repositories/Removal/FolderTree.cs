@@ -196,7 +196,8 @@ public static class FolderTree
                     try
                     {
                         // Git's object files and many build outputs are read-only; git deletes them too.
-                        if ((entry.Attributes & FileAttributes.ReadOnly) != 0)
+                        // Only Windows needs this. Elsewhere a file with a second hard link shares its permissions.
+                        if (OperatingSystem.IsWindows() && (entry.Attributes & FileAttributes.ReadOnly) != 0)
                         {
                             entry.Attributes = FileAttributes.Normal;
                         }
@@ -234,7 +235,8 @@ public static class FolderTree
         {
             var extended = Extended(path);
             var attributes = File.GetAttributes(extended);
-            if ((attributes & FileAttributes.ReadOnly) != 0)
+            // Only on Windows: elsewhere the permissions of a symbolic link are those of its target, and setting them follows it.
+            if (OperatingSystem.IsWindows() && (attributes & FileAttributes.ReadOnly) != 0)
             {
                 File.SetAttributes(extended, attributes & ~FileAttributes.ReadOnly);
             }

@@ -31,6 +31,14 @@ internal static class Program
             // A data folder that cannot be created ends here, with the same message and exit code as any other startup failure.
             var dataFolder = DataFolder.Resolve(options.DataDirectory, copy.IsDevelopment);
             var folder = options.Folder is null ? null : Path.GetFullPath(options.Folder);
+            if (options.StartMenuDirectory is { } startMenu)
+            {
+                options = options with { StartMenuDirectory = Path.GetFullPath(startMenu) };
+            }
+
+            // A process holds its current folder, and that may be a worktree that is to be removed. Every path of the command line is
+            // absolute by now. The installation's own folder holds nothing that an update deletes.
+            Environment.CurrentDirectory = copy.Installation?.Installation.Root ?? AppContext.BaseDirectory;
 
             // Before the log is opened and the server starts: a second copy only hands its folder over and leaves no trace in the first copy's files.
             if (ConnectToOwner(SingleInstance.PipeName(dataFolder), folder, out var instance) is { } handedOver)

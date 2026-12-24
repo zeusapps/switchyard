@@ -2,8 +2,8 @@ namespace ZeusApps.Git.Repositories;
 
 public sealed record LostCommit(string Hash, string Subject);
 
-/// <summary>Why a worktree cannot be removed. <c>Kind</c> is for the interface, <c>Message</c> is shown as it is.</summary>
-public sealed record RemovalRefusal(string Kind, string Message, string? Folder = null);
+/// <summary>Why a worktree cannot be removed. The message is shown as it is.</summary>
+public sealed record RemovalRefusal(string Message);
 
 /// <summary>The choice to delete the worktree's branch too. <c>Why</c> says why it cannot be chosen.</summary>
 public sealed record BranchChoice(string Name, string Tip, bool CanDelete, string? Why);
@@ -40,15 +40,6 @@ public sealed record RemovalRead(
 /// <summary>Reads <see cref="RemovalRead"/>. Nothing is changed.</summary>
 internal static class RemovalReader
 {
-    public const string NotListed = "notWorktree";
-    public const string Main = "main";
-    public const string Locked = "locked";
-    public const string LinkedFolder = "linkedFolder";
-    public const string Submodule = "submodule";
-    public const string RepositoryInside = "repositoryInside";
-    public const string Unreadable = "unreadable";
-    public const string Mounted = "mounted";
-
     private static readonly string[] Status =
         ["-c", "core.fsmonitor=false", "-c", "core.longpaths=true", "status", "--porcelain=v2", "-z", "--ignored=matching", "--untracked-files=all"];
 
@@ -66,37 +57,37 @@ internal static class RemovalReader
 
         var entry = index < worktrees.Count ? worktrees[index] : null;
         var empty = new RemovalRead(path, entry?.Branch, false, null, [], [], [], [], null, [], null);
-        RemovalRead Refused(string kind, string message, string? folder = null) => empty with { Refusal = new RemovalRefusal(kind, message, folder) };
+        RemovalRead Refused(string message) => empty with { Refusal = new RemovalRefusal(message) };
 
         if (entry is null)
         {
-            return Refused(NotListed, "Git lists no worktree in this folder.");
+            return Refused("Git lists no worktree in this folder.");
         }
 
         if (index == 0 || entry.Bare)
         {
-            return Refused(Main, "The main worktree cannot be removed.");
+            return Refused("The main worktree cannot be removed.");
         }
 
         if (entry.LockReason is { } reason)
         {
-            return Refused(Locked, reason.Length == 0 ? "The worktree is locked in git." : "The worktree is locked in git: " + reason);
+            return Refused(reason.Length == 0 ? "The worktree is locked in git." : "The worktree is locked in git: " + reason);
         }
 
         if (RepositoryPath.IsInside(repository.Path, path) || RepositoryPath.IsInside(worktrees[0].Path, path))
         {
-            return Refused(RepositoryInside, "The repository itself lies inside this folder.", path);
+            return Refused("The repository itself lies inside this folder.");
         }
 
         if (repository.FindWorktreeGitFolder(path) is not { } gitFolder)
         {
-            return Refused(NotListed, "Git does not know which worktree this folder is.");
+            return Refused("Git does not know which worktree this folder is.");
         }
 
         var modules = System.IO.Path.Combine(gitFolder, "modules");
         if (Directory.Exists(modules) && Directory.EnumerateFileSystemEntries(modules).Any())
         {
-            return Refused(Submodule, "The worktree has submodules. Their commits could exist nowhere else.");
+            return Refused("The worktree has submodules. Their commits could exist nowhere else.");
         }
 
         var gone = !Directory.Exists(folder) && !File.Exists(folder);
@@ -108,13 +99,13 @@ internal static class RemovalReader
         {
             if (FolderTree.IsLinkFolder(folder))
             {
-                return Refused(LinkedFolder, "The worktree folder is a link. Nothing behind a link is removed.", path);
+                return Refused("The worktree folder is a link. Nothing behind a link is removed.");
             }
 
             // Without a .git of its own that names this worktree, the folder holds something else, and git could answer for a repository above it.
             if (!File.Exists(System.IO.Path.Combine(folder, ".git")) || !RepositoryPath.AreSame(WorktreeReader.GitFolderOf(folder), gitFolder))
             {
-                return Refused(NotListed, "The folder is not this worktree any more.", path);
+                return Refused("The folder is not this worktree any more.");
             }
 
             FolderContent content;
@@ -124,7 +115,7 @@ internal static class RemovalReader
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                return Refused(Unreadable, "A folder cannot be read: " + e.Message);
+                return Refused("A folder cannot be read: " + e.Message);
             }
 
             if (Blocked(content) is { } refusal)
@@ -136,15 +127,14 @@ internal static class RemovalReader
             // Both folders are named, so that git neither looks for a repository nor takes the files of another folder.
             string[] here = ["--git-dir=" + gitFolder, "--work-tree=" + folder];
             var status = await repository.Git.RunCheckedAsync(folder, [.. here, .. Status], cancellationToken);
-            // Git goes on after a folder that it cannot open, and the list would not be all there is.
-            if (status.StandardErrorText.Contains("could not open", StringComparison.OrdinalIgnoreCase))
+            if (Unread(status.StandardErrorText, links) is { } unread)
             {
-                return Refused(Unreadable, status.StandardErrorText.Trim());
+                return Refused(unread);
             }
 
             Sort(status.StandardOutputText, links, changes, ignoredFiles, ignoredFolders);
-            var marked = await repository.Git.RunCheckedAsync(folder, [.. here, "ls-files", "-v", "-z"], cancellationToken);
-            AddHidden(marked.StandardOutputText, content, changes);
+            var indexed = await repository.Git.RunCheckedAsync(folder, [.. here, "ls-files", "-v", "-s", "-z"], cancellationToken);
+            AddUnreported(indexed.StandardOutputText, content, changes);
         }
 
         var commits = await ReadLostCommitsAsync(repository, entry.Head, cancellationToken);
@@ -162,23 +152,36 @@ internal static class RemovalReader
     }
 
     /// <summary>
-    /// Git's status is silent about a file that it was told not to compare: assume-unchanged (a lower case tag) and skip-worktree
-    /// (<c>S</c>). Each one that is in the folder is named; a file that a sparse checkout left out is not there.
+    /// What git's status does not report, from the index (<c>tag mode id stage TAB path</c>): a file that it was told not to compare,
+    /// assume-unchanged (a lower case tag) or skip-worktree (<c>S</c>), and whatever lies in the folder of a submodule that was not
+    /// set up (mode 160000). Each one that is in the folder is named; a file that a sparse checkout left out is not there.
     /// </summary>
-    private static void AddHidden(string listing, FolderContent content, List<string> changes)
+    private static void AddUnreported(string listing, FolderContent content, List<string> changes)
     {
-        var hidden = listing.Split('\0')
-            .Where(record => record.Length > 2 && (record[0] == 'S' || char.IsAsciiLetterLower(record[0])))
-            .Select(record => record[2..])
-            .ToList();
-        if (hidden.Count == 0)
+        var hidden = new List<string>();
+        var submodules = new List<string>();
+        foreach (var record in listing.Split('\0', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var path = record[(record.IndexOf('\t') + 1)..];
+            if (record.AsSpan(2).StartsWith("160000"))
+            {
+                submodules.Add(path + "/");
+            }
+            else if (record[0] == 'S' || char.IsAsciiLetterLower(record[0]))
+            {
+                hidden.Add(path);
+            }
+        }
+
+        if (hidden.Count == 0 && submodules.Count == 0)
         {
             return;
         }
 
         var present = content.Files.Concat(content.Links).Select(content.Relative).ToHashSet(RepositoryPath.Comparer);
-        var named = changes.ToHashSet(StringComparer.Ordinal);
-        changes.AddRange(hidden.Where(path => present.Contains(path) && !named.Contains(path)));
+        var inside = present.Where(file => submodules.Any(folder => file.Length > folder.Length && RepositoryPath.Comparer.Equals(file[..folder.Length], folder)));
+        var added = hidden.Where(present.Contains).Concat(inside).Except(changes, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        changes.AddRange(added);
     }
 
     public static RemovalRefusal? Blocked(FolderContent content)
@@ -186,13 +189,13 @@ internal static class RemovalReader
         if (content.Repositories.Count > 0)
         {
             var folder = content.Relative(content.Repositories[0]);
-            return new(RepositoryInside, $"The folder '{folder}' is a repository or a submodule of its own. Its commits could exist nowhere else.", folder);
+            return new($"The folder '{folder}' is a repository or a submodule of its own. Its commits could exist nowhere else.");
         }
 
         if (content.Mounted.Count > 0)
         {
             var folder = content.Relative(content.Mounted[0]);
-            return new(Mounted, $"A disk is mounted on the folder '{folder}'.", folder);
+            return new($"A disk is mounted on the folder '{folder}'.");
         }
 
         return null;
@@ -204,13 +207,6 @@ internal static class RemovalReader
     /// </summary>
     private static void Sort(string status, List<string> links, List<string> changes, List<string> ignoredFiles, List<string> ignoredFolders)
     {
-        bool BehindLink(string path)
-        {
-            var plain = path.TrimEnd('/');
-            return links.Any(link => RepositoryPath.Comparer.Equals(plain, link)
-                || (plain.Length > link.Length && plain[link.Length] == '/' && RepositoryPath.Comparer.Equals(plain[..link.Length], link)));
-        }
-
         var fields = status.Split('\0');
         for (var i = 0; i < fields.Length; i++)
         {
@@ -223,7 +219,7 @@ internal static class RemovalReader
             switch (field[0])
             {
                 case '?':
-                    if (!BehindLink(field[2..]))
+                    if (!IsBehindLink(field[2..], links))
                     {
                         changes.Add(field[2..]);
                     }
@@ -231,7 +227,7 @@ internal static class RemovalReader
                     break;
                 case '!':
                     var path = field[2..];
-                    if (!BehindLink(path))
+                    if (!IsBehindLink(path, links))
                     {
                         (path.EndsWith('/') ? ignoredFolders : ignoredFiles).Add(path);
                     }
@@ -251,6 +247,39 @@ internal static class RemovalReader
         }
 
         static string After(string field, int spaces) => field.Split(' ', spaces + 1)[spaces];
+    }
+
+    private static bool IsBehindLink(string path, List<string> links)
+    {
+        var plain = path.TrimEnd('/');
+        return links.Any(link => RepositoryPath.Comparer.Equals(plain, link)
+            || (plain.Length > link.Length && plain[link.Length] == '/' && RepositoryPath.Comparer.Equals(plain[..link.Length], link)));
+    }
+
+    /// <summary>
+    /// Why the status is not all there is, or null. Git goes on after a folder that it cannot open and warns. It also enters a folder
+    /// link; what it cannot open there is not part of the worktree and stays.
+    /// </summary>
+    private static string? Unread(string warnings, List<string> links)
+    {
+        foreach (var line in warnings.Split('\n').Where(line => line.Contains("could not open", StringComparison.OrdinalIgnoreCase)))
+        {
+            // warning: could not open directory 'path/': reason. The path is relative and may hold quotes of its own.
+            var start = line.IndexOf('\'') + 1;
+            var end = line.LastIndexOf("': ", StringComparison.Ordinal);
+            if (start == 0 || end <= start)
+            {
+                return "A folder cannot be read: " + line.Trim();
+            }
+
+            var path = line[start..end];
+            if (!IsBehindLink(path, links))
+            {
+                return $"The folder '{path.TrimEnd('/')}' cannot be read, so what would be lost cannot all be named. Allow access to it, then try again.";
+            }
+        }
+
+        return null;
     }
 
     /// <summary>The commits of <c>HEAD</c> that no branch, tag or remote has, newest first.</summary>

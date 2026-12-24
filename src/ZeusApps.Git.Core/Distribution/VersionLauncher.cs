@@ -28,6 +28,9 @@ public sealed class VersionLauncher(Installation installation, TimeProvider cloc
 
     public TimeSpan Limit { get; init; } = StartLimit;
 
+    /// <summary>The current folder of every version that is started, or null for the launcher's own.</summary>
+    public string? StartFolder { get; init; }
+
     /// <summary>Waits for a process to end; replaced in tests. The default returns when it ends or does not exist.</summary>
     public Func<int, CancellationToken, Task> WaitForProcess { get; init; } = WaitForProcessAsync;
 
@@ -195,6 +198,11 @@ public sealed class VersionLauncher(Installation installation, TimeProvider cloc
             var payload = installation.Payload(version);
             var start = new ProcessStartInfo(Path.Combine(payload, ReleaseContract.ExecutableName)) { UseShellExecute = false };
             start.Environment[LaunchedVariable] = "1";
+            if (Directory.Exists(StartFolder))
+            {
+                start.WorkingDirectory = StartFolder;
+            }
+
             foreach (var argument in arguments)
             {
                 start.ArgumentList.Add(argument);

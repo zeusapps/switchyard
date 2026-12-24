@@ -92,6 +92,7 @@ static int Lock(string file, string ready)
 //   mark-hold <f>   writes .started, then runs until the file f exists
 //   hang            runs until it is killed, without a start marker
 //   hold <f>        runs until the file f exists, without a start marker
+//   where <f>       appends its current folder to the file f and exits without a start marker
 static int FakeVersion(string[] args)
 {
     var folder = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
@@ -110,6 +111,9 @@ static int FakeVersion(string[] args)
             return Hold(argument);
         case "hang":
             return Sleep();
+        case "where":
+            File.AppendAllText(argument, Directory.GetCurrentDirectory() + Environment.NewLine);
+            return 0;
         default:
             return int.Parse(argument);
     }

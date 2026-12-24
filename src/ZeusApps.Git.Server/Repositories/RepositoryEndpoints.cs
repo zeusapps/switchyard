@@ -283,7 +283,7 @@ internal static class RepositoryEndpoints
             {
                 var snapshot = await tab.GetSnapshotAsync(cancellationToken);
                 var worktrees = await tab.Repository!.ReadWorktreesAsync(cancellationToken);
-                var finished = await removals.ReadMarksAsync(tab, worktrees, snapshot.References.References, cancellationToken);
+                var finished = await removals.ReadMarksAsync(tab, worktrees, snapshot.References, cancellationToken);
                 return Results.Ok(Sidebar(snapshot, worktrees, manager.Tabs, finished));
             }));
 

@@ -9,3 +9,8 @@ export function repositoryTab(tabs: readonly RepositoryTab[], id: string, mainPa
   const stays = tabs.filter((tab) => tab.mainPath === mainPath && mainPath !== "" && !goes.some((path) => samePath(path, tab.path)));
   return (stays.find((tab) => tab.isMain) ?? stays.find((tab) => tab.id === id) ?? stays[0])?.id ?? id;
 }
+
+/** Whether a request can still reach the repository: the tab `id` or another of it is open. */
+export function hasRepositoryTab(tabs: readonly RepositoryTab[], id: string, mainPath: string): boolean {
+  return tabs.some((tab) => tab.id === id || (mainPath !== "" && tab.mainPath === mainPath));
+}

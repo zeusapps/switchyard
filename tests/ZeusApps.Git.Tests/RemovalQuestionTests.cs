@@ -1,3 +1,6 @@
+using System.Security.AccessControl;
+using System.Security.Principal;
+
 namespace ZeusApps.Git.Tests;
 
 /// <summary>What the question before a removal says, with real git: everything that would be lost, or why it is impossible.</summary>
@@ -51,6 +54,95 @@ public sealed class RemovalQuestionTests
 
         Assert.Equal(["kept/assumed.txt", "src/code.txt"], read.Changes.Order(StringComparer.Ordinal));
         Assert.True(read.LosesWork);
+    }
+
+    [Fact]
+    public async Task Files_in_the_folder_of_a_submodule_that_was_not_set_up_are_named()
+    {
+        using var repo = new RemovalRepo();
+        var work = repo.AddWorktree("work");
+        var commit = repo.Git.RunIn(work, "rev-parse", "HEAD").Trim();
+        repo.Git.RunIn(work, "update-index", "--add", "--cacheinfo", "160000," + commit + ",lib/mod");
+        repo.Git.RunIn(work, "commit", "-q", "-m", "submodule");
+        RemovalRepo.Write(work, "lib/mod/notes/a.txt", "a");
+        RemovalRepo.Write(work, "lib/mod/b.txt", "b");
+
+        var read = await repo.ReadAsync(work);
+
+        Assert.Equal(["lib/mod/b.txt", "lib/mod/notes/a.txt"], read.Changes);
+        Assert.True(read.LosesWork);
+    }
+
+    [Fact]
+    public async Task What_git_cannot_open_behind_a_link_does_not_refuse_the_removal()
+    {
+        using var repo = new RemovalRepo();
+        var work = repo.AddWorktree("work");
+        var target = Path.Combine(repo.Root, "outside");
+        Directory.CreateDirectory(target);
+        repo.Junction(Path.Combine(work, "it's döcs"), target);
+        repo.Junction(Path.Combine(work, "src", "gone"), target);
+        // Both links now point at nothing, and git warns that it cannot open them.
+        Directory.Delete(repo.Inside(target));
+
+        var read = await repo.ReadAsync(work);
+        var result = await repo.RemoveAsync(work);
+
+        Assert.Null(read.Refusal);
+        Assert.Equal(Repositories.RemovalOutcome.Removed, result.Outcome);
+        Assert.False(Directory.Exists(work));
+    }
+
+    [Fact]
+    public async Task A_folder_that_cannot_be_read_refuses_the_removal_and_is_named()
+    {
+        using var repo = new RemovalRepo();
+        var work = repo.AddWorktree("work");
+        var closed = Path.Combine(work, "closed");
+        RemovalRepo.Write(work, "closed/a.txt", "a");
+
+        using (Deny(closed))
+        {
+            var read = await repo.ReadAsync(work);
+
+            Assert.Contains("closed", read.Refusal?.Message);
+        }
+    }
+
+    /// <summary>Takes the right to list the folder away until the result is disposed.</summary>
+    private static Restore Deny(string folder)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            var info = new DirectoryInfo(folder);
+            var rule = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, FileSystemRights.ListDirectory, AccessControlType.Deny);
+            var security = info.GetAccessControl();
+            security.AddAccessRule(rule);
+            info.SetAccessControl(security);
+            return new Restore(() =>
+            {
+                if (OperatingSystem.IsWindows())
+                {
+                    security.RemoveAccessRule(rule);
+                    info.SetAccessControl(security);
+                }
+            });
+        }
+
+        var mode = File.GetUnixFileMode(folder);
+        File.SetUnixFileMode(folder, UnixFileMode.None);
+        return new Restore(() =>
+        {
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(folder, mode);
+            }
+        });
+    }
+
+    private sealed class Restore(Action undo) : IDisposable
+    {
+        public void Dispose() => undo();
     }
 
     [Fact]
@@ -142,11 +234,11 @@ public sealed class RemovalQuestionTests
         var other = await repo.ReadAsync(repo.Shared);
         var notOne = await repo.ReadAsync(replaced);
 
-        Assert.Equal("locked", locked.Refusal?.Kind);
+        Assert.StartsWith("The worktree is locked in git", locked.Refusal?.Message);
         Assert.Contains("agent works here", locked.Refusal!.Message);
-        Assert.Equal("main", main.Refusal?.Kind);
-        Assert.Equal("notWorktree", other.Refusal?.Kind);
-        Assert.Equal("notWorktree", notOne.Refusal?.Kind);
+        Assert.Equal("The main worktree cannot be removed.", main.Refusal?.Message);
+        Assert.Equal("Git lists no worktree in this folder.", other.Refusal?.Message);
+        Assert.Equal("The folder is not this worktree any more.", notOne.Refusal?.Message);
     }
 
     [Fact]

@@ -113,7 +113,7 @@ it("names the folder with files that are left and deletes them again on Try agai
 });
 
 it("shows why a worktree cannot be removed, with nothing to confirm", async () => {
-  const { element, at } = await setup(question(PATH, { refusal: { kind: "locked", message: "The worktree is locked in git: agent works here", folder: null } }));
+  const { element, at } = await setup(question(PATH, { refusal: { message: "The worktree is locked in git: agent works here" } }));
   expect(element.textContent).toContain("cannot be removed");
   expect(element.textContent).toContain("agent works here");
   expect(at("removal-confirm")).toBeNull();

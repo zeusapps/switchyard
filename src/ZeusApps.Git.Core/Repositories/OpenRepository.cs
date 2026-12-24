@@ -49,6 +49,9 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
 
     public RepositoryLocation Location { get; } = location;
 
+    /// <summary>The client that reads this repository.</summary>
+    public GitClient Git => git;
+
     /// <summary>True while a write of this tab (network work included) runs. A request that only wants to look again does not wait for it.</summary>
     public bool IsWriting => Volatile.Read(ref writing) > 0;
 
