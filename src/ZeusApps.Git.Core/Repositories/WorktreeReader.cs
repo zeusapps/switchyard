@@ -14,7 +14,6 @@ public static class WorktreeReader
     /// </summary>
     public static bool IsRemoved(string folder)
     {
-        const string Prefix = "gitdir:";
         var marker = Path.Combine(folder, ".git");
         if (!File.Exists(marker))
         {
@@ -23,13 +22,41 @@ public static class WorktreeReader
 
         try
         {
-            var text = File.ReadAllText(marker);
-            return text.StartsWith(Prefix, StringComparison.Ordinal) && !Directory.Exists(Path.GetFullPath(text[Prefix.Length..].Trim(), folder));
+            return NamedGitFolder(folder, File.ReadAllText(marker)) is { } named && !Directory.Exists(named);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             // Another program holds the file: it is there, so the worktree is not taken for removed.
             return false;
+        }
+    }
+
+    /// <summary>The git folder that the text of a <c>.git</c> file names, or null when it names none.</summary>
+    private static string? NamedGitFolder(string folder, string text)
+    {
+        const string Prefix = "gitdir:";
+        return text.StartsWith(Prefix, StringComparison.Ordinal) ? Path.GetFullPath(text[Prefix.Length..].Trim(), folder) : null;
+    }
+
+    /// <summary>
+    /// The git folder of a worktree (its <c>.git</c> folder, or the one that its <c>.git</c> file names), or null when the folder has
+    /// no usable <c>.git</c> of its own (<see cref="IsRemoved"/>), so git must not run in it.
+    /// </summary>
+    public static string? GitFolderOf(string folder)
+    {
+        var marker = Path.Combine(folder, ".git");
+        if (Directory.Exists(marker))
+        {
+            return marker;
+        }
+
+        try
+        {
+            return !IsRemoved(folder) ? NamedGitFolder(folder, File.ReadAllText(marker)) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 

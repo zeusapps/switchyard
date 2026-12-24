@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using ZeusApps.Git.Processes;
 
 namespace ZeusApps.Git.Repositories;
 
@@ -311,6 +312,18 @@ internal static partial class RefWriter
 
         await git.RunWriteCheckedAsync(location.TopFolder, ["branch", "-D", name]);
     }
+
+    /// <summary>
+    /// Moves a branch that no worktree has checked out forward to <paramref name="source"/> (a full ref name), with git's local fetch.
+    /// Git itself refuses, under its own lock, a move that is not a fast-forward and a branch that a worktree has checked out or is
+    /// rebasing, so a commit that another program makes meanwhile is kept. <c>--show-forced-updates</c> keeps the fast-forward check when
+    /// the user's <c>fetch.showForcedUpdates</c> is off. Never <c>update-ref</c>, never a <c>+</c> refspec, and
+    /// the user's <c>fetch</c> settings add no tags and no prune.
+    /// </summary>
+    public static Task<ProcessResult> FastForwardRefAsync(GitClient git, RepositoryLocation location, string source, string branch) =>
+        git.RunWriteAsync(
+            location.TopFolder,
+            ["fetch", "--show-forced-updates", "--no-tags", "--no-prune", "--no-write-fetch-head", "--no-recurse-submodules", ".", $"{source}:refs/heads/{branch}"]);
 
     // ---- Tags ------------------------------------------------------------------------------------------------------------
 

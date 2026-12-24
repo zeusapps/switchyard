@@ -2,7 +2,8 @@ import type { References, SyncKind, WorkingTreeStatus } from "../core/repository
 import type { RefWriteKey } from "./with-ref-writes";
 import { isPush } from "./with-sync";
 
-export type ToolbarButton = "fetch" | "pull" | "push" | "branch" | "stash" | "pop";
+/** `updateAll` is the entry of the menu beside Pull. */
+export type ToolbarButton = "fetch" | "pull" | "updateAll" | "push" | "branch" | "stash" | "pop";
 
 /** One button: whether it can be chosen, why not (the hint of a disabled button), and whether its own operation runs. */
 export interface ButtonState {
@@ -43,6 +44,7 @@ export function toolbarState(input: ToolbarInput): ToolbarState {
   const buttons: Record<ToolbarButton, ButtonState> = {
     fetch: available(),
     pull: available(),
+    updateAll: available(),
     push: available(),
     branch: available(),
     stash: available(),
@@ -59,6 +61,10 @@ export function toolbarState(input: ToolbarInput): ToolbarState {
   const remotes = references.remotes.length;
 
   buttons.fetch = remotes === 0 ? off(NO_REMOTE) : running ? off(BUSY) : available();
+  if (remotes === 0) buttons.updateAll = off(NO_REMOTE);
+  else if (!hasCommit && references.local.length === 0) buttons.updateAll = off(NO_COMMITS);
+  else if (running) buttons.updateAll = off(BUSY);
+
   if (!references.head.branch) buttons.pull = off(NO_BRANCH);
   else if (!hasCommit) buttons.pull = off(NO_COMMITS);
   else if (!branch?.upstream) buttons.pull = off("The branch has no upstream.");
@@ -79,7 +85,7 @@ export function toolbarState(input: ToolbarInput): ToolbarState {
   else if (references.stashes.length === 0) buttons.pop = off("There is no stash to pop.");
 
   buttons.fetch.working = running === "fetch";
-  buttons.pull.working = running === "pull" || running === "pullMerge" || running === "pullRebase";
+  buttons.pull.working = running === "pull" || running === "pullMerge" || running === "pullRebase" || running === "updateAll";
   buttons.push.working = running !== null && isPush(running);
   buttons.branch.working = writing.includes("branch");
   buttons.stash.working = writing.includes("stash");

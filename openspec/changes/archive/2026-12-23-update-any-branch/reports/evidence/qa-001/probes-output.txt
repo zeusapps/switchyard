@@ -1,0 +1,34 @@
+Windows, git 2.51.0.windows.2. Throwaway repositories with their own global git configuration.
+
+== git commands of the app under user settings (branch "feature" one commit behind)
+Merge in another worktree: git merge --ff-only --no-autostash refs/remotes/origin/feature
+  merge.ff=false, pull.rebase=true, merge.autoStash=true            exit 0, branch moved, tree clean
+  branch.feature.mergeOptions = --no-ff | --no-commit | --no-ff --no-commit | --autostash
+                                                                      exit 0, branch moved, tree clean
+  branch.feature.mergeOptions = --squash                              exit 0, branch NOT moved, changes left staged
+  branch.feature.mergeOptions = -s ours                               exit 0, merge commit without the upstream's changes
+  merge.verifySignatures=true                                         exit 128, nothing changed
+  same merge with -c branch.feature.mergeOptions=  (--squash, -s ours, --no-commit --squash)
+                                                                      exit 0, branch at upstream, tree clean
+  untracked file in the way                                           refused, nothing changed
+  staged, unstaged and untracked files not in the way                 moved, all three kept, no stash
+Local fetch: git -c fetch.all=false fetch --no-tags --no-prune --no-write-fetch-head --no-recurse-submodules . <upstream>:refs/heads/feature
+  branch bisected in the main worktree (detached)                     refused
+  branch in the middle of a stacked rebase (--update-refs)            refused
+  branch merely listed by a detached worktree                         moved
+  fetch.prune, fetch.pruneTags, fetch.all, remote.origin.prune true,
+  tag "feature" of the same name, local-only tag                      moved; both tags kept
+
+== interface probes (Edge, real backend, --no-window)
+40 branches left out, 1440x900: notice 800x287 (list scrolls inside 30vh), Dismiss in view, graph 484 px high
+40 branches left out, 1000x600: notice 360x197, Dismiss in view, graph 238 px high
+While a push ran (pre-push hook sleeps): count aria-disabled, hint "Another network operation is running in this repository.",
+  click and double click sent no request; branch menu has no Pull, Push, Check out and pull; only one sync POST (the push)
+Keyboard: Shift+F10 on the sidebar row, arrows, Enter on Pull -> "feature: Fast-forwarded."
+Toolbar menu: name "More ways to pull"; Enter opens with the entry focused; Escape returns the focus to the button
+Update all with nothing behind -> "All branches are up to date."; Pull again -> "feature: Already up to date."
+Drag origin/team/x onto team/x: "Fast-forward team/x to origin/team/x", "Merge origin/team/x into team/x (team/x will be checked out first)"
+Fast-forward by drag of team/x/feature with a tag of the same name and a changed file: branch moved, main still checked out, file kept
+Pull in worktree, mergeOptions --squash: status "feature: Fast-forwarded.", branch not at upstream, worktree "A  theirs.txt"
+Pull in worktree, mergeOptions -s ours: status "feature: Fast-forwarded.", new merge commit on feature, not the upstream's commit
+Worktree folder deleted, click on count: "The folder of the worktree that has 'feature' is gone: <temp>/<sandbox>/q-gone-wt"

@@ -31,3 +31,10 @@ While an operation of the toolbar runs, its button SHALL show that it works, and
 #### Scenario: Repository without commits
 - **WHEN** the repository has no commit yet
 - **THEN** Branch, Pull, Push and Pop are disabled, and Fetch is available when a remote exists
+
+### Requirement: More ways to pull
+Beside Pull, the toolbar SHALL have a menu with Update all branches. It SHALL be available whenever the repository has a remote and a commit, also when HEAD is detached. The command panel SHALL offer the same action.
+
+#### Scenario: Detached HEAD
+- **WHEN** HEAD is detached and the repository has a remote
+- **THEN** Pull is disabled, and Update all branches can be chosen

@@ -36,6 +36,7 @@ const reactionTimes: Record<Reaction, number> = { shrug: 900, "ear-perk": 850, "
 export function syncPoseOf(kind: SyncKind): "push" | "reading" | null {
   switch (kind) {
     case "fetch":
+    case "updateAll":
     case "pull":
     case "pullMerge":
     case "pullRebase":

@@ -125,6 +125,31 @@ button {
   button {
     font-size: var(--text-sm);
   }
+
+  // Branches that Update all left behind: the update itself went through, so this warns and does not alarm.
+  &[data-kind="leftOut"] {
+    border-bottom-color: var(--border);
+    background: var(--warning-bg);
+    color: var(--warning);
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: fit-content(45%) 1fr;
+    gap: 2px 16px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--text);
+  }
+
+  li {
+    display: contents;
+  }
+
+  .branch {
+    font-weight: 600;
+  }
 }
 
 // Refs that git cannot read: the history and the sidebar went on without them. Calm, like the refresh warning, and not an error.

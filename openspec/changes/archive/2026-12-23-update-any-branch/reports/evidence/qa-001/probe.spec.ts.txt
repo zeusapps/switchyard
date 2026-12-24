@@ -1,0 +1,107 @@
+import { expect, test } from "ui/e2e/app";
+import { Sandbox, git } from "ui/e2e/repository";
+import { command, hook, menuItem, openWithRemote, pushFromElsewhere, sidebarRow, toolbar } from "ui/e2e/branches";
+import { dragAndDrop, localRow } from "ui/e2e/integration";
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+const branch = (r: any, n: string) => { r.git("branch", n); r.git("push", "-q", "-u", "origin", n); };
+const cur = (r: any) => r.git("branch", "--show-current").trim();
+
+test("many left out", async ({ signedIn: page }) => {
+  await openWithRemote(page, sandbox, "p-many", (r) => {
+    const names = Array.from({ length: 40 }, (_, i) => "feature/topic-" + String(i).padStart(2, "0"));
+    for (const n of names) r.git("branch", n);
+    r.git("push", "-q", "-u", "origin", ...names);
+    const other = sandbox.folder("p-many-o");
+    git(other, ["clone", "-q", r.git("remote", "get-url", "origin").trim(), "."]);
+    const tree = git(other, ["rev-parse", "HEAD^{tree}"]).trim();
+    const id = { GIT_AUTHOR_NAME: "S", GIT_AUTHOR_EMAIL: "s@example.test", GIT_COMMITTER_NAME: "S", GIT_COMMITTER_EMAIL: "s@example.test" };
+    const theirs = git(other, ["commit-tree", tree, "-p", "HEAD", "-m", "theirs"], id).trim();
+    git(other, ["push", "-q", "origin", ...names.map((n) => theirs + ":refs/heads/" + n)]);
+    const mine = r.git("commit-tree", r.git("rev-parse", "HEAD^{tree}").trim(), "-p", "HEAD", "-m", "mine").trim();
+    for (const n of names) r.git("update-ref", "refs/heads/" + n, mine);
+  });
+  await command(page, "Update all branches");
+  await expect(page.getByTestId("left-out")).toBeVisible();
+  const box = async (s: string) => JSON.stringify(await page.getByTestId(s).boundingBox());
+  console.log("notice", await box("repo-notice"), "dismiss", await box("repo-notice-dismiss"), "graph", await box("graph"));
+  await page.screenshot({ path: "<scratch>/shots/many.png" });
+  await page.setViewportSize({ width: 1000, height: 600 });
+  console.log("small: notice", await box("repo-notice"), "dismiss", await box("repo-notice-dismiss"), "graph", await box("graph"));
+  await page.screenshot({ path: "<scratch>/shots/many-small.png" });
+});
+
+test("count while busy, keyboard, names, nothing to do", async ({ signedIn: page }) => {
+  const repo = await openWithRemote(page, sandbox, "p-busy", (r) => {
+    branch(r, "feature");
+    pushFromElsewhere(r, sandbox, "p-busy-sam", "feature");
+    r.git("fetch", "-q");
+    r.commit("Unpushed", { file: "u.txt" });
+    hook(r, "pre-push", "sleep 6");
+  });
+  const before = repo.git("rev-parse", "feature");
+  const posts: string[] = [];
+  page.on("request", (q) => { if (q.method() === "POST" && q.url().endsWith("/sync")) posts.push(q.postData() ?? ""); });
+  await toolbar(page, "push").click();
+  const count = sidebarRow(page, "local", "feature").getByTestId("behind");
+  await expect(count).toHaveAttribute("aria-disabled", "true");
+  console.log("busy title:", await count.getAttribute("title"));
+  await count.click({ force: true });
+  await count.dblclick({ force: true });
+  await sidebarRow(page, "local", "feature").click({ button: "right" });
+  console.log("busy menu:", JSON.stringify(await page.getByRole("menuitem").allTextContents()));
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("sync-note")).toHaveText("Pushed.", { timeout: 30000 });
+  console.log("sync posts while busy:", JSON.stringify(posts));
+  expect(repo.git("rev-parse", "feature")).toBe(before);
+  expect(cur(repo)).toBe("main");
+  // keyboard route
+  const tree = page.getByTestId("sidebar-tree");
+  await tree.focus();
+  for (let i = 0; i < 30; i++) {
+    const active = await tree.getAttribute("aria-activedescendant");
+    if (await page.locator('[id="' + active + '"]').getAttribute("data-name") === "feature") break;
+    await page.keyboard.press("ArrowDown");
+  }
+  await page.keyboard.press("Shift+F10");
+  await expect(page.getByRole("menu")).toBeVisible();
+  console.log("kbd menu:", JSON.stringify(await page.getByRole("menuitem").allTextContents()));
+  const pull = menuItem(page, "Pull");
+  for (let i = 0; i < 15 && !(await pull.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("sync-note")).toHaveText("feature: Fast-forwarded.");
+  await expect(count).toHaveCount(0);
+  // toolbar menu by keyboard
+  const more = page.getByTestId("toolbar-pull-menu");
+  console.log("more name:", await more.getAttribute("aria-label"), "title:", await more.getAttribute("title"));
+  await more.focus();
+  await page.keyboard.press("Enter");
+  await expect(menuItem(page, "Update all branches")).toBeVisible();
+  console.log("menu item focused:", await menuItem(page, "Update all branches").evaluate((e) => e === document.activeElement));
+  await page.keyboard.press("Escape");
+  console.log("focus back on button:", await more.evaluate((e) => e === document.activeElement));
+  await command(page, "Update all branches");
+  await expect(page.getByTestId("sync-note")).toHaveText("All branches are up to date.");
+  await sidebarRow(page, "local", "feature").click({ button: "right" });
+  await menuItem(page, "Pull").click();
+  await expect(page.getByTestId("sync-note")).toHaveText("feature: Already up to date.");
+});
+
+test("fast-forward by drag without checkout, names with slashes and a tag of the same name", async ({ signedIn: page }) => {
+  let theirs = "";
+  const repo = await openWithRemote(page, sandbox, "p-drag", (r) => {
+    branch(r, "team/x/feature");
+    theirs = pushFromElsewhere(r, sandbox, "p-drag-sam", "team/x/feature");
+    r.git("fetch", "-q");
+    r.git("tag", "team/x/feature", "main");
+    r.write("notes.txt", "dirty\n");
+  });
+  await dragAndDrop(page, page.locator('[data-testid="sidebar-row"][data-kind="remote-branch"][data-name="origin/team/x/feature"]'), localRow(page, "team/x/feature"));
+  const items = await page.getByRole("menuitem").allTextContents();
+  console.log("drop menu:", JSON.stringify(items));
+  await page.getByRole("menuitem").filter({ hasText: /^Fast-forward/ }).click();
+  await expect.poll(() => repo.git("rev-parse", "refs/heads/team/x/feature").trim()).toBe(theirs);
+  expect(cur(repo)).toBe("main");
+  expect(repo.git("status", "--porcelain").trim()).toBe("M notes.txt");
+});

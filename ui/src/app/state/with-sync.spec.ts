@@ -250,3 +250,34 @@ describe("withSync", () => {
     expect(store.syncNotes()["a"].text).toBe("Stopped on 1 conflicted file.");
   });
 });
+
+describe("the end of work on a named branch and of Update all", () => {
+  it("names the branch in the status bar and in the notice, and keeps what a force push needs", async () => {
+    const { store } = setup();
+    const named = { branch: "feature", hash: "h", upstream: "origin/feature" };
+    await store.startSync("a", { kind: "pull", ...named });
+    store.applySyncFinished(finished({ kind: "pull", outcome: "upToDate", message: "Already up to date.", branch: "feature" }));
+    expect(store.syncNotes()["a"].text).toBe("feature: Already up to date.");
+    await store.startSync("a", { kind: "pull", ...named });
+    store.applySyncFinished(finished({ kind: "pull", outcome: "diverged", message: "The branch 'feature' has diverged from origin/feature and was not moved.", branch: "feature" }));
+    expect(store.notices()["a"]).toEqual({ kind: "diverged", text: "The branch 'feature' has diverged from origin/feature and was not moved.", branch: "feature" });
+    await store.startSync("a", { kind: "push", ...named });
+    store.applySyncFinished(finished({ outcome: "rejected", message: "rejected (fetch first)", branch: "feature" }));
+    expect(store.notices()["a"]).toMatchObject({ kind: "rejected", branch: "feature", text: "feature: rejected (fetch first)" });
+    await store.startSync("a", { kind: "prepareForcePush", ...named });
+    store.applySyncFinished(finished({ kind: "prepareForcePush", branch: "feature" }));
+    expect(store.takePreparedForcePush("a")?.named).toEqual(named);
+  });
+
+  it("says how many branches Update all moved and keeps the ones left out in a notice", async () => {
+    const { store } = setup();
+    const leftOut = [{ branch: "feature/b", reason: "diverged" as const, message: "It has diverged from its upstream.", worktree: null }];
+    await store.startSync("a", { kind: "updateAll" });
+    store.applySyncFinished(finished({ kind: "updateAll", message: "Updated 1 branch.", updated: ["feature/a"], leftOut }));
+    expect(store.syncNotes()["a"].text).toBe("Updated 1 branch.");
+    expect(store.notices()["a"]).toEqual({ kind: "leftOut", text: "Not updated:", leftOut });
+    await store.startSync("a", { kind: "updateAll" });
+    store.applySyncFinished(finished({ kind: "updateAll", outcome: "upToDate", message: "All branches are up to date.", updated: [], leftOut: [] }));
+    expect(store.notices()["a"]).toBeUndefined();
+  });
+});

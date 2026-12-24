@@ -80,7 +80,7 @@ describe("integration menus", () => {
     const feature = { name: "feature", targetHash: "a".repeat(40), isHead: false, upstream: null, ahead: 0, behind: 0, upstreamGone: false };
     const store = {
       activeId: () => "tab", references: () => ({ tab: { head: { hash: "b", branch: "main" }, local: [feature], remotes: [], tags: [], stashes: [], worktrees: [], brokenReferences: [] } }), activeSelection: () => null,
-      branchMenu: () => branchMenu, calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true, activeToolbar: () => ({ buttons: { pull: { enabled: false }, push: { enabled: false } } }),
+      branchMenu: () => branchMenu, activeRunKind: () => null, calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true, activeToolbar: () => ({ buttons: { pull: { enabled: false }, push: { enabled: false } } }),
     };
     TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: RefActions, useValue: refs }] });
     return { actions: TestBed.inject(Actions), refs };
@@ -94,6 +94,8 @@ describe("integration menus", () => {
       "Merge feature into main",
       "Rebase feature onto main (feature will be checked out first)",
     ]);
+    // A fast-forward needs no checkout and speaks of none.
+    expect(actions.menu({ kind: "drop", options: options({ fastForward: choice({ checkedOutHere: false }) }) as never })[0].title).toBe("Fast-forward main to feature");
     entries[1].run();
     expect(refs.integrate).toHaveBeenCalledWith(expect.objectContaining({ source: "feature", target: "main" }), "merge");
   });
@@ -280,7 +282,7 @@ it("asks about a branch that another worktree holds from the command panel, the 
     activeId: () => "tab", tabs: () => [], references: () => ({ tab: refs }), askConfirmation: vi.fn(), checkoutBranch: vi.fn(), checkoutRemoteBranch: vi.fn(),
     activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none, branchMenu: none,
     activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: () => "no", calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
-    activeToolbar: () => ({ buttons: { fetch: off, pull: off, push: off, branch: off, stash: off, pop: off } }),
+    activeRunKind: () => null, activeToolbar: () => ({ buttons: { fetch: off, updateAll: off, pull: off, push: off, branch: off, stash: off, pop: off } }),
   };
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
   const actions = TestBed.inject(Actions);
@@ -382,5 +384,52 @@ describe("the color of a single tab", () => {
     expect(titles(setup(tab("gone", { state: "missing" })).menu())).toEqual(["Close tab", "Copy full path"]);
     TestBed.resetTestingModule();
     expect(titles(setup(tab("one", { group: "g", mainPath: "C:/repos/one", groupColor: 1 })).menu())).toEqual(["Close tab", "Copy full path"]);
+  });
+});
+
+describe("updating a branch that is not checked out", () => {
+  const local = (name: string, extra: object = {}) => ({ name, targetHash: "a".repeat(40), isHead: false, upstream: `origin/${name}`, ahead: 0, behind: 1, upstreamGone: false, ...extra });
+  const tree = { path: "C:/work/app-held", name: "app-held", head: "a".repeat(40), branch: "held", missing: false, isCurrent: false, tabId: null };
+  const setup = (running: object | null = null) => {
+    const refs = { pull: vi.fn(), push: vi.fn(), checkoutAndPull: vi.fn(), updateAll: vi.fn() };
+    const references = {
+      head: { hash: "b", branch: "main" }, local: [local("main", { isHead: true }), local("free"), local("held"), local("gone", { upstreamGone: true })],
+      remotes: [{ name: "origin", branches: [] }], tags: [], stashes: [], worktrees: [tree], brokenReferences: [],
+    };
+    const off = { enabled: false };
+    const none = () => null;
+    const store = {
+      activeId: () => "tab", tabs: () => [], references: () => ({ tab: references }), activeSelection: none, branchMenu: none, activeRunKind: () => running, activeChanges: none, activeDiff: none,
+      activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: () => "no",
+      calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
+      activeToolbar: () => ({ buttons: { fetch: off, pull: off, updateAll: { enabled: !running }, push: off, branch: off, stash: off, pop: off } }),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: RefActions, useValue: refs }] });
+    const actions = TestBed.inject(Actions);
+    const menu = (title: string) => actions.menu({ kind: "reference", row: { kind: "local", title, hash: "a".repeat(40) } });
+    return { actions, refs, menu };
+  };
+  const ownTitles = (entries: { title: string }[]) => entries.map((entry) => entry.title).filter((title) => /^(Check out|Pull|Push|Delete)/.test(title));
+
+  it("offers Check out and pull, Pull and Push by what the branch has, names the worktree that holds it, and keeps Delete last", () => {
+    const { menu, refs } = setup();
+    expect(ownTitles(menu("free"))).toEqual(["Check out", "Check out and pull", "Pull", "Push", "Delete"]);
+    expect(ownTitles(menu("held"))).toEqual(["Check out", "Pull in worktree app-held", "Push", "Delete"]);
+    expect(ownTitles(menu("gone"))).toEqual(["Check out", "Push", "Delete"]);
+    expect(menu("free").at(-1)!.title).toBe("Delete");
+    menu("free").find((entry) => entry.title === "Pull")!.run();
+    expect(refs.pull).toHaveBeenCalledWith("free");
+  });
+
+  it("names the branch in the command panel, with Update all branches", () => {
+    const { actions } = setup();
+    const titles = actions.commands().filter((action) => action.group === "Sync").map((action) => action.title);
+    expect(titles).toEqual(["Update all branches", "Check out and pull free", "Pull free", "Push free", "Pull held in worktree app-held", "Push held", "Push gone"]);
+  });
+
+  it("offers none of it while network work runs", () => {
+    const { actions, menu } = setup({ kind: "fetch" });
+    expect(ownTitles(menu("free"))).toEqual(["Check out", "Delete"]);
+    expect(actions.commands().filter((action) => action.group === "Sync")).toEqual([]);
   });
 });

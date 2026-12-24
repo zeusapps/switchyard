@@ -80,6 +80,21 @@ export class Sidebar {
     this.choose(row, event);
   }
 
+  /** The behind count pulls its branch. It neither selects the row nor, on a double-click, checks the branch out. */
+  protected pullCount(row: SidebarRow, event: MouseEvent): void {
+    event.stopPropagation();
+    // The second click of a double-click pulls nothing more, also when the first pull is already over.
+    if (event.detail > 1 || this.store.activeRunKind()) return;
+    this.refActions.pull(row.title);
+  }
+
+  protected behindHint(row: SidebarRow): string {
+    if (this.store.activeRunKind()) return "Another network operation is running in this repository.";
+    const count = row.branch!.behind;
+    const holder = this.references()?.worktrees.find((tree) => !tree.isCurrent && tree.branch === row.title);
+    return `Pull ${row.title}${holder ? ` in worktree ${holder.name}` : ""}: ${count} ${count === 1 ? "commit" : "commits"} behind`;
+  }
+
   /** A double-click checks out a branch, local or remote. A single click only jumps to its commit, as before. */
   protected doubleClick(row: SidebarRow): void {
     if (row.hash && (row.kind === "local" || row.kind === "remote-branch")) this.refActions.checkout(row.kind, row.title, row.hash);

@@ -16,8 +16,10 @@ internal sealed record SyncProgressDto(string Id, string OperationId, string Kin
 /// For <c>rejected</c> and for a finished <c>prepareForcePush</c>, <c>remoteBranch</c> (<c>origin/main</c>) and <c>remoteHash</c> (the hash of that
 /// remote-tracking branch, or null) say what to force push against. Only <c>prepareForcePush</c> reports <c>lostCount</c> and
 /// <c>lostSubjects</c> (at most five, newest first): the commits of the remote branch that a force push would remove.
+/// <c>branch</c> is the local branch that the request named, or null. Only a finished <c>updateAll</c> that got past its fetch reports <c>updated</c>,
+/// the names of the branches that moved, and <c>leftOut</c>, the branches that are behind and did not move.
 /// </summary>
-internal sealed record SyncFinishedDto(string Id, string OperationId, string Kind, string Outcome, string? Message, string? RemoteBranch, string? RemoteHash, int? LostCount, IReadOnlyList<string>? LostSubjects, int? Conflicted);
+internal sealed record SyncFinishedDto(string Id, string OperationId, string Kind, string Outcome, string? Message, string? RemoteBranch, string? RemoteHash, int? LostCount, IReadOnlyList<string>? LostSubjects, int? Conflicted, string? Branch, IReadOnlyList<string>? Updated, IReadOnlyList<LeftOutBranch>? LeftOut);
 
 /// <summary>The operation that runs in a repository now, for a client that connects while it runs.</summary>
 internal sealed record SyncStateDto(bool Running, string? OperationId, string? Kind);
@@ -76,6 +78,7 @@ public sealed class SyncManager : IHostedService, IDisposable
         SyncKind.PushTag => "pushTag",
         SyncKind.PullMerge => "pullMerge",
         SyncKind.PullRebase => "pullRebase",
+        SyncKind.UpdateAll => "updateAll",
         _ => "deleteRemoteBranch",
     };
 
@@ -90,6 +93,7 @@ public sealed class SyncManager : IHostedService, IDisposable
         "deleteRemoteBranch" => SyncKind.DeleteRemoteBranch,
         "pullMerge" => SyncKind.PullMerge,
         "pullRebase" => SyncKind.PullRebase,
+        "updateAll" => SyncKind.UpdateAll,
         _ => null,
     };
 
@@ -239,10 +243,14 @@ public sealed class SyncManager : IHostedService, IDisposable
         }
         Remove(repository, operation);
 
-        messages.Writer.TryWrite((FinishedMessage, new SyncFinishedDto(tab.Id, operation.Id, kind, OutcomeName(outcome.Kind), message, outcome.RemoteBranch, outcome.RemoteHash, outcome.LostCount, outcome.LostSubjects, outcome.Conflicted)));
+        messages.Writer.TryWrite((FinishedMessage, new SyncFinishedDto(tab.Id, operation.Id, kind, OutcomeName(outcome.Kind), message, outcome.RemoteBranch, outcome.RemoteHash, outcome.LostCount, outcome.LostSubjects, outcome.Conflicted, NamedBranchOf(request), outcome.Updated, outcome.LeftOut)));
         messages.Writer.Complete();
         await sender;
     }
+
+    /// <summary>The local branch that a pull or push request named; a delete on a remote and a tag push name something else.</summary>
+    private static string? NamedBranchOf(SyncRequest request) =>
+        request.Kind is SyncKind.Pull or SyncKind.Push or SyncKind.ForcePush or SyncKind.PrepareForcePush ? request.Branch : null;
 
     private void CancelAll()
     {

@@ -4,7 +4,7 @@ import type { ToolbarButton } from "../../state/toolbar-state";
 import { RefActions } from "../overlays/ref-actions";
 
 /**
- * The toolbar of the active repository (spec: repository-toolbar): Fetch, Pull, Push, Branch, Stash with a menu, and Pop. A button
+ * The toolbar of the active repository (spec: repository-toolbar): Fetch, Pull with a menu, Push, Branch, Stash with a menu, and Pop. A button
  * that cannot run keeps its place and says why in its hint. It stays focusable, so that the keyboard reaches the reason too.
  */
 @Component({
@@ -31,6 +31,7 @@ export class RepoToolbar {
     return {
       fetch: hint("fetch", "Fetch all remotes and remove the remote branches that are gone"),
       pull: hint("pull", "Pull: fetch the upstream and fast-forward the branch"),
+      updateAll: hint("updateAll", "Update all branches"),
       push: hint("push", "Push the checked-out branch"),
       branch: hint("branch", "Create a branch at the checked-out commit"),
       stash: hint("stash", "Stash the uncommitted changes, untracked files included"),
@@ -62,9 +63,10 @@ export class RepoToolbar {
     }
   }
 
-  protected openStashMenu(event: MouseEvent): void {
-    if (!this.state().buttons.stash.enabled) return;
+  /** The menu beside Pull or beside Stash. */
+  protected openMenu(button: "updateAll" | "stash", event: MouseEvent): void {
+    if (!this.state().buttons[button].enabled) return;
     const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    this.store.showMenu({ kind: "stash-button" }, box.left, box.bottom);
+    this.store.showMenu({ kind: button === "stash" ? "stash-button" : "pull-button" }, box.left, box.bottom);
   }
 }

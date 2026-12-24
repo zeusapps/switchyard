@@ -100,6 +100,8 @@ export const AppStore = signalStore(
       activeChosen: computed(() => store.chosen()[store.activeId() ?? ""] ?? null),
       /** The network operation of the active tab, and the notice and the last outcome that the tab shows. */
       activeSync: computed(() => store.syncRuns()[store.activeId() ?? ""] ?? null),
+      /** What runs there, without its progress: for a view that only asks whether something runs. */
+      activeRunKind,
       activeNotice: computed(() => store.notices()[store.activeId() ?? ""] ?? null),
       /** The refs that git cannot read in the active repository; they are left out of the history and the sidebar. */
       activeBrokenReferences: computed(() => store.references()[store.activeId() ?? ""]?.brokenReferences ?? []),

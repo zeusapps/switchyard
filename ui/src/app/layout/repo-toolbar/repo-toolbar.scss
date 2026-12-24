@@ -55,7 +55,7 @@ button {
 
 .divider { align-self: stretch; width: 1px; margin: 3px var(--space-1); background: var(--border); }
 
-// Stash and the menu beside it are one control.
+// Pull and Stash each form one control with the menu beside it.
 .split {
   display: inline-flex;
   button:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }

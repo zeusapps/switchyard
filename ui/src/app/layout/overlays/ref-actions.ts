@@ -43,6 +43,16 @@ export class RefActions {
     return id && refs ? { id, refs } : null;
   }
 
+  /** The local branch of this name, or the checked-out one without a name. */
+  private branchOf(refs: References, name?: string): LocalBranch | undefined {
+    return refs.local.find((candidate) => (name ? candidate.name === name : candidate.isHead));
+  }
+
+  /** How a request names a branch: with what the interface showed of it, so that the backend refuses when it has changed. */
+  private named(branch: LocalBranch): Pick<SyncStart, "branch" | "hash" | "upstream"> {
+    return { branch: branch.name, hash: branch.targetHash, upstream: branch.upstream ?? "" };
+  }
+
   private start(request: SyncStart): void {
     const id = this.store.activeId();
     if (id) void this.store.startSync(id, request);
@@ -66,8 +76,25 @@ export class RefActions {
     this.start({ kind: "fetch" });
   }
 
-  pull(): void {
-    this.start({ kind: "pull" });
+  /** Pulls the checked-out branch, or the named one, which stays not checked out. */
+  pull(name?: string): void {
+    const refs = this.references()?.refs;
+    const branch = name && refs ? this.branchOf(refs, name) : undefined;
+    if (name && !branch) return;
+    this.start({ kind: "pull", ...(branch && !branch.isHead ? this.named(branch) : {}) });
+  }
+
+  /** Checks a branch out and then pulls it. When the checkout fails, or another worktree holds the branch, nothing is pulled. */
+  async checkoutAndPull(name: string, hash: string): Promise<void> {
+    const id = this.store.activeId();
+    const refs = this.references()?.refs;
+    if (!id || !refs || this.askHeld(refs, name)) return;
+    if (await this.store.checkoutBranch(id, name, hash)) void this.store.startSync(id, { kind: "pull" });
+  }
+
+  /** Fast-forwards every branch that is only behind its upstream. */
+  updateAll(): void {
+    this.start({ kind: "updateAll" });
   }
 
   /** Pull when the branch has diverged: fetches the upstream, then merges it into the branch with a merge commit. */
@@ -93,28 +120,30 @@ export class RefActions {
     else this.start({ kind: "pullRebase" });
   }
 
-  /** Pushes the checked-out branch. A branch without an upstream goes to the only remote, or to the one the user chooses. */
-  push(): void {
+  /** Pushes the checked-out branch, or the named one. A branch without an upstream goes to the only remote, or to the one the user chooses. */
+  push(name?: string): void {
     const found = this.references();
     if (!found) return;
-    const branch = found.refs.local.find((candidate) => candidate.isHead);
+    const branch = this.branchOf(found.refs, name);
+    if (name && !branch) return;
+    const named = branch && !branch.isHead ? this.named(branch) : {};
     if (branch && !branch.upstream && found.refs.remotes.length > 1) {
       this.chooseRemote(
         found.refs,
         `Push ${branch.name}`,
         [`${branch.name} has no upstream yet. It will be pushed to a branch of the same name, which becomes its upstream.`],
         "Push",
-        (remote) => this.start({ kind: "push", remote, upstream: "" }),
+        (remote) => this.start({ kind: "push", ...named, remote, upstream: "" }),
       );
       return;
     }
     // The push carries the upstream that the interface shows: the backend refuses it when the upstream has changed since.
     const upstream = branch?.upstream ?? "";
     if (branch?.otherUpstream && branch.otherUpstreamRemote) {
-      this.askPushToOtherName(found.refs, branch.name, branch.otherUpstream, branch.otherUpstreamRemote);
+      this.askPushToOtherName(found.refs, branch.name, branch.otherUpstream, branch.otherUpstreamRemote, named);
       return;
     }
-    this.start({ kind: "push", upstream });
+    this.start({ kind: "push", ...named, upstream });
   }
 
   /**
@@ -122,7 +151,7 @@ export class RefActions {
    * names it and offers the branch of the local name on the same remote, which is tracked from then on: new, or an existing one that
    * the push updates. That one is the confirming (rightmost) button; Cancel has the focus and sends nothing.
    */
-  private askPushToOtherName(refs: References, branch: string, tracked: string, remote: string): void {
+  private askPushToOtherName(refs: References, branch: string, tracked: string, remote: string, named: Pick<SyncStart, "branch" | "hash">): void {
     const created = `${remote}/${branch}`;
     const exists = refs.remotes.some((candidate) => candidate.name === remote && candidate.branches.some((remoteBranch) => remoteBranch.name === branch));
     this.store.askConfirmation({
@@ -136,28 +165,31 @@ export class RefActions {
       items: [],
       confirm: exists ? `Push to ${created}` : `Push to new ${created}`,
       // The other-named push is the risky one (the accident of TRIAL-004), so it carries the danger style; the same-named one is the primary action.
-      alternate: { label: `Push to ${tracked}`, danger: true, run: () => this.start({ kind: "push", upstream: tracked }) },
+      alternate: { label: `Push to ${tracked}`, danger: true, run: () => this.start({ kind: "push", ...named, upstream: tracked }) },
       primaryConfirm: true,
-      run: () => this.start({ kind: "push", newBranch: true, upstream: tracked }),
+      run: () => this.start({ kind: "push", ...named, newBranch: true, upstream: tracked }),
     });
   }
 
   /**
    * After a rejected push: asks the backend what the remote branch holds now and which commits a force push would take from it. The
    * question follows when that check ends (see `askForcePush`). A branch without an upstream needs the remote when there are several.
-   * After a rejected push to a new branch of the local name (`newBranch`) the check, like the push, goes to that branch.
+   * After a rejected push to a new branch of the local name (`newBranch`) the check, like the push, goes to that branch. A
+   * rejection of a named push (`name`) stays with that branch, whatever is checked out by now.
    */
-  prepareForcePush(remoteBranch: string | null, newBranch = false): void {
-    if (newBranch) {
-      this.start({ kind: "prepareForcePush", newBranch: true });
-      return;
-    }
+  prepareForcePush(remoteBranch: string | null, newBranch = false, name?: string): void {
     const found = this.references();
     if (!found) return;
-    const branch = found.refs.local.find((candidate) => candidate.isHead);
+    const branch = this.branchOf(found.refs, name);
+    if (name && !branch) return;
+    const named = name && branch ? this.named(branch) : {};
+    if (newBranch) {
+      this.start({ kind: "prepareForcePush", ...named, newBranch: true });
+      return;
+    }
     const part = remoteBranch ? splitRemoteBranch(found.refs, remoteBranch) : null;
     const needsRemote = !!branch && !branch.upstream && found.refs.remotes.length > 1 && !!part;
-    this.start(needsRemote ? { kind: "prepareForcePush", remote: part!.remote } : { kind: "prepareForcePush" });
+    this.start({ kind: "prepareForcePush", ...named, ...(needsRemote ? { remote: part!.remote } : {}) });
   }
 
   /** The force-push question: the commits that the remote branch loses, as far as the last look knows them. Nothing is forced before it. */
@@ -166,17 +198,18 @@ export class RefActions {
     if (!id) return;
     const target = prepared.remoteBranch ?? "the remote branch";
     const more = prepared.lostCount - prepared.lostSubjects.length;
+    const branch = prepared.named?.branch;
     this.store.askConfirmation({
-      title: `Force push to ${target}?`,
+      title: branch ? `Force push ${branch} to ${target}?` : `Force push to ${target}?`,
       lines:
         prepared.lostCount > 0
           ? [`The remote branch will no longer have ${prepared.lostCount === 1 ? "this commit" : `these ${prepared.lostCount} commits`}, and others who use the remote lose ${prepared.lostCount === 1 ? "it" : "them"} too:`]
-          : ["The remote branch holds no commit that your branch lacks. It will be overwritten with your branch."],
+          : [`The remote branch holds no commit that ${branch ?? "your branch"} lacks. It will be overwritten with ${branch ?? "your branch"}.`],
       items: more > 0 ? [...prepared.lostSubjects, `and ${more} more`] : prepared.lostSubjects,
       confirm: "Force push",
       pose: "forcePush",
       // The lease is what the check saw: a remote that moved since then refuses the push.
-      run: () => this.start({ kind: "forcePush", lease: prepared.remoteHash ?? "", ...(prepared.remoteBranch ? { target: prepared.remoteBranch } : {}), ...(prepared.newBranch ? { newBranch: true } : {}) }),
+      run: () => this.start({ kind: "forcePush", ...prepared.named, lease: prepared.remoteHash ?? "", ...(prepared.remoteBranch ? { target: prepared.remoteBranch } : {}), ...(prepared.newBranch ? { newBranch: true } : {}) }),
     });
   }
 
