@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T19:45Z
-- Stage: 3. Recheck of fix round 2
+- Updated (UTC): 2026-12-24T19:55Z
+- Stage: Gate B
 - Target: base `7dae974`, the commit "Step 9a: fix round 2"
-- Waiting for the user: nothing
-- Next: recheck, then the trial by the user
+- Waiting for the user: the trial, then the approval of the push
+- Next: changes from the trial, then push, checks on both systems, archive and merge when approved
 
 ## Current orchestrator
 
@@ -42,11 +42,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-002 | QA | Claude Code / role default | none | Recheck of QA-001 to QA-003, and a start in a worktree | the commit "Step 9a: fix round 1" | 2026-12-24T19:07Z | 2026-12-24T19:33Z | completed: one warning | `reports/qa-002.md` | QA-031 to QA-040 |
 | analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001 to 003, 005, 007 to 009 | the commit "Step 9a: fix round 1" | 2026-12-24T19:07Z | 2026-12-24T19:33Z | completed: no new finding | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-040 |
 | Build 5 | Developer | Claude Code / role default | none | Fix round 2: QA-031, and plain words for a folder that cannot be read | the commit "Step 9a: fix round 1 rechecked" | 2026-12-24T19:33Z | 2026-12-24T19:45Z | handed off | inline handoff; target `head=e250268 files=59 diff=de99e4a18c72` (PM re-ran it, matches) | none |
-| qa-003 | QA | Claude Code / role default | none | Recheck of QA-031 | the commit "Step 9a: fix round 2" | 2026-12-24T19:45Z |  | running | `reports/qa-003.md` | QA-041 to QA-050 |
+| qa-003 | QA | Claude Code / role default | none | Recheck of QA-031 | the commit "Step 9a: fix round 2" | 2026-12-24T19:45Z | 2026-12-24T19:55Z | completed: no new finding | `reports/qa-003.md` | QA-041 to QA-050 |
 
 ## Findings
 
-Open 1 · deferred 2 · verified 10 · dismissed 0 · duplicate 0
+Open 0 · deferred 2 · verified 11 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -60,7 +60,7 @@ Open 1 · deferred 2 · verified 10 · dismissed 0 · duplicate 0
 | ANALYSIS-007 | [analysis-001](analysis-001.md) | 1.1, 1.4 | suggestion | no, taken in: unused parts | verified | Build 4 | [analysis-002](analysis-002.md) |
 | ANALYSIS-008 | [analysis-001](analysis-001.md) | 1.5 | suggestion | no, taken in: a worktree finished more than 90 days ago gets no mark | verified | Build 4 | [analysis-002](analysis-002.md) |
 | ANALYSIS-009 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no, taken in as a known limit: on macOS a program that stands in the folder does not stop the removal | verified | Build 4 | [analysis-002](analysis-002.md) |
-| QA-031 | [qa-002](qa-002.md) | 1.5, "New branch" | warning | yes: where git keeps no reflog, a new branch is marked as merged and chosen at first in the cleanup | fixed | Build 5 | pending |
+| QA-031 | [qa-002](qa-002.md) | 1.5, "New branch" | warning | yes: where git keeps no reflog, a new branch is marked as merged and chosen at first in the cleanup | verified | Build 5 | [qa-003](qa-003.md) |
 | ANALYSIS-004 | [analysis-001](analysis-001.md) | 1.5 | suggestion | no: other tabs are checked one after the other after each removal | deferred | unassigned | pending |
 | ANALYSIS-006 | [analysis-001](analysis-001.md) | 1.4 | suggestion | no: one walk of the folder too many | deferred | unassigned | pending |
 
@@ -114,6 +114,11 @@ Open 1 · deferred 2 · verified 10 · dismissed 0 · duplicate 0
 ### 2026-12-24T19:45Z · Fix round 2 built
 
 - On Windows: Release build with 0 warnings; 1137 .NET tests; the removal classes 3 times, 44 of 44; format. The interface did not change.
+
+### 2026-12-24T19:55Z · Reviews passed
+
+- qa-003, on Windows: Release build; the removal classes 43 of 43; four specs in Edge 85 passed, 20 skipped; the trial package with no window, on repositories of QA. Not run on the last version: the full browser suite, macOS, the smoke test; the hosted checks run them after the push.
+- The trial package and seven example worktrees are ready for the user.
 
 ## Follow-ups
 
