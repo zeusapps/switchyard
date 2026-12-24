@@ -6,10 +6,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T06:48Z
+- Updated (UTC): 2026-12-24T09:07Z
 - Stage: Gate B
 - Target: base `79093f6`
-- Waiting for the user: a trial of the package with steps 8i and 8j
+- Waiting for the user: the push, together with step 8j
 - Next: changes from the trial, then push, macOS checks, archive and merge when approved
 
 ## Current orchestrator
@@ -27,6 +27,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23T22:41Z | Approved the plan of the night's work: this step and step 8j are planned, built and reviewed while the user is away; the PM approves both plans; project names of groups can be renamed too; up to 4 browser workers | No push, merge, archive or release of this step before the user has tried it |
 | 2026-12-23T22:41Z | Gate A approved by the PM under that permission. Chosen: a single tab carries the project's name (other option: a name for the tab alone, lost when a group forms) | To be shown at gate B |
 | 2026-12-23T22:41Z | Chosen by the PM: a click outside the field saves the name (other option: it cancels) | To be shown at gate B |
+| 2026-12-24T09:07Z | Tried the package and accepted the rename, with the choices above kept | Ready for push, macOS checks and merge when approved |
 
 ## Runs
 

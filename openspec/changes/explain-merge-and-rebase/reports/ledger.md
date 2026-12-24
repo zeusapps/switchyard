@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T08:32Z
-- Stage: 2. Build after the trial
-- Target: base `4bb3398`, the commit "Step 8j: fix round 2"
-- Waiting for the user: nothing for this change
-- Next: Build 5, its reviews, a new trial package
+- Updated (UTC): 2026-12-24T09:07Z
+- Stage: 3. Review of Build 5
+- Target: base `4bb3398`, the commit "Step 8j: entries that cannot run here"
+- Waiting for the user: a trial of the new drop menu
+- Next: qa-004 and analysis-004, then gate B
 
 ## Current orchestrator
 
@@ -44,7 +44,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 4 | Developer | Claude Code / role default | none | Fix round 2: ANALYSIS-031 to 033, QA-007, QA-032 | the commit "Step 8j: fix round 1 rechecked" | 2026-12-24T04:07Z | 2026-12-24T04:51Z | handed off | inline handoff; target `head=af2502a files=31 diff=8273697c2b85` (PM re-ran it, matches) | none |
 | qa-003 | QA | Claude Code / role default | none | Recheck of QA-007, QA-031, QA-032 and the full browser suite in Edge | the commit "Step 8j: fix round 2" | 2026-12-24T04:51Z | 2026-12-24T06:48Z | completed: one older warning | `reports/qa-003.md` | QA-041 to QA-050 |
 | analysis-003 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-031 to 033 and of the menu rule | the commit "Step 8j: fix round 2" | 2026-12-24T04:51Z | 2026-12-24T06:48Z | completed: no new finding | `reports/analysis-003.md` | ANALYSIS-041 to ANALYSIS-050 |
-| Build 5 | Developer | Claude Code / role default | none | Task 1.6 | the commit "Step 8j: entries that cannot run here, planned after the trial" | 2026-12-24T08:32Z |  | running | inline handoff | none |
+| Build 5 | Developer | Claude Code / role default | none | Task 1.6 | the commit "Step 8j: entries that cannot run here, planned after the trial" | 2026-12-24T08:32Z | 2026-12-24T09:07Z | handed off | inline handoff; target `head=e20a62a files=31 diff=98b4de358201` (PM re-ran it, matches) | none |
+| qa-004 | QA | Claude Code / role default | none | Task 1.6 | the commit "Step 8j: entries that cannot run here" | 2026-12-24T09:07Z |  | running | `reports/qa-004.md` | QA-051 to QA-060 |
+| analysis-004 | Code analyzer | Claude Code / role default | none | Task 1.6 | the commit "Step 8j: entries that cannot run here" | 2026-12-24T09:07Z |  | running | `reports/analysis-004.md` | ANALYSIS-051 to ANALYSIS-060 |
 
 ## Findings
 
@@ -116,6 +118,10 @@ Open 0 · deferred 5 · verified 12 · dismissed 0 · duplicate 3
 
 - On Windows: Release build; 1087 .NET tests; 979 interface tests; format; the full browser suite in Edge 745 passed, 2 skipped; four specs in WebKit 87 passed, 18 skipped. Not tried: macOS, a real screen reader, the real window.
 - QA-041: a drop menu stays open when another tab becomes active, and its action then runs in that worktree. It was forced in a trial and exists since the drop menu does. The user is told at gate B.
+
+### 2026-12-24T09:07Z · Build 5: entries that cannot run here
+
+- On Windows: Release build; 1087 .NET tests; 979 interface tests; format; six specs in Edge and in WebKit, 146 passed and 18 skipped in each. The PM looked at the pictures of both drop directions and of a small window.
 
 ## Follow-ups
 

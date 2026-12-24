@@ -1,9 +1,13 @@
+import { join } from "node:path";
+import type { Locator } from "@playwright/test";
 import { expect, test } from "./app";
-import { Sandbox } from "./repository";
+import { Sandbox, type Repo } from "./repository";
 import { menuItem, notice, sidebarRow } from "./branches";
 import { entryNames, diverged, dragAndDrop, dragOver, dropMenu, featureAhead, ghost, label, localRow, open, press, startDrag } from "./integration";
 
 const sandbox = new Sandbox();
+/** How an entry of the menu is marked: its fill, and the kind of its outline. */
+const look = (entry: Locator) => entry.evaluate((element) => ({ fill: getComputedStyle(element).backgroundColor, outline: getComputedStyle(element).outlineStyle }));
 test.afterAll(() => sandbox.dispose());
 
 test.describe("dragging a branch", () => {
@@ -158,17 +162,96 @@ test.describe("the drop menu", () => {
     const before = repo.git("rev-parse", "main", "feature", "release");
     await dragAndDrop(page, localRow(page, "feature"), localRow(page, "release"));
     const items = dropMenu(page).getByRole("menuitem");
-    await expect(items.nth(0)).toHaveText("Fast-forward release to feature: release is checked out in worktree dm-worktree-wt");
-    await expect(items.nth(0)).toHaveAttribute("aria-disabled", "true");
-    await expect(items.nth(1)).toHaveText("Merge feature into release: release is checked out in worktree dm-worktree-wt");
-    await expect(items.nth(2)).toHaveAccessibleName("Rebase feature onto release (feature will be checked out first)");
-    await expect(items.nth(3)).toHaveText("Open worktree dm-worktree-wt");
+    await expect.poll(() => entryNames(items)).toEqual([
+      "Fast-forward release to feature",
+      "Merge feature into release",
+      "Open worktree dm-worktree-wt",
+      "Rebase feature onto release (feature will be checked out first)",
+    ]);
+    for (const index of [0, 1]) {
+      await expect(items.nth(index)).toHaveAttribute("aria-disabled", "true");
+      await expect(items.nth(index)).toHaveAccessibleDescription(/^Not available here release is checked out in worktree dm-worktree-wt\. /);
+    }
     await items.nth(1).click({ force: true });
     await expect(dropMenu(page)).toBeVisible();
     await menuItem(page, "Open worktree dm-worktree-wt").click();
     await expect(page.getByRole("tab", { name: "wt", exact: true })).toBeVisible();
     expect(repo.git("rev-parse", "main", "feature", "release")).toBe(before);
   });
+
+  test("shows an entry that cannot run here as such, focuses one that can, and opens the worktree from below it", async ({ signedIn: page }) => {
+    const repo = await open(page, diverged(sandbox, "dm-held-source", (r) => r.git("worktree", "add", "--quiet", "../dm-held-source-wt", "feature")));
+    const before = repo.git("rev-parse", "main", "feature");
+    await dragAndDrop(page, localRow(page, "feature"), localRow(page, "main"));
+    const merge = menuItem(page, "Merge feature into main");
+    const rebase = menuItem(page, "Rebase feature onto main");
+    await expect.poll(() => entryNames(dropMenu(page).getByRole("menuitem"))).toEqual(["Merge feature into main", "Rebase feature onto main", "Open worktree dm-held-source-wt"]);
+    await expect(merge).toBeFocused();
+    await expect(merge).not.toHaveAttribute("aria-disabled", "true");
+    await expect(rebase).toHaveAttribute("aria-disabled", "true");
+    await expect(rebase).toContainText("Not available here");
+    await expect(rebase).toContainText("feature is checked out in worktree dm-held-source-wt.");
+    await expect(rebase.locator("[data-dot=copy]")).not.toHaveCount(0);
+    await expect(rebase).toHaveAccessibleDescription(/^Not available here feature is checked out in worktree dm-held-source-wt\. feature's commits are copied/);
+
+    // The arrows reach it; it has an outline and no fill, and Enter and a click leave everything as it is.
+    await page.keyboard.press("ArrowDown");
+    await expect(rebase).toBeFocused();
+    expect(await look(rebase)).toEqual({ fill: "rgba(0, 0, 0, 0)", outline: "solid" });
+    await page.keyboard.press("Enter");
+    await rebase.hover();
+    await rebase.click({ force: true });
+    await expect(dropMenu(page)).toBeVisible();
+    expect((await look(rebase)).fill).toBe("rgba(0, 0, 0, 0)");
+    expect(repo.git("rev-parse", "main", "feature")).toBe(before);
+
+    // The way to the worktree stands directly below.
+    const above = (await rebase.boundingBox())!;
+    const below = (await menuItem(page, "Open worktree dm-held-source-wt").boundingBox())!;
+    expect(Math.abs(below.y - (above.y + above.height))).toBeLessThanOrEqual(1);
+    await menuItem(page, "Open worktree dm-held-source-wt").click();
+    await expect(page.getByRole("tab", { name: "wt", exact: true })).toBeVisible();
+  });
+
+  test("starts on the entry that can run when the first one cannot, in a worktree", async ({ signedIn: page }) => {
+    const repo = diverged(sandbox, "dm-held-target", (r) => r.git("worktree", "add", "--quiet", "../dm-held-target-wt", "feature"));
+    const linked = join(repo.path, "..", "dm-held-target-wt");
+    await open(page, { path: linked } as Repo, "feature");
+    await dragAndDrop(page, localRow(page, "feature"), localRow(page, "main"));
+    const merge = menuItem(page, "Merge feature into main");
+    const rebase = menuItem(page, "Rebase feature onto main");
+    await expect(rebase).toBeFocused();
+    await expect(merge).toHaveAttribute("aria-disabled", "true");
+    await expect(merge).toContainText("main is checked out in worktree");
+    expect((await look(merge)).fill).toBe("rgba(0, 0, 0, 0)");
+    const names = await entryNames(dropMenu(page).getByRole("menuitem"));
+    expect([names[0], names[1]!.startsWith("Open worktree "), names[2]]).toEqual(["Merge feature into main", true, "Rebase feature onto main"]);
+  });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`reads well on an entry that cannot run here, in the ${theme} theme`, async ({ openApp }) => {
+      const page = await openApp(async (p) => {
+        await p.context().request.put("/api/preferences", { data: { theme, lightTheme: "switchyard", darkTheme: "switchyard" } });
+      }, { colorScheme: theme });
+      await open(page, diverged(sandbox, `dm-contrast-${theme}`, (r) => r.git("worktree", "add", "--quiet", `../dm-contrast-${theme}-wt`, "feature")));
+      await dragAndDrop(page, localRow(page, "feature"), localRow(page, "main"));
+      const ratios = await menuItem(page, "Rebase feature onto main").evaluate((entry) => {
+        const light = (color: string) => {
+          const [r, g, b] = color.match(/[\d.]+/g)!.slice(0, 3).map((part) => {
+            const value = Number(part) / 255;
+            return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+        };
+        const behind = light(getComputedStyle(entry.closest(".menu")!).backgroundColor);
+        return [".title", ".mark", ".reason", ".detail"].map((part) => {
+          const front = light(getComputedStyle(entry.querySelector(part)!).color);
+          return (Math.max(front, behind) + 0.05) / (Math.min(front, behind) + 0.05);
+        });
+      });
+      for (const ratio of ratios) expect(ratio).toBeGreaterThanOrEqual(4.5);
+    });
+  }
 
   test("says that a branch is gone when it was deleted while the drag was under way", async ({ signedIn: page }) => {
     const repo = await open(page, featureAhead(sandbox, "dm-gone", (r) => r.git("branch", "other")));

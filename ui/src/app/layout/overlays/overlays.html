@@ -82,13 +82,21 @@
           </div>
         </div>
       } @else if (action.picture) {
-        <button type="button" cdkMenuItem class="pictured" [cdkMenuitemTypeaheadLabel]="action.title" [attr.aria-label]="action.title" [attr.aria-describedby]="'menu-detail-' + action.id" (cdkMenuItemTriggered)="execute(action)">
-          <span class="title">{{ action.title }}</span>
+        <button type="button" cdkMenuItem class="pictured" [class.unavailable]="!!action.unavailable" [cdkMenuItemDisabled]="!!action.disabled" [cdkMenuitemTypeaheadLabel]="action.title" [attr.aria-label]="action.title" [attr.aria-describedby]="(action.unavailable ? 'menu-mark-' + action.id + ' menu-reason-' + action.id + ' ' : '') + 'menu-detail-' + action.id" (cdkMenuItemTriggered)="execute(action)">
+          <span class="heading">
+            <span class="title">{{ action.title }}</span>
+            @if (action.unavailable) {
+              <span class="mark" [id]="'menu-mark-' + action.id"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M3.8 12.2l8.4-8.4" /></svg>Not available here</span>
+            }
+          </span>
+          @if (action.unavailable) {
+            <span class="reason" [id]="'menu-reason-' + action.id">{{ action.unavailable }}</span>
+          }
           <app-history-picture [picture]="action.picture" />
           <span class="detail" [id]="'menu-detail-' + action.id">{{ action.detail }}</span>
         </button>
       } @else {
-        <button type="button" cdkMenuItem [cdkMenuItemDisabled]="!!action.disabled" [attr.data-testid]="action.disabled ? 'menu-note' : null" (cdkMenuItemTriggered)="execute(action)">{{ action.title }}</button>
+        <button type="button" cdkMenuItem [class.attached]="action.attached" [cdkMenuItemDisabled]="!!action.disabled" [attr.data-testid]="action.disabled ? 'menu-note' : null" (cdkMenuItemTriggered)="execute(action)">{{ action.title }}</button>
       }
     }
   </div>

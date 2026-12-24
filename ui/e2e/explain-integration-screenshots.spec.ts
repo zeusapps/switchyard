@@ -5,7 +5,7 @@ import { menuItem, notice, openWithRemote, pushFromElsewhere, toolbar } from "./
 import { diverged, dragAndDrop, featureAhead, localRow, open } from "./integration";
 
 // Takes the review pictures of step 8j: the drop menu of diverged branches and of a fast-forward, the explanation window from a
-// branch's menu and from a pull, and a small window, in both themes. It writes nothing unless SWITCHYARD_SCREENSHOT_DIR names a folder.
+// branch's menu and from a pull, a small window, and the drops with a branch that another worktree holds, in both themes. It writes nothing unless SWITCHYARD_SCREENSHOT_DIR names a folder.
 const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
 test.skip(!folder, "SWITCHYARD_SCREENSHOT_DIR is not set");
 
@@ -49,6 +49,28 @@ for (const kind of ["light", "dark"] as const) {
     await shot("small-window");
     await page.keyboard.press("Escape");
     await page.setViewportSize({ width: 1440, height: 900 });
+
+    // A branch that another worktree holds, dropped from either side, and in a window of 600 px height.
+    const held = diverged(sandbox, `pic8j-held-${kind}`, (made) => made.git("worktree", "add", "--quiet", `../pic8j-held-${kind}-wt`, "feature"));
+    await open(page, held);
+    await drop();
+    await expect(menuItem(page, "Rebase feature onto main")).toBeVisible();
+    await shot("held-rebase");
+    await page.keyboard.press("ArrowDown");
+    await shot("held-rebase-focused");
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 800, height: 600 });
+    await drop();
+    await expect(menuItem(page, "Rebase feature onto main")).toBeVisible();
+    await page.keyboard.press("End");
+    await shot("held-small-window");
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, { path: join(held.path, "..", `pic8j-held-${kind}-wt`) } as typeof held, "feature");
+    await drop();
+    await expect(menuItem(page, "Merge feature into main")).toBeVisible();
+    await shot("held-merge");
+    await page.keyboard.press("Escape");
 
     const repo = await openWithRemote(page, sandbox, `pic8j-pull-${kind}`, (made) => {
       made.git("switch", "--quiet", "-c", "feature");

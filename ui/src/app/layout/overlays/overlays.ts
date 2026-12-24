@@ -13,12 +13,23 @@ import { RefActions } from "./ref-actions";
 import { ExplainWindow } from "./explain-window";
 import { HistoryPicture } from "./history-picture";
 
-/** Focus through the menu so the first arrow moves from the first item, too. */
+/**
+ * Focus through the menu so the first arrow moves from the first item, too. Where an entry is marked as not available here, the
+ * focus starts on the first one that can run.
+ */
 @Directive({ selector: "[appFocusMenu]" })
 class FocusMenu {
   constructor() {
     const menu = inject(CdkMenu);
-    afterNextRender(() => menu.focusFirstItem("keyboard"));
+    const element = inject<ElementRef<HTMLElement>>(ElementRef);
+    afterNextRender(() => {
+      menu.focusFirstItem("keyboard");
+      if (!element.nativeElement.querySelector(".unavailable")) return;
+      // The first entry with a picture that can run; without one, the first that can be chosen, which opens the worktree.
+      const pictured = Array.from(element.nativeElement.querySelectorAll("button")).findIndex((button) => button.matches(".pictured:not(.unavailable)"));
+      const runnable = pictured < 0 ? menu.items.find((item) => !item.disabled) : menu.items.get(pictured);
+      if (runnable) menu.setActiveMenuItem(runnable);
+    });
   }
 }
 

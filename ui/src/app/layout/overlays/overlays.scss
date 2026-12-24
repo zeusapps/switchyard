@@ -72,6 +72,9 @@ dialog:has(app-command-panel) { margin: min(12vh, 104px) auto auto; }
     height: auto;
     min-height: var(--control-height);
     min-width: 0;
+    // A button that wraps needs the line height of text; the plain button's is for one line.
+    padding-block: var(--space-1);
+    line-height: 1.35;
     white-space: normal;
     text-align: left;
   }
@@ -93,8 +96,33 @@ dialog:has(app-command-panel) { margin: min(12vh, 104px) auto auto; }
     border-top: 1px solid var(--border);
     border-radius: 0;
 
-    .title { color: var(--ink); font-weight: 600; line-height: 1.35; }
-    .detail { font-size: var(--text-sm); font-weight: 400; line-height: 1.35; }
+    .title { color: var(--ink); font-weight: 600; }
+    .detail { font-size: var(--text-sm); font-weight: 400; }
+  }
+
+  // An entry that cannot run here: a bar at its side, a mark in words, its title and picture dimmed, and no highlight. The reason and
+  // the sentence read as any text does.
+  button.pictured.unavailable {
+    box-shadow: inset 3px 0 0 var(--warning-border);
+    cursor: default;
+
+    &:hover, &:active, &:focus { background: transparent; }
+    &:focus { outline: 2px solid var(--muted); outline-offset: -2px; }
+    .heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+    .title { color: var(--muted); }
+    .mark { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--warning); font-size: var(--text-sm); font-weight: 600; }
+    .mark svg { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+    .reason, .detail { color: var(--text); font-size: var(--text-sm); }
+    app-history-picture { opacity: 0.45; }
+  }
+
+  // The way to open the worktree belongs to the entry above it: the same bar, and no line between them.
+  button.attached {
+    padding-inline: var(--space-3);
+    border-radius: 0;
+    box-shadow: inset 3px 0 0 var(--warning-border);
+    color: var(--ink);
+    text-decoration: underline;
   }
 }
 

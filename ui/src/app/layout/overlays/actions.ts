@@ -39,6 +39,10 @@ export interface Action {
   /** A menu entry that shows what it would do: the picture and the sentence under its title. */
   picture?: Picture;
   detail?: string;
+  /** Why such an entry cannot run here. It is marked, and `disabled` is set with it. */
+  unavailable?: string;
+  /** The entry is the way out for the entry above it, and is shown as a part of it. */
+  attached?: boolean;
   run: () => void;
 }
 
@@ -572,25 +576,29 @@ export class Actions {
     return entries;
   }
 
-  /** The drop menu: both branches and the direction in each entry, who is checked out first, the worktree that holds a branch, or that nothing is left to do. */
+  /**
+   * The drop menu: each entry with its direction and what it would do, then, when nothing is left to do, that. An entry whose branch
+   * another worktree holds says so and cannot run; the way to open that worktree stands below the last entry that needs it.
+   */
   private dropEntries(options: IntegrationOptions, item: (id: string, title: string, run: () => void) => Action): Action[] {
+    const offered = ACTIONS.filter((action) => options[action].available);
     const entries: Action[] = [];
-    const holders = new Map<string, { path: string; name: string; tabId: string | null }>();
-    for (const action of ACTIONS) {
+    offered.forEach((action, index) => {
       const choice = options[action];
-      if (!choice.available) continue;
-      const title = integrationTitle(action, options.source, options.target);
       const holder = choice.worktree;
-      if (holder) {
-        entries.push({ ...item(action, `${title}: ${choice.branch} is checked out in worktree ${holder.name}`, () => undefined), disabled: true });
-        holders.set(holder.path, holder);
-      } else {
-        const picture = pictureOf(options, action);
+      const title = integrationTitle(action, options.source, options.target);
+      const picture = pictureOf(options, action);
+      const entry = { picture, detail: sentenceOf(picture, options.pushedCommits, options.forcePush) };
+      if (!holder) {
         const name = action === "fastForward" || choice.checkedOutHere || !choice.branch ? title : `${title} (${choice.branch} will be checked out first)`;
-        entries.push({ ...item(action, name, () => void this.refs.integrate(options, action)), picture, detail: sentenceOf(picture, options.pushedCommits, options.forcePush) });
+        entries.push({ ...item(action, name, () => void this.refs.integrate(options, action)), ...entry });
+        return;
       }
-    }
-    for (const holder of holders.values()) entries.push(item(`open-${holder.path}`, `Open worktree ${holder.name}`, () => void this.store.showWorktree(holder)));
+      entries.push({ ...item(action, title, () => undefined), ...entry, disabled: true, unavailable: `${choice.branch} is checked out in worktree ${holder.name}.` });
+      if (offered.slice(index + 1).every((later) => options[later].worktree?.path !== holder.path)) {
+        entries.push({ ...item(`open-${holder.path}`, `Open worktree ${holder.name}`, () => void this.store.showWorktree(holder)), attached: true });
+      }
+    });
     if (entries.length === 0) entries.push({ ...item("together", `${options.source} and ${options.target} are already together`, () => undefined), disabled: true });
     return entries;
   }

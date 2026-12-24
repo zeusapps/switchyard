@@ -107,11 +107,18 @@ describe("integration menus", () => {
     const { actions } = setup();
     const holder = { path: "C:/repos/main-wt", name: "main-wt", tabId: null };
     const held = actions.menu({ kind: "drop", options: options({ fastForward: choice({ available: false, branch: null }), merge: choice({ checkedOutHere: false, worktree: holder }), rebase: choice({ available: false, branch: null }) }) as never });
-    expect(held.map((entry) => [entry.title, !!entry.disabled])).toEqual([
-      ["Merge feature into main: main is checked out in worktree main-wt", true],
-      ["Open worktree main-wt", false],
+    expect(held.map((entry) => [entry.title, !!entry.disabled, !!entry.attached])).toEqual([
+      ["Merge feature into main", true, false],
+      ["Open worktree main-wt", false, true],
     ]);
-    expect(held[0].picture ?? held[0].detail).toBeUndefined();
+    // It shows what it would do, as an entry that can run does, and says why it cannot.
+    expect(held[0]).toMatchObject({ unavailable: "main is checked out in worktree main-wt.", picture: { action: "merge" }, detail: expect.stringContaining("main") });
+    // Two entries that need the same worktree are followed by one way to open it; a rebase that needs another has its own.
+    const other = { path: "C:/repos/feature-wt", name: "feature-wt", tabId: null };
+    const both = actions.menu({ kind: "drop", options: options({ fastForward: choice({ worktree: holder }), merge: choice({ worktree: holder }), rebase: choice({ branch: "feature", worktree: other }), pushedCommits: 1, forcePush: true, keptCommits: 0, sourceCommits: 2, targetCommits: 1 }) as never });
+    expect(both.map((entry) => entry.title)).toEqual(["Fast-forward main to feature", "Merge feature into main", "Open worktree main-wt", "Rebase feature onto main", "Open worktree feature-wt"]);
+    expect(both[3].unavailable).toBe("feature is checked out in worktree feature-wt.");
+    expect(both[3].detail).toContain("1 of them is already on a remote, so feature will need a force push.");
     const together = actions.menu({ kind: "drop", options: options({ contained: true, fastForward: choice({ available: false }), merge: choice({ available: false }), rebase: choice({ available: false }) }) as never });
     expect(together.map((entry) => [entry.title, !!entry.disabled])).toEqual([["feature and main are already together", true]]);
   });
