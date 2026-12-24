@@ -18,6 +18,7 @@ return args[0] switch
     "args" => Write(string.Join("|", args.Skip(1))),
     "spawn" => Spawn(args[1]),
     "sleep" => Sleep(),
+    "lock" => Lock(args[1], args[2]),
     _ => 99,
 };
 
@@ -75,6 +76,14 @@ static int Sleep()
 {
     Thread.Sleep(Timeout.Infinite);
     return 0;
+}
+
+// Holds a file open so that nobody else can delete it, says so by creating the second file, and runs until it is killed.
+static int Lock(string file, string ready)
+{
+    using var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
+    File.WriteAllBytes(ready, []);
+    return Sleep();
 }
 
 // behavior.txt: line 1 the record file, line 2 the behavior, line 3 its argument. Every start appends "<folder name>|<arguments>" to the record.

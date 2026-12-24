@@ -36,6 +36,10 @@ The question SHALL name everything that would be lost: uncommitted and untracked
 - **WHEN** a new file appears in the worktree while the question is open and the user confirms
 - **THEN** nothing is removed, and the question comes again with that file
 
+#### Scenario: Changes hidden from git
+- **WHEN** a file of the worktree is marked skip-worktree in git, so that `git status` does not report its changes
+- **THEN** the question names this file
+
 ### Requirement: Links stay links
 The app SHALL NEVER delete or change anything behind a link: a junction, a symbolic link or a mount point, at any depth. It SHALL remove the link itself. When a link cannot be removed, the app SHALL stop before it deletes any file.
 

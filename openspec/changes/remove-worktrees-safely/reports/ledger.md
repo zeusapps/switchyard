@@ -6,7 +6,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T15:54Z
+- Updated (UTC): 2026-12-24T16:27Z
 - Stage: 2. Build, group 1 (server)
 - Target: base `7dae974`
 - Waiting for the user: nothing
@@ -26,12 +26,14 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23 | Removal comes before creation; links must be safe; a check for files in use that names the program; deleting the branch as a choice; cleanup of finished worktrees | Roadmap step 9a |
 | 2026-12-23T22:46Z | For the night's work: only the plan of this step. The user approves it in person | No build before gate A |
 | 2026-12-24T15:54Z | Gate A: approved the plan. The build is on its own branch | No merge and no push before the user has tried it |
+| 2026-12-24T16:27Z | Chosen by the PM: ignored folders alone, such as build output, are named in the question but do not count as lost work, so the cleanup chooses such worktrees at first (other option: they count, and nearly no worktree is chosen) | To be shown at gate B |
 
 ## Runs
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Build 1 | Developer | Claude Code / role default | none | Group 1: tasks 1.1-1.5, and the server part of 3.1 | the commit "Step 9a: build starts" | 2026-12-24T15:54Z |  | running | inline handoff | none |
+| Build 1 | Developer | Claude Code / role default | none | Group 1: tasks 1.1-1.5, and the server part of 3.1 | the commit "Step 9a: build starts" | 2026-12-24T15:54Z | 2026-12-24T16:27Z | handed off, one question | inline handoff; target `head=67a0019 files=26 diff=33e2bf2ac708 untracked=15/1b0d8405fad9` (PM re-ran it, matches) | none |
+| Build 2 | Developer | Claude Code / role default | none | Task 1.6 | the commit "Step 9a: the server part of the removal" | 2026-12-24T16:27Z |  | running | inline handoff | none |
 
 ## Findings
 
@@ -50,6 +52,12 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 
 - `main` with steps 8h, 8i and 8j merged in; the plan stays valid.
 - Taken along from step 8j (QA-072): a tab whose worktree was just removed can say that files are left in a folder that is gone. The removal in the app must not end in that message.
+
+### 2026-12-24T16:27Z · Group 1 built
+
+- On Windows: Release build with 0 warnings; 1125 .NET tests, before two small corrections; after them the build, the format and the new test classes 5 times, 33 of 33. Not run: macOS.
+- The developer found that `git branch -d` refuses a merged branch when the local `main` is behind. The design now checks the merge itself. The PM adds three points to task 1.6 that keep the rule that nothing is lost without a word.
+- Known limits: for a path of 260 characters or more the Restart Manager is not asked, so a program that runs from there ends as files that are left, with Try again.
 
 ## Follow-ups
 

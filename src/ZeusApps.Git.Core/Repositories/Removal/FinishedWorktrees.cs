@@ -1,0 +1,97 @@
+namespace ZeusApps.Git.Repositories;
+
+/// <summary>Why a linked worktree looks finished (design decision 6).</summary>
+public enum FinishedReason
+{
+    /// <summary>Its folder is gone.</summary>
+    FolderGone,
+
+    /// <summary>Its branch has commits of its own and its tip is in the default branch.</summary>
+    Merged,
+
+    /// <summary>The branch that its branch tracks no longer exists on the remote.</summary>
+    UpstreamGone,
+}
+
+public static class FinishedWorktrees
+{
+    /// <summary>The linked worktrees that look finished, by their path. Two git calls for all branches, besides the default branch.</summary>
+    public static async Task<IReadOnlyDictionary<string, FinishedReason>> ReadAsync(
+        RepositoryFolder repository,
+        IReadOnlyList<WorktreeEntry> worktrees,
+        IReadOnlyList<GitReference> references,
+        CancellationToken cancellationToken)
+    {
+        var found = new Dictionary<string, FinishedReason>(RepositoryPath.Comparer);
+        var linked = worktrees.Skip(1).Where(entry => !entry.Bare).ToList();
+        foreach (var entry in linked.Where(entry => entry.Missing))
+        {
+            found[entry.Path] = FinishedReason.FolderGone;
+        }
+
+        var branches = references.Where(reference => reference.Kind == ReferenceKind.LocalBranch).ToDictionary(reference => reference.Name, StringComparer.Ordinal);
+        var candidates = linked.Where(entry => !entry.Missing && entry.Branch is not null && branches.ContainsKey(entry.Branch)).ToList();
+        if (candidates.Count == 0)
+        {
+            return found;
+        }
+
+        var main = await repository.ReadDefaultBranchAsync(cancellationToken);
+        candidates.RemoveAll(entry => entry.Branch == main?.Local);
+        var merged = new List<WorktreeEntry>();
+        if (main is not null && candidates.Count > 0)
+        {
+            var names = (await repository.ReadCheckedAsync(cancellationToken, "for-each-ref", "--merged=" + main.Reference, "--format=%(refname)", "refs/heads"))
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToHashSet(StringComparer.Ordinal);
+            merged = [.. candidates.Where(entry => names.Contains("refs/heads/" + entry.Branch))];
+        }
+
+        if (merged.Count > 0)
+        {
+            var own = await ReadWithOwnCommitsAsync(repository, [.. merged.Select(entry => "refs/heads/" + entry.Branch)], cancellationToken);
+            var remotes = await RefWriter.ReadRemotesAsync(repository.Git, repository.Location, cancellationToken);
+            foreach (var entry in merged)
+            {
+                // Published under its own name counts too. A new branch from origin/main tracks a branch of another name.
+                var upstream = branches[entry.Branch!].Upstream;
+                if (own.Contains("refs/heads/" + entry.Branch) || remotes.Any(remote => upstream == remote + "/" + entry.Branch))
+                {
+                    found[entry.Path] = FinishedReason.Merged;
+                }
+            }
+        }
+
+        foreach (var entry in candidates.Where(entry => branches[entry.Branch!].UpstreamGone))
+        {
+            found.TryAdd(entry.Path, FinishedReason.UpstreamGone);
+        }
+
+        return found;
+    }
+
+    /// <summary>The branches whose reflog shows that a commit was made on them.</summary>
+    private static async Task<HashSet<string>> ReadWithOwnCommitsAsync(RepositoryFolder repository, string[] branches, CancellationToken cancellationToken)
+    {
+        var log = await repository.ReadCheckedAsync(cancellationToken, ["-c", "log.showSignature=false", "log", "-g", "--format=%gD%x1f%gs", .. branches, "--"]);
+        var own = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var line in log.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var parts = line.Split(GitCommands.FieldSeparator, 2);
+            if (parts.Length == 2 && MadeACommit(parts[1]) && parts[0].LastIndexOf("@{", StringComparison.Ordinal) is var at and > 0)
+            {
+                own.Add(parts[0][..at]);
+            }
+        }
+
+        return own;
+    }
+
+    /// <summary>A reflog entry of a commit, a cherry-pick, a revert, an applied patch or a merge with a commit of its own.</summary>
+    private static bool MadeACommit(string subject) =>
+        subject.StartsWith("commit", StringComparison.Ordinal)
+        || subject.StartsWith("cherry-pick", StringComparison.Ordinal)
+        || subject.StartsWith("revert", StringComparison.Ordinal)
+        || subject.StartsWith("am:", StringComparison.Ordinal)
+        || (subject.StartsWith("merge ", StringComparison.Ordinal) && subject.Contains("Merge made by", StringComparison.Ordinal));
+}

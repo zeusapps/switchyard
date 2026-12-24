@@ -930,7 +930,7 @@ public sealed class RepositoryManager : IDisposable
             Time = options.TimeProvider,
         };
 
-    private async Task<GitClient?> CreateClientAsync(CancellationToken cancellationToken)
+    internal async Task<GitClient?> CreateClientAsync(CancellationToken cancellationToken)
     {
         var status = await options.Git.CheckAsync(cancellationToken);
         return status is { Found: true, Path: { } path } ? new GitClient(path, environment: options.GitEnvironment) : null;

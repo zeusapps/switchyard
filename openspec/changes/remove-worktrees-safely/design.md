@@ -26,15 +26,15 @@ Probed on 2026-12-23 on Windows with git 2.51, in throwaway repositories:
    1. read again what would be lost and compare it with the question;
    2. end the app's own reads and watchers of that worktree;
    3. ask for each file whether it can be deleted, and ask the Restart Manager about these and all programs and libraries;
-   4. rename the folder to a name beside it that says what it is, `<name>.removing-<number>`;
+   4. rename the folder to a name beside it that says what it is, `<name>.removing-<number>`, then read once more what would be lost, and give the name back when something was added;
    5. `git worktree remove <old path>`, which finds no folder and drops the entry;
    6. remove every link, then the files, without following anything;
-   7. delete the branch when chosen, with `git branch -d`.
+   7. delete the branch when chosen: check again that its tip is merged, then `git branch -D`. `git branch -d` compares with the main worktree's `HEAD` and refuses a merged branch when the local `main` is behind.
    Until step 4 nothing has changed. When step 5 fails, the folder gets its name back.
 3. **The walk does not enter links.** Every entry with a reparse point that is a link, and every symbolic link, is a leaf. A folder is checked again right before its content is deleted.
-4. **What is lost** comes from `git status --porcelain=v2 -z --ignored --untracked-files=all` with ignored folders as one entry, from the commits of `HEAD` that no ref has, and from the operation reader. A shared build folder is ignored too, so the question separates ignored files from ignored folders and shows files first.
+4. **What is lost** comes from `git status --porcelain=v2 -z --ignored --untracked-files=all` with ignored folders as one entry, from the commits of `HEAD` that no ref has, and from the operation reader. A shared build folder is ignored too, so the question separates ignored files from ignored folders and shows files first. Ignored folders alone do not count as lost work. Files that git was told not to compare (assume-unchanged, skip-worktree) and that are in the folder are named as changed.
 5. **Files in use** is a platform adapter. On macOS an open file does not stop a removal, so there the check finds nothing and step 4 is enough.
-6. **Merged** is decided by git: the branch has commits of its own in its reflog or its upstream, and its tip is in the default branch. The default branch is `origin/HEAD`, else `main` or `master`. Marks are read with the references, in one call for all branches.
+6. **Merged** is decided by git: the branch has commits of its own, and its tip is in the default branch. Its own commits show in its reflog; a branch made from a remote branch of its own name counts too. A new branch that was only pushed does not. The default branch is `origin/HEAD`, else `main` or `master`. Marks are read with the references, in one call for all branches.
 7. **A worktree with submodules or a repository inside is refused,** also when git would allow it with force.
 
 ## Risks / Trade-offs

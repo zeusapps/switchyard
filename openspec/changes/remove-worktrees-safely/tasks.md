@@ -2,11 +2,12 @@
 
 ## 1. Removal
 
-- [ ] 1.1 Read what a removal would lose, and what makes it impossible; tests with real git for "Say what will be lost" and "Not removable here"
-- [ ] 1.2 Delete a folder without following links; tests with a real junction and symbolic links at several depths, whose targets are compared file by file
-- [ ] 1.3 The check for files in use, with the adapter for Windows; tests with an open file, a running program and a current folder
-- [ ] 1.4 The removal in the order of design decision 2, with a stop at every step; the branch; tests for each failure
-- [ ] 1.5 Marks of finished worktrees and the removal of several; tests
+- [x] 1.1 Read what a removal would lose, and what makes it impossible; tests with real git for "Say what will be lost" and "Not removable here"
+- [x] 1.2 Delete a folder without following links; tests with a real junction and symbolic links at several depths, whose targets are compared file by file
+- [x] 1.3 The check for files in use, with the adapter for Windows; tests with an open file, a running program and a current folder
+- [x] 1.4 The removal in the order of design decision 2, with a stop at every step; the branch; tests for each failure
+- [x] 1.5 Marks of finished worktrees and the removal of several; tests
+- [ ] 1.6 After the first build: the last look after the folder is set aside, files hidden from git, the deletion of a merged branch when the local `main` is behind, and a new pushed branch that is not finished; tests
 
 ## 2. Interface
 

@@ -39,6 +39,9 @@ internal sealed class GitTestRepo : IDisposable
     /// <summary>The working tree.</summary>
     public string Path { get; }
 
+    /// <summary>The disposable folder that holds the repository and everything a test makes beside it.</summary>
+    public string Root => folder.Path;
+
     /// <summary>A folder next to the repository for clones and worktrees.</summary>
     public string Sibling(string name) => folder.File(name);
 
@@ -240,8 +243,9 @@ internal sealed class GitTestRepo : IDisposable
 
     public void Dispose()
     {
-        // Git writes its object files read-only, which blocks deleting them on Windows.
-        foreach (var file in Directory.EnumerateFiles(folder.Path, "*", SearchOption.AllDirectories))
+        // Git writes its object files read-only, which blocks deleting them on Windows. Links are not followed.
+        var everything = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
+        foreach (var file in Directory.EnumerateFiles(folder.Path, "*", everything))
         {
             File.SetAttributes(file, FileAttributes.Normal);
         }
