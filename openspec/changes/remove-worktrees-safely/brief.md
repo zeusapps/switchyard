@@ -8,7 +8,7 @@ Every assignment names this file. Where an assignment differs from the brief, th
 - Branch: `change/remove-worktrees-safely`
 - Worktree: `D:\Code\ZeusApps.Git-worktrees\remove-worktrees-safely`
 - Overlay: none
-- Base commit: set when the user approves the plan
+- Base commit: `7dae974`, "Merge main into step 9a before the build"
 
 ## Goal
 
