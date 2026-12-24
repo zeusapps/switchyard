@@ -40,6 +40,21 @@ The question SHALL name everything that would be lost: uncommitted and untracked
 - **WHEN** a file of the worktree is marked skip-worktree in git, so that `git status` does not report its changes
 - **THEN** the question names this file
 
+### Requirement: Show what was checked
+The question SHALL show a green checkmark beside each statement that the app has checked and that is safe: no changed or new files, no commits that would be lost, the branch that stays, and the targets of links that stay. A statement about something that goes, or that was not checked, SHALL have no checkmark. The meaning SHALL NOT depend on the color alone.
+
+#### Scenario: Clean worktree with a link
+- **WHEN** the user asks to remove a clean worktree that has a link to a folder outside
+- **THEN** the lines about files, commits, the branch and the target of the link each have a green checkmark
+
+#### Scenario: Some work would be lost
+- **WHEN** the worktree has a new file, and all its commits are on its branch
+- **THEN** the new file is named as lost with no checkmark, and the line about commits has one
+
+#### Scenario: The branch goes too
+- **WHEN** the user turns on the choice to delete the branch
+- **THEN** the line about the branch says that it is deleted and has no checkmark
+
 ### Requirement: Links stay links
 The app SHALL NEVER delete or change anything behind a link: a junction, a symbolic link or a mount point, at any depth. It SHALL remove the link itself. When a link cannot be removed, the app SHALL stop before it deletes any file.
 

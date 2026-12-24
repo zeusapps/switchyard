@@ -14,6 +14,7 @@
 - [x] 2.1 Menus, the question, and the messages with Try again; unit tests
 - [x] 2.2 Marks in the sidebar and the cleanup window; unit tests
 - [x] 2.3 Browser tests in Edge and WebKit; pictures of the question, the marks and the window in light and dark
+- [ ] 2.4 After the trial: green checkmarks beside the checked, safe lines of the question; unit and browser tests, pictures in light and dark
 
 ## 3. Acceptance
 
