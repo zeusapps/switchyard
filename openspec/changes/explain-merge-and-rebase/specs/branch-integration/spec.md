@@ -40,13 +40,38 @@ The notice of a diverged branch that offers a merge and a rebase, and the menu o
 - **WHEN** an agent commits to one of the branches while the window is open and the user then chooses an action
 - **THEN** the action is refused as it is from the menu, and the app says that the branch has changed
 
+#### Scenario: Out-of-date notice
+- **WHEN** the branch was merged with its upstream in a terminal and the user then asks for the difference in the old notice
+- **THEN** no window opens, and the app says that the branches have changed
+
 ### Requirement: Words of the explanations
-An explanation SHALL say in plain words what stays, what is new, and which branch changes. A fast-forward SHALL say that no commit is made. A merge SHALL say that all commits stay and one is added. A rebase SHALL say that the commits are copied and the old ones are replaced. When commits of the rebased branch are already on a remote, it SHALL say that a force push will be needed. The app SHALL NOT recommend an action. The window SHALL also say what a squash merge is.
+An explanation SHALL say in plain words what stays, what is new, and which branch changes. A fast-forward SHALL say that no commit is made. A merge SHALL say that all commits stay and one is added. A rebase SHALL say that the commits are copied and the old ones are replaced. What it says of commits on a remote SHALL be what the question before a rebase says. The app SHALL NOT recommend an action. The window SHALL also say what a squash merge is.
 
 #### Scenario: Pushed commits
-- **WHEN** two commits of `feature` are on a remote branch
-- **THEN** the text of Rebase says so and says that a force push will be needed
+- **WHEN** two commits of `feature` are on `origin/feature`, to which `feature` pushes, and the user looks at Rebase onto `main`
+- **THEN** the text says so and says that `feature` will need a force push
 
 #### Scenario: Nothing pushed
 - **WHEN** no commit of `feature` is on a remote branch
-- **THEN** the text of Rebase says nothing of a force push
+- **THEN** the text of Rebase says nothing of a remote or a force push
+
+#### Scenario: Nothing to rebase
+- **WHEN** `main` has no commit of its own and `feature` has two pushed commits and no merge commit
+- **THEN** the text of Rebase says that nothing changes, and choosing it asks nothing about pushed commits
+
+## MODIFIED Requirements
+
+### Requirement: Safeguards of merge and rebase
+Before a rebase that rewrites commits a remote branch already contains, the app SHALL ask and say how many there are. It SHALL speak of a force push only when the remote branch that the rebased branch pushes to has them; otherwise it SHALL say that the other remote branch keeps the old ones. Git's hooks and signing configuration SHALL apply. Uncommitted changes that git cannot carry SHALL stop the action with git's message, and the app SHALL NOT stash on its own.
+
+#### Scenario: No stash
+- **WHEN** uncommitted changes stand in the way of a rebase
+- **THEN** git's message is shown, nothing changes, and no stash was made
+
+#### Scenario: Commits on another remote branch
+- **WHEN** the user rebases `feature`, which was never pushed, and two of its commits are on `origin/other`
+- **THEN** the question says that two commits are on another remote branch, which keeps the old ones, and says nothing of a force push
+
+#### Scenario: Pull and rebase
+- **WHEN** `feature` has diverged from `origin/feature` and the user chooses Pull and rebase
+- **THEN** nothing says that a force push will be needed
