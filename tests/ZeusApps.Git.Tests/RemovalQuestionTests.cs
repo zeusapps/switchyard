@@ -34,6 +34,26 @@ public sealed class RemovalQuestionTests
     }
 
     [Fact]
+    public async Task Changes_that_git_was_told_not_to_report_are_named()
+    {
+        using var repo = new RemovalRepo();
+        var work = repo.AddWorktree("work");
+        repo.Commit(work, "kept/assumed.txt");
+        repo.Commit(work, "kept/left out.txt");
+        RemovalRepo.Write(work, "src/code.txt", "my local setting");
+        RemovalRepo.Write(work, "kept/assumed.txt", "my other setting");
+        repo.Git.RunIn(work, "update-index", "--skip-worktree", "src/code.txt", "kept/left out.txt");
+        repo.Git.RunIn(work, "update-index", "--assume-unchanged", "kept/assumed.txt");
+        // As a sparse checkout does: the file is marked and not there.
+        File.Delete(Path.Combine(work, "kept", "left out.txt"));
+
+        var read = await repo.ReadAsync(work);
+
+        Assert.Equal(["kept/assumed.txt", "src/code.txt"], read.Changes.Order(StringComparer.Ordinal));
+        Assert.True(read.LosesWork);
+    }
+
+    [Fact]
     public async Task Build_output_alone_is_named_and_loses_no_work()
     {
         using var repo = new RemovalRepo();

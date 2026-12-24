@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T16:27Z
-- Stage: 2. Build, group 1 (server)
+- Updated (UTC): 2026-12-24T16:48Z
+- Stage: 2. Build, group 2 (interface)
 - Target: base `7dae974`
 - Waiting for the user: nothing
-- Next: group 2 (interface), then the reviews, then the trial by the user
+- Next: the reviews, then the trial by the user
 
 ## Current orchestrator
 
@@ -33,7 +33,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Build 1 | Developer | Claude Code / role default | none | Group 1: tasks 1.1-1.5, and the server part of 3.1 | the commit "Step 9a: build starts" | 2026-12-24T15:54Z | 2026-12-24T16:27Z | handed off, one question | inline handoff; target `head=67a0019 files=26 diff=33e2bf2ac708 untracked=15/1b0d8405fad9` (PM re-ran it, matches) | none |
-| Build 2 | Developer | Claude Code / role default | none | Task 1.6 | the commit "Step 9a: the server part of the removal" | 2026-12-24T16:27Z |  | running | inline handoff | none |
+| Build 2 | Developer | Claude Code / role default | none | Task 1.6 | the commit "Step 9a: the server part of the removal" | 2026-12-24T16:27Z | 2026-12-24T16:48Z | handed off | inline handoff; target `head=d588079 files=26 diff=af5473c84fab` (PM re-ran it, matches) | none |
+| Build 3 | Developer | Claude Code / role default | none | Group 2: tasks 2.1-2.3, and the interface part of 3.1 | the commit "Step 9a: a last look before files are deleted" | 2026-12-24T16:48Z |  | running | inline handoff | none |
 
 ## Findings
 
@@ -58,6 +59,11 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 - On Windows: Release build with 0 warnings; 1125 .NET tests, before two small corrections; after them the build, the format and the new test classes 5 times, 33 of 33. Not run: macOS.
 - The developer found that `git branch -d` refuses a merged branch when the local `main` is behind. The design now checks the merge itself. The PM adds three points to task 1.6 that keep the rule that nothing is lost without a word.
 - Known limits: for a path of 260 characters or more the Restart Manager is not asked, so a program that runs from there ends as files that are left, with Try again.
+
+### 2026-12-24T16:48Z · Task 1.6 built
+
+- On Windows: Release build with 0 warnings; 1130 .NET tests; the new test classes 5 times, 38 of 38; format. Not run: macOS. The PM read the change.
+- Known limits: the last look compares names, not contents; a program that writes into the renamed folder after it can lose that file.
 
 ## Follow-ups
 

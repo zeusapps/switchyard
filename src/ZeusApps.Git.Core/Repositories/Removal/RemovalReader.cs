@@ -52,9 +52,11 @@ internal static class RemovalReader
     private static readonly string[] Status =
         ["-c", "core.fsmonitor=false", "-c", "core.longpaths=true", "status", "--porcelain=v2", "-z", "--ignored=matching", "--untracked-files=all"];
 
-    public static async Task<RemovalRead> ReadAsync(RepositoryFolder repository, string path, CancellationToken cancellationToken)
+    /// <param name="at">Where the worktree's files are now, when the folder was renamed for its removal.</param>
+    public static async Task<RemovalRead> ReadAsync(RepositoryFolder repository, string path, CancellationToken cancellationToken, string? at = null)
     {
         path = RepositoryPath.Normalize(path);
+        var folder = at is null ? path : RepositoryPath.Normalize(at);
         var worktrees = await repository.ReadWorktreesAsync(cancellationToken);
         var index = 0;
         while (index < worktrees.Count && !RepositoryPath.AreSame(worktrees[index].Path, path))
@@ -97,20 +99,20 @@ internal static class RemovalReader
             return Refused(Submodule, "The worktree has submodules. Their commits could exist nowhere else.");
         }
 
-        var gone = !Directory.Exists(path) && !File.Exists(path);
+        var gone = !Directory.Exists(folder) && !File.Exists(folder);
         var changes = new List<string>();
         var ignoredFiles = new List<string>();
         var ignoredFolders = new List<string>();
         var links = new List<string>();
         if (!gone)
         {
-            if (FolderTree.IsLinkFolder(path))
+            if (FolderTree.IsLinkFolder(folder))
             {
                 return Refused(LinkedFolder, "The worktree folder is a link. Nothing behind a link is removed.", path);
             }
 
             // Without a .git of its own that names this worktree, the folder holds something else, and git could answer for a repository above it.
-            if (!File.Exists(System.IO.Path.Combine(path, ".git")) || !RepositoryPath.AreSame(WorktreeReader.GitFolderOf(path), gitFolder))
+            if (!File.Exists(System.IO.Path.Combine(folder, ".git")) || !RepositoryPath.AreSame(WorktreeReader.GitFolderOf(folder), gitFolder))
             {
                 return Refused(NotListed, "The folder is not this worktree any more.", path);
             }
@@ -118,7 +120,7 @@ internal static class RemovalReader
             FolderContent content;
             try
             {
-                content = FolderTree.Walk(path, cancellationToken);
+                content = FolderTree.Walk(folder, cancellationToken);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -131,7 +133,9 @@ internal static class RemovalReader
             }
 
             links.AddRange(content.Links.Select(content.Relative).Order(StringComparer.Ordinal));
-            var status = await repository.Git.RunCheckedAsync(path, Status, cancellationToken);
+            // Both folders are named, so that git neither looks for a repository nor takes the files of another folder.
+            string[] here = ["--git-dir=" + gitFolder, "--work-tree=" + folder];
+            var status = await repository.Git.RunCheckedAsync(folder, [.. here, .. Status], cancellationToken);
             // Git goes on after a folder that it cannot open, and the list would not be all there is.
             if (status.StandardErrorText.Contains("could not open", StringComparison.OrdinalIgnoreCase))
             {
@@ -139,6 +143,8 @@ internal static class RemovalReader
             }
 
             Sort(status.StandardOutputText, links, changes, ignoredFiles, ignoredFolders);
+            var marked = await repository.Git.RunCheckedAsync(folder, [.. here, "ls-files", "-v", "-z"], cancellationToken);
+            AddHidden(marked.StandardOutputText, content, changes);
         }
 
         var commits = await ReadLostCommitsAsync(repository, entry.Head, cancellationToken);
@@ -149,10 +155,30 @@ internal static class RemovalReader
             IgnoredFiles = ignoredFiles,
             IgnoredFolders = ignoredFolders,
             Commits = commits,
-            Operation = ReadOperation(new RepositoryLocation(path, gitFolder, repository.Path)),
+            Operation = ReadOperation(new RepositoryLocation(folder, gitFolder, repository.Path)),
             Links = links,
             BranchChoice = entry.Branch is null ? null : await ReadBranchAsync(repository, entry.Branch, index, worktrees, cancellationToken),
         };
+    }
+
+    /// <summary>
+    /// Git's status is silent about a file that it was told not to compare: assume-unchanged (a lower case tag) and skip-worktree
+    /// (<c>S</c>). Each one that is in the folder is named; a file that a sparse checkout left out is not there.
+    /// </summary>
+    private static void AddHidden(string listing, FolderContent content, List<string> changes)
+    {
+        var hidden = listing.Split('\0')
+            .Where(record => record.Length > 2 && (record[0] == 'S' || char.IsAsciiLetterLower(record[0])))
+            .Select(record => record[2..])
+            .ToList();
+        if (hidden.Count == 0)
+        {
+            return;
+        }
+
+        var present = content.Files.Concat(content.Links).Select(content.Relative).ToHashSet(RepositoryPath.Comparer);
+        var named = changes.ToHashSet(StringComparer.Ordinal);
+        changes.AddRange(hidden.Where(path => present.Contains(path) && !named.Contains(path)));
     }
 
     public static RemovalRefusal? Blocked(FolderContent content)
@@ -250,7 +276,8 @@ internal static class RemovalReader
             : File.Exists(System.IO.Path.Combine(location.GitFolder, "REVERT_HEAD")) ? "revert"
             : null);
 
-    private static async Task<BranchChoice?> ReadBranchAsync(RepositoryFolder repository, string name, int index, IReadOnlyList<WorktreeEntry> worktrees, CancellationToken cancellationToken)
+    /// <param name="index">The entry of the worktree that goes, or -1 when git does not list it any more.</param>
+    public static async Task<BranchChoice?> ReadBranchAsync(RepositoryFolder repository, string name, int index, IReadOnlyList<WorktreeEntry> worktrees, CancellationToken cancellationToken)
     {
         var full = "refs/heads/" + name;
         if (await repository.ResolveAsync(full, cancellationToken) is not { } tip)

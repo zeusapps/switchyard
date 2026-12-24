@@ -49,16 +49,11 @@ public static class FinishedWorktrees
 
         if (merged.Count > 0)
         {
-            var own = await ReadWithOwnCommitsAsync(repository, [.. merged.Select(entry => "refs/heads/" + entry.Branch)], cancellationToken);
             var remotes = await RefWriter.ReadRemotesAsync(repository.Git, repository.Location, cancellationToken);
-            foreach (var entry in merged)
+            var own = await ReadWithOwnWorkAsync(repository, [.. merged.Select(entry => "refs/heads/" + entry.Branch)], remotes, cancellationToken);
+            foreach (var entry in merged.Where(entry => own.Contains("refs/heads/" + entry.Branch)))
             {
-                // Published under its own name counts too. A new branch from origin/main tracks a branch of another name.
-                var upstream = branches[entry.Branch!].Upstream;
-                if (own.Contains("refs/heads/" + entry.Branch) || remotes.Any(remote => upstream == remote + "/" + entry.Branch))
-                {
-                    found[entry.Path] = FinishedReason.Merged;
-                }
+                found[entry.Path] = FinishedReason.Merged;
             }
         }
 
@@ -70,21 +65,35 @@ public static class FinishedWorktrees
         return found;
     }
 
-    /// <summary>The branches whose reflog shows that a commit was made on them.</summary>
-    private static async Task<HashSet<string>> ReadWithOwnCommitsAsync(RepositoryFolder repository, string[] branches, CancellationToken cancellationToken)
+    /// <summary>The branches whose reflog shows a commit made on them, or that they were made from a remote branch of their own name.</summary>
+    private static async Task<HashSet<string>> ReadWithOwnWorkAsync(RepositoryFolder repository, string[] branches, IReadOnlyList<string> remotes, CancellationToken cancellationToken)
     {
         var log = await repository.ReadCheckedAsync(cancellationToken, ["-c", "log.showSignature=false", "log", "-g", "--format=%gD%x1f%gs", .. branches, "--"]);
         var own = new HashSet<string>(StringComparer.Ordinal);
         foreach (var line in log.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var parts = line.Split(GitCommands.FieldSeparator, 2);
-            if (parts.Length == 2 && MadeACommit(parts[1]) && parts[0].LastIndexOf("@{", StringComparison.Ordinal) is var at and > 0)
+            if (parts.Length == 2 && parts[0].LastIndexOf("@{", StringComparison.Ordinal) is var at and > 0
+                && (MadeACommit(parts[1]) || MadeFromItsRemote(parts[1], parts[0][..at], remotes)))
             {
                 own.Add(parts[0][..at]);
             }
         }
 
         return own;
+    }
+
+    /// <summary>The reflog entry of a branch that was made from <c>origin/its-name</c>, however git spelled that.</summary>
+    private static bool MadeFromItsRemote(string subject, string branch, IReadOnlyList<string> remotes)
+    {
+        const string Created = "branch: Created from ";
+        if (!subject.StartsWith(Created, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var from = ReferenceReader.ShortUpstream(subject[Created.Length..]);
+        return remotes.Any(remote => from == remote + "/" + branch["refs/heads/".Length..]);
     }
 
     /// <summary>A reflog entry of a commit, a cherry-pick, a revert, an applied patch or a merge with a commit of its own.</summary>

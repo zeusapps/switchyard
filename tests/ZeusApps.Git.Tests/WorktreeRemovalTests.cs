@@ -304,20 +304,102 @@ public sealed class WorktreeRemovalTests
     }
 
     [Fact]
-    public async Task A_branch_that_git_itself_will_not_delete_stays_and_the_result_says_so()
+    public async Task A_branch_merged_on_the_remote_is_deleted_while_the_local_main_is_behind()
+    {
+        var (repo, work) = Setup();
+        using var owned = repo;
+        repo.Commit(work, "work.txt");
+        repo.Git.Run("remote", "add", "origin", Path.Combine(repo.Root, "nowhere"));
+        // The merge exists on the remote's main only, as after a pull request and a fetch.
+        repo.Git.Run("switch", "-q", "-c", "theirs");
+        var merge = repo.Git.Merge("work", "merge work");
+        repo.Git.Run("update-ref", "refs/remotes/origin/main", merge);
+        repo.Git.Run("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
+        repo.Git.Run("switch", "-q", "main");
+        repo.Git.Run("branch", "-q", "-D", "theirs");
+
+        var result = await repo.RemoveAsync(work, deleteBranch: true);
+
+        Assert.Equal(RemovalOutcome.Removed, result.Outcome);
+        Assert.True(result.BranchDeleted, result.BranchMessage);
+        Assert.False(repo.HasBranch("work"));
+    }
+
+    [Fact]
+    public async Task A_branch_that_moved_before_its_deletion_stays_and_the_result_says_so()
     {
         var (repo, work) = Setup();
         using var owned = repo;
         repo.Commit(work, "work.txt");
         repo.Git.Merge("work", "merge work");
-        // git branch -d compares with the HEAD of the main worktree, which is now before the merge.
-        repo.Git.Run("switch", "-q", "-c", "older", "main~1");
+        var removal = repo.Removal;
+        removal.Before = (step, _) =>
+        {
+            if (step == RemovalStep.DeleteBranch)
+            {
+                repo.Git.Run("update-ref", "refs/heads/work", "main~1");
+            }
 
-        var result = await repo.RemoveAsync(work, deleteBranch: true);
+            return Task.CompletedTask;
+        };
+
+        var result = await repo.RemoveAsync(work, deleteBranch: true, removal);
 
         Assert.Equal(RemovalOutcome.Removed, result.Outcome);
         Assert.False(result.BranchDeleted);
-        Assert.Contains("work", result.BranchMessage);
+        Assert.Contains("work stays", result.BranchMessage);
         Assert.True(repo.HasBranch("work"));
+    }
+
+    [Theory]
+    [InlineData("file")]
+    [InlineData("commit")]
+    [InlineData("repository")]
+    public async Task What_appears_after_the_folder_is_set_aside_gives_it_its_name_back(string added)
+    {
+        var (repo, work) = Setup();
+        using var owned = repo;
+        var removal = repo.Removal;
+        removal.Before = (step, folder) =>
+        {
+            if (step != RemovalStep.LastLook)
+            {
+                return Task.CompletedTask;
+            }
+
+            switch (added)
+            {
+                case "file":
+                    RemovalRepo.Write(folder, "late.txt", "late");
+                    break;
+                case "commit":
+                    // A commit on no branch: HEAD is detached, and the commit is made without the folder's name.
+                    var commit = repo.Git.Run("commit-tree", "-m", "late", "-p", "work", "work^{tree}");
+                    repo.Git.RunIn(folder, "update-ref", "--no-deref", "HEAD", commit);
+                    break;
+                default:
+                    Directory.CreateDirectory(Path.Combine(folder, "inner", ".git"));
+                    break;
+            }
+
+            return Task.CompletedTask;
+        };
+
+        var result = await repo.RemoveAsync(work, deleteBranch: false, removal);
+
+        Assert.Equal(added == "repository" ? RemovalOutcome.Refused : RemovalOutcome.Changed, result.Outcome);
+        if (added == "file")
+        {
+            Assert.Equal(["late.txt"], result.Read!.Changes);
+        }
+        else if (added == "commit")
+        {
+            Assert.Equal(["late"], result.Read!.Commits.Select(commit => commit.Subject));
+        }
+
+        Assert.True(File.Exists(Path.Combine(work, "src", "code.txt")));
+        Assert.True(File.Exists(Path.Combine(work, "bin", "app.dll")));
+        Assert.True(repo.Lists(work));
+        Assert.Empty(Directory.GetDirectories(repo.Root, "*.removing-*"));
     }
 }

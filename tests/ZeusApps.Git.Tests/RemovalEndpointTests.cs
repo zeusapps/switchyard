@@ -172,6 +172,12 @@ public sealed class RemovalEndpointTests
         Directory.Move(missing, missing + "-elsewhere");
         repo.AddWorktree("fresh");
         repo.Git.Run("worktree", "add", "-q", "--track", "-b", "from-remote", Path.Combine(repo.Root, "wt-from-remote"), "origin/main");
+        var pushed = repo.AddWorktree("pushed");
+        repo.Git.RunIn(pushed, "push", "-q", "-u", "origin", "pushed");
+        // A colleague's branch, checked out under its own name: it was never committed on here.
+        repo.Git.Run("push", "-q", "origin", "main:colleague");
+        repo.Git.Run("fetch", "-q");
+        repo.Git.Run("worktree", "add", "-q", Path.Combine(repo.Root, "wt-colleague"), "colleague");
         var open = repo.AddWorktree("open");
         repo.Commit(open, "open.txt");
 
@@ -191,13 +197,15 @@ public sealed class RemovalEndpointTests
             ["wt-missing"] = "folderGone",
             ["wt-fresh"] = null,
             ["wt-from-remote"] = null,
+            ["wt-pushed"] = null,
+            ["wt-colleague"] = "merged",
             ["wt-open"] = null,
         };
         Assert.Equal(expected.OrderBy(pair => pair.Key), marks.OrderBy(pair => pair.Key));
         Assert.Equal(HttpStatusCode.OK, status);
         var finished = listed.GetProperty("worktrees").EnumerateArray()
             .ToDictionary(worktree => Path.GetFileName(Text(worktree, "path")), worktree => worktree.GetProperty("question"));
-        Assert.Equal(["wt-dirty", "wt-gone", "wt-merged", "wt-missing"], finished.Keys.Order());
+        Assert.Equal(["wt-colleague", "wt-dirty", "wt-gone", "wt-merged", "wt-missing"], finished.Keys.Order());
         Assert.False(finished["wt-merged"].GetProperty("losesWork").GetBoolean());
         Assert.True(finished["wt-dirty"].GetProperty("losesWork").GetBoolean());
         Assert.Equal("left over.txt", finished["wt-dirty"].GetProperty("changes").GetProperty("names")[0].GetString());

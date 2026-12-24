@@ -47,8 +47,10 @@ public enum RemovalStep
     EndReads,
     CheckFiles,
     Rename,
+    LastLook,
     Forget,
     Delete,
+    DeleteBranch,
 }
 
 /// <summary>
@@ -93,7 +95,7 @@ public sealed class WorktreeRemoval(RepositoryFolder repository)
         using var block = await FolderReads.BlockAsync(path);
         return read.FolderGone
             ? await ForgetGoneAsync(read, deleteBranch)
-            : await RemoveFolderAsync(read, deleteBranch, cancellationToken);
+            : await RemoveFolderAsync(read, accepted, deleteBranch, cancellationToken);
     }
 
     /// <summary>For a folder that is not there, git drops only this one entry.</summary>
@@ -105,7 +107,7 @@ public sealed class WorktreeRemoval(RepositoryFolder repository)
             : await DeleteBranchAsync(new(RemovalOutcome.Removed), read, deleteBranch);
     }
 
-    private async Task<RemovalResult> RemoveFolderAsync(RemovalRead read, bool deleteBranch, CancellationToken cancellationToken)
+    private async Task<RemovalResult> RemoveFolderAsync(RemovalRead read, IReadOnlySet<string> accepted, bool deleteBranch, CancellationToken cancellationToken)
     {
         var path = read.Path;
         await StepAsync(RemovalStep.CheckFiles, path);
@@ -144,23 +146,28 @@ public sealed class WorktreeRemoval(RepositoryFolder repository)
             return new(RemovalOutcome.InUse, "A program uses the folder, for example as its current folder.");
         }
 
-        string? problem;
+        RemovalResult? stop;
         try
         {
-            await StepAsync(RemovalStep.Forget, path);
-            // A folder that came back under the old name is not the one that was checked, and git must not look at it.
-            problem = Directory.Exists(path) || File.Exists(path) ? "Something new appeared under the worktree's name." : await ForgetAsync(path);
+            stop = await LookAgainAsync(path, renamed, accepted);
+            if (stop is null)
+            {
+                await StepAsync(RemovalStep.Forget, path);
+                // A folder that came back under the old name is not the one that was checked, and git must not look at it.
+                var problem = Directory.Exists(path) || File.Exists(path) ? "Something new appeared under the worktree's name." : await ForgetAsync(path);
+                stop = problem is null ? null : new(RemovalOutcome.Failed, problem);
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            problem = e.Message;
+            stop = new(RemovalOutcome.Failed, e.Message);
         }
 
-        if (problem is not null)
+        if (stop is not null)
         {
             return await TryRenameAsync(renamed, path)
-                ? new(RemovalOutcome.Failed, problem)
-                : new(RemovalOutcome.Failed, $"{problem} The folder could not get its name back: it is now {renamed}.");
+                ? stop
+                : new(RemovalOutcome.Failed, $"{stop.Message} The folder could not get its name back: it is now {renamed}.");
         }
 
         await StepAsync(RemovalStep.Delete, renamed);
@@ -173,6 +180,33 @@ public sealed class WorktreeRemoval(RepositoryFolder repository)
                 Files = Relative(renamed, left),
             };
         return await DeleteBranchAsync(result, read, deleteBranch);
+    }
+
+    /// <summary>
+    /// Reads once more in the renamed folder, which no program knows by that name, so that nothing written meanwhile is deleted
+    /// unnamed. Null when the removal may go on.
+    /// </summary>
+    private async Task<RemovalResult?> LookAgainAsync(string path, string renamed, IReadOnlySet<string> accepted)
+    {
+        await StepAsync(RemovalStep.LastLook, renamed);
+        RemovalRead now;
+        try
+        {
+            now = await RemovalReader.ReadAsync(repository, path, CancellationToken.None, renamed);
+        }
+        catch (GitException e)
+        {
+            return new(RemovalOutcome.Refused, "What would be lost could not be read: " + e.Message);
+        }
+
+        if (now.Refusal is { } refusal)
+        {
+            return new(RemovalOutcome.Refused, refusal.Message);
+        }
+
+        return now.FolderGone || !now.Keys.All(accepted.Contains)
+            ? new(RemovalOutcome.Changed, "There is more that would be lost than the question said.") { Read = now }
+            : null;
     }
 
     /// <summary>Deletes what is left of a removal that could not delete every file.</summary>
@@ -198,7 +232,10 @@ public sealed class WorktreeRemoval(RepositoryFolder repository)
         return result.ExitCode == 0 ? null : RepositoryWriter.Message(result);
     }
 
-    /// <summary>Git's own delete: it refuses a branch that it does not find merged, and nothing is forced.</summary>
+    /// <summary>
+    /// The branch is looked at again right before: it must be where the question saw it and still merged. Then <c>git branch -D</c>,
+    /// because <c>-d</c> compares with the main worktree's <c>HEAD</c>; <c>-D</c> still refuses a branch that is checked out.
+    /// </summary>
     private async Task<RemovalResult> DeleteBranchAsync(RemovalResult result, RemovalRead read, bool deleteBranch)
     {
         if (!deleteBranch || read.BranchChoice is not { } branch)
@@ -206,22 +243,29 @@ public sealed class WorktreeRemoval(RepositoryFolder repository)
             return result;
         }
 
+        RemovalResult Stays(string why) => result with { BranchMessage = $"The branch {branch.Name} stays. {why}" };
         try
         {
-            if (await repository.ResolveAsync("refs/heads/" + branch.Name, CancellationToken.None) != branch.Tip)
+            await StepAsync(RemovalStep.DeleteBranch, read.Path);
+            var worktrees = await repository.ReadWorktreesAsync(CancellationToken.None);
+            var now = await RemovalReader.ReadBranchAsync(repository, branch.Name, -1, worktrees, CancellationToken.None);
+            if (now is null || now.Tip != branch.Tip)
             {
-                return result with { BranchMessage = $"The branch {branch.Name} moved and stays." };
+                return Stays("It moved meanwhile.");
             }
 
-            var deleted = await repository.WriteAsync("branch", "-d", "--", branch.Name);
-            return deleted.ExitCode == 0
-                ? result with { BranchDeleted = true }
-                : result with { BranchMessage = $"The branch {branch.Name} stays. git: {RepositoryWriter.Message(deleted)}" };
+            if (!now.CanDelete)
+            {
+                return Stays(now.Why!);
+            }
+
+            var deleted = await repository.WriteAsync("branch", "-D", "--", branch.Name);
+            return deleted.ExitCode == 0 ? result with { BranchDeleted = true } : Stays("git: " + RepositoryWriter.Message(deleted));
         }
-        catch (Exception e) when (e is IOException or Win32Exception)
+        catch (Exception e) when (e is IOException or Win32Exception or GitException)
         {
             // The worktree is gone all the same.
-            return result with { BranchMessage = $"The branch {branch.Name} stays. {e.Message}" };
+            return Stays(e.Message);
         }
     }
 
