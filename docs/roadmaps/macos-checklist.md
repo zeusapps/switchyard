@@ -219,5 +219,6 @@ Items for [`remove-worktrees-safely`](../../openspec/changes/remove-worktrees-sa
 - [ ] A worktree with a symbolic link to a folder outside it, and one to a read-only file outside it: after Remove worktree both targets are unchanged, and the file is still read-only.
 - [ ] A worktree with an untracked file, a `.env` and an ignored folder: the question names all three, and Enter does not remove.
 - [ ] A worktree with a file open in an editor is removed; macOS does not refuse this. A terminal that stands in the folder does not stop the removal either (known limit).
-- [ ] Clean up worktrees lists the merged ones, one whose branch is gone on the remote and one whose folder was deleted, and removes the chosen ones.
+- [ ] Clean up worktrees lists the merged ones, one whose branch is gone on the remote and one whose folder was deleted, and removes the chosen ones. With the choice on, exactly the branches that the window named are deleted.
+- [ ] The checkmarks and exclamation marks of the question are sharp on a Retina screen, and VoiceOver reads each line with words that say whether it is lost.
 - [ ] The marks `merged` and `remote gone` are read out by VoiceOver.
