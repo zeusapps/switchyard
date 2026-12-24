@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T21:18Z
-- Stage: 6. Close
+- Updated (UTC): 2026-12-24T21:59Z
+- Stage: closed
 - Target: base `7dae974`, the commit "Step 9a: staged files of a gone worktree are named"
 - Waiting for the user: nothing
-- Next: hosted checks, then the merge and the clean-up; the check on a Mac stays open
+- Next: the items on the macOS checklist
 
 ## Current orchestrator
 
@@ -153,7 +153,14 @@ Open 0 · deferred 2 · verified 12 · dismissed 0 · duplicate 0
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| ANALYSIS-004 | Check the other tabs at the same time after a removal | roadmap, notes of step 9a |
+| ANALYSIS-006 | One walk of the folder too many | roadmap, notes of step 9a |
 
 ## Completion
 
-Not complete: in the build.
+- Acceptance: every scenario has evidence on Windows; the user tried the package twice and accepted the step
+- Checks: Validate 51668762650 on `52bc2c2`, Windows passed: 1144 .NET tests, the full browser suite 647 passed and 118 skipped
+- Findings: 12 verified, 2 deferred, none open
+- Gaps not verified: macOS (the hosted job got no machine), a real Mac, a screen reader
+- Commit: `52bc2c2` on `change/remove-worktrees-safely`
+- OpenSpec tasks: all done
