@@ -9,7 +9,9 @@ const ROW = [24, 48];
 const LABEL = [11, 66];
 /** More commits than this are drawn as this many dots; the name then says how many. */
 const DOTS = 3;
-const NAME_SHOWN = 20;
+/** The room of one name with its count, and of each of two names that stand side by side. */
+const LABEL_ROOM = WIDTH - 4;
+const PAIR_WIDTH = (LABEL_ROOM - 6) / 2;
 const CHARACTER = 6.6;
 const LABEL_GAP = 6;
 
@@ -28,8 +30,6 @@ interface Line {
 
 interface Label {
   side: number;
-  /** The line of names it stands on: 0 above the dots, 1 below. */
-  line: number;
   x: number;
   width: number;
   y: number;
@@ -39,11 +39,26 @@ interface Label {
 
 const at = (column: number) => BASE_X + STEP * column;
 
-function labelOf(side: number, branch: PictureSide, tip: number): Label {
-  const name = branch.name.length > NAME_SHOWN ? `${branch.name.slice(0, NAME_SHOWN - 1)}…` : branch.name;
-  const text = branch.count > DOTS ? `${name} · ${branch.count} commits` : name;
-  const width = text.length * CHARACTER;
-  return { side, line: side, width, x: Math.max(2, Math.min(tip - width / 2, WIDTH - 2 - width)), y: LABEL[side], text, full: branch.name };
+/** A guess of the text's width that errs to the wide side, so that a name is cut rather than run over the edge. */
+const widthOf = (text: string) => Array.from(text).reduce((sum, character) => sum + (/[MWmw@%]/.test(character) ? 10.5 : /[A-Z]/.test(character) ? 8 : CHARACTER), 0);
+
+/** The name, cut in the middle when it is wider than `room`: two long names mostly differ at their ends. */
+function cut(name: string, room: number): string {
+  const characters = Array.from(name);
+  let text = name;
+  for (let keep = characters.length - 1; widthOf(text) > room && keep > 1; keep--) {
+    const end = Math.floor(keep / 2);
+    text = `${characters.slice(0, keep - end).join("")}…${characters.slice(characters.length - end).join("")}`;
+  }
+  return text;
+}
+
+/** A branch's name at a dot, at most `room` wide with its count, which is never cut. */
+function labelOf(side: number, branch: PictureSide, tip: number, room = LABEL_ROOM): Label {
+  const count = branch.count > DOTS ? ` · ${branch.count} commits` : "";
+  const text = cut(branch.name, room - widthOf(count)) + count;
+  const width = widthOf(text);
+  return { side, width, x: Math.max(2, Math.min(tip - width / 2, WIDTH - 2 - width)), y: LABEL[side], text, full: branch.name };
 }
 
 /** The shapes of a picture. The upper branch (side 0) has the first lane color, the lower one (side 1) the second. */
@@ -59,24 +74,27 @@ export function draw(picture: Picture): { dots: Dot[]; lines: Line[]; labels: La
   const tips = drawn.map((count, side) => ({ x: at(count), y: ROW[count === 0 ? 0 : side] }));
 
   /** A run of `count` dots on a row, from a starting point; dotted after the first when there are more commits than dots. */
-  function run(side: number, row: number, from: { x: number; y: number }, firstColumn: number, branch: PictureSide, kind: Dot["kind"]): void {
+  function run(side: number, row: number, from: { x: number; y: number }, firstColumn: number, branch: PictureSide, kind: Dot["kind"], kept = 0): void {
     const count = Math.min(branch.count, DOTS);
     if (count === 0) return;
     const y = ROW[row];
     const first = at(firstColumn);
-    const line = kind === "replaced" ? "replaced" : "solid";
+    const solid = (index: number) => kind !== "replaced" || index < kept;
+    const line = solid(0) ? "solid" : "replaced";
     const to = from.y === y ? `M${from.x} ${y}H${first}` : `M${from.x} ${from.y}C${from.x + 16} ${from.y} ${from.x + 8} ${y} ${first} ${y}`;
     lines.push({ side, d: to, kind: line });
     for (let index = 0; index < count; index++) {
       const x = at(firstColumn + index);
-      dots.push({ kind, side, x, y });
-      if (index > 0) lines.push({ side, d: `M${x - STEP} ${y}H${x}`, kind: index === 1 && branch.count > DOTS ? "more" : line });
+      dots.push({ kind: solid(index) && kind === "replaced" ? "commit" : kind, side, x, y });
+      if (index > 0) lines.push({ side, d: `M${x - STEP} ${y}H${x}`, kind: index === 1 && branch.count > DOTS ? "more" : solid(index) ? "solid" : "replaced" });
     }
   }
 
   const base = { x: BASE_X, y: ROW[0] };
   dots.push({ kind: "commit", side: 0, ...base });
-  for (const side of [0, 1]) run(side, side, base, 1, branches[side], effect === "copy" && side === mover ? "replaced" : "commit");
+  // The commits that git keeps come first on the branch that a rebase changes; only the ones after them are replaced.
+  const keptDrawn = effect === "copy" ? Math.min(picture.kept, drawn[mover] - (copiesOf(picture) > 0 ? 1 : 0)) : 0;
+  for (const side of [0, 1]) run(side, side, base, 1, branches[side], effect === "copy" && side === mover ? "replaced" : "commit", side === mover ? keptDrawn : 0);
 
   const labelTips = tips.map((tip) => ({ ...tip }));
   let arrow: { side: number; d: string } | null = null;
@@ -97,14 +115,30 @@ export function draw(picture: Picture): { dots: Dot[]; lines: Line[]; labels: La
     dots.push({ kind: "merge", side: mover, ...merge });
     labelTips[mover] = merge;
   } else if (effect === "copy") {
-    const copies = { name: branches[mover].name, count: copiesOf(picture) };
-    run(mover, other, tips[other], drawn[other] + 1, copies, "copy");
-    // Only merge commits of its own: the branch ends at the other one's last commit.
-    labelTips[mover] = copies.count === 0 ? { ...tips[other] } : { x: at(drawn[other] + Math.min(copies.count, DOTS)), y: ROW[other] };
+    const copies = copiesOf(picture);
+    // The copies follow the other branch's last commit, or the last commit that stays.
+    const from = keptDrawn > 0 ? { x: at(keptDrawn), y: ROW[mover] } : tips[other];
+    const first = (keptDrawn > 0 ? keptDrawn : drawn[other]) + 1;
+    run(mover, other, from, first, { name: branches[mover].name, count: copies }, "copy");
+    // Nothing is copied: the branch ends at the last commit that stays, or at the other branch's.
+    labelTips[mover] = copies > 0 ? { x: at(first + Math.min(copies, DOTS) - 1), y: ROW[other] } : { ...from };
   }
 
-  // After a rebase the branch that moved counts the copies, not the commits it had.
-  const counted = (side: number) => (effect === "copy" && side === mover ? { name: branches[side].name, count: copiesOf(picture) } : branches[side]);
+  // After a rebase the branch that moved counts what it has then.
+  const counted = (side: number) => (effect === "copy" && side === mover ? { name: branches[side].name, count: branches[side].count - picture.merges } : branches[side]);
+  // Two branches that end on one dot have their names side by side at it, so that neither is read at an older commit.
+  if (labelTips[0].x === labelTips[1].x && labelTips[0].y === labelTips[1].y && effect !== "none") {
+    const tip = labelTips[0];
+    const row = tip.y === ROW[0] ? 0 : 1;
+    // Each name has half of the line, and more when the other one needs less than its half.
+    const natural = [other, mover].map((side) => labelOf(side, counted(side), tip.x).width);
+    const pair = [other, mover].map((side, index) => labelOf(side, counted(side), tip.x, Math.max(PAIR_WIDTH, LABEL_ROOM - LABEL_GAP - natural[1 - index])));
+    const start = Math.max(2, Math.min(tip.x - (pair[0].width + LABEL_GAP + pair[1].width) / 2, WIDTH - 2 - pair[0].width - LABEL_GAP - pair[1].width));
+    pair[0].x = start;
+    pair[1].x = start + pair[0].width + LABEL_GAP;
+    for (const label of pair) label.y = LABEL[row];
+    return { dots, lines, labels: [...pair].sort((a, b) => a.side - b.side), arrow };
+  }
   const labels = [0, 1].map((side) => labelOf(side, counted(side), labelTips[side].x));
   // A name whose dot is on the other row stands by that row when the other name leaves room for it (a copied branch is then read
   // on one straight line), moved aside a little if it still covers its dot; otherwise it stays on its own line, with a thin line.
@@ -116,7 +150,6 @@ export function draw(picture: Picture): { dots: Dot[]; lines: Line[]; labels: La
     const before = label.x + label.width + LABEL_GAP < beside.x;
     if (before || (after <= tip.x && after + label.width <= WIDTH - 2)) {
       if (!before) label.x = after;
-      label.line = beside.line;
       label.y = beside.y;
     } else {
       lines.push({ side, d: `M${tip.x} ${side === 0 ? LABEL[0] + 3 : LABEL[1] - 10}V${tip.y + (side === 0 ? -8 : 8)}`, kind: "stem" });

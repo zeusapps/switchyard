@@ -15,8 +15,9 @@ export interface Picture {
   bottom: PictureSide;
   action: "now" | IntegrationAction;
   mover: "top" | "bottom";
-  /** For a rebase, how many of the mover's commits are merge commits. */
+  /** For a rebase, how many of the mover's commits are merge commits, and how many git keeps as they are. */
   merges: number;
+  kept: number;
 }
 
 /** The picture of an action on the two branches of a read, with `top` as the upper branch (the drop menu: the target). */
@@ -25,7 +26,7 @@ export function pictureOf(options: IntegrationOptions, action: Picture["action"]
   const target = { name: options.target, count: options.targetCommits };
   const [upper, lower] = top === options.source ? [source, target] : [target, source];
   const moving = action === "rebase" ? options.source : options.target;
-  return { top: upper, bottom: lower, action, mover: moving === upper.name ? "top" : "bottom", merges: action === "rebase" ? options.sourceMerges : 0 };
+  return { top: upper, bottom: lower, action, mover: moving === upper.name ? "top" : "bottom", merges: action === "rebase" ? options.sourceMerges : 0, kept: action === "rebase" ? options.keptCommits : 0 };
 }
 
 /**
@@ -43,11 +44,19 @@ export function effectOf(picture: Picture): "none" | "move" | "nothing" | "join"
   return mover.count === 0 ? "move" : "copy";
 }
 
-/** How many commits a rebase makes: the mover's own, without its merge commits. */
-export const copiesOf = (picture: Picture): number => picture[picture.mover].count - picture.merges;
+/** How many commits a rebase makes: the mover's own, without its merge commits and the ones that stay. */
+export const copiesOf = (picture: Picture): number => picture[picture.mover].count - picture.merges - picture.kept;
+
+/** What a remote has to do with the commits that a rebase rewrites, the same words for the entry, the window and the question. */
+export function remoteWords(subject: string, pushed: number, mover: string, forcePush: boolean): string {
+  const are = pushed === 1 ? "is" : "are";
+  return forcePush
+    ? `${subject} ${are} already on a remote, so ${mover} will need a force push.`
+    : `${subject} ${are} also on another remote branch, which keeps the old ${pushed === 1 ? "one" : "ones"}.`;
+}
 
 /** The one sentence of an action, the same in the drop menu and in the explanation window. `pushed` counts the commits of a rebase that a remote has. */
-export function sentenceOf(picture: Picture, pushed = 0): string {
+export function sentenceOf(picture: Picture, pushed = 0, forcePush = false): string {
   const mover = picture[picture.mover].name;
   const other = picture[picture.mover === "top" ? "bottom" : "top"].name;
   switch (effectOf(picture)) {
@@ -58,25 +67,31 @@ export function sentenceOf(picture: Picture, pushed = 0): string {
     case "join":
       return `Every commit stays as it is. One new commit on ${mover} joins the two sides.`;
     case "copy": {
-      const force = pushed === 0 ? "" : ` ${pushed} of them ${pushed === 1 ? "is" : "are"} already on a remote, so ${mover} will need a force push.`;
-      const { merges } = picture;
-      if (merges === 0) return `${mover}'s commits are copied and put on top of ${other}, in one straight line. The old ones are replaced.${force}`;
-      if (copiesOf(picture) === 0) {
-        const only = merges === 1 ? "only a merge commit of its own, and a rebase leaves it out" : "only merge commits of its own, and a rebase leaves them out";
-        return `${mover} has ${only}, so ${mover} moves to ${other}'s last commit.${force}`;
-      }
-      const without = merges === 1 ? "without the merge commit" : "without the merge commits";
-      return `${mover}'s commits are copied into one straight line on top of ${other}, ${without}. The old ones are replaced.${force}`;
+      const remote = pushed === 0 ? "" : ` ${remoteWords(`${pushed} of them`, pushed, mover, forcePush)}`;
+      return `${rewriteSentence(picture, mover, other)}${remote}`;
     }
     default:
       return "";
   }
 }
 
+function rewriteSentence(picture: Picture, mover: string, other: string): string {
+  const { merges, kept } = picture;
+  const copies = copiesOf(picture);
+  if (merges === 0) return `${mover}'s commits are copied and put on top of ${other}, in one straight line. The old ones are replaced.`;
+  const without = merges === 1 ? "the merge commit" : "the merge commits";
+  if (kept === 0) {
+    if (copies > 0) return `${mover}'s commits are copied into one straight line on top of ${other}, without ${without}. The old ones are replaced.`;
+    const only = merges === 1 ? "only a merge commit of its own, and a rebase leaves it out" : "only merge commits of its own, and a rebase leaves them out";
+    return `${mover} has ${only}, so ${mover} moves to ${other}'s last commit.`;
+  }
+  const stay = `${kept} of ${mover}'s commits ${kept === 1 ? "stays as it is" : "stay as they are"}`;
+  if (copies === 0) return `${stay}. A rebase only leaves ${without} out.`;
+  return `${stay}. ${copies} ${copies === 1 ? "is copied after them, and replaces its old one" : "are copied after them, and replace their old ones"}, without ${without}.`;
+}
+
 /** Which branch changes and which stays, for the explanation window. */
 export function changesOf(picture: Picture): string {
-  const effect = effectOf(picture);
-  if (effect === "none" || effect === "nothing") return "";
   return `Only ${picture[picture.mover].name} changes. ${picture[picture.mover === "top" ? "bottom" : "top"].name} stays as it is.`;
 }
 

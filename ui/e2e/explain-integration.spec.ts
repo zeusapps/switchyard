@@ -105,7 +105,9 @@ test.describe("the explanation window", () => {
     await expect(window_(page)).toBeVisible();
     expect(await names(window_(page).getByTestId("history-now"))).toEqual(["feature", "origin/feature"]);
     await expect(window_(page).getByRole("button")).toHaveText(["Pull and merge", "Pull and rebase", "Close"]);
-    await expect(window_(page).getByRole("button", { name: "Close" })).toBeFocused();
+    await expect(window_(page).getByRole("heading", { name: "What is the difference?" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(window_(page).getByRole("button", { name: "Pull and merge" })).toBeFocused();
     await expect(window_(page)).toContainText("Switchyard has no squash merge.");
     await expect(window_(page)).not.toContainText("force push");
     await page.keyboard.press("Escape");
@@ -118,15 +120,38 @@ test.describe("the explanation window", () => {
     const repo = await divergedPull(page, "ex-pushed", true);
     const feature = repo.git("rev-parse", "feature").trim();
     await page.getByTestId("repo-notice-explain").click();
-    await expect(window_(page).getByTestId("explain-rebase")).toContainText("1 of them is already on a remote, so feature will need a force push.");
+    // Only origin/mine has the commit; a push of feature to its upstream works after the rebase.
+    await expect(window_(page).getByTestId("explain-rebase")).toContainText("1 of them is also on another remote branch, which keeps the old one.");
+    await expect(window_(page)).not.toContainText("force push");
     await window_(page).getByRole("button", { name: "Pull and rebase" }).click();
     await expect(window_(page)).toHaveCount(0);
-    await expect(page.getByTestId("confirmation")).toContainText("1 commit of feature is already on a remote branch");
+    await expect(page.getByTestId("confirmation")).toContainText("1 commit of feature is also on another remote branch, which keeps the old one.");
+    await expect(page.getByTestId("confirmation")).not.toContainText("force push");
     expect(repo.git("rev-parse", "feature").trim()).toBe(feature);
     await page.getByTestId("confirmation-confirm").click();
     await expect.poll(() => repo.git("rev-list", "--count", "feature..origin/feature").trim()).toBe("0");
     expect(repo.git("rev-list", "--count", "origin/feature..feature").trim()).toBe("1");
   });
+
+  test("does not open from a notice that is out of date, and says that the branches changed", async ({ signedIn: page }) => {
+    const repo = await divergedPull(page, "ex-stale-notice");
+    repo.git("merge", "--quiet", "--no-edit", "origin/feature");
+    await page.getByTestId("repo-notice-explain").click();
+    await expect(notice(page)).toContainText("The branches changed; look again.");
+    await expect(window_(page)).toHaveCount(0);
+  });
+
+  for (const size of [{ width: 800, height: 500 }, { width: 420, height: 600 }]) {
+    test(`opens at its top in a window of ${size.width} by ${size.height}, and Escape closes it`, async ({ signedIn: page }) => {
+      await divergedPull(page, `ex-top-${size.width}`);
+      await page.setViewportSize(size);
+      await page.getByTestId("repo-notice-explain").click();
+      await expect(window_(page).getByRole("heading", { name: "What is the difference?" })).toBeInViewport({ ratio: 1 });
+      await expect(window_(page).getByTestId("history-now")).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Escape");
+      await expect(window_(page)).toHaveCount(0);
+    });
+  }
 
   test("refuses a pull button when the branch moved while the window was open", async ({ signedIn: page }) => {
     const repo = await divergedPull(page, "ex-moved-pull");

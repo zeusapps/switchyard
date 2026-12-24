@@ -7,7 +7,7 @@ import { RefActions } from "./ref-actions";
 const choice = { available: true, branch: "feature", checkedOutHere: true, worktree: null };
 const options = (source: string, target: string, sourceCommits: number, targetCommits: number) => ({
   source, sourceHash: `${source}-hash`, sourceIsRemote: false, target, targetHash: `${target}-hash`, targetIsRemote: false,
-  contained: false, canFastForward: false, pushedCommits: 0, sourceCommits, targetCommits, sourceMerges: 0, fastForward: { ...choice, available: false }, merge: choice, rebase: choice,
+  contained: false, canFastForward: false, pushedCommits: 0, sourceCommits, targetCommits, sourceMerges: 0, keptCommits: 0, forcePush: false, fastForward: { ...choice, available: false }, merge: choice, rebase: choice,
 });
 
 function open(pull: boolean, refs: unknown) {
@@ -27,7 +27,8 @@ it("shows each action that can run with a button of the entry's name, and no but
   const refs = { integrate: vi.fn(), pullFromExplanation: vi.fn() };
   const window = open(false, refs);
   expect(window.buttons().map((button) => button.textContent!.trim())).toEqual(["Merge other into feature", "Rebase feature onto other"]);
-  expect(window.host.querySelector("[autofocus]")!.textContent!.trim()).toBe("Close");
+  // The first focus is the title: Enter chooses nothing.
+  expect(window.host.querySelector("[autofocus]")!.tagName).toBe("H2");
   expect(window.host.textContent).toContain("Like a wedding");
   expect(window.host.textContent).toContain("Like moving house");
   expect(window.host.textContent).toContain("Switchyard has no squash merge");

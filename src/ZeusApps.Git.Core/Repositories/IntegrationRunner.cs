@@ -18,9 +18,9 @@ public sealed record IntegrationChoice(bool Available, string? Branch, bool Chec
 /// What the drop menu may offer for two branches (decision 2 of step 10), from reads only. A side is a local branch or a remote-tracking
 /// branch (<c>origin/feature</c>). Fast-forward and merge need a local <c>Target</c>; rebase needs a local <c>Source</c>, which is the
 /// branch that is replayed onto <c>Target</c>. <c>SourceCommits</c> and <c>TargetCommits</c> count the commits that only that side has.
-/// <c>PushedCommits</c> is, for rebase, how many of the source's own commits a remote-tracking branch contains. <c>SourceMerges</c> is,
-/// for rebase, how many of the source's own commits are merge commits: git leaves them out, and rewrites the branch because of them
-/// also when it already contains the target.
+/// For rebase, <c>SourceMerges</c> counts the source's own merge commits, which git leaves out, and <c>KeptCommits</c> the own commits
+/// that git keeps as they are. <c>PushedCommits</c> counts the own commits that the rebase rewrites and a remote-tracking branch has.
+/// <c>ForcePush</c> is set when some of those are on the branch that a push of the source goes to, so that a normal push would fail.
 /// </summary>
 public sealed record IntegrationOptions(
     string Source,
@@ -37,7 +37,9 @@ public sealed record IntegrationOptions(
     int PushedCommits,
     int SourceCommits,
     int TargetCommits,
-    int SourceMerges);
+    int SourceMerges,
+    int KeptCommits,
+    bool ForcePush);
 
 /// <summary>A fast-forward, merge or rebase. Both hashes are what the interface showed; a different hash refuses with "look again".</summary>
 public sealed record IntegrationRequest(IntegrationKind Kind, string Source, string? SourceHash, string Target, string? TargetHash);
@@ -126,15 +128,8 @@ internal static class IntegrationRunner
         }
 
         var (sourceOnly, targetOnly) = await CountSidesAsync(git, location, from.Hash, onto.Hash, cancellationToken);
-        var pushed = 0;
-        var merges = 0;
         var rebase = !from.Remote && !contained;
-        if (rebase)
-        {
-            var unpushed = await CountAsync(git, location, [from.Ref, "--not", onto.Ref, "--remotes"], cancellationToken);
-            pushed = Math.Max(0, sourceOnly - unpushed);
-            merges = await CountAsync(git, location, ["--merges", from.Ref, "--not", onto.Ref], cancellationToken);
-        }
+        var rewrite = rebase ? await ReadRewriteAsync(git, location, from, onto, targetOnly, cancellationToken) : new Rewrite(0, 0, 0, false);
 
         return new IntegrationOptions(
             from.Name,
@@ -148,14 +143,64 @@ internal static class IntegrationRunner
             Choice(canFastForward && !onto.Remote, onto),
             Choice(!contained && !onto.Remote, onto),
             Choice(rebase, from),
-            pushed,
+            rewrite.Pushed,
             sourceOnly,
             targetOnly,
-            merges);
+            rewrite.Merges,
+            rewrite.Kept,
+            rewrite.ForcePush);
     }
 
-    private static async Task<int> CountAsync(GitClient git, RepositoryLocation location, string[] range, CancellationToken cancellationToken) =>
-        int.Parse((await git.RunCheckedAsync(location.TopFolder, ["rev-list", "--count", .. range, "--"], cancellationToken)).StandardOutputText.Trim(), CultureInfo.InvariantCulture);
+    private sealed record Rewrite(int Merges, int Kept, int Pushed, bool ForcePush);
+
+    /// <summary>The lines of a <c>rev-list</c>, each split at its spaces.</summary>
+    private static async Task<List<string[]>> ListAsync(GitClient git, RepositoryLocation location, string[] range, CancellationToken cancellationToken) =>
+        [.. (await git.RunCheckedAsync(location.TopFolder, ["rev-list", .. range, "--"], cancellationToken)).StandardOutputText
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(line => line.Split(' '))];
+
+    /// <summary>
+    /// What <see cref="RebaseCommand"/> does with the source's own commits. Git takes them in this order and leaves the merge commits out.
+    /// When the source already contains the target, it keeps the leading commits that stand one on the other from the target's tip, and
+    /// copies the rest; otherwise it copies all.
+    /// </summary>
+    private static async Task<Rewrite> ReadRewriteAsync(GitClient git, RepositoryLocation location, Side from, Side onto, int targetOnly, CancellationToken cancellationToken)
+    {
+        // Each line is a commit and its parents.
+        var own = await ListAsync(git, location, ["--topo-order", "--reverse", "--parents", from.Hash, "--not", onto.Hash], cancellationToken);
+        var kept = new HashSet<string>(StringComparer.Ordinal);
+        if (targetOnly == 0)
+        {
+            var tip = onto.Hash;
+            foreach (var commit in own.Where(line => line.Length <= 2))
+            {
+                if (commit.Length != 2 || commit[1] != tip)
+                {
+                    break;
+                }
+
+                kept.Add(tip = commit[0]);
+            }
+        }
+
+        var merges = own.Count(line => line.Length > 2);
+        var rewritten = own.Select(line => line[0]).Where(hash => !kept.Contains(hash)).ToList();
+        if (rewritten.Count == 0)
+        {
+            return new Rewrite(merges, kept.Count, 0, false);
+        }
+
+        var local = (await ListAsync(git, location, [from.Hash, "--not", onto.Hash, "--remotes"], cancellationToken)).Select(line => line[0]).ToHashSet(StringComparer.Ordinal);
+        var pushed = rewritten.Where(hash => !local.Contains(hash)).ToList();
+        if (pushed.Count == 0 || await SyncRunner.PushTrackingRefAsync(git, location, from.Name, cancellationToken) is not { } target)
+        {
+            return new Rewrite(merges, kept.Count, pushed.Count, false);
+        }
+
+        // A rewritten commit that the push target has is not in the rebased branch, so a normal push to it fails.
+        var lacking = (await ListAsync(git, location, [from.Hash, "--not", onto.Hash, target], cancellationToken)).Select(line => line[0]).ToHashSet(StringComparer.Ordinal);
+        return new Rewrite(merges, kept.Count, pushed.Count, pushed.Any(hash => !lacking.Contains(hash)));
+    }
 
     /// <summary>How many commits only <paramref name="source"/> has, and how many only <paramref name="target"/> has.</summary>
     private static async Task<(int Source, int Target)> CountSidesAsync(GitClient git, RepositoryLocation location, string source, string target, CancellationToken cancellationToken)

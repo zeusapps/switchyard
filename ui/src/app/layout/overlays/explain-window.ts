@@ -3,7 +3,7 @@ import type { IntegrationAction } from "../../core/repository-types";
 import type { Explanation } from "../../state/with-overlay";
 import { integrationTitle } from "./actions";
 import { HistoryPicture } from "./history-picture";
-import { COMPARISONS, SQUASH, changesOf, effectOf, pictureOf, sentenceOf, type Picture } from "./integration-words";
+import { COMPARISONS, SQUASH, changesOf, pictureOf, sentenceOf, type Picture } from "./integration-words";
 import { RefActions } from "./ref-actions";
 
 interface Choice {
@@ -16,10 +16,11 @@ interface Choice {
   button: string;
 }
 
-const HEADINGS: Record<IntegrationAction, string> = { fastForward: "Fast-forward", merge: "Merge", rebase: "Rebase" };
+const HEADINGS = { merge: "Merge", rebase: "Rebase" };
 
 /**
- * The longer explanation of merge, rebase and fast-forward for the user's two branches, with a button for each action that can run.
+ * The longer explanation of merge and rebase for the user's two branches, with a button for each. It is opened only
+ * when both can run, so each side has commits of its own.
  * A button does what the menu entry of the same name does. Nothing in the window is preferred: no button is the default.
  */
 @Component({
@@ -43,26 +44,20 @@ export class ExplainWindow {
 
   /** In the order of the menu that the window came from. */
   protected readonly choices = computed<Choice[]>(() => {
-    const { intoHead, headOnto, head, name, pull } = this.explanation();
-    const choices: Choice[] = [];
-    for (const action of ["merge", "rebase", "fastForward"] as const) {
+    const { intoHead, headOnto, head, pull } = this.explanation();
+    return (["merge", "rebase"] as const).map((action) => {
       const options = action === "rebase" ? headOnto : intoHead;
-      // A pull has no fast-forward of its own.
-      if (!options[action].available || (pull && action === "fastForward")) continue;
-      // A Pull and merge of a branch without commits of its own only moves it up.
-      const picture = pictureOf(options, pull && action === "merge" && options.targetCommits === 0 ? "fastForward" : action, head);
-      const effect = effectOf(picture);
-      choices.push({
+      const picture = pictureOf(options, action, head);
+      return {
         action,
         heading: HEADINGS[action],
         picture,
-        sentence: sentenceOf(picture, options.pushedCommits),
+        sentence: sentenceOf(picture, options.pushedCommits, options.forcePush),
         changes: changesOf(picture),
-        comparison: effect === "join" ? COMPARISONS.merge : effect === "copy" ? COMPARISONS.rebase : "",
+        comparison: COMPARISONS[action],
         button: pull ? (action === "merge" ? "Pull and merge" : "Pull and rebase") : integrationTitle(action, options.source, options.target),
-      });
-    }
-    return choices;
+      };
+    });
   });
 
   protected run(action: IntegrationAction): void {

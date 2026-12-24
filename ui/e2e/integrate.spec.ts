@@ -64,8 +64,7 @@ test.describe("fast-forward, merge and rebase from the drop menu", () => {
     await dragAndDrop(page, localRow(page, "feature"), localRow(page, "main"));
     await menuItem(page, "Rebase feature onto main (feature will be checked out first)").click();
     const question = page.getByTestId("confirmation");
-    await expect(question).toContainText("2 commits of feature are already on a remote branch");
-    await expect(question).toContainText("feature will need a force push");
+    await expect(question).toContainText("2 commits of feature are already on a remote, so feature will need a force push.");
     expect(repo.git("rev-parse", "feature").trim()).toBe(feature);
     await page.getByTestId("confirmation-cancel").click();
     expect(repo.git("rev-parse", "feature").trim()).toBe(feature);
@@ -217,7 +216,8 @@ test.describe("pull when diverged", () => {
   test("Pull and rebase on a diverged branch whose commits a remote branch holds asks first", async ({ signedIn: page }) => {
     const { repo } = await prepared(page, "pm-question", false, true);
     await command(page, "Pull and rebase");
-    await expect(page.getByTestId("confirmation")).toContainText("1 commit of main is already on a remote branch");
+    await expect(page.getByTestId("confirmation")).toContainText("1 commit of main is also on another remote branch, which keeps the old one.");
+    await expect(page.getByTestId("confirmation")).not.toContainText("force push");
     await page.getByTestId("confirmation-cancel").click();
     expect(repo.git("branch", "--show-current").trim()).toBe("main");
     await expect(page.getByTestId("operation-bar")).toHaveCount(0);

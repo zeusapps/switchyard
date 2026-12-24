@@ -8,6 +8,7 @@
 }
 
 h2 { margin: 0; font-size: var(--text-lg); color: var(--ink); }
+h2:focus { outline: none; }
 h3 { margin: 0; font-size: var(--text-md); color: var(--ink); }
 p { margin: 0; }
 

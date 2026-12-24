@@ -4,11 +4,15 @@ import { branchGroups } from "./branch-groups";
 import { AppStore } from "../../state/app.store";
 import type { PreparedForcePush } from "../../state/with-sync";
 import type { Explanation } from "../../state/with-overlay";
+import { remoteWords } from "./integration-words";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** How many files the drop question lists; the rest are counted. */
 const MAX_FILES_SHOWN = 10;
+
+/** What a button of the explanation says when the two branches are no longer as they were. */
+const MOVED = "The branches changed; look again.";
 
 /** A stash's own message: git's "WIP on test: 241545d Subject" without the hash of the commit it was made on. A message the user wrote ("On main: ...") keeps every word. */
 export function stashMessage(message: string): string {
@@ -121,13 +125,21 @@ export class RefActions {
     else this.start({ kind: "pullRebase" });
   }
 
-  /** Opens the explanation for the checked-out branch and its upstream. It reads only; nothing changes. */
+  /**
+   * Opens the explanation for the checked-out branch and its upstream. It reads only; nothing changes. When the notice is out of date,
+   * so that a merge and a rebase are no longer both offered, there is no window and the tab says so.
+   */
   async explainPull(): Promise<void> {
     const found = this.references();
     const branch = found?.refs.local.find((candidate) => candidate.isHead);
     if (!found || !branch?.upstream) return;
     const [intoHead, headOnto] = await Promise.all([this.store.peekIntegration(found.id, branch.upstream, branch.name), this.store.peekIntegration(found.id, branch.name, branch.upstream)]);
-    if (intoHead && headOnto && this.store.activeId() === found.id) this.store.showExplanation({ id: found.id, head: branch.name, name: branch.upstream, intoHead, headOnto, pull: true });
+    if (!intoHead || !headOnto || this.store.activeId() !== found.id) return;
+    if (!intoHead.merge.available || !headOnto.rebase.available) {
+      this.store.setNotice(found.id, { kind: "message", text: MOVED });
+      return;
+    }
+    this.store.showExplanation({ id: found.id, head: branch.name, name: branch.upstream, intoHead, headOnto, pull: true });
   }
 
   /**
@@ -141,7 +153,7 @@ export class RefActions {
     if (!now || found?.id !== shown.id) return;
     const head = found.refs.local.find((candidate) => candidate.isHead);
     if (head?.name !== shown.head || head.upstream !== shown.name || now.sourceHash !== shown.intoHead.sourceHash || now.targetHash !== shown.intoHead.targetHash) {
-      this.store.setNotice(shown.id, { kind: "message", text: "The branches changed; look again." });
+      this.store.setNotice(shown.id, { kind: "message", text: MOVED });
       return;
     }
     if (action === "rebase") await this.pullRebase();
@@ -280,14 +292,17 @@ export class RefActions {
     if (options && this.store.activeId() === id) this.store.showMenu({ kind: "drop", options }, x, y);
   }
 
-  /** The question before a rebase that rewrites commits a remote branch holds: how many, and that a force push will follow. */
+  /**
+   * The question before a rebase that rewrites commits a remote branch holds: how many, and whether a force push will follow or that
+   * branch keeps the old ones. The words are those of the rebase entry.
+   */
   private askRebase(options: IntegrationOptions, run: () => void): void {
     const pushed = options.pushedCommits;
     this.store.askConfirmation({
       title: `Rebase ${options.source} onto ${options.target}?`,
       lines: [
-        `${plural(pushed, "commit")} of ${options.source} ${pushed === 1 ? "is" : "are"} already on a remote branch. The rebase rewrites ${pushed === 1 ? "it" : "them"}.`,
-        `${options.source} will need a force push afterwards, and others who use that remote branch will have to fetch it again.`,
+        remoteWords(`${plural(pushed, "commit")} of ${options.source}`, pushed, options.source, options.forcePush),
+        `The rebase rewrites ${pushed === 1 ? "it" : "them"}${options.forcePush ? ", and others who use that remote branch will have to fetch it again" : ""}.`,
       ],
       items: [],
       confirm: "Rebase",

@@ -231,6 +231,105 @@ public sealed class IntegrationOptionsTests
         Assert.Equal(0, (await open.ReadIntegrationAsync("main", "feature")).PushedCommits);
     }
 
+    /// <summary>The read says whether a normal push works after the rebase; the rebase and the push to a bare repository are real.</summary>
+    [Theory]
+    [InlineData("-u origin feature", "feature", 2, true)]
+    [InlineData("-u origin feature:elsewhere", "feature:elsewhere", 2, true)]
+    [InlineData("origin feature", "feature", 2, true)] // No upstream: a push goes to the branch of the same name.
+    [InlineData("origin feature:other", "feature", 2, false)] // Never pushed itself; only another branch has the commits.
+    [InlineData("", "feature", 0, false)]
+    public async Task A_force_push_is_announced_only_when_a_normal_push_would_fail(string published, string pushAfter, int pushed, bool force)
+    {
+        using var repo = IntegrationTestSupport.Diverged();
+        RemoteTestSupport.AddRemote(repo);
+        repo.Run("switch", "-q", "feature");
+        repo.Commit("feature two", "feature.txt", content: "two\n");
+        if (published.Length > 0)
+        {
+            repo.Run(["push", "-q", .. published.Split(' ')]);
+        }
+
+        var (options, rejected) = await RebaseAndPushAsync(repo, "main", pushAfter);
+
+        Assert.Equal((pushed, force), (options.PushedCommits, options.ForcePush));
+        Assert.Equal(force, rejected);
+    }
+
+    [Fact]
+    public async Task A_branch_on_top_of_a_pushed_branch_needs_no_force_push()
+    {
+        using var repo = IntegrationTestSupport.Diverged();
+        RemoteTestSupport.AddRemote(repo);
+        repo.Run("push", "-q", "-u", "origin", "feature");
+        repo.Run("switch", "-q", "-c", "child", "feature");
+        repo.Commit("child work", "child.txt", content: "child\n");
+
+        var (options, rejected) = await RebaseAndPushAsync(repo, "main", "child", "child");
+
+        Assert.Equal((1, false), (options.PushedCommits, options.ForcePush));
+        Assert.False(rejected);
+    }
+
+    [Fact]
+    public async Task A_rebase_onto_the_own_upstream_needs_no_force_push()
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("base");
+        RemoteTestSupport.AddRemote(repo);
+        repo.Run("switch", "-q", "-c", "feature");
+        repo.Run("push", "-q", "-u", "origin", "feature");
+        repo.Commit("theirs", "theirs.txt", content: "theirs\n");
+        repo.Run("push", "-q");
+        repo.Run("reset", "-q", "--hard", "HEAD~1");
+        repo.Commit("mine", "mine.txt", content: "mine\n");
+        repo.Run("push", "-q", "origin", "feature:mine");
+
+        var (options, rejected) = await RebaseAndPushAsync(repo, "origin/feature", "feature");
+
+        Assert.Equal((1, false), (options.PushedCommits, options.ForcePush));
+        Assert.False(rejected);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_rebase_that_changes_nothing_or_keeps_the_pushed_commits_reports_none_of_them(bool merged)
+    {
+        using var repo = new GitTestRepo();
+        repo.Commit("base");
+        RemoteTestSupport.AddRemote(repo);
+        repo.Run("switch", "-q", "-c", "feature");
+        var first = repo.Commit("one", "one.txt", content: "one\n").Trim();
+        repo.Commit("two", "two.txt", content: "two\n");
+        repo.Run("push", "-q", "-u", "origin", "feature");
+        if (merged)
+        {
+            repo.Run("switch", "-q", "-c", "side", "main");
+            repo.Commit("side work", "side.txt", content: "side\n");
+            repo.Run("switch", "-q", "feature");
+            repo.Run("merge", "-q", "--no-ff", "--no-edit", "side");
+        }
+
+        var before = IntegrationTestSupport.Hash(repo, "feature");
+
+        var (options, rejected) = await RebaseAndPushAsync(repo, "main", "feature");
+
+        Assert.Equal((0, false, merged ? 1 : 0, 2), (options.PushedCommits, options.ForcePush, options.SourceMerges, options.KeptCommits));
+        Assert.False(rejected);
+        Assert.Equal(merged, IntegrationTestSupport.Hash(repo, "feature") != before);
+        Assert.Contains(first, repo.Run("rev-list", "main..feature"), StringComparison.Ordinal);
+    }
+
+    /// <summary>Reads the rebase of <paramref name="source"/>, runs it, and tries the push that the interface would send.</summary>
+    private static async Task<(IntegrationOptions Options, bool Rejected)> RebaseAndPushAsync(GitTestRepo repo, string target, string push, string source = "feature")
+    {
+        repo.Run("switch", "-q", source);
+        var open = await ChangeTestSupport.OpenAsync(repo);
+        var options = await open.ReadIntegrationAsync(source, target);
+        await open.IntegrateAsync(new IntegrationRequest(IntegrationKind.Rebase, source, options.SourceHash, target, options.TargetHash));
+        return (options, Record.Exception(() => repo.Run("push", "-q", "origin", push)) is not null);
+    }
+
     [Fact]
     public async Task A_name_that_does_not_exist_is_refused_and_one_that_looks_like_an_option_is_not_a_name()
     {

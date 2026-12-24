@@ -587,7 +587,7 @@ export class Actions {
       } else {
         const picture = pictureOf(options, action);
         const name = action === "fastForward" || choice.checkedOutHere || !choice.branch ? title : `${title} (${choice.branch} will be checked out first)`;
-        entries.push({ ...item(action, name, () => void this.refs.integrate(options, action)), picture, detail: sentenceOf(picture, options.pushedCommits) });
+        entries.push({ ...item(action, name, () => void this.refs.integrate(options, action)), picture, detail: sentenceOf(picture, options.pushedCommits, options.forcePush) });
       }
     }
     for (const holder of holders.values()) entries.push(item(`open-${holder.path}`, `Open worktree ${holder.name}`, () => void this.store.showWorktree(holder)));
