@@ -385,7 +385,7 @@ public sealed class AvatarEndpointTests : IDisposable
         await app.Server.StopAsync();
 
         Assert.All(CacheFiles(), name => Assert.DoesNotContain("example", name, StringComparison.Ordinal));
-        var log = File.ReadAllText(app.LogFile);
+        var log = await AppLog.ReadAsync(app.LogFile);
         Assert.Contains("was not stored", log, StringComparison.Ordinal);
         Assert.DoesNotContain("example.com", log, StringComparison.Ordinal);
     }

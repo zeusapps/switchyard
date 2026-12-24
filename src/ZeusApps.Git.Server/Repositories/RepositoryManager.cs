@@ -26,7 +26,7 @@ public sealed record OpenOutcome(OpenOutcomeKind Kind, string? Id = null, OpenRe
 /// One tab of the list. <c>Group</c> (an opaque key) and <c>GroupName</c> are null for a plain tab. <c>FilesLeft</c> and
 /// <c>CanOpenMain</c> are set only in the <c>removed</c> state. <c>MainPath</c> (the main worktree's folder, a bare repository's own)
 /// is set for every tab whose repository is known. <c>GroupColor</c> (the number of a lane color) is the remembered color of that
-/// repository, in a group or not, and null when none is remembered.
+/// repository, in a group or not, and null when none is remembered. <c>Renamed</c> says that the user gave the <c>ShortName</c>.
 /// </summary>
 internal sealed record TabDto(
     string Id,
@@ -44,7 +44,8 @@ internal sealed record TabDto(
     bool FilesLeft,
     bool CanOpenMain,
     int? GroupColor,
-    string? MainPath);
+    string? MainPath,
+    bool Renamed);
 
 internal enum SetColorOutcome
 {
@@ -54,6 +55,22 @@ internal enum SetColorOutcome
     UnknownRepository,
 
     GroupNeedsColor,
+}
+
+/// <summary>Which label of a tab a given name is for.</summary>
+internal enum NameScope
+{
+    Tab,
+    Project,
+}
+
+internal enum SetNameOutcome
+{
+    Changed,
+    UnknownTab,
+
+    /// <summary>The tab's repository is not known.</summary>
+    UnknownRepository,
 }
 
 internal sealed record TabListDto(string? ActiveId, IReadOnlyList<TabDto> Tabs);
@@ -80,6 +97,8 @@ public sealed class RepositoryManager : IDisposable
     private readonly ILogger log;
     private readonly Lock gate = new();
     private readonly SemaphoreSlim opening = new(1, 1);
+    // A list is built and sent as one step, so that an older one never arrives after a newer one. No holder of the gate sends.
+    private readonly SemaphoreSlim pushing = new(1, 1);
     private readonly List<RepositoryTab> tabs = [];
     private string? activeId;
     private OpenFailedDto? unconfirmedFailure;
@@ -98,8 +117,9 @@ public sealed class RepositoryManager : IDisposable
     {
         lock (gate)
         {
-            var labels = TabGroups.Label([.. tabs.Select(tab => tab.Place)]);
-            var colors = options.Preferences.Current.GroupColors;
+            var preferences = options.Preferences.Current;
+            var labels = TabGroups.Label([.. tabs.Select(tab => Named(tab, preferences))]);
+            var colors = preferences.GroupColors;
             return new TabListDto(activeId, [.. tabs.Select((tab, i) => ToDto(tab, labels[i], colors))]);
         }
     }
@@ -307,7 +327,7 @@ public sealed class RepositoryManager : IDisposable
 
     internal async Task SendTabsToAsync(IClientProxy client)
     {
-        await client.SendAsync(TabsMessage, List());
+        await SendListAsync(client);
         OpenFailedDto? failure;
         lock (gate)
         {
@@ -447,6 +467,50 @@ public sealed class RepositoryManager : IDisposable
 
         await ChangedWithoutSaveAsync();
         return SetColorOutcome.Changed;
+    }
+
+    /// <summary>
+    /// Gives the tab's worktree or its repository a name, or brings the ordinary one back when <paramref name="name"/> is null or is
+    /// the ordinary one. The caller trims and checks the name.
+    /// </summary>
+    /// <exception cref="IOException">The preferences cannot be written.</exception>
+    internal async Task<SetNameOutcome> SetNameAsync(string id, NameScope scope, string? name)
+    {
+        // Under the lock, so that the ordinary name is that of the tabs as they are.
+        lock (gate)
+        {
+            var index = tabs.FindIndex(tab => tab.Id == id);
+            if (index < 0)
+            {
+                return SetNameOutcome.UnknownTab;
+            }
+
+            if (tabs[index].Home is not { } home)
+            {
+                return SetNameOutcome.UnknownRepository;
+            }
+
+            var preferences = options.Preferences.Current;
+            var ordinary = scope == NameScope.Project
+                ? TabGroups.ProjectName(home)
+                : TabGroups.Label([.. tabs.Select((tab, i) => i == index ? Named(tab, preferences) with { GivenName = null } : Named(tab, preferences))])[index].ShortName;
+            var folder = scope == NameScope.Project ? home.CommonFolder : tabs[index].Path;
+            var given = name == ordinary ? null : name;
+            options.Preferences.Update(current =>
+            {
+                var names = ((scope == NameScope.Project ? current.ProjectNames : current.TabNames) ?? [])
+                    .Where(pair => !RepositoryPath.AreSame(pair.Key, folder)).ToDictionary(pair => pair.Key, pair => pair.Value);
+                if (given is not null)
+                {
+                    names[RepositoryPath.Normalize(folder)] = given;
+                }
+
+                return scope == NameScope.Project ? current with { ProjectNames = names } : current with { TabNames = names };
+            });
+        }
+
+        await ChangedWithoutSaveAsync();
+        return SetNameOutcome.Changed;
     }
 
     /// <summary>
@@ -847,6 +911,15 @@ public sealed class RepositoryManager : IDisposable
     private static int? ColorOf(Dictionary<string, int>? colors, string commonFolder) =>
         colors?.Where(pair => RepositoryPath.AreSame(pair.Key, commonFolder)).Select(pair => (int?)pair.Value).FirstOrDefault();
 
+    private static TabPlace Named(RepositoryTab tab, Preferences preferences) => tab.Place with
+    {
+        GivenName = NameOf(preferences.TabNames, tab.Path),
+        GivenProjectName = tab.Home is { } home ? NameOf(preferences.ProjectNames, home.CommonFolder) : null,
+    };
+
+    private static string? NameOf(Dictionary<string, string>? names, string folder) =>
+        names?.FirstOrDefault(pair => RepositoryPath.AreSame(pair.Key, folder)).Value;
+
     private static bool SameRepository(RepositoryTab tab, TabRepository? repository) =>
         RepositoryPath.AreSame(tab.Home?.CommonFolder, repository?.CommonFolder);
 
@@ -896,7 +969,20 @@ public sealed class RepositoryManager : IDisposable
         options.Preferences.Update(current => current with { OpenRepositories = paths, ActiveRepository = active, TabRepositories = repositories });
     }
 
-    private Task ChangedWithoutSaveAsync() => hub.Clients.All.SendAsync(TabsMessage, List());
+    private Task ChangedWithoutSaveAsync() => SendListAsync(hub.Clients.All);
+
+    private async Task SendListAsync(IClientProxy clients)
+    {
+        await pushing.WaitAsync();
+        try
+        {
+            await clients.SendAsync(TabsMessage, List());
+        }
+        finally
+        {
+            pushing.Release();
+        }
+    }
 
     private Task PublishAsync(RepositoryTab tab, IReadOnlyList<string> parts, RepositoryChangeSummary summary) =>
         hub.Clients.All.SendAsync(ChangedMessage, new RepositoryChangedDto(tab.Id, tab.Repository?.Snapshot?.Version ?? 0, parts, summary));
@@ -917,5 +1003,6 @@ public sealed class RepositoryManager : IDisposable
         tab.Removed?.FilesLeft ?? false,
         tab.Removed?.CanOpenMain ?? false,
         tab.Home is { } home ? ColorOf(colors, home.CommonFolder) : null,
-        tab.Home?.MainWorktree);
+        tab.Home?.MainWorktree,
+        label.Renamed);
 }

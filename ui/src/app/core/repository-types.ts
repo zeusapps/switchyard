@@ -2,6 +2,8 @@
 
 export type TabState = "ready" | "missing" | "error" | "removed";
 
+export type NameScope = "tab" | "project";
+
 export interface RepositoryTab {
   id: string;
   path: string;
@@ -28,6 +30,8 @@ export interface RepositoryTab {
   groupColor: number | null;
   /** The main worktree of the tab's repository (the folder of a bare repository itself), or null while the repository is not known. */
   mainPath: string | null;
+  /** Whether the user gave the `shortName`. */
+  renamed: boolean;
 }
 
 export interface TabList {
@@ -489,8 +493,17 @@ export interface IntegrationOptions {
   /** The source is already part of the target: nothing is offered. */
   contained: boolean;
   canFastForward: boolean;
-  /** How many of the source's own commits a remote-tracking branch already holds (for the rebase question). */
+  /** For rebase, how many commits it rewrites that a remote-tracking branch already holds (for the rebase question). */
   pushedCommits: number;
+  /** Some of those are on the branch that a push of the source goes to: it will need a force push. */
+  forcePush: boolean;
+  /** For rebase, how many of the source's own commits git keeps as they are. */
+  keptCommits: number;
+  /** The commits that only the source has, and that only the target has. */
+  sourceCommits: number;
+  targetCommits: number;
+  /** For rebase, how many of the source's own commits are merge commits, which a rebase leaves out. */
+  sourceMerges: number;
   fastForward: IntegrationChoice;
   merge: IntegrationChoice;
   rebase: IntegrationChoice;

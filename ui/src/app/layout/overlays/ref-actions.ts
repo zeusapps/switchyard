@@ -3,11 +3,16 @@ import type { IntegrationAction, IntegrationOptions, LocalBranch, References, St
 import { branchGroups } from "./branch-groups";
 import { AppStore } from "../../state/app.store";
 import type { PreparedForcePush } from "../../state/with-sync";
+import type { Explanation } from "../../state/with-overlay";
+import { remoteWords } from "./integration-words";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** How many files the drop question lists; the rest are counted. */
 const MAX_FILES_SHOWN = 10;
+
+/** What a button of the explanation says when the two branches are no longer as they were. */
+const MOVED = "The branches changed; look again.";
 
 /** A stash's own message: git's "WIP on test: 241545d Subject" without the hash of the commit it was made on. A message the user wrote ("On main: ...") keeps every word. */
 export function stashMessage(message: string): string {
@@ -118,6 +123,41 @@ export class RefActions {
     if (!options) return;
     if (options.pushedCommits > 0) this.askRebase(options, () => this.start({ kind: "pullRebase" }));
     else this.start({ kind: "pullRebase" });
+  }
+
+  /**
+   * Opens the explanation for the checked-out branch and its upstream. It reads only; nothing changes. When the notice is out of date,
+   * so that a merge and a rebase are no longer both offered, there is no window and the tab says so.
+   */
+  async explainPull(): Promise<void> {
+    const found = this.references();
+    const branch = found?.refs.local.find((candidate) => candidate.isHead);
+    if (!found || !branch?.upstream) return;
+    const [intoHead, headOnto] = await Promise.all([this.store.peekIntegration(found.id, branch.upstream, branch.name), this.store.peekIntegration(found.id, branch.name, branch.upstream)]);
+    if (!intoHead || !headOnto || this.store.activeId() !== found.id) return;
+    if (!intoHead.merge.available || !headOnto.rebase.available) {
+      this.store.setNotice(found.id, { kind: "message", text: MOVED });
+      return;
+    }
+    this.store.showExplanation({ id: found.id, head: branch.name, name: branch.upstream, intoHead, headOnto, pull: true });
+  }
+
+  /**
+   * Pull and merge, or Pull and rebase, from the explanation window. The window showed two commits; when the checked-out branch or
+   * its upstream is elsewhere now, nothing runs and the tab says so, as the other buttons of the window do.
+   */
+  async pullFromExplanation(shown: Explanation, action: IntegrationAction): Promise<void> {
+    if (this.store.activeId() !== shown.id) return;
+    const now = await this.store.peekIntegration(shown.id, shown.name, shown.head);
+    const found = this.references();
+    if (!now || found?.id !== shown.id) return;
+    const head = found.refs.local.find((candidate) => candidate.isHead);
+    if (head?.name !== shown.head || head.upstream !== shown.name || now.sourceHash !== shown.intoHead.sourceHash || now.targetHash !== shown.intoHead.targetHash) {
+      this.store.setNotice(shown.id, { kind: "message", text: MOVED });
+      return;
+    }
+    if (action === "rebase") await this.pullRebase();
+    else this.pullMerge();
   }
 
   /** Pushes the checked-out branch, or the named one. A branch without an upstream goes to the only remote, or to the one the user chooses. */
@@ -249,17 +289,20 @@ export class RefActions {
     const id = this.store.activeId();
     if (!id || source === target) return;
     const options = await this.store.readIntegration(id, source, target);
-    if (options && this.store.activeId() === id) this.store.showMenu({ kind: "drop", options }, x, y);
+    if (options && this.store.activeId() === id) this.store.showMenu({ kind: "drop", options, tab: id }, x, y);
   }
 
-  /** The question before a rebase that rewrites commits a remote branch holds: how many, and that a force push will follow. */
+  /**
+   * The question before a rebase that rewrites commits a remote branch holds: how many, and whether a force push will follow or that
+   * branch keeps the old ones. The words are those of the rebase entry.
+   */
   private askRebase(options: IntegrationOptions, run: () => void): void {
     const pushed = options.pushedCommits;
     this.store.askConfirmation({
       title: `Rebase ${options.source} onto ${options.target}?`,
       lines: [
-        `${plural(pushed, "commit")} of ${options.source} ${pushed === 1 ? "is" : "are"} already on a remote branch. The rebase rewrites ${pushed === 1 ? "it" : "them"}.`,
-        `${options.source} will need a force push afterwards, and others who use that remote branch will have to fetch it again.`,
+        remoteWords(`${plural(pushed, "commit")} of ${options.source}`, pushed, options.source, options.forcePush),
+        `The rebase rewrites ${pushed === 1 ? "it" : "them"}${options.forcePush ? ", and others who use that remote branch will have to fetch it again" : ""}.`,
       ],
       items: [],
       confirm: "Rebase",
@@ -267,11 +310,14 @@ export class RefActions {
     });
   }
 
-  /** Runs one action of the drop menu or a branch menu, with the question for pushed commits first when a rebase needs it. */
-  async integrate(options: IntegrationOptions, action: IntegrationAction): Promise<void> {
+  /**
+   * Runs one action of the drop menu or a branch menu, with the question for pushed commits first when a rebase needs it. `tab` is
+   * the tab that the options were read in: nothing runs when another one is active.
+   */
+  async integrate(options: IntegrationOptions, action: IntegrationAction, tab?: string): Promise<void> {
     const id = this.store.activeId();
     const choice = options[action];
-    if (!id || !choice.available || choice.worktree) return;
+    if (!id || (tab !== undefined && tab !== id) || !choice.available || choice.worktree) return;
     const request = { action, source: options.source, sourceHash: options.sourceHash, target: options.target, targetHash: options.targetHash };
     const run = async () => {
       const result = await this.store.integrate(id, request);
@@ -291,7 +337,7 @@ export class RefActions {
     const options = await this.store.readIntegration(found.id, source, target);
     if (!options) return;
     if (options[action].available) {
-      await this.integrate(options, action);
+      await this.integrate(options, action, found.id);
       return;
     }
     const text = options.contained ? `${source} and ${target} are already together.` : action === "fastForward" ? `${target} cannot be fast-forwarded to ${source}: it has commits that ${source} lacks.` : `${source} cannot be ${action === "merge" ? "merged into" : "rebased onto"} ${target}.`;

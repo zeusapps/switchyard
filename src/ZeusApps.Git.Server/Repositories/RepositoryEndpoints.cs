@@ -14,6 +14,9 @@ internal sealed record CloseTabsRequest(string[]? Ids);
 
 internal sealed record GroupColorRequest(int? Color);
 
+/// <summary><c>Scope</c> is <c>tab</c> or <c>project</c>; a null or empty <c>Name</c> brings the ordinary name back.</summary>
+internal sealed record NameRequest(string? Scope, string? Name);
+
 /// <summary>How many worktrees of the repository have no tab and can have one.</summary>
 internal sealed record UnopenedWorktreesResponse(int Count);
 
@@ -167,6 +170,35 @@ internal static class RepositoryEndpoints
                 SetColorOutcome.GroupNeedsColor => Results.Conflict(new { error = "A group of tabs always has a color." }),
                 _ => Results.NotFound(),
             };
+        });
+
+        app.MapPut("/api/repositories/{id}/name", async (string id, NameRequest request) =>
+        {
+            NameScope? scope = request.Scope switch { "tab" => NameScope.Tab, "project" => NameScope.Project, _ => null };
+            if (scope is null)
+            {
+                return Results.BadRequest(new { error = "The scope is tab or project." });
+            }
+
+            var name = request.Name?.Trim() is { Length: > 0 } trimmed ? trimmed : null;
+            if (name is not null && !GivenNames.IsValid(name))
+            {
+                return Results.BadRequest(new { error = $"A name has at most {GivenNames.MaximumLength} characters and no control characters." });
+            }
+
+            try
+            {
+                return await manager.SetNameAsync(id, scope.Value, name) switch
+                {
+                    SetNameOutcome.Changed => Results.Ok(manager.List()),
+                    SetNameOutcome.UnknownRepository => Results.Conflict(new { error = "The repository of this tab is not known." }),
+                    _ => Results.NotFound(),
+                };
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return Results.Json(new { error = "The name could not be saved." }, statusCode: StatusCodes.Status500InternalServerError);
+            }
         });
 
         // For a group's menu. The tab names the repository and need not be ready itself.

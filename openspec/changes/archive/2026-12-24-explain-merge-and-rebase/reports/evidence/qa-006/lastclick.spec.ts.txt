@@ -1,0 +1,30 @@
+import { appendFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "./app";
+import { Sandbox } from "./repository";
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+const log = (name: string, value: unknown) => appendFileSync(join(process.env["QA_OUT"]!, "lastclick.log"), `${name}: ${JSON.stringify(value)}\n`);
+
+test("a click back on the shown tab while another switch is on its way", async ({ signedIn: page }) => {
+  for (const name of ["one", "two"]) {
+    const repo = sandbox.create(name);
+    repo.commit("first");
+    await page.request.post("/api/repositories", { data: { path: repo.path } });
+  }
+  const tab = (name: string) => page.getByRole("tab", { name });
+  const selected = page.getByRole("tab", { selected: true });
+  await tab("one").click();
+  await expect(selected).toContainText("one");
+  let requests = 0;
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/activate", async (route) => { requests++; await held; await route.continue(); });
+  await tab("two").click();
+  await tab("one").click();
+  await page.waitForTimeout(300);
+  answer();
+  await page.waitForTimeout(1500);
+  log("result", { lastClicked: "one", shown: await selected.innerText(), activateRequests: requests });
+});

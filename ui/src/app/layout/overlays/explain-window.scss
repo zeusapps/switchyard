@@ -1,0 +1,66 @@
+@use "../../../styles/controls";
+
+.explain {
+  width: min(880px, 92vw);
+  box-sizing: border-box;
+  padding: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+h2 { margin: 0; font-size: var(--text-lg); color: var(--ink); }
+h2:focus { outline: none; }
+h3 { margin: 0; font-size: var(--text-md); color: var(--ink); }
+p { margin: 0; }
+
+// The picture of now stands over the picture of the first action: the same left edge as inside the cards.
+.now {
+  display: grid;
+  justify-items: start;
+  margin: var(--space-3) 0;
+  padding-left: calc(var(--space-3) + 1px);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.now app-history-picture { width: 252px; }
+.note { color: var(--muted); font-size: var(--text-sm); }
+.explain > .note { margin-bottom: var(--space-3); }
+
+// The actions stand side by side, so that their pictures can be compared; in a narrow window they stand under each other.
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+
+  app-history-picture { align-self: flex-start; }
+  button { margin-top: auto; }
+}
+
+.squash {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+}
+
+footer { display: flex; justify-content: flex-end; margin-top: var(--space-3); }
+
+button {
+  @include controls.button-plain;
+  // A long branch name wraps: the button grows instead of being cut.
+  height: auto;
+  min-height: var(--control-height);
+  max-width: 100%;
+  white-space: normal;
+
+  &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+}

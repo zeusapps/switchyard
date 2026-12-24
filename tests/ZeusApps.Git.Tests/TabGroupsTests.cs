@@ -105,4 +105,19 @@ public sealed class TabGroupsTests
 
         Assert.Equal(moved, TabGroups.Order(moved, place => place));
     }
+
+    [Fact]
+    public void Given_names_are_shown_unchanged_and_take_no_part_in_the_comparison_of_equal_names()
+    {
+        var labels = TabGroups.Label(
+        [
+            MainTab() with { GivenProjectName = "Shop" },
+            Worktree("one") with { GivenName = "fix", GivenProjectName = "Shop" },
+            Worktree("Project-fix") with { GivenProjectName = "Shop" },
+        ]);
+
+        Assert.Equal(["Main", "fix", "fix"], labels.Select(label => label.ShortName));
+        Assert.Equal([false, true, false], labels.Select(label => label.Renamed));
+        Assert.All(labels, label => Assert.Equal("Shop", label.GroupName));
+    }
 }

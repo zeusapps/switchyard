@@ -10,8 +10,11 @@ export type MenuTarget =
   | { kind: "group"; key: string }
   | { kind: "commit"; row: GraphRow }
   | { kind: "reference"; row: ReferenceRow }
-  /** The menu where a branch was dropped on another (step 10): its entries come from what the backend said the two may do. */
-  | { kind: "drop"; options: IntegrationOptions }
+  /**
+   * The menu where a branch was dropped on another (step 10): its entries come from what the backend said the two may do in `tab`,
+   * the tab of the drop. It goes when another tab becomes active.
+   */
+  | { kind: "drop"; options: IntegrationOptions; tab: string }
   /** The local branches of one commit, from a double-click on its dot: the menu lists them to check one out. */
   | { kind: "branches"; hash: string; names: string[] }
   /** The menus beside the Pull and the Stash buttons in the toolbar. */
@@ -92,6 +95,20 @@ export interface Confirmation {
   run: () => void;
 }
 
+/**
+ * What the explanation window shows: two branches of the tab `id`, as read when it was opened. `head` is the checked-out branch and
+ * `name` the other one (its upstream for a pull). `intoHead` has `name` as the source, `headOnto` has `head` as the source.
+ */
+export interface Explanation {
+  id: string;
+  head: string;
+  name: string;
+  intoHead: IntegrationOptions;
+  headOnto: IntegrationOptions;
+  /** The buttons are Pull and merge, and Pull and rebase. */
+  pull: boolean;
+}
+
 type Overlay =
   | { kind: "question"; id: string }
   | { kind: "confirm"; confirmation: Confirmation }
@@ -101,6 +118,7 @@ type Overlay =
   | { kind: "draft"; focus: "client" | "instructions" }
   /** The update panel: the offer, Install update, Restart now and the automatic-check setting. */
   | { kind: "updates" }
+  | { kind: "explain"; explanation: Explanation }
   | { kind: "menu"; target: MenuTarget; x: number; y: number };
 
 export function withOverlay() {
@@ -121,6 +139,7 @@ export function withOverlay() {
         askPrompt: (prompt: Prompt) => open({ kind: "prompt", prompt }),
         showCommands: (page: ThemeKind | null = null) => open({ kind: "commands", page }),
         showUpdates: () => open({ kind: "updates" }),
+        showExplanation: (explanation: Explanation) => open({ kind: "explain", explanation }),
         showDraftSettings: (focus: "client" | "instructions" = "client") => open({ kind: "draft", focus }),
         showMenu: (target: MenuTarget, x: number, y: number) => open({ kind: "menu", target, x, y }),
         dismissOverlay: () => patchState(store, { overlay: null }),

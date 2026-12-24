@@ -1,0 +1,88 @@
+import { appendFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./app";
+import { Repo, Sandbox, git } from "./repository";
+import { menuItem, notice, pushFromElsewhere, toolbar } from "./branches";
+import { dragAndDrop, dropMenu, localRow, open } from "./integration";
+import { sidebarRow } from "./branches";
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+const OUT = process.env["QA_OUT"]!;
+const log = (value: unknown) => appendFileSync(join(OUT, "use.jsonl"), JSON.stringify(value) + "\n");
+
+const c = (r: Repo, m: string) => r.commit(m, { file: `${m}.txt` });
+const sw = (r: Repo, b: string) => r.git("switch", "--quiet", b);
+const nb = (r: Repo, b: string) => r.git("switch", "--quiet", "-c", b);
+const merge = (r: Repo, from: string, msg: string) => r.git("merge", "--quiet", "--no-ff", "--no-edit", "-m", msg, from);
+function base(name: string): Repo { const r = sandbox.create(name); c(r, "base"); return r; }
+function remote(r: Repo, name: string) { r.withRemote(`${name}-origin.git`, "main"); }
+
+type Build = (name: string) => Repo;
+function diverged(main: number, feature: number): Build {
+  return (name) => { const r = base(name); nb(r, "feature"); for (let i = 1; i <= feature; i++) c(r, `f${i}`); sw(r, "main"); for (let i = 1; i <= main; i++) c(r, `m${i}`); return r; };
+}
+const unused = 0;
+const shots = process.env["QA_SHOTS"]!;
+const win = (page: Page) => page.getByTestId("explanation");
+const focused = (page: Page) => page.evaluate(() => { const e = document.activeElement as HTMLElement; return `${e.tagName} ${e.getAttribute("data-testid") ?? ""} ${e.getAttribute("data-name") ?? ""} ${e.getAttribute("aria-label") ?? e.textContent?.trim().slice(0, 40)}`; });
+const state = (page: Page) => page.evaluate(() => {
+  const dialog = document.querySelector("dialog[open]") as HTMLElement;
+  const box = dialog.getBoundingClientRect();
+  const visible = (selector: string) => { const e = dialog.querySelector(selector); if (!e) return null; const r = e.getBoundingClientRect(); return r.top >= box.top - 1 && r.bottom <= box.bottom + 1; };
+  return { scrollTop: dialog.scrollTop, scrollHeight: dialog.scrollHeight, clientHeight: dialog.clientHeight, heading: visible("h2"), now: visible(".now") };
+});
+async function openExplain(page: Page) {
+  await sidebarRow(page, "local", "feature").click({ button: "right" });
+  await menuItem(page, "What is the difference?").click();
+  await expect(win(page)).toBeVisible();
+}
+test("window at all sizes and keyboard", async ({ openApp }) => {
+  const page = await openApp();
+  await open(page, diverged(2, 3)("low"));
+  for (const [width, height] of [[1440, 900], [1440, 600], [1024, 600], [800, 600], [800, 500], [1440, 500], [420, 600], [720, 450]]) {
+    await page.setViewportSize({ width, height });
+    await openExplain(page);
+    log({ view: [width, height], state: await state(page), focus: await focused(page) });
+    if (width === 800 && height === 500) await page.screenshot({ path: join(shots, "qa-002-window-opens-at-top.png") });
+    await page.keyboard.press("Escape");
+    await expect(win(page)).toHaveCount(0);
+  }
+  await page.setViewportSize({ width: 800, height: 500 });
+  await sidebarRow(page, "local", "feature").click();
+  await page.keyboard.press("Shift+F10");
+  await expect(menuItem(page, "What is the difference?")).toBeVisible();
+  await page.keyboard.type("wh");
+  await expect(menuItem(page, "What is the difference?")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(win(page)).toBeVisible();
+  const forward = [await focused(page)];
+  for (let i = 0; i < 4; i++) { await page.keyboard.press("Tab"); forward.push(await focused(page)); }
+  await page.keyboard.press("Escape");
+  const after = await focused(page);
+  await openExplain(page);
+  await page.keyboard.press("Shift+Tab");
+  const back = await focused(page);
+  await page.keyboard.press("Escape");
+  await openExplain(page);
+  await page.keyboard.press("Enter");
+  const enterOnTitle = await win(page).count();
+  const tree = await page.locator("dialog[open]").ariaSnapshot();
+  log({ forward, after, backFromTitle: back, enterOnTitle, tree });
+});
+
+for (const kind of ["light", "dark"] as const) {
+  test(`changed pictures ${kind}`, async ({ openApp }) => {
+    const page = await openApp(async (p) => { await p.context().request.put("/api/preferences", { data: { theme: kind, lightTheme: "switchyard", darkTheme: "switchyard" } }); }, { colorScheme: kind });
+    const kept = base(`kept-${kind}`);
+    nb(kept, "side"); c(kept, "s1"); sw(kept, "main"); nb(kept, "feature"); c(kept, "A"); c(kept, "B"); remote(kept, `kept-${kind}`); kept.git("push", "--quiet", "--set-upstream", "origin", "feature"); merge(kept, "side", "merge side"); c(kept, "C"); sw(kept, "main");
+    await open(page, kept);
+    await expect(page.getByTestId("steam")).toHaveCount(0);
+    await dragAndDrop(page, sidebarRow(page, "local", "feature"), sidebarRow(page, "local", "main"));
+    await expect(menuItem(page, "Merge feature into main")).toBeVisible();
+    await page.screenshot({ path: join(shots, `qa-002-kept-then-copies-${kind}.png`) });
+    log({ kept: kind, dots: await page.locator('[role="menuitem"] app-history-picture').evaluateAll((all) => all.map((x) => [...x.querySelectorAll("[data-dot]")].map((d) => `${d.getAttribute("data-dot")}@${(Number(d.getAttribute("cx")) - 16) / 32},${d.getAttribute("cy") === "24" ? 0 : 1}`).join(" "))) });
+    await page.keyboard.press("Escape");
+  });
+}

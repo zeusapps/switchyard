@@ -10,6 +10,8 @@ export const bar = (page: Page) => page.getByTestId("operation-bar");
 export const barText = (page: Page) => page.getByTestId("operation-text");
 export const barConflicted = (page: Page) => page.getByTestId("operation-conflicted");
 export const dropMenu = (page: Page) => page.getByRole("menu", { name: "Actions" });
+/** The names of a menu's entries, without the sentences and pictures that some of them hold. */
+export const entryNames = (items: Locator) => items.evaluateAll((found) => found.map((item) => item.getAttribute("aria-label") ?? item.textContent!.trim()));
 export const ghost = (page: Page) => page.getByTestId("drag-ghost");
 export const mascot = (page: Page) => page.getByTestId("mascot");
 export const conflictedFiles = (page: Page) => page.getByTestId("file-entry").filter({ has: page.getByTestId("conflicted-mark") });

@@ -52,7 +52,7 @@ The app SHALL accept one folder as a command-line argument and open it as a tab,
 - **THEN** the app starts normally and says why the folder could not be opened
 
 ### Requirement: Repository tabs
-Each open working tree SHALL have one tab with its folder name, or its short name in a group, and its full path on hover. The user SHALL switch, close and reorder tabs with the mouse and the keyboard. Tabs outside a group with the same folder name SHALL also show their parent folder. Closing a tab SHALL ask first, naming the tab. The button that a tab offers when its repository cannot be shown SHALL close it without a question.
+Each open working tree SHALL have one tab with its folder name, its short name in a group, or the name that the user gave it, and its full path on hover. The user SHALL switch, close and reorder tabs with the mouse and the keyboard. Tabs outside a group with the same folder name SHALL also show their parent folder, unless renamed. Closing a tab SHALL ask first, naming the tab. The button that a tab offers when its repository cannot be shown SHALL close it without a question.
 
 #### Scenario: Switch
 - **WHEN** the user clicks a tab, or presses Ctrl+Tab or Ctrl+Shift+Tab
@@ -89,6 +89,10 @@ Each open working tree SHALL have one tab with its folder name, or its short nam
 #### Scenario: Same folder names
 - **WHEN** two open working trees of different repositories have folders with the same name and neither is in a group
 - **THEN** each tab label also shows its parent folder
+
+#### Scenario: Renamed tab
+- **WHEN** one of two single tabs with the same folder name was renamed
+- **THEN** it shows only its new name, and the other shows its folder name alone
 
 ### Requirement: Remembered tabs
 The app SHALL remember the open tabs, their order and the active tab between runs.

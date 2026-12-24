@@ -1,0 +1,65 @@
+import { appendFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./app";
+import { Repo, Sandbox } from "./repository";
+import { menuItem, sidebarRow, toolbar } from "./branches";
+import { dragAndDrop, open } from "./integration";
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+const OUT = process.env["QA_OUT"]!;
+const SHOTS = process.env["QA_SHOTS"]!;
+const log = (v: unknown) => appendFileSync(join(OUT, "push.jsonl"), JSON.stringify(v) + "\n");
+const engine = process.env["SWITCHYARD_BROWSER"] || "edge";
+const c = (r: Repo, m: string) => r.commit(m, { file: `${m}.txt` });
+const sw = (r: Repo, b: string) => r.git("switch", "--quiet", b);
+const nb = (r: Repo, b: string) => r.git("switch", "--quiet", "-c", b);
+function base(name: string): Repo { const r = sandbox.create(name); c(r, "base"); return r; }
+function diverged(name: string, main: number, feature: number): Repo { const r = base(name); nb(r, "feature"); for (let i = 1; i <= feature; i++) c(r, `f${i}`); sw(r, "main"); for (let i = 1; i <= main; i++) c(r, `m${i}`); return r; }
+
+const remote = (r: Repo, n: string) => r.withRemote(`${n}-origin.git`, "main");
+function tracked(n: string, upstream: string): Repo { const r = base(n); remote(r, n); if (upstream !== "main") r.git("push", "--quiet", "origin", `main:${upstream}`); r.git("switch", "--quiet", "-c", "feature", "--track", `origin/${upstream}`); return r; }
+function moveMain(r: Repo) { sw(r, "main"); c(r, "m1"); }
+const builds: Record<string, (n: string) => Repo> = {
+  caseA: (n) => { const r = tracked(n, "main"); c(r, "f1"); c(r, "f2"); r.git("push", "--quiet", "origin", "feature"); moveMain(r); return r; },
+  caseAOtherName: (n) => { const r = tracked(n, "review/x"); c(r, "f1"); c(r, "f2"); r.git("push", "--quiet", "origin", "feature"); moveMain(r); return r; },
+  caseAPart: (n) => { const r = tracked(n, "main"); c(r, "f1"); r.git("push", "--quiet", "origin", "feature"); c(r, "f2"); moveMain(r); return r; },
+  neverPushed: (n) => { const r = tracked(n, "main"); c(r, "f1"); moveMain(r); return r; },
+  ownNameOld: (n) => { const r = tracked(n, "review/x"); r.git("push", "--quiet", "origin", "main:feature"); c(r, "f1"); r.git("push", "--quiet", "origin", "feature:review/x"); moveMain(r); return r; },
+};
+for (const [key, build] of Object.entries(builds)) {
+  test(`push ${key}`, async ({ openApp }) => {
+    test.setTimeout(180_000);
+    const page = await openApp();
+    const repo = build(`push-${key}`);
+    await open(page, repo);
+    await expect(page.getByTestId("steam")).toHaveCount(0, { timeout: 20_000 });
+    await dragAndDrop(page, sidebarRow(page, "local", "feature"), sidebarRow(page, "local", "main"));
+    const item = menuItem(page, "Rebase feature onto main (feature will be checked out first)");
+    await expect(item).toBeVisible({ timeout: 20_000 });
+    const entry = (await item.innerText()).replace(/\n/g, " ");
+    const before = repo.git("rev-parse", "feature").trim();
+    await item.click();
+    let asked: string | null = null;
+    const question = page.getByTestId("confirmation");
+    await expect.poll(async () => (await question.isVisible()) || repo.git("rev-parse", "feature").trim() !== before, { timeout: 20_000 }).toBe(true);
+    if (await question.isVisible()) { asked = (await question.innerText()).replace(/\n/g, " "); await page.getByTestId("confirmation-confirm").click(); }
+    await expect.poll(() => repo.git("rev-parse", "feature").trim(), { timeout: 20_000 }).not.toBe(before);
+    await page.waitForTimeout(3000);
+    const after = repo.git("rev-parse", "feature").trim();
+    await toolbar(page, "push").click();
+    let pushQuestion: string | null = null;
+    let first: string | null = null;
+    await expect(question).toBeVisible({ timeout: 8000 }).catch(() => undefined);
+    if (await question.isVisible()) {
+      pushQuestion = (await question.innerText()).replace(/\n/g, " ");
+      first = await page.getByTestId("confirmation-confirm").innerText();
+      await page.getByTestId("confirmation-confirm").click();
+    }
+    await page.waitForTimeout(6000);
+    const notices = (await page.getByTestId("repo-notice-text").allInnerTexts()).map((t) => /rejected|non-fast-forward/.test(t) ? "rejected (non-fast-forward)" : t);
+    const at = repo.git("for-each-ref", "--format=%(objectname)", "refs/remotes/origin/feature").trim();
+    log({ key, entry, asked, first, pushQuestion, pushed: at === after, notices });
+  });
+}
