@@ -214,7 +214,7 @@ Items for [`explain-merge-and-rebase`](../../openspec/changes/archive/2026-12-24
 
 ## Remove worktrees (step 9a)
 
-Items for [`remove-worktrees-safely`](../../openspec/changes/remove-worktrees-safely/proposal.md). Use a throwaway repository with several worktrees, never one with real work.
+Items for [`remove-worktrees-safely`](../../openspec/changes/archive/2026-12-24-remove-worktrees-safely/proposal.md). Use a throwaway repository with several worktrees, never one with real work.
 
 - [ ] A worktree with a symbolic link to a folder outside it, and one to a read-only file outside it: after Remove worktree both targets are unchanged, and the file is still read-only.
 - [ ] A worktree with an untracked file, a `.env` and an ignored folder: the question names all three, and Enter does not remove.

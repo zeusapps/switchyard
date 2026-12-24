@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T21:12Z
-- Stage: Gate B
+- Updated (UTC): 2026-12-24T21:18Z
+- Stage: 6. Close
 - Target: base `7dae974`, the commit "Step 9a: staged files of a gone worktree are named"
-- Waiting for the user: the trial, then the approval of the push
-- Next: changes from the trial, then push, checks on both systems, archive and merge when approved
+- Waiting for the user: nothing
+- Next: hosted checks, then the merge and the clean-up; the check on a Mac stays open
 
 ## Current orchestrator
 
@@ -28,6 +28,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-24T15:54Z | Gate A: approved the plan. The build is on its own branch | No merge and no push before the user has tried it |
 | 2026-12-24T16:27Z | Chosen by the PM: ignored folders alone, such as build output, are named in the question but do not count as lost work, so the cleanup chooses such worktrees at first (other option: they count, and nearly no worktree is chosen) | To be shown at gate B |
 | 2026-12-24T17:38Z | Chosen in the build: the cleanup never deletes branches (other option: one choice for the merged ones); the first focus is on Cancel also when nothing would be lost; marks are words, `merged` and `remote gone` | To be shown at gate B |
+| 2026-12-24T21:18Z | Gate B: the user approved after the trial: push of the branch, the merge into `main` and its push when the Windows checks pass, and the clean-up. The two choices above are kept, except that the cleanup got a choice to delete merged branches (off at first), with checkmarks and exclamation marks in the question | No release |
 
 ## Runs
 
