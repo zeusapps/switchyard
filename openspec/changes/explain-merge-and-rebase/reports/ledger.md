@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24T12:25Z
-- Stage: 5. Accepted by the user; the small fixes are verified
-- Target: base `4bb3398`, the commit "Step 8j: the drop menu belongs to its tab"
+- Updated (UTC): 2026-12-24T12:37Z
+- Stage: 3. Recheck of the tab state fixes, merged in here
+- Target: base `4bb3398`, the commit "Merge the tab state fixes and step 8h as closed"
 - Waiting for the user: nothing
-- Next: take in `fix/tab-states`, push the branch for the checks on both systems, then the question of the merge
+- Next: push the branch for the checks on both systems, then the question of the merge
 
 ## Current orchestrator
 
@@ -51,10 +51,13 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 6 | Developer | Claude Code / role default | none | QA-041, QA-051, ANALYSIS-051 | the commit "Step 8j: accepted, two small fixes of the drop menu" | 2026-12-24T10:43Z | 2026-12-24T11:02Z | handed off | inline handoff; target `head=bd1e6d7 files=31 diff=6e24eb9eba8d` (PM re-ran it, matches) | none |
 | qa-005 | QA | Claude Code / role default | none | Recheck of QA-041 and QA-051 | the commit "Step 8j: the drop menu belongs to its tab" | 2026-12-24T11:02Z | 2026-12-24T12:25Z | completed: no new finding | `reports/qa-005.md` | QA-061 to QA-070 |
 | analysis-005 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-051; the cause of a test that fails at times | the commit "Step 8j: the drop menu belongs to its tab" | 2026-12-24T11:02Z | 2026-12-24T12:25Z | completed: one warning and one suggestion, both older than this change | `reports/analysis-005.md` | ANALYSIS-061 to ANALYSIS-070 |
+| Build 7 | Developer | Claude Code / role default | none | ANALYSIS-061, ANALYSIS-062, and a browser test of step 8h that failed on Windows in the checks of `main`; on branch `fix/tab-states` | the commit "Merge step 8h: update any branch" | unknown | 2026-12-24T12:37Z | handed off | inline handoff; target `head=76c2eec files=5 diff=a1a9f3c94d9a untracked=1/868dccae35f8` (PM re-ran it, matches) | none |
+| qa-006 | QA | Claude Code / role default | none | The merged branch: the fixes of Build 7 with the menus of this change | the commit "Merge the tab state fixes and step 8h as closed" | 2026-12-24T12:37Z |  | running | `reports/qa-006.md` | QA-071 to QA-080 |
+| analysis-006 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-061 and ANALYSIS-062 | the commit "Merge the tab state fixes and step 8h as closed" | 2026-12-24T12:37Z |  | running | `reports/analysis-006.md` | ANALYSIS-071 to ANALYSIS-080 |
 
 ## Findings
 
-Open 0 · deferred 7 · verified 15 · dismissed 0 · duplicate 3
+Open 2 · deferred 5 · verified 15 · dismissed 0 · duplicate 3
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -81,8 +84,8 @@ Open 0 · deferred 7 · verified 15 · dismissed 0 · duplicate 3
 | QA-051 | [qa-004](qa-004.md) | 1.6 | suggestion | no: the first focus can stand on a rebase that changes nothing | verified | Build 6 | [qa-005](qa-005.md) |
 | ANALYSIS-051 | [analysis-004](analysis-004.md) | 1.6 | suggestion | no: the focus passes over the entry that cannot run before it reaches the right one | verified | Build 6 | [analysis-005](analysis-005.md) |
 | ANALYSIS-052 | [analysis-004](analysis-004.md) | 1.6 | suggestion | no: a rule covers states that cannot occur | deferred | unassigned | pending |
-| ANALYSIS-061 | [analysis-005](analysis-005.md) | tabs, older | suggestion | no: a worktree removed during a check is shown as a missing folder | deferred | `fix/tab-states` | pending |
-| ANALYSIS-062 | [analysis-005](analysis-005.md) | tabs, older | warning | no: older than this change; an older tab list can arrive after a newer one and stay | deferred | `fix/tab-states` | pending |
+| ANALYSIS-061 | [analysis-005](analysis-005.md) | tabs, older | suggestion | no: a worktree removed during a check is shown as a missing folder | fixed | Build 7 | pending |
+| ANALYSIS-062 | [analysis-005](analysis-005.md) | tabs, older | warning | no: older than this change; an older tab list can arrive after a newer one and stay | fixed | Build 7 | pending |
 
 ## History
 
@@ -147,13 +150,19 @@ Open 0 · deferred 7 · verified 15 · dismissed 0 · duplicate 3
 - Known, older than this change: the question about pushed commits stays open when another tab comes into view, and Confirm rebases where the branch was dropped, not in the tab on screen. The question names no repository. A drag held across a tab change acts on the tab on screen.
 - ANALYSIS-061 and ANALYSIS-062 explain a test that fails at times. They are corrected on a branch of their own, which this branch takes in before the push.
 
+### 2026-12-24T12:37Z · Build 7: order of tab lists, and a removed worktree
+
+- On Windows, on its own branch: Release build with 0 warnings; 1067 .NET tests; format; two specs in Edge and in WebKit, 46 passed and 10 skipped in each; the two tests that failed at times passed 20 of 20 in each engine. The new test for the order of the lists failed without the fix. The fix of ANALYSIS-061 has no test of its own.
+- The test of step 8h opened a branch menu before the clicked tab was active, and the app rightly closed it. Only the test was corrected.
+- Merged here without a conflict, together with the last commits of `main`.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
 | QA-041 | Close the drop menu when another tab becomes active | fixed in this change, Build 6 |
 | QA-051, ANALYSIS-051 | The first focus of the drop menu: choose it once, and not an entry that changes nothing | fixed in this change, Build 6 |
-| ANALYSIS-061, ANALYSIS-062 | The order of tab lists, and a worktree that is removed during a check | branch `fix/tab-states` |
+| ANALYSIS-061, ANALYSIS-062 | The order of tab lists, and a worktree that is removed during a check | fixed on `fix/tab-states`, Build 7, merged in here |
 | qa-005, note | Name the repository in the question about pushed commits, or close it with its tab | not planned |
 
 ## Completion
