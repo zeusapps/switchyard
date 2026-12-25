@@ -95,7 +95,7 @@ internal static class RepositoryWriter
     /// <summary>
     /// Restores tracked files from the index and deletes untracked ones. Each path has to be exactly a tracked file, or a file
     /// that git neither tracks nor ignores: a folder or an ignored file is refused before anything changes. A symbolic link is
-    /// removed itself, and its target is never touched.
+    /// removed itself, and its target is never touched. A restore never clears a place that something else has taken.
     /// </summary>
     public static async Task DiscardAsync(GitClient git, RepositoryLocation location, IReadOnlyList<string> paths)
     {
@@ -121,6 +121,7 @@ internal static class RepositoryWriter
             }
         }
 
+        await RefuseTakenPlaceAsync(git, location, restore);
         foreach (var path in delete)
         {
             var full = Path.GetFullPath(Path.Combine(location.TopFolder, path));
@@ -190,6 +191,65 @@ internal static class RepositoryWriter
         }
     }
 
+    /// <summary>
+    /// Git clears what stands where it writes a committed file: a folder with all its content, also through a junction in it or
+    /// that it is, and a file where a folder of the path must be. So one such path refuses the whole discard, before anything
+    /// changes. A symbolic link at the path is replaced itself, and a submodule is a folder that git leaves.
+    /// </summary>
+    private static async Task RefuseTakenPlaceAsync(GitClient git, RepositoryLocation location, IReadOnlyList<string> paths)
+    {
+        var folders = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var path in paths)
+        {
+            var absent = false;
+            for (var end = path.IndexOf('/'); end >= 0 && !absent; end = path.IndexOf('/', end + 1))
+            {
+                var folder = path[..end];
+                if (folders.Contains(folder))
+                {
+                    continue;
+                }
+
+                switch (Look(location, path, folder))
+                {
+                    case FolderTree.Standing.Nothing:
+                        absent = true;
+                        break;
+                    case FolderTree.Standing.Folder:
+                        folders.Add(folder);
+                        break;
+                    default:
+                        throw new WriteRefusedException(
+                            $"'{path}' cannot be restored: a file is in the way at '{folder}'. Move it away first. Nothing was discarded.");
+                }
+            }
+
+            if (!absent && Look(location, path, path) == FolderTree.Standing.Folder && !await IsSubmoduleAsync(git, location, path))
+            {
+                throw new WriteRefusedException(
+                    $"'{path}' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.");
+            }
+        }
+    }
+
+    private static FolderTree.Standing Look(RepositoryLocation location, string path, string at)
+    {
+        try
+        {
+            return FolderTree.At(Path.Combine(location.TopFolder, at.Replace('/', Path.DirectorySeparatorChar)));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new WriteRefusedException($"'{path}' cannot be discarded: '{at}' cannot be looked at. Nothing was discarded.");
+        }
+    }
+
+    private static async Task<bool> IsSubmoduleAsync(GitClient git, RepositoryLocation location, string path)
+    {
+        var entries = (await git.RunCheckedAsync(location.TopFolder, [.. Literal, "ls-files", "-z", "-s", "--", path])).StandardOutputText;
+        return Names(entries).Any(entry => entry.StartsWith("160000 ", StringComparison.Ordinal) && entry.EndsWith("\t" + path, StringComparison.Ordinal));
+    }
+
     /// <summary>A folder that is not a link (git lists an untracked nested repository as a path).</summary>
     private static bool IsRealFolder(string full)
     {
@@ -256,6 +316,7 @@ internal static class RepositoryWriter
         if (action == LineAction.Discard)
         {
             RefuseBehindLink(location, [path]);
+            await RefuseTakenPlaceAsync(git, location, [path]);
         }
 
         byte[] patchBytes = [];

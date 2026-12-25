@@ -24,6 +24,15 @@ public sealed record FolderContent(
 /// </summary>
 public static class FolderTree
 {
+    /// <summary>What stands at a path (<see cref="At"/>).</summary>
+    internal enum Standing
+    {
+        Nothing,
+        File,
+        Folder,
+        SymbolicLink,
+    }
+
     private static readonly EnumerationOptions Everything = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
 
     /// <summary>
@@ -62,6 +71,35 @@ public static class FolderTree
 
         return (attributes & FileAttributes.ReparsePoint) != 0
             && IsLink((attributes & FileAttributes.Directory) != 0 ? new DirectoryInfo(extended) : new FileInfo(extended));
+    }
+
+    /// <summary>
+    /// What stands at this path, for a restore that would put a file or a folder there. A junction and a mounted disk count as a
+    /// folder, because git sees one and goes into it. A look that fails is an exception.
+    /// </summary>
+    /// <exception cref="IOException">The path cannot be looked at.</exception>
+    /// <exception cref="UnauthorizedAccessException">The path may not be looked at.</exception>
+    internal static Standing At(string path)
+    {
+        const uint SymbolicLinkTag = 0xA000000C;
+        FileAttributes attributes;
+        try
+        {
+            attributes = File.GetAttributes(Extended(path));
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return Standing.Nothing;
+        }
+
+        // Outside Windows a reparse point is a symbolic link.
+        if ((attributes & FileAttributes.ReparsePoint) != 0
+            && (!OperatingSystem.IsWindows() || (ReparseTag(path) ?? throw new IOException("The reparse point cannot be read.")) == SymbolicLinkTag))
+        {
+            return Standing.SymbolicLink;
+        }
+
+        return (attributes & FileAttributes.Directory) != 0 ? Standing.Folder : Standing.File;
     }
 
     /// <summary>True when the folder itself is a link. False when there is no folder.</summary>
@@ -180,14 +218,20 @@ public static class FolderTree
     internal static bool IsJunction(string path)
     {
         const uint MountPointTag = 0xA0000003;
+        return ReparseTag(path) == MountPointTag;
+    }
+
+    /// <summary>The reparse tag of a reparse point on Windows; null when the entry cannot be read.</summary>
+    private static uint? ReparseTag(string path)
+    {
         var handle = FindFirstFileExW(Extended(path), FindExInfoBasic, out var data, FindExSearchNameMatch, IntPtr.Zero, 0);
         if (handle == -1)
         {
-            return false;
+            return null;
         }
 
         FindClose(handle);
-        return data.Reserved0 == MountPointTag;
+        return data.Reserved0;
     }
 
     /// <summary>The path in the form that Windows takes as it is, without its length limit; unchanged elsewhere.</summary>

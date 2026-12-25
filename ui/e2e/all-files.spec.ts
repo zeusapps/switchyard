@@ -90,6 +90,8 @@ test.describe("All files", () => {
     await selectCommit(page, "Change main");
     await showAllFiles(page);
     await expect(unchanged(page, "other.ts")).toBeVisible();
+    // The read of `src` is one of its own, and its note must be gone before the note of `docs` is looked for.
+    await expect(unchanged(page, "util.ts")).toBeVisible();
 
     await folder(page, "docs").click();
 
