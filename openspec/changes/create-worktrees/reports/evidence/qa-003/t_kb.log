@@ -1,0 +1,19 @@
+try 0 file-row-files:file:readme.md expanded false file 0
+try 1 file-row-files:file:readme.md expanded false file 0
+try 2 file-row-files:docs expanded true file 1
+  Enter opened docs/a.md
+  ArrowLeft twice closes false
+try 3 file-row-files:docs expanded true file 1
+  Enter opened docs/a.md
+  ArrowLeft twice closes false
+try 4 file-row-files:file:readme.md expanded false file 0
+try 5 file-row-files:docs expanded true file 1
+  Enter opened docs/a.md
+  ArrowLeft twice closes false
+try 6 file-row-files:file:readme.md expanded false file 0
+try 7 file-row-files:docs expanded true file 1
+  Enter opened docs/a.md
+  ArrowLeft twice closes false
+try 8 file-row-files:file:readme.md expanded false file 0
+try 9 file-row-files:file:readme.md expanded false file 0
+cleaned true

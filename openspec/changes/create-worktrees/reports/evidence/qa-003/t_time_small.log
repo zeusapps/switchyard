@@ -1,0 +1,21 @@
+ignored 20 folders 500 files; one git status 59 ms
+links read 953 ms
+one folder read behind link 458 ms 200
+ignored: All files opens settled 0.373s, max parallel 2, failed 0, cpu 17%, free 3053 MB {"/files":1,"/links":1} rows 5
+  open the link settled 0.204s, max parallel 1, failed 0, cpu 17%, free 3144 MB {"/links/files":1} rows 25
+  open a subfolder settled 0.494s, max parallel 1, failed 0, cpu 21%, free 3053 MB {"/links/files":1} rows 26
+  refresh after a change in the repository settled 2.335s, max parallel 3, failed 2, cpu 22%, free 3020 MB {"/status":1,"/changes":2,"/links":3,"/files":1,"/commit/state":1,"/links/files":2} rows 26
+  refresh after a second change settled 1.87s, max parallel 3, failed 2, cpu 22%, free 3122 MB {"/status":1,"/changes":2,"/links":3,"/files":1,"/commit/state":1,"/links/files":2} rows 26
+  open a file behind the link settled 0.304s, max parallel 1, failed 0, cpu 18%, free 2993 MB {"/links/files/content":1} rows 26
+  close the link settled 0.046s, max parallel 0, failed 0, cpu 14%, free 3130 MB {} rows 6
+  refresh with the link closed settled 1.475s, max parallel 3, failed 2, cpu 25%, free 3090 MB {"/status":1,"/changes":2,"/links":3,"/files":1,"/commit/state":1} rows 7
+notignored 20 folders 500 files; one git status 131 ms
+links read 748 ms
+one folder read behind link 483 ms 200
+notignored: All files opens settled 0.032s, max parallel 0, failed 0, cpu 23%, free 2983 MB {} rows 33
+  refresh after a change in the repository settled 5.607s, max parallel 23, failed 1, cpu 31%, free 2979 MB {"/status":1,"/changes":2,"/links":3,"/links/files":42,"/files":1,"/commit/state":1} rows 33
+  refresh after a second change settled 5.16s, max parallel 23, failed 1, cpu 24%, free 3004 MB {"/status":1,"/changes":2,"/links":3,"/links/files":42,"/files":1,"/commit/state":1} rows 33
+  open a file behind the link settled 0.516s, max parallel 1, failed 0, cpu 18%, free 3051 MB {"/changes/diff":1} rows 33
+  close the link settled 0.056s, max parallel 0, failed 0, cpu 20%, free 2976 MB {} rows 6
+  refresh with the link closed settled 2.025s, max parallel 3, failed 1, cpu 18%, free 2941 MB {"/status":1,"/changes":2,"/links":3,"/files":1,"/commit/state":1} rows 7
+cleaned true

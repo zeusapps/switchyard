@@ -1,0 +1,101 @@
+const L = require('./lib'); const { fs, path, git, write, link, log, root, call, cp } = L;
+const EV = '<worktree>/openspec/changes/create-worktrees/reports/evidence/qa-003';
+const png = (w, h) => { const zlib = require('zlib'); const crc = b => { let c, t = []; for (let n = 0; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } c = 0xffffffff; for (const x of b) c = t[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }; const ch = (n, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(n), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); }; const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 2; const raw = Buffer.alloc((w * 3 + 1) * h, 0x60); for (let y = 0; y < h; y++) raw[y * (w * 3 + 1)] = 0; return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]), ch('IHDR', ih), ch('IDAT', zlib.deflateSync(raw)), ch('IEND', Buffer.alloc(0))]); };
+L.run(async () => {
+  const repo = path.join(root, 'Shop'); write(path.join(repo, 'readme.md'), '# Shop\n'); git(repo, 'init', '-q'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'Start the project');
+  write(path.join(repo, '.gitignore'), 'docs\ncfg.json\ngone\ndlink\n'); write(path.join(repo, 'src', 'main.txt'), 'm\n');
+  const other = path.join(root, 'other-target'); write(path.join(other, 'o.txt'), 'o\n');
+  link(other, path.join(repo, 'committed'), 'dir');
+  git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'Ignore the shared folders');
+  const sh = path.join(root, 'shared'); write(path.join(sh, 'guide.md'), '# Guide\n\nRead **me**.\n\n![local picture](pic.png)\n\n[next](sub/next.md)\n'); fs.writeFileSync(path.join(sh, 'pic.png'), png(40, 20)); fs.writeFileSync(path.join(sh, 'blob.bin'), Buffer.from([1,0,2,0,3])); write(path.join(sh, 'big.txt'), ('line of a big file '.repeat(8) + '\n').repeat(20000)); write(path.join(sh, 'sub', 'next.md'), '# Next\n'); write(path.join(sh, 'sub', 'z.ts'), 'export const z = 1;\n'); fs.mkdirSync(path.join(sh, 'empty'));
+  link(sh, path.join(sh, 'up'), 'junction');
+  link(sh, path.join(repo, 'docs'), 'junction'); link(path.join(sh, 'sub', 'z.ts'), path.join(repo, 'cfg.json'), 'file'); link(path.join(root, 'nowhere'), path.join(repo, 'gone'), 'junction'); link(other, path.join(repo, 'dlink'), 'dir');
+  const wt = path.join(root, 'Shop-second'); git(repo, 'worktree', 'add', '-qb', 'second', wt); const sh2 = path.join(root, 'shared-second'); write(path.join(sh2, 'second-only.md'), '# Second\n'); link(sh2, path.join(wt, 'docs'), 'junction');
+  fs.mkdirSync(EV, { recursive: true });
+  const { page, context } = await L.start();
+  const prefs = { theme: 'light', lightTheme: 'switchyard', darkTheme: 'switchyard', calmMode: false, sidebarWidth: 280, detailsWidth: 420, labelsWidth: 220, fileListMode: 'all', diffLayout: 'unified', ignoreWhitespace: false, markdownView: 'rendered', authorPictures: false };
+  await call('PUT', '/api/preferences', prefs);
+  await L.open(repo); await page.reload();
+  const list = page.getByTestId('file-list');
+  const row = n => list.locator('.row').filter({ has: page.getByText(n, { exact: true }) });
+  const rows = async () => (await list.locator('.row').evaluateAll(els => els.map(e => e.innerText.replace(/\s+/g, ' ') + (e.getAttribute('aria-expanded') ? ` [${e.getAttribute('aria-expanded') === 'true' ? 'open' : 'closed'}]` : '')))).map(s => s.replace(/→ \S+/g, '→T'));
+  const close = async () => { if (await page.getByTestId('close-diff').count()) { await page.getByTestId('close-diff').click(); await page.waitForTimeout(500); } };
+  const commit = s => ({ click: async o => { await close(); await page.getByTestId('graph').getByText(s, { exact: true }).click(o); } });
+  const wait = (ms = 1500) => page.waitForTimeout(ms);
+  let reqs = []; page.on('request', r => { const u = new URL(r.url()); if (u.pathname.startsWith('/api/repositories/')) reqs.push(u.pathname.replace(/\/api\/repositories\/[^/]+/, '') + u.search); });
+  const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  const header = async () => { const v = page.getByTestId('diff-view'); if (!(await v.count())) return 'no diff view'; return { path: await page.getByTestId('diff-path').innerText(), target: await page.getByTestId('diff-target').innerText(), status: await page.getByTestId('diff-status').count(), body: (await v.innerText()).replace(/\s+/g, ' ').slice(0, 420) }; };
+  const shot = async n => { await page.evaluate(([a, b]) => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) { if (t.nodeValue.includes(a)) t.nodeValue = t.nodeValue.split(a).join('C:\\trial'); if (t.nodeValue.includes(b)) t.nodeValue = t.nodeValue.split(b).join('C:/trial'); } document.querySelectorAll('[title]').forEach(e => e.removeAttribute('title')); }, [root, root.replace(/\\/g, '/')]); await page.screenshot({ path: `${EV}/${n}.png` }); };
+  await commit('Ignore the shared folders').click(); await list.waitFor(); await wait(3000);
+  log('rows on head commit', await rows());
+  reqs = []; await wait(6000); log('requests while idle 6s', reqs.length, reqs);
+  // keyboard: walk to docs and open it
+  await list.focus();
+  await page.keyboard.press('Home');
+  for (let i = 0; i < 15; i++) { const a = await list.getAttribute('aria-activedescendant'); if (a && /docs/.test(a)) break; await page.keyboard.press('ArrowDown'); }
+  log('cursor', await list.getAttribute('aria-activedescendant'));
+  reqs = []; await page.keyboard.press('ArrowRight'); await wait(); log('opened by ArrowRight', await rows(), reqs, await list.getAttribute('aria-activedescendant'), await page.evaluate(() => document.activeElement?.getAttribute('data-testid')));
+  await shot('qa003-links-light');
+  await page.keyboard.press('ContextMenu'); await wait(400); log('menu on link folder', await page.getByRole('menuitem').allInnerTexts()); await page.keyboard.press('Escape');
+  log('focus back', await page.evaluate(() => document.activeElement?.getAttribute('data-testid')));
+  await page.keyboard.press('ArrowLeft'); await wait(500); log('ArrowLeft closes', (await rows()).filter(r => r.startsWith('docs'))); await page.keyboard.press('Enter'); await wait(800); log('Enter', (await rows()).filter(r => r.startsWith('docs')));
+  // files
+  await row('guide.md').click(); await wait(); log('guide', await header(), 'img', await page.getByTestId('markdown-document').locator('img').evaluateAll(a => a.map(i => ({ src: (i.getAttribute('src') || '').slice(0, 40), w: i.naturalWidth }))));
+  await shot('qa003-markdown-light');
+  await row('guide.md').click({ button: 'right' }); log('menu on file behind link', await page.getByRole('menuitem').allInnerTexts()); await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape'); await wait(500); log('after Escape diff', await page.getByTestId('diff-view').count());
+  await row('pic.png').click(); await wait(); log('image', await header(), await page.getByTestId('raster-previews').locator('img').evaluateAll(a => a.map(i => i.naturalWidth)));
+  await row('blob.bin').click(); await wait(); log('binary', await header());
+  await row('big.txt').click(); await wait(); log('big', await header());
+  const anyway = page.getByTestId('diff-view').getByRole('button', { name: /anyway/i }); if (await anyway.count()) { await anyway.click(); await wait(2500); log('big shown', await header()); }
+  await row('cfg.json').click(); await wait(); log('file link', await header()); await row('cfg.json').click({ button: 'right' }); log('menu on file link', await page.getByRole('menuitem').allInnerTexts()); await page.keyboard.press('Escape');
+  await row('gone').click({ button: 'right' }); log('menu on gone', await page.getByRole('menuitem').allInnerTexts()); await page.keyboard.press('Escape');
+  await row('up').click(); await wait(); log('click nested link', await header());
+  await row('empty').click(); await wait(); log('empty folder', (await rows()).filter(r => /empty|No |folder/i.test(r)));
+  // edit target while open
+  await row('sub').click(); await wait(); await row('next.md').click(); await wait(); log('next', (await header()).body);
+  write(path.join(sh, 'sub', 'next.md'), '# Next EDITED\n'); write(path.join(sh, 'sub', 'added.md'), 'x\n'); await wait(4000); log('after edit, no action: body', (await header()).body, 'rows added', await row('added.md').count());
+  await row('next.md').click(); await wait(); log('after click again', (await header()).body);
+  write(path.join(sh, 'sub', 'next.md'), '# Next EDITED TWICE\n'); write(path.join(repo, 'own.txt'), 'x\n'); await wait(5000); log('after a change in the worktree: view', await header(), 'rows', await rows());
+  log('graph has uncommitted', await page.getByTestId('graph').getByText('Uncommitted changes').count());
+  await close(); await page.getByTestId('graph').locator('app-graph-row.wip').click(); await wait(2500); log('uncommitted rows', await rows(), 'view', await header());
+  await commit('Ignore the shared folders').click(); await wait(2500); log('head commit while changed', await rows());
+  await close(); await page.getByTestId('graph').locator('app-graph-row.wip').click(); await wait(2000); await row('docs').click(); await wait(); if (!(await row('next.md').count())) { await row('sub').click(); await wait(); } await row('next.md').click(); await wait(); log('opened in uncommitted', (await header()).body); write(path.join(sh, 'sub', 'next.md'), '# Next THREE\n'); write(path.join(repo, 'own2.txt'), 'y'); await wait(5000); log('uncommitted: after another change', (await header()).body); fs.unlinkSync(path.join(repo, 'own2.txt')); await close(); fs.unlinkSync(path.join(repo, 'own.txt')); await wait(5000); log('change gone', await rows());
+  // target goes while open
+  await commit('Ignore the shared folders').click(); await wait(3000); log('head after change gone', await rows(), await list.count(), await page.locator('app-graph-row.selected').count());
+  if (!(await row('docs').count())) { await page.screenshot({ path: path.join(__dirname, 'dbg.png') }); await commit('Start the project').click(); await wait(2000); await commit('Ignore the shared folders').click(); await wait(3000); log('after reselect', await rows()); }
+  if (!(await row('sub').count())) { await row('docs').click(); await wait(); }
+  if (!(await row('next.md').count())) { await row('sub').click(); await wait(); }
+  await row('next.md').click(); await wait();
+  fs.rmSync(path.join(sh, 'sub'), { recursive: true }); await row('docs').click(); await wait(500); await row('docs').click(); await wait(2000); log('sub deleted, link reopened', await rows(), 'view', await header());
+  write(path.join(sh, 'sub', 'next.md'), '# back\n'); await row('docs').click(); await wait(500); await row('docs').click(); await wait(2000); log('sub back', await rows());
+  // replace: sub becomes a file while open
+  fs.rmSync(path.join(sh, 'sub'), { recursive: true }); fs.writeFileSync(path.join(sh, 'sub'), 'file now\n'); await row('sub').click(); await wait(500); if (await row('sub').getAttribute('aria-expanded') === 'false') await row('sub').click(); await wait(1500); log('sub is a file now', await rows());
+  // whole target gone
+  fs.renameSync(sh, sh + '.away'); await row('docs').click(); await wait(500); await row('docs').click(); await wait(2500); log('target gone while open (reopened)', await rows(), 'view', await header());
+  await commit('Ignore the shared folders').click(); await page.evaluate(() => window.dispatchEvent(new Event('focus'))); write(path.join(repo, 'poke.txt'), 'x'); await wait(3000); fs.unlinkSync(path.join(repo, 'poke.txt')); await wait(5000); log('target gone after refresh', await rows(), 'view', await header());
+  fs.renameSync(sh + '.away', sh); write(path.join(repo, 'poke.txt'), 'x'); await wait(3000); fs.unlinkSync(path.join(repo, 'poke.txt')); await wait(5000); log('target back', await rows());
+  // other commit, comparison
+  await commit('Start the project').click(); await wait(2000); log('other commit', await rows());
+  await commit('Ignore the shared folders').click({ modifiers: ['Control'] }); await wait(2500); log('comparison', await rows(), await page.getByTestId('file-list').count());
+  await commit('Ignore the shared folders').click(); await wait(2000); log('head again', await rows());
+  // two tabs
+  const id2 = await L.open(wt); await page.reload(); await wait(2000);
+  const tab = n => page.getByTestId('tab').filter({ hasText: n });
+  await tab('second').click(); await wait(1000); await commit('Ignore the shared folders').click(); await wait(2500); log('tab second', await rows()); await row('docs').click(); await wait(1500); log('tab second opened', await rows()); await row('second-only.md').click(); await wait(1500); log('second file', await header());
+  await tab('Main').click(); await wait(2500); log('tab main', await rows(), 'view', await header());
+  await tab('second').click(); await wait(2500); log('tab second again', await rows(), 'view', await header());
+  // 600px and themes
+  await tab('Main').click(); await wait(1500); await commit('Ignore the shared folders').click(); await wait(2500);
+  if (!(await row('guide.md').count())) { await row('docs').click(); await wait(); }
+  await row('guide.md').click(); await wait();
+  for (const theme of ['dark', 'light']) {
+    await call('PUT', '/api/preferences', { ...prefs, theme }); await page.setViewportSize({ width: 600, height: 800 }); await page.reload(); await wait(2500);
+    await page.getByTestId('tab').filter({ hasText: 'Main' }).click().catch(() => {}); await commit('Ignore the shared folders').click().catch(e => log('600px commit click failed')); await wait(2000);
+    if (await row('docs').count() && !(await row('guide.md').count())) { await row('docs').click().catch(() => {}); await wait(); }
+    log('600 overflow', await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]), await rows()); await shot(`qa003-600-${theme}`);
+    if (await row('guide.md').count()) { await row('guide.md').click(); await wait(); log('600 header', await header()); await shot(`qa003-600-file-${theme}`); }
+    await page.setViewportSize({ width: 1440, height: 900 }); await wait(); await shot(`qa003-wide-${theme}`);
+  }
+  log('page errors', errors.slice(0, 20));
+});

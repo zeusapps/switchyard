@@ -1,0 +1,45 @@
+const L = require('./lib'); const { fs, path, git, write, link, log, root, call } = L;
+L.run(async () => {
+  const repo = path.join(root, 'repo'); write(path.join(repo, 'a.txt'), 'a\n');
+  write(path.join(repo, '.gitignore'), 'ig-*\ngone\nnode_modules/\ngitlink\nnet\nhop\nviahop\nunc\n');
+  git(repo, 'init', '-q'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one');
+  const sh = path.join(root, 'shared'); write(path.join(sh, 'doc.md'), '# Doc\n'); write(path.join(sh, 'sub', 'deep.txt'), 'deep\n'); write(path.join(sh, '.git', 'config'), 'SECRETGIT\n'); write(path.join(sh, 'sub', '.Git'), 'SECRETGITFILE\n');
+  const secret = path.join(root, 'secret'); write(path.join(secret, 'secret.txt'), 'TOPSECRET\n'); write(path.join(root, 'outside.txt'), 'OUTSIDE\n');
+  link(secret, path.join(sh, 'nest'), 'junction'); link(sh, path.join(sh, 'loop'), 'junction'); link(path.join(secret, 'secret.txt'), path.join(sh, 'nestfile'), 'file'); link(secret, path.join(sh, 'nestdir'), 'dir'); link(path.join(root, 'nothing'), path.join(sh, 'dangling'), 'junction');
+  link(sh, path.join(repo, 'ig-junc'), 'junction'); link(sh, path.join(repo, 'ig-dir'), 'dir'); link(path.join(sh, 'doc.md'), path.join(repo, 'ig-file'), 'file');
+  const sh2 = path.join(root, 'shared2'); write(path.join(sh2, 'n.txt'), 'n\n');
+  link(sh2, path.join(repo, 'ni-junc'), 'junction'); link(sh2, path.join(repo, 'ni-dir'), 'dir'); link(path.join(sh2, 'n.txt'), path.join(repo, 'ni-file'), 'file');
+  link(path.join(root, 'missing'), path.join(repo, 'gone'), 'junction');
+  link(secret, path.join(repo, 'node_modules', 'hidden'), 'junction');
+  link(path.join(repo, '.git'), path.join(repo, 'gitlink'), 'junction');
+  link(path.join(repo, '.git'), path.join(root, 'hop'), 'junction'); link(path.join(root, 'hop'), path.join(repo, 'viahop'), 'junction');
+  let uncOk = true; try { link('\\\\qa-nohost.invalid\\share', path.join(repo, 'unc'), 'dir'); } catch (e) { uncOk = e.message; }
+  log('unc link made', uncOk);
+  const before = { sh: L.snap(sh), secret: L.snap(secret), sh2: L.snap(sh2) };
+  await L.start(); const id = await L.open(repo); const base = `/api/repositories/${id}`;
+  const links = await call('GET', base + '/links'); log('links', links.status, links.ms + 'ms'); for (const l of links.body.links ?? links.body) log('  ', l);
+  const q = o => new URLSearchParams(o).toString();
+  const list = async (l, f) => { const r = await call('GET', `${base}/links/files?` + q(f === undefined ? { link: l } : { link: l, folder: f })); log('LIST', JSON.stringify(l), JSON.stringify(f ?? ''), r.status, r.status === 200 ? r.body.map(e => e.name + ':' + e.type[0]).join(' ') : r.body.error ?? r.body); };
+  const read = async (l, p) => { const r = await call('GET', `${base}/links/files/content?` + q(p === undefined ? { link: l } : { link: l, path: p })); const b = r.body; const s = JSON.stringify(b); log('READ', JSON.stringify(l), JSON.stringify(p ?? ''), r.status, r.status === 200 ? { kind: b.kind, lines: b.lines?.slice(0, 2), target: b.newTarget, hash: b.hash } : b.error ?? b, /TOPSECRET|OUTSIDE|SECRETGIT|ref: refs/.test(s) && b.kind !== 'symbolicLink' ? '!!! LEAK' : ''); };
+  for (const l of ['ig-junc', 'ig-dir', 'ni-junc', 'ni-dir']) { await list(l); }
+  await list('ig-junc', 'sub'); await read('ig-junc', 'doc.md'); await read('ig-junc', 'sub/deep.txt'); await read('ig-file'); await read('ni-file'); await read('ni-junc', 'n.txt');
+  log('--- nested and loop'); for (const n of ['nest', 'loop', 'nestdir', 'nestfile', 'dangling']) { await read('ig-junc', n); await list('ig-junc', n); }
+  await read('ig-junc', 'nest/secret.txt'); await read('ig-junc', 'loop/doc.md'); await list('ig-junc', 'loop/loop'); await read('ig-junc', 'nestdir/secret.txt');
+  log('--- escapes');
+  const bad = ['..', '../outside.txt', 'sub/../../outside.txt', './doc.md', '/outside.txt', 'C:/Windows/win.ini', 'C:', root.replace(/\\/g, '/') + '/outside.txt', '..\\outside.txt', 'sub\\..\\..\\outside.txt', '\\\\?\\C:\\Windows', 'CON', 'NUL', 'nul', 'sub/nul', 'COM1', 'CONIN$', 'doc.md::$DATA', 'doc.md:stream', 'sub::$INDEX_ALLOCATION', '.git', '.GIT/config', '.Git/config', 'sub/.git', 'sub/.GIT', 'GIT~1/config', 'git~1/config', '.git./config', '.git /config', 'doc.md.', 'doc.md ', 'DOC.MD', 'SUB/deep.txt', '...', 'sub//deep.txt', 'sub/', '%2e%2e/outside.txt', '..%2Foutside.txt', 'doc.md\0.txt', '*', 'd?c.md'];
+  for (const p of bad) { await read('ig-junc', p); await list('ig-junc', p); }
+  log('--- links that must not be taken');
+  for (const l of ['node_modules/hidden', 'ig-junc/nest', 'IG-JUNC', 'ig-junc/', '..', '../secret', secret, 'a.txt', '.git', 'gone', 'gitlink', 'viahop', 'unc', 'nope', '']) { await list(l); await read(l, 'secret.txt'); }
+  await read('unc'); await read('viahop', 'HEAD'); await read('gone'); await read('ig-junc'); await list('ig-file'); await read('ig-file', 'x');
+  log('--- open target'); for (const p of ['nope', '..', 'ig-junc/nest', 'gone', 'ig-file', 'node_modules/hidden']) { const r = await call('POST', base + '/links/open', { path: p }); log('OPEN', p, r.status, r.body.error ?? r.body); }
+  log('--- force and missing params');
+  for (const u of ['/links/files', '/links/files/content', '/links/files?link=', '/links/files/content?link=ig-junc&force=zzz']) { const r = await call('GET', base + u); log(u, r.status, r.body.error ?? String(r.body).slice(0, 80)); }
+  const r = await call('GET', '/api/repositories/unknown/links/files?link=ig-junc'); log('unknown tab', r.status, r.body.error ?? r.body);
+  log('targets changed', L.same(before.sh, L.snap(sh)), L.same(before.secret, L.snap(secret)), L.same(before.sh2, L.snap(sh2)));
+  log('--- target gone and replaced');
+  fs.renameSync(sh2, sh2 + '.away'); await list('ni-junc'); await read('ni-junc', 'n.txt'); await read('ni-file');
+  fs.writeFileSync(sh2, 'now a file\n'); await list('ni-junc'); await read('ni-junc', 'n.txt'); await read('ni-junc');
+  fs.unlinkSync(sh2); link(secret, sh2, 'junction'); await list('ni-junc'); fs.unlinkSync(sh2); fs.renameSync(sh2 + '.away', sh2);
+  write(path.join(sh2, 'gonefolder', 'x'), 'x'); await list('ni-junc', 'gonefolder'); fs.rmSync(path.join(sh2, 'gonefolder'), { recursive: true }); await list('ni-junc', 'gonefolder'); write(path.join(sh2, 'gonefolder'), 'f'); await list('ni-junc', 'gonefolder'); await read('ni-junc', 'gonefolder');
+  fs.unlinkSync(path.join(repo, 'ni-junc')); write(path.join(repo, 'ni-junc', 'real.txt'), 'real'); await list('ni-junc'); await read('ni-junc', 'real.txt');
+});

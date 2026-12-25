@@ -1,0 +1,18 @@
+const L = require('./lib'); const { fs, path, git, write, link, log, root, call } = L;
+L.run(async () => {
+  const repo = path.join(root, 'Shop'); write(path.join(repo, 'readme.md'), '# Shop\n'); git(repo, 'init', '-q'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'Start');
+  write(path.join(repo, '.gitignore'), 'docs\ncfg\n'); write(path.join(repo, 'src', 'main.txt'), 'm\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'Second');
+  const sh = path.join(root, 'shared'); write(path.join(sh, 'a.md'), '# A\n'); link(sh, path.join(repo, 'docs'), 'junction'); link(sh, path.join(repo, 'cfg'), 'junction');
+  const { page } = await L.start();
+  await call('PUT', '/api/preferences', { theme: 'light', lightTheme: 'switchyard', darkTheme: 'switchyard', calmMode: false, sidebarWidth: 280, detailsWidth: 420, labelsWidth: 220, fileListMode: 'all', diffLayout: 'unified', ignoreWhitespace: false, markdownView: 'rendered', authorPictures: false });
+  await L.open(repo);
+  const list = page.getByTestId('file-list'); const row = n => list.locator('.row').filter({ has: page.getByText(n, { exact: true }) });
+  for (let i = 0; i < 10; i++) {
+    await page.reload(); await page.getByTestId('graph').getByText('Second', { exact: true }).click(); await row('docs').waitFor(); await page.waitForTimeout(i * 250);
+    await list.focus(); await page.keyboard.press('Home');
+    for (let n = 0; n < 8; n++) { if (((await list.getAttribute('aria-activedescendant')) || '').endsWith(':docs')) break; await page.keyboard.press('ArrowDown'); }
+    const before = await list.getAttribute('aria-activedescendant'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(1500);
+    log('try', i, before, 'expanded', await row('docs').getAttribute('aria-expanded'), 'file', await row('a.md').count());
+    if (await row('docs').getAttribute('aria-expanded') === 'true') { await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await page.waitForTimeout(800); log('  Enter opened', await page.getByTestId('diff-view').count() ? await page.getByTestId('diff-path').innerText() : 'nothing'); await page.keyboard.press('Escape'); await page.waitForTimeout(300); await list.focus(); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(400); log('  ArrowLeft twice closes', await row('docs').getAttribute('aria-expanded')); }
+  }
+});

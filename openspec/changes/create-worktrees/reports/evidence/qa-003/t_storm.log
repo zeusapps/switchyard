@@ -1,0 +1,8 @@
+8 s after All files: folder reads 0 of 0 git processes on the machine 8
+a plain read asked during the opening took 4850 ms
+opening done after 14.683 s
+12 s after a change: folder reads 95 of 0 the new file is listed false scroll rows 33
+a plain read asked during the refresh took 10025 ms
+click on a file: diff shown after 940 ms
+refresh done after 27.659 s, folder reads 201
+cleaned true

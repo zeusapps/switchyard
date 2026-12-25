@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-25T10:41Z
-- Stage: 3. Review of the change from the trial
+- Updated (UTC): 2026-12-25T11:40Z
+- Stage: 4. Triage, fix round 1 of 2 for the change from the trial
 - Target: the commit "Step 9c: files behind a link can be read", the same files as head=43dc47c baseline=e52d7ed files=55 diff=51121798a4d5 untracked=2/1c938c18e067
 - Waiting for the user: nothing until the new trial copy
-- Next: triage of qa-003 and analysis-003, then a new trial package
+- Next: the recheck of the fixes, then a new trial package
 
 ## Current orchestrator
 
@@ -45,12 +45,13 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-002 | QA | Claude Code / role default | none | Recheck of QA-001 to QA-004 and what the fixes touch | the commit "Step 9c: fixes after the reviews" | 2026-12-25T02:32Z | 2026-12-25T03:17Z | done: accepted, no new finding | `reports/qa-002.md` | none used |
 | analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-002 and ANALYSIS-004 to ANALYSIS-006 and the fix diff | the commit "Step 9c: fixes after the reviews" | 2026-12-25T02:32Z | 2026-12-25T02:53Z | done: no warning, 2 suggestions | `reports/analysis-002.md` | ANALYSIS-031 and ANALYSIS-032 used |
 | Build 2 | Developer | Claude Code / role default | none | Tasks 4.1, 4.2 and 4.5 | the commit "Step 9c: files behind a link can be read, planned" | 2026-12-25T09:26Z | 2026-12-25T10:41Z | done; head=43dc47c baseline=e52d7ed files=55 diff=51121798a4d5 untracked=2/1c938c18e067 | inline handoff, new pictures | none |
-| qa-003 | QA | Claude Code / role default | none | Tasks 4.1, 4.2 and 4.5 | the commit "Step 9c: files behind a link can be read" | 2026-12-25T10:41Z |  | running | `reports/qa-003.md` | QA-061 to QA-080 |
-| analysis-003 | Code analyzer | Claude Code / role default | none | Tasks 4.1, 4.2 and 4.5 | the commit "Step 9c: files behind a link can be read" | 2026-12-25T10:41Z |  | running | `reports/analysis-003.md` | ANALYSIS-061 to ANALYSIS-080 |
+| qa-003 | QA | Claude Code / role default | none | Tasks 4.1, 4.2 and 4.5 | the commit "Step 9c: files behind a link can be read" | 2026-12-25T10:41Z | 2026-12-25T11:40Z | done: 0 critical, 2 warnings, 1 suggestion | `reports/qa-003.md` | QA-061 to QA-063 used |
+| analysis-003 | Code analyzer | Claude Code / role default | none | Tasks 4.1, 4.2 and 4.5 | the commit "Step 9c: files behind a link can be read" | 2026-12-25T10:41Z | 2026-12-25T11:40Z | done: 1 critical, 1 warning, 2 suggestions | `reports/analysis-003.md` | ANALYSIS-061 to ANALYSIS-064 used |
+| Fix 2 | Developer | Claude Code / role default | none | QA-061 to QA-063, ANALYSIS-061 to ANALYSIS-064 | the commit "Step 9c: reviews of the change from the trial" | 2026-12-25T11:40Z |  | running | inline handoff | none |
 
 ## Findings
 
-Open 0 · deferred 5 · verified 8 · dismissed 0 · duplicate 2
+Open 7 · deferred 5 · verified 8 · dismissed 0 · duplicate 2
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -69,6 +70,13 @@ Open 0 · deferred 5 · verified 8 · dismissed 0 · duplicate 2
 | ANALYSIS-008 | analysis-001 | Size of the interface bundle | suggestion | no | deferred | PM |  |
 | ANALYSIS-031 | analysis-002 | "Go on" does not cancel a usual Fetch on a silent remote | suggestion | no | deferred | PM |  |
 | ANALYSIS-032 | analysis-002 | The open tabs are checked one after the other after a creation | suggestion | no | deferred | PM |  |
+| ANALYSIS-061 | analysis-003 | Nothing is changed through a link: a committed file behind a link in a subfolder is overwritten by Discard | critical | yes | open, fix 2 | developer |  |
+| ANALYSIS-062 | analysis-003 | Every folder behind a link reads all links again | warning | no | open, fix 2 | developer |  |
+| ANALYSIS-063 | analysis-003 | Repeated reads during a refresh | suggestion | no | open, fix 2 | developer |  |
+| ANALYSIS-064 | analysis-003 | A summary on the wrong method | suggestion | no | open, fix 2 | developer |  |
+| QA-061 | qa-003 | Target is gone: the link vanishes while its folder is open | warning | no | open, fix 2 | developer |  |
+| QA-062 | qa-003 | An unignored link with 200 changed folders takes 15 to 50 seconds | warning | no | open, fix 2, with ANALYSIS-062 | developer |  |
+| QA-063 | qa-003 | Names of file links are cut at 600 px | suggestion | no | open, fix 2 | developer |  |
 
 ## History
 
@@ -121,6 +129,11 @@ Open 0 · deferred 5 · verified 8 · dismissed 0 · duplicate 2
 - The first version left the links of a worktree without changes out of reach. The PM added task 4.5, and it is built.
 - Known limit: when a folder behind a link that git does not ignore links back to its own parent, `git status` does not end. It is git's own behaviour.
 - The roadmap has the notes on agents for step 9b, as the user asked.
+
+### 2026-12-25T11:40Z · Triage 2
+
+- ANALYSIS-061 is a loss of uncommitted text in a shared file. The app had no check for committed files behind a link before this change, so the released version has the same gap. The user was told.
+- All seven findings are fixed in one round, because they touch the same files. The unrelated .NET test that was cancelled on an unreachable remote passed when run again.
 
 ## Follow-ups
 
