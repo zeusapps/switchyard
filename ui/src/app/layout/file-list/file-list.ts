@@ -172,6 +172,7 @@ export class FileList {
 
   protected rowLabel(row: FileRow): string {
     const file = row.file;
+    if (!file && row.through && !row.link) return `${row.path}, behind the link ${row.through.path}`;
     if (!file && row.link) return `${row.path}, link to ${row.link.target}${row.link.missing ? ", target missing" : ""}`;
     if (!file) return row.entryType === "symbolicLink" ? `${row.path}, unchanged, symbolic link` : row.entryType === "submodule" ? `${row.path}, unchanged, submodule` : `${row.path}, unchanged`;
     const parts = [file.path, CHANGE_STATUS[file.status].label.toLowerCase()];
@@ -236,7 +237,7 @@ export class FileList {
 
   protected menuTargetOf(row: ListRow) {
     if (row.type === "folder") return row.link ? { kind: "folder-link" as const, link: row.link } : null;
-    return row.type === "file" ? { kind: "file" as const, file: this.chosenOf(row), files: this.entriesOf(row), link: row.link, inert: row.inert } : null;
+    return row.type === "file" ? { kind: "file" as const, file: this.chosenOf(row), files: this.entriesOf(row), link: row.link ?? row.through, inert: row.inert } : null;
   }
 
   protected run(event: Event, action: FileWriteAction, row: FileRow): void {
@@ -295,7 +296,7 @@ export class FileList {
   }
 
   protected chosenOf(row: FileRow): ChosenFile {
-    if (!row.file) return { path: row.path, oldPath: null, status: "unchanged", unchanged: true, untracked: false, conflicted: false, group: row.group, target: row.target as ChangeTarget };
+    if (!row.file) return { path: row.path, oldPath: null, status: "unchanged", unchanged: true, untracked: false, conflicted: false, group: row.group, target: row.target as ChangeTarget, ...(row.through ? { link: row.through.path } : {}) };
     return { ...row.file, group: row.group, target: row.target as ChangeTarget };
   }
 

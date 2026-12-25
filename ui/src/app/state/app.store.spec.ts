@@ -342,6 +342,28 @@ describe("AppStore and the file list of the selection", () => {
     expect(store.activeTargets()).toEqual([{ kind: "compare", base: hashOf(2), other: hashOf(9), sinceSplit: false }]);
   });
 
+  it("shows the links of the working folder in the uncommitted changes, and without changes in the checked-out commit alone", async () => {
+    let status = { modified: 0, added: 0, deleted: 0, hasChanges: false };
+    const { store } = connected({ status: async () => status });
+    store.applyTabList(tabs("a"));
+    await vi.waitFor(() => expect(store.graphs()["a"]?.status).toBe("ready"));
+    await vi.waitFor(() => expect(store.statuses()["a"]).toBeDefined());
+
+    await store.selectIndex("a", 0);
+    expect(store.activeShowsLinks()).toBe(true);
+    await store.selectIndex("a", 4);
+    expect(store.activeShowsLinks()).toBe(false);
+    await store.selectIndex("a", 0);
+    await store.compareWith("a", 4);
+    expect(store.activeShowsLinks()).toBe(false);
+    await store.selectIndex("a", 0);
+    status = dirty;
+    await store.loadStatus("a");
+    expect(store.activeShowsLinks()).toBe(false);
+    store.selectWorkingTree("a");
+    expect(store.activeShowsLinks()).toBe(true);
+  });
+
   it("forgets the lists of a tab that closes and has no targets while nothing is selected", async () => {
     const { store } = connected();
     store.applyTabList(tabs("a"));

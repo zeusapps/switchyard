@@ -31,7 +31,8 @@ Probed on 2026-12-24 on Windows with git 2.51, in throwaway repositories:
 9. **Links in All files** come from the same read, for the working folder only. A link to a folder expands like a folder (decision 11). Changes that git reports behind a link that is not ignored stay in the list of changes, because staging would take them.
 10. **Open target folder** sends the link's path. The server reads the target itself, accepts only a folder, and gives it to the system's file manager.
 11. **Reading behind a link (after the trial).** A listing or a read names a link of the working folder and a path below it. The server takes only links that `LinkReader` reports now, reads the target itself, and lists one level from the disk. Below the target no link is followed and no `.git` is entered. Such a file has no version and no change: it uses the view of an unchanged file, with the same limits. There is no staging, discarding or editor for it; the copy and open-target entries stay. The app does not watch the target: a listing is read again when its folder is opened or the changes are refreshed, and a file when it is opened.
-12. **Discard behind a link.** The server refuses it already, before it deletes anything. The message now says why.
+12. **A clean working folder** has no uncommitted changes row, so its links would be out of reach. All files of the checked-out commit then shows them, read from the working folder, and only while there are no changes. Other option: a row for the working folder that is always there; it would change the graph of every tab.
+13. **Discard behind a link.** The server refuses it already, before it deletes anything. The message now says why.
 
 ## Risks / Trade-offs
 

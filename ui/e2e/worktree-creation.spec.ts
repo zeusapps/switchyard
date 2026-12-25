@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { existsSync, readFileSync, symlinkSync } from "node:fs";
+import { existsSync, readFileSync, symlinkSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./app";
 import { menuItem, sidebarRow } from "./branches";
@@ -186,23 +186,126 @@ test("the menus of a commit, a remote branch, a tab and the command panel open t
   expect(head(repo, newFolder(repo, "cart"))).toBe(first);
 });
 
-test("All files shows the links of the working folder, and nothing behind them", async ({ signedIn: page }) => {
-  const { source } = linkedProject("listed");
-  await page.request.post("/api/repositories", { data: { path: source } });
-  await expect(sidebarRow(page, "local", "main")).toBeVisible();
-  await selectWorkingTree(page);
-  await page.getByTestId("mode-all").click();
-  const list = page.getByTestId("file-list");
+/** The row of All files with exactly this name. */
+const listRow = (page: Page, name: string) => page.getByTestId("file-list").locator(".row").filter({ has: page.getByText(name, { exact: true }) });
 
-  const openspec = list.locator(".row").filter({ has: page.getByText("openspec", { exact: true }) });
-  await expect(openspec.getByTestId("link-icon")).toBeVisible();
-  await expect(openspec.getByTestId("link-target")).toContainText("listed-shared");
-  await expect(openspec).not.toHaveAttribute("aria-expanded", /.*/);
-  await openspec.click();
-  // The one plan.md is the change behind `docs`, a link that git does not ignore; nothing behind `openspec` is listed.
-  await expect(list.getByText("plan.md", { exact: true })).toHaveCount(1);
-  await openspec.click({ button: "right" });
-  await expect(menuItem(page, "Open target folder")).toBeVisible();
-  await expect(menuItem(page, "Copy target")).toBeVisible();
-  await expect(menuItem(page, "Copy file path")).toBeVisible();
+test("a link to a folder opens like a folder in All files, its files are read only, and nothing is discarded through a link", async ({ signedIn: page }) => {
+  const { repo, source, shared } = linkedProject("listed");
+  repo.write("../listed-shared/notes/guide.md", "# Guide\n\nRead **me** behind the link.\n");
+  // A link inside the target. It does not point at a parent: `git status` itself would walk that without end through `docs`.
+  symlinkSync(sandbox.folder("listed-other"), join(shared, "notes", "up"), "junction");
+  repo.write("../listed-source/own.txt", "my own file\n");
+  try {
+    await page.request.post("/api/repositories", { data: { path: source } });
+    await expect(sidebarRow(page, "local", "main")).toBeVisible();
+    await selectWorkingTree(page);
+    await page.getByTestId("mode-all").click();
+    const list = page.getByTestId("file-list");
+
+    const openspec = listRow(page, "openspec");
+    await expect(openspec.getByTestId("link-icon")).toBeVisible();
+    await expect(openspec.getByTestId("link-target")).toContainText("listed-shared");
+    await expect(openspec).toHaveAttribute("aria-expanded", "false");
+    await openspec.click({ button: "right" });
+    await expect(menuItem(page, "Open target folder")).toBeVisible();
+    await expect(menuItem(page, "Copy target")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // `docs` is a link that git does not ignore: its files are changes, so it starts open, and shows each of them once.
+    const docs = listRow(page, "docs");
+    await expect(docs).toHaveAttribute("aria-expanded", "true");
+    await expect(list.getByText("plan.md", { exact: true })).toHaveCount(1);
+    await docs.click();
+    await expect(list.getByText("plan.md", { exact: true })).toHaveCount(0);
+
+    await openspec.click();
+    await expect(openspec).toHaveAttribute("aria-expanded", "true");
+    await listRow(page, "notes").click();
+    const guide = listRow(page, "guide.md");
+    await expect(guide).toHaveCount(1);
+    // The link inside the target is one row that does not open.
+    await expect(listRow(page, "up").getByTestId("entry-type")).toHaveText("link");
+    await expect(listRow(page, "up")).not.toHaveAttribute("aria-expanded", /.*/);
+    await guide.hover();
+    await expect(guide.locator("button")).toHaveCount(0);
+    await guide.click();
+    await expect(page.getByTestId("diff-path")).toHaveText("openspec/notes/guide.md");
+    await expect(page.getByTestId("diff-target")).toHaveText("In the working folder, behind the link openspec");
+    await expect(page.getByTestId("markdown-document").locator("strong")).toHaveText("me");
+    await expect(page.getByTestId("choice-bar")).toHaveCount(0);
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => undefined);
+    await page.getByTestId("copy-path").click();
+    await expect(page.getByTestId("copy-path")).toHaveText("Copied");
+    await guide.click({ button: "right" });
+    for (const item of ["Open file", "Copy file path", "Open target folder", "Copy target"]) await expect(menuItem(page, item)).toBeVisible();
+    for (const item of ["Stage", "Discard changes", "Open in editor"]) await expect(menuItem(page, item)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+
+    // The target is read again when its folder is opened.
+    repo.write("../listed-shared/notes/later.txt", "later\n");
+    await listRow(page, "notes").click();
+    await listRow(page, "notes").click();
+    await expect(listRow(page, "later.txt")).toHaveCount(1);
+
+    await page.getByTestId("discard-all").click();
+    await page.getByTestId("confirmation-confirm").click();
+    await expect(page.getByTestId("write-message")).toContainText("behind the link 'docs'");
+    expect(readFileSync(join(source, "own.txt"), "utf8")).toBe("my own file\n");
+    expect(readFileSync(join(shared, "plan.md"), "utf8")).toBe("Plan\n");
+    expect(readFileSync(join(shared, "notes", "guide.md"), "utf8")).toContain("behind the link");
+
+    // A target that goes while its folder is open: the row says so, and nothing behind it stays.
+    unlinkSync(join(shared, "notes", "up"));
+    await removeFolder(inside(sandbox, join(shared, "notes")));
+    await listRow(page, "openspec").click();
+    await listRow(page, "openspec").click();
+    await expect(listRow(page, "guide.md")).toHaveCount(0);
+  } finally {
+    // The links go first, so that no clean-up follows one.
+    for (const link of [join(source, "openspec"), join(source, "docs"), join(shared, "notes", "up")]) if (existsSync(link)) unlinkSync(link);
+  }
+});
+
+test("without changes, All files of the checked-out commit shows the ignored link and opens the files behind it", async ({ signedIn: page }) => {
+  const repo = createProject(sandbox, "clean");
+  repo.commitFiles("Ignore the shared documents", { ".gitignore": "docs\ndocs/\n" });
+  const source = addWorktree(sandbox, repo, "source");
+  const shared = sandbox.folder("clean-shared");
+  repo.write("../clean-shared/doc-1.md", "# Shared document\n\nText.\n");
+  symlinkSync(shared, join(source, "docs"), "junction");
+  try {
+    await page.request.post("/api/repositories", { data: { path: source } });
+    await expect(sidebarRow(page, "local", "main")).toBeVisible();
+    const commit = (subject: string) => page.getByTestId("graph").getByText(subject, { exact: true });
+    await commit("Ignore the shared documents").click();
+    await page.getByTestId("mode-all").click();
+
+    const docs = listRow(page, "docs");
+    await expect(docs).toHaveAttribute("aria-expanded", "false");
+    await expect(docs.getByTestId("link-target")).toContainText("clean-shared");
+    await docs.click({ button: "right" });
+    await expect(menuItem(page, "Open target folder")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await docs.click();
+    await listRow(page, "doc-1.md").click();
+    await expect(page.getByTestId("diff-path")).toHaveText("docs/doc-1.md");
+    await expect(page.getByTestId("diff-target")).toHaveText("In the working folder, behind the link docs");
+    await expect(page.getByTestId("diff-status")).toHaveCount(0);
+    await expect(page.getByTestId("markdown-document")).toContainText("Shared document");
+
+    // Another commit is another version: it has no links of the working folder.
+    await page.getByTestId("close-diff").click();
+    await commit("Start the project").click();
+    await expect(listRow(page, "readme.md")).toHaveCount(1);
+    await expect(listRow(page, "docs")).toHaveCount(0);
+
+    // With a change the links are in the uncommitted changes, and not in the commit.
+    await commit("Ignore the shared documents").click();
+    await expect(listRow(page, "docs")).toHaveCount(1);
+    repo.write("../clean-source/own.txt", "my own file\n");
+    await expect(page.getByTestId("graph").getByText("Uncommitted changes")).toBeVisible();
+    await expect(listRow(page, "docs")).toHaveCount(0);
+  } finally {
+    unlinkSync(join(source, "docs"));
+  }
 });

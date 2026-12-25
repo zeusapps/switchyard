@@ -100,6 +100,7 @@ internal static class RepositoryWriter
     public static async Task DiscardAsync(GitClient git, RepositoryLocation location, IReadOnlyList<string> paths)
     {
         var checkedPaths = CheckPaths(paths);
+        RefuseBehindLink(location, checkedPaths);
         var tracked = await ListAsync(git, location, "--cached", checkedPaths);
         var untracked = await ListAsync(git, location, "--others", checkedPaths);
         var restore = new List<string>();
@@ -142,6 +143,32 @@ internal static class RepositoryWriter
         foreach (var path in delete)
         {
             DeleteUntracked(Path.GetFullPath(Path.Combine(location.TopFolder, path)), path);
+        }
+    }
+
+    /// <summary>
+    /// Nothing is changed through a link: one path behind a link refuses the whole discard, before anything changes. A link itself
+    /// is not behind a link.
+    /// </summary>
+    private static void RefuseBehindLink(RepositoryLocation location, IReadOnlyList<string> paths)
+    {
+        var looked = new Dictionary<string, bool>(StringComparer.Ordinal);
+        foreach (var path in paths)
+        {
+            for (var end = path.IndexOf('/'); end >= 0; end = path.IndexOf('/', end + 1))
+            {
+                var folder = path[..end];
+                if (!looked.TryGetValue(folder, out var isLink))
+                {
+                    looked[folder] = isLink = FolderTree.IsLinkFolder(Path.Combine(location.TopFolder, folder));
+                }
+
+                if (isLink)
+                {
+                    var target = LinkReader.Read(location.TopFolder, folder) is { } link ? $", which points at {link.Target}" : string.Empty;
+                    throw new WriteRefusedException($"'{path}' is behind the link '{folder}'{target}. Nothing was discarded.");
+                }
+            }
         }
     }
 
@@ -208,6 +235,11 @@ internal static class RepositoryWriter
         string hash,
         IReadOnlyList<int> lines)
     {
+        if (action == LineAction.Discard)
+        {
+            RefuseBehindLink(location, [path]);
+        }
+
         byte[] patchBytes = [];
         var target = action == LineAction.Unstage ? ChangeTarget.Staged : ChangeTarget.Unstaged;
         var diff = await FileDiffReader.ReadAsync(git, location, target, path, oldPath, false, false, bytes => patchBytes = bytes);

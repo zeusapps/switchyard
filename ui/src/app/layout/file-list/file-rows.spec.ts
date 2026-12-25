@@ -222,22 +222,56 @@ describe("listRows with links", () => {
     error: null,
     entries: entries.map(([path, type]) => ({ path, name: path.slice(path.lastIndexOf("/") + 1), type })),
   });
+  it("lists a committed link once in the commit that changed it, and opens it as a folder where the commit did not", () => {
+    const commit = (files: string[]) =>
+      listRows([group(files)], "all", [], { group: "files", folders: { "": read(["docs", "symbolicLink"]) }, opened: [], changed: new Set(files), links: [link("docs")] });
+
+    expect(describeRows(commit(["docs"]))).toEqual(["docs"]);
+    expect(describeRows(commit([]))).toEqual(["docs/ (collapsed)"]);
+  });
+
   const rowsOf = (files: string[], folders: Listing["folders"], links: WorkingLink[], opened: string[] = []) =>
     listRows([group(files, { id: "unstaged" })], "all", [], { group: "unstaged", folders, opened, changed: new Set(files), links });
 
-  it("shows a link that no read lists as one inert row, also below a folder that only it is in", () => {
-    const rows = rowsOf([], { "": read(["a.txt", "file"]) }, [link("openspec"), link("tools/extra")], ["unstaged:tools"]);
+  it("shows a link that no read lists, and has nothing to open, as one inert row, also below a folder that only it is in", () => {
+    const rows = rowsOf([], { "": read(["a.txt", "file"]) }, [{ ...link("openspec", false), missing: true }, { ...link("tools/extra"), missing: true }], ["unstaged:tools"]);
 
     expect(rows.flatMap((row) => (row.type === "file" && row.link ? [[row.path, row.inert]] : []))).toEqual([["tools/extra", true], ["openspec", true]]);
   });
 
-  it("puts the link in place of the folder or the entry that the read lists", () => {
+  it("puts the link in place of the folder or the entry that the read lists, and a link to a folder starts collapsed", () => {
     const rows = rowsOf([], { "": read(["docs", "folder"], ["notes.md", "symbolicLink"]) }, [link("docs"), link("notes.md", false)]);
 
-    expect(rows.map((row) => (row.type === "file" ? [row.path, !!row.inert] : row.key))).toEqual([["docs", true], ["notes.md", false]]);
+    expect(describeRows(rows)).toEqual(["docs/ (collapsed)", "notes.md (unchanged)"]);
+    expect(rows.flatMap((row) => (row.type === "file" ? [[row.path, !!row.through]] : []))).toEqual([["notes.md", false]]);
   });
 
-  it("keeps the changes behind a link and marks the folder, without joining it with the folder above", () => {
+  it("opens a link to a folder like a folder, with files that are read through it, and keeps it when a folder behind it is empty", () => {
+    const folders = { "": read(), docs: read(["docs/empty", "folder"], ["docs/up", "symbolicLink"], ["docs/plan.md", "file"]), "docs/empty": read() };
+
+    const rows = rowsOf([], folders, [link("docs")], ["unstaged:docs", "unstaged:docs/empty"]);
+
+    expect(describeRows(rows)).toEqual(["docs/", "  empty/", "  plan.md (unchanged)", "  up (unchanged)"]);
+    expect(rows.flatMap((row) => (row.type === "file" ? [row.through?.path] : []))).toEqual(["docs", "docs"]);
+  });
+
+  it("does not show a changed file twice behind a link that git does not ignore", () => {
+    const folders = { "": read(), docs: read(["docs/plan.md", "file"], ["docs/kept.md", "file"]) };
+
+    const rows = rowsOf(["docs/plan.md"], folders, [link("docs")], ["unstaged:docs"]);
+
+    expect(describeRows(rows)).toEqual(["docs/", "  kept.md (unchanged)", "  plan.md"]);
+  });
+
+  it("drops a folder behind a link that its folder does not list any more", () => {
+    const folders = { "": read(), docs: read(["docs/kept.md", "file"]), "docs/gone": read(["docs/gone/old.md", "file"]) };
+
+    const rows = rowsOf([], folders, [link("docs")], ["unstaged:docs", "unstaged:docs/gone"]);
+
+    expect(describeRows(rows)).toEqual(["docs/", "  kept.md (unchanged)"]);
+  });
+
+  it("keeps the changes behind a link in it, starts it expanded then, and does not join it with the folder above", () => {
     const rows = rowsOf(["a/docs/plan.md"], { "": read(["a", "folder"]), a: read(["a/docs", "folder"]) }, [link("a/docs")]);
 
     expect(rows.flatMap((row) => (row.type === "folder" ? [[row.name, !!row.link]] : []))).toEqual([["a/docs", true]]);

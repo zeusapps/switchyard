@@ -7,7 +7,7 @@ import { rowAt } from "../../state/with-graph";
 import { FileList } from "../file-list/file-list";
 import { Actions } from "../overlays/actions";
 import { CommitBox } from "./commit-box";
-import { FileWriteAction, WorkingLink } from "../../core/repository-types";
+import { FileWriteAction } from "../../core/repository-types";
 import { coAuthorsOf } from "./co-authors";
 import { PersonPicture } from "../person-picture/person-picture";
 
@@ -87,11 +87,9 @@ export class DetailsPanel {
     const read = this.store.activeFolders();
     if (!this.allFiles() || !read || read.key !== this.store.activeChanges()?.key) return undefined;
     const changed = new Set((this.store.activeChanges()?.parts[0]?.list?.files ?? []).map((file) => file.path));
-    const links = this.links();
-    return { group: read.group, folders: read.reads, opened: this.store.activeExpandedFolders(), changed, links: links?.id === this.store.activeId() && this.workingTree() ? links?.links : [] };
+    const links = read.linked ? this.store.links()[this.store.activeId() ?? ""] : undefined;
+    return { group: read.group, folders: read.reads, opened: this.store.activeExpandedFolders(), changed, links: links ?? [] };
   });
-  /** The links of the working folder that was read last, and of which tab. */
-  private readonly links = signal<{ id: string; links: WorkingLink[] } | null>(null);
   protected readonly parts = computed(() => this.store.activeChanges()?.parts ?? []);
   /** The state of the file list: reading, git's message, no files, or the groups. */
   protected readonly listState = computed<"none" | "loading" | "failed" | "empty" | "ready">(() => {
@@ -144,11 +142,12 @@ export class DetailsPanel {
   });
 
   constructor() {
-    // The links are read with All files of the working tree, and again when its changes were read again.
+    // The links are read with All files where it shows them, and again when the changes or the status were read again.
     effect((cleanup) => {
       const id = this.store.activeId();
-      if (!id || !this.allFiles() || !this.workingTree()) return;
+      if (!id || !this.allFiles() || !this.store.activeShowsLinks()) return;
       this.store.activeChanges();
+      this.store.activeStatus();
       const abort = new AbortController();
       cleanup(() => abort.abort());
       untracked(() => void this.readLinks(id, abort.signal));
@@ -169,7 +168,7 @@ export class DetailsPanel {
   private async readLinks(id: string, signal: AbortSignal): Promise<void> {
     try {
       const links = await this.store.readLinks(id, signal);
-      if (!signal.aborted) this.links.set({ id, links });
+      if (!signal.aborted) await this.store.setLinks(id, links);
     } catch (error) {
       // The list stays as it is without the links.
       if (!signal.aborted) console.error(error);

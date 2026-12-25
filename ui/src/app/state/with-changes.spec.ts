@@ -364,6 +364,71 @@ describe("withChanges", () => {
     });
   });
 
+  describe("links", () => {
+    const link = { path: "docs", target: "C:/shared", missing: false, folder: true };
+    const entry = (path: string, type: FolderEntry["type"]): FolderEntry => ({ path, name: path.slice(path.lastIndexOf("/") + 1), type });
+
+    async function listed(overrides: Partial<FakeService>) {
+      const made = setup({ changes: async () => changeList([]), folder: async () => [], ...overrides });
+      await made.store.loadChanges("a", workingTree);
+      await made.store.syncFolders("a");
+      await made.store.setLinks("a", [link]);
+      return made;
+    }
+
+    it("reads nothing behind a link until it is opened, reads it again on each opening, and the open folders with the links", async () => {
+      const linkFolder = vi.fn(async (_id: string, _link: string, folder: string) => (folder ? [] : [entry("docs/deep", "folder")]));
+      const { store } = await listed({ linkFolder });
+      expect(linkFolder).not.toHaveBeenCalled();
+
+      store.setFolderCollapsed("a", "unstaged:docs", false);
+      await store.loadFolder("a", "docs");
+      store.setFolderCollapsed("a", "unstaged:docs/deep", false);
+      await store.loadFolder("a", "docs/deep");
+      await store.loadFolder("a", "docs");
+      expect(linkFolder.mock.calls.map((call) => call[2])).toEqual(["", "deep", "", "deep"]);
+
+      await store.setLinks("a", [link]);
+      expect(linkFolder.mock.calls.slice(4).map((call) => call[2])).toEqual(["", "deep"]);
+    });
+
+    it("reads behind a link that has changes without being opened", async () => {
+      const linkFolder = vi.fn(async () => []);
+      await listed({ linkFolder, changes: async () => changeList([changedFile("docs/plan.md")]) });
+
+      expect(linkFolder).toHaveBeenCalledWith("a", "docs", "", expect.any(AbortSignal));
+    });
+
+    it("shows the links of the checked-out commit only while the listing is told to", async () => {
+      const linkFolder = vi.fn(async () => [entry("docs/plan.md", "file")]);
+      const folder = vi.fn(async () => []);
+      const { store } = setup({ changes: async () => changeList([]), folder, linkFolder });
+      await store.loadChanges("a", [commit]);
+      await store.syncFolders("a", true);
+      await store.setLinks("a", [link]);
+      store.setFolderCollapsed("a", "files:docs", false);
+      await store.loadFolder("a", "docs");
+      expect(store.folders()["a"].reads["docs"].entries).toHaveLength(1);
+
+      await store.syncFolders("a", false);
+      expect(store.folders()["a"].reads["docs"]?.entries ?? []).toEqual([]);
+
+      await store.syncFolders("a", true);
+      expect(store.folders()["a"].reads["docs"].entries).toHaveLength(1);
+    });
+
+    it("forgets what was read behind a link whose target is gone", async () => {
+      const { store } = await listed({ linkFolder: async () => [entry("docs/plan.md", "file")] });
+      store.setFolderCollapsed("a", "unstaged:docs", false);
+      await store.loadFolder("a", "docs");
+      expect(store.folders()["a"].reads["docs"].entries).toHaveLength(1);
+
+      await store.setLinks("a", [{ ...link, missing: true, folder: false }]);
+
+      expect(store.folders()["a"].reads["docs"]?.entries ?? []).toEqual([]);
+    });
+  });
+
   describe("writes", () => {
     const unstaged = (path: string, oldPath: string | null = null) => ({ path, oldPath, group: "unstaged" as const });
 

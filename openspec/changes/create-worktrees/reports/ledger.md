@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-25T09:26Z
-- Stage: 2. Build of a change from the trial
-- Target: the commit "Step 9c: fixes after the reviews", the same files as head=56acc26 baseline=e52d7ed files=42 diff=cdfa3d068fc0 untracked=2/b826d7cc92f3
+- Updated (UTC): 2026-12-25T10:41Z
+- Stage: 3. Review of the change from the trial
+- Target: the commit "Step 9c: files behind a link can be read", the same files as head=43dc47c baseline=e52d7ed files=55 diff=51121798a4d5 untracked=2/1c938c18e067
 - Waiting for the user: nothing until the new trial copy
-- Next: the review of tasks 4.1 and 4.2
+- Next: triage of qa-003 and analysis-003, then a new trial package
 
 ## Current orchestrator
 
@@ -32,6 +32,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-25T00:20Z | Chosen by the PM, after the build: in All files a folder link does not open its content; its menu opens the target (other option: browse into it) | To be shown at gate B |
 | 2026-12-25T00:20Z | Chosen by the PM, after the build: Create stays off after a failed fetch until the user tries again or goes on with the last known state | To be shown at gate B |
 | 2026-12-25T09:26Z | From the trial: the files behind a link must be readable in the app. This replaces the choice of the PM that a link does not expand | Tasks 4.1 to 4.4 |
+| 2026-12-25T10:41Z | Chosen by the PM: in a worktree without changes the links are shown in All files of the checked-out commit, because there is no row for uncommitted changes (other option: a row that is always there) | To be shown at gate B |
 
 ## Runs
 
@@ -43,7 +44,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Fix 1 | Developer | Claude Code / role default | none | QA-001 to QA-004, ANALYSIS-002, ANALYSIS-004 to ANALYSIS-006 | the commit "Step 9c: reviews are in" | 2026-12-25T01:31Z | 2026-12-25T02:32Z | done; head=56acc26 baseline=e52d7ed files=42 diff=cdfa3d068fc0 untracked=2/b826d7cc92f3 | inline handoff, six new pictures | none |
 | qa-002 | QA | Claude Code / role default | none | Recheck of QA-001 to QA-004 and what the fixes touch | the commit "Step 9c: fixes after the reviews" | 2026-12-25T02:32Z | 2026-12-25T03:17Z | done: accepted, no new finding | `reports/qa-002.md` | none used |
 | analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-002 and ANALYSIS-004 to ANALYSIS-006 and the fix diff | the commit "Step 9c: fixes after the reviews" | 2026-12-25T02:32Z | 2026-12-25T02:53Z | done: no warning, 2 suggestions | `reports/analysis-002.md` | ANALYSIS-031 and ANALYSIS-032 used |
-| Build 2 | Developer | Claude Code / role default | none | Tasks 4.1 and 4.2 | the commit "Step 9c: files behind a link can be read, planned" | 2026-12-25T09:26Z |  | running | inline handoff | none |
+| Build 2 | Developer | Claude Code / role default | none | Tasks 4.1, 4.2 and 4.5 | the commit "Step 9c: files behind a link can be read, planned" | 2026-12-25T09:26Z | 2026-12-25T10:41Z | done; head=43dc47c baseline=e52d7ed files=55 diff=51121798a4d5 untracked=2/1c938c18e067 | inline handoff, new pictures | none |
+| qa-003 | QA | Claude Code / role default | none | Tasks 4.1, 4.2 and 4.5 | the commit "Step 9c: files behind a link can be read" | 2026-12-25T10:41Z |  | running | `reports/qa-003.md` | QA-061 to QA-080 |
+| analysis-003 | Code analyzer | Claude Code / role default | none | Tasks 4.1, 4.2 and 4.5 | the commit "Step 9c: files behind a link can be read" | 2026-12-25T10:41Z |  | running | `reports/analysis-003.md` | ANALYSIS-061 to ANALYSIS-080 |
 
 ## Findings
 
@@ -111,6 +114,13 @@ Open 0 · deferred 5 · verified 8 · dismissed 0 · duplicate 2
 
 - The user found that the files behind a link cannot be read in All files. Tasks 4.1 to 4.4 add it.
 - The PM checked what other actions do with files behind a link that git does not ignore, in throwaway repositories. `git clean` deletes them, but the app's Discard refuses before it deletes anything; only its message is unclear. A stash with new files keeps the target, but its link comes back as a plain folder.
+
+### 2026-12-25T10:41Z · Build 2 is back
+
+- The developer reports 1183 .NET tests, 1013 interface unit tests, format, and the affected browser specs in Edge and WebKit as passed.
+- The first version left the links of a worktree without changes out of reach. The PM added task 4.5, and it is built.
+- Known limit: when a folder behind a link that git does not ignore links back to its own parent, `git status` does not end. It is git's own behaviour.
+- The roadmap has the notes on agents for step 9b, as the user asked.
 
 ## Follow-ups
 

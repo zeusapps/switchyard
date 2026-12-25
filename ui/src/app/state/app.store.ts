@@ -133,6 +133,16 @@ export const AppStore = signalStore(
       activeCollapsedFolders: computed(() => store.collapsedFolders()[store.activeId() ?? ""] ?? []),
       activeExpandedFolders: computed(() => store.expandedFolders()[store.activeId() ?? ""] ?? []),
       activeFolders: computed(() => store.folders()[store.activeId() ?? ""]),
+      /**
+       * Whether All files of the selection shows the links of the working folder: in the uncommitted changes, and, while the working
+       * folder has no changes and so has no such row, in the checked-out commit.
+       */
+      activeShowsLinks: computed(() => {
+        const id = store.activeId() ?? "";
+        if (store.workingTreeSelected()[id]) return true;
+        const selection = store.selections()[id];
+        return !!selection && !store.comparisons()[id] && store.statuses()[id]?.hasChanges === false && store.graphs()[id]?.head.hash === selection.hash;
+      }),
       activeDiff: computed(() => store.diffs()[store.activeId() ?? ""] ?? null),
       /**
        * What the selection of the active tab changes: the working tree is two targets, the unstaged and the staged changes; a pair of
@@ -537,10 +547,12 @@ export const AppStore = signalStore(
       effect(() => {
         const id = store.activeId();
         const all = store.fileListMode() === "all";
-        store.activeChanges();
+        const changes = store.activeChanges();
+        const linked = store.activeShowsLinks();
         untracked(() => {
           if (!id) return;
-          if (all) void store.syncFolders(id);
+          // While the changes are still those of the selection before, the links say nothing about them.
+          if (all) void store.syncFolders(id, changes?.key === targetKey(store.activeTargets()) ? linked : undefined);
           else store.forgetFolders(id);
         });
       });

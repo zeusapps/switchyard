@@ -449,6 +449,8 @@ export interface DiffFile {
   status?: FileStatus;
   /** The file has no change in the version: it is read, not compared. */
   unchanged?: boolean;
+  /** The link of the working folder that the file is read through: its own path for a link to a file, else the folder it is behind. */
+  link?: string;
   untracked?: boolean;
   conflicted?: boolean;
 }

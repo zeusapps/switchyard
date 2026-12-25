@@ -134,6 +134,8 @@ export function fakeService(overrides: Partial<FakeService> = {}): FakeService {
     worktreeName: fail("worktreeName"),
     createWorktree: fail("createWorktree"),
     links: async () => [],
+    linkFolder: fail("linkFolder"),
+    linkContent: fail("linkContent"),
     openLinkTarget: async () => undefined,
     removalQuestion: fail("removalQuestion"),
     finishedWorktrees: async () => [],

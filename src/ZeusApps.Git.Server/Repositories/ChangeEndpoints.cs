@@ -87,7 +87,7 @@ internal static class ChangeEndpoints
             path is null
                 ? Task.FromResult(Results.BadRequest(new { error = "A path is needed." }))
                 : WithTarget(manager, id, kind, hash, baseHash, other, sinceSplit, async (repository, target) =>
-                    Results.Ok(ToDto(await repository.ReadFileDiffAsync(target, path, oldPath, ignoreWhitespace ?? false, force ?? false, cancellationToken), target))));
+                    Results.Ok(ToDto(await repository.ReadFileDiffAsync(target, path, oldPath, ignoreWhitespace ?? false, force ?? false, cancellationToken), Writable(target)))));
 
         app.MapGet("/api/repositories/{id}/files", (
             string id,
@@ -99,13 +99,16 @@ internal static class ChangeEndpoints
             string? folder,
             CancellationToken cancellationToken) =>
             WithTarget(manager, id, kind, hash, baseHash, other, sinceSplit, async (repository, target) =>
-                Results.Ok((await repository.ListFolderAsync(target, folder, cancellationToken)).Select(entry => new FolderEntryDto(entry.Name, entry.Path, entry.Type switch
-                {
-                    FolderEntryType.Folder => "folder",
-                    FolderEntryType.SymbolicLink => "symbolicLink",
-                    FolderEntryType.Submodule => "submodule",
-                    _ => "file",
-                })))));
+                Results.Ok(ToDto(await repository.ListFolderAsync(target, folder, cancellationToken)))));
+
+        // The files behind a link of the working folder. The request names the link and a path below it, never a target.
+        app.MapGet("/api/repositories/{id}/links/files", (string id, string? link, string? folder, CancellationToken cancellationToken) =>
+            BehindLink(manager, id, link, async (repository, name) =>
+                Results.Ok(ToDto(await repository.ListBehindLinkAsync(name, folder, cancellationToken)))));
+
+        app.MapGet("/api/repositories/{id}/links/files/content", (string id, string? link, string? path, bool? force, CancellationToken cancellationToken) =>
+            BehindLink(manager, id, link, async (repository, name) =>
+                Results.Ok(ToDto(await repository.ReadBehindLinkAsync(name, path, force ?? false, cancellationToken), withHash: false))));
 
         app.MapGet("/api/repositories/{id}/files/content", (
             string id,
@@ -123,7 +126,7 @@ internal static class ChangeEndpoints
                 {
                     try
                     {
-                        return Results.Ok(ToDto(await repository.ReadVersionFileAsync(target, path, force ?? false, cancellationToken), target));
+                        return Results.Ok(ToDto(await repository.ReadVersionFileAsync(target, path, force ?? false, cancellationToken), Writable(target)));
                     }
                     catch (VersionFileNotFoundException e)
                     {
@@ -131,6 +134,35 @@ internal static class ChangeEndpoints
                     }
                 }));
     }
+
+    private static Task<IResult> BehindLink(RepositoryManager manager, string id, string? link, Func<OpenRepository, string, Task<IResult>> read) =>
+        string.IsNullOrEmpty(link)
+            ? Task.FromResult(Results.BadRequest(new { error = "A link is needed." }))
+            : RepositoryEndpoints.WithTab(manager, id, async tab =>
+            {
+                try
+                {
+                    return await read(tab.Repository!, link);
+                }
+                catch (ArgumentException e)
+                {
+                    return Results.BadRequest(new { error = e.Message });
+                }
+                catch (VersionFileNotFoundException e)
+                {
+                    return Results.Json(new { error = e.Message }, statusCode: StatusCodes.Status404NotFound);
+                }
+            });
+
+    private static bool Writable(ChangeTarget target) => target.Kind is ChangeTargetKind.Unstaged or ChangeTargetKind.Staged;
+
+    private static IEnumerable<FolderEntryDto> ToDto(IReadOnlyList<FolderEntry> entries) => entries.Select(entry => new FolderEntryDto(entry.Name, entry.Path, entry.Type switch
+    {
+        FolderEntryType.Folder => "folder",
+        FolderEntryType.SymbolicLink => "symbolicLink",
+        FolderEntryType.Submodule => "submodule",
+        _ => "file",
+    }));
 
     private static Task<IResult> WithTarget(
         RepositoryManager manager,
@@ -187,7 +219,7 @@ internal static class ChangeEndpoints
         list.SinceSplitApplied);
 
     /// <summary>The patch hash is the guard for line writes, so only working tree diffs carry it.</summary>
-    private static FileDiffDto ToDto(FileDiff diff, ChangeTarget target) => new(
+    private static FileDiffDto ToDto(FileDiff diff, bool withHash) => new(
         diff.Kind switch
         {
             FileDiffKind.Text => "text",
@@ -222,7 +254,7 @@ internal static class ChangeEndpoints
         diff.Untracked,
         diff.OldImage,
         diff.NewImage,
-        target.Kind is ChangeTargetKind.Unstaged or ChangeTargetKind.Staged ? PatchGuard.Hash(diff) : null);
+        withHash ? PatchGuard.Hash(diff) : null);
 
     private static string ChangeName(ChangeKind kind) => kind switch
     {

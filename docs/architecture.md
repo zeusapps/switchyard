@@ -108,7 +108,19 @@ Known limitations:
 - **Links** on offer are those of the other worktrees that point outside their own worktree (`LinkReader`). `LinkMaker` makes a junction for a junction and a symbolic link for a symbolic link. It replaces nothing, and it writes nothing when a folder on the way is a link. The chosen links are kept in the preferences as `worktreeLinks`, by git common folder. Four worktrees are read at a time, and each folder on the way of a path is listed once to find the links. A creation reads the links only when a link is chosen or was chosen before.
 - The creation runs in the write queue of the common folder and holds the tabs of the repository as a removal does. The new worktree then opens as the active tab.
 
-**Links of a working folder.** `GET /api/repositories/{id}/links` reads them for All files, ignored ones too: from `git status --ignored=matching`, the committed links of the index, and the entries of the top folder that are reparse points. A link inside an ignored folder, or behind another link, is not reported. `POST .../links/open` takes the path of a link; the server reads the target itself and opens only a folder. A link is one row with its target; changes behind a link that git does not ignore stay listed under it.
+**Links of a working folder.** `GET /api/repositories/{id}/links` reads them for All files, ignored ones too: from `git status --ignored=matching`, the committed links of the index, and the entries of the top folder that are reparse points. A link inside an ignored folder, or behind another link, is not reported. `POST .../links/open` takes the path of a link; the server reads the target itself and opens only a folder.
+
+**Where All files shows them.** In the uncommitted changes. A working folder without changes has no such row, so All files of the checked-out commit shows them then, read from the working folder; not for another commit, a stash or a comparison, and not while anything is changed, staged or conflicted (`activeShowsLinks`). A link that the checked-out commit itself changed keeps the one row of that change and does not open there.
+
+**Files behind a link** (`LinkFiles`). In All files a link to a folder is a folder that shows its target. It starts expanded only when it has changes behind it, like any folder. A link whose target is gone is one row. `GET /api/repositories/{id}/links/files` lists one folder behind a link (`link`, and `folder` below it), and `GET .../links/files/content` reads one file (`link`, and `path` below it, which is empty for a link to a file; `force` as for an unchanged file). A link to a file opens its content where git does not list the link; a link that git lists keeps the view of its target as text.
+
+- A request names a link and a path below it, never a target. The server takes only a link that `LinkReader` reports at that moment, and reads its target itself.
+- The path below it has plain names only: no `..`, no absolute path, no `.git`, and on Windows no `\`, `:` or name that ends in a dot or a space. Each name must be exactly the name of an entry of its folder.
+- No link below the target is followed: it is listed as a link, and reading it gives its own target as text. `.git` is not listed. A target on the network, or inside a `.git` folder, is not read.
+- The answers are those of the files of a version: `FolderEntry`, and the diff record of an unchanged file, with the same size limit, binary check and image preview (`VersionFiles.ReadDiskFileAsync`). There is no guard hash, so no line can be chosen.
+- The interface keeps these listings with the other folders of All files. Nothing behind a link without changes is read until the user opens it. A link with changes behind it reads each folder that has a change, and each such read reads the links first. A listing is read again when its folder is opened, and when the links are read again, which is with every read of the changes. A file is read when it is opened, and again with the changes of the working folder. Its view says that it is behind a link and has no status badge, because whether it has changes is not known. The app does not watch the target.
+- Changes behind a link that git does not ignore are the changes of git. They keep their rows and diffs inside the folder of the link, and the listing adds only the files that are not among them.
+- Discard refuses the whole request when one of its paths is behind a link, before anything changes, and names the link and its target (`RepositoryWriter`, also for chosen lines). A link itself is not behind a link, so it can be discarded.
 
 ## Interface
 
@@ -300,11 +312,11 @@ One function, `VersionSources`, maps a target to the version that both endpoints
 
 Paths are given after `--` with literal pathspecs. The server cuts the index and working folder listings to the next level; a tree comes back one level from git. Size limit, binary check, line endings and image previews reuse the helpers of the diff reader, so a file reads as it would in a diff.
 
-Rules for reading the working folder:
+Rules for reading the working folder (the files behind a link of the working folder are read by the rules of "Creating worktrees" instead):
 
 - Only a path that git lists is read: a tracked file, or an untracked one that is not ignored.
 - The path must be inside the top folder, and no folder above it may be a symbolic link, a junction or any reparse point.
-- A link is never followed. Its target is shown as text. A link to a folder is one entry that does not open into a listing, and nothing below it is listed. Git for Windows lists only the files below a junction, never the junction, so a path is opened as a link when git lists paths below it and it is a link to a folder.
+- These two reads never follow a link. Its target is shown as text. They list nothing below a link to a folder; All files opens such a link through the reads of the links. Git for Windows lists only the files below a junction, never the junction, so a path is opened as a link when git lists paths below it and it is a link to a folder.
 - A repository inside the working folder is a submodule-like entry that is not read.
 
 The interface keeps the folders that All files has read for the active target (`with-changes`). When All files opens, also on a return from List or Tree, it reads the root and the open folders, all at once: the same set a refresh reads (below). Other folders are read when the user opens them, and a folder starts open only where a change is or where the user opened it. A read has its own abort signal, and an older answer never replaces a newer one. A refresh of the working folder reads again only the open folders: the root, the folders with a change, the folders the user opened and those above them. The reads of the other folders are dropped, so they are read when they are opened. A new target starts again. Expand all opens the folders that were read and those with changes. One rule orders the rows (`listRows`): a changed file keeps its own row, a conflicted file appears once, in its own group, and a deleted file stays in its folder.
@@ -313,7 +325,8 @@ The unchanged view is the diff view with one column of unchanged lines: no signs
 
 ### Known limitations of browsing
 
-- Git for Windows reports the files inside an untracked junction as untracked changes, as a terminal shows them. They are listed in List, Tree and All files, and their diff reads through the junction as before this step. All files shows the junction once, as the folder of those changes.
+- Git for Windows reports the files inside an untracked junction as untracked changes, as a terminal shows them. They are listed in List, Tree and All files, and their diff reads through the junction as before this step. All files shows the junction once, as the folder of the link, with those changes in it.
+- Behind a link that git does not ignore, a folder that links back to a folder above it makes git's own `status` walk without end. The app's status reads and the links wait for it.
 - A working folder file is read a moment after git listed it. The file or a folder above it can become a link between git's listing, the check for links and the open, and the read does not guard against that short time.
 - A folder line that joins a chain of single folders (`a/b`) can show only its first part after a refresh, with the second part closed under it, until the second part is opened again.
 - A full hash of a tree or an annotated tag, sent by a hand-made request, lists that tree. The interface only sends commit hashes.
@@ -360,7 +373,7 @@ Stage runs `git add -A`, unstage runs `git reset -q`, and discard of tracked fil
 
 ### Discard safety
 
-Discard asks first in the interface, in the question dialog with the destructive button not focused, and names the files or the number of lines. In the server each path must be exactly a tracked file or a file that git neither tracks nor ignores (`ls-files --cached` and `--others --exclude-standard`); anything else is refused before any change. Tracked files are restored by git. An untracked file is deleted by the server, after a check that it is inside the repository with no link in the folders above it; a folder is never deleted, and a symbolic link is removed itself, never its target. A read-only file loses its read-only attribute first.
+Discard asks first in the interface, in the question dialog with the destructive button not focused, and names the files or the number of lines. In the server a path behind a link refuses the whole request (see "Files behind a link"), and each path must be exactly a tracked file or a file that git neither tracks nor ignores (`ls-files --cached` and `--others --exclude-standard`); anything else is refused before any change. Tracked files are restored by git. An untracked file is deleted by the server, after a check that it is inside the repository with no link in the folders above it; a folder is never deleted, and a symbolic link is removed itself, never its target. A read-only file loses its read-only attribute first.
 
 ### Commit and amend
 

@@ -1,4 +1,4 @@
-import { symlinkSync } from "node:fs";
+import { symlinkSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./app";
 import { menuItem, sidebarRow } from "./branches";
@@ -41,6 +41,7 @@ for (const kind of ["light", "dark"] as const) {
     const source = addWorktree(sandbox, repo, "checkout");
     const shared = sandbox.folder(`shop-${kind}-shared`);
     repo.write(`../shop-${kind}-shared/plan.md`, "Plan\n");
+    repo.write(`../shop-${kind}-shared/notes/review.md`, "# Review notes\n\nThe checkout keeps the **cart** between visits.\n\n- Read the totals again\n- Say what was not saved\n");
     symlinkSync(shared, join(source, "openspec"), "junction");
     symlinkSync(shared, join(source, "docs"), "junction");
     symlinkSync(sandbox.folder(`shop-${kind}-gone`), join(source, "old-notes"), "junction");
@@ -122,5 +123,31 @@ for (const kind of ["light", "dark"] as const) {
     await page.getByTestId("mode-all").click();
     await expect(page.getByTestId("link-icon").first()).toBeVisible();
     await shot("all-files-links");
+
+    const row = (name: string) => page.getByTestId("file-list").locator(".row").filter({ has: page.getByText(name, { exact: true }) });
+    // `docs` is open already, with its changes: it closes, so that the picture has one `notes`.
+    await row("docs").click();
+    await row("openspec").click();
+    await row("notes").click();
+    await expect(row("review.md")).toHaveCount(1);
+    await shot("all-files-link-open");
+    await row("review.md").click();
+    await expect(page.getByTestId("markdown-document")).toContainText("Review notes");
+    await shot("link-markdown");
+    for (const name of ["openspec", "docs", "old-notes"]) unlinkSync(join(source, name));
+
+    // A worktree without changes: the links are in All files of its checked-out commit.
+    const clean = addWorktree(sandbox, repo, "clean");
+    symlinkSync(shared, join(clean, "openspec"), "junction");
+    await page.request.post("/api/repositories", { data: { path: clean } });
+    await expect(page.getByTestId("tab")).toHaveCount(3);
+    await expect(sidebarRow(page, "local", "main")).toBeVisible();
+    await page.getByTestId("graph").getByText("Ignore the shared folders", { exact: true }).click();
+    await row("openspec").click();
+    await row("notes").click();
+    await row("review.md").click();
+    await expect(page.getByTestId("markdown-document")).toContainText("Review notes");
+    await shot("clean-link-markdown");
+    unlinkSync(join(clean, "openspec"));
   });
 }

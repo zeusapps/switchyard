@@ -1,7 +1,7 @@
 import { inject } from "@angular/core";
 import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/signals";
 import { RepositoryService } from "../core/repository-service";
-import { ChangeList, ChangeTarget, ChangedFile, DiffFile, FileStatus, FolderEntry } from "../core/repository-types";
+import { ChangeList, ChangeTarget, ChangedFile, DiffFile, FileStatus, FolderEntry, WorkingLink } from "../core/repository-types";
 import { drop, put } from "./keyed";
 
 /** The parts of a file list. A commit, stash or comparison has one, `files`; the working tree has up to three. */
@@ -63,6 +63,8 @@ export interface FolderData {
   target: ChangeTarget;
   group: FileGroupId;
   reads: Record<string, FolderRead>;
+  /** The listing shows the links of the working folder, and reads behind them. */
+  linked: boolean;
 }
 
 export function targetKey(targets: readonly ChangeTarget[]): string {
@@ -128,6 +130,16 @@ export function changedFolders(data: ChangesData | undefined): string[] {
   return [...folders];
 }
 
+/** Whether a link of the working folder opens like a folder in All files: it points at a folder that is there. */
+export function opens(link: WorkingLink): boolean {
+  return link.folder && !link.missing;
+}
+
+/** The link to a folder that a folder of All files is, or is behind. */
+export function linkAbove(links: readonly WorkingLink[] | undefined, folder: string): WorkingLink | undefined {
+  return links?.find((link) => opens(link) && (folder === link.path || folder.startsWith(`${link.path}/`)));
+}
+
 /**
  * The file lists of each open repository: what the active target changed, the file the user chose and the folders collapsed in the
  * tree. The target comes from the selection (the store's composition decides it) and the lists are read by `RepositoryService`.
@@ -143,6 +155,8 @@ export function withChanges() {
       expandedFolders: {} as Record<string, string[]>,
       /** The folders of the version under review that All files read for each tab. */
       folders: {} as Record<string, FolderData>,
+      /** The links of each tab's working folder, as they were read last. */
+      links: {} as Record<string, WorkingLink[]>,
     }),
     withMethods((store, service = inject(RepositoryService)) => {
       /** A newer request for a tab ends the older one: its answer is thrown away and its git process stopped. */
@@ -167,6 +181,11 @@ export function withChanges() {
         foldersRunning.delete(id);
         refreshing.get(id)?.abort();
         refreshing.delete(id);
+      }
+
+      /** The links that a tab's listing shows: those of the working folder, or none. */
+      function linksOf(id: string): readonly WorkingLink[] {
+        return store.folders()[id]?.linked ? (store.links()[id] ?? []) : [];
       }
 
       function patchFolder(id: string, key: string, folder: string, read: FolderRead): void {
@@ -196,7 +215,8 @@ export function withChanges() {
         const current = () => !signal.aborted && newest.get(request) === mine;
         if (!existing || existing.status === "failed") patchFolder(id, data.key, folder, { status: "loading", entries: [], error: null });
         try {
-          const entries = await service.folder(id, data.target, folder, signal);
+          const link = linkAbove(linksOf(id), folder);
+          const entries = link ? await service.linkFolder(id, link.path, folder.slice(link.path.length + 1), signal) : await service.folder(id, data.target, folder, signal);
           if (current()) patchFolder(id, data.key, folder, { status: "ready", entries, error: null });
         } catch (error) {
           if (!current()) return;
@@ -205,7 +225,7 @@ export function withChanges() {
         }
       }
 
-      /** The folders to show open: the root, those with a change and those the user opened, and the folders above them. A collapsed folder is read only when a folder under it is open, so that folder shows its contents when the user opens the collapsed one again. */
+      /** The folders to show open: the root, those with a change and those the user opened, and the folders above them. A collapsed folder is read only when a folder under it is open, so that folder shows its contents when the user opens the collapsed one again. A link without changes behind it starts collapsed, and nothing behind it is read until the user opens it. */
       function openFolders(id: string, group: string): Set<string> {
         const changes = store.changes()[id];
         const closed = new Set(store.collapsedFolders()[id] ?? []);
@@ -218,6 +238,12 @@ export function withChanges() {
             open.add(at < 0 ? folder : folder.slice(0, at));
             if (at < 0) break;
           }
+        }
+        const opened = store.expandedFolders()[id] ?? [];
+        const changed = changedFolders(changes);
+        for (const folder of open) {
+          const link = linkAbove(linksOf(id), folder);
+          if (link && (closed.has(prefix + link.path) || (!opened.includes(prefix + link.path) && !changed.includes(link.path)))) open.delete(folder);
         }
         return open;
       }
@@ -237,7 +263,8 @@ export function withChanges() {
         refreshing.get(id)?.abort();
         const controller = new AbortController();
         refreshing.set(id, controller);
-        await Promise.all([...open].map((folder) => readFolder(id, folder, true, controller.signal)));
+        // What is behind a link is read again when the links are, which is with every read of the changes (`setLinks`).
+        await Promise.all([...open].filter((folder) => !linkAbove(linksOf(id), folder)).map((folder) => readFolder(id, folder, true, controller.signal)));
         if (refreshing.get(id) === controller) refreshing.delete(id);
       }
 
@@ -296,22 +323,56 @@ export function withChanges() {
 
         /**
          * For All files: reads the root, every folder on the way to a change and the folders the user opened, all at once, for the targets whose changes are read.
-         * What was read already is kept; a new target starts again.
+         * What was read already is kept; a new target starts again. `linked` says whether the listing shows the links of the working
+         * folder; without it the uncommitted changes do and another version does not.
          */
-        async syncFolders(id: string): Promise<void> {
+        async syncFolders(id: string, linked?: boolean): Promise<void> {
           const data = store.changes()[id];
           const listing = listingOf(data);
           if (!data || !listing || data.parts[0].status !== "ready") return;
           const current = store.folders()[id];
+          const shows = linked ?? listing.target.kind === "unstaged";
           if (!current || current.key !== data.key) {
             stopFolders(id);
-            patchState(store, { folders: put(store.folders(), id, { key: data.key, target: listing.target, group: listing.group, reads: {} }) });
+            patchState(store, { folders: put(store.folders(), id, { key: data.key, target: listing.target, group: listing.group, reads: {}, linked: shows }) });
+          } else if (current.linked !== shows) {
+            // The links go away or come back: what was read behind them is forgotten or read through them again.
+            const links = store.links()[id];
+            const reads = shows ? current.reads : Object.fromEntries(Object.entries(current.reads).filter(([folder]) => !linkAbove(links, folder)));
+            patchState(store, { folders: put(store.folders(), id, { ...current, reads, linked: shows }) });
+            if (shows) await Promise.all([...openFolders(id, listing.group)].filter((folder) => linkAbove(links, folder)).map((folder) => readFolder(id, folder, true)));
           }
           await Promise.all([...openFolders(id, listing.group)].map((folder) => readFolder(id, folder, false)));
         },
 
-        /** Reads a folder of the listed version when the user opens it. A folder whose read failed is read again. */
-        loadFolder: (id: string, folder: string) => readFolder(id, folder, false),
+        /**
+         * Reads a folder of the listed version when the user opens it. A folder whose read failed is read again. Behind a link it is
+         * read again each time, because the app does not watch the target; a link also reads the folders that are open behind it.
+         */
+        async loadFolder(id: string, folder: string): Promise<void> {
+          const link = linkAbove(linksOf(id), folder);
+          if (!link) return readFolder(id, folder, false);
+          const under = folder === link.path ? [...openFolders(id, store.folders()[id].group)].filter((open) => open.startsWith(`${folder}/`)) : [];
+          await Promise.all([folder, ...under].map((open) => readFolder(id, open, true)));
+        },
+
+        /**
+         * Takes the links of a tab's working folder as they were just read. What is open behind a link is read again, and what was
+         * read behind a link that is gone, or whose target is gone, is forgotten.
+         */
+        async setLinks(id: string, links: WorkingLink[]): Promise<void> {
+          const previous = linksOf(id);
+          patchState(store, { links: put(store.links(), id, links) });
+          const data = store.folders()[id];
+          if (!data?.linked) return;
+          const gone = previous.filter((link) => opens(link) && !links.some((other) => other.path === link.path && opens(other)));
+          const wasBehind = (folder: string) => !!linkAbove(gone, folder);
+          if (gone.length > 0) {
+            const reads = Object.fromEntries(Object.entries(data.reads).filter(([folder]) => !wasBehind(folder)));
+            patchState(store, { folders: put(store.folders(), id, { ...data, reads }) });
+          }
+          await Promise.all([...openFolders(id, data.group)].filter((folder) => wasBehind(folder) || linkAbove(links, folder)).map((folder) => readFolder(id, folder, true)));
+        },
 
         /** Forgets the folders that were read, when All files is not shown any more. The opened and collapsed folders stay. */
         forgetFolders(id: string): void {
@@ -330,6 +391,7 @@ export function withChanges() {
             collapsedFolders: drop(store.collapsedFolders(), id),
             expandedFolders: drop(store.expandedFolders(), id),
             folders: drop(store.folders(), id),
+            links: drop(store.links(), id),
           });
         },
 

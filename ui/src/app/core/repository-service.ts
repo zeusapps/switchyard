@@ -282,6 +282,21 @@ export class RepositoryService {
     return this.readChanges<FileDiff>(`/api/repositories/${enc(id)}/files/content?${query}`, signal);
   }
 
+  /** The entries of one folder behind a link of the working folder. `folder` is below the link; the link's own folder is empty. */
+  linkFolder(id: string, link: string, folder: string, signal?: AbortSignal): Promise<FolderEntry[]> {
+    const query = new URLSearchParams({ link });
+    if (folder) query.set("folder", folder);
+    return this.readChanges<FolderEntry[]>(`/api/repositories/${enc(id)}/links/files?${query}`, signal);
+  }
+
+  /** A file behind a link, read like an unchanged file. `path` is below the link, and empty for a link to a file. */
+  linkContent(id: string, link: string, path: string, options: { force: boolean }, signal?: AbortSignal): Promise<FileDiff> {
+    const query = new URLSearchParams({ link });
+    if (path) query.set("path", path);
+    if (options.force) query.set("force", "true");
+    return this.readChanges<FileDiff>(`/api/repositories/${enc(id)}/links/files/content?${query}`, signal);
+  }
+
   /** Stage, unstage or discard whole files. A renamed file names both paths. */
   async writeFiles(id: string, action: FileWriteAction, paths: string[]): Promise<void> {
     await this.write(`/api/repositories/${enc(id)}/${action}`, { paths });
