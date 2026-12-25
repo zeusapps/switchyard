@@ -1,0 +1,29 @@
+fetching Fetching origin…
+  processes ["git.exe fetch --prune --progress -- origin","git.exe git remote-http origin http://<loopback>/x.git","git-remote-http.exe git-remote-http origin http://<loopback>/x.git"]
+after go on: note The start is the last known state of origin.
+  processes []
+  sockets open 0
+  locks []
+  focus name true
+  Enter created yes, 1862 ms
+  notices behind []
+Enter then go on: nothing made true
+  processes []
+  second Enter created yes, 1342 ms
+after Escape the fetch still runs
+  reopened Fetching origin…
+  processes after go on []
+  same tab created yes, 1346 ms
+from another tab: fetching Fetching origin…
+  failed panel (none)
+  processes ["git.exe fetch --prune --progress -- origin","git.exe git remote-http origin http://<loopback>/x.git","git-remote-http.exe git-remote-http origin http://<loopback>/x.git"]
+  processes after go on []
+  other tab created yes, 1872 ms
+  after the server dropped the connection: branch + four
+toolbar fetch ["git.exe fetch --all --prune --progress","git.exe git remote-http origin http://<loopback>/x.git","git-remote-http.exe git-remote-http origin http://<loopback>/x.git"]
+  window Fetching origin…
+  processes after go on ["git.exe fetch --all --prune --progress","git.exe git remote-http origin http://<loopback>/x.git","git-remote-http.exe git-remote-http origin http://<loopback>/x.git"]
+  note The start is the last known state of origin.
+  behind toolbar fetch created NO after 40 s: Creating worktree five |  | <sandbox>\E-worktrees\five |  | Creating… A large repository takes a while.
+  text Creating worktree five |  | <sandbox>\E-worktrees\five |  | Creating… A large repository takes a while.
+  after the remote dropped created yes, 1857 ms

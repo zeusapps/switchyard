@@ -1,0 +1,17 @@
+text gone is checked out in the worktree held-w, whose folder is gone. Use Forget on it in the Worktrees section of the sidebar first.
+open button 0
+create enabled false
+after Enter window=1 folders=false
+post held {"outcome":"changed","path":"","message":"gone is checked out in the worktree <sandbox>\\held-w, whose folder is gone. Forget that worktree first.","tabId":null,"linksNotMade":[],"left":[]}
+row menu ["Copy full path","Forget worktree"]
+  question Forget worktree held-w? |  | <sandbox>\held-w |  | The folder is already gone. Only git's entry for this worktree is removed. |  | No commits would be lost | The branch gone and its commits stay | Also delete the branch gone | Cancel | Forget worktree
+  listed 1
+then Opens the branch gone
+created true
+while the links are read Reading the links… The worktree is created when they are read.
+  made yet false
+  link made true
+  still remembered ["openspec"]
+Escape while links are read: window 0
+  nothing made true
+failed links read A new worktree cannot be made |  | links broke |  | Close | Try again

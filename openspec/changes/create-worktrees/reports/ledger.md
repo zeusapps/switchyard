@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-25T02:32Z
-- Stage: 3. Review, recheck of fix round 1
+- Updated (UTC): 2026-12-25T03:17Z
+- Stage: 5. Accept, gate B
 - Target: the commit "Step 9c: fixes after the reviews", the same files as head=56acc26 baseline=e52d7ed files=42 diff=cdfa3d068fc0 untracked=2/b826d7cc92f3
-- Waiting for the user: nothing until gate B
-- Next: triage of the rechecks, then the trial package
+- Waiting for the user: a trial of the result, the choices made in their place, and the word to push and merge
+- Next: changes from the trial, or push, merge and archive
 
 ## Current orchestrator
 
@@ -40,28 +40,30 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-001 | QA | Claude Code / role default | none | The finished change, with the full browser suite once | the commit "Step 9c: worktrees are created" | 2026-12-25T00:20Z | 2026-12-25T01:31Z | done: 0 critical, 2 warnings, 3 suggestions | `reports/qa-001.md` | QA-001 to QA-005 used |
 | analysis-001 | Code analyzer | Claude Code / role default | none | The finished change | the commit "Step 9c: worktrees are created" | 2026-12-25T00:20Z | 2026-12-25T01:31Z | done: 0 critical, 4 warnings, 4 suggestions | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-008 used |
 | Fix 1 | Developer | Claude Code / role default | none | QA-001 to QA-004, ANALYSIS-002, ANALYSIS-004 to ANALYSIS-006 | the commit "Step 9c: reviews are in" | 2026-12-25T01:31Z | 2026-12-25T02:32Z | done; head=56acc26 baseline=e52d7ed files=42 diff=cdfa3d068fc0 untracked=2/b826d7cc92f3 | inline handoff, six new pictures | none |
-| qa-002 | QA | Claude Code / role default | none | Recheck of QA-001 to QA-004 and what the fixes touch | the commit "Step 9c: fixes after the reviews" | 2026-12-25T02:32Z |  | running | `reports/qa-002.md` | QA-031 to QA-050 |
-| analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-002 and ANALYSIS-004 to ANALYSIS-006 and the fix diff | the commit "Step 9c: fixes after the reviews" | 2026-12-25T02:32Z |  | running | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-050 |
+| qa-002 | QA | Claude Code / role default | none | Recheck of QA-001 to QA-004 and what the fixes touch | the commit "Step 9c: fixes after the reviews" | 2026-12-25T02:32Z | 2026-12-25T03:17Z | done: accepted, no new finding | `reports/qa-002.md` | none used |
+| analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-002 and ANALYSIS-004 to ANALYSIS-006 and the fix diff | the commit "Step 9c: fixes after the reviews" | 2026-12-25T02:32Z | 2026-12-25T02:53Z | done: no warning, 2 suggestions | `reports/analysis-002.md` | ANALYSIS-031 and ANALYSIS-032 used |
 
 ## Findings
 
-Open 8 · deferred 3 · verified 0 · dismissed 0 · duplicate 2
+Open 0 · deferred 5 · verified 8 · dismissed 0 · duplicate 2
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-001 | qa-001 | Nothing left after a failure: a folder below a link | warning | yes | fixed, recheck running | developer |  |
-| QA-002 | qa-001 | Nothing left after a failure: a branch of another program | warning | yes | fixed, recheck running | developer |  |
-| QA-003 | qa-001 | Fresh starting point: a remote that never answers | suggestion | no | fixed, recheck running | developer |  |
-| QA-004 | qa-001 | Branch of the new worktree: held by a missing worktree | suggestion | no | fixed, recheck running | developer |  |
+| QA-001 | qa-001 | Nothing left after a failure: a folder below a link | warning | yes | verified | developer | qa-002 |
+| QA-002 | qa-001 | Nothing left after a failure: a branch of another program | warning | yes | verified | developer | qa-002 |
+| QA-003 | qa-001 | Fresh starting point: a remote that never answers | suggestion | no | verified | developer | qa-002 |
+| QA-004 | qa-001 | Branch of the new worktree: held by a missing worktree | suggestion | no | verified | developer | qa-002 |
 | QA-005 | qa-001 | Tasks 2.1-2.3: unit tests | suggestion | no | deferred | PM |  |
 | ANALYSIS-001 | analysis-001 | Nothing left after a failure | warning | yes | duplicate of QA-002 | - |  |
-| ANALYSIS-002 | analysis-001 | Fresh starting point: the shown commit | warning | yes | fixed, recheck running | developer |  |
+| ANALYSIS-002 | analysis-001 | Fresh starting point: the shown commit | warning | yes | verified | developer | analysis-002 |
 | ANALYSIS-003 | analysis-001 | Nothing left after a failure | warning | no | duplicate of QA-001 | - |  |
-| ANALYSIS-004 | analysis-001 | Reading the links is slow with many worktrees | warning | no | fixed, recheck running | developer |  |
-| ANALYSIS-005 | analysis-001 | A message that disappears | suggestion | no | fixed, recheck running | developer |  |
-| ANALYSIS-006 | analysis-001 | A waiting Enter after the name changed | suggestion | no | fixed, recheck running | developer |  |
+| ANALYSIS-004 | analysis-001 | Reading the links is slow with many worktrees | warning | no | verified | developer | analysis-002 |
+| ANALYSIS-005 | analysis-001 | A message that disappears | suggestion | no | verified | developer | analysis-002 |
+| ANALYSIS-006 | analysis-001 | A waiting Enter after the name changed | suggestion | no | verified | developer | analysis-002 |
 | ANALYSIS-007 | analysis-001 | Server code copied from the removal | suggestion | no | deferred | PM |  |
 | ANALYSIS-008 | analysis-001 | Size of the interface bundle | suggestion | no | deferred | PM |  |
+| ANALYSIS-031 | analysis-002 | "Go on" does not cancel a usual Fetch on a silent remote | suggestion | no | deferred | PM |  |
+| ANALYSIS-032 | analysis-002 | The open tabs are checked one after the other after a creation | suggestion | no | deferred | PM |  |
 
 ## History
 
@@ -95,6 +97,14 @@ Open 8 · deferred 3 · verified 0 · dismissed 0 · duplicate 2
 - Chosen by the PM: "Go on with the last known state" also cancels a running fetch, and the user then presses Create again. To be shown at gate B.
 - Known limit: after a failed creation, an empty folder that another program made in the same moment can be removed. It holds nothing.
 
+### 2026-12-25T03:17Z · Accepted, waits for the trial
+
+- QA verified QA-001 to QA-004, and the analyzer verified its findings. No blocking finding is left after one fix round.
+- On Windows: 1177 .NET tests, 1004 interface unit tests, format, and six browser specs in Edge and WebKit passed on the target. The full browser suite ran before the fixes, not after them; the hosted checks run it again after a push.
+- The creation of 33 seconds did not come back in 24 tries: 6 to 9 seconds when the computer was idle, 8 to 13 seconds under load, with ten worktrees and several tabs. The cause is not known.
+- Known limit: a Fetch from the toolbar that hangs on a silent remote holds a creation until git ends it.
+- Not verified: macOS, a real network remote, the real file manager.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -102,6 +112,8 @@ Open 8 · deferred 3 · verified 0 · dismissed 0 · duplicate 2
 | QA-005 | Unit tests for the window and the link menu, with the next change of them | roadmap note of 9c, at the close |
 | ANALYSIS-007 | One shared piece for the queue and tab locks of removal and creation | roadmap note of 9c, at the close |
 | ANALYSIS-008 | Load the three worktree windows on demand | roadmap note of 9c, at the close |
+| ANALYSIS-031 | "Go on" cancels any running fetch, also one from the toolbar | roadmap note of 9c, at the close |
+| ANALYSIS-032 | Check three or four open tabs at a time, with ANALYSIS-007 | roadmap note of 9c, at the close |
 
 ## Completion
 

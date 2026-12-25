@@ -1,0 +1,30 @@
+junction: tabs ["Main","ABC-9"]
+  active is new true
+  tab {"path":"<sandbox>\\elsewhere-junction\\ABC-9","group":"Shop-junction","state":"ready"}
+  group label ["Shop-junction"]
+  complete true
+  link made true
+  targets same true
+  sidebar worktrees ["ABC-9 ABC-9","Shop-junction main","src-junction src"]
+  remembered selected ["openspec"]
+  typed folder created <sandbox>\elsewhere-junction\typed tab=true left=
+  removal openspec -> removed 
+  removal openspec -> removed 
+  folders gone []
+  targets same after removal true
+  into the repository The folder is inside the worktree <sandbox>\Shop-junction.
+dir: tabs ["Main","ABC-9"]
+  active is new true
+  tab {"path":"<sandbox>\\elsewhere-dir\\ABC-9","group":"Shop-dir","state":"ready"}
+  group label ["Shop-dir"]
+  complete true
+  link made true
+  targets same true
+  sidebar worktrees ["ABC-9 ABC-9","Shop-dir main","src-dir src"]
+  remembered selected ["openspec"]
+  typed folder created <sandbox>\elsewhere-dir\typed tab=true left=
+  removal openspec -> removed 
+  removal openspec -> removed 
+  folders gone []
+  targets same after removal true
+  into the repository The folder is inside the worktree <sandbox>\Shop-dir.

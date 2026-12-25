@@ -1,0 +1,53 @@
+symlinks allowed true
+offered ["loose:junction:false:false:false","notes.md:file:false:true:false","old:junction:true:true:false","openspec:junction:false:true:false","shared docs:junction:false:true:false","shared-dir:folder:false:true:false","taken:junction:false:false:false"]
+created created msg=null left=[] notMade=[{"path":"old","why":"The target <sandbox>\\gone does not exist."},{"path":"taken","why":"Something is at this path already."}] tab=true
+  link loose -> <sandbox>\shared общий
+  link notes.md -> <sandbox>\shared общий\plan.md
+  link openspec -> <sandbox>\shared общий
+  link shared docs -> <sandbox>\shared общий
+  link shared-dir -> <sandbox>\shared общий\deep
+  through junction true
+  targets unchanged after creation true
+  source unchanged true
+  new status ?? loose/
+links api [{"path":"loose","target":"<sandbox>\\shared общий","missing":false,"folder":true},{"path":"notes.md","target":"<sandbox>\\shared общий\\plan.md","missing":false,"folder":false},{"path":"openspec","target":"<sandbox>\\shared общий","missing":false,"folder":true},{"path":"shared docs","target":"<sandbox>\\shared общий","missing":false,"folder":true},{"path":"shared-dir","target":"<sandbox>\\shared общий\\deep","missing":false,"folder":true}]
+ open openspec {"status":204,"body":""}
+ open notes.md {"status":409,"body":{"error":"The target is not a folder."}}
+ open openspec/deep {"status":409,"body":{"error":"There is no link at this path."}}
+ open ../shared {"status":409,"body":{"error":"There is no link at this path."}}
+ open taken {"status":409,"body":{"error":"There is no link at this path."}}
+ open old {"status":409,"body":{"error":"There is no link at this path."}}
+ open OPENSPEC {"status":204,"body":""}
+ open openspec/../openspec {"status":409,"body":{"error":"There is no link at this path."}}
+ open C:/Windows {"status":409,"body":{"error":"There is no link at this path."}}
+saved keys ["theme","lightTheme","darkTheme","calmMode","automaticUpdateChecks","authorPictures","sidebarWidth","detailsWidth","labelsWidth","fileListMode","diffLayout","markdownView","ignoreWhitespace","openRepositories","activeRepository","tabRepositories","groupColors","tabNames","projectNames","worktreeLinks","sidebarStates","window","draftClient","draftInstructions","draftInstructionsByRepository"]
+saved links {"<sandbox>\\Shop\\.git":[{"path":"loose","target":"<sandbox>\\shared общий"},{"path":"notes.md","target":"<sandbox>\\shared общий\\plan.md"},{"path":"old","target":"<sandbox>\\gone"},{"path":"openspec","target":"<sandbox>\\shared общий"},{"path":"shared docs","target":"<sandbox>\\shared общий"},{"path":"shared-dir","target":"<sandbox>\\shared общий\\deep"},{"path":"taken","target":"<sandbox>\\shared общий"}]}
+removal question {"token":"856ce7d5e4764192baf87b92a74b0f61","path":"<sandbox>\\Shop-worktrees\\linked","branch":"linked","folderGone":false,"losesWork":false,"indexUnread":false,"refusal":null,"changes":{"count":0,"names":[]},"ignoredFiles":{"count":0,"names":[]},"ignoredFolders":{"count":0,"names":[]},"commits":{"count":0,"items":[]},"operation":null,"links":{"count":5,"names":["loose","notes.md","openspec","shared docs","shared-dir"]},"branchChoice":{"name":"linked","canDelete":true,"why":null}}
+removal {"results":[{"path":"<sandbox>\\Shop-worktrees\\linked","outcome":"removed","message":null,"files":[],"programs":[],"question":null,"left":null,"branchDeleted":false,"branchMessage":null}]}
+  folder gone true
+  targets unchanged after removal true
+  source unchanged true
+after restart selected ["loose","notes.md","openspec","shared docs","shared-dir","taken"]
+create none created msg=null left=[] notMade=[] tab=true
+unknown field kept {"a":[1,2]}
+saved links after unchoose {"<sandbox>\\Shop\\.git":[{"path":"old","target":"<sandbox>\\gone"},{"path":"z","target":"C:\\nothing"}]}
+theme light
+worktreeLinks="text" 200 theme light
+worktreeLinks=[1] 200 theme light
+worktreeLinks=null 200 theme light
+worktreeLinks={} 200 theme light
+two targets ["<sandbox>\\shared общий","<sandbox>\\shared общий\\deep"]
+both ids sent created msg=null left=[] notMade=[{"path":"A chosen link","why":"It is not on offer any more."}] tab=true
+  made <sandbox>\shared общий
+stale id created msg=null left=[] notMade=[{"path":"A chosen link","why":"It is not on offer any more."}] tab=true
+folder through junction created msg=null left=[] notMade=[] tab=true
+  branch + via-junction
+  exists true
+  targets same true
+  listed ["<sandbox>/real-junction/wt        da22177 [via-junction]"]
+folder through dir created msg=null left=[] notMade=[] tab=true
+  branch + via-dir
+  exists true
+  targets same true
+  listed ["<sandbox>/real-dir/wt             da22177 [via-dir]","<sandbox>/real-junction/wt        da22177 [via-junction]"]
+project through junction created msg=null left=[] notMade=[] tab=true <sandbox>\Linked-worktrees\from-alias

@@ -1,0 +1,49 @@
+const L = require('./lib'); const { git, tryGit, write, api, log, fs, path, root } = L;
+const net = require('net');
+const socks = new Set(); const srv = net.createServer(s => { socks.add(s); s.on('error', () => {}); s.on('close', () => socks.delete(s)); });
+(async () => {
+  try {
+    const { page } = await L.start();
+    await new Promise(r => srv.listen(0, '<loopback>', r));
+    const sh = p => p.replace(/\\/g, '/');
+    const repo = L.project('Gap'); const o = path.join(root, 'gap-other'); git(repo, 'worktree', 'add', '-qb', 'other', o); write(path.join(o, 'readme.md'), 'dirty'); write(path.join(o, 'new.txt'), 'n');
+    const id = await api.open(repo);
+    // another program acts between the branch step and the add step
+    const acts = { taken: `git worktree add -q "${sh(path.join(root, 'theirs-wt'))}" taken`,
+      moved: `git update-ref refs/heads/moved "$(git commit-tree -p HEAD -m theirs 'HEAD^{tree}')"; mkdir -p "${sh(repo)}-worktrees/moved"; echo theirs > "${sh(repo)}-worktrees/moved/keep"`,
+      filled: `mkdir -p "${sh(repo)}-worktrees/filled"; echo theirs > "${sh(repo)}-worktrees/filled/keep"`,
+      vetoed: 'exit 1' };
+    for (const [name, act] of Object.entries(acts)) {
+      const hook = path.join(repo, '.git', 'hooks', 'reference-transaction');
+      const when = name === 'vetoed' ? 'prepared' : 'committed';
+      write(hook, `#!/bin/sh\n[ "$1" = ${when} ] || exit 0\ngrep -q 'refs/heads/${name}$' || exit 0\n[ -e "${sh(root)}/once-${name}" ] && exit 0\n: > "${sh(root)}/once-${name}"\n( unset GIT_DIR GIT_INDEX_FILE; cd "${sh(repo)}"; ${act} ) >/dev/null 2>&1${name === 'vetoed' ? '' : '\nexit 0'}\n`);
+      const before = L.snapshot(o);
+      const r = (await api.create(id, name)).result;
+      fs.rmSync(hook);
+      log(name, r && `${r.outcome} left=${JSON.stringify(r.left)} tab=${!!r.tabId} msg=${(r.message || '').split('\n').filter(x => /fatal|error/.test(x)).join(' / ')}`);
+      log('  hook ran', fs.existsSync(path.join(root, 'once-' + name)), 'branch', git(repo, 'branch', '--list', name, '--format=%(refname:short) %(subject)') || '(none)');
+      const f = path.join(repo + '-worktrees', name); log('  folder', fs.existsSync(f) ? fs.readdirSync(f) : '(none)'); log('  other worktree unchanged', before === L.snapshot(o));
+    }
+    log('listed', git(repo, 'worktree', 'list').split('\n').map(x => x.replace(/\s+[0-9a-f]{7,} /, ' ')));
+    // nested links
+    const n = L.project('Nest'); write(path.join(n, '.gitignore'), 'cfg/local\nvendor/\nnotes.txt\n'); write(path.join(n, 'cfg', 'kept.txt'), 'k'); git(n, 'add', '-A'); git(n, 'commit', '-qm', 'n');
+    const src = path.join(root, 'nest-src'); git(n, 'worktree', 'add', '-qb', 'src', src);
+    const sharedN = path.join(root, 'nest-shared'); write(path.join(sharedN, 'a.txt'), 'a');
+    fs.symlinkSync(sharedN, path.join(src, 'cfg', 'local'), 'junction'); fs.mkdirSync(path.join(src, 'vendor', 'a', 'b'), { recursive: true }); fs.symlinkSync(sharedN, path.join(src, 'vendor', 'a', 'b', 'lib'), 'junction'); fs.symlinkSync(path.join(sharedN, 'a.txt'), path.join(src, 'notes.txt'), 'file'); fs.mkdirSync(path.join(src, 'Плагины dir')); fs.symlinkSync(sharedN, path.join(src, 'Плагины dir', 'x y'), 'junction');
+    const nid = await api.open(n); const links = (await api.links(nid)).body; log('offered', links.map(l => `${l.path}:${l.kind}:${l.ignored}`));
+    const snap = L.snapshot(sharedN), s2 = L.snapshot(src);
+    const c = (await api.create(nid, 'nested', { links: links.map(l => l.id) })).result; log('nested', `${c.outcome} notMade=${JSON.stringify(c.linksNotMade)}`);
+    for (const l of links) log('  made', l.path, fs.lstatSync(path.join(c.path, l.path)).isSymbolicLink()); log('  targets and source same', snap === L.snapshot(sharedN) && s2 === L.snapshot(src));
+    // a toolbar fetch to a silent remote, then New worktree: can the user get out
+    const t = L.project('Tool', { remote: true }); git(t, 'remote', 'set-url', 'origin', `http://<loopback>:${srv.address().port}/x.git`);
+    for (const x of (await api.call('GET', '/api/repositories')).body.tabs) await api.call('DELETE', '/api/repositories/' + x.id);
+    await api.open(t); await page.reload(); const d = page.getByTestId('create'), name = d.getByTestId('create-name');
+    await page.getByRole('button', { name: 'Fetch', exact: true }).click(); await page.waitForTimeout(1500);
+    await page.getByTestId('sidebar-new-worktree').click(); await name.waitFor(); await name.fill('five'); await d.getByTestId('create-fetch-old').click(); await name.press('Enter'); await page.waitForTimeout(5000);
+    log('behind a toolbar fetch', (await d.innerText()).replace(/\n/g, ' | ')); log('  buttons', await d.getByRole('button').allInnerTexts());
+    await page.keyboard.press('Escape'); await page.waitForTimeout(800); log('  Escape closes', (await d.count()) === 0);
+    const cancel = page.getByRole('button', { name: 'Cancel', exact: true }); log('  cancel buttons', await cancel.count());
+    await cancel.last().click({ timeout: 4000 }).then(() => log('  clicked Cancel'), () => log('  Cancel cannot be clicked'));
+    await page.waitForTimeout(5000); log('  fetch processes', L.mine().filter(x => /fetch/.test(x)).length); log('  made', git(t, 'branch', '--list', 'five') || '(none)'); log('  window', (await d.count()) ? (await d.innerText()).replace(/\n/g, ' | ').slice(0, 200) : 'closed');
+  } finally { for (const s of socks) s.destroy(); srv.close(); await L.stop(); L.cleanup(); }
+})().catch(async e => { console.error(L.mask(e.stack)); for (const s of socks) s.destroy(); srv.close(); await L.stop(); L.cleanup(); process.exit(1); });
