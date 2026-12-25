@@ -41,6 +41,29 @@ public static class FolderTree
         return OperatingSystem.IsWindows() ? IsNameSurrogate(entry.FullName) : entry.LinkTarget is not null;
     }
 
+    /// <summary>
+    /// Whether what is at this path is a link, for a change that must not go through one; null when nothing is there. A look that
+    /// fails is an exception, never "no link".
+    /// </summary>
+    /// <exception cref="IOException">The path cannot be looked at.</exception>
+    /// <exception cref="UnauthorizedAccessException">The path may not be looked at.</exception>
+    internal static bool? LinkAt(string path)
+    {
+        var extended = Extended(path);
+        FileAttributes attributes;
+        try
+        {
+            attributes = File.GetAttributes(extended);
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
+
+        return (attributes & FileAttributes.ReparsePoint) != 0
+            && IsLink((attributes & FileAttributes.Directory) != 0 ? new DirectoryInfo(extended) : new FileInfo(extended));
+    }
+
     /// <summary>True when the folder itself is a link. False when there is no folder.</summary>
     public static bool IsLinkFolder(string folder)
     {
@@ -170,7 +193,14 @@ public static class FolderTree
     /// <summary>The path in the form that Windows takes as it is, without its length limit; unchanged elsewhere.</summary>
     internal static string Extended(string path)
     {
-        if (!OperatingSystem.IsWindows() || path.StartsWith(@"\\?\", StringComparison.Ordinal))
+        if (!OperatingSystem.IsWindows())
+        {
+            return path;
+        }
+
+        // Windows takes an extended path as it is: with a "/", as git writes paths, it names nothing.
+        path = path.Replace('/', '\\');
+        if (path.StartsWith(@"\\?\", StringComparison.Ordinal))
         {
             return path;
         }

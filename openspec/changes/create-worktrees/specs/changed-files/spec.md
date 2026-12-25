@@ -25,7 +25,7 @@ When the working folder has no changes, All files of the checked-out commit SHAL
 - **THEN** `docs` is listed with its target, and the files behind it can be opened
 
 ### Requirement: Expanding a link
-A link to a folder SHALL expand like a folder, and SHALL start expanded only when it has changes behind it. A link whose target is gone SHALL say so and SHALL NOT expand.
+A link to a folder SHALL expand like a folder, and SHALL start expanded only when it has changes behind it, in at most ten folders. A link whose target is gone SHALL say so and SHALL NOT expand.
 
 #### Scenario: Link with changes behind it
 - **WHEN** git lists changes behind the link `plans`, and `docs` is an ignored link

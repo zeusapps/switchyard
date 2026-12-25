@@ -1,6 +1,6 @@
 import { ChangeTarget, ChangedFile, FolderEntryType, WorkingLink } from "../../core/repository-types";
 import { FileListMode } from "../../core/api-client";
-import { FileGroup, FileGroupId, FolderRead, linkAbove, opens } from "../../state/with-changes";
+import { LINK_FOLDER_LIMIT, FileGroup, FileGroupId, FolderRead, linkAbove, opens } from "../../state/with-changes";
 
 /** The height of every row of a file list, in pixels. The list is virtual, so the height is fixed. */
 export const FILE_ROW_HEIGHT = 26;
@@ -238,7 +238,8 @@ function treeRows(group: FileGroup, files: readonly ChangedFile[], closed: Reado
         name += `/${last.name}`;
       }
       const key = `${group.id}:${last.path}`;
-      const collapsed = closed.has(key) || (allMode && last.changed === 0 && !opened.has(key));
+      // A link with very many folders with changes starts closed, like one without changes (`LINK_FOLDER_LIMIT`).
+      const collapsed = closed.has(key) || (allMode && !opened.has(key) && (last.changed === 0 || (!!last.link && changedFolderCount(last) > LINK_FOLDER_LIMIT)));
       rows.push({ type: "folder", key, group: group.id, name, depth, collapsed, count: last.changed, ...(last.link ? { link: last.link } : {}) });
       if (!collapsed) visit(last, depth + 1);
     }
@@ -254,6 +255,11 @@ function treeRows(group: FileGroup, files: readonly ChangedFile[], closed: Reado
  */
 function holdsNothing(node: Node): boolean {
   return !node.linked && node.read?.status === "ready" && node.files.length === 0 && [...node.folders.values()].every(holdsNothing);
+}
+
+/** The folder itself and the folders below it that have a change. */
+function changedFolderCount(node: Node): number {
+  return [...node.folders.values()].reduce((count, folder) => count + (folder.changed > 0 ? changedFolderCount(folder) : 0), 1);
 }
 
 /** Sets each folder's count to the changed files below it, including its subfolders. */

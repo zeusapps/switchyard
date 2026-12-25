@@ -399,6 +399,36 @@ describe("withChanges", () => {
       expect(linkFolder).toHaveBeenCalledWith("a", "docs", "", expect.any(AbortSignal));
     });
 
+    const changedBehind = (folders: number) => async () => changeList(Array.from({ length: folders }, (_, at) => changedFile(`docs/d${at}/f.txt`)));
+
+    it("starts a link with a few changed folders open", async () => {
+      const linkFolder = vi.fn(async () => []);
+      // The link itself is one of the folders with changes.
+      await listed({ linkFolder, changes: changedBehind(9) });
+      expect(linkFolder).toHaveBeenCalledTimes(10);
+    });
+
+    it("starts a link with very many changed folders closed, and reads it when the user opens it", async () => {
+      const linkFolder = vi.fn(async () => []);
+      const { store } = await listed({ linkFolder, changes: changedBehind(10) });
+      expect(linkFolder).not.toHaveBeenCalled();
+      store.setFolderCollapsed("a", "unstaged:docs", false);
+      await store.loadFolder("a", "docs");
+      expect(linkFolder).toHaveBeenCalledTimes(11);
+    });
+
+    it("reads only the root until the links are known when very many folders have changes", async () => {
+      const folder = vi.fn(async () => []);
+      const files = Array.from({ length: 11 }, (_, at) => changedFile(`d${at}/f.txt`));
+      const { store } = setup({ changes: async () => changeList(files), folder, linkFolder: async () => [] });
+      await store.loadChanges("a", workingTree);
+      await store.syncFolders("a");
+      expect(folder.mock.calls.map((call) => (call as unknown[])[2])).toEqual([""]);
+
+      await store.setLinks("a", []);
+      expect(folder.mock.calls).toHaveLength(12);
+    });
+
     it("shows the links of the checked-out commit only while the listing is told to", async () => {
       const linkFolder = vi.fn(async () => [entry("docs/plan.md", "file")]);
       const folder = vi.fn(async () => []);
@@ -426,6 +456,60 @@ describe("withChanges", () => {
       await store.setLinks("a", [{ ...link, missing: true, folder: false }]);
 
       expect(store.folders()["a"].reads["docs"]?.entries ?? []).toEqual([]);
+    });
+
+    it("does not read the open folders of a link again when its target is gone", async () => {
+      const linkFolder = vi.fn(async (_id: string, _link: string, folder: string) => (folder ? [] : [entry("docs/sub", "folder")]));
+      const folder = vi.fn(async () => []);
+      const { store } = await listed({ linkFolder, folder });
+      store.setFolderCollapsed("a", "unstaged:docs", false);
+      await store.loadFolder("a", "docs");
+      store.setFolderCollapsed("a", "unstaged:docs/sub", false);
+      await store.loadFolder("a", "docs/sub");
+      folder.mockClear();
+
+      await store.setLinks("a", [{ ...link, missing: true, folder: false }]);
+      await store.loadChanges("a", workingTree, true);
+      await store.syncFolders("a");
+
+      expect(Object.keys(store.folders()["a"].reads).filter((path) => path.startsWith("docs"))).toEqual([]);
+      expect(folder.mock.calls.map((call) => (call as unknown[])[2])).not.toContain("docs");
+      expect(folder.mock.calls.map((call) => (call as unknown[])[2])).not.toContain("docs/sub");
+    });
+
+    it("ends the reads behind links when a newer refresh or a newer read of the links starts", async () => {
+      const signals: AbortSignal[] = [];
+      let hold = false;
+      const linkFolder = vi.fn((_id: string, _link: string, _folder: string, signal?: AbortSignal) => {
+        signals.push(signal!);
+        return hold ? new Promise<FolderEntry[]>(() => undefined) : Promise.resolve([]);
+      });
+      const { store } = await listed({ linkFolder, changes: async () => changeList([changedFile("docs/plan.md")]) });
+      hold = true;
+      signals.length = 0;
+
+      void store.setLinks("a", [link]);
+      void store.setLinks("a", [link]);
+      expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
+      await store.loadChanges("a", workingTree, true);
+      expect(signals[1].aborted).toBe(true);
+
+      const given = new AbortController();
+      void store.setLinks("a", [link], given.signal);
+      given.abort();
+      expect(signals[2].aborted).toBe(true);
+    });
+
+    it("counts the complete reads of the changes of a target", async () => {
+      const { store } = setup({ changes: async () => changeList([]) });
+      await store.loadChanges("a", workingTree);
+      expect(store.changesRead()["a"]).toBe(1);
+      await store.loadChanges("a", workingTree, true);
+      expect(store.changesRead()["a"]).toBe(2);
+      const loading = store.loadChanges("a", [commit]);
+      expect(store.changesRead()["a"]).toBeUndefined();
+      await loading;
+      expect(store.changesRead()["a"]).toBe(1);
     });
   });
 

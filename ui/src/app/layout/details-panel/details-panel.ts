@@ -141,13 +141,24 @@ export class DetailsPanel {
     return item && item.kind === "commit" && item.parents.length > 1 ? item.parents[0] : null;
   });
 
-  constructor() {
-    // The links are read with All files where it shows them, and again when the changes or the status were read again.
-    effect((cleanup) => {
+  /**
+   * A new value reads the links: where All files shows them, once for each complete read of the uncommitted changes, so that the
+   * folders behind a link are read once, and for the checked-out commit with each read of the status.
+   */
+  private readonly linkRound = computed(
+    () => {
       const id = this.store.activeId();
-      if (!id || !this.allFiles() || !this.store.activeShowsLinks()) return;
-      this.store.activeChanges();
-      this.store.activeStatus();
+      if (!id || !this.allFiles() || !this.store.activeShowsLinks()) return null;
+      const read = this.store.workingTreeSelected()[id] ? this.store.changesRead()[id] : this.store.activeStatus();
+      return read === undefined ? null : { id, read };
+    },
+    { equal: (a, b) => a?.id === b?.id && a?.read === b?.read },
+  );
+
+  constructor() {
+    effect((cleanup) => {
+      const id = this.linkRound()?.id;
+      if (!id) return;
       const abort = new AbortController();
       cleanup(() => abort.abort());
       untracked(() => void this.readLinks(id, abort.signal));
@@ -168,10 +179,12 @@ export class DetailsPanel {
   private async readLinks(id: string, signal: AbortSignal): Promise<void> {
     try {
       const links = await this.store.readLinks(id, signal);
-      if (!signal.aborted) await this.store.setLinks(id, links);
+      if (!signal.aborted) await this.store.setLinks(id, links, signal);
     } catch (error) {
-      // The list stays as it is without the links.
-      if (!signal.aborted) console.error(error);
+      // The list stays as it is without the links, and the folders that waited for them are read.
+      if (signal.aborted) return;
+      console.error(error);
+      await this.store.setLinks(id, this.store.links()[id] ?? [], signal);
     }
   }
 

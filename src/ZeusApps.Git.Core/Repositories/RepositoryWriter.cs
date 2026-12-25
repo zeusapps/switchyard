@@ -152,22 +152,40 @@ internal static class RepositoryWriter
     /// </summary>
     private static void RefuseBehindLink(RepositoryLocation location, IReadOnlyList<string> paths)
     {
-        var looked = new Dictionary<string, bool>(StringComparer.Ordinal);
+        var plain = new HashSet<string>(StringComparer.Ordinal);
         foreach (var path in paths)
         {
             for (var end = path.IndexOf('/'); end >= 0; end = path.IndexOf('/', end + 1))
             {
                 var folder = path[..end];
-                if (!looked.TryGetValue(folder, out var isLink))
+                if (plain.Contains(folder))
                 {
-                    looked[folder] = isLink = FolderTree.IsLinkFolder(Path.Combine(location.TopFolder, folder));
+                    continue;
                 }
 
-                if (isLink)
+                bool? isLink;
+                try
+                {
+                    isLink = FolderTree.LinkAt(Path.Combine(location.TopFolder, folder.Replace('/', Path.DirectorySeparatorChar)));
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    throw new WriteRefusedException($"'{path}' cannot be discarded: it cannot be checked whether '{folder}' is a link. Nothing was discarded.");
+                }
+
+                // Nothing is there, so there is nothing to go through: a deleted folder is restored as real folders.
+                if (isLink is null)
+                {
+                    break;
+                }
+
+                if (isLink.Value)
                 {
                     var target = LinkReader.Read(location.TopFolder, folder) is { } link ? $", which points at {link.Target}" : string.Empty;
                     throw new WriteRefusedException($"'{path}' is behind the link '{folder}'{target}. Nothing was discarded.");
                 }
+
+                plain.Add(folder);
             }
         }
     }

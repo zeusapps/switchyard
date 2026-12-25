@@ -38,6 +38,8 @@ public static class LinkReader
 
     private static readonly string[] Index = ["ls-files", "-z", "-s"];
 
+    private static readonly EnumerationOptions Everything = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
+
     public static async Task<IReadOnlyList<WorktreeLink>> ReadAsync(GitClient git, string folder, CancellationToken cancellationToken)
     {
         folder = RepositoryPath.Normalize(folder);
@@ -142,6 +144,73 @@ public static class LinkReader
         return result;
     }
 
+    /// <summary>
+    /// The link at this relative path, if it is one that All files shows, without reading all links of the folder: each name is
+    /// exactly an entry of its folder, no link and no repository of its own is on the way, and inside a folder that git ignores only
+    /// a committed link counts. A link directly in the folder needs no git. <c>Ignored</c> and <c>Tracked</c> are not read.
+    /// </summary>
+    public static async Task<WorktreeLink?> FindAsync(GitClient git, string folder, string path, CancellationToken cancellationToken)
+    {
+        folder = RepositoryPath.Normalize(folder);
+        var parts = path.Split('/');
+        if (parts.Any(part => part is "" or "." or ".." || part.Equals(".git", StringComparison.OrdinalIgnoreCase) || part.Contains('\0')
+            || OperatingSystem.IsWindows() && (part.Contains('\\') || part.Contains(':'))))
+        {
+            return null;
+        }
+
+        try
+        {
+            var current = folder;
+            for (var i = 0; i < parts.Length; i++)
+            {
+                // The exact name: another case of it, or a short name of Windows, is not the link.
+                var entry = new DirectoryInfo(FolderTree.Extended(current)).EnumerateFileSystemInfos("*", Everything)
+                    .FirstOrDefault(found => Composed(found.Name) == parts[i]);
+                if (entry is null)
+                {
+                    return null;
+                }
+
+                if (i == parts.Length - 1)
+                {
+                    break;
+                }
+
+                if (entry is not DirectoryInfo || FolderTree.IsLink(entry))
+                {
+                    return null;
+                }
+
+                current = Path.Combine(current, parts[i]);
+                // Git does not name what is in a repository or a submodule of its own.
+                if (Path.Exists(FolderTree.Extended(Path.Combine(current, ".git"))))
+                {
+                    return null;
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+
+        if (Read(folder, path) is not { } link)
+        {
+            return null;
+        }
+
+        // "./" keeps a name that starts with ":" from being read as a pathspec.
+        if (parts.Length == 1
+            || (await git.RunAsync(folder, ["check-ignore", "-q", "--", "./" + string.Join('/', parts[..^1])], cancellationToken)).ExitCode != 0)
+        {
+            return link;
+        }
+
+        var index = await git.RunCheckedAsync(folder, ["--literal-pathspecs", "ls-files", "-z", "--", path], cancellationToken);
+        return index.StandardOutputText.Length > 0 ? link : null;
+    }
+
     /// <summary>The names of the entries directly in a folder that can be links; null when the folder cannot be listed.</summary>
     private static HashSet<string>? ReadReparsePoints(string folder, string path)
     {
@@ -150,7 +219,7 @@ public static class LinkReader
         try
         {
             names.UnionWith(new DirectoryInfo(FolderTree.Extended(full))
-                .EnumerateFileSystemInfos("*", new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = false })
+                .EnumerateFileSystemInfos("*", Everything)
                 .Where(entry => (entry.Attributes & FileAttributes.ReparsePoint) != 0)
                 .Select(entry => Composed(entry.Name)));
         }

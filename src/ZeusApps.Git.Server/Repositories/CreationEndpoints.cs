@@ -61,7 +61,7 @@ internal static class CreationEndpoints
                 ? Task.FromResult(Results.BadRequest(new { error = "The path of a link is needed." }))
                 : WriteEndpoints.Guarded(manager, id, async repository =>
                 {
-                    var target = TargetToOpen(repository.Location.TopFolder, request.Path);
+                    var target = await TargetToOpenAsync(repository.Git, repository.Location.TopFolder, request.Path, cancellationToken);
                     if (options.OpenInEditor is not { } open)
                     {
                         return Results.Json(new { error = "Folders cannot be opened here." }, statusCode: StatusCodes.Status501NotImplemented);
@@ -75,19 +75,9 @@ internal static class CreationEndpoints
 
     /// <summary>The folder that the link at this path of the working folder points at.</summary>
     /// <exception cref="WriteRefusedException">There is no such link, or its target is not a folder that may be opened.</exception>
-    internal static string TargetToOpen(string topFolder, string path)
+    internal static async Task<string> TargetToOpenAsync(GitClient git, string topFolder, string path, CancellationToken cancellationToken)
     {
-        var parts = path.Split('/');
-        var current = topFolder;
-        var good = parts.All(part => part is not ("" or "." or "..") && !part.Contains('\\') && !part.Contains(':'));
-        // A link is the first one on its way, so nothing is read behind another link.
-        for (var i = 0; good && i < parts.Length - 1; i++)
-        {
-            current = Path.Combine(current, parts[i]);
-            good = !FolderTree.IsLinkFolder(current);
-        }
-
-        if (!good || LinkReader.Read(topFolder, path) is not { } link)
+        if (await LinkReader.FindAsync(git, topFolder, path, cancellationToken) is not { } link)
         {
             throw new WriteRefusedException("There is no link at this path.");
         }

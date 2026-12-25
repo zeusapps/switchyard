@@ -369,7 +369,6 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     public Task<IReadOnlyList<FolderEntry>> ListFolderAsync(ChangeTarget target, string? folder, CancellationToken cancellationToken = default) =>
         Reading(token => VersionFiles.ListFolderAsync(git, Location, target, folder, token), cancellationToken);
 
-    /// <summary>One file of the version that a target shows, read without a diff (decision 3 of browsing unchanged files).</summary>
     /// <inheritdoc cref="LinkFiles.ListAsync"/>
     public Task<IReadOnlyList<FolderEntry>> ListBehindLinkAsync(string link, string? folder, CancellationToken cancellationToken = default) =>
         Reading(token => LinkFiles.ListAsync(git, Location, link, folder, token), cancellationToken);
@@ -378,6 +377,7 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     public Task<FileDiff> ReadBehindLinkAsync(string link, string? path, bool force = false, CancellationToken cancellationToken = default) =>
         Reading(token => LinkFiles.ReadAsync(git, Location, link, path, force, token), cancellationToken);
 
+    /// <summary>One file of the version that a target shows, read without a diff (decision 3 of browsing unchanged files).</summary>
     public Task<FileDiff> ReadVersionFileAsync(ChangeTarget target, string path, bool force = false, CancellationToken cancellationToken = default) =>
         Reading(token => VersionFiles.ReadAsync(git, Location, target, path, force, token), cancellationToken);
 

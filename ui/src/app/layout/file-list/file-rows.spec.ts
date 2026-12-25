@@ -246,6 +246,16 @@ describe("listRows with links", () => {
     expect(rows.flatMap((row) => (row.type === "file" ? [[row.path, !!row.through]] : []))).toEqual([["notes.md", false]]);
   });
 
+  it("starts a link with very many folders with changes closed until it is opened", () => {
+    const many = (folders: number) => Array.from({ length: folders }, (_, at) => `docs/d${at}/f.txt`);
+    const first = (files: string[], opened?: string[]) => describeRows(rowsOf(files, {}, [link("docs")], opened))[0];
+
+    // The link itself is one of the folders with changes.
+    expect(first(many(9))).toBe("docs/");
+    expect(first(many(10))).toBe("docs/ (collapsed)");
+    expect(first(many(10), ["unstaged:docs"])).toBe("docs/");
+  });
+
   it("opens a link to a folder like a folder, with files that are read through it, and keeps it when a folder behind it is empty", () => {
     const folders = { "": read(), docs: read(["docs/empty", "folder"], ["docs/up", "symbolicLink"], ["docs/plan.md", "file"]), "docs/empty": read() };
 

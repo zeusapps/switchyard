@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { existsSync, readFileSync, symlinkSync, unlinkSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, symlinkSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./app";
 import { menuItem, sidebarRow } from "./branches";
@@ -305,6 +305,21 @@ test("without changes, All files of the checked-out commit shows the ignored lin
     repo.write("../clean-source/own.txt", "my own file\n");
     await expect(page.getByTestId("graph").getByText("Uncommitted changes")).toBeVisible();
     await expect(listRow(page, "docs")).toHaveCount(0);
+
+    // A target that goes while a folder below the link is open: the link stays as a row that says so, readable also in a narrow window.
+    repo.write("../clean-shared/sub/deep.md", "deep\n");
+    await selectWorkingTree(page);
+    await docs.click();
+    await listRow(page, "sub").click();
+    await expect(listRow(page, "deep.md")).toHaveCount(1);
+    renameSync(shared, `${shared}-away`);
+    repo.write("../clean-source/second.txt", "second\n");
+    await expect(docs.getByTestId("link-missing")).toBeVisible();
+    repo.write("../clean-source/third.txt", "third\n");
+    await expect(listRow(page, "third.txt")).toHaveCount(1);
+    await expect(docs.getByTestId("link-missing")).toBeVisible();
+    await page.setViewportSize({ width: 600, height: 700 });
+    await expect.poll(() => docs.getByTestId("file-name").evaluate((name) => name.scrollWidth <= name.clientWidth)).toBe(true);
   } finally {
     unlinkSync(join(source, "docs"));
   }

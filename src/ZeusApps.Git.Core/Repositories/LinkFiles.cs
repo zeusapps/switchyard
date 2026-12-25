@@ -2,7 +2,7 @@ namespace ZeusApps.Git.Repositories;
 
 /// <summary>
 /// The files behind a link of the working folder, read only, one level at a time (design decision 11). A request names a link and a
-/// path below it, never a target: only a link that <see cref="LinkReader"/> reports now is taken, the app reads its target itself,
+/// path below it, never a target: only a link that All files shows now is taken (<see cref="LinkReader.FindAsync"/>), the app reads its target itself,
 /// follows no link below it and enters no <c>.git</c>.
 /// </summary>
 public static class LinkFiles
@@ -142,7 +142,7 @@ public static class LinkFiles
     /// <summary>The link of the working folder at this path, as it is now, with a target that may be read.</summary>
     private static async Task<WorktreeLink> LinkAsync(GitClient git, RepositoryLocation location, string path, CancellationToken cancellationToken)
     {
-        var link = (await LinkReader.ReadAsync(git, location.TopFolder, cancellationToken)).FirstOrDefault(found => found.Path == path)
+        var link = await LinkReader.FindAsync(git, location.TopFolder, path, cancellationToken)
             ?? throw new VersionFileNotFoundException("There is no link at this path any more.");
         // A network target is not asked for, as when the links are read.
         if (link.Target.StartsWith(@"\\", StringComparison.Ordinal))
