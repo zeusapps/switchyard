@@ -225,7 +225,7 @@ Items for [`remove-worktrees-safely`](../../openspec/changes/archive/2026-12-24-
 
 ## Create worktrees (step 9c)
 
-Items for [`create-worktrees`](../../openspec/changes/create-worktrees/proposal.md). Use a throwaway repository with its own bare remote and a worktree that has a symbolic link to a folder outside it.
+Items for [`create-worktrees`](../../openspec/changes/archive/2026-12-25-create-worktrees/proposal.md). Use a throwaway repository with its own bare remote and a worktree that has a symbolic link to a folder outside it.
 
 - [ ] Command panel, New worktree, a name, Enter: the tab opens, the branch starts at the remote's newest commit, and the folder is `<Project>-worktrees/<name>`.
 - [ ] Choose the offered link: the new worktree has the same symbolic link, and the target is unchanged. The next New worktree has it chosen already.

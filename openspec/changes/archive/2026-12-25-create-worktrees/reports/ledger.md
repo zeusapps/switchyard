@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-25T14:57Z
-- Stage: 5. Accept, gate B: everything is checked and committed on the local branch
+- Updated (UTC): 2026-12-25T15:24Z
+- Stage: 6. Close
 - Target: the commit "Step 9c: last Discard fixes", the same files as head=4fbfa90 baseline=e52d7ed files=56 diff=05a5b2cbf4f7 untracked=0/e3b0c44298fc
-- Waiting for the user: the word to push and merge
-- Next: after the break and with the word of the user: push the branch, wait for the hosted checks, merge, archive, clean up the worktree and both trial folders. Step 9e is not started, not even its plan, until the user asks
+- Waiting for the user: nothing for this change
+- Next: the hosted checks of the branch, the merge into `main`, and the clean-up
 
 ## Current orchestrator
 
@@ -36,6 +36,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-25T12:32Z | Chosen by the PM: a link with changes in more than ten folders starts closed, because opening them all is slow (other option: always open) | To be shown at gate B |
 | 2026-12-25T14:31Z | The second trial passed. The choices made in the place of the user stay | Gate B is open only for the push and the merge |
 | 2026-12-25T14:31Z | Step 9e comes next, before the badge for agents. Fewer repeated test runs, and a step for slow tests | Roadmap and profile |
+| 2026-12-25T15:24Z | Gate B: approved the push and the merge, and asked to prepare the release | Close of this change; version 0.1.3 |
 
 ## Runs
 
@@ -194,4 +195,4 @@ Open 0 · deferred 6 · verified 21 · dismissed 0 · duplicate 3
 
 ## Completion
 
-Not complete: planned.
+Complete: built, reviewed, tried by the user and archived. The hosted checks run on the pushed branch before the merge. The macOS check on a real Mac is open.
