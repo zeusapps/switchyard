@@ -6,7 +6,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-25T15:55Z
+- Updated (UTC): 2026-12-25T16:52Z
 - Stage: 6. Close
 - Target: the commit "Step 9c: last Discard fixes", the same files as head=4fbfa90 baseline=e52d7ed files=56 diff=05a5b2cbf4f7 untracked=0/e3b0c44298fc
 - Waiting for the user: nothing for this change
@@ -187,6 +187,11 @@ Open 0 · deferred 6 · verified 21 · dismissed 0 · duplicate 3
 - Validate on `e1ffe8d`: 6 of 1201 .NET tests failed on macOS. Five took the helper's link for a junction; outside Windows it is a symbolic link, which git replaces itself. The sixth, older, checked a moment too early that a read had ended. Only tests changed; the product is the same. One browser test had the same assumption.
 - The developer ran the branch for symbolic links on Windows: passed. The hosted Mac confirms it with the next run.
 - An update rehearsal from the released 0.1.2 to 0.1.3 passed on Windows without a visible window: data, update and fall back. An updated installation keeps the old launcher, which holds its start folder; the release notes say so.
+
+### 2026-12-25T16:52Z · Second hosted run: Windows passed, one browser test left on macOS
+
+- Validate on `2290fe4`: Windows passed in full (1201 .NET tests, 654 browser tests, the package). macOS passed all 1201 .NET tests and 651 browser tests; one failed.
+- The failing step expected a staged file once in All files. It stands in both groups there, as the existing specs assert, and the test had caught a passing state. The test now waits for the settled state. Its path for symbolic links passed five times in a row in Edge and in WebKit on Windows.
 
 ## Follow-ups
 

@@ -260,7 +260,10 @@ test("a link to a folder opens like a folder in All files, its files are read on
     if (!junctions) {
       repo.write("../listed-source/kept.txt", "kept\n");
       repo.git("-C", source, "add", "kept.txt");
-      await expect(listRow(page, "kept.txt")).toHaveCount(1);
+      // All files lists it twice: with its change in the staged group, and as an unchanged file of the working folder in the unstaged
+      // group. Between the write and `git add` it is one row too, an untracked one.
+      await expect(page.locator('[id^="file-row-staged:"]').filter({ has: page.getByText("kept.txt", { exact: true }) })).toHaveCount(1);
+      await expect(page.getByTestId("file-entry-unchanged").filter({ has: page.getByText("kept.txt", { exact: true }) })).toHaveCount(1);
     }
     await page.getByTestId("discard-all").click();
     await page.getByTestId("confirmation-confirm").click();
@@ -270,6 +273,7 @@ test("a link to a folder opens like a folder in All files, its files are read on
     } else {
       // Nothing is behind a link for git: the link itself and the own file are discarded, and the target keeps its files.
       await expect.poll(() => existsSync(join(source, "docs")) || existsSync(join(source, "own.txt"))).toBe(false);
+      await expect(page.getByTestId("file-group").filter({ hasText: "Unstaged" }).getByTestId("group-count")).toHaveText("0 files");
     }
     expect(readFileSync(join(shared, "plan.md"), "utf8")).toBe("Plan\n");
     expect(readFileSync(join(shared, "notes", "guide.md"), "utf8")).toContain("behind the link");
@@ -277,9 +281,14 @@ test("a link to a folder opens like a folder in All files, its files are read on
     // A target that goes while its folder is open: the row says so, and nothing behind it stays.
     unlinkSync(join(shared, "notes", "up"));
     await removeFolder(inside(sandbox, join(shared, "notes")));
-    await listRow(page, "openspec").click();
-    await listRow(page, "openspec").click();
-    await expect(listRow(page, "guide.md")).toHaveCount(0);
+    await openspec.click();
+    await expect(openspec).toHaveAttribute("aria-expanded", "false");
+    await openspec.click();
+    await expect(openspec).toHaveAttribute("aria-expanded", "true");
+    // The new read has arrived: it still lists `plan.md`, and the folder that went is not in it.
+    await expect(list.getByText("plan.md", { exact: true })).toHaveCount(1);
+    await expect(listRow(page, "notes")).toHaveCount(0);
+    await expect(guide).toHaveCount(0);
   } finally {
     // The links go first, so that no clean-up follows one.
     for (const link of [join(source, "openspec"), join(source, "docs"), join(shared, "notes", "up")]) if (existsSync(link)) unlinkSync(link);
