@@ -153,6 +153,20 @@ public static class FolderTree
         return left;
     }
 
+    /// <summary>True for a Windows junction (or a mounted disk), as against a symbolic link.</summary>
+    internal static bool IsJunction(string path)
+    {
+        const uint MountPointTag = 0xA0000003;
+        var handle = FindFirstFileExW(Extended(path), FindExInfoBasic, out var data, FindExSearchNameMatch, IntPtr.Zero, 0);
+        if (handle == -1)
+        {
+            return false;
+        }
+
+        FindClose(handle);
+        return data.Reserved0 == MountPointTag;
+    }
+
     /// <summary>The path in the form that Windows takes as it is, without its length limit; unchanged elsewhere.</summary>
     internal static string Extended(string path)
     {

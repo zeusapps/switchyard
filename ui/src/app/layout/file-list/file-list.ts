@@ -172,6 +172,7 @@ export class FileList {
 
   protected rowLabel(row: FileRow): string {
     const file = row.file;
+    if (!file && row.link) return `${row.path}, link to ${row.link.target}${row.link.missing ? ", target missing" : ""}`;
     if (!file) return row.entryType === "symbolicLink" ? `${row.path}, unchanged, symbolic link` : row.entryType === "submodule" ? `${row.path}, unchanged, submodule` : `${row.path}, unchanged`;
     const parts = [file.path, CHANGE_STATUS[file.status].label.toLowerCase()];
     if (file.oldPath) parts.push(`from ${file.oldPath}`);
@@ -190,6 +191,7 @@ export class FileList {
       else this.toggleMark(row);
       return;
     }
+    if (row.type === "file" && row.inert) return;
     if (row.type === "file") {
       this.marked.set([]);
       this.markAnchor = row.key;
@@ -233,7 +235,8 @@ export class FileList {
   }
 
   protected menuTargetOf(row: ListRow) {
-    return row.type === "file" ? { kind: "file" as const, file: this.chosenOf(row), files: this.entriesOf(row) } : null;
+    if (row.type === "folder") return row.link ? { kind: "folder-link" as const, link: row.link } : null;
+    return row.type === "file" ? { kind: "file" as const, file: this.chosenOf(row), files: this.entriesOf(row), link: row.link, inert: row.inert } : null;
   }
 
   protected run(event: Event, action: FileWriteAction, row: FileRow): void {
@@ -317,7 +320,7 @@ export class FileList {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (at < 0) return;
     const row = rows[at];
-    if (isMenuKey(event) && row.type === "file") this.reveal(at);
+    if (isMenuKey(event) && (row.type === "file" || (row.type === "folder" && row.link))) this.reveal(at);
     const move = (to: number, step: 1 | -1) => {
       const next = this.selectable(rows, to, step);
       if (next >= 0) {

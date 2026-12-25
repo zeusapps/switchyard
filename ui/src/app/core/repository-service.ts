@@ -9,6 +9,12 @@ import {
   DiffFile,
   FileDiff,
   FileWriteAction,
+  CreateWorktree,
+  CreatedWorktree,
+  NewWorktree,
+  WorkingLink,
+  WorktreeName,
+  WorktreeStart,
   FolderEntry,
   GraphPage,
   IntegrateRequest,
@@ -185,6 +191,34 @@ export class RepositoryService {
   /** Try again for the files that a removal left. */
   deleteLeftover(leftover: string): Promise<RemovalResult> {
     return this.send<RemovalResult>(`/api/worktree-leftovers/${enc(leftover)}/delete`, "POST");
+  }
+
+  /** What the New worktree window shows. `id` is any tab of the repository. */
+  newWorktree(id: string, start: WorktreeStart): Promise<NewWorktree> {
+    return this.get<NewWorktree>(`/api/repositories/${enc(id)}/worktrees/new?${startQuery(start)}`);
+  }
+
+  /** What a name would do, and whether the folder can take the worktree. Without `folder`, the usual one. */
+  worktreeName(id: string, start: WorktreeStart, name: string, folder: string | null, signal?: AbortSignal): Promise<WorktreeName> {
+    const query = startQuery(start);
+    query.set("name", name);
+    if (folder) query.set("folder", folder);
+    return this.get<WorktreeName>(`/api/repositories/${enc(id)}/worktrees/new/name?${query}`, signal);
+  }
+
+  /** Every outcome is a result; only an unreachable repository or a lost connection throws. */
+  createWorktree(id: string, request: CreateWorktree): Promise<CreatedWorktree> {
+    return this.send<CreatedWorktree>(`/api/repositories/${enc(id)}/worktrees`, "POST", request);
+  }
+
+  /** The links of the tab's working folder. */
+  links(id: string, signal?: AbortSignal): Promise<WorkingLink[]> {
+    return this.get<WorkingLink[]>(`/api/repositories/${enc(id)}/links`, signal);
+  }
+
+  /** Shows the target folder of the link at `path` in the system's file manager. The backend reads the target itself. */
+  async openLinkTarget(id: string, path: string): Promise<void> {
+    await this.write(`/api/repositories/${enc(id)}/links/open`, { path });
   }
 
   /** Repairs a broken `refs/remotes/<remote>/HEAD`. A refusal or a failure of git throws a WriteError with the message. */
@@ -399,6 +433,12 @@ export class RepositoryService {
     }
     return readJson<T>(response, path);
   }
+}
+
+function startQuery(start: WorktreeStart): URLSearchParams {
+  const query = new URLSearchParams({ kind: start.kind });
+  if (start.value !== undefined) query.set("value", start.value);
+  return query;
 }
 
 /** The query fields of a target (design decision 10). */

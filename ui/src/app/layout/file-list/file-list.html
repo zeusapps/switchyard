@@ -39,8 +39,15 @@
       }
       @case ("folder") {
         <svg class="chevron" [class.open]="!row.collapsed" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" /></svg>
-        <app-file-icon [name]="folderIcon(row)" />
+        @if (row.link) {
+          <ng-container *ngTemplateOutlet="linkIcon" />
+        } @else {
+          <app-file-icon [name]="folderIcon(row)" />
+        }
         <span class="folder-name" [title]="row.name">{{ row.name }}</span>
+        @if (row.link; as link) {
+          <span class="link-target" data-testid="link-target" [title]="link.target">&rarr; {{ link.target }}</span>
+        }
         @if (row.count > 0) {
           <span class="folder-count" data-testid="folder-count">{{ row.count }}</span>
         }
@@ -54,7 +61,11 @@
         } @else {
           <span class="badge-gap" aria-hidden="true"></span>
         }
-        <app-file-icon [name]="fileIcon(row)" />
+        @if (row.link) {
+          <ng-container *ngTemplateOutlet="linkIcon" />
+        } @else {
+          <app-file-icon [name]="fileIcon(row)" />
+        }
         <span class="path" [title]="rowLabel(row)">
           @if (row.folder) {
             <span class="folder-part" data-testid="file-folder-part">{{ row.folder }}</span>
@@ -63,8 +74,14 @@
           @if (row.file?.oldPath; as oldPath) {
             <span class="old-path" data-testid="old-path">&larr; {{ oldPath }}</span>
           }
+          @if (row.link; as link) {
+            <span class="old-path" data-testid="link-target">&rarr; {{ link.target }}</span>
+          }
         </span>
-        @if (row.entryType === "symbolicLink") {
+        @if (row.link?.missing) {
+          <span class="tag conflicted" data-testid="link-missing">missing</span>
+        }
+        @if (row.entryType === "symbolicLink" || row.link) {
           <span class="tag" data-testid="entry-type">link</span>
         } @else if (row.entryType === "submodule") {
           <span class="tag" data-testid="entry-type">submodule</span>
@@ -117,6 +134,9 @@
     </div>
   </div>
 }
+<ng-template #linkIcon>
+  <svg class="link-icon" data-testid="link-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.8l1.3-1.3a2.6 2.6 0 0 1 3.7 3.7L10.7 8.5M9 11.2l-1.3 1.3a2.6 2.6 0 0 1-3.7-3.7L5.3 7.5" /></svg>
+</ng-template>
 <ng-template #groupContent let-row="row" let-sticky="sticky">
     <span class="group-title" [attr.data-group]="row.group">{{ row.title }}</span>
     <span class="group-count" [attr.data-testid]="sticky ? 'group-count-sticky' : 'group-count'">{{ row.count }} {{ row.count === 1 ? "file" : "files" }}</span>

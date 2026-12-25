@@ -1,6 +1,6 @@
 import { changedFile } from "../../state/fake-repository-service";
 import { FileGroup } from "../../state/with-changes";
-import { FolderEntry } from "../../core/repository-types";
+import { FolderEntry, WorkingLink } from "../../core/repository-types";
 import { FolderRead } from "../../state/with-changes";
 import { Listing, ListRow, listRows } from "./file-rows";
 
@@ -212,5 +212,35 @@ describe("listRows", () => {
 
       expect(describeRows(rows)).toEqual(["# Conflicted", "sub/", "  clash.txt", "# Unstaged", "unread/ (collapsed)", "z.txt (unchanged)"]);
     });
+  });
+});
+
+describe("listRows with links", () => {
+  const link = (path: string, folder = true): WorkingLink => ({ path, target: `C:/shared/${path}`, missing: false, folder });
+  const read = (...entries: [string, FolderEntry["type"]][]): FolderRead => ({
+    status: "ready",
+    error: null,
+    entries: entries.map(([path, type]) => ({ path, name: path.slice(path.lastIndexOf("/") + 1), type })),
+  });
+  const rowsOf = (files: string[], folders: Listing["folders"], links: WorkingLink[], opened: string[] = []) =>
+    listRows([group(files, { id: "unstaged" })], "all", [], { group: "unstaged", folders, opened, changed: new Set(files), links });
+
+  it("shows a link that no read lists as one inert row, also below a folder that only it is in", () => {
+    const rows = rowsOf([], { "": read(["a.txt", "file"]) }, [link("openspec"), link("tools/extra")], ["unstaged:tools"]);
+
+    expect(rows.flatMap((row) => (row.type === "file" && row.link ? [[row.path, row.inert]] : []))).toEqual([["tools/extra", true], ["openspec", true]]);
+  });
+
+  it("puts the link in place of the folder or the entry that the read lists", () => {
+    const rows = rowsOf([], { "": read(["docs", "folder"], ["notes.md", "symbolicLink"]) }, [link("docs"), link("notes.md", false)]);
+
+    expect(rows.map((row) => (row.type === "file" ? [row.path, !!row.inert] : row.key))).toEqual([["docs", true], ["notes.md", false]]);
+  });
+
+  it("keeps the changes behind a link and marks the folder, without joining it with the folder above", () => {
+    const rows = rowsOf(["a/docs/plan.md"], { "": read(["a", "folder"]), a: read(["a/docs", "folder"]) }, [link("a/docs")]);
+
+    expect(rows.flatMap((row) => (row.type === "folder" ? [[row.name, !!row.link]] : []))).toEqual([["a/docs", true]]);
+    expect(rows.some((row) => row.type === "file" && row.path === "a/docs/plan.md")).toBe(true);
   });
 });

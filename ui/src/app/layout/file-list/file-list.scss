@@ -339,3 +339,8 @@ cdk-virtual-scroll-viewport:focus-visible .row.file.cursor {
 .sticky-row {
   background: var(--surface-muted);
 }
+
+// A link of All files: its own icon and the target, which gives way to the name.
+.link-icon { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.folder-name:has(+ .link-target) { flex: 0 1 auto; white-space: nowrap; }
+.link-target { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: var(--text-xs); }

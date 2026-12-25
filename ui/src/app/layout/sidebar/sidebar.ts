@@ -82,6 +82,12 @@ export class Sidebar {
     this.choose(row, event);
   }
 
+  protected newWorktree(event: MouseEvent): void {
+    event.stopPropagation();
+    const id = this.store.activeId();
+    if (id) this.store.askWorktree(id);
+  }
+
   /** The behind count pulls its branch. It neither selects the row nor, on a double-click, checks the branch out. */
   protected pullCount(row: SidebarRow, event: MouseEvent): void {
     event.stopPropagation();

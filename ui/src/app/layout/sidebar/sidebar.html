@@ -39,7 +39,7 @@
           <div
             class="row"
             role="treeitem"
-            [menuTarget]="row.expandable ? null : { kind: 'reference', row: row }"
+            [menuTarget]="row.key === 'section:worktrees' ? { kind: 'worktrees' } : row.expandable ? null : { kind: 'reference', row: row }"
             data-testid="sidebar-row"
             [id]="'sidebar-row-' + index"
             [attr.data-kind]="row.kind"
@@ -70,6 +70,9 @@
               @case ("section") {
                 <span class="title">{{ row.label }}</span>
                 <span class="count" data-testid="sidebar-count">{{ row.count }}</span>
+                @if (row.key === "section:worktrees" && tab.mainPath !== null) {
+                  <button type="button" class="add" data-testid="sidebar-new-worktree" tabindex="-1" aria-label="New worktree" title="New worktree" (mousedown)="$event.preventDefault()" (click)="newWorktree($event)" (dblclick)="$event.stopPropagation()"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" /></svg></button>
+                }
               }
               @case ("folder") {
                 <span class="label">{{ row.label }}</span>

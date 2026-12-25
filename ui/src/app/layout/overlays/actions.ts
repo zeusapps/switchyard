@@ -7,6 +7,8 @@ import { GROUP_COLORS } from "../../core/group-colors";
 import { tabName } from "../../core/tab-name";
 import { isMac } from "../../shared/platform";
 import { AppStore } from "../../state/app.store";
+import { errorText } from "../../state/notice";
+import type { WorkingLink } from "../../core/repository-types";
 import { rowAt } from "../../state/with-graph";
 import { MenuTarget } from "../../state/with-overlay";
 import { ChosenFile, FileGroupId, groupsOf, writable } from "../../state/with-changes";
@@ -143,6 +145,7 @@ export class Actions {
     const actions: Action[] = [
       { ...entry("group-color", "Color", () => undefined), choices: this.colorChoices(first, "Group") },
       entry("group-rename", "Rename project", () => store.askRename({ id: first.id, scope: "project" })),
+      entry("new-worktree", "New worktree", () => source && store.askWorktree(source.id), !source),
       entry("open-worktrees", "Open all worktrees", () => void store.openWorktrees(first.id), !(unopened?.group === key && unopened.count > 0)),
       entry("group-fetch", "Fetch", () => source && void store.fetchGroup(source.id, project), !source || members.some((tab) => !!store.syncRuns()[tab.id])),
       { ...this.copy("group-path", "Copy project path", first.mainPath ?? ""), group: "Group" },
@@ -160,6 +163,12 @@ export class Actions {
   /** Whether a worktree of the tab's repository looks finished, as far as its sidebar was read. */
   private hasFinished(id: string): boolean {
     return !!this.store.references()[id]?.worktrees.some((tree) => tree.finished);
+  }
+
+  /** New worktree, for a tab whose repository can be read. */
+  private newTab(tab: RepositoryTab): Action[] {
+    if (tab.mainPath === null || tab.state !== "ready") return [];
+    return [{ id: "new-worktree", title: "New worktree", group: "Worktree", run: () => this.store.askWorktree(tab.id) }];
   }
 
   /** Remove worktree, for a tab of a linked worktree whose folder is there. */
@@ -214,6 +223,8 @@ export class Actions {
     const titles: Record<string, string> = {
       "group-rename": `Rename project ${project}`,
       "open-worktrees": `Open all worktrees of ${project}`,
+      // The panel has its own entry for the active tab's repository.
+      "new-worktree": `New worktree in ${project}`,
       "group-fetch": `Fetch ${project}`,
       "group-path": `Copy project path of ${project}`,
       "close-removed": `Close removed worktrees of ${project}`,
@@ -448,6 +459,7 @@ export class Actions {
     const refs = store.references()[id];
     if (!refs) return actions;
     // A tab of a group has this entry with the group's.
+    if (current && this.newTab(current).length > 0) add("Worktree", "new-worktree", "New worktree", () => store.askWorktree(id));
     if (current && !current.group && this.hasFinished(id)) add("Worktree", "cleanup", `Clean up worktrees of ${tabName(current)}`, () => store.showCleanup(id));
     const place = (group: string, name: string, hash: string) => add(group, group + name, name, () => this.jump(id, hash));
     for (const branch of refs.local) place("Branch", branch.name, branch.targetHash);
@@ -524,7 +536,11 @@ export class Actions {
         const stash = refs.stashes.find((candidate) => candidate.hash === row.hash);
         return stash ? this.stashEntries(stash, item) : [];
       }
-      return [item("create-branch", "Create branch here", () => this.refs.createBranch(hash)), item("create-tag", "Create tag here", () => this.refs.createTag(hash))];
+      return [
+        item("create-branch", "Create branch here", () => this.refs.createBranch(hash)),
+        item("new-worktree", "New worktree from here", () => this.store.askWorktree(id, { kind: "commit", value: hash })),
+        item("create-tag", "Create tag here", () => this.refs.createTag(hash)),
+      ];
     }
     if (target.kind !== "reference") return [];
     const name = target.row.title;
@@ -538,7 +554,11 @@ export class Actions {
           entries.push(item("checkout", "Check out", () => this.refs.checkout("local", name, hash)));
           entries.push(...this.branchUpdates(refs, branch).map((update) => item(update.id, update.verb + update.where, update.run)));
         }
-        entries.push(item("create-branch", "Create branch here", () => this.refs.createBranch(hash)), item("rename", "Rename", () => this.refs.renameBranch(branch)));
+        entries.push(
+          item("create-branch", "Create branch here", () => this.refs.createBranch(hash)),
+          item("new-worktree", "New worktree from here", () => this.store.askWorktree(id, { kind: "branch", value: name })),
+          item("rename", "Rename", () => this.refs.renameBranch(branch)),
+        );
         if (branch.isHead) {
           if (buttons.pull.enabled) entries.push(item("pull", "Pull", () => this.refs.pull()));
           if (buttons.push.enabled) entries.push(item("push", "Push", () => this.refs.push()));
@@ -551,6 +571,7 @@ export class Actions {
       case "remote-branch":
         return [
           item("checkout", "Check out", () => this.refs.checkout("remote-branch", name, hash)),
+          item("new-worktree", "New worktree from here", () => this.store.askWorktree(id, { kind: "remoteBranch", value: name })),
           ...this.branchIntegration(id, name, item),
           item("delete-remote", "Delete on the remote", () => this.refs.deleteRemoteBranch(name, hash)),
         ];
@@ -631,6 +652,21 @@ export class Actions {
     return entries;
   }
 
+  /** Open the target folder, offered only for a folder that is there, and copy the target. */
+  private linkEntries(id: string, link: WorkingLink, item: (id: string, title: string, run: () => void) => Action): Action[] {
+    const open = item("open-target", "Open target folder", () => void this.openTarget(id, link.path));
+    return [...(link.folder && !link.missing ? [open] : []), this.copy("target", "Copy target", link.target)];
+  }
+
+  private async openTarget(id: string, path: string): Promise<void> {
+    try {
+      await this.store.openLinkTarget(id, path);
+    } catch (error) {
+      console.error(error);
+      this.say(errorText(error));
+    }
+  }
+
   private stashEntries(stash: Stash, item: (id: string, title: string, run: () => void) => Action): Action[] {
     if (stashIndex(stash.name) === null) return [];
     return [
@@ -658,7 +694,7 @@ export class Actions {
     if (target.kind === "tab") {
       // The menu was opened with the tab as it was then; its color can have changed since.
       const tab = this.store.tabs().find((candidate) => candidate.id === target.tab.id) ?? target.tab;
-      return [...this.tabColors(tab), ...this.rename(tab), this.close(tab.id), this.copy("path", "Copy full path", tab.path), ...this.removeTab(tab)];
+      return [...this.tabColors(tab), ...this.rename(tab), this.close(tab.id), this.copy("path", "Copy full path", tab.path), ...this.newTab(tab), ...this.removeTab(tab)];
     }
     if (!id) return [];
     if (target.kind === "branches") {
@@ -667,11 +703,20 @@ export class Actions {
         .filter((name) => !refs?.local.find((branch) => branch.name === name)?.isHead)
         .map((name) => item(`checkout-${name}`, `Check out ${name}`, () => this.refs.checkout("local", name, target.hash)));
     }
+    if (target.kind === "worktrees") {
+      const tab = this.store.tabs().find((candidate) => candidate.id === id);
+      return tab ? this.newTab(tab) : [];
+    }
+    if (target.kind === "folder-link") return this.linkEntries(id, target.link, item);
     if (target.kind === "stash-button") return [item("stash-message", "Stash with a message…", () => this.refs.stashWithMessage())];
     if (target.kind === "pull-button") return [item("update-all", "Update all branches", () => this.refs.updateAll())];
     if (target.kind === "drop") return this.dropEntries(target.options, target.tab, item);
     if (target.kind === "file") {
       const file = target.file;
+      // A link with no content of its own in this list.
+      if (target.link && target.inert) {
+        return [...this.linkEntries(id, target.link, item), this.copy("path", "Copy file path", file.path)];
+      }
       const chosen = target.files && target.files.length > 1 ? target.files : [file];
       const many = chosen.length > 1;
       const write: Action[] = [];
@@ -692,6 +737,7 @@ export class Actions {
         ...conflict,
         this.copy("path", "Copy file path", file.path),
         this.copy("name", "Copy file name", file.path.split("/").pop()!),
+        ...(target.link ? this.linkEntries(id, target.link, item) : []),
       ];
     }
     if (target.kind === "reference" && target.row.worktree) {

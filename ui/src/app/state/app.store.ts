@@ -22,6 +22,7 @@ import { withReferences } from "./with-references";
 import { withRefWrites } from "./with-ref-writes";
 import { withIntegration } from "./with-integration";
 import { withRemoval } from "./with-removal";
+import { withCreation } from "./with-creation";
 import { toolbarState } from "./toolbar-state";
 import { waitingText, withSync } from "./with-sync";
 import { withRepositories } from "./with-repositories";
@@ -39,7 +40,8 @@ const searchAndOverlay = signalStoreFeature(withSearch(), withOverlay());
 // The same limit is why the writes (with-writes.ts) and the commit message drafts (with-drafts.ts) are joined with the changes they follow.
 const changesAndWrites = signalStoreFeature(withChanges(), withWrites(), withDrafts());
 // The sync of step 8, the writes of branches, tags and stashes, and the merges, rebases and conflicts of step 10 follow the references they change.
-const referencesAndSync = signalStoreFeature(withReferences(), withSync(), withRefWrites(), withIntegration(), withRemoval());
+const worktrees = signalStoreFeature(withRemoval(), withCreation());
+const referencesAndSync = signalStoreFeature(withReferences(), withSync(), withRefWrites(), withIntegration(), worktrees);
 // The file icons follow the color mode, so they are joined with the color themes.
 const colorThemesAndFileIcons = signalStoreFeature({ state: type<{ theme: Theme; lightTheme: string; darkTheme: string }>() }, withColorThemes(), withFileIcons());
 

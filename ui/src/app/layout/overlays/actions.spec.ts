@@ -361,7 +361,7 @@ describe("the menu of a group", () => {
 
   it("has its entries in order, with the two that close some tabs only when there are such tabs", () => {
     const { menu } = setup([member("main", { isMain: true }), member("one"), member("gone", { state: "removed" })]);
-    expect(titles(menu())).toEqual(["Color", "Rename project", "Open all worktrees", "Fetch", "Copy project path", "Close removed worktrees", "Close all but Main", "Close group"]);
+    expect(titles(menu())).toEqual(["Color", "Rename project", "New worktree", "Open all worktrees", "Fetch", "Copy project path", "Close removed worktrees", "Close all but Main", "Close group"]);
     const colors = menu()[0].choices!;
     expect(colors.map((color) => color.title)).toEqual(["Blue", "Orange", "Green", "Purple", "Yellow", "Pink", "Teal", "Indigo"]);
     expect(colors.map((color) => color.current)).toEqual([false, false, true, false, false, false, false, false]);
@@ -369,7 +369,7 @@ describe("the menu of a group", () => {
 
   it("disables Open all worktrees when none is left and Fetch when no tab can be read, and has no Close all but Main without Main", () => {
     const { menu } = setup([member("gone", { state: "removed" })], "other", 0);
-    expect(titles(menu())).toEqual(["Color", "Rename project", "(Open all worktrees)", "(Fetch)", "Copy project path", "Close removed worktrees", "Close group"]);
+    expect(titles(menu())).toEqual(["Color", "Rename project", "(New worktree)", "(Open all worktrees)", "(Fetch)", "Copy project path", "Close removed worktrees", "Close group"]);
   });
 
   it("fetches in the active tab of the project, else in its first ready one", () => {
@@ -408,7 +408,7 @@ describe("the color of a single tab", () => {
 
   it("offers the eight colors and No color above the other entries, and marks the choice in use", () => {
     const { store, menu } = setup(tab("one", { mainPath: "C:/repos/one", groupColor: 3 }));
-    expect(titles(menu())).toEqual(["Color", "Rename tab", "Close tab", "Copy full path"]);
+    expect(titles(menu())).toEqual(["Color", "Rename tab", "Close tab", "Copy full path", "New worktree"]);
     const choices = menu()[0].choices!;
     expect(titles(choices)).toEqual(["Blue", "Orange", "Green", "Purple", "Yellow", "Pink", "Teal", "Indigo", "No color"]);
     expect(choices.map((choice) => choice.current)).toEqual([false, false, false, true, false, false, false, false, false]);
@@ -426,7 +426,7 @@ describe("the color of a single tab", () => {
   it("offers no colors when the repository is not known, and none in the menu of a tab of a group", () => {
     expect(titles(setup(tab("gone", { state: "missing" })).menu())).toEqual(["Close tab", "Copy full path"]);
     TestBed.resetTestingModule();
-    expect(titles(setup(tab("one", { group: "g", mainPath: "C:/repos/one", groupColor: 1 })).menu())).toEqual(["Rename tab", "Close tab", "Copy full path"]);
+    expect(titles(setup(tab("one", { group: "g", mainPath: "C:/repos/one", groupColor: 1 })).menu())).toEqual(["Rename tab", "Close tab", "Copy full path", "New worktree"]);
   });
 });
 

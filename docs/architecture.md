@@ -96,6 +96,19 @@ Known limitations:
 - On macOS a program that has its current folder in the worktree does not stop the removal. It goes on in the renamed folder, and what it writes after the last read is deleted.
 - An app that is killed during a removal can leave git's entry as a missing worktree, while its files are in `<name>.removing-<n>`.
 
+### Creating worktrees (step 9c)
+
+`Repositories/Creation` in Core makes a worktree. `GET /api/repositories/{id}/worktrees/new` gives the window its start, the name to fill in and the links on offer. `GET .../worktrees/new/name` says what a name would do and whether the folder can take the worktree. `POST /api/repositories/{id}/worktrees` creates. Every outcome of a creation is a 200. The interface sends back the action and the commit that the window showed, and the IDs of the chosen links. It never sends a link target.
+
+- **The name decides.** A name that no branch has makes a new branch at the start commit, always with `--no-track`. The name of a local branch opens that branch. A name that only one remote branch has, or that the start remote has, makes a local branch that tracks it. A branch that another worktree holds creates nothing. The server refuses a name that git would not take, and checks it again when it creates.
+- **The start.** The default branch as the start remote has it (`origin`, else the first remote), else the local `main` or `master`, else `HEAD`. When the start can be on a remote, the window fetches that remote alone through the sync route (`SyncRequest.Remote` of a fetch). Create waits for the fetch. After a fetch that failed, the user chooses to go on with the last known state.
+- **The folder** is `<project>-worktrees/<last part of the branch>` beside the main worktree, with every character that a folder cannot have replaced by a dash. It must be new or empty, outside the repository and no listed worktree.
+- **Git's exit code does not decide.** `git worktree add -b` leaves the branch when it fails, and ends with a hook's code when a post-checkout hook fails after a complete checkout. The worktree is made when git lists it with the branch and its `.git` file is there. Else the run takes back what it made: the branch, only when no worktree holds it, with `update-ref -d` and the start commit, and the folders, only when they are empty. No file is deleted.
+- **Links** on offer are those of the other worktrees that point outside their own worktree (`LinkReader`). `LinkMaker` makes a junction for a junction and a symbolic link for a symbolic link. It replaces nothing, and it writes nothing when a folder on the way is a link. The chosen links are kept in the preferences as `worktreeLinks`, by git common folder.
+- The creation runs in the write queue of the common folder and holds the tabs of the repository as a removal does. The new worktree then opens as the active tab.
+
+**Links of a working folder.** `GET /api/repositories/{id}/links` reads them for All files, ignored ones too: from `git status --ignored=matching`, the committed links of the index, and the entries of the top folder that are reparse points. A link inside an ignored folder, or behind another link, is not reported. `POST .../links/open` takes the path of a link; the server reads the target itself and opens only a folder. A link is one row with its target; changes behind a link that git does not ignore stay listed under it.
+
 ## Interface
 
 ```

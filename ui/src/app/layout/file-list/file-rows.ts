@@ -1,4 +1,4 @@
-import { ChangeTarget, ChangedFile, FolderEntryType } from "../../core/repository-types";
+import { ChangeTarget, ChangedFile, FolderEntryType, WorkingLink } from "../../core/repository-types";
 import { FileListMode } from "../../core/api-client";
 import { FileGroup, FileGroupId, FolderRead } from "../../state/with-changes";
 
@@ -26,6 +26,8 @@ export interface FolderRow {
   collapsed: boolean;
   /** The files below it, in all its subfolders. In All files only the changed ones are counted, so the count can be zero. */
   count: number;
+  /** Set when the folder is a link that has changes behind it. */
+  link?: WorkingLink;
 }
 
 export interface FileRow {
@@ -45,6 +47,10 @@ export interface FileRow {
   /** In the path list the folder part of the path, with a trailing slash; empty in the tree. */
   folder: string;
   depth: number;
+  /** Set when the entry is a link of the working folder. */
+  link?: WorkingLink;
+  /** A link that no read of its folder lists: it has no content to show, so choosing it does nothing. */
+  inert?: boolean;
 }
 
 /** What a folder of All files shows in place of its entries while they are read, or when reading them failed. */
@@ -69,6 +75,8 @@ export interface Listing {
   opened: readonly string[];
   /** Every changed path of the listed target, also those of another group (a conflicted file): none of them is listed as unchanged. */
   changed: ReadonlySet<string>;
+  /** The links of the working folder, where the working tree is listed. */
+  links?: readonly WorkingLink[];
 }
 
 /**
@@ -101,6 +109,8 @@ interface Leaf {
   path: string;
   file: ChangedFile | null;
   type: FolderEntryType;
+  link?: WorkingLink;
+  inert?: boolean;
 }
 
 function fileRow(group: FileGroup, leaf: Leaf, depth: number, withFolder: boolean): FileRow {
@@ -117,6 +127,7 @@ function fileRow(group: FileGroup, leaf: Leaf, depth: number, withFolder: boolea
     name: leaf.path.slice(slash + 1),
     folder: withFolder ? leaf.path.slice(0, slash + 1) : "",
     depth,
+    ...(leaf.link ? { link: leaf.link, inert: leaf.inert } : {}),
   };
 }
 
@@ -129,6 +140,8 @@ interface Node {
   changed: number;
   /** The read of this folder's entries, where All files has one. */
   read: FolderRead | null;
+  /** The folder is a link. */
+  link?: WorkingLink;
 }
 
 function treeRows(group: FileGroup, files: readonly ChangedFile[], closed: ReadonlySet<string>, allMode: boolean, listing: Listing | null, opened: ReadonlySet<string>): ListRow[] {
@@ -149,19 +162,38 @@ function treeRows(group: FileGroup, files: readonly ChangedFile[], closed: Reado
     const slash = file.path.lastIndexOf("/");
     nodeAt(file.path.slice(0, Math.max(slash, 0))).files.push({ path: file.path, file, type: "file" });
   }
+  const links = new Map((listing?.links ?? []).map((link) => [link.path, link]));
+  /** The entries of the reads that the link rows replace. */
+  const readLinks = new Set<string>();
   if (listing) {
     for (const [folder, read] of Object.entries(listing.folders)) {
       const node = nodeAt(folder);
       node.read = read;
       if (read.status !== "ready") continue;
       for (const entry of read.entries) {
-        if (entry.type === "folder") nodeAt(entry.path);
+        if (links.has(entry.path)) {
+          if (entry.type !== "folder") readLinks.add(entry.path);
+        } else if (entry.type === "folder") nodeAt(entry.path);
         // Git for Windows reports the files inside an untracked junction as changes, so a folder of changes can share its path with the
         // link entry. The folder stays, because the changes below it must stay reachable, and the link is not shown a second time.
         else if (!changedPaths.has(entry.path) && !node.folders.has(entry.path.slice(entry.path.lastIndexOf("/") + 1))) {
           node.files.push({ path: entry.path, file: null, type: entry.type });
         }
       }
+    }
+  }
+  // A link is one row: it shows its target and nothing behind it. Changes behind a link that git does not ignore stay listed.
+  for (const link of links.values()) {
+    const slash = link.path.lastIndexOf("/");
+    const parent = nodeAt(link.path.slice(0, Math.max(slash, 0)));
+    const behind = parent.folders.get(link.path.slice(slash + 1));
+    const leaf = parent.files.find((candidate) => candidate.path === link.path);
+    if (behind && behind.files.length + behind.folders.size > 0) behind.link = link;
+    else if (leaf) leaf.link = link;
+    else {
+      parent.folders.delete(link.path.slice(slash + 1));
+      // A changed file of another group is listed there.
+      if (!changedPaths.has(link.path)) parent.files.push({ path: link.path, file: null, type: "symbolicLink", link, inert: !readLinks.has(link.path) });
     }
   }
   countBelow(root);
@@ -176,7 +208,7 @@ function treeRows(group: FileGroup, files: readonly ChangedFile[], closed: Reado
       // A folder that holds nothing but one folder is joined with it on one line. In All files that is only known for a folder that was read.
       let last = folder;
       let name = folder.name;
-      while (last.files.length === 0 && last.folders.size === 1 && (!listing || last.read?.status === "ready")) {
+      while (!last.link && last.files.length === 0 && last.folders.size === 1 && (!listing || last.read?.status === "ready")) {
         const next = [...last.folders.values()][0];
         if (listing && next.read?.status !== "ready" && next.changed === 0) break;
         last = next;
@@ -184,7 +216,7 @@ function treeRows(group: FileGroup, files: readonly ChangedFile[], closed: Reado
       }
       const key = `${group.id}:${last.path}`;
       const collapsed = closed.has(key) || (allMode && last.changed === 0 && !opened.has(key));
-      rows.push({ type: "folder", key, group: group.id, name, depth, collapsed, count: last.changed });
+      rows.push({ type: "folder", key, group: group.id, name, depth, collapsed, count: last.changed, ...(last.link ? { link: last.link } : {}) });
       if (!collapsed) visit(last, depth + 1);
     }
     for (const leaf of [...node.files].sort((a, b) => comparePaths(a.path, b.path))) rows.push(fileRow(group, leaf, depth, false));

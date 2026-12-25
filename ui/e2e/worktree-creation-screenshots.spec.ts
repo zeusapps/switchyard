@@ -1,0 +1,88 @@
+import { symlinkSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "./app";
+import { menuItem, sidebarRow } from "./branches";
+import { addWorktree, createProject, inside, openTabs } from "./removal";
+import { Sandbox, removeFolder } from "./repository";
+import { selectWorkingTree } from "./writing";
+
+// Takes the review pictures of step 9c: the menu, the window empty, filled, for a held branch, after a fetch that failed, at 600 px,
+// and the links of All files, in both themes. It writes nothing unless
+// SWITCHYARD_SCREENSHOT_DIR names a folder. The folder field holds a full path of this computer, so it is masked.
+const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
+test.skip(!folder, "SWITCHYARD_SCREENSHOT_DIR is not set");
+
+const sandbox = new Sandbox();
+test.afterAll(() => sandbox.dispose());
+
+for (const kind of ["light", "dark"] as const) {
+  test(`step 9c pictures in the ${kind} theme`, async ({ openApp }) => {
+    const page = await openApp(
+      async (p) => {
+        await p.context().request.put("/api/preferences", { data: { theme: kind, lightTheme: "switchyard", darkTheme: "switchyard", authorPictures: false } });
+      },
+      { colorScheme: kind },
+    );
+    const dialog = page.getByTestId("create");
+    // Paths of the sandbox hold the name of the account: every place that shows one is covered.
+    const shot = (name: string) =>
+      page.screenshot({
+        path: join(folder!, `step9c-${name}-${kind}.png`),
+        mask: [page.getByTestId("create-folder"), dialog.locator(".target"), dialog.locator(".path"), page.getByTestId("link-target"), dialog.locator(".fetch-failed p")],
+        // The notice behind the window names the remote by its full path too.
+        style: "[data-testid='repo-notice-text'] { visibility: hidden }",
+        maskColor: "#888888",
+      });
+    const repo = createProject(sandbox, `shop-${kind}`);
+    repo.commitFiles("Ignore the shared folders", { ".gitignore": "node_modules/\nopenspec\nopenspec/\n" });
+    repo.git("branch", "feature/cart");
+    repo.git("branch", "feature/search");
+    const source = addWorktree(sandbox, repo, "checkout");
+    const shared = sandbox.folder(`shop-${kind}-shared`);
+    repo.write(`../shop-${kind}-shared/plan.md`, "Plan\n");
+    symlinkSync(shared, join(source, "openspec"), "junction");
+    symlinkSync(shared, join(source, "docs"), "junction");
+    symlinkSync(sandbox.folder(`shop-${kind}-gone`), join(source, "old-notes"), "junction");
+    repo.withRemote(`shop-${kind}-origin.git`, "main");
+    await removeFolder(inside(sandbox, join(sandbox.root, `shop-${kind}-gone`)));
+    await openTabs(page, repo.path);
+    await expect(page.getByTestId("steam")).toHaveCount(0);
+
+    await sidebarRow(page, "local", "main").click({ button: "right" });
+    await expect(menuItem(page, "New worktree from here")).toBeVisible();
+    await shot("menu");
+    await page.keyboard.press("Escape");
+
+    await page.getByTestId("sidebar-new-worktree").click();
+    await expect(dialog.getByTestId("create-name")).toBeFocused();
+    await expect(dialog.getByTestId("create-fetching")).toHaveCount(0);
+    await expect(dialog.getByTestId("create-name")).toBeFocused();
+    await shot("window-empty");
+    await dialog.getByTestId("create-name").fill("feature/ABC-123");
+    await expect(dialog.getByTestId("create-action")).toContainText("New branch");
+    await dialog.getByRole("checkbox", { name: "openspec" }).check();
+    await shot("window-filled");
+    await page.setViewportSize({ width: 600, height: 700 });
+    await shot("window-600px");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await dialog.getByTestId("create-name").fill("checkout");
+    await expect(dialog.getByTestId("create-open-holder")).toBeVisible();
+    await shot("window-held");
+    await page.keyboard.press("Escape");
+
+    repo.git("remote", "set-url", "origin", join(sandbox.root, "no-such-remote.git"));
+    await page.getByTestId("sidebar-new-worktree").click();
+    await expect(dialog.getByTestId("create-fetch-failed")).toBeVisible();
+    await dialog.getByTestId("create-name").fill("offline");
+    await expect(dialog.getByTestId("create-action")).toContainText("New branch");
+    await shot("window-fetch-failed");
+    await page.keyboard.press("Escape");
+
+    await page.request.post("/api/repositories", { data: { path: source } });
+    await expect(page.getByTestId("tab")).toHaveCount(2);
+    await selectWorkingTree(page);
+    await page.getByTestId("mode-all").click();
+    await expect(page.getByTestId("link-icon").first()).toBeVisible();
+    await shot("all-files-links");
+  });
+}
