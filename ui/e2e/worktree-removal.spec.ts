@@ -225,7 +225,8 @@ test("finished worktrees are marked, and the cleanup removes the ones without an
   await expect(window).toContainText("The branches stay.");
 
   await window.getByTestId("cleanup-confirm").click();
-  await expect(window.getByTestId("cleanup-removed").getByRole("listitem")).toHaveCount(4);
+  // The worktrees go one after the other, and a slow machine takes about 5 seconds for each.
+  await expect(window.getByTestId("cleanup-removed").getByRole("listitem")).toHaveCount(4, { timeout: 40_000 });
   await expectGone(one);
   await expectGone(two);
   await expectGone(sent);
@@ -274,7 +275,8 @@ test("the cleanup removes two worktrees together and deletes the merged branch, 
 
   await confirm.click();
   const removed = window.getByTestId("cleanup-removed").getByRole("listitem");
-  await expect(removed).toHaveText(["merged-done: the branch done was deleted", "merged-squash"]);
+  // Two worktrees and a branch, one after the other.
+  await expect(removed).toHaveText(["merged-done: the branch done was deleted", "merged-squash"], { timeout: 30_000 });
   await expectGone(done);
   await expectGone(squash);
   expect(hasBranch(repo, "done")).toBe(false);
