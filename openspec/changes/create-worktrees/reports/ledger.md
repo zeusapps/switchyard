@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-25T03:17Z
-- Stage: 5. Accept, gate B
+- Updated (UTC): 2026-12-25T09:26Z
+- Stage: 2. Build of a change from the trial
 - Target: the commit "Step 9c: fixes after the reviews", the same files as head=56acc26 baseline=e52d7ed files=42 diff=cdfa3d068fc0 untracked=2/b826d7cc92f3
-- Waiting for the user: a trial of the result, the choices made in their place, and the word to push and merge
-- Next: changes from the trial, or push, merge and archive
+- Waiting for the user: nothing until the new trial copy
+- Next: the review of tasks 4.1 and 4.2
 
 ## Current orchestrator
 
@@ -31,6 +31,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-24T21:31Z | Chosen by the PM: a start from a commit or a local branch does not fetch, because a fetch cannot change it (other option: fetch there too) | To be shown at gate B |
 | 2026-12-25T00:20Z | Chosen by the PM, after the build: in All files a folder link does not open its content; its menu opens the target (other option: browse into it) | To be shown at gate B |
 | 2026-12-25T00:20Z | Chosen by the PM, after the build: Create stays off after a failed fetch until the user tries again or goes on with the last known state | To be shown at gate B |
+| 2026-12-25T09:26Z | From the trial: the files behind a link must be readable in the app. This replaces the choice of the PM that a link does not expand | Tasks 4.1 to 4.4 |
 
 ## Runs
 
@@ -42,6 +43,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Fix 1 | Developer | Claude Code / role default | none | QA-001 to QA-004, ANALYSIS-002, ANALYSIS-004 to ANALYSIS-006 | the commit "Step 9c: reviews are in" | 2026-12-25T01:31Z | 2026-12-25T02:32Z | done; head=56acc26 baseline=e52d7ed files=42 diff=cdfa3d068fc0 untracked=2/b826d7cc92f3 | inline handoff, six new pictures | none |
 | qa-002 | QA | Claude Code / role default | none | Recheck of QA-001 to QA-004 and what the fixes touch | the commit "Step 9c: fixes after the reviews" | 2026-12-25T02:32Z | 2026-12-25T03:17Z | done: accepted, no new finding | `reports/qa-002.md` | none used |
 | analysis-002 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-002 and ANALYSIS-004 to ANALYSIS-006 and the fix diff | the commit "Step 9c: fixes after the reviews" | 2026-12-25T02:32Z | 2026-12-25T02:53Z | done: no warning, 2 suggestions | `reports/analysis-002.md` | ANALYSIS-031 and ANALYSIS-032 used |
+| Build 2 | Developer | Claude Code / role default | none | Tasks 4.1 and 4.2 | the commit "Step 9c: files behind a link can be read, planned" | 2026-12-25T09:26Z |  | running | inline handoff | none |
 
 ## Findings
 
@@ -104,6 +106,11 @@ Open 0 · deferred 5 · verified 8 · dismissed 0 · duplicate 2
 - The creation of 33 seconds did not come back in 24 tries: 6 to 9 seconds when the computer was idle, 8 to 13 seconds under load, with ten worktrees and several tabs. The cause is not known.
 - Known limit: a Fetch from the toolbar that hangs on a silent remote holds a creation until git ends it.
 - Not verified: macOS, a real network remote, the real file manager.
+
+### 2026-12-25T09:26Z · The trial asks for a change
+
+- The user found that the files behind a link cannot be read in All files. Tasks 4.1 to 4.4 add it.
+- The PM checked what other actions do with files behind a link that git does not ignore, in throwaway repositories. `git clean` deletes them, but the app's Discard refuses before it deletes anything; only its message is unclear. A stash with new files keeps the target, but its link comes back as a plain folder.
 
 ## Follow-ups
 

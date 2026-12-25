@@ -11,7 +11,7 @@ A new worktree takes several git commands today, and two mistakes are easy: a br
 - The start is the default branch as it is on the remote, fetched first.
 - The new worktree opens as a tab.
 - Links that other worktrees of the project have can be made in the new one too.
-- All files shows the links of the working folder with their targets.
+- All files shows the links of the working folder with their targets. They expand, and the files behind them open for reading.
 
 ## Non-goals
 

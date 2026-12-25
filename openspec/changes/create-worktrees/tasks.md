@@ -20,3 +20,10 @@
 - [x] 3.2 QA and code analysis of the finished change, with the full browser suite once
 - [x] 3.3 PM: trial package and trial script; Mac items on `docs/roadmaps/macos-checklist.md`
 - [x] 3.4 PM: update the status and the notes of step 9c in `docs/roadmaps/v1.md`
+
+## 4. Changes from the trial
+
+- [ ] 4.1 Server: list and read behind a link of the working folder, and the message of a refused discard; tests with a real junction and symbolic links
+- [ ] 4.2 Interface: link rows expand in All files, and the files behind them open read-only; unit and browser tests in Edge and WebKit; pictures in light and dark; `docs/architecture.md`
+- [ ] 4.3 QA and code analysis of 4.1 and 4.2
+- [ ] 4.4 PM: new trial package

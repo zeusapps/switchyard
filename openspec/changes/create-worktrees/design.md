@@ -28,12 +28,15 @@ Probed on 2026-12-24 on Windows with git 2.51, in throwaway repositories:
 6. **A failure** removes only what this run made: the branch, when this run's own step made it and it is still at the starting commit and no worktree holds it; and a folder that is empty and did not exist before. The app deletes no file here. Whatever else is left is named.
 7. **Links on offer.** For each other worktree, the entries of `git status --ignored=matching` that are links and point outside of that worktree. No folder tree is walked, and links inside ignored folders such as `node_modules` are not offered. One entry for each path; when two worktrees disagree on the target, each target is an entry and only one can be chosen. The new link has the same kind and the same absolute target.
 8. **The remembered choice** is a list of link paths and targets for each project in the preferences, by git common folder, like the project's color.
-9. **Links in All files** come from the same read, for the working folder only. A link is one row that does not expand. Changes that git reports behind a link that is not ignored stay in the list of changes, because staging would take them.
+9. **Links in All files** come from the same read, for the working folder only. A link to a folder expands like a folder (decision 11). Changes that git reports behind a link that is not ignored stay in the list of changes, because staging would take them.
 10. **Open target folder** sends the link's path. The server reads the target itself, accepts only a folder, and gives it to the system's file manager.
+11. **Reading behind a link (after the trial).** A listing or a read names a link of the working folder and a path below it. The server takes only links that `LinkReader` reports now, reads the target itself, and lists one level from the disk. Below the target no link is followed and no `.git` is entered. Such a file has no version and no change: it uses the view of an unchanged file, with the same limits. There is no staging, discarding or editor for it; the copy and open-target entries stay. The app does not watch the target: a listing is read again when its folder is opened or the changes are refreshed, and a file when it is opened.
+12. **Discard behind a link.** The server refuses it already, before it deletes anything. The message now says why.
 
 ## Risks / Trade-offs
 
 - [A link that is not ignored makes git list the files behind it as new] → the window says so beside that link.
 - [A large repository takes long to check out] → the window stays with a status and cannot be closed while git works, as for a removal.
 - [Another program creates the folder or branch meanwhile] → git refuses, and only what this run made is removed.
+- [A stash with new files takes the files behind a link that git does not ignore] → the target is unchanged, but git replaces the link by a plain folder with copies when the stash is applied (probed on Windows). Known limit; the window already warns beside such a link.
 - [Old links point at a folder that is gone] → they are listed, cannot be chosen, and say why.
