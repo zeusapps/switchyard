@@ -1,0 +1,52 @@
+## type junction
+start target {"code.txt":"SHARED","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["M dir/code.txt","?? dir/extra.txt"]
+   STASH 204  target {"code.txt":"committed","two.txt":"committed two"} dir is link status [""]
+   POP 204  target {"code.txt":"SHARED","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["M dir/code.txt","?? dir/extra.txt"]
+   CHECKOUT changes 409 error: Your local changes to the following files would be overwritten by checkout:
+	dir/code.txt
+Please commit your changes or stash them before you switch branches.
+Aborting target {"code.txt":"SHARED","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["M dir/code.txt","?? dir/extra.txt"]
+   CHECKOUT removes 409 error: Your local changes to the following files would be overwritten by checkout:
+	dir/code.txt
+Please commit your changes or stash them before you switch branches.
+Aborting target {"code.txt":"SHARED","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["M dir/code.txt","?? dir/extra.txt"]
+   CHECKOUT changes while the target equals the commit 204  target {"code.txt":"other branch","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["?? dir/extra.txt"]
+   CHECKOUT removes while the target equals the commit 204  target {"extra.txt":"EXTRA"} dir is gone status [""]
+   merge with a real folder -> 200 {"state":"conflicts","conflicted":1}
+   link made during the conflict target {"code.txt":"SHARED","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["UU c.txt","MM dir/code.txt","?? dir/extra.txt"]
+   ABORT merge 409 error: Entry 'dir/code.txt' not uptodate. Cannot merge.
+fatal: Could not reset index file to revision 'HEAD'. target {"code.txt":"SHARED","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["UU c.txt","MM dir/code.txt","?? dir/extra.txt"]
+   rebase with a real folder -> 200 {"state":"conflicts","conflicted":1}
+   link made during the conflict target {"code.txt":"SHARED","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["UU c.txt"," M dir/code.txt","?? dir/extra.txt"]
+   ABORT rebase 204  target {"code.txt":"committed","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["?? dir/extra.txt"]
+## type dir
+start target {"code.txt":"SHARED","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["D dir/code.txt"," D dir/two.txt","?? dir"]
+   STASH 409 error: 'dir/code.txt' is beyond a symbolic link
+fatal: Unable to process path dir/code.txt
+Cannot save the current worktree state target {"code.txt":"SHARED","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["D dir/code.txt"," D dir/two.txt","?? dir"]
+   CHECKOUT changes 409 error: Your local changes to the following files would be overwritten by checkout:
+	dir/code.txt
+Please commit your changes or stash them before you switch branches.
+Aborting target {"code.txt":"SHARED","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["D dir/code.txt"," D dir/two.txt","?? dir"]
+   CHECKOUT removes 409 error: Your local changes to the following files would be overwritten by checkout:
+	dir/code.txt
+	dir/two.txt
+Please commit your changes or stash them before you switch branches.
+Aborting target {"code.txt":"SHARED","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["D dir/code.txt"," D dir/two.txt","?? dir"]
+   CHECKOUT changes while the target equals the commit 409 error: Your local changes to the following files would be overwritten by checkout:
+	dir/code.txt
+Please commit your changes or stash them before you switch branches.
+Aborting target {"code.txt":"committed","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["D dir/code.txt"," D dir/two.txt","?? dir"]
+   CHECKOUT removes while the target equals the commit 409 error: Your local changes to the following files would be overwritten by checkout:
+	dir/code.txt
+	dir/two.txt
+Please commit your changes or stash them before you switch branches.
+Aborting target {"code.txt":"committed","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["D dir/code.txt"," D dir/two.txt","?? dir"]
+   merge with a real folder -> 200 {"state":"conflicts","conflicted":1}
+   link made during the conflict target {"code.txt":"SHARED","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["UU c.txt","MD dir/code.txt"," D dir/two.txt","?? dir"]
+   ABORT merge 409 error: Entry 'dir/code.txt' not uptodate. Cannot merge.
+fatal: Could not reset index file to revision 'HEAD'. target {"code.txt":"SHARED","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["UU c.txt","MD dir/code.txt"," D dir/two.txt","?? dir"]
+   rebase with a real folder -> 200 {"state":"conflicts","conflicted":1}
+   link made during the conflict target {"code.txt":"SHARED","extra.txt":"EXTRA","two.txt":"committed two"} dir is link status ["UU c.txt"," D dir/code.txt"," D dir/two.txt","?? dir"]
+   ABORT rebase 204  target {"code.txt":"SHARED","extra.txt":"EXTRA","two.txt":"committed two"} dir is folder status [""]
+cleaned true

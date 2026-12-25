@@ -1,6 +1,6 @@
-import { ChangeTarget, ChangedFile, FolderEntryType } from "../../core/repository-types";
+import { ChangeTarget, ChangedFile, FolderEntryType, WorkingLink } from "../../core/repository-types";
 import { FileListMode } from "../../core/api-client";
-import { FileGroup, FileGroupId, FolderRead } from "../../state/with-changes";
+import { LINK_FOLDER_LIMIT, FileGroup, FileGroupId, FolderRead, linkAbove, opens } from "../../state/with-changes";
 
 /** The height of every row of a file list, in pixels. The list is virtual, so the height is fixed. */
 export const FILE_ROW_HEIGHT = 26;
@@ -26,6 +26,8 @@ export interface FolderRow {
   collapsed: boolean;
   /** The files below it, in all its subfolders. In All files only the changed ones are counted, so the count can be zero. */
   count: number;
+  /** Set when the folder is a link of the working folder. */
+  link?: WorkingLink;
 }
 
 export interface FileRow {
@@ -45,6 +47,12 @@ export interface FileRow {
   /** In the path list the folder part of the path, with a trailing slash; empty in the tree. */
   folder: string;
   depth: number;
+  /** Set when the entry is a link of the working folder. */
+  link?: WorkingLink;
+  /** A link that no read of its folder lists, and that has no file to read: choosing it does nothing. */
+  inert?: boolean;
+  /** The link that the file is read through: the folder link it is behind, or the link to a file that it is. */
+  through?: WorkingLink;
 }
 
 /** What a folder of All files shows in place of its entries while they are read, or when reading them failed. */
@@ -69,6 +77,8 @@ export interface Listing {
   opened: readonly string[];
   /** Every changed path of the listed target, also those of another group (a conflicted file): none of them is listed as unchanged. */
   changed: ReadonlySet<string>;
+  /** The links of the working folder, where the working tree is listed. */
+  links?: readonly WorkingLink[];
 }
 
 /**
@@ -101,6 +111,9 @@ interface Leaf {
   path: string;
   file: ChangedFile | null;
   type: FolderEntryType;
+  link?: WorkingLink;
+  inert?: boolean;
+  through?: WorkingLink;
 }
 
 function fileRow(group: FileGroup, leaf: Leaf, depth: number, withFolder: boolean): FileRow {
@@ -117,6 +130,8 @@ function fileRow(group: FileGroup, leaf: Leaf, depth: number, withFolder: boolea
     name: leaf.path.slice(slash + 1),
     folder: withFolder ? leaf.path.slice(0, slash + 1) : "",
     depth,
+    ...(leaf.link ? { link: leaf.link, inert: leaf.inert } : {}),
+    ...(leaf.through ? { through: leaf.through } : {}),
   };
 }
 
@@ -129,6 +144,10 @@ interface Node {
   changed: number;
   /** The read of this folder's entries, where All files has one. */
   read: FolderRead | null;
+  /** The folder is a link. */
+  link?: WorkingLink;
+  /** The folder is a link to a folder, or behind one: it is shown also when it is empty. */
+  linked?: boolean;
 }
 
 function treeRows(group: FileGroup, files: readonly ChangedFile[], closed: ReadonlySet<string>, allMode: boolean, listing: Listing | null, opened: ReadonlySet<string>): ListRow[] {
@@ -149,19 +168,55 @@ function treeRows(group: FileGroup, files: readonly ChangedFile[], closed: Reado
     const slash = file.path.lastIndexOf("/");
     nodeAt(file.path.slice(0, Math.max(slash, 0))).files.push({ path: file.path, file, type: "file" });
   }
+  const links = new Map((listing?.links ?? []).map((link) => [link.path, link]));
+  /** The entries of the reads that the link rows replace. */
+  const readLinks = new Set<string>();
   if (listing) {
     for (const [folder, read] of Object.entries(listing.folders)) {
+      const through = linkAbove(listing.links, folder);
+      // Behind a link, a folder that was opened and is not listed any more is not shown from its old read.
+      const above = through && folder !== through.path ? listing.folders[folder.slice(0, folder.lastIndexOf("/"))] : undefined;
+      if (above?.status === "ready" && !above.entries.some((entry) => entry.path === folder && entry.type === "folder")) continue;
       const node = nodeAt(folder);
       node.read = read;
+      node.linked = !!through;
       if (read.status !== "ready") continue;
       for (const entry of read.entries) {
-        if (entry.type === "folder") nodeAt(entry.path);
+        if (links.has(entry.path)) {
+          if (entry.type !== "folder") readLinks.add(entry.path);
+        } else if (entry.type === "folder") nodeAt(entry.path);
         // Git for Windows reports the files inside an untracked junction as changes, so a folder of changes can share its path with the
         // link entry. The folder stays, because the changes below it must stay reachable, and the link is not shown a second time.
         else if (!changedPaths.has(entry.path) && !node.folders.has(entry.path.slice(entry.path.lastIndexOf("/") + 1))) {
-          node.files.push({ path: entry.path, file: null, type: entry.type });
+          node.files.push({ path: entry.path, file: null, type: entry.type, ...(through ? { through } : {}) });
         }
       }
+    }
+  }
+  // A link to a folder is a folder that shows its target; changes behind a link that git does not ignore are listed in it. Any
+  // other link is one row.
+  for (const link of links.values()) {
+    const slash = link.path.lastIndexOf("/");
+    const parent = nodeAt(link.path.slice(0, Math.max(slash, 0)));
+    const behind = parent.folders.get(link.path.slice(slash + 1));
+    const leaf = parent.files.find((candidate) => candidate.path === link.path);
+    // In a commit, a link that the commit changed stays the one row of that change, so that it is not listed twice.
+    if (opens(link) && !(leaf && group.id === "files")) {
+      // Git reports a symbolic link itself as a change: that row stays beside the folder.
+      if (leaf) leaf.link = link;
+      const node = nodeAt(link.path);
+      node.link = link;
+      node.linked = true;
+    } else if (behind && behind.files.length + behind.folders.size > 0) behind.link = link;
+    else if (leaf) leaf.link = link;
+    else {
+      parent.folders.delete(link.path.slice(slash + 1));
+      // A changed file of another group is listed there.
+      if (changedPaths.has(link.path)) continue;
+      // A link to a file that git does not list has no view of its own, so it opens the file behind it.
+      const listed = readLinks.has(link.path);
+      const file = !listed && !link.folder && !link.missing;
+      parent.files.push({ path: link.path, file: null, type: "symbolicLink", link, inert: !listed && !file, ...(file ? { through: link } : {}) });
     }
   }
   countBelow(root);
@@ -176,15 +231,16 @@ function treeRows(group: FileGroup, files: readonly ChangedFile[], closed: Reado
       // A folder that holds nothing but one folder is joined with it on one line. In All files that is only known for a folder that was read.
       let last = folder;
       let name = folder.name;
-      while (last.files.length === 0 && last.folders.size === 1 && (!listing || last.read?.status === "ready")) {
+      while (!last.link && last.files.length === 0 && last.folders.size === 1 && (!listing || last.read?.status === "ready")) {
         const next = [...last.folders.values()][0];
         if (listing && next.read?.status !== "ready" && next.changed === 0) break;
         last = next;
         name += `/${last.name}`;
       }
       const key = `${group.id}:${last.path}`;
-      const collapsed = closed.has(key) || (allMode && last.changed === 0 && !opened.has(key));
-      rows.push({ type: "folder", key, group: group.id, name, depth, collapsed, count: last.changed });
+      // A link with very many folders with changes starts closed, like one without changes (`LINK_FOLDER_LIMIT`).
+      const collapsed = closed.has(key) || (allMode && !opened.has(key) && (last.changed === 0 || (!!last.link && changedFolderCount(last) > LINK_FOLDER_LIMIT)));
+      rows.push({ type: "folder", key, group: group.id, name, depth, collapsed, count: last.changed, ...(last.link ? { link: last.link } : {}) });
       if (!collapsed) visit(last, depth + 1);
     }
     for (const leaf of [...node.files].sort((a, b) => comparePaths(a.path, b.path))) rows.push(fileRow(group, leaf, depth, false));
@@ -198,7 +254,12 @@ function treeRows(group: FileGroup, files: readonly ChangedFile[], closed: Reado
  * empty. A folder that was not read yet is never hidden, because it is not known what it holds.
  */
 function holdsNothing(node: Node): boolean {
-  return node.read?.status === "ready" && node.files.length === 0 && [...node.folders.values()].every(holdsNothing);
+  return !node.linked && node.read?.status === "ready" && node.files.length === 0 && [...node.folders.values()].every(holdsNothing);
+}
+
+/** The folder itself and the folders below it that have a change. */
+function changedFolderCount(node: Node): number {
+  return [...node.folders.values()].reduce((count, folder) => count + (folder.changed > 0 ? changedFolderCount(folder) : 0), 1);
 }
 
 /** Sets each folder's count to the changed files below it, including its subfolders. */

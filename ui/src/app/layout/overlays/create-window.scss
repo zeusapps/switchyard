@@ -1,0 +1,87 @@
+@use "../../../styles/controls";
+
+// What removal.scss does not have: the fields, the lines about the start and the links.
+form {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+// Room for the focus outline of a field at the edge of the part that scrolls.
+.body { padding: 2px 4px; margin: 0 -4px; }
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+input[type="text"] { @include controls.text-field; width: 100%; font-size: var(--text-md); }
+input[aria-invalid="true"] { border-color: var(--danger-border); }
+.entry { position: relative; display: block; }
+
+.ghost {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 calc(var(--space-2) + 1px);
+  overflow: hidden;
+  font-size: var(--text-md);
+  white-space: pre;
+  color: var(--muted);
+  pointer-events: none;
+
+  .typed { visibility: hidden; }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.groups { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: var(--space-2); }
+.groups-label { color: var(--text-secondary); font-size: var(--text-xs); }
+.group { height: 18px; padding: 0 5px; font-size: var(--text-xs); font-weight: 600; }
+
+.problem { margin: var(--space-1) 0 0; color: var(--danger); font-size: var(--text-sm); }
+.problem:empty { margin: 0; }
+.action { color: var(--ink); font-weight: 600; }
+.subject, .target, .why { margin: 0; font-size: var(--text-sm); color: var(--muted); }
+.why { color: var(--warning); }
+.holder { margin-top: var(--space-2); }
+.go-on { display: block; margin-top: var(--space-1); }
+
+.fetch-failed {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  font-size: var(--text-sm);
+
+  p { margin: 0 0 var(--space-2); color: var(--danger); white-space: pre-wrap; }
+  button { margin-right: var(--space-2); margin-top: var(--space-1); }
+}
+
+fieldset { margin: var(--space-3) 0 0; padding: 0; border: 0; }
+legend { padding: 0; color: var(--text-secondary); font-size: var(--text-sm); }
+.link { margin-top: var(--space-2); }
+.link .target, .link .why { padding-left: 22px; }
+.link.unavailable label { color: var(--muted); }
+
+pre {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-muted);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+}

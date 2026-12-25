@@ -772,7 +772,7 @@ test.describe("the color and the menu of a group", () => {
     await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (text: string) => (window as unknown as { recordCopy: (text: string) => Promise<void> }).recordCopy(text) } }));
 
     await openMenu(page, "Project");
-    await expect(page.getByRole("menuitem")).toHaveText(["Rename project", "Open all worktrees", "Fetch", "Copy project path", "Close group"]);
+    await expect(page.getByRole("menuitem")).toHaveText(["Rename project", "New worktree", "Open all worktrees", "Fetch", "Copy project path", "Close group"]);
     await menuItem(page, "Copy project path").click();
     await expect.poll(() => copied).toEqual([repo.path]);
 
@@ -971,7 +971,7 @@ test.describe("the color of a single tab", () => {
 
     await tabMenu(page, "Alone");
     await expect(page.getByRole("menuitemradio")).toHaveCount(9);
-    await expect(page.getByRole("menuitem")).toHaveText(["Rename tab", "Close tab", "Copy full path"]);
+    await expect(page.getByRole("menuitem")).toHaveText(["Rename tab", "Close tab", "Copy full path", "New worktree"]);
     await expect(page.getByRole("menuitemradio", { checked: true })).toHaveAccessibleName("No color");
     await choice(page, "Green").click();
     const colored = tabNamed(page, "Alone");

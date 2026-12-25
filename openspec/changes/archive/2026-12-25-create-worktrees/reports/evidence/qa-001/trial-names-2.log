@@ -1,0 +1,23 @@
+"ABC-123" created <sandbox>\Shop-worktrees\ABC-123 msg=null left=[] tab=true
+   upstream/head ABC-123 up=
+"two words" refused 200 problem='two words' is not a valid branch name. folder= action=none 
+" lead" refused 200 problem=' lead' is not a valid branch name. folder= action=none 
+"trail " refused 200 problem='trail ' is not a valid branch name. folder= action=none 
+"CON" failed <sandbox>\Shop-worktrees\CON- msg=Preparing worktree (new branch 'CON')
+fatal: cannot lock ref 'refs/heads/CON': Unable to create '<sandbox>\Shop\.git/refs/heads/CON.lock': Invalid argument left=[] tab=false
+"com1.x" failed <sandbox>\Shop-worktrees\com1.x- msg=Preparing worktree (new branch 'com1.x')
+fatal: cannot lock ref 'refs/heads/com1.x': Unable to create '<sandbox>\Shop\.git/refs/heads/com1.x.lock': Invalid argument left=[] tab=false
+"feature/login" refused 200 problem=The branch 'Feature/Login' is in the way of this name. folder= action=none 
+"Feature/LOGIN" refused 200 problem=The branch 'Feature/Login' is in the way of this name. folder= action=none 
+"remote/only" created <sandbox>\Shop-worktrees\only msg=null left=[] tab=true
+   upstream/head remote/only up=
+"HEAD" refused 200 problem='HEAD' is not a valid branch name. That name is reserved. folder= action=none 
+"a..b" refused 200 problem='a..b' is not a valid branch name. folder= action=none 
+"x.lock" refused 200 problem='x.lock' is not a valid branch name. folder= action=none 
+"origin/feature/zz" created <sandbox>\Shop-worktrees\zz msg=null left=[] tab=true
+   upstream/head origin/feature/zz up=
+branches ABC-123
+Feature/Login
+main
+origin/feature/zz
+remote/only

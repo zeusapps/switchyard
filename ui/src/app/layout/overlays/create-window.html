@@ -1,0 +1,175 @@
+@let now = phase();
+<section class="removal create" data-testid="create">
+  @switch (now.kind) {
+    @case ("form") {
+      @let found = read()!;
+      @let said = shown();
+      <h2 id="overlay-title">New worktree of {{ project() }}</h2>
+      <form novalidate (submit)="submit($event)">
+        <div class="scroll body">
+          <label class="field">
+            <span>Name</span>
+            <span class="entry">
+              <input
+                #nameField
+                autofocus
+                type="text"
+                data-testid="create-name"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="name()"
+                [attr.aria-invalid]="said?.problem ? 'true' : null"
+                aria-describedby="create-action create-problem create-completion"
+                (input)="type($event)"
+                (keydown)="complete($event)"
+              />
+              @if (completion(); as rest) {
+                <span class="ghost" aria-hidden="true"><span class="typed">{{ name() }}</span>{{ rest }}</span>
+              }
+            </span>
+          </label>
+          <span id="create-completion" class="visually-hidden" role="status">{{ completion() ? "Press Tab to complete " + name() + completion() : "" }}</span>
+          @if (groups().length > 0) {
+            <div class="groups" role="group" aria-label="Branch name groups of this repository">
+              <span class="groups-label" aria-hidden="true">Groups:</span>
+              @for (group of groups(); track group) {
+                <button type="button" class="group" data-testid="create-group" [attr.aria-label]="'Start the name with ' + group" (click)="insertGroup(group)">{{ group }}</button>
+              }
+            </div>
+          }
+          <p id="create-problem" class="problem" role="status" data-testid="create-problem">{{ said?.problem }}</p>
+
+          <p id="create-action" class="action" role="status" data-testid="create-action">
+            @if (said && !said.problem && said.action !== "none") {
+              {{ action(found, said) }}
+            } @else {
+              Starts from {{ from(found) }}
+            }
+          </p>
+          @if (said?.action === "held" && said?.holder; as holder) {
+            @if (!holder.missing) {
+              <button type="button" class="go holder" data-testid="create-open-holder" (click)="openHolder(holder)">Open that worktree</button>
+            }
+          } @else if (found.start.subject && (!said || said.action === "new")) {
+            <p class="subject">{{ found.start.subject }}</p>
+          }
+
+          @switch (fetching().kind) {
+            @case ("running") {
+              <p class="note" role="status" data-testid="create-fetching">Fetching {{ found.start.fetchRemote }}…{{ waiting() ? " The worktree is created when it ends." : "" }}</p>
+              <button type="button" class="go-on" data-testid="create-fetch-old" (click)="goOnOld()">Go on with the last known state</button>
+            }
+            @case ("failed") {
+              <div class="fetch-failed" role="alert" data-testid="create-fetch-failed">
+                <p>{{ found.start.fetchRemote }} could not be fetched. {{ $any(fetching()).message }}</p>
+                <button type="button" data-testid="create-fetch-again" (click)="fetchStart()">Try again</button>
+                <button type="button" data-testid="create-fetch-old" (click)="goOnOld()">Go on with the last known state</button>
+              </div>
+            }
+            @case ("old") {
+              <p class="note" data-testid="create-old">The start is the last known state of {{ found.start.fetchRemote }}.</p>
+            }
+          }
+
+          <label class="field">
+            <span>Folder</span>
+            <input
+              type="text"
+              data-testid="create-folder"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Set by the name"
+              [value]="folder()"
+              [attr.aria-invalid]="said?.folderProblem ? 'true' : null"
+              aria-describedby="create-folder-problem"
+              (input)="typeFolder($event)"
+            />
+          </label>
+          <p id="create-folder-problem" class="problem" role="status" data-testid="create-folder-problem">{{ said?.folderProblem }}</p>
+
+          @if (links() === null) {
+            <p class="note" role="status" data-testid="create-reading-links">Reading the links…{{ wanted() && !waiting() ? " The worktree is created when they are read." : "" }}</p>
+          } @else if (links()!.length > 0) {
+            <fieldset data-testid="create-links">
+              <legend>Links</legend>
+              @for (link of links(); track link.id) {
+                <div class="link" [class.unavailable]="link.missing" data-testid="create-link">
+                  <label>
+                    <input type="checkbox" [checked]="chosen().has(link.id)" [disabled]="link.missing" (change)="toggle(link, $event)" />
+                    <span>{{ link.path }}</span>
+                  </label>
+                  <p class="target">to {{ link.target }}</p>
+                  @if (link.missing) {
+                    <p class="why">Not available: the target does not exist.</p>
+                  } @else if (!link.ignored) {
+                    <p class="why">Git does not ignore this path, so the link shows as a change.</p>
+                  }
+                </div>
+              }
+            </fieldset>
+          }
+          @if (refusal() ?? checkFailure(); as message) {
+            <p class="problem" role="alert" data-testid="create-error">{{ message }}</p>
+          }
+        </div>
+        <footer>
+          <button type="button" data-testid="create-cancel" (click)="close()">Cancel</button>
+          <button type="submit" class="go" data-testid="create-confirm" [disabled]="blocked()">Create</button>
+        </footer>
+      </form>
+    }
+    @case ("result") {
+      <h2 id="overlay-title">{{ title(now.result) }}</h2>
+      <p class="path">{{ now.result.path }}</p>
+      <div class="scroll" tabindex="0" role="group" aria-label="What happened">
+        @if (now.result.message) {
+          <pre data-testid="create-message">{{ now.result.message }}</pre>
+        }
+        @if (now.result.linksNotMade.length > 0) {
+          <p>These links were not made:</p>
+          <ul data-testid="create-not-made">
+            @for (link of now.result.linksNotMade; track link.path) {
+              <li>{{ link.path }}: {{ link.why }}</li>
+            }
+          </ul>
+        }
+        @if (now.result.left.length > 0) {
+          <p>This is left:</p>
+          <ul data-testid="create-left">
+            @for (item of now.result.left; track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        }
+      </div>
+      <footer>
+        <button autofocus type="button" data-testid="create-cancel" (click)="close()">Close</button>
+        @if (now.result.outcome === "failed") {
+          <button type="button" class="go" data-testid="create-back" (click)="back()">Back</button>
+        }
+      </footer>
+    }
+    @case ("error") {
+      <h2 id="overlay-title">{{ now.title }}</h2>
+      <p role="alert">{{ now.message }}</p>
+      <footer>
+        <button autofocus type="button" data-testid="create-cancel" (click)="close()">Close</button>
+        @if (now.retry) {
+          <button type="button" class="go" data-testid="create-retry" (click)="open()">Try again</button>
+        }
+      </footer>
+    }
+    @case ("reading") {
+      <h2 id="overlay-title">New worktree</h2>
+      <p role="status">Reading the repository…</p>
+      <footer>
+        <button autofocus type="button" data-testid="create-cancel" (click)="close()">Cancel</button>
+      </footer>
+    }
+    @default {
+      <h2 id="overlay-title">Creating worktree {{ name() }}</h2>
+      <p class="path">{{ folder() }}</p>
+      <p class="status" role="status" tabindex="-1" autofocus>Creating… A large repository takes a while.</p>
+    }
+  }
+</section>

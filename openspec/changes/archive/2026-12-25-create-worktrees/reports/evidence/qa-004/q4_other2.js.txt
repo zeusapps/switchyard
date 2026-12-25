@@ -1,0 +1,14 @@
+const L = require('./lib'); const { fs, path, git, write, link, log, root, call } = L;
+const content = t => Object.entries(L.snap(t)).filter(([, v]) => v !== 'dir').map(([k]) => k);
+L.run(async () => {
+  await L.start(); let n = 0;
+  for (const action of ['stash', 'checkout']) {
+    const repo = path.join(root, 'r' + ++n); fs.mkdirSync(repo); git(repo, 'init', '-q', '-b', 'main'); write(path.join(repo, 'notes'), 'committed\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'base');
+    git(repo, 'switch', '-qc', 'other'); write(path.join(repo, 'notes'), 'other\n'); git(repo, 'commit', '-qam', 'o'); git(repo, 'switch', '-q', 'main');
+    const t = path.join(root, 't' + n); write(path.join(t, 'keep.txt'), 'SHARED\n'); write(path.join(t, 'inner', 'k.txt'), 'S\n'); fs.unlinkSync(path.join(repo, 'notes')); link(t, path.join(repo, 'notes'), 'junction');
+    const id = await L.open(repo), api = `/api/repositories/${id}`;
+    const r = action === 'stash' ? await call('POST', api + '/stashes', {}) : await call('POST', api + '/branches/checkout', { name: 'other', hash: git(repo, 'rev-parse', 'other').trim() });
+    log('junction where a committed file was;', action, r.status, (r.body.error ?? '').slice(0, 200), 'target files', content(t), 'status', git(repo, 'status', '--porcelain', '-uall').trim());
+    if (action === 'stash' && git(repo, 'stash', 'list').trim()) { const p = await call('POST', api + '/stashes/pop', { index: 0, hash: git(repo, 'rev-parse', 'stash@{0}').trim() }); log('   pop', p.status, (p.body.error ?? '').slice(0, 300), 'target files', content(t)); }
+  }
+});

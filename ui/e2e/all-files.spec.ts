@@ -90,6 +90,8 @@ test.describe("All files", () => {
     await selectCommit(page, "Change main");
     await showAllFiles(page);
     await expect(unchanged(page, "other.ts")).toBeVisible();
+    // The read of `src` is one of its own, and its note must be gone before the note of `docs` is looked for.
+    await expect(unchanged(page, "util.ts")).toBeVisible();
 
     await folder(page, "docs").click();
 
@@ -172,7 +174,7 @@ test.describe("All files", () => {
     await expect(unstaged.filter({ hasText: "out.o" })).toHaveCount(0);
   });
 
-  test("shows an untracked junction once, as the folder of changes that git reports below it, and reads nothing outside", async ({ signedIn: page }) => {
+  test("shows an untracked junction once, as the folder of changes that git reports below it, and reads nothing behind it until it is opened", async ({ signedIn: page }) => {
     const repo = sandbox.create("all-junction");
     repo.write("a.txt", "a\n");
     commitAll(repo, "Start");
@@ -192,8 +194,8 @@ test.describe("All files", () => {
         await expect(unchanged(page, "junc")).toHaveCount(0);
         await expect(entry(page, "junc")).toHaveCount(0);
       } else {
-        // Git reports a symbolic link as a file, so the link is one file entry and never a folder.
-        await expect(folder(page, "junc")).toHaveCount(0);
+        // Git reports a symbolic link itself as a change: that entry stays beside the folder that opens.
+        await expect(folder(page, "junc")).toHaveCount(1);
         await expect(entry(page, "junc")).toHaveCount(1);
       }
       await expect(page.getByText("TOP SECRET OUTSIDE CONTENT")).toHaveCount(0);

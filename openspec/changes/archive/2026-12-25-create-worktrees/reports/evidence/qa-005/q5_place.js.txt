@@ -1,0 +1,34 @@
+const L = require('./lib'); const { fs, path, git, write, link, log, root, call } = L;
+const snapW = repo => { const s = {}; for (const [k, v] of Object.entries(L.snap(repo))) if (!(k === '.git/' || k.startsWith('.git/'))) s[k] = v; return s; };
+L.run(async () => {
+  await L.start(); let n = 0, cases = 0, bad = 0; const messages = new Set();
+  for (const committed of ['file', 'symlink']) for (const name of ['notes', 'sub/dir/notes', 'папка с пробелом/заметки'])
+  for (const standing of ['junction', 'folder', 'folder with junction']) for (const ignored of [false, true]) {
+    const repo = path.join(root, 'r' + ++n); fs.mkdirSync(repo); git(repo, 'init', '-q');
+    write(path.join(repo, 'a.txt'), 'a\n'); write(path.join(repo, 'gone.txt'), 'g\n');
+    const full = path.join(repo, name);
+    if (committed === 'file') write(full, 'committed 1\ncommitted 2\n'); else { write(path.join(root, 'linktarget' + n, 'k'), 'k'); link(path.join(root, 'linktarget' + n, 'k'), full, 'file'); }
+    git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one');
+    fs.unlinkSync(full);
+    const t = path.join(root, 't' + n); write(path.join(t, 'keep.txt'), 'SHARED\n'); write(path.join(t, 'inner', 'k2.txt'), 'SHARED2\n');
+    if (standing === 'junction') link(t, full, 'junction');
+    else { fs.mkdirSync(full); write(path.join(full, 'mine.txt'), 'MINE\n'); if (standing === 'folder with junction') link(t, path.join(full, 'shared'), 'junction'); }
+    if (ignored) write(path.join(repo, '.git', 'info', 'exclude'), (standing === 'junction' ? name + '/\n' + name + '/*\n' : standing === 'folder' ? name + '/mine.txt\n' : name + '/shared\n' + name + '/shared/\n'));
+    write(path.join(repo, 'a.txt'), 'a changed\n'); fs.unlinkSync(path.join(repo, 'gone.txt')); write(path.join(repo, 'new.txt'), 'new\n');
+    const id = await L.open(repo), api = `/api/repositories/${id}`; const T0 = L.snap(t), W0 = snapW(repo);
+    const list = (await call('GET', api + '/changes?kind=unstaged')).body; const files = list.files ?? list; const paths = files.map(f => f.path);
+    const row = files.find(f => f.path === name);
+    const out = [];
+    const attempt = async (label, body) => { cases++; const r = await call('POST', api + '/discard', body); const td = L.same(T0, L.snap(t)), wd = L.same(W0, snapW(repo)); const err = typeof r.body.error === 'string' ? r.body.error : JSON.stringify(r.body); const ok = r.status === 409 && !td.length && !wd.length && err.includes('Nothing was discarded'); if (!ok) bad++; else messages.add(label + ': ' + err.replace(/behind the link '.*', which points at .*\. Nothing/, "behind the link ..., which points at .... Nothing")); out.push(label + ':' + r.status + (ok ? '' : ' PROBLEM ' + JSON.stringify({ err, td, wd }))); };
+    if (row) {
+      await attempt('one row', { paths: [name] });
+      const d = (await call('GET', api + '/changes/diff?kind=unstaged&path=' + encodeURIComponent(name))).body;
+      if (d && d.hash && d.lines.length) await attempt('lines', { path: name, hash: d.hash, lines: d.lines.map((_, i) => i).filter(i => d.lines[i] !== undefined).slice(0, 1) });
+      await attempt('row with others', { paths: ['a.txt', 'new.txt', 'gone.txt', name] });
+      await attempt('discard all', { paths });
+    } else out.push('NO ROW ' + JSON.stringify(paths));
+    log(committed, JSON.stringify(name), standing, ignored ? 'ignored' : 'not ignored', 'row', row?.status, out.join(' | '));
+    await call('DELETE', api);
+  }
+  log('layouts', n, 'requests', cases, 'problems', bad); for (const m of messages) log('MSG', m.replace(/sub\/dir\/|папка с пробелом\//g, '<dir>/'));
+});

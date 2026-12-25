@@ -1,6 +1,6 @@
 import { changedFile } from "../../state/fake-repository-service";
 import { FileGroup } from "../../state/with-changes";
-import { FolderEntry } from "../../core/repository-types";
+import { FolderEntry, WorkingLink } from "../../core/repository-types";
 import { FolderRead } from "../../state/with-changes";
 import { Listing, ListRow, listRows } from "./file-rows";
 
@@ -212,5 +212,79 @@ describe("listRows", () => {
 
       expect(describeRows(rows)).toEqual(["# Conflicted", "sub/", "  clash.txt", "# Unstaged", "unread/ (collapsed)", "z.txt (unchanged)"]);
     });
+  });
+});
+
+describe("listRows with links", () => {
+  const link = (path: string, folder = true): WorkingLink => ({ path, target: `C:/shared/${path}`, missing: false, folder });
+  const read = (...entries: [string, FolderEntry["type"]][]): FolderRead => ({
+    status: "ready",
+    error: null,
+    entries: entries.map(([path, type]) => ({ path, name: path.slice(path.lastIndexOf("/") + 1), type })),
+  });
+  it("lists a committed link once in the commit that changed it, and opens it as a folder where the commit did not", () => {
+    const commit = (files: string[]) =>
+      listRows([group(files)], "all", [], { group: "files", folders: { "": read(["docs", "symbolicLink"]) }, opened: [], changed: new Set(files), links: [link("docs")] });
+
+    expect(describeRows(commit(["docs"]))).toEqual(["docs"]);
+    expect(describeRows(commit([]))).toEqual(["docs/ (collapsed)"]);
+  });
+
+  const rowsOf = (files: string[], folders: Listing["folders"], links: WorkingLink[], opened: string[] = []) =>
+    listRows([group(files, { id: "unstaged" })], "all", [], { group: "unstaged", folders, opened, changed: new Set(files), links });
+
+  it("shows a link that no read lists, and has nothing to open, as one inert row, also below a folder that only it is in", () => {
+    const rows = rowsOf([], { "": read(["a.txt", "file"]) }, [{ ...link("openspec", false), missing: true }, { ...link("tools/extra"), missing: true }], ["unstaged:tools"]);
+
+    expect(rows.flatMap((row) => (row.type === "file" && row.link ? [[row.path, row.inert]] : []))).toEqual([["tools/extra", true], ["openspec", true]]);
+  });
+
+  it("puts the link in place of the folder or the entry that the read lists, and a link to a folder starts collapsed", () => {
+    const rows = rowsOf([], { "": read(["docs", "folder"], ["notes.md", "symbolicLink"]) }, [link("docs"), link("notes.md", false)]);
+
+    expect(describeRows(rows)).toEqual(["docs/ (collapsed)", "notes.md (unchanged)"]);
+    expect(rows.flatMap((row) => (row.type === "file" ? [[row.path, !!row.through]] : []))).toEqual([["notes.md", false]]);
+  });
+
+  it("starts a link with very many folders with changes closed until it is opened", () => {
+    const many = (folders: number) => Array.from({ length: folders }, (_, at) => `docs/d${at}/f.txt`);
+    const first = (files: string[], opened?: string[]) => describeRows(rowsOf(files, {}, [link("docs")], opened))[0];
+
+    // The link itself is one of the folders with changes.
+    expect(first(many(9))).toBe("docs/");
+    expect(first(many(10))).toBe("docs/ (collapsed)");
+    expect(first(many(10), ["unstaged:docs"])).toBe("docs/");
+  });
+
+  it("opens a link to a folder like a folder, with files that are read through it, and keeps it when a folder behind it is empty", () => {
+    const folders = { "": read(), docs: read(["docs/empty", "folder"], ["docs/up", "symbolicLink"], ["docs/plan.md", "file"]), "docs/empty": read() };
+
+    const rows = rowsOf([], folders, [link("docs")], ["unstaged:docs", "unstaged:docs/empty"]);
+
+    expect(describeRows(rows)).toEqual(["docs/", "  empty/", "  plan.md (unchanged)", "  up (unchanged)"]);
+    expect(rows.flatMap((row) => (row.type === "file" ? [row.through?.path] : []))).toEqual(["docs", "docs"]);
+  });
+
+  it("does not show a changed file twice behind a link that git does not ignore", () => {
+    const folders = { "": read(), docs: read(["docs/plan.md", "file"], ["docs/kept.md", "file"]) };
+
+    const rows = rowsOf(["docs/plan.md"], folders, [link("docs")], ["unstaged:docs"]);
+
+    expect(describeRows(rows)).toEqual(["docs/", "  kept.md (unchanged)", "  plan.md"]);
+  });
+
+  it("drops a folder behind a link that its folder does not list any more", () => {
+    const folders = { "": read(), docs: read(["docs/kept.md", "file"]), "docs/gone": read(["docs/gone/old.md", "file"]) };
+
+    const rows = rowsOf([], folders, [link("docs")], ["unstaged:docs", "unstaged:docs/gone"]);
+
+    expect(describeRows(rows)).toEqual(["docs/", "  kept.md (unchanged)"]);
+  });
+
+  it("keeps the changes behind a link in it, starts it expanded then, and does not join it with the folder above", () => {
+    const rows = rowsOf(["a/docs/plan.md"], { "": read(["a", "folder"]), a: read(["a/docs", "folder"]) }, [link("a/docs")]);
+
+    expect(rows.flatMap((row) => (row.type === "folder" ? [[row.name, !!row.link]] : []))).toEqual([["a/docs", true]]);
+    expect(rows.some((row) => row.type === "file" && row.path === "a/docs/plan.md")).toBe(true);
   });
 });

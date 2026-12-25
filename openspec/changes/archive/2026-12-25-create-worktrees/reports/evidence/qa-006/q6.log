@@ -1,0 +1,45 @@
+ok      discard all while the folder holds the new file 409 'foo.ts' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      new file, then the deleted file 204 
+ok      file empty folder 204 
+ok      file nested empty folders, non-Latin 204 
+ok      file own file deep 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      file empty file deep 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      file hidden file 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      file ignored file 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      file junction deep, ignored 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      file junction to an empty folder 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      file directory symlink deep 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      file file symlink deep 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      file the path is a junction to an empty folder 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      file nested repository without files of its own 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      file file deeper than 260 characters 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      symlink empty folder 204 
+ok      symlink nested empty folders, non-Latin 204 
+ok      symlink own file deep 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      symlink empty file deep 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      symlink hidden file 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      symlink ignored file 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      symlink junction deep, ignored 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      symlink junction to an empty folder 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      symlink directory symlink deep 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      symlink file symlink deep 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      symlink the path is a junction to an empty folder 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      symlink nested repository without files of its own 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+ok      symlink file deeper than 260 characters 409 'sub/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+info    chosen lines over an empty folder 409 error: unable to write file 'notes' mode 100644: Is a directory now folder
+ok      folder that cannot be listed 409 'notes' cannot be discarded: 'notes' cannot be looked at. Nothing was discarded.
+ok      repository config edits only one row 204  
+ok      repository config edits only discard all 204  
+info    repository config submodule row offers no lines
+ok      repository config with a new commit one row 204  
+ok      repository config with a new commit discard all 204  
+info    repository config submodule row offers no lines
+ok      global config edits only one row 204  
+ok      global config edits only discard all 204  
+info    global config submodule row offers no lines
+ok      global config with a new commit one row 204  
+ok      global config with a new commit discard all 204  
+info    global config submodule row offers no lines
+ok      junction at a submodule, recurse on: all 204  row 204  listed a.txt
+problems 0
+cleaned true

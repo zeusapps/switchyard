@@ -87,7 +87,8 @@ export class DetailsPanel {
     const read = this.store.activeFolders();
     if (!this.allFiles() || !read || read.key !== this.store.activeChanges()?.key) return undefined;
     const changed = new Set((this.store.activeChanges()?.parts[0]?.list?.files ?? []).map((file) => file.path));
-    return { group: read.group, folders: read.reads, opened: this.store.activeExpandedFolders(), changed };
+    const links = read.linked ? this.store.links()[this.store.activeId() ?? ""] : undefined;
+    return { group: read.group, folders: read.reads, opened: this.store.activeExpandedFolders(), changed, links: links ?? [] };
   });
   protected readonly parts = computed(() => this.store.activeChanges()?.parts ?? []);
   /** The state of the file list: reading, git's message, no files, or the groups. */
@@ -140,7 +141,28 @@ export class DetailsPanel {
     return item && item.kind === "commit" && item.parents.length > 1 ? item.parents[0] : null;
   });
 
+  /**
+   * A new value reads the links: where All files shows them, once for each complete read of the uncommitted changes, so that the
+   * folders behind a link are read once, and for the checked-out commit with each read of the status.
+   */
+  private readonly linkRound = computed(
+    () => {
+      const id = this.store.activeId();
+      if (!id || !this.allFiles() || !this.store.activeShowsLinks()) return null;
+      const read = this.store.workingTreeSelected()[id] ? this.store.changesRead()[id] : this.store.activeStatus();
+      return read === undefined ? null : { id, read };
+    },
+    { equal: (a, b) => a?.id === b?.id && a?.read === b?.read },
+  );
+
   constructor() {
+    effect((cleanup) => {
+      const id = this.linkRound()?.id;
+      if (!id) return;
+      const abort = new AbortController();
+      cleanup(() => abort.abort());
+      untracked(() => void this.readLinks(id, abort.signal));
+    });
     // The icon rules load when the first row is about to be drawn, and not before. A list that is ready has rows, also in All files on a version without changes.
     effect(() => {
       if (this.listState() === "ready") untracked(() => this.store.loadFileIcons());
@@ -152,6 +174,18 @@ export class DetailsPanel {
         this.detailsExpanded.set(false);
       }
     });
+  }
+
+  private async readLinks(id: string, signal: AbortSignal): Promise<void> {
+    try {
+      const links = await this.store.readLinks(id, signal);
+      if (!signal.aborted) await this.store.setLinks(id, links, signal);
+    } catch (error) {
+      // The list stays as it is without the links, and the folders that waited for them are read.
+      if (signal.aborted) return;
+      console.error(error);
+      await this.store.setLinks(id, this.store.links()[id] ?? [], signal);
+    }
   }
 
   protected toggleDetails(): void {

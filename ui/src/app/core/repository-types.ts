@@ -294,6 +294,77 @@ export interface FolderEntry {
   type: FolderEntryType;
 }
 
+/** Where New worktree was chosen: the default branch, a commit (`value` is its hash), a local branch or a remote branch. */
+export interface WorktreeStart {
+  kind: "default" | "commit" | "branch" | "remoteBranch";
+  value?: string;
+}
+
+export interface OfferedLink {
+  id: string;
+  /** Relative to the worktree, with forward slashes. */
+  path: string;
+  target: string;
+  kind: "junction" | "folder" | "file";
+  missing: boolean;
+  ignored: boolean;
+  /** It was chosen the last time. */
+  selected: boolean;
+}
+
+/** What the New worktree window reads when it opens. */
+export interface NewWorktree {
+  start: {
+    /** `origin/main`, a branch name, or `commit`. */
+    label: string;
+    commit: string | null;
+    subject: string | null;
+    /** The remote to fetch first, or null when a fetch cannot change the start. */
+    fetchRemote: string | null;
+  };
+  name: string;
+}
+
+/** What a name would do. `source` is the remote branch of `track`, `holder` the worktree of `held`. */
+export interface WorktreeName {
+  action: "none" | "new" | "local" | "track" | "held";
+  commit: string | null;
+  source: string | null;
+  /** `missing`: the folder of the worktree is gone, and git still lists it. */
+  holder: { path: string; name: string; tabId: string | null; missing: boolean } | null;
+  problem: string | null;
+  folder: string | null;
+  folderProblem: string | null;
+}
+
+export interface CreateWorktree {
+  kind: WorktreeStart["kind"];
+  value?: string;
+  name: string;
+  /** Null for the usual folder. */
+  folder: string | null;
+  action: WorktreeName["action"];
+  commit: string;
+  links: string[];
+}
+
+export interface CreatedWorktree {
+  outcome: "created" | "changed" | "failed";
+  path: string;
+  message: string | null;
+  tabId: string | null;
+  linksNotMade: { path: string; why: string }[];
+  left: string[];
+}
+
+/** A link of the working folder. `folder` says that its target is a folder. */
+export interface WorkingLink {
+  path: string;
+  target: string;
+  missing: boolean;
+  folder: boolean;
+}
+
 /** One changed file of a list. The counts are null for a binary or conflicted file. */
 export interface ChangedFile {
   status: ChangeStatus;
@@ -378,6 +449,8 @@ export interface DiffFile {
   status?: FileStatus;
   /** The file has no change in the version: it is read, not compared. */
   unchanged?: boolean;
+  /** The link of the working folder that the file is read through: its own path for a link to a file, else the folder it is behind. */
+  link?: string;
   untracked?: boolean;
   conflicted?: boolean;
 }

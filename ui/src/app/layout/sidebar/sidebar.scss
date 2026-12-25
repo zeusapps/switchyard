@@ -294,3 +294,22 @@ aside {
     display: none;
   }
 }
+
+// New worktree, at the end of the Worktrees heading. The keyboard has it in the heading's menu.
+.row .add {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+
+  svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  &:hover { background: var(--accent-bg); color: var(--accent); }
+}

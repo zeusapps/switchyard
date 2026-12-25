@@ -261,6 +261,9 @@ export class DiffView {
   protected readonly targetDescription = computed(() => {
     const target = this.open()?.target;
     if (!target) return "";
+    // A file behind a link is read from the working folder, also when it was opened from the list of a commit.
+    const link = this.open()?.file.link;
+    if (link !== undefined) return `In the working folder, behind the link ${link}`;
     if (this.unchanged()) {
       switch (target.kind) {
         case "commit": return `In commit ${target.hash.slice(0, 7)}`;

@@ -1,0 +1,7 @@
+const L = require('./lib'); const { fs, path, git, write, link, log, root } = L;
+L.run(async () => {
+  const repo = path.join(root, 'r'); fs.mkdirSync(repo); git(repo, 'init', '-q'); write(path.join(repo, 'notes'), 'c\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one');
+  const t = path.join(root, 't'); write(path.join(t, 'keep.txt'), 'SHARED\n'); write(path.join(t, 'inner', 'k.txt'), 'S2\n'); fs.unlinkSync(path.join(repo, 'notes')); link(t, path.join(repo, 'notes'), 'junction');
+  git(repo, 'stash', 'push', '--include-untracked', '-q'); log('target after stash', fs.readdirSync(t));
+  log('stash holds', git(repo, 'ls-tree', '-r', '--name-only', 'stash@{0}^3').trim().split('\n'));
+});

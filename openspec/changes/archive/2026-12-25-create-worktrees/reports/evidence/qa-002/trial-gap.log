@@ -1,0 +1,31 @@
+taken failed left=["The branch taken"] tab=false msg=fatal: 'taken' is already used by worktree at '<sandbox>/theirs-wt'
+  hook ran true
+  folder (none)
+  other worktree unchanged true
+moved failed left=["The branch moved","The folder <sandbox>\\Gap-worktrees\\moved"] tab=false msg=fatal: '<sandbox>/Gap-worktrees/moved' already exists
+  hook ran true
+  folder ["keep"]
+  other worktree unchanged true
+filled failed left=["The folder <sandbox>\\Gap-worktrees\\filled"] tab=false msg=fatal: '<sandbox>/Gap-worktrees/filled' already exists
+  hook ran true
+  folder ["keep"]
+  other worktree unchanged true
+vetoed failed left=[] tab=false msg=fatal: ref updates aborted by hook
+  hook ran true
+  folder (none)
+  other worktree unchanged true
+listed ["<sandbox>/Gap [main]","<sandbox>/gap-other [other]","<sandbox>/theirs-wt [taken]"]
+offered ["cfg/local:junction:true","notes.txt:file:true","Плагины dir/x y:junction:false"]
+nested created notMade=[]
+  made cfg/local
+  made notes.txt
+  made Плагины dir/x y
+  targets and source same true
+behind a toolbar fetch Creating worktree five |  | <sandbox>\Tool-worktrees\five |  | Creating… A large repository takes a while.
+  buttons []
+  Escape closes false
+  cancel buttons 1
+  Cancel cannot be clicked undefined
+  fetch processes 1
+  made (none)
+  window Creating worktree five |  | <sandbox>\Tool-worktrees\five |  | Creating… A large repository takes a while.

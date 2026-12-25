@@ -1,0 +1,25 @@
+const L = require('./lib'); const { git, write, api, log, fs, path, root } = L;
+const show = r => r.result ? `${r.result.outcome} msg=${r.result.message} left=${JSON.stringify(r.result.left)} notMade=${JSON.stringify(r.result.linksNotMade)} tab=${!!r.result.tabId}` : `refused ${r.status} ${JSON.stringify(r.check)}`;
+(async () => {
+  try {
+    const { page } = await L.start();
+    // <Project>-worktrees itself is a junction: the default folder
+    const repo = L.project('Shop'); const elsewhere = path.join(root, 'elsewhere'); fs.mkdirSync(elsewhere); fs.symlinkSync(elsewhere, repo + '-worktrees', 'junction');
+    let id = await api.open(repo); await page.reload();
+    await page.getByTestId('sidebar-new-worktree').click(); const d = page.getByTestId('create'), name = d.getByTestId('create-name'); await name.waitFor(); await name.fill('ABC-9'); await name.press('Enter');
+    await d.getByRole('heading', { name: /was/ }).waitFor({ timeout: 30000 }).catch(() => {});
+    log('default folder below a junction: window', (await d.count()) ? await d.innerText() : '(closed)');
+    log('  git list', git(repo, 'worktree', 'list')); log('  complete', fs.existsSync(path.join(elsewhere, 'ABC-9', 'readme.md')) && git(path.join(elsewhere, 'ABC-9'), 'status', '--porcelain') === '');
+    await d.locator('.path').evaluate((e, base) => { e.textContent = e.textContent.split(base).join('C:\\sandbox'); }, root);
+    await d.locator('li').evaluateAll((es, base) => es.forEach(e => { e.textContent = e.textContent.split(base).join('C:\\sandbox'); }), root);
+    await page.screenshot({ path: path.join(__dirname, 'pics9c', 'qa-001-folder-below-junction.png') });
+    // long paths with core.longpaths
+    fs.appendFileSync(L.gitconfig, '[core]\n\tlongpaths = true\n');
+    const long = L.project('Long'); const src = path.join(root, 'src-l'); git(long, 'worktree', 'add', '-qb', 's', src);
+    const shared = path.join(root, 'shared'); write(path.join(shared, 'p'), 'p'); fs.symlinkSync(shared, path.join(src, 'openspec'), 'junction');
+    id = await api.open(long); const links = (await api.read(id)).body.links.map(l => l.id);
+    const folder = path.join(root, 'L'.repeat(100), 'M'.repeat(100), 'N'.repeat(60));
+    const r = await api.create(id, 'deep', { folder, links }); log('long path len=' + folder.length, show(r));
+    if (r.result?.tabId) { log('  link made', fs.lstatSync(path.join(folder, 'openspec')).isSymbolicLink()); log('  links api', (await api.call('GET', `/api/repositories/${r.result.tabId}/links`)).body.map(l => l.path)); await api.call('DELETE', '/api/repositories/' + r.result.tabId); }
+  } finally { await L.stop(); L.cleanup(); }
+})().catch(async e => { console.error(L.mask(e.stack)); await L.stop(); L.cleanup(); process.exit(1); });

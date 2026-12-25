@@ -1,0 +1,30 @@
+const L = require('./lib'); const { fs, path, git, write, link, log, root, call } = L;
+const rows0 = { theme: 'light', lightTheme: 'switchyard', darkTheme: 'switchyard', calmMode: false, sidebarWidth: 280, detailsWidth: 420, labelsWidth: 220, fileListMode: 'all', diffLayout: 'unified', ignoreWhitespace: false, markdownView: 'rendered', authorPictures: false };
+L.run(async () => {
+  const { page } = await L.start({ viewport: { width: 1440, height: 1600 } }); await call('PUT', '/api/preferences', rows0);
+  const list = page.getByTestId('file-list'); const row = n => list.locator('.row').filter({ has: page.getByText(n, { exact: true }) });
+  let reqs = []; page.on('request', r => { const u = new URL(r.url()); if (/\/(files|links)/.test(u.pathname)) reqs.push(u.pathname.replace(/\/api\/repositories\/[^/]+/, '')); });
+  const count = () => reqs.reduce((a, r) => (a[r] = (a[r] || 0) + 1, a), {});
+  const wait = (ms = 3000) => page.waitForTimeout(ms);
+  const expanded = async () => ({ docs: (await row('docs').count()) ? await row('docs').getAttribute('aria-expanded') : 'none', rows: await list.locator('.row').count(), notes: await page.getByTestId('folder-note').allInnerTexts() });
+  for (const [name, folders] of [['ten', 9], ['eleven', 10]]) {
+    const sh = path.join(root, name + '-t'); for (let d = 0; d < folders; d++) write(path.join(sh, 'd' + d, 'f.txt'), 'x\n'); write(path.join(sh, 'top.txt'), 'x\n');
+    const repo = path.join(root, name); write(path.join(repo, 'readme.md'), '# x\n'); git(repo, 'init', '-q'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'Start ' + name); link(sh, path.join(repo, 'docs'), 'junction');
+    const id = await L.open(repo); await page.reload(); await wait(1000); await page.getByTestId('tab').filter({ hasText: name }).first().click(); reqs = [];
+    await page.getByTestId('graph').locator('app-graph-row.wip').click(); await wait(4000);
+    log(name, 'folders with changes (link included):', folders + 1, await expanded(), count());
+    reqs = []; write(path.join(repo, 'own.txt'), 'x'); await wait(5000); log('  after a change', await expanded(), count());
+    if (await row('docs').getAttribute('aria-expanded') === 'false') {
+      reqs = []; await row('docs').click(); await wait(3000); log('  opened by hand', await expanded(), count());
+      reqs = []; write(path.join(repo, 'own2.txt'), 'x'); await wait(6000); log('  after a change while open', await expanded(), count());
+      await row('docs').click(); await wait(); reqs = []; write(path.join(repo, 'own3.txt'), 'x'); await wait(5000); log('  closed by hand, after a change', await expanded(), count());
+    }
+    await call('DELETE', '/api/repositories/' + id);
+  }
+  // no link at all, more than ten folders with changes
+  const repo = path.join(root, 'plain'); for (let d = 0; d < 15; d++) write(path.join(repo, 'm' + d, 'f.txt'), 'a\n'); git(repo, 'init', '-q'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'Start plain');
+  await L.open(repo); await page.reload(); await wait(1500);
+  await page.getByTestId('graph').getByText('Start plain', { exact: true }).click(); reqs = []; await wait(5000); log('plain, checked-out commit, 15 folders: f.txt rows', await row('f.txt').count(), await expanded(), count());
+  for (let d = 0; d < 15; d++) write(path.join(repo, 'm' + d, 'f.txt'), 'b\n'); await wait(4000);
+  await page.reload(); await wait(1500); await page.getByTestId('graph').locator('app-graph-row.wip').click(); reqs = []; await wait(5000); log('plain, uncommitted, fresh page: f.txt rows', await row('f.txt').count(), await expanded(), count());
+});

@@ -13,6 +13,11 @@ Run every build and test command below through `./scripts/quiet.ps1 <command>` (
 - Restore: `dotnet restore --locked-mode`, and `npm ci` in `ui/`
 - Build: `dotnet build -c Release --no-restore` (also builds the interface)
 - Tests: `dotnet test -c Release --no-build --no-restore`
+- Who runs what (the user's decision of 2026-12-25, because the same suites ran several times in each round):
+  - The developer runs the .NET test classes (`--filter`) and the browser specs of the code it touched, in Edge, and names them.
+  - QA runs the full .NET suite once per review round.
+  - A recheck of a small fix runs only the related tests. The full .NET suite runs once more on the last target before the trial package, or before the push when no new package is made.
+  - WebKit for Windows runs once per change, on the last target before the trial package. The hosted checks run the full browser suite in it after each push.
 - Interface tests, in `ui/`. The developer runs them when `ui/` changes:
   - Unit tests: `npm test`
 - Slow suite, in `ui/`: the full browser suite, `npm run test:e2e`. It runs with no window.
@@ -70,7 +75,7 @@ What is not supported, so add no code for it and raise no findings about it:
   - No wall-clock budgets: inject a clock or time provider. A timeout that only stops a hung test is fine.
   - A review does not request tests for suggestions. A new test needs an acceptance criterion, and a gap in test coverage alone is not a reason for a fix round.
 - Systems: a check that ran on one system says which one. A CI run on a hosted Mac, and a browser test in WebKit for Windows, do not count as a trial on a real Mac. The macOS checks in "Settings and extensions" are the steps of Validate's macOS job, so their evidence is a Validate run (or a Mac probe run for named specs, see `docs/development.md`); a real Mac is tried only through `docs/roadmaps/macos-checklist.md`.
-- Functional checks for QA, on Windows: the .NET tests and the interface unit tests. "Commands" holds the slow suite, which runs in Edge, and the visible checks. The specs of the changed views also run in WebKit for Windows (`SWITCHYARD_BROWSER=webkit`) when the change touches `ui/`. The browser tests use the real backend with no window. An AI feature uses the fake client executables. A live draft with Claude Code and Codex runs only on a repository that the check created, and only when the acceptance names it.
+- Functional checks for QA, on Windows: the .NET tests and the interface unit tests. "Commands" holds the slow suite, which runs in Edge, and the visible checks. The specs of the changed views also run in WebKit for Windows (`SWITCHYARD_BROWSER=webkit`) when the change touches `ui/`, once per change ("Who runs what"). The browser tests use the real backend with no window. An AI feature uses the fake client executables. A live draft with Claude Code and Codex runs only on a repository that the check created, and only when the acceptance names it.
 - Residue patterns: `TODO(review)`, `FIXME`, `manual test:`, `lorem ipsum`
 - Screenshots: each changed view or state of the interface, in light and dark, from the browser tests against the real backend, with a disposable data folder and a repository that the test created. Never of the user's screen or repositories. None for a change with no change in `ui/`.
 

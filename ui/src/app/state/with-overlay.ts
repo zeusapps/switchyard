@@ -1,5 +1,5 @@
 import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/signals";
-import type { GraphRow, IntegrationOptions, RepositoryTab, Worktree } from "../core/repository-types";
+import type { GraphRow, IntegrationOptions, RepositoryTab, Worktree, WorktreeStart, WorkingLink } from "../core/repository-types";
 import type { ThemeKind } from "../core/themes/theme-mapping";
 import type { ChosenFile } from "./with-changes";
 
@@ -20,7 +20,11 @@ export type MenuTarget =
   /** The menus beside the Pull and the Stash buttons in the toolbar. */
   | { kind: "pull-button" }
   | { kind: "stash-button" }
-  | { kind: "file"; file: ChosenFile; /** The entries that were chosen together with it, for the write actions. */ files?: ChosenFile[] };
+  | { kind: "file"; file: ChosenFile; /** The entries that were chosen together with it, for the write actions. */ files?: ChosenFile[]; /** Set for a link of All files. */ link?: WorkingLink; inert?: boolean }
+  /** The Worktrees section of the sidebar. */
+  | { kind: "worktrees" }
+  /** A folder of All files that is a link with changes behind it. */
+  | { kind: "folder-link"; link: WorkingLink };
 
 /**
  * What a menu of the sidebar's rows and the graph's labels needs to know. `kind` is the row's kind in the sidebar: `local`,
@@ -121,6 +125,8 @@ type Overlay =
   | { kind: "explain"; explanation: Explanation }
   /** The question before a worktree is removed, and how it ended. `id` is a tab of its repository. */
   | { kind: "removal"; id: string; path: string }
+  /** New worktree in the repository of the tab `id`. */
+  | { kind: "create-worktree"; id: string; start: WorktreeStart }
   /** Clean up worktrees: the finished ones of the repository of the tab `id`. */
   | { kind: "cleanup"; id: string }
   | { kind: "menu"; target: MenuTarget; x: number; y: number };
@@ -146,6 +152,7 @@ export function withOverlay() {
         showExplanation: (explanation: Explanation) => open({ kind: "explain", explanation }),
         askRemoval: (id: string, path: string) => open({ kind: "removal", id, path }),
         showCleanup: (id: string) => open({ kind: "cleanup", id }),
+        askWorktree: (id: string, start: WorktreeStart = { kind: "default" }) => open({ kind: "create-worktree", id, start }),
         showDraftSettings: (focus: "client" | "instructions" = "client") => open({ kind: "draft", focus }),
         showMenu: (target: MenuTarget, x: number, y: number) => open({ kind: "menu", target, x, y }),
         dismissOverlay: () => patchState(store, { overlay: null }),

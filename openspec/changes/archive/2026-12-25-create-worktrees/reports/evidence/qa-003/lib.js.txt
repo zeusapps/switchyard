@@ -1,0 +1,59 @@
+const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process'), crypto = require('crypto'), readline = require('readline');
+const W = '<worktree>';
+const pw = require(W + '/ui/node_modules/@playwright/test');
+const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'qa3cw-')));
+const data = path.join(root, '_data'); fs.mkdirSync(data);
+const cfg = path.join(root, '_gitconfig');
+fs.writeFileSync(cfg, '[user]\n\tname = Ada Example\n\temail = ada@example.test\n[core]\n\tautocrlf = false\n\tsymlinks = true\n[init]\n\tdefaultBranch = main\n');
+const env = { ...process.env, GIT_CONFIG_GLOBAL: cfg, GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' };
+const git = (cwd, ...a) => cp.execFileSync('git', a, { cwd, env, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 1 << 26 });
+const write = (p, t) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, t); };
+const link = (target, at, type) => { fs.mkdirSync(path.dirname(at), { recursive: true }); fs.symlinkSync(target, at, type); };
+const mask = s => String(s).split(root).join('<tmp>').split(root.replace(/\\/g, '/')).join('<tmp>').split(root.replace(/\\/g, '\\\\')).join('<tmp>').split(os.homedir()).join('~').split(os.userInfo().username).join('<user>');
+const log = (...a) => console.log(mask(a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ')));
+// every file of a tree with its hash, links by their target; nothing is followed
+function snap(dir, rel = '', out = {}) {
+  for (const n of fs.readdirSync(path.join(dir, rel))) {
+    const r = rel ? rel + '/' + n : n, full = path.join(dir, r), s = fs.lstatSync(full);
+    if (s.isSymbolicLink()) out[r] = 'link ' + fs.readlinkSync(full);
+    else if (s.isDirectory()) { out[r + '/'] = 'dir'; snap(dir, r, out); }
+    else out[r] = crypto.createHash('sha1').update(fs.readFileSync(full)).digest('hex');
+  }
+  return out;
+}
+const same = (a, b) => { const d = []; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[k] !== b[k]) d.push(k); return d; };
+function unlinkLinks(dir) {
+  for (const n of fs.readdirSync(dir)) {
+    const full = path.join(dir, n), s = fs.lstatSync(full);
+    if (s.isSymbolicLink()) { try { fs.unlinkSync(full); } catch { fs.rmdirSync(full); } }
+    else if (s.isDirectory()) unlinkLinks(full);
+  }
+}
+let child, browser, context, page;
+async function start(opts = {}) {
+  child = cp.spawn(W + '/src/ZeusApps.Git.Desktop/bin/Release/net10.0/switchyard.exe', ['--no-window', '--data-dir', data], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env });
+  let err = ''; child.stderr.on('data', d => err += d);
+  const url = await new Promise((ok, no) => { readline.createInterface({ input: child.stdout }).once('line', ok); child.once('exit', c => no(new Error('exit ' + c + err))); });
+  browser = await pw.chromium.launch({ channel: 'msedge', headless: true });
+  context = await browser.newContext({ baseURL: new URL(url).origin, viewport: { width: 1440, height: 900 }, ...opts });
+  page = await context.newPage();
+  await page.goto(url); await page.waitForLoadState('load');
+  await page.goto('/');
+  return { page, context };
+}
+async function call(method, p, body) {
+  return page.evaluate(async ([method, p, body]) => {
+    const t = performance.now();
+    const r = await fetch(p, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+    const text = await r.text(); let j = text; try { j = JSON.parse(text); } catch {}
+    return { status: r.status, body: j, ms: Math.round(performance.now() - t) };
+  }, [method, p, body]);
+}
+async function open(repo) { const r = await call('POST', '/api/repositories', { path: repo }); const list = (await call('GET', '/api/repositories')).body; const t = list.tabs.find(t => path.resolve(t.path).toLowerCase() === path.resolve(repo).toLowerCase()); if (!t) throw new Error('not opened ' + JSON.stringify(r)); return t.id; }
+async function stop() {
+  if (browser) await browser.close().catch(() => {});
+  if (child && child.exitCode === null) { const done = new Promise(ok => child.once('exit', ok)); child.stdin.end(); const t = setTimeout(() => { log('backend did not end, killing own process'); child.kill(); }, 20000); await done; clearTimeout(t); }
+}
+function cleanup() { try { unlinkLinks(root); fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (e) { log('cleanup: ' + e.message); } }
+async function run(fn) { try { await fn(); } catch (e) { log('TRIAL ERROR ' + e.stack); process.exitCode = 1; } finally { await stop(); cleanup(); log('cleaned', !fs.existsSync(root)); } }
+module.exports = { fs, path, os, cp, W, root, data, env, git, write, link, mask, log, snap, same, start, call, open, stop, cleanup, run, pw, unlinkLinks };

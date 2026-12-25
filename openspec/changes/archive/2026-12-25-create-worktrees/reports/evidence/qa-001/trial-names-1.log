@@ -1,0 +1,82 @@
+fatal: cannot lock ref 'refs/heads/a|b': Unable to create '<sandbox>\Shop\.git/refs/heads/a|b.lock': Invalid argument left=[] tab=false
+"xxxxxxxxxx...250" failed <sandbox>\Shop-worktrees\xxxx... msg=Preparing worktree (new branch 'xxxx...')
+fatal: cannot lock ref 'refs/heads/xxxx...': Unable to create '<sandbox>\Shop\.git/refs/heads/xxxx....lock': Filename too long left=[] tab=false
+"other/ABC-123" refused 200 problem= folder=The folder is inside the worktree <sandbox>\Shop-worktrees\ABC-123. action=new 
+"main" undefined undefined msg=undefined left=undefined tab=false
+"Main" refused 200 problem=The branch 'main' is in the way of this name. folder= action=none 
+"-x" refused 200 problem='-x' is not a valid branch name. A name cannot start with '-'. folder= action=none 
+"0123456789012345678901234567890123456789" failed <sandbox>\Shop-worktrees\0123456789012345678901234567890123456789 msg=Preparing worktree (new branch '0123456789012345678901234567890123456789')
+warning: refname '0123456789012345678901234567890123456789' is ambiguous.
+Git normally never creates a ref that ends with 40 hex characters
+because it will be ignored when you just specify 40-hex. These refs
+may be created by mistake. For example,
+
+  git switch -c $br $(git rev-parse ...)
+
+where "$br" is somehow empty and a 40-hex ref is created. Please
+examine these refs and maybe delete them. Turn this message off by
+running "git config set advice.objectNameWarning false"
+fatal: invalid reference: 0123456789012345678901234567890123456789 left=[] tab=false
+"refs/heads/z" created <sandbox>\Shop-worktrees\z msg=null left=[] tab=true
+   upstream/head refs/heads/z up=
+"origin/main" created <sandbox>\Shop-worktrees\main msg=null left=[] tab=true
+   upstream/head heads/origin/main up=
+branches ABC-123
+Feature/Login
+bugfix/ABC-7
+fix-the-login-page
+main
+heads/origin/main
+refs/heads/z
+remote/only
+heads/v1
+задача-ü-日本
+f1 len=75 created <sandbox>\мои деревья\папка с пробелом msg=null left=[] tab=true
+   branch left + f1
+f2 len=55 refused 200 {"action":"new","commit":"f8fd9b703251ae00e4ff12d81f51775873efe579","source":null,"holder":null,"problem":null,"folder":"<sandbox>\\Shop\\sub","folderProblem":"The folder is inside the worktree <sandbox>\\Shop."}
+   branch left (none)
+f3 len=309 failed <sandbox>\LLLL...\MMMM...\NNNN... msg=Preparing worktree (new branch 'f3')
+fatal: could not create leading directories of '<sandbox>/LLLL.../MMMM.../NNNN.../.git': Filename too long left=[] tab=false
+   branch left (none)
+f4 len=53 created <sandbox>\trail msg=null left=[] tab=true
+   branch left + f4
+f5 len=10 refused 200 {"action":"new","commit":"f8fd9b703251ae00e4ff12d81f51775873efe579","source":null,"holder":null,"problem":null,"folder":"C:relative","folderProblem":"Give the full path of a folder."}
+   branch left (none)
+f6 len=50 failed <sandbox>\q?x msg=Preparing worktree (new branch 'f6')
+fatal: could not create leading directories of '<sandbox>/q?x/.git': Invalid argument left=[] tab=false
+   branch left (none)
+f7 len=54 failed \\?\<sandbox>\ext msg=Preparing worktree (new branch 'f7')
+fatal: could not create leading directories of '//?/<sandbox>/ext/.git': Invalid argument left=[] tab=false
+   branch left (none)
+f8 len=52 created <sandbox>\dash msg=null left=[] tab=true
+   branch left + f8
+f9 len=12 failed Z:\nowhere\x msg=Preparing worktree (new branch 'f9')
+fatal: could not create leading directories of 'Z:/nowhere/x/.git': No such file or directory left=[] tab=false
+   branch left (none)
+f10 len=50 failed \\.\nul msg=Preparing worktree (new branch 'f10')
+fatal: could not create directory of '<sandbox>\Shop\.git/worktrees/nul': Invalid argument left=[] tab=false
+   branch left (none)
+worktrees <sandbox>/Shop                                                  f8fd9b7 [main]
+<sandbox>/dash                                                  f8fd9b7 [f8]
+<sandbox>/Shop-worktrees/ABC-123                                f8fd9b7 [ABC-123]
+<sandbox>/Shop-worktrees/ABC-7                                  f8fd9b7 [bugfix/ABC-7]
+<sandbox>/Shop-worktrees/fix-the-login-page                     f8fd9b7 [fix-the-login-page]
+<sandbox>/Shop-worktrees/main                                   f8fd9b7 [origin/main]
+<sandbox>/Shop-worktrees/only                                   f8fd9b7 [remote/only]
+<sandbox>/Shop-worktrees/v1                                     f8fd9b7 [heads/v1]
+<sandbox>/Shop-worktrees/z                                      f8fd9b7 [refs/heads/z]
+<sandbox>/Shop-worktrees/задача-ü-日本                          f8fd9b7 [задача-ü-日本]
+<sandbox>/trail                                                 f8fd9b7 [f4]
+<sandbox>/мои деревья/папка с пробелом                          f8fd9b7 [f1]
+unknown tab {"status":404,"body":""}
+bad kind {"status":400,"body":{"error":"The start is not well formed."}}
+bad commit {"status":200,"body":{"start":{"label":"commit","commit":null,"subject":null,"fetchRemote":null},"name":"","links":[]}}
+unknown branch {"status":200,"body":{"start":{"label":"nothing","commit":null,"subject":null,"fetchRemote":null},"name":"nothing","links":[]}}
+check unknown branch start {"status":200,"body":{"action":"none","commit":null,"source":null,"holder":null,"problem":"There is no commit to start from.","folder":null,"folderProblem":null}}
+post empty {"status":400,"body":{"error":"A start, a name, what it does and the commit are needed."}}
+post stale {"status":200,"body":{"outcome":"changed","path":"<sandbox>\\Shop-worktrees\\st","message":"That commit no longer exists; look again.","tabId":null,"linksNotMade":[],"left":[]}}
+post short commit {"status":400,"body":{"error":"A full commit hash is needed. (Parameter 'hash')"}}
+post bad folder {"status":400,"body":{"error":"Null character in path. (Parameter 'path')"}}
+open link unknown {"status":409,"body":{"error":"There is no link at this path."}}
+
+[exited with code 0]

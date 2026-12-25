@@ -14,6 +14,7 @@ import { ExplainWindow } from "./explain-window";
 import { HistoryPicture } from "./history-picture";
 import { CleanupWindow } from "./cleanup-window";
 import { RemovalWindow } from "./removal-window";
+import { CreateWindow } from "./create-window";
 
 /**
  * Focus through the menu so the first arrow moves from the focused entry. The menu starts on its first entry; a drop menu on the
@@ -38,7 +39,7 @@ class FocusMenu {
 @Component({
   selector: "app-overlays",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CleanupWindow, RemovalWindow, ExplainWindow, HistoryPicture, CommandPanel, DraftSettings, UpdatePanel, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu],
+  imports: [CleanupWindow, CreateWindow, RemovalWindow, ExplainWindow, HistoryPicture, CommandPanel, DraftSettings, UpdatePanel, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu],
   templateUrl: "./overlays.html",
   styleUrl: "./overlays.scss",
 })
@@ -53,6 +54,7 @@ export class Overlays {
   private focusTab = false;
   private readonly removal = viewChild(RemovalWindow);
   private readonly cleanup = viewChild(CleanupWindow);
+  private readonly creation = viewChild(CreateWindow);
   protected readonly tab = computed(() => {
     const overlay = this.store.overlay();
     return overlay?.kind === "question" ? this.store.tabs().find((tab) => tab.id === overlay.id) : null;
@@ -179,8 +181,8 @@ export class Overlays {
   protected cancel(event?: Event): void {
     event?.preventDefault();
     event?.stopPropagation();
-    // A removal that runs is not hidden: its end has to be said.
-    if (this.removal()?.busy() || this.cleanup()?.busy()) return;
+    // A removal or a creation that runs is not hidden: its end has to be said.
+    if (this.removal()?.busy() || this.cleanup()?.busy() || this.creation()?.busy()) return;
     this.store.dismissOverlay();
   }
 

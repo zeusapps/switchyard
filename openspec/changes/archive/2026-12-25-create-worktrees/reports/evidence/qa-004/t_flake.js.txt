@@ -1,0 +1,13 @@
+const L = require('./lib'); const { fs, path, git, write, log, root, call } = L;
+L.run(async () => {
+  const repo = path.join(root, 'browse'); for (const [f, t] of [['README.md','# B\n'],['docs/guide.md','g\n'],['src/app/main.ts','1\n'],['src/app/other.ts','2\n'],['src/util.ts','3\n'],['vendor/lib/x.js','x\n']]) write(path.join(repo, f), t);
+  git(repo, 'init', '-q'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'Start'); write(path.join(repo, 'src/app/main.ts'), '10\n'); git(repo, 'commit', '-qam', 'Change main');
+  const { page } = await L.start(); await L.open(repo);
+  let releaseSrc, releaseDocs; const src = new Promise(r => releaseSrc = r), docs = new Promise(r => releaseDocs = r);
+  for (const [folder, gate] of [['src', src], ['docs', docs]]) await page.route(u => u.pathname.endsWith('/files') && u.searchParams.get('folder') === folder, async route => { await gate; await route.continue(); });
+  await page.reload(); await page.getByTestId('graph').getByText('Change main', { exact: true }).click(); await page.getByTestId('mode-all').click();
+  const list = page.getByTestId('file-list'); const row = n => list.locator('.row').filter({ has: page.getByText(n, { exact: true }) });
+  await row('other.ts').waitFor(); log('other.ts visible while the read of src waits; notes', await page.getByTestId('folder-note').allInnerTexts());
+  await row('docs').click(); await page.waitForTimeout(500); log('after the click on docs; notes', await page.getByTestId('folder-note').allInnerTexts());
+  releaseSrc(); releaseDocs(); await page.waitForTimeout(2000); log('after both answers; notes', await page.getByTestId('folder-note').allInnerTexts(), 'guide.md rows', await row('guide.md').count(), 'util.ts rows', await row('util.ts').count());
+});

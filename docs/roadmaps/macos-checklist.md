@@ -222,3 +222,14 @@ Items for [`remove-worktrees-safely`](../../openspec/changes/archive/2026-12-24-
 - [ ] Clean up worktrees lists the merged ones, one whose branch is gone on the remote and one whose folder was deleted, and removes the chosen ones. With the choice on, exactly the branches that the window named are deleted.
 - [ ] The checkmarks and exclamation marks of the question are sharp on a Retina screen, and VoiceOver reads each line with words that say whether it is lost.
 - [ ] The marks `merged` and `remote gone` are read out by VoiceOver.
+
+## Create worktrees (step 9c)
+
+Items for [`create-worktrees`](../../openspec/changes/archive/2026-12-25-create-worktrees/proposal.md). Use a throwaway repository with its own bare remote and a worktree that has a symbolic link to a folder outside it.
+
+- [ ] Command panel, New worktree, a name, Enter: the tab opens, the branch starts at the remote's newest commit, and the folder is `<Project>-worktrees/<name>`.
+- [ ] Choose the offered link: the new worktree has the same symbolic link, and the target is unchanged. The next New worktree has it chosen already.
+- [ ] All files shows the link with its target; Open target folder opens Finder at the target. A link to an application is refused.
+- [ ] Type a folder below `/tmp`: the worktree opens as a tab, although macOS keeps that folder in another place.
+- [ ] A name that differs from an existing branch only in upper and lower case is refused.
+- [ ] With VoiceOver on, the window reads the name field, what the name will do, and each link with its warning.

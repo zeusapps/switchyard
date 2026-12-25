@@ -1,0 +1,3 @@
+target after stash []
+stash holds ["notes/inner/k.txt","notes/keep.txt"]
+cleaned true

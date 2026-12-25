@@ -1,0 +1,43 @@
+checkout fails failed msg=Preparing worktree (new branch 'broken')
+error: external filter 'false' failed 1
+error: external filter 'false' failed
+fatal: a.dat: smudge filter broken failed left=[] notMade=[] tab=false
+   branch=[] folders=none listed=2
+  other unchanged true
+hook fails created msg=HEAD is now at b64c561 Start the project
+Preparing worktree (new branch 'hooked')
+the hook is unhappy left=[] notMade=[] tab=true
+   branch=[+ hooked] folders=hooked listed=2
+index+config lock, new created msg=null left=[] notMade=[] tab=true
+   branch=[+ l1] folders=l1 listed=2
+config lock, track created msg=The branch theirs does not track origin/theirs: error: could not lock config file <sandbox>\locks\.git/config: File exists
+error: unable to write upstream branch configuration
+hint:
+hint: After fixing the error cause you may try to fix up
+hint: the remote tracking information by invoking:
+hint:   git branch --set-upstream-to=origin/refs/heads/theirs left=[] notMade=[] tab=true
+  upstream (none)
+  locks still there true
+ref lock failed msg=Preparing worktree (new branch 'l2')
+fatal: cannot lock ref 'refs/heads/l2': Unable to create '<sandbox>\locks\.git/refs/heads/l2.lock': File exists.
+
+Another git process seems to be running in this repository, e.g.
+an editor opened by 'git commit'. Please make sure all processes
+are terminated then try again. If it still fails, a git process
+may have crashed in this repository earlier:
+remove the file manually to continue. left=[] notMade=[] tab=false
+   branch=[] folders=l1,theirs listed=3
+packed-refs lock created msg=null left=[] notMade=[] tab=true
+   branch=[+ l3] folders=l1,l3,theirs listed=4
+checkout fails + packed-refs.lock failed msg=Preparing worktree (new branch 'stuck')
+error: external filter 'false' failed 1
+error: external filter 'false' failed
+fatal: a.dat: smudge filter broken failed left=["The branch stuck"] notMade=[] tab=false
+   branch=[stuck] folders=none listed=1
+concurrent writer commits=22 outcomes=created,created,created,created,created,created fsck=0 count=23
+filled after check {"outcome":"changed","path":"<sandbox>\\filled-worktrees\\late","message":"The folder is not empty.","tabId":null,"linksNotMade":[],"left":[]}
+  file keep
+branch made meanwhile {"outcome":"failed","path":"<sandbox>\\race-worktrees\\raced","message":"Preparing worktree (new branch 'raced')\nfatal: a branch named 'raced' already exists","tabId":null,"linksNotMade":[],"left":[]}
+  filter ran true
+  branch raced now (deleted)
+held by missing {"action":"held","commit":"969c0340684f0e098dfe93c4267258ca74ed5c18","source":null,"holder":{"path":"<sandbox>\\held-w","name":"held-w","tabId":null},"problem":null,"folder":null,"folderProblem":null}

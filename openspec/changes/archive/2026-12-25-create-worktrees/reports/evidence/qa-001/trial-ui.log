@@ -1,0 +1,39 @@
+window ready ms 888
+focus on open create-name Name
+Enter to closed ms 4483
+tab ABC-123
+new HEAD is remote tip true
+local main unmoved true
+upstream []
+push.default dry run fatal: The current branch ABC-123 has no upstream branch.
+focus after create BUTTON ABC-123
+while fetching Fetching origin… The worktree is created when it ends.
+  confirm enabled true
+  made yet false
+after fetch: starts at remote tip true
+escape during fetch closes false
+  nothing made after cancel true
+  focus back BUTTON early
+failed text origin could not be fetched. fatal: '<sandbox>\no-such.git' does not appear to be a git repository
+fatal: Could not read from remote repository.
+Please make sure you have the correct access rights
+and the repository exists.
+
+Try againGo on with the last known state
+  made false
+  second Enter makes nothing true
+  tab order from name ["create-fetch-again Try again","create-fetch-old Go on with the last known stat","create-folder Folder","create-cancel Cancel","create-name Name","create-fetch-again Try again"]
+after go on: note The start is the last known state of origin.
+  focus create-name Name
+  made false
+  created + offline
+hanging after 20 s: fetching Fetching origin… The worktree is created when it ends.
+  failed panel (none)
+  go-on buttons 0
+  Escape closes true
+  reopened Fetching origin…
+  toolbar cancel buttons behind 2
+held/missing action gone is checked out in the worktree held-w.
+  window still 0
+  tabs ["Held"]
+  body says ["held-w","missing","The folder does not exist."]

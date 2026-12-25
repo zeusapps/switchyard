@@ -1,0 +1,35 @@
+const L = require('./lib'); const { git, write, api, log, fs, path, root } = L; const os = require('os');
+const cpu = () => os.cpus().reduce((a, c) => { a.i += c.times.idle; a.t += Object.values(c.times).reduce((x, y) => x + y, 0); return a; }, { i: 0, t: 0 });
+(async () => {
+  try {
+    const { page } = await L.start();
+    const d = page.getByTestId('create'), name = d.getByTestId('create-name');
+    const repo = L.project('Shop', { remote: true }); for (let i = 0; i < 300; i++) write(path.join(repo, 'src', 'd' + (i % 10), `f${i}.txt`), 'x' + i);
+    write(path.join(repo, '.gitignore'), 'openspec\nopenspec/\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'files'); git(repo, 'push', '-q');
+    const shared = path.join(root, 'shared'); write(path.join(shared, 'plan.md'), 'p');
+    const trees = []; for (let i = 0; i < 10; i++) { const w = path.join(root, 'w' + i); git(repo, 'worktree', 'add', '-qb', 'w' + i, w); trees.push(w); }
+    fs.symlinkSync(shared, path.join(trees[0], 'openspec'), 'junction');
+    const id = await api.open(repo); for (const w of trees.slice(0, 5)) await api.open(w); await page.reload();
+    let zero = 0; let marks = []; const at = () => Date.now() - zero;
+    const label = r => r.method() + ' ' + new URL(r.url()).pathname.replace(/\/api\/repositories\/[^/]+/, '{tab}');
+    const started = new Map();
+    page.on('request', r => { if (/\/api\/.*(worktrees|sync|fetch)/.test(r.url())) started.set(r, at()); });
+    page.on('requestfinished', r => { if (started.has(r)) marks.push(`${label(r)} ${started.get(r)}-${at()}`); });
+    for (let i = 1; i <= 12; i++) {
+      await page.getByTestId('tab').filter({ hasText: 'Main' }).click(); await page.waitForTimeout(1500);
+      marks = []; const before = cpu(); zero = Date.now();
+      await page.getByTestId('sidebar-new-worktree').click(); await name.waitFor();
+      if (i === 1) await d.getByRole('checkbox', { name: 'openspec' }).check();
+      await name.fill('t' + i); await name.press('Enter');
+      const ok = await d.waitFor({ state: 'detached', timeout: 90000 }).then(() => true, () => false);
+      const ms = at(); const after = cpu();
+      const tabs = (await api.call('GET', '/api/repositories')).body.tabs;
+      log(`run ${i}: ${ok ? '' : 'NOT CLOSED '}${ms} ms, tabs ${tabs.length}, cpu ${Math.round(100 * (1 - (after.i - before.i) / (after.t - before.t)))}%, free ${Math.round(os.freemem() / 1e6)} MB, link ${fs.existsSync(path.join(repo + '-worktrees', 't' + i, 'openspec'))}`, marks);
+      if (!ok) break;
+      const nw = path.join(repo + '-worktrees', 't' + i);
+      const q = (await api.call('GET', `/api/repositories/${id}/worktrees/removal?path=${encodeURIComponent(nw)}`)).body;
+      await api.call('POST', `/api/repositories/${id}/worktrees/remove`, { items: [{ path: nw, token: q.token, deleteBranch: true }] });
+      for (const t of (await api.call('GET', '/api/repositories')).body.tabs) if (/[\\/]t\d+$/.test(t.path)) await api.call('DELETE', '/api/repositories/' + t.id);
+    }
+  } finally { await L.stop(); L.cleanup(); }
+})().catch(async e => { console.error(L.mask(e.stack)); await L.stop(); L.cleanup(); process.exit(1); });

@@ -1,0 +1,33 @@
+git status ["M a.txt"," D b.txt"," M docs/d1.md"," D docs/d2.md","?? docs/new.md","?? dsym","?? fsym","?? new.txt","?? plans/plan.md","?? plans/sub/x.txt"]
+listed ["a.txt","b.txt","docs/d1.md","docs/d2.md","docs/new.md","dsym","fsym","new.txt","plans/plan.md","plans/sub/x.txt"]
+DISCARD all (every listed path) 409 'docs/d1.md' is behind the link 'docs', which points at <tmp>\docs-shared. Nothing was discarded. | work changed: [] | targets unchanged
+DISCARD one new file behind junction 409 'plans/plan.md' is behind the link 'plans', which points at <tmp>\shared. Nothing was discarded. | work changed: [] | targets unchanged
+DISCARD tracked file behind junction (modified) 409 'docs/d1.md' is behind the link 'docs', which points at <tmp>\docs-shared. Nothing was discarded. | work changed: [] | targets unchanged
+DISCARD tracked file behind junction (deleted in target) 409 'docs/d2.md' is behind the link 'docs', which points at <tmp>\docs-shared. Nothing was discarded. | work changed: [] | targets unchanged
+DISCARD one behind plus a.txt and new.txt 409 'plans/sub/x.txt' is behind the link 'plans', which points at <tmp>\shared. Nothing was discarded. | work changed: [] | targets unchanged
+DISCARD variant "PLANS/plan.md" 409 'PLANS/plan.md' is behind the link 'PLANS', which points at <tmp>\shared. Nothing was discarded. | work changed: [] | targets unchanged
+DISCARD variant "plans\\plan.md" 400 'plans\plan.md' is not a tracked or untracked file that can be discarded. (Parameter 'paths') | work changed: [] | targets unchanged
+DISCARD variant "./plans/plan.md" 400 './plans/plan.md' is not a tracked or untracked file that can be discarded. (Parameter 'paths') | work changed: [] | targets unchanged
+DISCARD variant "plans//plan.md" 409 'plans//plan.md' is behind the link 'plans', which points at <tmp>\shared. Nothing was discarded. | work changed: [] | targets unchanged
+DISCARD variant "plans/./plan.md" 409 'plans/./plan.md' is behind the link 'plans', which points at <tmp>\shared. Nothing was discarded. | work changed: [] | targets unchanged
+DISCARD variant "x/../plans/plan.md" 400 A path inside the repository is expected. (Parameter 'path') | work changed: [] | targets unchanged
+DISCARD variant "plans./plan.md" 400 'plans./plan.md' is not inside the repository. (Parameter 'paths') | work changed: [] | targets unchanged
+DISCARD variant "plans /plan.md" 400 'plans /plan.md' is not a tracked or untracked file that can be discarded. (Parameter 'paths') | work changed: [] | targets unchanged
+DISCARD variant "plans/" 409 'plans/' is behind the link 'plans', which points at <tmp>\shared. Nothing was discarded. | work changed: [] | targets unchanged
+DISCARD variant "plans/sub" 409 'plans/sub' is behind the link 'plans', which points at <tmp>\shared. Nothing was discarded. | work changed: [] | targets unchanged
+DISCARD variant "DOCS/d1.md" 409 'DOCS/d1.md' is behind the link 'DOCS', which points at <tmp>\docs-shared. Nothing was discarded. | work changed: [] | targets unchanged
+DISCARD variant "docs\\d1.md" 400 'docs\d1.md' is not a tracked or untracked file that can be discarded. (Parameter 'paths') | work changed: [] | targets unchanged
+diff plans/plan.md  false 
+DISCARD chosen lines, bad hash plans/plan.md 409 'plans/plan.md' is behind the link 'plans', which points at <tmp>\shared. Nothing was discarded. | work changed: [] | targets unchanged
+diff docs/d1.md  false 
+DISCARD chosen lines, bad hash docs/d1.md 409 'docs/d1.md' is behind the link 'docs', which points at <tmp>\docs-shared. Nothing was discarded. | work changed: [] | targets unchanged
+DISCARD paths behind plus oldPath style 409 'plans/plan.md' is behind the link 'plans', which points at <tmp>\shared. Nothing was discarded. | work changed: [] | targets unchanged
+STAGE all 204  ["M\ta.txt","D\tb.txt","M\tdocs/d1.md","D\tdocs/d2.md","A\tdocs/new.md","A\tdsym","A\tfsym","A\tnew.txt","A\tplans/plan.md","A\tplans/sub/x.txt"] targets unchanged
+index mode of plans files ["100644 docs/d1.md","100644 docs/new.md","120000 dsym","120000 fsym","100644 plans/plan.md","100644 plans/sub/x.txt"]
+after edit in target ["M  a.txt","D  b.txt","M  docs/d1.md","D  docs/d2.md","A  docs/new.md","A  dsym","A  fsym","A  new.txt","AM plans/plan.md","A  plans/sub/x.txt"]
+DISCARD staged then modified in target 409 'plans/plan.md' is behind the link 'plans', which points at <tmp>\shared. Nothing was discarded. | work changed: [] | targets unchanged
+UNSTAGE all 204   targets unchanged
+DISCARD a directory symlink itself 204  | work changed: ["dsym"] | targets unchanged
+DISCARD a file symlink itself 204  | work changed: ["dsym","fsym"] | targets unchanged
+DISCARD without link paths 204 ["M docs/d1.md"," D docs/d2.md","?? docs/new.md","?? plans/plan.md","?? plans/sub/x.txt"] targets unchanged
+cleaned true

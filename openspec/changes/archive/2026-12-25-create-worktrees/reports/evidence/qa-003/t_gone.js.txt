@@ -1,0 +1,28 @@
+const L = require('./lib'); const { fs, path, git, write, link, log, root, call } = L;
+L.run(async () => {
+  const repo = path.join(root, 'Shop'); write(path.join(repo, 'readme.md'), '# Shop\n'); write(path.join(repo, '.gitignore'), 'docs\n'); git(repo, 'init', '-q'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'Start');
+  const sh = path.join(root, 'shared'); write(path.join(sh, 'a.md'), '# A\n'); write(path.join(sh, 'sub', 'b.md'), '# B\n'); link(sh, path.join(repo, 'docs'), 'junction');
+  const { page } = await L.start();
+  await call('PUT', '/api/preferences', { theme: 'light', lightTheme: 'switchyard', darkTheme: 'switchyard', calmMode: false, sidebarWidth: 280, detailsWidth: 420, labelsWidth: 220, fileListMode: 'all', diffLayout: 'unified', ignoreWhitespace: false, markdownView: 'rendered', authorPictures: false });
+  const id = await L.open(repo); await page.reload();
+  const list = page.getByTestId('file-list'); const row = n => list.locator('.row').filter({ has: page.getByText(n, { exact: true }) });
+  const rows = async () => (await list.locator('.row').allInnerTexts()).map(s => s.replace(/\s+/g, ' ').replace(/→ \S+/g, '→T'));
+  const wait = (ms = 3000) => page.waitForTimeout(ms);
+  let reqs = []; page.on('response', r => { const u = new URL(r.url()); if (u.pathname.startsWith('/api/repositories/')) reqs.push(u.pathname.replace(/\/api\/repositories\/[^/]+/, '') + u.search + ' ' + r.status()); });
+  const poke = async () => { write(path.join(repo, 'poke.txt'), 'x'); await wait(); log('  with change', await rows()); fs.unlinkSync(path.join(repo, 'poke.txt')); await wait(5000); };
+  const commit = page.getByTestId('graph').getByText('Start', { exact: true });
+  await commit.click(); await wait(); log('start', await rows());
+  // A: collapsed link, target goes
+  fs.renameSync(sh, sh + '.away'); reqs = []; await poke(); log('A collapsed, target gone', await rows(), reqs); fs.renameSync(sh + '.away', sh); await poke(); log('A back', await rows());
+  // B: open link, target goes
+  await row('docs').click(); await wait(); log('open', await rows());
+  fs.renameSync(sh, sh + '.away'); reqs = []; await poke(); log('B open, target gone', await rows(), reqs); log('links api', (await call('GET', `/api/repositories/${id}/links`)).body);
+  await commit.click(); await wait(); log('B after click commit again', await rows());
+  fs.renameSync(sh + '.away', sh); await poke(); log('B back', await rows());
+  // C: open with subfolder, no other change; only the window refreshes by itself
+  await row('sub').click(); await wait(); log('open sub', await rows());
+  fs.renameSync(sh, sh + '.away'); await poke(); log('C open+sub, target gone', await rows()); await poke(); log('C after another refresh', await rows()); await commit.click(); await wait(); log('C after click commit', await rows()); log('links api', (await call('GET', `/api/repositories/${id}/links`)).body); fs.renameSync(sh + '.away', sh);
+  // D: uncommitted row selected
+  write(path.join(repo, 'own.txt'), 'x'); await wait(); await page.getByTestId('graph').locator('app-graph-row.wip').click(); await wait(); if (!(await row('a.md').count())) { await row('docs').click(); await wait(); } log('D uncommitted', await rows());
+  fs.renameSync(sh, sh + '.away'); write(path.join(repo, 'own2.txt'), 'x'); await wait(5000); log('D target gone in uncommitted', await rows()); fs.renameSync(sh + '.away', sh);
+});

@@ -1,0 +1,59 @@
+const L = require('./lib'); const { git, tryGit, write, api, log, fs, path, root } = L;
+const show = r => r.result ? `${r.result.outcome} msg=${r.result.message} left=${JSON.stringify(r.result.left)} notMade=${JSON.stringify(r.result.linksNotMade)} tab=${!!r.result.tabId}` : `refused ${r.status} ${JSON.stringify(r.check)}`;
+const state = (repo, b) => `branch=[${git(repo, 'branch', '--list', b).trim()}] folders=${fs.existsSync(repo + '-worktrees') ? fs.readdirSync(repo + '-worktrees') : 'none'} listed=${git(repo, 'worktree', 'list').split('\n').length}`;
+(async () => {
+  try {
+    await L.start();
+    // failing checkout
+    let repo = L.project('checkout');
+    write(path.join(repo, '.gitattributes'), '*.dat filter=broken\n'); write(path.join(repo, 'a.dat'), 'd'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'dat');
+    git(repo, 'config', 'filter.broken.smudge', 'false'); git(repo, 'config', 'filter.broken.required', 'true');
+    const other = path.join(root, 'checkout-other'); git(repo, 'config', 'filter.broken.smudge', 'cat'); git(repo, 'worktree', 'add', '-qb', 'other', other); write(path.join(other, 'readme.md'), 'uncommitted\n'); write(path.join(other, 'new.txt'), 'untracked\n'); git(repo, 'config', 'filter.broken.smudge', 'false');
+    const before = L.snapshot(other);
+    let id = await api.open(repo);
+    log('checkout fails', show(await api.create(id, 'broken'))); log('  ', state(repo, 'broken')); log('  other unchanged', before === L.snapshot(other));
+    // failing hook
+    repo = L.project('hook'); write(path.join(repo, '.git', 'hooks', 'post-checkout'), '#!/bin/sh\necho "the hook is unhappy" >&2\necho partial > hook-made.txt\nexit 3\n');
+    id = await api.open(repo); log('hook fails', show(await api.create(id, 'hooked'))); log('  ', state(repo, 'hooked'));
+    // locks
+    repo = L.project('locks', { remote: true }); id = await api.open(repo);
+    write(path.join(repo, '.git', 'index.lock'), ''); write(path.join(repo, '.git', 'config.lock'), '');
+    log('index+config lock, new', show(await api.create(id, 'l1'))); log('  ', state(repo, 'l1'));
+    git(repo, 'push', '-q', 'origin', 'main:refs/heads/theirs');
+    log('config lock, track', show(await api.create(id, 'theirs'))); log('  upstream', git(repo, 'for-each-ref', '--format=%(upstream)', 'refs/heads/theirs') || '(none)');
+    log('  locks still there', fs.existsSync(path.join(repo, '.git', 'index.lock')) && fs.existsSync(path.join(repo, '.git', 'config.lock')));
+    fs.unlinkSync(path.join(repo, '.git', 'index.lock')); fs.unlinkSync(path.join(repo, '.git', 'config.lock'));
+    write(path.join(repo, '.git', 'refs', 'heads', 'l2.lock'), ''); log('ref lock', show(await api.create(id, 'l2'))); log('  ', state(repo, 'l2'));
+    write(path.join(repo, '.git', 'packed-refs.lock'), ''); log('packed-refs lock', show(await api.create(id, 'l3'))); log('  ', state(repo, 'l3')); fs.unlinkSync(path.join(repo, '.git', 'packed-refs.lock'));
+    // packed-refs lock + failing checkout: can the branch be taken back?
+    repo = L.project('stuck'); write(path.join(repo, '.gitattributes'), '*.dat filter=broken\n'); write(path.join(repo, 'a.dat'), 'd'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'dat');
+    git(repo, 'config', 'filter.broken.smudge', 'false'); git(repo, 'config', 'filter.broken.required', 'true');
+    write(path.join(repo, '.git', 'packed-refs.lock'), ''); id = await api.open(repo); log('checkout fails + packed-refs.lock', show(await api.create(id, 'stuck'))); log('  ', state(repo, 'stuck'));
+    // concurrent writer
+    repo = L.project('busy'); id = await api.open(repo);
+    const { spawn } = require('child_process');
+    const writer = spawn(process.execPath, ['-e', `const {execFileSync}=require('child_process');const fs=require('fs');const end=Date.now()+8000;let n=0;while(Date.now()<end){fs.writeFileSync('w.txt',String(++n));try{execFileSync('git',['add','w.txt']);execFileSync('git',['commit','-qm','w'+n]);execFileSync('git',['branch','-f','moving'])}catch(e){}}console.log(n)`], { cwd: repo, env: L.env });
+    let out = ''; writer.stdout.on('data', d => out += d);
+    const done = new Promise(d => writer.on('exit', d));
+    const res = []; for (let i = 0; i < 6; i++) res.push((await api.create(id, 'busy' + i)).result?.outcome);
+    await done; log('concurrent writer', `commits=${out.trim()} outcomes=${res} fsck=${tryGit(repo, 'fsck').status} count=${git(repo, 'rev-list', '--count', 'main')}`);
+    // folder filled between check and creation
+    repo = L.project('filled'); id = await api.open(repo);
+    const c = (await api.check(id, 'late')).body; write(path.join(c.folder, 'theirs.txt'), 'keep');
+    const r = await api.call('POST', `/api/repositories/${id}/worktrees`, { name: 'late', action: c.action, commit: c.commit, links: [] });
+    log('filled after check', r.body); log('  file', fs.readFileSync(path.join(c.folder, 'theirs.txt'), 'utf8'));
+    // branch made by another program between check and `worktree add` (a clean filter run by the status of a worktree makes it)
+    repo = L.project('race'); const o = path.join(root, 'race-o'); git(repo, 'worktree', 'add', '-qb', 'o', o);
+    write(path.join(repo, '.git', 'race.sh'), 'if [ -f "$1/arm" ]; then rm "$1/arm"; git --git-dir="$1" branch raced main; fi; cat\n');
+    const gd = path.join(repo, '.git').replace(/\\/g, '/');
+    write(path.join(repo, '.git', 'info', 'attributes'), 'readme.md filter=race\n'); git(repo, 'config', 'filter.race.clean', `sh '${gd}/race.sh' '${gd}'`);
+    id = await api.open(repo); const c2 = (await api.check(id, 'raced')).body;
+    await new Promise(d => setTimeout(d, 1500));
+    fs.utimesSync(path.join(o, 'readme.md'), new Date(), new Date(Date.now() - 100000)); write(path.join(repo, '.git', 'arm'), '');
+    const r2 = await api.call('POST', `/api/repositories/${id}/worktrees`, { name: 'raced', action: c2.action, commit: c2.commit, links: [] });
+    log('branch made meanwhile', r2.body); log('  filter ran', !fs.existsSync(path.join(repo, '.git', 'arm'))); log('  branch raced now', git(repo, 'branch', '--list', 'raced').trim() || '(deleted)');
+    // held, and held by a worktree whose folder is missing
+    repo = L.project('held'); const w = path.join(root, 'held-w'); git(repo, 'worktree', 'add', '-qb', 'gone', w); fs.rmSync(w, { recursive: true });
+    id = await api.open(repo); log('held by missing', (await api.check(id, 'gone')).body);
+  } finally { await L.stop(); L.cleanup(); }
+})().catch(e => { console.error(L.mask(e.stack)); process.exit(1); });

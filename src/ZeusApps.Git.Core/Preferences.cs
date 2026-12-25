@@ -59,6 +59,9 @@ public sealed record SidebarState(IReadOnlyList<string> CollapsedSections, IRead
     public static SidebarState Empty { get; } = new([], []);
 }
 
+/// <summary>A chosen link of a new worktree: its path in the worktree and what it points at.</summary>
+public sealed record SavedLink(string Path, string Target);
+
 /// <summary>The repository of an open tab: git's common folder, and the folder of the main worktree (the common folder itself for a bare repository).</summary>
 public sealed record TabRepository(string CommonFolder, string MainWorktree);
 
@@ -138,6 +141,10 @@ public sealed record Preferences
     /// <summary>The names that the user gave projects, by git's common folder. Entries stay when the tabs are closed.</summary>
     [JsonConverter(typeof(GivenNamesConverter))]
     public Dictionary<string, string>? ProjectNames { get; init; }
+
+    /// <summary>The links that were chosen for the last new worktree of each project, by git's common folder.</summary>
+    [JsonConverter(typeof(WorktreeLinksConverter))]
+    public Dictionary<string, IReadOnlyList<SavedLink>>? WorktreeLinks { get; init; }
 
     /// <summary>Sidebar state by repository top folder. Null until one is saved.</summary>
     public Dictionary<string, SidebarState>? SidebarStates { get; init; }
@@ -226,6 +233,54 @@ internal sealed class GivenNamesConverter : JsonConverter<Dictionary<string, str
 
         writer.WriteEndObject();
     }
+}
+
+/// <summary>Leaves out the saved links that have no path or no target, while keeping the others and every other preference.</summary>
+internal sealed class WorktreeLinksConverter : JsonConverter<Dictionary<string, IReadOnlyList<SavedLink>>>
+{
+    public override Dictionary<string, IReadOnlyList<SavedLink>>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        using var value = JsonDocument.ParseValue(ref reader);
+        if (value.RootElement.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var projects = new Dictionary<string, IReadOnlyList<SavedLink>>();
+        foreach (var project in value.RootElement.EnumerateObject().Where(entry => entry.Value.ValueKind == JsonValueKind.Array))
+        {
+            projects[project.Name] = [.. project.Value.EnumerateArray()
+                .Where(link => link.ValueKind == JsonValueKind.Object)
+                .Select(link => (Path: Text(link, "path"), Target: Text(link, "target")))
+                .Where(link => link.Path is { Length: > 0 } && link.Target is { Length: > 0 })
+                .Select(link => new SavedLink(link.Path!, link.Target!))];
+        }
+
+        return projects;
+    }
+
+    public override void Write(Utf8JsonWriter writer, Dictionary<string, IReadOnlyList<SavedLink>> value, JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        foreach (var (folder, links) in value)
+        {
+            writer.WriteStartArray(folder);
+            foreach (var link in links)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("path", link.Path);
+                writer.WriteString("target", link.Target);
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndArray();
+        }
+
+        writer.WriteEndObject();
+    }
+
+    private static string? Text(JsonElement value, string name) =>
+        value.TryGetProperty(name, out var found) && found.ValueKind == JsonValueKind.String ? found.GetString() : null;
 }
 
 /// <summary>Ignores an invalid calm mode value while retaining the other saved preferences.</summary>

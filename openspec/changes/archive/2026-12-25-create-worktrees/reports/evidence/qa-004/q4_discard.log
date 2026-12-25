@@ -1,0 +1,33 @@
+junction "lnk" listed 8 behind 4 line discards 4 absent.txt:409 ok | code.txt:409 ok | deep/er/n.md:409 ok | extra.txt:409 ok | lines absent.txt:409 ok | lines code.txt:409 ok | lines deep/er/n.md:409 ok | lines extra.txt:409 ok | all:409 ok | with others:409 ok
+   rest ["a.txt","gone/g.txt","new.txt","plain.txt"] 204  gone/g.txt restored true a a target changed []
+junction "area/lnk" listed 8 behind 4 line discards 4 absent.txt:409 ok | code.txt:409 ok | deep/er/n.md:409 ok | extra.txt:409 ok | lines absent.txt:409 ok | lines code.txt:409 ok | lines deep/er/n.md:409 ok | lines extra.txt:409 ok | all:409 ok | with others:409 ok
+   rest ["a.txt","area/plain.txt","gone/g.txt","new.txt"] 204  gone/g.txt restored true a a target changed []
+junction "a/b/lnk" listed 8 behind 4 line discards 4 absent.txt:409 ok | code.txt:409 ok | deep/er/n.md:409 ok | extra.txt:409 ok | lines absent.txt:409 ok | lines code.txt:409 ok | lines deep/er/n.md:409 ok | lines extra.txt:409 ok | all:409 ok | with others:409 ok
+   rest ["a.txt","a/b/plain.txt","gone/g.txt","new.txt"] 204  gone/g.txt restored true a a target changed []
+junction "мои файлы/под папка/lnk" listed 8 behind 4 line discards 4 absent.txt:409 ok | code.txt:409 ok | deep/er/n.md:409 ok | extra.txt:409 ok | lines absent.txt:409 ok | lines code.txt:409 ok | lines deep/er/n.md:409 ok | lines extra.txt:409 ok | all:409 ok | with others:409 ok
+   rest ["a.txt","gone/g.txt","new.txt","мои файлы/под папка/plain.txt"] 204  gone/g.txt restored true a a target changed []
+dir "lnk" listed 8 behind 3 line discards 3 absent.txt:409 ok | code.txt:409 ok | deep/er/n.md:409 ok | lines absent.txt:409 ok | lines code.txt:409 ok | lines deep/er/n.md:409 ok | all:409 ok | with others:409 ok
+   rest ["a.txt","gone/g.txt","new.txt","plain.txt"] 204  gone/g.txt restored true a a target changed []
+dir "area/lnk" listed 8 behind 3 line discards 3 absent.txt:409 ok | code.txt:409 ok | deep/er/n.md:409 ok | lines absent.txt:409 ok | lines code.txt:409 ok | lines deep/er/n.md:409 ok | all:409 ok | with others:409 ok
+   rest ["a.txt","area/plain.txt","gone/g.txt","new.txt"] 204  gone/g.txt restored true a a target changed []
+dir "a/b/lnk" listed 8 behind 3 line discards 3 absent.txt:409 ok | code.txt:409 ok | deep/er/n.md:409 ok | lines absent.txt:409 ok | lines code.txt:409 ok | lines deep/er/n.md:409 ok | all:409 ok | with others:409 ok
+   rest ["a.txt","a/b/plain.txt","gone/g.txt","new.txt"] 204  gone/g.txt restored true a a target changed []
+dir "мои файлы/под папка/lnk" listed 8 behind 3 line discards 3 absent.txt:409 ok | code.txt:409 ok | deep/er/n.md:409 ok | lines absent.txt:409 ok | lines code.txt:409 ok | lines deep/er/n.md:409 ok | all:409 ok | with others:409 ok
+   rest ["a.txt","gone/g.txt","new.txt","мои файлы/под папка/plain.txt"] 204  gone/g.txt restored true a a target changed []
+problems 0
+deleted folders 204 true
+PATH IS A LINK junction sub/notes listed ["deleted sub/notes","added sub/notes/file.txt","added sub/notes/inner/k2.txt","added sub/notes/keep.txt"] -> 204  now file: committed notes TARGET CHANGED ["file.txt","inner/","inner/k2.txt","keep.txt"]
+PATH IS A LINK junction top listed ["deleted top"] -> 204  now file: committed top TARGET CHANGED []
+PATH IS A LINK dir symlink sub/notes listed ["typeChanged sub/notes"] -> 204  now file: committed notes TARGET CHANGED []
+PATH IS A LINK dir symlink top listed ["typeChanged top"] -> 204  now file: committed top TARGET CHANGED []
+PATH IS A LINK file symlink sub/notes listed ["typeChanged sub/notes"] -> 204  now file: committed notes TARGET CHANGED []
+PATH IS A LINK file symlink top listed ["typeChanged top"] -> 204  now file: committed top TARGET CHANGED []
+PATH IS A LINK dangling junction sub/notes listed ["deleted sub/notes"] -> 409 fatal: cannot opendir 'sub/notes': No such file or directory now still a link TARGET CHANGED []
+PATH IS A LINK dangling junction top listed ["deleted top"] -> 409 fatal: cannot opendir 'top': No such file or directory now still a link TARGET CHANGED []
+ANCESTOR is a file link 409 'd/f.txt' is behind the link 'd', which points at <tmp>\anc14.txt. Nothing was discarded. d is kept shared SHARED
+ANCESTOR is a plain file 204  d is a folder shared SHARED
+UNREADABLE attributes and list 409 'p/q/f.txt' cannot be discarded: it cannot be checked whether 'p/q' is a link. Nothing was discarded.
+   after: a work f work
+UNREADABLE whole parent 409 'p/q/f.txt' cannot be discarded: it cannot be checked whether 'p/q' is a link. Nothing was discarded.
+   after: a work f work
+cleaned true

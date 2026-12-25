@@ -1,0 +1,17 @@
+default folder below a junction: window Worktree ABC-9 was not created
+
+<sandbox>\Shop-worktrees\ABC-9
+
+git made no worktree.
+
+This is left:
+
+The branch ABC-9
+The folder <sandbox>\Shop-worktrees\ABC-9
+Close
+Back
+  git list <sandbox>/Shop             4e1637b [main]
+<sandbox>/elsewhere/ABC-9  4e1637b [ABC-9]
+  complete true
+long path len=309 failed msg=Preparing worktree (new branch 'deep')
+fatal: '$GIT_DIR' too big left=[] notMade=[] tab=false

@@ -71,7 +71,10 @@ export function withDiff() {
           const rendered = open.markdownView === "rendered" && isMarkdownPath(open.file.path) && !open.file.conflicted;
           const requestedFilter = rendered ? false : ignoreWhitespace;
           const cached = allowReuse && open.diff?.kind === "text" && open.diffIgnoreWhitespace === requestedFilter ? open.diff : null;
-          const diff = cached ?? (open.file.unchanged
+          const link = open.file.link;
+          const diff = cached ?? (link !== undefined
+            ? await service.linkContent(id, link, open.file.path.slice(link.length + 1), { force: open.force }, signal)
+            : open.file.unchanged
             ? await service.fileContent(id, open.target, open.file, { force: open.force }, signal)
             : await service.fileDiff(id, open.target, open.file, { ignoreWhitespace: requestedFilter, force: open.force }, signal));
           if (signal.aborted) return;

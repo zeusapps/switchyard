@@ -127,6 +127,21 @@ export function withSync() {
       const noteTimers = new Map<string, ReturnType<typeof setTimeout>>();
       /** What each tab's running operation was started with: a rejection and the check before a force push need more than the end says. */
       const requests = new Map<string, SyncStart>();
+      /** Who waits for the end of a tab's operation. */
+      const waiting = new Map<string, ((failure: string | null) => void)[]>();
+
+      function ended(id: string): Promise<string | null> {
+        return new Promise((done) => waiting.set(id, [...(waiting.get(id) ?? []), done]));
+      }
+
+      /** `failure` is null when the operation ended well. */
+      function tell(id: string, failure: string | null): void {
+        const listeners = waiting.get(id) ?? [];
+        waiting.delete(id);
+        for (const done of listeners) done(failure);
+      }
+
+      const UNSEEN = "The end of the operation was not seen.";
 
       function setRun(id: string, run: SyncRun | null): void {
         patchState(store, { syncRuns: run ? put(store.syncRuns(), id, run) : drop(store.syncRuns(), id) });
@@ -184,6 +199,7 @@ export function withSync() {
           if (!(await service.cancel(id, operationId))) {
             stopQuiet(id);
             setRun(id, null);
+            tell(id, UNSEEN);
           }
         } catch (error) {
           console.error(error);
@@ -204,10 +220,51 @@ export function withSync() {
           else if (!state.running && run && run.operationId !== null) {
             stopQuiet(id);
             setRun(id, null);
+            tell(id, UNSEEN);
           }
         } catch (error) {
           console.error(error);
         }
+      }
+
+      async function startSync(id: string, request: SyncStart): Promise<boolean> {
+        if (store.syncRuns()[id]) return false;
+        // The check before a force push leaves the rejected notice: the user may cancel the question and still has Pull.
+        if (request.kind !== "prepareForcePush") setNotice(id, null);
+        // The choices come from the request that starts the work, never from the notice, which the user can clear meanwhile.
+        requests.set(id, request);
+        setNote(id, null);
+        begin(id, request.kind, null);
+        try {
+          const operationId = await service.start(id, request);
+          const run = store.syncRuns()[id];
+          // The end can arrive before the answer; then there is nothing to remember. A progress message can arrive first and has set the ID.
+          if (run && run.operationId === null) {
+            changeRun(id, { operationId });
+            // Cancel was chosen before the answer came: it goes out now.
+            if (run.cancelling) void sendCancel(id, operationId);
+          }
+          return true;
+        } catch (error) {
+          console.error(error);
+          stopQuiet(id);
+          setRun(id, null);
+          setNotice(id, { kind: "message", text: naming(NAMES_A_BRANCH.includes(request.kind) ? request.branch : null, errorText(error)) });
+          // Another tab of the same repository started it: this tab gets no messages, so it asks.
+          if (/already running/i.test(errorText(error))) void readSync(id);
+          tell(id, errorText(error));
+          return false;
+        }
+      }
+
+      /** Cancels the tab's operation. It ends with the cancelled outcome; one that is already over ends at once. */
+      async function cancelSync(id: string): Promise<void> {
+        const run = store.syncRuns()[id];
+        if (!run || run.cancelling) return;
+        changeRun(id, { cancelling: true });
+        // Before the backend has said the operation's ID there is nothing to cancel yet; the first message with the ID sends it.
+        if (run.operationId === null) return;
+        await sendCancel(id, run.operationId);
       }
 
       return {
@@ -226,43 +283,28 @@ export function withSync() {
          * Starts network work. Answers whether it started; a refusal (another operation runs, no upstream, ...) becomes a notice with
          * the backend's words. A second start while one runs is not sent.
          */
-        async startSync(id: string, request: SyncStart): Promise<boolean> {
-          if (store.syncRuns()[id]) return false;
-          // The check before a force push leaves the rejected notice: the user may cancel the question and still has Pull.
-          if (request.kind !== "prepareForcePush") setNotice(id, null);
-          // The choices come from the request that starts the work, never from the notice, which the user can clear meanwhile.
-          requests.set(id, request);
-          setNote(id, null);
-          begin(id, request.kind, null);
-          try {
-            const operationId = await service.start(id, request);
-            const run = store.syncRuns()[id];
-            // The end can arrive before the answer; then there is nothing to remember. A progress message can arrive first and has set the ID.
-            if (run && run.operationId === null) {
-              changeRun(id, { operationId });
-              // Cancel was chosen before the answer came: it goes out now.
-              if (run.cancelling) void sendCancel(id, operationId);
-            }
-            return true;
-          } catch (error) {
-            console.error(error);
-            stopQuiet(id);
-            setRun(id, null);
-            setNotice(id, { kind: "message", text: naming(NAMES_A_BRANCH.includes(request.kind) ? request.branch : null, errorText(error)) });
-            // Another tab of the same repository started it: this tab gets no messages, so it asks.
-            if (/already running/i.test(errorText(error))) void readSync(id);
-            return false;
-          }
+        startSync,
+
+        /**
+         * Fetches one remote and waits for the end, after an operation that already runs in the tab. Null when it went well, else
+         * why it did not, in words. When `dropped` says so after that wait, nothing is fetched.
+         */
+        async fetchAndWait(id: string, remote: string, dropped: () => boolean = () => false): Promise<string | null> {
+          if (store.syncRuns()[id]) await ended(id);
+          if (dropped()) return null;
+          const done = ended(id);
+          await startSync(id, { kind: "fetch", remote });
+          return done;
         },
 
-        /** Cancels the tab's operation. It ends with the cancelled outcome; one that is already over ends at once. */
-        async cancelSync(id: string): Promise<void> {
-          const run = store.syncRuns()[id];
-          if (!run || run.cancelling) return;
-          changeRun(id, { cancelling: true });
-          // Before the backend has said the operation's ID there is nothing to cancel yet; the first message with the ID sends it.
-          if (run.operationId === null) return;
-          await sendCancel(id, run.operationId);
+        cancelSync,
+
+        /**
+         * Cancels a fetch of one remote, which New worktree alone starts, in this window or an earlier one. Such a fetch holds the
+         * repository's write queue, so a creation would wait for it. Any other operation goes on.
+         */
+        async cancelStartFetch(id: string): Promise<void> {
+          if (store.syncRuns()[id]?.kind === "fetch" && requests.get(id)?.remote) await cancelSync(id);
         },
 
         applySyncProgress(progress: SyncProgress): void {
@@ -278,8 +320,10 @@ export function withSync() {
         /** The operation ended. The writing tab's lists were read before this arrived, so the interface only has to say how it went. */
         applySyncFinished(result: SyncFinished): void {
           // A tab that found the operation through the backend sees its end, too; it says how it went but has no question to ask.
+          const failure = result.outcome === "failed" ? result.message?.trim() || "The operation failed." : result.outcome === "cancelled" ? "Cancelled." : null;
           for (const id of tabsOf(result)) {
             if (id === result.id) continue;
+            tell(id, failure);
             stopQuiet(id);
             setRun(id, null);
             if (result.outcome === "done" || result.outcome === "upToDate" || result.outcome === "cancelled" || result.outcome === "conflicts") {
@@ -291,6 +335,7 @@ export function withSync() {
           if (run && run.operationId !== null && run.operationId !== result.operationId) return;
           stopQuiet(result.id);
           setRun(result.id, null);
+          tell(result.id, failure);
           const text = result.message?.trim() ?? "";
           const request = requests.get(result.id);
           const named = result.branch ? { branch: result.branch } : {};
@@ -352,6 +397,7 @@ export function withSync() {
           clearTimeout(noteTimers.get(id));
           noteTimers.delete(id);
           requests.delete(id);
+          tell(id, UNSEEN);
           patchState(store, { syncRuns: drop(store.syncRuns(), id), syncNotes: drop(store.syncNotes(), id), notices: drop(store.notices(), id), preparedForcePush: drop(store.preparedForcePush(), id) });
         },
       };

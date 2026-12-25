@@ -1,0 +1,53 @@
+const L = require('./lib'); const { fs, path, git, write, link, log, root, call } = L;
+L.run(async () => {
+  const repo = path.join(root, 'repo');
+  for (const [f, t] of [['a.txt','a1\na2\n'],['b.txt','b\n'],['docs/d1.md','d1\nl2\nl3\n'],['docs/d2.md','d2\n'],['.gitignore','ig\n']]) write(path.join(repo, f), t);
+  git(repo, 'init', '-q'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one');
+  const sh = path.join(root, 'shared'); write(path.join(sh, 'plan.md'), 'p1\np2\np3\n'); write(path.join(sh, 'sub', 'x.txt'), 'x\n');
+  const dirT = path.join(root, 'dirtarget'); write(path.join(dirT, 'y.txt'), 'y\n');
+  const fileT = path.join(root, 'filetarget.txt'); write(fileT, 'ft\n');
+  // a tracked folder that became a junction to another folder
+  const docsT = path.join(root, 'docs-shared'); write(path.join(docsT, 'd1.md'), 'd1 SHARED\nl2\nl3\n'); write(path.join(docsT, 'new.md'), 'n\n');
+  fs.rmSync(path.join(repo, 'docs'), { recursive: true }); link(docsT, path.join(repo, 'docs'), 'junction');
+  link(sh, path.join(repo, 'plans'), 'junction'); link(dirT, path.join(repo, 'dsym'), 'dir'); link(fileT, path.join(repo, 'fsym'), 'file');
+  write(path.join(repo, 'a.txt'), 'a1 changed\na2\n'); fs.unlinkSync(path.join(repo, 'b.txt')); write(path.join(repo, 'new.txt'), 'new\n');
+  const targets = () => ({ sh: L.snap(sh), dirT: L.snap(dirT), docsT: L.snap(docsT), ft: fs.readFileSync(fileT, 'utf8') });
+  const t0 = targets();
+  const same = () => { const t = targets(); const d = [...L.same(t0.sh, t.sh), ...L.same(t0.dirT, t.dirT), ...L.same(t0.docsT, t.docsT), ...(t.ft !== t0.ft ? ['filetarget'] : [])]; return d.length ? 'TARGET CHANGED ' + d : 'targets unchanged'; };
+  const status = () => git(repo, 'status', '--porcelain', '--untracked-files=all').trim().split('\n');
+  log('git status', status());
+  await L.start(); const id = await L.open(repo); const base = `/api/repositories/${id}`;
+  const changes = async () => (await call('GET', base + '/changes?kind=unstaged')).body;
+  const c = await changes(); const paths = (c.files ?? c).map(f => f.path); log('listed', paths);
+  const work = () => L.snap(repo, '', {});
+  const snapWork = () => { const s = {}; for (const [k, v] of Object.entries(L.snap(repo))) if (!k.startsWith('.git')) s[k] = v; return s; };
+  const w0 = snapWork();
+  const discard = async (label, body) => { const r = await call('POST', base + '/discard', body); log('DISCARD', label, r.status, r.status < 300 ? '' : r.body.error ?? r.body, '| work changed:', L.same(w0, snapWork()), '|', same()); return r; };
+  await discard('all (every listed path)', { paths });
+  await discard('one new file behind junction', { paths: ['plans/plan.md'] });
+  await discard('tracked file behind junction (modified)', { paths: ['docs/d1.md'] });
+  await discard('tracked file behind junction (deleted in target)', { paths: ['docs/d2.md'] });
+  await discard('one behind plus a.txt and new.txt', { paths: ['a.txt', 'new.txt', 'plans/sub/x.txt'] });
+  for (const p of ['PLANS/plan.md', 'plans\\plan.md', './plans/plan.md', 'plans//plan.md', 'plans/./plan.md', 'x/../plans/plan.md', 'plans./plan.md', 'plans /plan.md', 'plans/', 'plans/sub', 'DOCS/d1.md', 'docs\\d1.md']) await discard('variant ' + JSON.stringify(p), { paths: [p] });
+  const diff = async p => (await call('GET', base + '/diff?kind=unstaged&path=' + encodeURIComponent(p))).body;
+  for (const p of ['plans/plan.md', 'docs/d1.md']) {
+    let d = await diff(p); if (!d.hash) d = (await call('GET', base + '/files/diff?kind=unstaged&path=' + encodeURIComponent(p))).body;
+    log('diff', p, d.kind, !!d.hash, d.error ?? '');
+    if (d.hash) await discard('chosen lines of ' + p, { path: p, hash: d.hash, lines: [0] });
+    await discard('chosen lines, bad hash ' + p, { path: p, hash: 'x', lines: [0] });
+  }
+  await discard('paths behind plus oldPath style', { path: 'plans/plan.md', oldPath: 'a.txt', hash: 'x', lines: [0] });
+  // Stage all
+  let r = await call('POST', base + '/stage', { paths }); log('STAGE all', r.status, r.body.error ?? '', git(repo, 'diff', '--cached', '--name-status').trim().split('\n'), same());
+  log('index mode of plans files', git(repo, 'ls-files', '-s', '--', 'plans', 'docs', 'dsym', 'fsym').trim().split('\n').map(l => l.slice(0, 6) + ' ' + l.split('\t')[1]));
+  write(path.join(sh, 'plan.md'), 'p1 edited\np2\np3\n'); Object.assign(t0, targets());
+  log('after edit in target', status());
+  await discard('staged then modified in target', { paths: ['plans/plan.md'] });
+  r = await call('POST', base + '/unstage', { paths }); log('UNSTAGE all', r.status, r.body.error ?? '', git(repo, 'diff', '--cached', '--name-status').trim(), same());
+  // the links themselves that git lists
+  Object.assign(w0, snapWork()); 
+  await discard('a directory symlink itself', { paths: ['dsym'] });
+  await discard('a file symlink itself', { paths: ['fsym'] });
+  Object.assign(w0, snapWork());
+  r = await call('POST', base + '/discard', { paths: ['a.txt', 'new.txt', 'b.txt'] }); log('DISCARD without link paths', r.status, status().slice(0, 8), same());
+});

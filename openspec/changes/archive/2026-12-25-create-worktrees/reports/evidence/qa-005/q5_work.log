@@ -1,0 +1,15 @@
+deleted file, deleted folder, changed, symbolic links ["modified chg.txt","deleted del.txt","deleted fold/er/a.txt","deleted fold/er/b.txt","modified ln","deleted ln-del","typeChanged ln-file"] 204  status after "" ln link->tgt1.txt tgt2 2 tgt1 1
+directory symlink where a file was: the link is replaced 204  c target ["k"]
+changed submodule in Discard all ["modified a.txt","modified libs/mod"] 204  a a submodule uncommitted file U s.txt 2
+junction at the place of a submodule: listed ["modified a.txt"]
+   discard all 204  target changed [] a a
+long path 355 chars: 204  c c
+2000 files in 100 folders 204  app 3080 ms; plain git restore 2147 ms; left ""
+2000 files, 5 folders deep each 204  app 3726 ms; plain git restore 2308 ms; left ""
+file became a folder; Discard all ["deleted foo.ts","added foo.ts/index.ts"] 409 'foo.ts' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+   discard the new file 204 folder left []
+   then discard the deleted file ["deleted foo.ts"] 409 'foo.ts' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded. folder
+folder became a file; Discard all ["added d","deleted d/f.txt"] 409 'd/f.txt' cannot be restored: a file is in the way at 'd'. Move it away first. Nothing was discarded. d new
+   discard the new file 204
+   then the deleted one 204  f
+cleaned true

@@ -171,7 +171,13 @@ internal static partial class SyncRunner
                     throw new WriteRefusedException(NoRemote);
                 }
 
-                return new SyncPlan(request.Kind, null, null, null, false, null);
+                // A named remote is fetched alone, so that another remote that fails does not fail this one.
+                if (request.Remote is not null && !(await RemotesAsync()).Contains(request.Remote))
+                {
+                    throw new WriteRefusedException($"There is no remote '{request.Remote}'.");
+                }
+
+                return new SyncPlan(request.Kind, request.Remote, null, null, false, null);
 
             case SyncKind.UpdateAll:
                 if ((await RemotesAsync()).Count == 0)
@@ -327,7 +333,7 @@ internal static partial class SyncRunner
 
         return plan.Kind switch
         {
-            SyncKind.Fetch => await FetchAsync(git, location, OnSegment, cancellationToken),
+            SyncKind.Fetch => await FetchAsync(git, location, plan.Remote, OnSegment, cancellationToken),
             SyncKind.Pull when request.Branch is not null => await PullBranchAsync(git, location, plan, OnSegment, beforeMove, cancellationToken),
             SyncKind.Pull => await PullAsync(git, location, plan, OnSegment, cancellationToken),
             SyncKind.UpdateAll => await UpdateAllAsync(git, location, OnSegment, progress, beforeMove, cancellationToken),
@@ -345,10 +351,11 @@ internal static partial class SyncRunner
     // Git that has ended on its own has a real outcome even when a cancel arrives right after it (the network command throws only when
     // the cancel ended it), so what follows a network command is local, short and never cancelled.
 
-    private static async Task<SyncOutcome> FetchAsync(GitClient git, RepositoryLocation location, Action<string> onSegment, CancellationToken cancellationToken)
+    private static async Task<SyncOutcome> FetchAsync(GitClient git, RepositoryLocation location, string? remote, Action<string> onSegment, CancellationToken cancellationToken)
     {
         var before = await ReadRemoteRefsAsync(git, location, cancellationToken);
-        var result = await git.RunNetworkAsync(location.TopFolder, ["fetch", "--all", "--prune", "--progress"], onSegment, cancellationToken);
+        string[] arguments = remote is null ? ["fetch", "--all", "--prune", "--progress"] : ["fetch", "--prune", "--progress", "--", remote];
+        var result = await git.RunNetworkAsync(location.TopFolder, arguments, onSegment, cancellationToken);
         if (result.ExitCode != 0)
         {
             return new SyncOutcome(SyncOutcomeKind.Failed, MessageOf(result));

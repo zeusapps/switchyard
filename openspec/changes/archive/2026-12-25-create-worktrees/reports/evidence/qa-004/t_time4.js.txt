@@ -1,0 +1,40 @@
+const L = require('./lib'); const { fs, path, os, git, write, link, log, root, call } = L;
+const FOLDERS = +process.argv[2] || 200, FILES = +process.argv[3] || 5000, MODE = process.argv[4] || 'both';
+L.run(async () => {
+  const sh = path.join(root, 'shared'); for (let d = 0; d < FOLDERS; d++) for (let f = 0; f < FILES / FOLDERS; f++) write(path.join(sh, 'd' + String(d).padStart(3, '0'), `f${f}.txt`), `${d} ${f}\n`);
+  const { page } = await L.start();
+  await call('PUT', '/api/preferences', { theme: 'light', lightTheme: 'switchyard', darkTheme: 'switchyard', calmMode: false, sidebarWidth: 280, detailsWidth: 420, labelsWidth: 220, fileListMode: 'path', diffLayout: 'unified', ignoreWhitespace: false, markdownView: 'rendered', authorPictures: false });
+  const live = new Set(); let pending = 0, max = 0, count = {}, last = 0, errors = 0; const kind = u => new URL(u).pathname.replace(/\/api\/repositories\/[^/]+/, '') ;
+  page.on('request', r => { if (/\/api\/repositories\//.test(r.url())) { live.add(r); pending = live.size; max = Math.max(max, pending); count[kind(r.url())] = (count[kind(r.url())] || 0) + 1; } });
+  const done = r => { if (/\/api\/repositories\//.test(r.url())) { live.delete(r); pending = live.size; last = Date.now(); } };
+  page.on('requestfinished', done); page.on('requestfailed', r => { done(r); errors++; });
+  const reset = () => { count = {}; max = pending; errors = 0; };
+  const settle = async (quiet = 3000, limit = 600000) => { const s = Date.now(); last = Date.now(); while (Date.now() - s < limit) { await page.waitForTimeout(200); if (Date.now() - s > 15000 && pending && Date.now() - last > 60000) { log('  stuck requests', [...live].map(r => kind(r.url()))); return; } if (pending === 0 && Date.now() - last > quiet) return; } };
+  const cpu = () => os.cpus().reduce((a, c) => { a.i += c.times.idle; a.t += Object.values(c.times).reduce((x, y) => x + y, 0); return a; }, { i: 0, t: 0 });
+  const measure = async (label, act) => { reset(); const b = cpu(), t = Date.now(); await act(); await settle(); const a = cpu(); log(label, `settled ${(Math.max(last, t) - t) / 1000}s, max parallel ${max}, failed ${errors}, cpu ${Math.round(100 * (1 - (a.i - b.i) / (a.t - b.t)))}%, free ${Math.round(os.freemem() / 1e6)} MB`, count, 'rows ' + await page.getByTestId('file-list').locator('.row').count()); };
+  for (const ignored of MODE === 'both' ? [true, false] : [MODE === 'ignored']) {
+    const name = ignored ? 'ignored' : 'notignored'; const repo = path.join(root, name);
+    write(path.join(repo, 'readme.md'), '# x\n'); write(path.join(repo, '.gitignore'), ignored ? 'docs\n' : 'zzz\n'); git(repo, 'init', '-q'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'Start ' + name); link(sh, path.join(repo, 'docs'), 'junction'); write(path.join(repo, 'mine.txt'), 'm');
+    let t = Date.now(); git(repo, 'status', '--porcelain', '--untracked-files=all', '--ignored=matching'); log(name, FOLDERS, 'folders', FILES, 'files; one git status', Date.now() - t, 'ms');
+    await call('PUT', '/api/preferences', { theme: 'light', lightTheme: 'switchyard', darkTheme: 'switchyard', calmMode: false, sidebarWidth: 280, detailsWidth: 420, labelsWidth: 220, fileListMode: 'path', diffLayout: 'unified', ignoreWhitespace: false, markdownView: 'rendered', authorPictures: false }); const id = await L.open(repo); const lr = await call('GET', `/api/repositories/${id}/links`); log('links read', lr.ms, 'ms'); const one = await call('GET', `/api/repositories/${id}/links/files?link=docs&folder=d001`); log('one folder read behind link', one.ms, 'ms', one.status);
+    await page.reload(); await page.waitForTimeout(3000); live.clear(); pending = 0;
+    const tab = page.getByTestId('tab').filter({ hasText: name }).first(); await tab.click(); await page.waitForTimeout(1500);
+    await page.getByTestId('graph').locator('app-graph-row.wip').click();
+    await settle(2000);
+    await measure(name + ': All files opens', () => page.getByTestId('mode-all').click());
+    const row = n => page.getByTestId('file-list').locator('.row').filter({ has: page.getByText(n, { exact: true }) });
+    if (!ignored) await measure('  open the link by hand (it starts closed)', () => row('docs').click());
+    if (ignored) {
+      await measure('  open the link', () => row('docs').click());
+      await measure('  open a subfolder', () => row('d000').click());
+    }
+    await measure('  refresh after a change in the repository', async () => write(path.join(repo, 'own.txt'), 'x'));
+    await measure('  refresh after a second change', async () => write(path.join(repo, 'readme.md'), '# y\n'));
+    await measure('  one plain request 1.5 s after a change', async () => { write(path.join(repo, 'own3.txt'), 'x'); await page.waitForTimeout(1500); const t = Date.now(); const r = await call('GET', `/api/repositories/${id}/changes?kind=staged`); log('    request took', Date.now() - t, 'ms (server', r.status, ')'); });
+    await measure('  open a file behind the link', async () => { if (await row('d000').getAttribute('aria-expanded') === 'false') await row('d000').click(); await page.getByTestId('file-list').locator('.row').filter({ has: page.getByText('f1.txt', { exact: true }) }).first().click(); });
+    if (await page.getByTestId('close-diff').count()) await page.getByTestId('close-diff').click();
+    await measure('  close the link', () => row('docs').click());
+    await measure('  refresh with the link closed', async () => write(path.join(repo, 'own2.txt'), 'x'));
+    await call('DELETE', '/api/repositories/' + id);
+  }
+});

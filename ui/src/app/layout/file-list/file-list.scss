@@ -339,3 +339,19 @@ cdk-virtual-scroll-viewport:focus-visible .row.file.cursor {
 .sticky-row {
   background: var(--surface-muted);
 }
+
+// A link of All files: its own icon and the target, which gives way to the name.
+.link-icon { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.folder-name:has(+ .link-target) { flex: 0 1 auto; white-space: nowrap; }
+.link-target { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: var(--text-xs); }
+// A file row of a link: the target gives way first. A narrow list drops the "link" word, which the icon says too, so that the name stays.
+.path:has([data-testid="link-target"]) {
+  display: flex;
+  align-items: baseline;
+
+  .name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  [data-testid="link-target"] { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+@container (max-width: 300px) {
+  .row.file:has([data-testid="link-target"]) [data-testid="entry-type"] { display: none; }
+}

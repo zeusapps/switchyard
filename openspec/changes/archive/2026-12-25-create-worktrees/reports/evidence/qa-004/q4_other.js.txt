@@ -1,0 +1,38 @@
+const L = require('./lib'); const { fs, path, git, write, link, log, root, call } = L;
+const rmrf = p => { const st = fs.lstatSync(p); if (st.isSymbolicLink()) { try { fs.unlinkSync(p); } catch { fs.rmdirSync(p); } } else if (st.isDirectory()) { for (const n of fs.readdirSync(p)) rmrf(path.join(p, n)); fs.rmdirSync(p); } else fs.unlinkSync(p); };
+const content = t => { const o = {}; for (const [k, v] of Object.entries(L.snap(t))) if (v !== 'dir') o[k] = v.startsWith('link') ? v : fs.readFileSync(path.join(t, k), 'utf8').trim(); return o; };
+L.run(async () => {
+  await L.start(); let n = 0;
+  const make = async type => {
+    const repo = path.join(root, 'r' + ++n); fs.mkdirSync(repo); git(repo, 'init', '-q', '-b', 'main');
+    write(path.join(repo, 'c.txt'), 'base\n'); write(path.join(repo, 'dir/code.txt'), 'committed\n'); write(path.join(repo, 'dir/two.txt'), 'committed two\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'base');
+    git(repo, 'branch', 'changes'); git(repo, 'branch', 'removes'); git(repo, 'branch', 'conflict');
+    git(repo, 'switch', '-q', 'changes'); write(path.join(repo, 'dir/code.txt'), 'other branch\n'); git(repo, 'commit', '-qam', 'change');
+    git(repo, 'switch', '-q', 'removes'); git(repo, 'rm', '-qr', 'dir'); git(repo, 'commit', '-qm', 'remove');
+    git(repo, 'switch', '-q', 'conflict'); write(path.join(repo, 'c.txt'), 'theirs\n'); write(path.join(repo, 'dir/code.txt'), 'theirs code\n'); git(repo, 'commit', '-qam', 'theirs');
+    git(repo, 'switch', '-q', 'main'); write(path.join(repo, 'c.txt'), 'ours\n'); git(repo, 'commit', '-qam', 'ours');
+    const t = path.join(root, 't' + n); write(path.join(t, 'code.txt'), 'SHARED\n'); write(path.join(t, 'two.txt'), 'committed two\n'); write(path.join(t, 'extra.txt'), 'EXTRA\n');
+    const id = await L.open(repo), api = `/api/repositories/${id}`;
+    const hook = () => { rmrf(path.join(repo, 'dir')); link(t, path.join(repo, 'dir'), type); };
+    return { repo, t, api, id, hook };
+  };
+  const state = x => { let k; try { k = fs.lstatSync(path.join(x.repo, 'dir')).isSymbolicLink() ? 'link' : 'folder'; } catch { k = 'gone'; } return ['target', content(x.t), 'dir is', k, 'status', git(x.repo, 'status', '--porcelain', '-uall').trim().split('\n')]; };
+  const hash = (x, ref) => git(x.repo, 'rev-parse', ref).trim();
+  const say = (label, r, x) => log('  ', label, r.status, r.body.error ?? r.body.outcome ?? '', ...state(x));
+  for (const type of ['junction', 'dir']) {
+    log('## type', type);
+    let x = await make(type); x.hook(); log('start', ...state(x));
+    say('STASH', await call('POST', x.api + '/stashes', {}), x);
+    if (git(x.repo, 'stash', 'list').trim()) say('POP', await call('POST', x.api + '/stashes/pop', { index: 0, hash: hash(x, 'stash@{0}') }), x);
+    await call('DELETE', x.api);
+    for (const branch of ['changes', 'removes']) { x = await make(type); x.hook(); say('CHECKOUT ' + branch, await call('POST', x.api + '/branches/checkout', { name: branch, hash: hash(x, branch) }), x); await call('DELETE', x.api); }
+    for (const branch of ['changes', 'removes']) { x = await make(type); write(path.join(x.t, 'code.txt'), 'committed\n'); x.hook(); say('CHECKOUT ' + branch + ' while the target equals the commit', await call('POST', x.api + '/branches/checkout', { name: branch, hash: hash(x, branch) }), x); await call('DELETE', x.api); }
+    for (const kind of ['merge', 'rebase']) {
+      x = await make(type);
+      const r = await call('POST', x.api + '/integrate', { action: kind, source: kind === 'merge' ? 'conflict' : 'main', sourceHash: hash(x, kind === 'merge' ? 'conflict' : 'main'), target: kind === 'merge' ? 'main' : 'conflict', targetHash: hash(x, kind === 'merge' ? 'main' : 'conflict') });
+      log('  ', kind, 'with a real folder ->', r.status, r.body.error ?? r.body.outcome ?? r.body);
+      x.hook(); log('   link made during the conflict', ...state(x));
+      say('ABORT ' + kind, await call('POST', x.api + '/operation/abort', {}), x); await call('DELETE', x.api);
+    }
+  }
+});

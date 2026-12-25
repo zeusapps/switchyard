@@ -1,0 +1,69 @@
+const L = require('./lib'); const { fs, path, git, write, link, log, root, call, cp, os } = L;
+const rmrf = p => { const st = fs.lstatSync(p); if (st.isDirectory()) { for (const n of fs.readdirSync(p)) rmrf(path.join(p, n)); fs.rmdirSync(p); } else fs.unlinkSync(p); };
+const snapW = repo => { const s = {}; for (const [k, v] of Object.entries(L.snap(repo))) if (!(k === '.git/' || k.startsWith('.git/'))) s[k] = v; return s; };
+L.run(async () => {
+  await L.start();
+  let n = 0, bad = 0;
+  const mk = () => { const repo = path.join(root, 'r' + ++n); fs.mkdirSync(repo, { recursive: true }); git(repo, 'init', '-q'); return repo; };
+  for (const type of ['junction', 'dir']) for (const base of ['', 'area/', 'a/b/', 'мои файлы/под папка/']) {
+    const repo = mk(), L_ = base + 'lnk';
+    for (const [f, t] of [['a.txt', 'a\n'], ['gone/g.txt', 'g\n'], [L_ + '/code.txt', 'committed\nl2\nl3\n'], [L_ + '/absent.txt', 'absent\n'], [L_ + '/deep/er/n.md', 'deep committed\n'], [base + 'plain.txt', 'p\n']]) write(path.join(repo, f), t);
+    git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one');
+    const t = path.join(root, 'tgt' + n); write(path.join(t, 'code.txt'), 'SHARED WORK\nl2\nl3\n'); write(path.join(t, 'deep', 'er', 'n.md'), 'SHARED DEEP\n'); write(path.join(t, 'extra.txt'), 'SHARED EXTRA\n');
+    rmrf(path.join(repo, L_)); link(t, path.join(repo, L_), type);
+    write(path.join(repo, 'a.txt'), 'a changed\n'); write(path.join(repo, 'new.txt'), 'new\n'); fs.rmSync(path.join(repo, 'gone'), { recursive: true }); write(path.join(repo, base + 'plain.txt'), 'p changed\n');
+    const id = await L.open(repo), api = `/api/repositories/${id}`;
+    const T0 = L.snap(t), W0 = snapW(repo);
+    const list = (await call('GET', api + '/changes?kind=unstaged')).body; const paths = (list.files ?? list).map(f => f.path);
+    const results = [];
+    const tryIt = async (label, body) => { const r = await call('POST', api + '/discard', body); const td = L.same(T0, L.snap(t)), wd = L.same(W0, snapW(repo)); const named = typeof r.body.error === 'string' && r.body.error.includes("behind the link '" + L_ + "'") && r.body.error.includes(t); const ok = r.status === 409 && !td.length && !wd.length && named; if (!ok) bad++; results.push(label + ':' + r.status + (ok ? ' ok' : ' PROBLEM ' + JSON.stringify({ err: r.body.error ?? r.body, td, wd }))); };
+    const behind = paths.filter(p => p.startsWith(L_ + '/'));
+    for (const p of behind) await tryIt(p.slice(L_.length + 1), { paths: [p] });
+    let lines = 0;
+    for (const p of behind) { const d = (await call('GET', api + '/changes/diff?kind=unstaged&path=' + encodeURIComponent(p))).body; if (d && d.hash && d.lines.length) { lines++; const at = d.kinds ? [...d.kinds].findIndex(k => k === '+' || k === '-') : 0; await tryIt('lines ' + p.slice(L_.length + 1), { path: p, hash: d.hash, lines: [Math.max(at, 0)] }); } }
+    await tryIt('all', { paths });
+    for (const p of behind.slice(0, 1)) await tryIt('with others', { paths: ['a.txt', 'new.txt', 'gone/g.txt', base + 'plain.txt', p] });
+    log(type, JSON.stringify(L_), 'listed', paths.length, 'behind', behind.length, 'line discards', lines, results.join(' | '));
+    // the rest is still discardable, the deleted folder comes back, the target stays
+    const rest = paths.filter(p => !p.startsWith(L_ + '/') && p !== L_);
+    const r = await call('POST', api + '/discard', { paths: rest });
+    log('   rest', JSON.stringify(rest), r.status, r.body.error ?? '', 'gone/g.txt restored', fs.existsSync(path.join(repo, 'gone', 'g.txt')), 'a', fs.readFileSync(path.join(repo, 'a.txt'), 'utf8').trim(), 'target changed', L.same(T0, L.snap(t)));
+    await call('DELETE', api);
+  }
+  log('problems', bad);
+
+  // a whole deleted tree under several levels
+  { const repo = mk(); write(path.join(repo, 'x/y/z/f.txt'), 'f\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one'); fs.rmSync(path.join(repo, 'x'), { recursive: true }); const id = await L.open(repo); const r = await call('POST', `/api/repositories/${id}/discard`, { paths: ['x/y/z/f.txt'] }); log('deleted folders', r.status, fs.existsSync(path.join(repo, 'x/y/z/f.txt'))); }
+
+  // the path itself is a link where git has a file, or a file where the folder was
+  for (const [kind, type] of [['junction', 'junction'], ['dir symlink', 'dir'], ['file symlink', 'file'], ['dangling junction', 'junction']]) {
+    const repo = mk(); write(path.join(repo, 'sub/notes'), 'committed notes\n'); write(path.join(repo, 'top'), 'committed top\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one');
+    const t = path.join(root, 'ptgt' + n); write(path.join(t, 'keep.txt'), 'SHARED\n'); write(path.join(t, 'inner', 'k2.txt'), 'SHARED2\n'); const ft = path.join(t, 'file.txt'); write(ft, 'SHARED FILE\n');
+    for (const p of ['sub/notes', 'top']) {
+      const full = path.join(repo, p); fs.unlinkSync(full); link(type === 'file' ? ft : kind.startsWith('dangling') ? path.join(root, 'nothing') : t, full, type);
+      const id = await L.open(repo); const api = `/api/repositories/${id}`;
+      const T0 = L.snap(t); const list = (await call('GET', api + '/changes?kind=unstaged')).body; const paths = (list.files ?? list).map(f => f.status + ' ' + f.path);
+      const r = await call('POST', api + '/discard', { paths: [p] });
+      let st; try { st = fs.lstatSync(full).isSymbolicLink() ? 'still a link' : fs.statSync(full).isFile() ? 'file: ' + fs.readFileSync(full, 'utf8').trim() : 'folder'; } catch { st = 'nothing'; }
+      log('PATH IS A LINK', kind, p, 'listed', JSON.stringify(paths), '->', r.status, r.body.error ?? '', 'now', st, 'TARGET CHANGED', L.same(T0, L.snap(t)));
+      try { fs.unlinkSync(full); } catch { try { fs.rmdirSync(full); } catch {} } git(repo, 'checkout', '--', '.');
+    }
+  }
+  // a file symlink or a plain file where a folder was
+  for (const what of ['file link', 'plain file']) {
+    const repo = mk(); write(path.join(repo, 'd/f.txt'), 'f\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one'); fs.rmSync(path.join(repo, 'd'), { recursive: true });
+    const ft = path.join(root, 'anc' + n + '.txt'); write(ft, 'SHARED\n'); if (what === 'file link') link(ft, path.join(repo, 'd'), 'file'); else write(path.join(repo, 'd'), 'MY NEW FILE\n');
+    const id = await L.open(repo); const r = await call('POST', `/api/repositories/${id}/discard`, { paths: ['d/f.txt'] });
+    log('ANCESTOR is a', what, r.status, r.body.error ?? '', 'd is', fs.lstatSync(path.join(repo, 'd')).isDirectory() ? 'a folder' : 'kept', 'shared', fs.readFileSync(ft, 'utf8').trim());
+  }
+  // folders that cannot be looked at
+  { const repo = mk(); write(path.join(repo, 'p/q/f.txt'), 'committed\n'); write(path.join(repo, 'a.txt'), 'a\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one'); write(path.join(repo, 'p/q/f.txt'), 'work\n'); write(path.join(repo, 'a.txt'), 'work\n');
+    const id = await L.open(repo); const me = os.userInfo().username; const p = path.join(repo, 'p'), q = path.join(p, 'q');
+    const icacls = (...a) => cp.execFileSync('icacls', a, { stdio: 'pipe' });
+    for (const [label, deny] of [['attributes and list', () => { icacls(q, '/deny', me + ':(RA,RD)'); icacls(p, '/deny', me + ':(RD)'); }], ['whole parent', () => icacls(p, '/deny', me + ':(OI)(CI)(RX)')]]) {
+      try { deny(); const r = await call('POST', `/api/repositories/${id}/discard`, { paths: ['a.txt', 'p/q/f.txt'] }); log('UNREADABLE', label, r.status, r.body.error ?? ''); }
+      finally { icacls(p, '/reset', '/T', '/C'); }
+      log('   after: a', fs.readFileSync(path.join(repo, 'a.txt'), 'utf8').trim(), 'f', fs.readFileSync(path.join(q, 'f.txt'), 'utf8').trim());
+    }
+  }
+});

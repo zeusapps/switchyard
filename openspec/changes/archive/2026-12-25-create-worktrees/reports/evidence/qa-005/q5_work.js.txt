@@ -1,0 +1,44 @@
+const L = require('./lib'); const { fs, path, git, write, link, log, root, call } = L;
+const read = p => { try { const s = fs.lstatSync(p); return s.isSymbolicLink() ? 'link->' + path.basename(fs.readlinkSync(p)) : s.isDirectory() ? 'folder' : fs.readFileSync(p, 'utf8').trim(); } catch { return 'nothing'; } };
+L.run(async () => {
+  await L.start(); let n = 0;
+  const mk = () => { const repo = path.join(root, 'r' + ++n); fs.mkdirSync(repo); git(repo, 'init', '-q'); return repo; };
+  const open = async repo => { const id = await L.open(repo); const api = `/api/repositories/${id}`; const list = (await call('GET', api + '/changes?kind=unstaged')).body; return { api, files: list.files ?? list }; };
+  const disc = (api, paths) => call('POST', api + '/discard', { paths });
+  const status = repo => git(repo, 'status', '--porcelain', '-uall').trim();
+  { const repo = mk(); for (const [f, t] of [['del.txt', 'd'], ['fold/er/a.txt', 'a'], ['fold/er/b.txt', 'b'], ['chg.txt', 'c'], ['tgt1.txt', '1'], ['tgt2.txt', '2']]) write(path.join(repo, f), t + '\n');
+    link('tgt1.txt', path.join(repo, 'ln'), 'file'); link('tgt1.txt', path.join(repo, 'ln-del'), 'file'); link('tgt1.txt', path.join(repo, 'ln-file'), 'file'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one');
+    fs.unlinkSync(path.join(repo, 'del.txt')); fs.unlinkSync(path.join(repo, 'fold/er/a.txt')); fs.unlinkSync(path.join(repo, 'fold/er/b.txt')); fs.rmdirSync(path.join(repo, 'fold/er')); fs.rmdirSync(path.join(repo, 'fold')); write(path.join(repo, 'chg.txt'), 'changed\n');
+    fs.unlinkSync(path.join(repo, 'ln')); link('tgt2.txt', path.join(repo, 'ln'), 'file'); fs.unlinkSync(path.join(repo, 'ln-del')); fs.unlinkSync(path.join(repo, 'ln-file')); write(path.join(repo, 'ln-file'), 'plain\n');
+    const x = await open(repo); const r = await disc(x.api, x.files.map(f => f.path)); log('deleted file, deleted folder, changed, symbolic links', x.files.map(f => f.status + ' ' + f.path), r.status, r.body.error ?? '', 'status after', JSON.stringify(status(repo)), 'ln', read(path.join(repo, 'ln')), 'tgt2', read(path.join(repo, 'tgt2.txt')), 'tgt1', read(path.join(repo, 'tgt1.txt'))); }
+  // a directory symlink where a committed file or symbolic link is
+  { const repo = mk(); write(path.join(repo, 'f'), 'c\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one'); const t = path.join(root, 'dt'); write(path.join(t, 'k'), 'S'); fs.unlinkSync(path.join(repo, 'f')); link(t, path.join(repo, 'f'), 'dir');
+    const x = await open(repo); const r = await disc(x.api, ['f']); log('directory symlink where a file was: the link is replaced', r.status, r.body.error ?? '', read(path.join(repo, 'f')), 'target', fs.readdirSync(t)); }
+  // submodule
+  { const sub = mk(); write(path.join(sub, 's.txt'), '1\n'); git(sub, 'add', '-A'); git(sub, 'commit', '-qm', 's1');
+    const repo = mk(); write(path.join(repo, 'a.txt'), 'a\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one'); git(repo, '-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', sub, 'libs/mod'); git(repo, 'commit', '-qm', 'sub');
+    const m = path.join(repo, 'libs/mod'); write(path.join(m, 's.txt'), '2\n'); git(m, 'commit', '-qam', 's2'); write(path.join(m, 'uncommitted.txt'), 'U\n'); write(path.join(repo, 'a.txt'), 'changed\n');
+    const x = await open(repo); const r = await disc(x.api, x.files.map(f => f.path)); log('changed submodule in Discard all', x.files.map(f => f.status + ' ' + f.path), r.status, r.body.error ?? '', 'a', read(path.join(repo, 'a.txt')), 'submodule uncommitted file', read(path.join(m, 'uncommitted.txt')), 's.txt', read(path.join(m, 's.txt')));
+    // a junction at the place of a submodule
+    const keep = path.join(root, 'subkeep'); fs.renameSync(m, keep); const t = path.join(root, 'subt'); write(path.join(t, 'k.txt'), 'S\n'); write(path.join(t, 'in', 'k2'), 'S2'); link(t, m, 'junction'); write(path.join(repo, 'a.txt'), 'changed\n');
+    const T0 = L.snap(t); const y = await open(repo); log('junction at the place of a submodule: listed', y.files.map(f => f.status + ' ' + f.path));
+    for (const f of y.files.filter(f => f.path === 'libs/mod')) { const r2 = await disc(y.api, [f.path]); log('   one row', r2.status, r2.body.error ?? '', 'target changed', L.same(T0, L.snap(t)), 'at the path', read(m)); }
+    const r3 = await disc(y.api, y.files.map(f => f.path)); log('   discard all', r3.status, r3.body.error ?? '', 'target changed', L.same(T0, L.snap(t)), 'a', read(path.join(repo, 'a.txt'))); }
+  // long path
+  { fs.appendFileSync(L.env.GIT_CONFIG_GLOBAL, '[core]\n\tlongpaths = true\n'); const repo = mk(); const deep = Array.from({ length: 6 }, (_, i) => 'a'.repeat(48) + i).join('/'); write(path.join(repo, deep, 'f.txt'), 'c\n'); write(path.join(repo, deep, 'g.txt'), 'c\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one'); write(path.join(repo, deep, 'f.txt'), 'x\n'); fs.unlinkSync(path.join(repo, deep, 'g.txt'));
+    const x = await open(repo); const r = await disc(x.api, x.files.map(f => f.path)); log('long path', path.join(repo, deep, 'f.txt').length, 'chars:', r.status, r.body.error ?? '', read(path.join(repo, deep, 'f.txt')), read(path.join(repo, deep, 'g.txt'))); }
+  // many files
+  for (const [label, depth] of [['2000 files in 100 folders', 1], ['2000 files, 5 folders deep each', 5]]) { const repo = mk(); const files = []; for (let i = 0; i < 2000; i++) { const f = Array.from({ length: depth }, (_, d) => 'd' + d + '_' + (i % 100)).join('/') + `/f${i}.txt`; files.push(f); write(path.join(repo, f), 'c\n'); } git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one');
+    for (const f of files) write(path.join(repo, f), 'changed\n'); let x = await open(repo); const r = await disc(x.api, files); const t = Date.now(); git(repo, 'status', '--porcelain'); 
+    for (const f of files) write(path.join(repo, f), 'changed\n'); const t1 = Date.now(); git(repo, 'restore', '--worktree', '.'); const cli = Date.now() - t1;
+    log(label, r.status, r.body.error ?? '', 'app', r.ms, 'ms; plain git restore', cli, 'ms; left', JSON.stringify(status(repo)).slice(0, 60)); }
+  // folders in the way that are being discarded anyway
+  { const repo = mk(); write(path.join(repo, 'foo.ts'), 'c\n'); write(path.join(repo, 'd/f.txt'), 'f\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one');
+    fs.unlinkSync(path.join(repo, 'foo.ts')); write(path.join(repo, 'foo.ts', 'index.ts'), 'new\n');
+    let x = await open(repo); let r = await disc(x.api, x.files.map(f => f.path)); log('file became a folder; Discard all', x.files.map(f => f.status + ' ' + f.path), r.status, r.body.error ?? '');
+    r = await disc(x.api, ['foo.ts/index.ts']); log('   discard the new file', r.status, 'folder left', fs.existsSync(path.join(repo, 'foo.ts')) ? JSON.stringify(fs.readdirSync(path.join(repo, 'foo.ts'))) : 'no');
+    x = await open(repo); r = await disc(x.api, ['foo.ts']); log('   then discard the deleted file', x.files.map(f => f.status + ' ' + f.path), r.status, r.body.error ?? '', read(path.join(repo, 'foo.ts')));
+    const repo2 = mk(); write(path.join(repo2, 'd/f.txt'), 'f\n'); git(repo2, 'add', '-A'); git(repo2, 'commit', '-qm', 'one'); fs.unlinkSync(path.join(repo2, 'd/f.txt')); fs.rmdirSync(path.join(repo2, 'd')); write(path.join(repo2, 'd'), 'new\n');
+    let y = await open(repo2); r = await disc(y.api, y.files.map(f => f.path)); log('folder became a file; Discard all', y.files.map(f => f.status + ' ' + f.path), r.status, r.body.error ?? '', 'd', read(path.join(repo2, 'd')));
+    r = await disc(y.api, ['d']); log('   discard the new file', r.status); r = await disc(y.api, ['d/f.txt']); log('   then the deleted one', r.status, r.body.error ?? '', read(path.join(repo2, 'd/f.txt'))); }
+});

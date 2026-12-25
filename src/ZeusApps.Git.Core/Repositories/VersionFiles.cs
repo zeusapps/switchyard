@@ -376,6 +376,25 @@ public static class VersionFiles
             throw new VersionFileNotFoundException("The file is not in this version.");
         }
 
+        return await ReadDiskFileAsync(top, item.Path, item.Path, item.Mode, untracked, force, cancellationToken);
+    }
+
+    /// <summary>The view of a link: its target as text. A link is never followed.</summary>
+    internal static FileDiff LinkView(string shown, string target, long? size = null, bool untracked = false)
+    {
+        var item = new Item(shown, DiffRecord.SymbolicLink, string.Empty);
+        return Describe(item, FileDiffKind.SymbolicLink, size, untracked) with { OldTarget = target, NewTarget = target };
+    }
+
+    /// <summary>
+    /// A file of the disk as an unchanged file: with the size limit, the binary check and the image preview. The caller has checked
+    /// that no folder between <paramref name="root"/> and the file is a link. <paramref name="shown"/> is the path that the view names.
+    /// </summary>
+    internal static async Task<FileDiff> ReadDiskFileAsync(
+        string root, string relative, string shown, string mode, bool untracked, bool force, CancellationToken cancellationToken)
+    {
+        var item = new Item(shown, mode, string.Empty);
+        var full = Path.GetFullPath(Path.Combine(root, relative));
         FileInfo info;
         string? linkTarget;
         try
@@ -388,10 +407,9 @@ public static class VersionFiles
             throw new VersionFileNotFoundException("The file is not in this version.");
         }
 
-        // A link is never followed: its target is shown as text.
         if (linkTarget is not null)
         {
-            return WithMode(Describe(item, FileDiffKind.SymbolicLink, null, untracked) with { OldTarget = linkTarget, NewTarget = linkTarget }, DiffRecord.SymbolicLink);
+            return LinkView(shown, linkTarget, untracked: untracked);
         }
 
         if (!info.Exists)
@@ -407,20 +425,18 @@ public static class VersionFiles
             return Describe(item, FileDiffKind.SymbolicLink, size, untracked) with { OldTarget = text, NewTarget = text };
         }
 
-        if (FileDiffReader.IsRasterPath(item.Path) && await FileDiffReader.ReadWorkingImageAsync(top, item.Path, item.Mode, size, cancellationToken) is { } image)
+        if (FileDiffReader.IsRasterPath(shown) && await FileDiffReader.ReadWorkingImageAsync(root, relative, item.Mode, size, cancellationToken) is { } image)
         {
             return Describe(item, FileDiffKind.Binary, size, untracked) with { NewImage = image };
         }
 
         if (!force && size > FileDiffReader.SizeLimit)
         {
-            return Describe(item, UntrackedFiles.LooksBinary(top, item.Path) ? FileDiffKind.Binary : FileDiffKind.TooLarge, size, untracked);
+            return Describe(item, UntrackedFiles.LooksBinary(root, relative) ? FileDiffKind.Binary : FileDiffKind.TooLarge, size, untracked);
         }
 
         return Text(Describe(item, FileDiffKind.Text, size, untracked), await ReadFileAsync(full, int.MaxValue, cancellationToken));
     }
-
-    private static FileDiff WithMode(FileDiff diff, string mode) => diff with { OldMode = mode, NewMode = mode };
 
     private static async Task<byte[]> ReadFileAsync(string full, int limit, CancellationToken cancellationToken)
     {

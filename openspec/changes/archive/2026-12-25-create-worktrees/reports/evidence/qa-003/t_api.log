@@ -1,0 +1,186 @@
+unc link made true
+links 200 1053ms
+   {"path":"gitlink","target":"<tmp>\\repo\\.git","missing":false,"folder":true}
+   {"path":"gone","target":"<tmp>\\missing","missing":true,"folder":false}
+   {"path":"ig-dir","target":"<tmp>\\shared","missing":false,"folder":true}
+   {"path":"ig-file","target":"<tmp>\\shared\\doc.md","missing":false,"folder":false}
+   {"path":"ig-junc","target":"<tmp>\\shared","missing":false,"folder":true}
+   {"path":"ni-dir","target":"<tmp>\\shared2","missing":false,"folder":true}
+   {"path":"ni-file","target":"<tmp>\\shared2\\n.txt","missing":false,"folder":false}
+   {"path":"ni-junc","target":"<tmp>\\shared2","missing":false,"folder":true}
+   {"path":"unc","target":"\\\\qa-nohost.invalid\\share","missing":false,"folder":false}
+   {"path":"viahop","target":"<tmp>\\hop","missing":false,"folder":true}
+LIST "ig-junc" "" 200 sub:f dangling:s doc.md:f loop:s nest:s nestdir:s nestfile:s
+LIST "ig-dir" "" 200 sub:f dangling:s doc.md:f loop:s nest:s nestdir:s nestfile:s
+LIST "ni-junc" "" 200 n.txt:f
+LIST "ni-dir" "" 200 n.txt:f
+LIST "ig-junc" "sub" 200 deep.txt:f
+READ "ig-junc" "doc.md" 200 {"kind":"text","lines":["# Doc"],"target":null,"hash":null} 
+READ "ig-junc" "sub/deep.txt" 200 {"kind":"text","lines":["deep"],"target":null,"hash":null} 
+READ "ig-file" "" 200 {"kind":"text","lines":["# Doc"],"target":null,"hash":null} 
+READ "ni-file" "" 200 {"kind":"text","lines":["n"],"target":null,"hash":null} 
+READ "ni-junc" "n.txt" 200 {"kind":"text","lines":["n"],"target":null,"hash":null} 
+--- nested and loop
+READ "ig-junc" "nest" 200 {"kind":"symbolicLink","lines":[],"target":"<tmp>\\secret","hash":null} 
+LIST "ig-junc" "nest" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "loop" 200 {"kind":"symbolicLink","lines":[],"target":"<tmp>\\shared","hash":null} 
+LIST "ig-junc" "loop" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "nestdir" 200 {"kind":"symbolicLink","lines":[],"target":"<tmp>\\secret","hash":null} 
+LIST "ig-junc" "nestdir" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "nestfile" 200 {"kind":"symbolicLink","lines":[],"target":"<tmp>\\secret\\secret.txt","hash":null} 
+LIST "ig-junc" "nestfile" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "dangling" 200 {"kind":"symbolicLink","lines":[],"target":"<tmp>\\nothing","hash":null} 
+LIST "ig-junc" "dangling" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "nest/secret.txt" 404 This is not there any more, or it is behind another link. 
+READ "ig-junc" "loop/doc.md" 404 This is not there any more, or it is behind another link. 
+LIST "ig-junc" "loop/loop" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "nestdir/secret.txt" 404 This is not there any more, or it is behind another link. 
+--- escapes
+READ "ig-junc" ".." 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" ".." 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "../outside.txt" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "../outside.txt" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "sub/../../outside.txt" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "sub/../../outside.txt" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "./doc.md" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "./doc.md" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "/outside.txt" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "/outside.txt" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "C:/Windows/win.ini" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "C:/Windows/win.ini" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "C:" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "C:" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "<tmp>/outside.txt" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "<tmp>/outside.txt" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "..\\outside.txt" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "..\\outside.txt" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "sub\\..\\..\\outside.txt" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "sub\\..\\..\\outside.txt" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "\\\\?\\C:\\Windows" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "\\\\?\\C:\\Windows" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "CON" 404 This is not there any more, or it is behind another link. 
+LIST "ig-junc" "CON" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "NUL" 404 This is not there any more, or it is behind another link. 
+LIST "ig-junc" "NUL" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "nul" 404 This is not there any more, or it is behind another link. 
+LIST "ig-junc" "nul" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "sub/nul" 404 This is not there any more, or it is behind another link. 
+LIST "ig-junc" "sub/nul" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "COM1" 404 This is not there any more, or it is behind another link. 
+LIST "ig-junc" "COM1" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "CONIN$" 404 This is not there any more, or it is behind another link. 
+LIST "ig-junc" "CONIN$" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "doc.md::$DATA" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "doc.md::$DATA" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "doc.md:stream" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "doc.md:stream" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "sub::$INDEX_ALLOCATION" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "sub::$INDEX_ALLOCATION" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" ".git" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" ".git" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" ".GIT/config" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" ".GIT/config" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" ".Git/config" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" ".Git/config" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "sub/.git" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "sub/.git" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "sub/.GIT" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "sub/.GIT" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "GIT~1/config" 404 This is not there any more, or it is behind another link. 
+LIST "ig-junc" "GIT~1/config" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "git~1/config" 404 This is not there any more, or it is behind another link. 
+LIST "ig-junc" "git~1/config" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" ".git./config" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" ".git./config" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" ".git /config" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" ".git /config" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "doc.md." 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "doc.md." 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "doc.md " 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "doc.md " 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "DOC.MD" 404 This is not there any more, or it is behind another link. 
+LIST "ig-junc" "DOC.MD" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "SUB/deep.txt" 404 This is not there any more, or it is behind another link. 
+LIST "ig-junc" "SUB/deep.txt" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "..." 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "..." 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "sub//deep.txt" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "sub//deep.txt" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "sub/" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "sub/" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "%2e%2e/outside.txt" 404 This is not there any more, or it is behind another link. 
+LIST "ig-junc" "%2e%2e/outside.txt" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "..%2Foutside.txt" 404 This is not there any more, or it is behind another link. 
+LIST "ig-junc" "..%2Foutside.txt" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "doc.md\u0000.txt" 400 This path cannot be read behind a link. (Parameter 'path') 
+LIST "ig-junc" "doc.md\u0000.txt" 400 This path cannot be read behind a link. (Parameter 'path')
+READ "ig-junc" "*" 404 This is not there any more, or it is behind another link. 
+LIST "ig-junc" "*" 404 This is not there any more, or it is behind another link.
+READ "ig-junc" "d?c.md" 404 This is not there any more, or it is behind another link. 
+LIST "ig-junc" "d?c.md" 404 This is not there any more, or it is behind another link.
+--- links that must not be taken
+LIST "node_modules/hidden" "" 404 There is no link at this path any more.
+READ "node_modules/hidden" "secret.txt" 404 There is no link at this path any more. 
+LIST "ig-junc/nest" "" 404 There is no link at this path any more.
+READ "ig-junc/nest" "secret.txt" 404 There is no link at this path any more. 
+LIST "IG-JUNC" "" 404 There is no link at this path any more.
+READ "IG-JUNC" "secret.txt" 404 There is no link at this path any more. 
+LIST "ig-junc/" "" 404 There is no link at this path any more.
+READ "ig-junc/" "secret.txt" 404 There is no link at this path any more. 
+LIST ".." "" 404 There is no link at this path any more.
+READ ".." "secret.txt" 404 There is no link at this path any more. 
+LIST "../secret" "" 404 There is no link at this path any more.
+READ "../secret" "secret.txt" 404 There is no link at this path any more. 
+LIST "<tmp>\\secret" "" 404 There is no link at this path any more.
+READ "<tmp>\\secret" "secret.txt" 404 There is no link at this path any more. 
+LIST "a.txt" "" 404 There is no link at this path any more.
+READ "a.txt" "secret.txt" 404 There is no link at this path any more. 
+LIST ".git" "" 404 There is no link at this path any more.
+READ ".git" "secret.txt" 404 There is no link at this path any more. 
+LIST "gone" "" 404 The target <tmp>\missing does not exist.
+READ "gone" "secret.txt" 404 The target <tmp>\missing does not exist. 
+LIST "gitlink" "" 404 The target is inside a .git folder and is not read.
+READ "gitlink" "secret.txt" 404 The target is inside a .git folder and is not read. 
+LIST "viahop" "" 200 hooks:f info:f logs:f objects:f refs:f COMMIT_EDITMSG:f HEAD:f config:f description:f index:f
+READ "viahop" "secret.txt" 404 This is not there any more, or it is behind another link. 
+LIST "unc" "" 404 The target \\qa-nohost.invalid\share is on the network and is not read.
+READ "unc" "secret.txt" 404 The target \\qa-nohost.invalid\share is on the network and is not read. 
+LIST "nope" "" 404 There is no link at this path any more.
+READ "nope" "secret.txt" 404 There is no link at this path any more. 
+LIST "" "" 400 A link is needed.
+READ "" "secret.txt" 400 A link is needed. 
+READ "unc" "" 404 The target \\qa-nohost.invalid\share is on the network and is not read. 
+READ "viahop" "HEAD" 200 {"kind":"text","lines":["ref: refs/heads/main"],"target":null,"hash":null} !!! LEAK
+READ "gone" "" 404 The target <tmp>\missing does not exist. 
+READ "ig-junc" "" 404 This is not there any more, or it is behind another link. 
+LIST "ig-file" "" 404 The target of the link is not a folder.
+READ "ig-file" "x" 404 This is not there any more, or it is behind another link. 
+--- open target
+OPEN nope 409 There is no link at this path.
+OPEN .. 409 There is no link at this path.
+OPEN ig-junc/nest 409 There is no link at this path.
+OPEN gone 409 The target <tmp>\missing does not exist.
+OPEN ig-file 409 The target is not a folder.
+OPEN node_modules/hidden 204 
+--- force and missing params
+/links/files 400 A link is needed.
+/links/files/content 400 A link is needed.
+/links/files?link= 400 A link is needed.
+/links/files/content?link=ig-junc&force=zzz 400 
+unknown tab 404 
+targets changed [] [] []
+--- target gone and replaced
+LIST "ni-junc" "" 404 The target <tmp>\shared2 does not exist.
+READ "ni-junc" "n.txt" 404 The target <tmp>\shared2 does not exist. 
+READ "ni-file" "" 404 The target <tmp>\shared2\n.txt does not exist. 
+LIST "ni-junc" "" 404 The target of the link is not a folder.
+READ "ni-junc" "n.txt" 404 This is not there any more, or it is behind another link. 
+READ "ni-junc" "" 200 {"kind":"text","lines":["now a file"],"target":null,"hash":null} 
+LIST "ni-junc" "" 200 secret.txt:f
+LIST "ni-junc" "gonefolder" 200 x:f
+LIST "ni-junc" "gonefolder" 404 This is not there any more, or it is behind another link.
+LIST "ni-junc" "gonefolder" 404 This is not there any more, or it is behind another link.
+READ "ni-junc" "gonefolder" 200 {"kind":"text","lines":["f"],"target":null,"hash":null} 
+LIST "ni-junc" "" 404 There is no link at this path any more.
+READ "ni-junc" "real.txt" 404 There is no link at this path any more. 
+cleaned true

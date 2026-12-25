@@ -24,6 +24,18 @@ public sealed record FolderContent(
 /// </summary>
 public static class FolderTree
 {
+    /// <summary>What stands at a path (<see cref="At"/>).</summary>
+    internal enum Standing
+    {
+        Nothing,
+        File,
+        Folder,
+        SymbolicLink,
+
+        /// <summary>A junction or a mounted disk: git takes it for a folder and goes into it.</summary>
+        OtherLink,
+    }
+
     private static readonly EnumerationOptions Everything = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
 
     /// <summary>
@@ -39,6 +51,62 @@ public static class FolderTree
         }
 
         return OperatingSystem.IsWindows() ? IsNameSurrogate(entry.FullName) : entry.LinkTarget is not null;
+    }
+
+    /// <summary>
+    /// What stands at this path, for a change that must neither go through a link nor clear what is there. A look that fails is an
+    /// exception, never "nothing" or "no link".
+    /// </summary>
+    /// <exception cref="IOException">The path cannot be looked at.</exception>
+    /// <exception cref="UnauthorizedAccessException">The path may not be looked at.</exception>
+    internal static Standing At(string path)
+    {
+        const uint SymbolicLinkTag = 0xA000000C;
+        FileAttributes attributes;
+        try
+        {
+            attributes = File.GetAttributes(Extended(path));
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return Standing.Nothing;
+        }
+
+        if ((attributes & FileAttributes.ReparsePoint) != 0)
+        {
+            // Outside Windows a reparse point is a symbolic link.
+            var tag = OperatingSystem.IsWindows() ? ReparseTag(path) ?? throw new IOException("The reparse point cannot be read.") : SymbolicLinkTag;
+            if (tag == SymbolicLinkTag)
+            {
+                return Standing.SymbolicLink;
+            }
+
+            if ((tag & NameSurrogate) != 0)
+            {
+                return Standing.OtherLink;
+            }
+        }
+
+        return (attributes & FileAttributes.Directory) != 0 ? Standing.Folder : Standing.File;
+    }
+
+    /// <summary>
+    /// True for a real folder that holds nothing but empty real folders, so that clearing it loses nothing. No link is followed, and
+    /// no junction, mounted disk or other reparse point counts as such a folder.
+    /// </summary>
+    /// <exception cref="IOException">A folder cannot be looked at.</exception>
+    /// <exception cref="UnauthorizedAccessException">A folder may not be looked at.</exception>
+    internal static bool HoldsOnlyFolders(string folder)
+    {
+        folder = RepositoryPath.Normalize(folder);
+        if ((File.GetAttributes(Extended(folder)) & FileAttributes.ReparsePoint) != 0
+            || !OperatingSystem.IsWindows() && DriveInfo.GetDrives().Any(drive => RepositoryPath.AreSame(drive.Name, folder)))
+        {
+            return false;
+        }
+
+        var content = Walk(folder);
+        return content.Files.Count == 0 && content.Links.Count == 0 && content.Repositories.Count == 0 && content.Mounted.Count == 0;
     }
 
     /// <summary>True when the folder itself is a link. False when there is no folder.</summary>
@@ -153,10 +221,37 @@ public static class FolderTree
         return left;
     }
 
+    /// <summary>True for a Windows junction (or a mounted disk), as against a symbolic link.</summary>
+    internal static bool IsJunction(string path)
+    {
+        const uint MountPointTag = 0xA0000003;
+        return ReparseTag(path) == MountPointTag;
+    }
+
+    /// <summary>The reparse tag of a reparse point on Windows; null when the entry cannot be read.</summary>
+    private static uint? ReparseTag(string path)
+    {
+        var handle = FindFirstFileExW(Extended(path), FindExInfoBasic, out var data, FindExSearchNameMatch, IntPtr.Zero, 0);
+        if (handle == -1)
+        {
+            return null;
+        }
+
+        FindClose(handle);
+        return data.Reserved0;
+    }
+
     /// <summary>The path in the form that Windows takes as it is, without its length limit; unchanged elsewhere.</summary>
     internal static string Extended(string path)
     {
-        if (!OperatingSystem.IsWindows() || path.StartsWith(@"\\?\", StringComparison.Ordinal))
+        if (!OperatingSystem.IsWindows())
+        {
+            return path;
+        }
+
+        // Windows takes an extended path as it is: with a "/", as git writes paths, it names nothing.
+        path = path.Replace('/', '\\');
+        if (path.StartsWith(@"\\?\", StringComparison.Ordinal))
         {
             return path;
         }
@@ -270,9 +365,11 @@ public static class FolderTree
         }
     }
 
+    /// <summary>The bit of a reparse tag that says it stands for something else.</summary>
+    private const uint NameSurrogate = 0x20000000;
+
     private static bool IsNameSurrogate(string path)
     {
-        const uint NameSurrogate = 0x20000000;
         var handle = FindFirstFileExW(Extended(path), FindExInfoBasic, out var data, FindExSearchNameMatch, IntPtr.Zero, 0);
         if (handle == -1)
         {
