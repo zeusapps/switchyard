@@ -1,0 +1,56 @@
+file "notes" junction not ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "notes" junction ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "notes" folder not ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "notes" folder ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "notes" folder with junction not ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "notes" folder with junction ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "sub/dir/notes" junction not ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "sub/dir/notes" junction ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "sub/dir/notes" folder not ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "sub/dir/notes" folder ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "sub/dir/notes" folder with junction not ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "sub/dir/notes" folder with junction ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "папка с пробелом/заметки" junction not ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "папка с пробелом/заметки" junction ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "папка с пробелом/заметки" folder not ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "папка с пробелом/заметки" folder ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "папка с пробелом/заметки" folder with junction not ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+file "папка с пробелом/заметки" folder with junction ignored row deleted one row:409 | lines:409 | row with others:409 | discard all:409
+symlink "notes" junction not ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "notes" junction ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "notes" folder not ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "notes" folder ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "notes" folder with junction not ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "notes" folder with junction ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "sub/dir/notes" junction not ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "sub/dir/notes" junction ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "sub/dir/notes" folder not ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "sub/dir/notes" folder ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "sub/dir/notes" folder with junction not ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "sub/dir/notes" folder with junction ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "папка с пробелом/заметки" junction not ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "папка с пробелом/заметки" junction ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "папка с пробелом/заметки" folder not ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "папка с пробелом/заметки" folder ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "папка с пробелом/заметки" folder with junction not ignored row deleted one row:409 | row with others:409 | discard all:409
+symlink "папка с пробелом/заметки" folder with junction ignored row deleted one row:409 | row with others:409 | discard all:409
+layouts 36 requests 126 problems 0
+MSG one row: 'notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+MSG lines: 'notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+MSG row with others: 'notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+MSG discard all: 'notes/inner/k2.txt' is behind the link ..., which points at .... Nothing was discarded.
+MSG discard all: 'notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+MSG discard all: 'notes/shared/inner/k2.txt' is behind the link ..., which points at .... Nothing was discarded.
+MSG one row: '<dir>/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+MSG lines: '<dir>/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+MSG row with others: '<dir>/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+MSG discard all: '<dir>/notes/inner/k2.txt' is behind the link ..., which points at .... Nothing was discarded.
+MSG discard all: '<dir>/notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+MSG discard all: '<dir>/notes/shared/inner/k2.txt' is behind the link ..., which points at .... Nothing was discarded.
+MSG one row: '<dir>/заметки' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+MSG lines: '<dir>/заметки' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+MSG row with others: '<dir>/заметки' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+MSG discard all: '<dir>/заметки/inner/k2.txt' is behind the link ..., which points at .... Nothing was discarded.
+MSG discard all: '<dir>/заметки' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.
+MSG discard all: '<dir>/заметки/shared/inner/k2.txt' is behind the link ..., which points at .... Nothing was discarded.
+cleaned true

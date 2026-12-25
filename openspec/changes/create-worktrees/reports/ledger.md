@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-25T13:42Z
-- Stage: 3. Review, recheck of the Discard fix
+- Updated (UTC): 2026-12-25T14:20Z
+- Stage: 5. Accept: the second trial, with a small fix beside it
 - Target: the commit "Step 9c: Discard refuses a taken place", the same files as head=9995099 baseline=e52d7ed files=56 diff=78e180a1deb3 untracked=1/66a407a03a59
-- Waiting for the user: nothing until the new trial copy
-- Next: the recheck of the fixes, then a new trial package
+- Waiting for the user: the second trial, the order of step 9e, and the proposal for fewer test runs
+- Next: the recheck of fix 4, and what the trial finds
 
 ## Current orchestrator
 
@@ -52,12 +52,13 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-004 | QA | Claude Code / role default | none | Recheck of QA-061 to QA-063 and ANALYSIS-061 | the commit "Step 9c: Discard refuses behind every link" | 2026-12-25T12:32Z | 2026-12-25T13:15Z | done: 1 critical, 1 warning | `reports/qa-004.md` | QA-081 and QA-082 used |
 | analysis-004 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-061 to ANALYSIS-064 | the commit "Step 9c: Discard refuses behind every link" | 2026-12-25T12:32Z | 2026-12-25T13:15Z | done: 1 critical | `reports/analysis-004.md` | ANALYSIS-081 used |
 | Fix 3 | Developer | Claude Code / role default | none | QA-081, QA-082 and a browser test that does not wait | the commit "Step 9c: rechecks, Discard clears a taken place" | 2026-12-25T13:15Z | 2026-12-25T13:42Z | done; head=9995099 baseline=e52d7ed files=56 diff=78e180a1deb3 untracked=1/66a407a03a59 | inline handoff | none |
-| qa-005 | QA | Claude Code / role default | none | Recheck of QA-081 and QA-082 | the commit "Step 9c: Discard refuses a taken place" | 2026-12-25T13:42Z |  | running | `reports/qa-005.md` | QA-101 to QA-110 |
-| analysis-005 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-081 and the fix diff | the commit "Step 9c: Discard refuses a taken place" | 2026-12-25T13:42Z |  | running | `reports/analysis-005.md` | ANALYSIS-101 to ANALYSIS-110 |
+| qa-005 | QA | Claude Code / role default | none | Recheck of QA-081 and QA-082 | the commit "Step 9c: Discard refuses a taken place" | 2026-12-25T13:42Z | 2026-12-25T14:20Z | done: accepted, 1 warning | `reports/qa-005.md` | QA-101 used |
+| analysis-005 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-081 and the fix diff | the commit "Step 9c: Discard refuses a taken place" | 2026-12-25T13:42Z | 2026-12-25T14:20Z | done: 1 warning, 1 suggestion | `reports/analysis-005.md` | ANALYSIS-101 and ANALYSIS-102 used |
+| Fix 4 | Developer | Claude Code / role default | none | QA-101, ANALYSIS-101, ANALYSIS-102 | the commit "Step 9c: Discard rechecked, second trial" | 2026-12-25T14:20Z |  | running | inline handoff | none |
 
 ## Findings
 
-Open 2 · deferred 5 · verified 15 · dismissed 0 · duplicate 3
+Open 3 · deferred 5 · verified 17 · dismissed 0 · duplicate 3
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -83,9 +84,12 @@ Open 2 · deferred 5 · verified 15 · dismissed 0 · duplicate 3
 | QA-061 | qa-003 | Target is gone: the link vanishes while its folder is open | warning | no | verified | developer | qa-004 |
 | QA-062 | qa-003 | An unignored link with 200 changed folders takes 15 to 50 seconds | warning | no | verified | developer | qa-004 |
 | QA-063 | qa-003 | Names of file links are cut at 600 px | suggestion | no | verified | developer | qa-004 |
-| QA-081 | qa-004 | Discard of a committed file whose place a junction or folder has taken deletes what is there | critical | yes | fixed, recheck running | developer |  |
-| QA-082 | qa-004 | Discard deletes a new file that took the name of a folder | warning | no | fixed, recheck running | developer |  |
+| QA-081 | qa-004 | Discard of a committed file whose place a junction or folder has taken deletes what is there | critical | yes | verified | developer | qa-005 |
+| QA-082 | qa-004 | Discard deletes a new file that took the name of a folder | warning | no | verified | developer | qa-005 |
 | ANALYSIS-081 | analysis-004 | The same as QA-081 | critical | yes | duplicate of QA-081 | - |  |
+| QA-101 | qa-005 | An empty folder left by a discard blocks the restore of the file | warning | no | open, fix 4 | developer |  |
+| ANALYSIS-101 | analysis-005 | Discard of a submodule row loses edits when `submodule.recurse` is on | warning | no | open, fix 4 | developer |  |
+| ANALYSIS-102 | analysis-005 | Two walks over the same folders | suggestion | no | open, fix 4 | developer |  |
 
 ## History
 
@@ -155,6 +159,11 @@ Open 2 · deferred 5 · verified 15 · dismissed 0 · duplicate 3
 - The seven findings of the round before are verified. The rechecks found one more critical case, older than this change: `git restore` clears a folder that stands where a committed file was, through a junction too. It is fixed here, because the requirement on Discard covers it. The user was told and warned.
 - Stash, check-out and the abort of a rebase have related cases, caused by git. They get their own step 9e, because they need a check in front of many actions. The app does not make such links itself.
 - Three .NET tests timed out under load and passed when run again. The Edge test that failed once does not wait for a read; the test is corrected.
+
+### 2026-12-25T14:20Z · Discard fix verified
+
+- QA tried 36 layouts and 126 requests: all refused, no file changed. The analyzer verified the same fix.
+- The trial copy is made from the accepted target. QA-101 and the two findings of the analyzer are small and follow beside the trial.
 
 ## Follow-ups
 

@@ -1,0 +1,18 @@
+Windows 11, commit 1736315. Lines taken from the run logs.
+build exit=0 min=0.5
+dotnet-test exit=1 min=17.1
+format exit=0 min=0.4
+npm-test exit=0 min=0.7
+e2e-edge exit=0 min=3.3
+e2e-webkit exit=0 min=3.8
+repeat-webkit exit=0 min=1.5
+repeat-edge exit=0 min=1.6
+DONE
+dotnet-test:   Failed ZeusApps.Git.Tests.SyncEndpointTests.Start_answers_202_with_an_ID_a_second_operation_is_a_409_and_a_quick_write_waits_until_cancel_ends_the_operation [58 s]
+dotnet-test:    System.OperationCanceledException : The operation was canceled.
+dotnet-test: Failed!  - Failed:     1, Passed:  1198, Skipped:     0, Total:  1199, Duration: 17 m 1 s - ZeusApps.Git.Tests.dll (net10.0)
+dotnet-rerun: Passed!  - Failed:     0, Passed:    44, Skipped:     0, Total:    44, Duration: 31 s - ZeusApps.Git.Tests.dll (net10.0)
+e2e-edge:  46 passed (2.9m)
+e2e-webkit:  46 passed (3.2m)
+repeat-webkit:  15 passed (1.4m)
+repeat-edge:  15 passed (1.5m)
