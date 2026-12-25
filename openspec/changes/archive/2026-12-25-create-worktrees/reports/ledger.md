@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-25T16:52Z
-- Stage: 6. Close
+- Updated (UTC): 2026-12-25T18:26Z
+- Stage: closed
 - Target: the commit "Step 9c: last Discard fixes", the same files as head=4fbfa90 baseline=e52d7ed files=56 diff=05a5b2cbf4f7 untracked=0/e3b0c44298fc
 - Waiting for the user: nothing for this change
-- Next: the hosted checks of the branch, the merge into `main`, and the clean-up
+- Next: nothing for this change; it goes out in version 0.1.3
 
 ## Current orchestrator
 
@@ -192,6 +192,11 @@ Open 0 · deferred 6 · verified 21 · dismissed 0 · duplicate 3
 
 - Validate on `2290fe4`: Windows passed in full (1201 .NET tests, 654 browser tests, the package). macOS passed all 1201 .NET tests and 651 browser tests; one failed.
 - The failing step expected a staged file once in All files. It stands in both groups there, as the existing specs assert, and the test had caught a passing state. The test now waits for the settled state. Its path for symbolic links passed five times in a row in Edge and in WebKit on Windows.
+
+### 2026-12-25T18:26Z · Merged
+
+- Validate passed on `4e7b784` on Windows and macOS: 1201 .NET tests on each, 654 browser tests on Windows and 652 on macOS, and the package on Windows. The macOS job ran in a second attempt, because the first found no free machine.
+- Merged into `main`. The worktree, the branch and the trial folders go with the close.
 
 ## Follow-ups
 
