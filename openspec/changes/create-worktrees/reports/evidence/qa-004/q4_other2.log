@@ -1,0 +1,14 @@
+junction where a committed file was; stash 204  target files [] status 
+   pop 409 Already up to date.
+On branch main
+nothing to commit, working tree clean
+The stash entry is kept in case you need it again.
+fatal: cannot create directory at 'notes': File exists
+error: could not restore untracked files from stash target files []
+junction where a committed file was; checkout 409 error: Your local changes to the following files would be overwritten by checkout:
+	notes
+Please commit your changes or stash them before you switch branches.
+Aborting target files ["inner/k.txt","keep.txt"] status D notes
+?? notes/inner/k.txt
+?? notes/keep.txt
+cleaned true

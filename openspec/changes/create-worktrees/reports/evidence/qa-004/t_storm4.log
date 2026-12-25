@@ -1,0 +1,9 @@
+3 s after All files: folder reads behind the link 0 docs false
+8 s after All files: folder reads 201 of 201 git processes on the machine 0
+a plain read asked during the opening took 88 ms
+opening done after 2.335 s
+12 s after a change: folder reads 201 of 201 the new file is listed false scroll rows 33
+a plain read asked during the refresh took 264 ms
+click on a file: diff shown after 380 ms
+refresh done after 13.23 s, folder reads 201
+cleaned true

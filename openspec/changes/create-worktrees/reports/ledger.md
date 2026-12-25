@@ -6,8 +6,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-25T12:32Z
-- Stage: 3. Review, recheck of fix round 1 for the change from the trial
+- Updated (UTC): 2026-12-25T13:15Z
+- Stage: 4. Triage, fix round 2 of 2 for the change from the trial
 - Target: the commit "Step 9c: Discard refuses behind every link", the same files as head=8e99489 baseline=e52d7ed files=55 diff=22f04072b443 untracked=0/e3b0c44298fc
 - Waiting for the user: nothing until the new trial copy
 - Next: the recheck of the fixes, then a new trial package
@@ -49,12 +49,13 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-003 | QA | Claude Code / role default | none | Tasks 4.1, 4.2 and 4.5 | the commit "Step 9c: files behind a link can be read" | 2026-12-25T10:41Z | 2026-12-25T11:40Z | done: 0 critical, 2 warnings, 1 suggestion | `reports/qa-003.md` | QA-061 to QA-063 used |
 | analysis-003 | Code analyzer | Claude Code / role default | none | Tasks 4.1, 4.2 and 4.5 | the commit "Step 9c: files behind a link can be read" | 2026-12-25T10:41Z | 2026-12-25T11:40Z | done: 1 critical, 1 warning, 2 suggestions | `reports/analysis-003.md` | ANALYSIS-061 to ANALYSIS-064 used |
 | Fix 2 | Developer | Claude Code / role default | none | QA-061 to QA-063, ANALYSIS-061 to ANALYSIS-064 | the commit "Step 9c: reviews of the change from the trial" | 2026-12-25T11:40Z | 2026-12-25T12:32Z | done; head=8e99489 baseline=e52d7ed files=55 diff=22f04072b443 untracked=0/e3b0c44298fc | inline handoff | none |
-| qa-004 | QA | Claude Code / role default | none | Recheck of QA-061 to QA-063 and ANALYSIS-061 | the commit "Step 9c: Discard refuses behind every link" | 2026-12-25T12:32Z |  | running | `reports/qa-004.md` | QA-081 to QA-100 |
-| analysis-004 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-061 to ANALYSIS-064 | the commit "Step 9c: Discard refuses behind every link" | 2026-12-25T12:32Z |  | running | `reports/analysis-004.md` | ANALYSIS-081 to ANALYSIS-100 |
+| qa-004 | QA | Claude Code / role default | none | Recheck of QA-061 to QA-063 and ANALYSIS-061 | the commit "Step 9c: Discard refuses behind every link" | 2026-12-25T12:32Z | 2026-12-25T13:15Z | done: 1 critical, 1 warning | `reports/qa-004.md` | QA-081 and QA-082 used |
+| analysis-004 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-061 to ANALYSIS-064 | the commit "Step 9c: Discard refuses behind every link" | 2026-12-25T12:32Z | 2026-12-25T13:15Z | done: 1 critical | `reports/analysis-004.md` | ANALYSIS-081 used |
+| Fix 3 | Developer | Claude Code / role default | none | QA-081, QA-082 and a browser test that does not wait | the commit "Step 9c: rechecks, Discard clears a taken place" | 2026-12-25T13:15Z |  | running | inline handoff | none |
 
 ## Findings
 
-Open 7 · deferred 5 · verified 8 · dismissed 0 · duplicate 2
+Open 2 · deferred 5 · verified 15 · dismissed 0 · duplicate 3
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -73,13 +74,16 @@ Open 7 · deferred 5 · verified 8 · dismissed 0 · duplicate 2
 | ANALYSIS-008 | analysis-001 | Size of the interface bundle | suggestion | no | deferred | PM |  |
 | ANALYSIS-031 | analysis-002 | "Go on" does not cancel a usual Fetch on a silent remote | suggestion | no | deferred | PM |  |
 | ANALYSIS-032 | analysis-002 | The open tabs are checked one after the other after a creation | suggestion | no | deferred | PM |  |
-| ANALYSIS-061 | analysis-003 | Nothing is changed through a link: a committed file behind a link in a subfolder is overwritten by Discard | critical | yes | fixed, recheck running | developer |  |
-| ANALYSIS-062 | analysis-003 | Every folder behind a link reads all links again | warning | no | fixed, recheck running | developer |  |
-| ANALYSIS-063 | analysis-003 | Repeated reads during a refresh | suggestion | no | fixed, recheck running | developer |  |
-| ANALYSIS-064 | analysis-003 | A summary on the wrong method | suggestion | no | fixed, recheck running | developer |  |
-| QA-061 | qa-003 | Target is gone: the link vanishes while its folder is open | warning | no | fixed, recheck running | developer |  |
-| QA-062 | qa-003 | An unignored link with 200 changed folders takes 15 to 50 seconds | warning | no | fixed, recheck running | developer |  |
-| QA-063 | qa-003 | Names of file links are cut at 600 px | suggestion | no | fixed, recheck running | developer |  |
+| ANALYSIS-061 | analysis-003 | Nothing is changed through a link: a committed file behind a link in a subfolder is overwritten by Discard | critical | yes | verified | developer | analysis-004 |
+| ANALYSIS-062 | analysis-003 | Every folder behind a link reads all links again | warning | no | verified | developer | analysis-004 |
+| ANALYSIS-063 | analysis-003 | Repeated reads during a refresh | suggestion | no | verified | developer | analysis-004 |
+| ANALYSIS-064 | analysis-003 | A summary on the wrong method | suggestion | no | verified | developer | analysis-004 |
+| QA-061 | qa-003 | Target is gone: the link vanishes while its folder is open | warning | no | verified | developer | qa-004 |
+| QA-062 | qa-003 | An unignored link with 200 changed folders takes 15 to 50 seconds | warning | no | verified | developer | qa-004 |
+| QA-063 | qa-003 | Names of file links are cut at 600 px | suggestion | no | verified | developer | qa-004 |
+| QA-081 | qa-004 | Discard of a committed file whose place a junction or folder has taken deletes what is there | critical | yes | open, fix 3 | developer |  |
+| QA-082 | qa-004 | Discard deletes a new file that took the name of a folder | warning | no | open, fix 3 | developer |  |
+| ANALYSIS-081 | analysis-004 | The same as QA-081 | critical | yes | duplicate of QA-081 | - |  |
 
 ## History
 
@@ -143,6 +147,12 @@ Open 7 · deferred 5 · verified 8 · dismissed 0 · duplicate 2
 - Discard was the only caller that could pass a git path with `/` to the check for links; the worktree removal of step 9a was not affected. The helper now takes such a path everywhere.
 - With 200 changed folders behind a link that git does not ignore, All files opens in 0.5 s (before 15 to 50 s) and a refresh takes about 5 to 6 s (before 28 to 58 s).
 - One .NET test and one Edge test failed under load and passed when run again. QA looks at the Edge one.
+
+### 2026-12-25T13:15Z · Triage 3
+
+- The seven findings of the round before are verified. The rechecks found one more critical case, older than this change: `git restore` clears a folder that stands where a committed file was, through a junction too. It is fixed here, because the requirement on Discard covers it. The user was told and warned.
+- Stash, check-out and the abort of a rebase have related cases, caused by git. They get their own step 9e, because they need a check in front of many actions. The app does not make such links itself.
+- Three .NET tests timed out under load and passed when run again. The Edge test that failed once does not wait for a read; the test is corrected.
 
 ## Follow-ups
 

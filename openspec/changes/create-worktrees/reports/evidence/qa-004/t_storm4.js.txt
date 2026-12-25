@@ -1,0 +1,21 @@
+const L = require('./lib'); const { fs, path, os, cp, git, write, link, log, root, call } = L;
+L.run(async () => {
+  const sh = path.join(root, 'shared'); for (let d = 0; d < 200; d++) for (let f = 0; f < 25; f++) write(path.join(sh, 'd' + String(d).padStart(3, '0'), `f${f}.txt`), `${d} ${f}\n`);
+  const { page } = await L.start();
+  await call('PUT', '/api/preferences', { theme: 'light', lightTheme: 'switchyard', darkTheme: 'switchyard', calmMode: false, sidebarWidth: 280, detailsWidth: 420, labelsWidth: 220, fileListMode: 'path', diffLayout: 'unified', ignoreWhitespace: false, markdownView: 'rendered', authorPictures: false });
+  const repo = path.join(root, 'ni'); write(path.join(repo, 'readme.md'), '# x\n'); git(repo, 'init', '-q'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'Start'); link(sh, path.join(repo, 'docs'), 'junction'); write(path.join(repo, 'mine.txt'), 'm\n');
+  const id = await L.open(repo); await page.reload(); await page.waitForTimeout(2000);
+  let lf = 0, lfDone = 0; page.on('request', r => { if (r.url().includes('/links/files')) lf++; }); page.on('requestfinished', r => { if (r.url().includes('/links/files')) lfDone++; }); page.on('requestfailed', r => { if (r.url().includes('/links/files')) lfDone++; });
+  await page.getByTestId('graph').locator('app-graph-row.wip').click(); await page.waitForTimeout(2000);
+  const gits = () => +cp.execFileSync('pwsh', ['-NoProfile', '-c', "@(Get-Process git -ErrorAction SilentlyContinue).Count"], { encoding: 'utf8' });
+  let t = Date.now(); await page.getByTestId('mode-all').click(); await page.waitForTimeout(3000); log('3 s after All files: folder reads behind the link', lf, 'docs', await page.getByTestId('file-list').locator('.row').filter({ has: page.getByText('docs', { exact: true }) }).getAttribute('aria-expanded')); t = Date.now(); await page.getByTestId('file-list').locator('.row').filter({ has: page.getByText('docs', { exact: true }) }).click(); await page.waitForTimeout(1000);
+  log('8 s after All files: folder reads', lfDone, 'of', lf, 'git processes on the machine', gits());
+  let s = Date.now(); await call('GET', `/api/repositories/${id}/changes?kind=staged`); log('a plain read asked during the opening took', Date.now() - s, 'ms');
+  while (lfDone < lf) await page.waitForTimeout(500); log('opening done after', (Date.now() - t) / 1000, 's');
+  await page.waitForTimeout(3000); lf = 0; lfDone = 0; t = Date.now(); write(path.join(repo, 'mine2.txt'), 'x\n'); await page.waitForTimeout(12000);
+  log('12 s after a change: folder reads', lfDone, 'of', lf, 'the new file is listed', await page.getByTestId('file-list').getByText('mine2.txt').count() > 0, 'scroll rows', await page.getByTestId('file-list').locator('.row').count());
+  s = Date.now(); await call('GET', `/api/repositories/${id}/changes?kind=staged`); log('a plain read asked during the refresh took', Date.now() - s, 'ms');
+  await page.getByTestId('file-list').evaluate(e => e.scrollTo({ top: e.scrollHeight })); await page.waitForTimeout(500);
+  s = Date.now(); await page.getByTestId('file-list').getByText('mine.txt', { exact: true }).click(); await page.getByTestId('diff-view').getByText('m', { exact: true }).first().waitFor({ timeout: 90000 }).then(() => log('click on a file: diff shown after', Date.now() - s, 'ms'), e => log('diff not shown in 90 s'));
+  while (lfDone < lf) await page.waitForTimeout(500); log('refresh done after', (Date.now() - t) / 1000, 's, folder reads', lf);
+});

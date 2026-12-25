@@ -1,0 +1,10 @@
+ten folders with changes (link included): 10 {"docs":"true","rows":22,"notes":[]} {"/files":11,"/links":1,"/links/files":10}
+  after a change {"docs":"true","rows":23,"notes":[]} {"/files":1,"/links":1,"/links/files":10}
+eleven folders with changes (link included): 11 {"docs":"false","rows":3,"notes":[]} {"/files":1,"/links":1}
+  after a change {"docs":"false","rows":4,"notes":[]} {"/files":1,"/links":1}
+  opened by hand {"docs":"true","rows":25,"notes":[]} {"/links/files":11}
+  after a change while open {"docs":"true","rows":26,"notes":[]} {"/files":1,"/links":1,"/links/files":11}
+  closed by hand, after a change {"docs":"false","rows":6,"notes":[]} {"/files":1,"/links":1}
+plain, checked-out commit, 15 folders: f.txt rows 15 {"docs":"none","rows":30,"notes":[]} {"/files":16}
+plain, uncommitted, fresh page: f.txt rows 15 {"docs":"none","rows":31,"notes":[]} {"/files":16,"/links":1}
+cleaned true

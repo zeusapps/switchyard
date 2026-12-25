@@ -1,0 +1,4 @@
+other.ts visible while the read of src waits; notes ["Reading the folder"]
+after the click on docs; notes ["Reading the folder","Reading the folder"]
+after both answers; notes [] guide.md rows 1 util.ts rows 1
+cleaned true
