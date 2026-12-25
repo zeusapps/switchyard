@@ -153,6 +153,58 @@ public sealed class DiscardTakenPlaceTests
     }
 
     [Fact]
+    public async Task A_folder_that_holds_nothing_but_folders_is_replaced_by_the_file_and_any_other_stays()
+    {
+        using var repo = new RemovalRepo();
+        repo.Git.WriteFile("area/foo.ts", "committed\n");
+        repo.Git.Run("add", "-A");
+        repo.Git.CommitStaged("file");
+        var file = Full(repo, "area/foo.ts");
+        File.Delete(file);
+        Directory.CreateDirectory(Full(repo, "area/foo.ts/a/b"));
+        repo.Junction(Full(repo, "area/foo.ts/a/shared"), repo.Shared);
+        var before = RemovalRepo.Snapshot(repo.Shared);
+        var open = await OpenAsync(repo);
+
+        // A junction deep in it, then a file deep in it: each stays.
+        await Assert.ThrowsAsync<WriteRefusedException>(() => open.DiscardAsync(["area/foo.ts"]));
+        Directory.Delete(Full(repo, "area/foo.ts/a/shared"));
+        repo.Git.WriteFile("area/foo.ts/a/b/own.txt", "own\n");
+        await Assert.ThrowsAsync<WriteRefusedException>(() => open.DiscardAsync(["area/foo.ts"]));
+        Assert.Equal("own\n", File.ReadAllText(Full(repo, "area/foo.ts/a/b/own.txt")));
+
+        // Discarding the new file leaves empty folders, which the file list does not show and which are no obstacle.
+        await open.DiscardAsync(["area/foo.ts/a/b/own.txt"]);
+        await open.DiscardAsync(["area/foo.ts"]);
+
+        Assert.Equal("committed\n", File.ReadAllText(file));
+        Assert.Equal(before, RemovalRepo.Snapshot(repo.Shared));
+    }
+
+    [Fact]
+    public async Task Git_set_to_recurse_into_submodules_leaves_the_work_in_one()
+    {
+        using var repo = new RemovalRepo();
+        var source = Path.Combine(repo.Root, "source");
+        Directory.CreateDirectory(source);
+        repo.Git.Run("-C", source, "init", "-q");
+        File.WriteAllText(Path.Combine(source, "own.txt"), "committed\n");
+        repo.Git.Run("-C", source, "add", "-A");
+        repo.Git.Run("-C", source, "commit", "-q", "-m", "one");
+        repo.Git.Run("-c", "protocol.file.allow=always", "submodule", "add", "-q", source, "own");
+        repo.Git.CommitStaged("submodule");
+        repo.Git.Run("config", "submodule.recurse", "true");
+        repo.Git.WriteFile("own/own.txt", "work\n");
+        repo.Git.WriteFile("src/code.txt", "changed\n");
+        var open = await OpenAsync(repo);
+
+        await open.DiscardAsync(["own", "src/code.txt"]);
+
+        Assert.Equal("work\n", File.ReadAllText(Full(repo, "own/own.txt")));
+        Assert.NotEqual("changed\n", File.ReadAllText(Full(repo, "src/code.txt")));
+    }
+
+    [Fact]
     public async Task A_submodule_with_a_new_commit_does_not_stop_discard_all_and_nothing_goes_through_a_junction_at_it()
     {
         using var repo = new RemovalRepo();

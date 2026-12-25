@@ -210,7 +210,7 @@ public sealed class LinkFileTests
         {
             var refused = await Assert.ThrowsAsync<WriteRefusedException>(() => open.DiscardAsync(["loose.txt", "area/src/code.txt"]));
 
-            Assert.Contains("cannot be checked whether 'area/src' is a link", refused.Message);
+            Assert.Contains("'area/src' cannot be looked at", refused.Message);
         }
 
         Assert.Equal("changed\n", File.ReadAllText(file));

@@ -31,6 +31,9 @@ public static class FolderTree
         File,
         Folder,
         SymbolicLink,
+
+        /// <summary>A junction or a mounted disk: git takes it for a folder and goes into it.</summary>
+        OtherLink,
     }
 
     private static readonly EnumerationOptions Everything = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
@@ -51,31 +54,8 @@ public static class FolderTree
     }
 
     /// <summary>
-    /// Whether what is at this path is a link, for a change that must not go through one; null when nothing is there. A look that
-    /// fails is an exception, never "no link".
-    /// </summary>
-    /// <exception cref="IOException">The path cannot be looked at.</exception>
-    /// <exception cref="UnauthorizedAccessException">The path may not be looked at.</exception>
-    internal static bool? LinkAt(string path)
-    {
-        var extended = Extended(path);
-        FileAttributes attributes;
-        try
-        {
-            attributes = File.GetAttributes(extended);
-        }
-        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
-        {
-            return null;
-        }
-
-        return (attributes & FileAttributes.ReparsePoint) != 0
-            && IsLink((attributes & FileAttributes.Directory) != 0 ? new DirectoryInfo(extended) : new FileInfo(extended));
-    }
-
-    /// <summary>
-    /// What stands at this path, for a restore that would put a file or a folder there. A junction and a mounted disk count as a
-    /// folder, because git sees one and goes into it. A look that fails is an exception.
+    /// What stands at this path, for a change that must neither go through a link nor clear what is there. A look that fails is an
+    /// exception, never "nothing" or "no link".
     /// </summary>
     /// <exception cref="IOException">The path cannot be looked at.</exception>
     /// <exception cref="UnauthorizedAccessException">The path may not be looked at.</exception>
@@ -92,14 +72,41 @@ public static class FolderTree
             return Standing.Nothing;
         }
 
-        // Outside Windows a reparse point is a symbolic link.
-        if ((attributes & FileAttributes.ReparsePoint) != 0
-            && (!OperatingSystem.IsWindows() || (ReparseTag(path) ?? throw new IOException("The reparse point cannot be read.")) == SymbolicLinkTag))
+        if ((attributes & FileAttributes.ReparsePoint) != 0)
         {
-            return Standing.SymbolicLink;
+            // Outside Windows a reparse point is a symbolic link.
+            var tag = OperatingSystem.IsWindows() ? ReparseTag(path) ?? throw new IOException("The reparse point cannot be read.") : SymbolicLinkTag;
+            if (tag == SymbolicLinkTag)
+            {
+                return Standing.SymbolicLink;
+            }
+
+            if ((tag & NameSurrogate) != 0)
+            {
+                return Standing.OtherLink;
+            }
         }
 
         return (attributes & FileAttributes.Directory) != 0 ? Standing.Folder : Standing.File;
+    }
+
+    /// <summary>
+    /// True for a real folder that holds nothing but empty real folders, so that clearing it loses nothing. No link is followed, and
+    /// no junction, mounted disk or other reparse point counts as such a folder.
+    /// </summary>
+    /// <exception cref="IOException">A folder cannot be looked at.</exception>
+    /// <exception cref="UnauthorizedAccessException">A folder may not be looked at.</exception>
+    internal static bool HoldsOnlyFolders(string folder)
+    {
+        folder = RepositoryPath.Normalize(folder);
+        if ((File.GetAttributes(Extended(folder)) & FileAttributes.ReparsePoint) != 0
+            || !OperatingSystem.IsWindows() && DriveInfo.GetDrives().Any(drive => RepositoryPath.AreSame(drive.Name, folder)))
+        {
+            return false;
+        }
+
+        var content = Walk(folder);
+        return content.Files.Count == 0 && content.Links.Count == 0 && content.Repositories.Count == 0 && content.Mounted.Count == 0;
     }
 
     /// <summary>True when the folder itself is a link. False when there is no folder.</summary>
@@ -358,9 +365,11 @@ public static class FolderTree
         }
     }
 
+    /// <summary>The bit of a reparse tag that says it stands for something else.</summary>
+    private const uint NameSurrogate = 0x20000000;
+
     private static bool IsNameSurrogate(string path)
     {
-        const uint NameSurrogate = 0x20000000;
         var handle = FindFirstFileExW(Extended(path), FindExInfoBasic, out var data, FindExSearchNameMatch, IntPtr.Zero, 0);
         if (handle == -1)
         {

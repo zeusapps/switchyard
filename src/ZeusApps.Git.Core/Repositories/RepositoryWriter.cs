@@ -100,7 +100,7 @@ internal static class RepositoryWriter
     public static async Task DiscardAsync(GitClient git, RepositoryLocation location, IReadOnlyList<string> paths)
     {
         var checkedPaths = CheckPaths(paths);
-        RefuseBehindLink(location, checkedPaths);
+        RefuseTakenFolders(location, checkedPaths);
         var tracked = await ListAsync(git, location, "--cached", checkedPaths);
         var untracked = await ListAsync(git, location, "--others", checkedPaths);
         var restore = new List<string>();
@@ -138,7 +138,7 @@ internal static class RepositoryWriter
 
         if (restore.Count > 0)
         {
-            await git.RunWriteCheckedAsync(location.TopFolder, [.. Literal, "restore", "--worktree", .. FromStandardInput], PathList(restore));
+            await git.RunWriteCheckedAsync(location.TopFolder, [.. Literal, "restore", "--worktree", "--no-recurse-submodules", .. FromStandardInput], PathList(restore));
         }
 
         foreach (var path in delete)
@@ -148,61 +148,16 @@ internal static class RepositoryWriter
     }
 
     /// <summary>
-    /// Nothing is changed through a link: one path behind a link refuses the whole discard, before anything changes. A link itself
-    /// is not behind a link.
+    /// Looks at each folder above the paths, before anything changes. Nothing is changed through a link, and git would clear a file
+    /// that stands where a folder of a path must be, so one such path refuses the whole discard. A link at the path itself is not
+    /// behind a link.
     /// </summary>
-    private static void RefuseBehindLink(RepositoryLocation location, IReadOnlyList<string> paths)
-    {
-        var plain = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var path in paths)
-        {
-            for (var end = path.IndexOf('/'); end >= 0; end = path.IndexOf('/', end + 1))
-            {
-                var folder = path[..end];
-                if (plain.Contains(folder))
-                {
-                    continue;
-                }
-
-                bool? isLink;
-                try
-                {
-                    isLink = FolderTree.LinkAt(Path.Combine(location.TopFolder, folder.Replace('/', Path.DirectorySeparatorChar)));
-                }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-                {
-                    throw new WriteRefusedException($"'{path}' cannot be discarded: it cannot be checked whether '{folder}' is a link. Nothing was discarded.");
-                }
-
-                // Nothing is there, so there is nothing to go through: a deleted folder is restored as real folders.
-                if (isLink is null)
-                {
-                    break;
-                }
-
-                if (isLink.Value)
-                {
-                    var target = LinkReader.Read(location.TopFolder, folder) is { } link ? $", which points at {link.Target}" : string.Empty;
-                    throw new WriteRefusedException($"'{path}' is behind the link '{folder}'{target}. Nothing was discarded.");
-                }
-
-                plain.Add(folder);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Git clears what stands where it writes a committed file: a folder with all its content, also through a junction in it or
-    /// that it is, and a file where a folder of the path must be. So one such path refuses the whole discard, before anything
-    /// changes. A symbolic link at the path is replaced itself, and a submodule is a folder that git leaves.
-    /// </summary>
-    private static async Task RefuseTakenPlaceAsync(GitClient git, RepositoryLocation location, IReadOnlyList<string> paths)
+    private static void RefuseTakenFolders(RepositoryLocation location, IReadOnlyList<string> paths)
     {
         var folders = new HashSet<string>(StringComparer.Ordinal);
         foreach (var path in paths)
         {
-            var absent = false;
-            for (var end = path.IndexOf('/'); end >= 0 && !absent; end = path.IndexOf('/', end + 1))
+            for (var end = path.IndexOf('/'); end >= 0; end = path.IndexOf('/', end + 1))
             {
                 var folder = path[..end];
                 if (folders.Contains(folder))
@@ -210,21 +165,43 @@ internal static class RepositoryWriter
                     continue;
                 }
 
-                switch (Look(location, path, folder))
+                var standing = Look(location, path, folder);
+                // Nothing is there, so there is nothing to go through: a deleted folder is restored as real folders.
+                if (standing == FolderTree.Standing.Nothing)
                 {
-                    case FolderTree.Standing.Nothing:
-                        absent = true;
-                        break;
-                    case FolderTree.Standing.Folder:
-                        folders.Add(folder);
-                        break;
-                    default:
-                        throw new WriteRefusedException(
-                            $"'{path}' cannot be restored: a file is in the way at '{folder}'. Move it away first. Nothing was discarded.");
+                    break;
                 }
-            }
 
-            if (!absent && Look(location, path, path) == FolderTree.Standing.Folder && !await IsSubmoduleAsync(git, location, path))
+                if (standing == FolderTree.Standing.File)
+                {
+                    throw new WriteRefusedException(
+                        $"'{path}' cannot be restored: a file is in the way at '{folder}'. Move it away first. Nothing was discarded.");
+                }
+
+                if (standing != FolderTree.Standing.Folder)
+                {
+                    var target = LinkReader.Read(location.TopFolder, folder) is { } link ? $", which points at {link.Target}" : string.Empty;
+                    throw new WriteRefusedException($"'{path}' is behind the link '{folder}'{target}. Nothing was discarded.");
+                }
+
+                folders.Add(folder);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Git clears what stands where it writes a committed file: a folder with all its content, also through a junction in it or
+    /// that it is. So one such path refuses the whole discard, before anything changes. An empty folder loses nothing, a symbolic
+    /// link at the path is replaced itself, and a submodule is a folder that git leaves.
+    /// </summary>
+    private static async Task RefuseTakenPlaceAsync(GitClient git, RepositoryLocation location, IReadOnlyList<string> paths)
+    {
+        foreach (var path in paths)
+        {
+            var standing = Look(location, path, path);
+            if (standing is FolderTree.Standing.Folder or FolderTree.Standing.OtherLink
+                && !(standing == FolderTree.Standing.Folder && IsEmptyFolder(location, path))
+                && !await IsSubmoduleAsync(git, location, path))
             {
                 throw new WriteRefusedException(
                     $"'{path}' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded.");
@@ -232,15 +209,31 @@ internal static class RepositoryWriter
         }
     }
 
+    private static string FullPath(RepositoryLocation location, string path) =>
+        Path.Combine(location.TopFolder, path.Replace('/', Path.DirectorySeparatorChar));
+
     private static FolderTree.Standing Look(RepositoryLocation location, string path, string at)
     {
         try
         {
-            return FolderTree.At(Path.Combine(location.TopFolder, at.Replace('/', Path.DirectorySeparatorChar)));
+            return FolderTree.At(FullPath(location, at));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             throw new WriteRefusedException($"'{path}' cannot be discarded: '{at}' cannot be looked at. Nothing was discarded.");
+        }
+    }
+
+    /// <summary>A folder with nothing in it to lose. One that cannot be looked at all through is not such a folder.</summary>
+    private static bool IsEmptyFolder(RepositoryLocation location, string path)
+    {
+        try
+        {
+            return FolderTree.HoldsOnlyFolders(FullPath(location, path));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new WriteRefusedException($"'{path}' cannot be discarded: '{path}' cannot be looked at. Nothing was discarded.");
         }
     }
 
@@ -315,7 +308,7 @@ internal static class RepositoryWriter
     {
         if (action == LineAction.Discard)
         {
-            RefuseBehindLink(location, [path]);
+            RefuseTakenFolders(location, [path]);
             await RefuseTakenPlaceAsync(git, location, [path]);
         }
 

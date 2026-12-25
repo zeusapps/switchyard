@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-25T14:20Z
-- Stage: 5. Accept: the second trial, with a small fix beside it
-- Target: the commit "Step 9c: Discard refuses a taken place", the same files as head=9995099 baseline=e52d7ed files=56 diff=78e180a1deb3 untracked=1/66a407a03a59
-- Waiting for the user: the second trial, the order of step 9e, and the proposal for fewer test runs
-- Next: the recheck of fix 4, and what the trial finds
+- Updated (UTC): 2026-12-25T14:42Z
+- Stage: 5. Accept, gate B: the trial is passed, a small fix is running
+- Target: the commit "Step 9c: last Discard fixes", the same files as head=4fbfa90 baseline=e52d7ed files=56 diff=05a5b2cbf4f7 untracked=0/e3b0c44298fc
+- Waiting for the user: the word to push and merge
+- Next: the recheck of fix 4; then a break. Step 9e is not started, not even its plan, until the user asks
 
 ## Current orchestrator
 
@@ -34,6 +34,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-25T09:26Z | From the trial: the files behind a link must be readable in the app. This replaces the choice of the PM that a link does not expand | Tasks 4.1 to 4.4 |
 | 2026-12-25T10:41Z | Chosen by the PM: in a worktree without changes the links are shown in All files of the checked-out commit, because there is no row for uncommitted changes (other option: a row that is always there) | To be shown at gate B |
 | 2026-12-25T12:32Z | Chosen by the PM: a link with changes in more than ten folders starts closed, because opening them all is slow (other option: always open) | To be shown at gate B |
+| 2026-12-25T14:31Z | The second trial passed. The choices made in the place of the user stay | Gate B is open only for the push and the merge |
+| 2026-12-25T14:31Z | Step 9e comes next, before the badge for agents. Fewer repeated test runs, and a step for slow tests | Roadmap and profile |
 
 ## Runs
 
@@ -54,7 +56,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Fix 3 | Developer | Claude Code / role default | none | QA-081, QA-082 and a browser test that does not wait | the commit "Step 9c: rechecks, Discard clears a taken place" | 2026-12-25T13:15Z | 2026-12-25T13:42Z | done; head=9995099 baseline=e52d7ed files=56 diff=78e180a1deb3 untracked=1/66a407a03a59 | inline handoff | none |
 | qa-005 | QA | Claude Code / role default | none | Recheck of QA-081 and QA-082 | the commit "Step 9c: Discard refuses a taken place" | 2026-12-25T13:42Z | 2026-12-25T14:20Z | done: accepted, 1 warning | `reports/qa-005.md` | QA-101 used |
 | analysis-005 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-081 and the fix diff | the commit "Step 9c: Discard refuses a taken place" | 2026-12-25T13:42Z | 2026-12-25T14:20Z | done: 1 warning, 1 suggestion | `reports/analysis-005.md` | ANALYSIS-101 and ANALYSIS-102 used |
-| Fix 4 | Developer | Claude Code / role default | none | QA-101, ANALYSIS-101, ANALYSIS-102 | the commit "Step 9c: Discard rechecked, second trial" | 2026-12-25T14:20Z |  | running | inline handoff | none |
+| Fix 4 | Developer | Claude Code / role default | none | QA-101, ANALYSIS-101, ANALYSIS-102 | the commit "Step 9c: Discard rechecked, second trial" | 2026-12-25T14:20Z | 2026-12-25T14:42Z | done; head=4fbfa90 baseline=e52d7ed files=56 diff=05a5b2cbf4f7 untracked=0/e3b0c44298fc | inline handoff | none |
+| qa-006 | QA | Claude Code / role default | none | Recheck of QA-101 and ANALYSIS-101, WebKit once | the commit "Step 9c: last Discard fixes" | 2026-12-25T14:42Z |  | running | `reports/qa-006.md` | QA-111 to QA-120 |
+| analysis-006 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-101 and ANALYSIS-102 | the commit "Step 9c: last Discard fixes" | 2026-12-25T14:42Z |  | running | `reports/analysis-006.md` | ANALYSIS-111 to ANALYSIS-120 |
 
 ## Findings
 
@@ -87,9 +91,9 @@ Open 3 · deferred 5 · verified 17 · dismissed 0 · duplicate 3
 | QA-081 | qa-004 | Discard of a committed file whose place a junction or folder has taken deletes what is there | critical | yes | verified | developer | qa-005 |
 | QA-082 | qa-004 | Discard deletes a new file that took the name of a folder | warning | no | verified | developer | qa-005 |
 | ANALYSIS-081 | analysis-004 | The same as QA-081 | critical | yes | duplicate of QA-081 | - |  |
-| QA-101 | qa-005 | An empty folder left by a discard blocks the restore of the file | warning | no | open, fix 4 | developer |  |
-| ANALYSIS-101 | analysis-005 | Discard of a submodule row loses edits when `submodule.recurse` is on | warning | no | open, fix 4 | developer |  |
-| ANALYSIS-102 | analysis-005 | Two walks over the same folders | suggestion | no | open, fix 4 | developer |  |
+| QA-101 | qa-005 | An empty folder left by a discard blocks the restore of the file | warning | no | fixed, recheck running | developer |  |
+| ANALYSIS-101 | analysis-005 | Discard of a submodule row loses edits when `submodule.recurse` is on | warning | no | fixed, recheck running | developer |  |
+| ANALYSIS-102 | analysis-005 | Two walks over the same folders | suggestion | no | fixed, recheck running | developer |  |
 
 ## History
 
@@ -164,6 +168,10 @@ Open 3 · deferred 5 · verified 17 · dismissed 0 · duplicate 3
 
 - QA tried 36 layouts and 126 requests: all refused, no file changed. The analyzer verified the same fix.
 - The trial copy is made from the accepted target. QA-101 and the two findings of the analyzer are small and follow beside the trial.
+
+### 2026-12-25T14:42Z · Fix 4 is back
+
+- All 1201 .NET tests passed on this target in one run, so the last full run is done. The WebKit run belongs to the recheck.
 
 ## Follow-ups
 
