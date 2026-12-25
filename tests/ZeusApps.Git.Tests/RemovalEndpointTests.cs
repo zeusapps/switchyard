@@ -222,20 +222,35 @@ public sealed class RemovalEndpointTests
         using var repo = new RemovalRepo();
         var folder = Path.Combine(repo.Root, "read");
         var started = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
+        var ended = false;
         var read = FolderReads.RunAsync(
             Path.Combine(folder, "src"),
             async token =>
             {
                 started.SetResult();
-                await Task.Delay(Timeout.Infinite, token);
-                return 0;
+                try
+                {
+                    await Task.Delay(Timeout.Infinite, token);
+                    return 0;
+                }
+                finally
+                {
+                    // A read that needs a while to end, as a git process does.
+                    await release.Task;
+                    ended = true;
+                }
             },
             CancellationToken.None);
         await started.Task;
 
-        using (await FolderReads.BlockAsync(folder))
+        var blocking = FolderReads.BlockAsync(folder);
+        Assert.False(blocking.IsCompleted);
+        release.SetResult();
+        using (await blocking)
         {
-            Assert.True(read.IsCompleted);
+            // The promise is that the read no longer works in the folder. Its task can complete a moment later.
+            Assert.True(ended);
             await Assert.ThrowsAsync<FolderBusyException>(() => read);
             Assert.Throws<FolderBusyException>(() => FolderReads.Enter(folder, CancellationToken.None));
             using var beside = FolderReads.Enter(folder + "-beside", CancellationToken.None);

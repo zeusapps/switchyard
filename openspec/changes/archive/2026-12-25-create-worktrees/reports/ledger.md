@@ -6,7 +6,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-25T15:24Z
+- Updated (UTC): 2026-12-25T15:55Z
 - Stage: 6. Close
 - Target: the commit "Step 9c: last Discard fixes", the same files as head=4fbfa90 baseline=e52d7ed files=56 diff=05a5b2cbf4f7 untracked=0/e3b0c44298fc
 - Waiting for the user: nothing for this change
@@ -181,6 +181,12 @@ Open 0 · deferred 6 · verified 21 · dismissed 0 · duplicate 3
 - QA and the analyzer accepted the last target. WebKit ran once on it: 136 passed, 14 picture tests skipped. All 1201 .NET tests passed on it.
 - Not checked: macOS, a real network remote, the real file manager, and the full browser suite on this target. The hosted checks run that suite after the push.
 - The work pauses here at the wish of the user.
+
+### 2026-12-25T15:55Z · First hosted run: tests that took Windows for granted
+
+- Validate on `e1ffe8d`: 6 of 1201 .NET tests failed on macOS. Five took the helper's link for a junction; outside Windows it is a symbolic link, which git replaces itself. The sixth, older, checked a moment too early that a read had ended. Only tests changed; the product is the same. One browser test had the same assumption.
+- The developer ran the branch for symbolic links on Windows: passed. The hosted Mac confirms it with the next run.
+- An update rehearsal from the released 0.1.2 to 0.1.3 passed on Windows without a visible window: data, update and fall back. An updated installation keeps the old launcher, which holds its start folder; the release notes say so.
 
 ## Follow-ups
 

@@ -189,6 +189,9 @@ test("the menus of a commit, a remote branch, a tab and the command panel open t
 /** The row of All files with exactly this name. */
 const listRow = (page: Page, name: string) => page.getByTestId("file-list").locator(".row").filter({ has: page.getByText(name, { exact: true }) });
 
+/** Whether the links that the tests make are junctions, which git takes for folders, and not symbolic links. */
+const junctions = process.platform === "win32";
+
 test("a link to a folder opens like a folder in All files, its files are read only, and nothing is discarded through a link", async ({ signedIn: page }) => {
   const { repo, source, shared } = linkedProject("listed");
   repo.write("../listed-shared/notes/guide.md", "# Guide\n\nRead **me** behind the link.\n");
@@ -211,11 +214,17 @@ test("a link to a folder opens like a folder in All files, its files are read on
     await expect(menuItem(page, "Copy target")).toBeVisible();
     await page.keyboard.press("Escape");
 
-    // `docs` is a link that git does not ignore: its files are changes, so it starts open, and shows each of them once.
-    const docs = listRow(page, "docs");
-    await expect(docs).toHaveAttribute("aria-expanded", "true");
-    await expect(list.getByText("plan.md", { exact: true })).toHaveCount(1);
-    await docs.click();
+    // `docs` is a link that git does not ignore. Git for Windows goes into a junction and lists its files as changes, so the folder
+    // starts open and shows each of them once. A symbolic link elsewhere is one change itself, which stays beside its closed folder.
+    if (junctions) {
+      const docs = listRow(page, "docs");
+      await expect(docs).toHaveAttribute("aria-expanded", "true");
+      await expect(list.getByText("plan.md", { exact: true })).toHaveCount(1);
+      await docs.click();
+    } else {
+      await expect(list.getByTestId("file-folder").filter({ has: page.getByText("docs", { exact: true }) })).toHaveAttribute("aria-expanded", "false");
+      await expect(list.getByTestId("file-entry").filter({ has: page.getByText("docs", { exact: true }) })).toHaveCount(1);
+    }
     await expect(list.getByText("plan.md", { exact: true })).toHaveCount(0);
 
     await openspec.click();
@@ -247,10 +256,21 @@ test("a link to a folder opens like a folder in All files, its files are read on
     await listRow(page, "notes").click();
     await expect(listRow(page, "later.txt")).toHaveCount(1);
 
+    // A staged file keeps the uncommitted changes, and so the list, when the discard takes everything else.
+    if (!junctions) {
+      repo.write("../listed-source/kept.txt", "kept\n");
+      repo.git("-C", source, "add", "kept.txt");
+      await expect(listRow(page, "kept.txt")).toHaveCount(1);
+    }
     await page.getByTestId("discard-all").click();
     await page.getByTestId("confirmation-confirm").click();
-    await expect(page.getByTestId("write-message")).toContainText("behind the link 'docs'");
-    expect(readFileSync(join(source, "own.txt"), "utf8")).toBe("my own file\n");
+    if (junctions) {
+      await expect(page.getByTestId("write-message")).toContainText("behind the link 'docs'");
+      expect(readFileSync(join(source, "own.txt"), "utf8")).toBe("my own file\n");
+    } else {
+      // Nothing is behind a link for git: the link itself and the own file are discarded, and the target keeps its files.
+      await expect.poll(() => existsSync(join(source, "docs")) || existsSync(join(source, "own.txt"))).toBe(false);
+    }
     expect(readFileSync(join(shared, "plan.md"), "utf8")).toBe("Plan\n");
     expect(readFileSync(join(shared, "notes", "guide.md"), "utf8")).toContain("behind the link");
 

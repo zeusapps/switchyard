@@ -24,6 +24,20 @@ public sealed class DiscardTakenPlaceTests
         repo.Git.CommitStaged("links");
     }
 
+    /// <summary>
+    /// Outside Windows the helper's junction is a symbolic link, which git replaces itself: the discard works, the committed content
+    /// is back at the path (as a link for a committed link), and nothing is written or deleted in the folder it pointed at.
+    /// </summary>
+    private static async Task ReplacesTheLinkAsync(
+        RemovalRepo repo, OpenRepository open, string path, string content, IReadOnlyList<string> before, params string[] paths)
+    {
+        await open.DiscardAsync(paths);
+
+        var restored = new FileInfo(Full(repo, path));
+        Assert.Equal(content, restored.LinkTarget ?? File.ReadAllText(restored.FullName));
+        Assert.Equal(before, RemovalRepo.Snapshot(repo.Shared));
+    }
+
     [Theory]
     [InlineData("docs", false)]
     [InlineData("area/docs", false)]
@@ -48,6 +62,13 @@ public sealed class DiscardTakenPlaceTests
         repo.Git.WriteFile("loose.txt", "loose\n");
         var before = RemovalRepo.Snapshot(repo.Shared);
         var open = await OpenAsync(repo);
+        if (!OperatingSystem.IsWindows())
+        {
+            // A committed link's content is its target: the blob that CommitLink used.
+            await ReplacesTheLinkAsync(repo, open, path, link ? "code\n" : "committed\n", before, "loose.txt", path);
+            Assert.False(File.Exists(Full(repo, "loose.txt")));
+            return;
+        }
 
         foreach (var paths in new string[][] { [path], ["loose.txt", path] })
         {
@@ -76,10 +97,16 @@ public sealed class DiscardTakenPlaceTests
         var before = RemovalRepo.Snapshot(repo.Shared);
         var open = await OpenAsync(repo);
         var changed = (await open.ReadChangesAsync(ChangeTarget.Unstaged)).Files.Select(file => file.Path).ToArray();
+        Assert.Equal([".gitignore", "docs"], changed.Order(StringComparer.Ordinal));
+        if (!OperatingSystem.IsWindows())
+        {
+            await ReplacesTheLinkAsync(repo, open, "docs", "committed\n", before, changed);
+            Assert.NotEqual("docs\ndocs/\n", File.ReadAllText(Full(repo, ".gitignore")));
+            return;
+        }
 
         var refused = await Assert.ThrowsAsync<WriteRefusedException>(() => open.DiscardAsync(changed));
 
-        Assert.Equal([".gitignore", "docs"], changed.Order(StringComparer.Ordinal));
         Assert.Contains("a folder is in the way", refused.Message);
         Assert.Equal(before, RemovalRepo.Snapshot(repo.Shared));
         Assert.Equal("docs\ndocs/\n", File.ReadAllText(Full(repo, ".gitignore")));
