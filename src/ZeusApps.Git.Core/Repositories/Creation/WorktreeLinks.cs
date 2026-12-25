@@ -86,18 +86,10 @@ public static class LinkReader
             }
         }
 
-        try
-        {
-            paths.AddRange(new DirectoryInfo(FolderTree.Extended(folder))
-                .EnumerateFileSystemInfos("*", new EnumerationOptions { AttributesToSkip = 0 })
-                .Where(entry => (entry.Attributes & FileAttributes.ReparsePoint) != 0)
-                .Select(entry => entry.Name));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // Git's paths are still looked at.
-        }
-
+        // Each folder on the way of a path is listed once: that is far cheaper than a file call for every path that git names.
+        var listings = new Dictionary<string, HashSet<string>?>(StringComparer.Ordinal) { [string.Empty] = ReadReparsePoints(folder, string.Empty) };
+        // When the folder cannot be listed, git's paths are still looked at.
+        paths.AddRange(listings[string.Empty] ?? []);
         var looked = new Dictionary<string, bool>(StringComparer.Ordinal);
         var links = new SortedDictionary<string, WorktreeLink>(StringComparer.Ordinal);
         foreach (var path in paths)
@@ -116,7 +108,15 @@ public static class LinkReader
 
                 if (!looked.TryGetValue(part, out var isLink))
                 {
-                    looked[part] = isLink = Read(folder, part) is { } found && links.TryAdd(part, found);
+                    var slash = part.LastIndexOf('/');
+                    var parent = slash < 0 ? string.Empty : part[..slash];
+                    if (!listings.TryGetValue(parent, out var names))
+                    {
+                        listings[parent] = names = ReadReparsePoints(folder, parent);
+                    }
+
+                    looked[part] = isLink = (names is null || names.Contains(Composed(part[(slash + 1)..])))
+                        && Read(folder, part) is { } found && links.TryAdd(part, found);
                 }
 
                 if (isLink)
@@ -141,6 +141,33 @@ public static class LinkReader
 
         return result;
     }
+
+    /// <summary>The names of the entries directly in a folder that can be links; null when the folder cannot be listed.</summary>
+    private static HashSet<string>? ReadReparsePoints(string folder, string path)
+    {
+        var full = path.Length == 0 ? folder : System.IO.Path.Combine(folder, path.Replace('/', System.IO.Path.DirectorySeparatorChar));
+        var names = new HashSet<string>(RepositoryPath.Comparer);
+        try
+        {
+            names.UnionWith(new DirectoryInfo(FolderTree.Extended(full))
+                .EnumerateFileSystemInfos("*", new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = false })
+                .Where(entry => (entry.Attributes & FileAttributes.ReparsePoint) != 0)
+                .Select(entry => Composed(entry.Name)));
+        }
+        catch (DirectoryNotFoundException)
+        {
+            // Git still names a deleted file: there is nothing below a folder that is gone.
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+
+        return names;
+    }
+
+    /// <summary>macOS can give a name from the disk in another Unicode form than git does.</summary>
+    private static string Composed(string name) => OperatingSystem.IsMacOS() ? name.Normalize() : name;
 
     /// <summary>The link at a relative path of the folder, or null when what is there is no link with a target that can be named.</summary>
     public static WorktreeLink? Read(string folder, string path)

@@ -257,6 +257,16 @@ export function withSync() {
         }
       }
 
+      /** Cancels the tab's operation. It ends with the cancelled outcome; one that is already over ends at once. */
+      async function cancelSync(id: string): Promise<void> {
+        const run = store.syncRuns()[id];
+        if (!run || run.cancelling) return;
+        changeRun(id, { cancelling: true });
+        // Before the backend has said the operation's ID there is nothing to cancel yet; the first message with the ID sends it.
+        if (run.operationId === null) return;
+        await sendCancel(id, run.operationId);
+      }
+
       return {
         setNotice,
         /** Shows a short word on the status bar for a few seconds (a checkout; network work sets its own). */
@@ -277,23 +287,24 @@ export function withSync() {
 
         /**
          * Fetches one remote and waits for the end, after an operation that already runs in the tab. Null when it went well, else
-         * why it did not, in words.
+         * why it did not, in words. When `dropped` says so after that wait, nothing is fetched.
          */
-        async fetchAndWait(id: string, remote: string): Promise<string | null> {
+        async fetchAndWait(id: string, remote: string, dropped: () => boolean = () => false): Promise<string | null> {
           if (store.syncRuns()[id]) await ended(id);
+          if (dropped()) return null;
           const done = ended(id);
           await startSync(id, { kind: "fetch", remote });
           return done;
         },
 
-        /** Cancels the tab's operation. It ends with the cancelled outcome; one that is already over ends at once. */
-        async cancelSync(id: string): Promise<void> {
-          const run = store.syncRuns()[id];
-          if (!run || run.cancelling) return;
-          changeRun(id, { cancelling: true });
-          // Before the backend has said the operation's ID there is nothing to cancel yet; the first message with the ID sends it.
-          if (run.operationId === null) return;
-          await sendCancel(id, run.operationId);
+        cancelSync,
+
+        /**
+         * Cancels a fetch of one remote, which New worktree alone starts, in this window or an earlier one. Such a fetch holds the
+         * repository's write queue, so a creation would wait for it. Any other operation goes on.
+         */
+        async cancelStartFetch(id: string): Promise<void> {
+          if (store.syncRuns()[id]?.kind === "fetch" && requests.get(id)?.remote) await cancelSync(id);
         },
 
         applySyncProgress(progress: SyncProgress): void {

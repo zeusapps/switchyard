@@ -8,10 +8,10 @@ internal sealed record StartDto(string Label, string? Commit, string? Subject, s
 /// <summary><c>kind</c> is <c>junction</c>, <c>folder</c> or <c>file</c>. <c>Selected</c>: it was chosen the last time.</summary>
 internal sealed record OfferedLinkDto(string Id, string Path, string Target, string Kind, bool Missing, bool Ignored, bool Selected);
 
-internal sealed record NewWorktreeDto(StartDto Start, string Name, IReadOnlyList<OfferedLinkDto> Links);
+internal sealed record NewWorktreeDto(StartDto Start, string Name);
 
-/// <summary>The worktree that has the branch: its folder and the tab that shows it, when one does.</summary>
-internal sealed record HolderDto(string Path, string Name, string? TabId);
+/// <summary>The worktree that has the branch: its folder, the tab that shows it, when one does, and whether the folder is gone.</summary>
+internal sealed record HolderDto(string Path, string Name, string? TabId, bool Missing);
 
 /// <summary><c>action</c> is <c>none</c>, <c>new</c>, <c>local</c>, <c>track</c> or <c>held</c>.</summary>
 internal sealed record NameCheckDto(string Action, string? Commit, string? Source, HolderDto? Holder, string? Problem, string? Folder, string? FolderProblem);
@@ -33,22 +33,27 @@ internal sealed class CreationManager(RepositoryManager repositories, LocalServe
 {
     public async Task<NewWorktreeDto> ReadAsync(RepositoryTab tab, StartPoint start, CancellationToken cancellationToken)
     {
-        var (creation, common) = await OpenAsync(tab, cancellationToken);
+        var (creation, _) = await OpenAsync(tab, cancellationToken);
         var read = await creation.ReadAsync(start, cancellationToken);
+        return new(new(read.Start.Label, read.Start.Commit, read.Start.Subject, read.Start.FetchRemote), read.Name);
+    }
+
+    /// <summary>The links on offer, the ones of the last choice selected.</summary>
+    public async Task<IReadOnlyList<OfferedLinkDto>> ReadLinksAsync(RepositoryTab tab, CancellationToken cancellationToken)
+    {
+        var (creation, common) = await OpenAsync(tab, cancellationToken);
+        var links = await creation.ReadLinksAsync(cancellationToken);
         var saved = SavedLinks(common);
         var chosenPaths = new HashSet<string>(StringComparer.Ordinal);
-        return new(
-            new(read.Start.Label, read.Start.Commit, read.Start.Subject, read.Start.FetchRemote),
-            read.Name,
-            [.. read.Links.Select(link => new OfferedLinkDto(
-                link.Id,
-                link.Path,
-                link.Target,
-                link.Kind switch { LinkKind.Junction => "junction", LinkKind.Folder => "folder", _ => "file" },
-                link.Missing,
-                link.Ignored,
-                // One target for each path.
-                !link.Missing && saved.Any(one => Same(one, link)) && chosenPaths.Add(link.Path)))]);
+        return [.. links.Select(link => new OfferedLinkDto(
+            link.Id,
+            link.Path,
+            link.Target,
+            link.Kind switch { LinkKind.Junction => "junction", LinkKind.Folder => "folder", _ => "file" },
+            link.Missing,
+            link.Ignored,
+            // One target for each path.
+            !link.Missing && saved.Any(one => Same(one, link)) && chosenPaths.Add(link.Path)))];
     }
 
     public async Task<NameCheckDto> CheckAsync(RepositoryTab tab, StartPoint start, string name, string? folder, CancellationToken cancellationToken)
@@ -56,7 +61,7 @@ internal sealed class CreationManager(RepositoryManager repositories, LocalServe
         var (creation, _) = await OpenAsync(tab, cancellationToken);
         var check = await creation.CheckAsync(start, name, folder, cancellationToken);
         HolderDto? holder = check.Holder is { } path
-            ? new(path, TabGroups.FolderName(path), repositories.Tabs.FirstOrDefault(other => RepositoryPath.AreSame(other.Path, path))?.Id)
+            ? new(path, TabGroups.FolderName(path), repositories.Tabs.FirstOrDefault(other => RepositoryPath.AreSame(other.Path, path))?.Id, check.HolderMissing)
             : null;
         var action = check.Action.ToString().ToLowerInvariant();
         return new(action, check.Commit, check.Source, holder, check.Problem, check.Folder, check.FolderProblem);
@@ -83,6 +88,7 @@ internal sealed class CreationManager(RepositoryManager repositories, LocalServe
                     }
                 }
 
+                creation.RemembersLinks = SavedLinks(common).Count > 0;
                 result = await creation.CreateAsync(request, cancellationToken);
             }
             finally

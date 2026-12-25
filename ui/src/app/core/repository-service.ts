@@ -12,6 +12,7 @@ import {
   CreateWorktree,
   CreatedWorktree,
   NewWorktree,
+  OfferedLink,
   WorkingLink,
   WorktreeName,
   WorktreeStart,
@@ -196,6 +197,11 @@ export class RepositoryService {
   /** What the New worktree window shows. `id` is any tab of the repository. */
   newWorktree(id: string, start: WorktreeStart): Promise<NewWorktree> {
     return this.get<NewWorktree>(`/api/repositories/${enc(id)}/worktrees/new?${startQuery(start)}`);
+  }
+
+  /** The links that New worktree offers, read apart from its start because they take longer. */
+  newWorktreeLinks(id: string): Promise<OfferedLink[]> {
+    return this.get<OfferedLink[]>(`/api/repositories/${enc(id)}/worktrees/new/links`);
   }
 
   /** What a name would do, and whether the folder can take the worktree. Without `folder`, the usual one. */

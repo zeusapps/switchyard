@@ -125,7 +125,12 @@ public sealed class WorktreeCreationTests
 
         Assert.Equal(NameAction.Held, check.Action);
         Assert.True(RepositoryPath.AreSame(work, check.Holder));
+        Assert.False(check.HolderMissing);
         Assert.False(Directory.Exists(repo.NewFolder("work")));
+
+        Directory.Delete(repo.Inside(work), recursive: true);
+
+        Assert.True((await repo.Creation().CheckAsync(Default, "work", null, CancellationToken.None)).HolderMissing);
     }
 
     [Theory]
@@ -207,6 +212,22 @@ public sealed class WorktreeCreationTests
         Assert.False(repo.HasBranch("raced"));
         Assert.Equal("another program", File.ReadAllText(Path.Combine(repo.NewFolder("raced"), "other.txt")));
         Assert.Equal([$"The folder {repo.NewFolder("raced")}"], result.Left);
+    }
+
+    [Fact]
+    public async Task A_branch_that_another_program_makes_after_the_check_stays_and_the_message_says_why()
+    {
+        using var repo = new RemovalRepo();
+        var creation = repo.Creation();
+        creation.BeforeAdd = _ => repo.Git.Run("branch", "raced");
+
+        var result = await repo.CreateAsync("raced", creation: creation);
+
+        Assert.Equal(CreationOutcome.Failed, result.Outcome);
+        Assert.Contains("already exists", result.Message);
+        Assert.Empty(result.Left);
+        Assert.Equal(repo.Commit(), repo.Commit("raced"));
+        Assert.False(Directory.Exists(Path.Combine(repo.Root, "repo-worktrees")));
     }
 
     [Fact]

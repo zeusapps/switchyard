@@ -20,8 +20,8 @@ public sealed record StartPoint(StartKind Kind, string? Value = null);
 /// </summary>
 public sealed record StartCommit(string Label, string? Commit, string? Subject, string? FetchRemote);
 
-/// <summary>What the window reads when it opens.</summary>
-public sealed record NewWorktree(StartCommit Start, string Name, IReadOnlyList<WorktreeLink> Links);
+/// <summary>What the window reads when it opens. The links are read apart, because they take longer.</summary>
+public sealed record NewWorktree(StartCommit Start, string Name);
 
 public enum NameAction
 {
@@ -45,7 +45,11 @@ public enum NameAction
 /// What a name would do. <c>Commit</c> is where the worktree would be, and <c>Source</c> the remote branch of
 /// <see cref="NameAction.Track"/>. <c>Holder</c> is the worktree of <see cref="NameAction.Held"/>.
 /// </summary>
-public sealed record NameCheck(NameAction Action, string? Commit, string? Source, string? Holder, string? Problem, string? Folder, string? FolderProblem);
+public sealed record NameCheck(NameAction Action, string? Commit, string? Source, string? Holder, string? Problem, string? Folder, string? FolderProblem)
+{
+    /// <summary>The folder of the holder is gone; git still lists it.</summary>
+    public bool HolderMissing { get; init; }
+}
 
 public sealed record CreationRequest(StartPoint Start, string Name, string? Folder, NameAction Action, string Commit, IReadOnlyList<string> Links);
 
@@ -87,6 +91,11 @@ public sealed class WorktreeCreation(RepositoryFolder repository, string project
     private static readonly string[] Reserved =
         ["CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"];
 
+    private const int ReadsAtOnce = 4;
+
+    /// <summary>Links of this project were chosen before, so a creation reads the offer also when none is chosen now.</summary>
+    public bool RemembersLinks { get; set; }
+
     /// <summary>For tests: runs after the checks, just before git makes the worktree.</summary>
     public Action<string>? BeforeAdd { get; set; }
 
@@ -102,7 +111,7 @@ public sealed class WorktreeCreation(RepositoryFolder repository, string project
             StartKind.RemoteBranch => RemoteOf(start.Value!, branches.Remotes) is { } remote ? start.Value![(remote.Length + 1)..] : string.Empty,
             _ => string.Empty,
         };
-        return new NewWorktree(commit, name, await ReadLinksAsync(cancellationToken));
+        return new NewWorktree(commit, name);
     }
 
     /// <summary>
@@ -111,28 +120,34 @@ public sealed class WorktreeCreation(RepositoryFolder repository, string project
     /// </summary>
     public async Task<IReadOnlyList<WorktreeLink>> ReadLinksAsync(CancellationToken cancellationToken)
     {
-        var links = new Dictionary<string, WorktreeLink>(StringComparer.Ordinal);
-        foreach (var worktree in await repository.ReadWorktreesAsync(cancellationToken))
+        var worktrees = (await repository.ReadWorktreesAsync(cancellationToken))
+            .Where(entry => !entry.Bare && !entry.Missing && WorktreeReader.GitFolderOf(entry.Path) is not null)
+            .ToList();
+        using var slots = new SemaphoreSlim(ReadsAtOnce);
+        // A few at a time, and taken in git's order whatever ends first.
+        var read = await Task.WhenAll(worktrees.Select(async worktree =>
         {
-            if (worktree.Bare || worktree.Missing || WorktreeReader.GitFolderOf(worktree.Path) is null)
-            {
-                continue;
-            }
-
-            IReadOnlyList<WorktreeLink> found;
+            await slots.WaitAsync(cancellationToken);
             try
             {
-                found = await LinkReader.ReadAsync(repository.Git, worktree.Path, cancellationToken);
+                return (worktree.Path, Links: await LinkReader.ReadAsync(repository.Git, worktree.Path, cancellationToken));
             }
             catch (Exception e) when (e is GitException or IOException or UnauthorizedAccessException)
             {
                 // One worktree that cannot be read does not hide the links of the others.
-                continue;
+                return (worktree.Path, Links: []);
             }
-
+            finally
+            {
+                slots.Release();
+            }
+        }));
+        var links = new Dictionary<string, WorktreeLink>(StringComparer.Ordinal);
+        foreach (var (path, found) in read)
+        {
             foreach (var link in found)
             {
-                if (!link.Tracked && !RepositoryPath.IsInside(link.Target, worktree.Path))
+                if (!link.Tracked && !RepositoryPath.IsInside(link.Target, path))
                 {
                     links.TryAdd(link.Id, link);
                 }
@@ -158,7 +173,7 @@ public sealed class WorktreeCreation(RepositoryFolder repository, string project
         {
             if (worktrees.FirstOrDefault(entry => entry.Branch == name) is { } holder)
             {
-                return new(NameAction.Held, tip, null, holder.Path, null, null, null);
+                return new(NameAction.Held, tip, null, holder.Path, null, null, null) { HolderMissing = holder.Missing };
             }
 
             (action, commit) = (NameAction.Local, tip);
@@ -208,7 +223,8 @@ public sealed class WorktreeCreation(RepositoryFolder repository, string project
         CreationResult Refused(CreationOutcome outcome, string why) => new(outcome, folder, why);
         if (check.Action == NameAction.Held)
         {
-            return Refused(CreationOutcome.Changed, $"{request.Name} is checked out in the worktree {check.Holder}.");
+            var gone = check.HolderMissing ? ", whose folder is gone. Forget that worktree first" : string.Empty;
+            return Refused(CreationOutcome.Changed, $"{request.Name} is checked out in the worktree {check.Holder}{gone}.");
         }
 
         if ((check.Problem ?? check.FolderProblem) is { } problem)
@@ -228,28 +244,42 @@ public sealed class WorktreeCreation(RepositoryFolder repository, string project
             return Refused(CreationOutcome.Changed, "That commit no longer exists; look again.");
         }
 
-        var offered = await ReadLinksAsync(cancellationToken);
+        // Without a chosen or a remembered link the offer changes nothing, so it is not read.
+        IReadOnlyList<WorktreeLink> offered = request.Links.Count > 0 || RemembersLinks ? await ReadLinksAsync(cancellationToken) : [];
         var chosen = offered.Where(link => request.Links.Contains(link.Id)).DistinctBy(link => link.Path).ToList();
         var made = MissingFolders(folder);
         BeforeAdd?.Invoke(folder);
         cancellationToken.ThrowIfCancellationRequested();
 
-        // --no-track, or a branch made from origin/main would track main.
-        var result = request.Action == NameAction.Local
-            ? await repository.WriteAsync("worktree", "add", "--", folder, request.Name)
-            : await repository.WriteAsync("worktree", "add", "--no-track", "-b", request.Name, "--", folder, commit);
+        // A new branch is made in a step of its own, which fails when the branch exists. So only a branch that this step made
+        // is taken back after a failure, never one that another program made after the check.
+        var ownBranch = request.Action != NameAction.Local;
+        if (ownBranch)
+        {
+            // --no-track, or a branch made from origin/main would track main.
+            var branched = await repository.WriteAsync("branch", "--no-track", "--", request.Name, commit);
+            if (branched.ExitCode != 0)
+            {
+                return Refused(CreationOutcome.Failed, RepositoryWriter.Message(branched).TrimEnd());
+            }
+        }
+
+        var result = await repository.WriteAsync("worktree", "add", "--", folder, request.Name);
         var said = result.ExitCode == 0 ? null : RepositoryWriter.Message(result).TrimEnd();
 
         // Git's list and the folder's .git file say whether the worktree is there: a failed hook also ends git with an error.
         var listed = (await repository.ReadWorktreesAsync(CancellationToken.None))
-            .Any(entry => RepositoryPath.AreSame(entry.Path, folder) && entry.Branch == request.Name);
-        if (!listed || !File.Exists(Path.Combine(folder, ".git")))
+            .FirstOrDefault(entry => entry.Branch == request.Name && IsSameFolder(entry.Path, folder));
+        if (listed is null || !File.Exists(Path.Combine(folder, ".git")))
         {
             return new(CreationOutcome.Failed, folder, said ?? "git made no worktree.")
             {
-                Left = await TakeBackAsync(request.Name, request.Action == NameAction.Local ? null : commit, folder, made),
+                Left = await TakeBackAsync(request.Name, ownBranch ? commit : null, folder, made),
             };
         }
+
+        // Git lists the folder with its links resolved; the tab, its group and a later removal go by git's path.
+        folder = RepositoryPath.Normalize(listed.Path);
 
         var messages = new List<string>();
         if (said is not null)
@@ -355,6 +385,19 @@ public sealed class WorktreeCreation(RepositoryFolder repository, string project
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             return "The folder cannot be used: " + e.Message;
+        }
+    }
+
+    /// <summary>Whether both paths lead to one folder, also when one of them goes through a link.</summary>
+    private static bool IsSameFolder(string first, string second)
+    {
+        try
+        {
+            return RepositoryPath.AreSame(Real(first), Real(second));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return RepositoryPath.AreSame(first, second);
         }
     }
 

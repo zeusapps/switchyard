@@ -323,7 +323,6 @@ export interface NewWorktree {
     fetchRemote: string | null;
   };
   name: string;
-  links: OfferedLink[];
 }
 
 /** What a name would do. `source` is the remote branch of `track`, `holder` the worktree of `held`. */
@@ -331,7 +330,8 @@ export interface WorktreeName {
   action: "none" | "new" | "local" | "track" | "held";
   commit: string | null;
   source: string | null;
-  holder: { path: string; name: string; tabId: string | null } | null;
+  /** `missing`: the folder of the worktree is gone, and git still lists it. */
+  holder: { path: string; name: string; tabId: string | null; missing: boolean } | null;
   problem: string | null;
   folder: string | null;
   folderProblem: string | null;

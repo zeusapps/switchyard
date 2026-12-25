@@ -11,6 +11,7 @@ export function withCreation() {
   return signalStoreFeature(
     withMethods((_, service = inject(RepositoryService)) => ({
       readNewWorktree: (id: string, start: WorktreeStart) => service.newWorktree(id, start),
+      readNewWorktreeLinks: (id: string) => service.newWorktreeLinks(id),
       readWorktreeName: (id: string, start: WorktreeStart, name: string, folder: string | null, signal?: AbortSignal) => service.worktreeName(id, start, name, folder, signal),
       createWorktree: (id: string, request: CreateWorktree) => service.createWorktree(id, request),
       readLinks: (id: string, signal?: AbortSignal) => service.links(id, signal),

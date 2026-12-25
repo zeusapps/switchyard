@@ -47,7 +47,9 @@
             }
           </p>
           @if (said?.action === "held" && said?.holder; as holder) {
-            <button type="button" class="go holder" data-testid="create-open-holder" (click)="openHolder(holder)">Open that worktree</button>
+            @if (!holder.missing) {
+              <button type="button" class="go holder" data-testid="create-open-holder" (click)="openHolder(holder)">Open that worktree</button>
+            }
           } @else if (found.start.subject && (!said || said.action === "new")) {
             <p class="subject">{{ found.start.subject }}</p>
           }
@@ -55,6 +57,7 @@
           @switch (fetching().kind) {
             @case ("running") {
               <p class="note" role="status" data-testid="create-fetching">Fetching {{ found.start.fetchRemote }}…{{ waiting() ? " The worktree is created when it ends." : "" }}</p>
+              <button type="button" class="go-on" data-testid="create-fetch-old" (click)="goOnOld()">Go on with the last known state</button>
             }
             @case ("failed") {
               <div class="fetch-failed" role="alert" data-testid="create-fetch-failed">
@@ -84,10 +87,12 @@
           </label>
           <p id="create-folder-problem" class="problem" role="status" data-testid="create-folder-problem">{{ said?.folderProblem }}</p>
 
-          @if (found.links.length > 0) {
+          @if (links() === null) {
+            <p class="note" role="status" data-testid="create-reading-links">Reading the links…{{ wanted() && !waiting() ? " The worktree is created when they are read." : "" }}</p>
+          } @else if (links()!.length > 0) {
             <fieldset data-testid="create-links">
               <legend>Links</legend>
-              @for (link of found.links; track link.id) {
+              @for (link of links(); track link.id) {
                 <div class="link" [class.unavailable]="link.missing" data-testid="create-link">
                   <label>
                     <input type="checkbox" [checked]="chosen().has(link.id)" [disabled]="link.missing" (change)="toggle(link, $event)" />
@@ -103,7 +108,7 @@
               }
             </fieldset>
           }
-          @if (checkFailure(); as message) {
+          @if (refusal() ?? checkFailure(); as message) {
             <p class="problem" role="alert" data-testid="create-error">{{ message }}</p>
           }
         </div>

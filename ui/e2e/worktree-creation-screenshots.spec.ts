@@ -4,10 +4,11 @@ import { expect, test } from "./app";
 import { menuItem, sidebarRow } from "./branches";
 import { addWorktree, createProject, inside, openTabs } from "./removal";
 import { Sandbox, removeFolder } from "./repository";
+import { silentServer } from "./silent-server";
 import { selectWorkingTree } from "./writing";
 
-// Takes the review pictures of step 9c: the menu, the window empty, filled, for a held branch, after a fetch that failed, at 600 px,
-// and the links of All files, in both themes. It writes nothing unless
+// Takes the review pictures of step 9c: the menu, the window empty, filled, while the links are read, while it fetches, for a held
+// branch (also one whose folder is gone), after a fetch that failed, at 600 px, and the links of All files, in both themes. It writes nothing unless
 // SWITCHYARD_SCREENSHOT_DIR names a folder. The folder field holds a full path of this computer, so it is masked.
 const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"];
 test.skip(!folder, "SWITCHYARD_SCREENSHOT_DIR is not set");
@@ -56,7 +57,7 @@ for (const kind of ["light", "dark"] as const) {
     await page.getByTestId("sidebar-new-worktree").click();
     await expect(dialog.getByTestId("create-name")).toBeFocused();
     await expect(dialog.getByTestId("create-fetching")).toHaveCount(0);
-    await expect(dialog.getByTestId("create-name")).toBeFocused();
+    await expect(dialog.getByTestId("create-link")).toHaveCount(3);
     await shot("window-empty");
     await dialog.getByTestId("create-name").fill("feature/ABC-123");
     await expect(dialog.getByTestId("create-action")).toContainText("New branch");
@@ -68,13 +69,50 @@ for (const kind of ["light", "dark"] as const) {
     await dialog.getByTestId("create-name").fill("checkout");
     await expect(dialog.getByTestId("create-open-holder")).toBeVisible();
     await shot("window-held");
+    const gone = addWorktree(sandbox, repo, "old-idea");
+    await removeFolder(inside(sandbox, gone));
+    await dialog.getByTestId("create-name").fill("old-idea");
+    await expect(dialog.getByTestId("create-action")).toContainText("whose folder is gone");
+    await shot("window-held-gone");
     await page.keyboard.press("Escape");
+
+    // The answer with the links is held back, so that the picture shows the window without them.
+    let release!: () => void;
+    const held = new Promise<void>((done) => (release = done));
+    await page.route(/\/worktrees\/new\/links$/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.getByTestId("sidebar-new-worktree").click();
+    await dialog.getByTestId("create-name").fill("feature/ABC-123");
+    await expect(dialog.getByTestId("create-action")).toContainText("New branch");
+    await expect(dialog.getByTestId("create-fetching")).toHaveCount(0);
+    await expect(dialog.getByTestId("create-reading-links")).toBeVisible();
+    await shot("window-reading-links");
+    release();
+    await expect(dialog.getByTestId("create-link")).toHaveCount(3);
+    await page.unroute(/\/worktrees\/new\/links$/);
+    await page.keyboard.press("Escape");
+
+    const server = await silentServer();
+    repo.git("remote", "set-url", "origin", server.url);
+    await page.getByTestId("sidebar-new-worktree").click();
+    await dialog.getByTestId("create-name").fill("feature/ABC-123");
+    await expect(dialog.getByTestId("create-action")).toContainText("New branch");
+    await expect(dialog.getByTestId("create-link")).toHaveCount(3);
+    await expect(dialog.getByTestId("create-fetching")).toBeVisible();
+    await shot("window-fetching");
+    // Going on ends the fetch, so the next picture starts with none running.
+    await dialog.getByTestId("create-fetch-old").click();
+    await page.keyboard.press("Escape");
+    await server.close();
 
     repo.git("remote", "set-url", "origin", join(sandbox.root, "no-such-remote.git"));
     await page.getByTestId("sidebar-new-worktree").click();
     await expect(dialog.getByTestId("create-fetch-failed")).toBeVisible();
     await dialog.getByTestId("create-name").fill("offline");
     await expect(dialog.getByTestId("create-action")).toContainText("New branch");
+    await expect(dialog.getByTestId("create-link")).toHaveCount(3);
     await shot("window-fetch-failed");
     await page.keyboard.press("Escape");
 

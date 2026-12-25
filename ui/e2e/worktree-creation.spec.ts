@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { expect, test } from "./app";
 import { menuItem, sidebarRow } from "./branches";
 import { addWorktree, createProject, inside, openTabs, tabNamed, worktreeRow } from "./removal";
-import { Repo, Sandbox } from "./repository";
+import { silentServer } from "./silent-server";
+import { Repo, Sandbox, removeFolder } from "./repository";
 import { selectWorkingTree } from "./writing";
 
 const sandbox = new Sandbox();
@@ -82,6 +83,15 @@ test("Escape makes nothing, bad names and a branch that another worktree has are
   await expect(page.getByTestId("tab")).toHaveCount(2);
   await active(page, "work");
 
+  // A worktree whose folder is gone is not offered to be opened.
+  const gone = addWorktree(sandbox, repo, "gone");
+  await removeFolder(inside(sandbox, gone));
+  await page.getByTestId("sidebar-new-worktree").click();
+  await name.fill("gone");
+  await expect(dialog.getByTestId("create-action")).toContainText("whose folder is gone. Use Forget on it in the Worktrees section");
+  await expect(dialog.getByTestId("create-open-holder")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
   await worktreeRow(page, "refused").click();
   await page.getByTestId("sidebar-new-worktree").click();
   await name.fill("never");
@@ -111,6 +121,30 @@ test("the start is fetched first, and a fetch that fails is not passed over with
 
   await expect(dialog).toHaveCount(0);
   await active(page, "offline");
+});
+
+test("a remote that never answers does not stop a worktree from the last known state", async ({ signedIn: page }) => {
+  const repo = createProject(sandbox, "silent");
+  repo.withRemote("silent-origin.git", "main");
+  const server = await silentServer();
+  try {
+    repo.git("remote", "set-url", "origin", server.url);
+    await openTabs(page, repo.path);
+    const dialog = window(page);
+    const name = dialog.getByTestId("create-name");
+
+    await page.getByTestId("sidebar-new-worktree").click();
+    await name.fill("patient");
+    await expect(dialog.getByTestId("create-fetching")).toBeVisible();
+    await dialog.getByTestId("create-fetch-old").click();
+    await expect(dialog.getByTestId("create-old")).toBeVisible();
+    await name.press("Enter");
+
+    await expect(dialog).toHaveCount(0);
+    await active(page, "patient");
+  } finally {
+    await server.close();
+  }
 });
 
 test("the menus of a commit, a remote branch, a tab and the command panel open the window", async ({ signedIn: page }) => {

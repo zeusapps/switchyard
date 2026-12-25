@@ -22,9 +22,9 @@ public sealed class CreationEndpointTests
 
     private static async Task<JsonElement[]> LinksAsync(RepositoryApi api, string tab)
     {
-        var (status, read) = await api.GetAsync($"/api/repositories/{tab}/worktrees/new");
+        var (status, read) = await api.GetAsync($"/api/repositories/{tab}/worktrees/new/links");
         Assert.Equal(HttpStatusCode.OK, status);
-        return [.. read.GetProperty("links").EnumerateArray()];
+        return [.. read.EnumerateArray()];
     }
 
     [Fact]
@@ -58,6 +58,45 @@ public sealed class CreationEndpointTests
         // Unchosen once, it stays unchosen.
         await CreateAsync(second, reopened, "next");
         Assert.False(Assert.Single(await LinksAsync(second, reopened)).GetProperty("selected").GetBoolean());
+    }
+
+    [Fact]
+    public async Task A_folder_below_a_link_gets_the_worktree_its_tab_and_its_links_and_can_be_removed()
+    {
+        using var repo = new RemovalRepo();
+        var source = repo.AddWorktree("source");
+        repo.Junction(Path.Combine(source, "openspec"), repo.Shared);
+        var disk = Path.Combine(repo.Root, "other-disk");
+        Directory.CreateDirectory(disk);
+        repo.Junction(Path.Combine(repo.Root, "repo-worktrees"), disk);
+        var real = Path.Combine(disk, "far");
+        await using var app = await TestServer.StartAsync(gitEnvironment: repo.Git.BaseEnvironment());
+        var api = await RepositoryApi.SignInAsync(app);
+        var main = await api.OpenAsync(repo.Main);
+        var offered = Assert.Single(await LinksAsync(api, main));
+
+        var created = await CreateAsync(api, main, "far", Text(offered, "id")!);
+
+        Assert.Equal("created", Text(created, "outcome"));
+        Assert.Empty(created.GetProperty("linksNotMade").EnumerateArray());
+        Assert.True(Directory.Exists(Path.Combine(real, "openspec")));
+        // The answer, the tab and git's list name one folder, the real one.
+        var path = Text(created, "path")!;
+        Assert.True(RepositoryPath.AreSame(real, path));
+        var (_, list) = await api.GetAsync("/api/repositories");
+        var tabs = list.GetProperty("tabs").EnumerateArray().ToDictionary(tab => Text(tab, "id")!);
+        var tab = Text(created, "tabId")!;
+        Assert.Equal(tab, Text(list, "activeId"));
+        Assert.True(RepositoryPath.AreSame(real, Text(tabs[tab], "path")));
+        Assert.Equal(Text(tabs[main], "group"), Text(tabs[tab], "group"));
+
+        var (_, question) = await api.GetAsync($"/api/repositories/{main}/worktrees/removal?path={Uri.EscapeDataString(path)}");
+        var (_, answer) = await api.PostAsync($"/api/repositories/{main}/worktrees/remove", new { items = new[] { new { path = repo.Inside(path), token = Text(question, "token") } } });
+
+        Assert.Equal("removed", Text(Assert.Single(answer.GetProperty("results").EnumerateArray()), "outcome"));
+        Assert.False(Directory.Exists(real));
+        Assert.False(repo.Lists(real));
+        Assert.True(File.Exists(Path.Combine(repo.Shared, "plan.md")));
     }
 
     [Fact]

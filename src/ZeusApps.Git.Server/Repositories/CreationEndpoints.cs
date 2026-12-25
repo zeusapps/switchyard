@@ -27,6 +27,10 @@ internal static class CreationEndpoints
                 ? Guarded(manager, id, async tab => Results.Ok(await creations.ReadAsync(tab, start, cancellationToken)))
                 : Task.FromResult(BadStart()));
 
+        // Apart from the start, so that the window takes a name while the links are read.
+        app.MapGet("/api/repositories/{id}/worktrees/new/links", (string id, CancellationToken cancellationToken) =>
+            Guarded(manager, id, async tab => Results.Ok(await creations.ReadLinksAsync(tab, cancellationToken))));
+
         app.MapGet("/api/repositories/{id}/worktrees/new/name", (string id, string? kind, string? value, string? name, string? folder, CancellationToken cancellationToken) =>
             Start(kind, value) is { } start
                 ? Guarded(manager, id, async tab => Results.Ok(await creations.CheckAsync(tab, start, name ?? string.Empty, folder, cancellationToken)))

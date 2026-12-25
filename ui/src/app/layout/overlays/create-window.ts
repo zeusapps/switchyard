@@ -20,7 +20,8 @@ type Fetch = { kind: "none" } | { kind: "running" } | { kind: "failed"; message:
 
 /**
  * New worktree: a name, the start, the folder and the links, and then how it ended. The name has the first focus, Enter creates and
- * Escape cancels. Where the start is on a remote, it is fetched while the user types, and Create waits for it.
+ * Escape cancels. The links are read while the user types, and where the start is on a remote, it is fetched; Create waits for
+ * both.
  */
 @Component({
   selector: "app-create-window",
@@ -41,6 +42,8 @@ export class CreateWindow implements OnInit {
 
   protected readonly phase = signal<Phase>({ kind: "reading" });
   protected readonly read = signal<NewWorktree | null>(null);
+  /** The links on offer; null while they are read. */
+  protected readonly links = signal<OfferedLink[] | null>(null);
   protected readonly name = signal("");
   /** The folder that the user typed; null for the usual one. */
   protected readonly typedFolder = signal<string | null>(null);
@@ -49,6 +52,8 @@ export class CreateWindow implements OnInit {
   /** The answer of the last check, with what was asked. */
   private readonly answer = signal<{ key: string; check: WorktreeName } | null>(null);
   protected readonly checkFailure = signal<string | null>(null);
+  /** Why the last creation was refused; it stays until the user types. */
+  protected readonly refusal = signal<string | null>(null);
   /** Grows when the repository may have changed, so that the name is checked again. */
   private readonly epoch = signal(0);
   /** Enter was pressed before the answers were there. */
@@ -78,6 +83,8 @@ export class CreateWindow implements OnInit {
     const check = this.check();
     if (!check || check.problem || check.folderProblem || !check.commit) return false;
     if (check.action === "held" || check.action === "none") return false;
+    // The links of the last choice are chosen when they arrive: a creation without them would forget them.
+    if (this.links() === null) return false;
     const fetch = this.fetching().kind;
     return !this.needsFetch() || (fetch !== "running" && fetch !== "failed");
   });
@@ -92,6 +99,8 @@ export class CreateWindow implements OnInit {
   private readonly repository = signal("");
   /** The tab that was active when the window opened. */
   private opened: string | null = null;
+  /** The tab that the fetch of the start was sent with. */
+  private fetchTab = "";
   private alive = true;
 
   constructor() {
@@ -130,6 +139,7 @@ export class CreateWindow implements OnInit {
       if (!this.wanted()) return;
       const check = this.check();
       const fetch = this.fetching().kind;
+      this.links();
       untracked(() => {
         if (check && (check.problem || check.folderProblem || check.action === "held" || (fetch === "failed" && this.needsFetch()))) this.wanted.set(false);
         else if (this.canCreate()) void this.create();
@@ -156,27 +166,48 @@ export class CreateWindow implements OnInit {
 
   protected async open(): Promise<void> {
     this.phase.set({ kind: "reading" });
+    this.links.set(null);
     try {
       const read = await this.store.readNewWorktree(this.requestTab(), this.start());
       if (!this.alive) return;
       this.read.set(read);
       this.name.set(read.name);
-      this.chosen.set(new Set(read.links.filter((link) => link.selected).map((link) => link.id)));
       this.phase.set({ kind: "form" });
       afterNextRender(() => this.focusName(true), { injector: this.injector });
+      void this.readLinks();
       if (read.start.fetchRemote) void this.fetchStart();
     } catch (error) {
-      console.error(error);
-      if (this.alive) this.phase.set({ kind: "error", title: "A new worktree cannot be made", message: errorText(error), retry: true });
+      this.cannot(error);
     }
+  }
+
+  /** The links take longer than the start, so the name does not wait for them. A fetch changes none, so they are read once. */
+  private async readLinks(): Promise<void> {
+    try {
+      const links = await this.store.readNewWorktreeLinks(this.requestTab());
+      if (!this.alive) return;
+      this.chosen.set(new Set(links.filter((link) => link.selected).map((link) => link.id)));
+      this.links.set(links);
+    } catch (error) {
+      this.cannot(error);
+    }
+  }
+
+  private cannot(error: unknown): void {
+    console.error(error);
+    if (!this.alive) return;
+    this.wanted.set(false);
+    this.phase.set({ kind: "error", title: "A new worktree cannot be made", message: errorText(error), retry: true });
   }
 
   protected async fetchStart(): Promise<void> {
     const remote = this.read()?.start.fetchRemote;
     if (!remote || !hasRepositoryTab(this.store.tabs(), this.tabId(), this.repository())) return;
     this.fetching.set({ kind: "running" });
-    const failure = await this.store.fetchAndWait(this.requestTab(), remote);
-    if (!this.alive) return;
+    this.fetchTab = this.requestTab();
+    const failure = await this.store.fetchAndWait(this.fetchTab, remote, () => this.fetching().kind === "old");
+    // The user went on with the last known state meanwhile: the end of the fetch changes nothing.
+    if (!this.alive || this.fetching().kind !== "running") return;
     if (failure !== null) {
       // An Enter from before does not count: going on without the fetch is the user's choice to make now.
       if (this.needsFetch()) this.wanted.set(false);
@@ -184,14 +215,14 @@ export class CreateWindow implements OnInit {
       return;
     }
     await this.readStart();
-    if (this.alive) this.fetching.set({ kind: "done" });
+    if (this.alive && this.fetching().kind === "running") this.fetching.set({ kind: "done" });
   }
 
   /** The start as it is now. What the user typed and chose stays. */
   private async readStart(): Promise<void> {
     try {
       const read = await this.store.readNewWorktree(this.requestTab(), this.start());
-      if (!this.alive) return;
+      if (!this.alive || this.fetching().kind === "old") return;
       this.read.set(read);
       this.epoch.update((value) => value + 1);
     } catch (error) {
@@ -201,8 +232,11 @@ export class CreateWindow implements OnInit {
   }
 
   protected goOnOld(): void {
+    const running = this.fetching().kind === "running";
     this.wanted.set(false);
     this.fetching.set({ kind: "old" });
+    // The fetch holds the repository's write queue: a creation would wait for a remote that may never answer.
+    if (running) void this.store.cancelStartFetch(this.fetchTab);
     this.focusName();
   }
 
@@ -215,17 +249,24 @@ export class CreateWindow implements OnInit {
     else input.setSelectionRange(input.value.length, input.value.length);
   }
 
-  protected type(event: Event): void {
+  /** The user changed what would be created: a waiting Enter and the last refusal do not count for it. */
+  private edited(): void {
     this.wanted.set(false);
+    this.refusal.set(null);
+  }
+
+  protected type(event: Event): void {
+    this.edited();
     this.name.set((event.target as HTMLInputElement).value);
   }
 
   protected typeFolder(event: Event): void {
-    this.wanted.set(false);
+    this.edited();
     this.typedFolder.set((event.target as HTMLInputElement).value || null);
   }
 
   protected insertGroup(group: string): void {
+    this.edited();
     this.name.set(withGroup(this.name(), group, this.groups()));
     this.focusName();
   }
@@ -237,6 +278,7 @@ export class CreateWindow implements OnInit {
     if (!rest || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
     if (event.key === "Tab" || (event.key === "ArrowRight" && input.selectionStart === input.value.length && input.selectionEnd === input.value.length)) {
       event.preventDefault();
+      this.edited();
       this.name.set(this.name() + rest);
       input.value = this.name();
       input.setSelectionRange(input.value.length, input.value.length);
@@ -247,7 +289,7 @@ export class CreateWindow implements OnInit {
   protected toggle(link: OfferedLink, event: Event): void {
     const next = new Set(this.chosen());
     if ((event.target as HTMLInputElement).checked) {
-      for (const other of this.read()?.links ?? []) if (other.path === link.path) next.delete(other.id);
+      for (const other of this.links() ?? []) if (other.path === link.path) next.delete(other.id);
       next.add(link.id);
     } else next.delete(link.id);
     this.chosen.set(next);
@@ -263,7 +305,7 @@ export class CreateWindow implements OnInit {
   private async create(): Promise<void> {
     const check = this.check()!;
     const start = this.start();
-    this.wanted.set(false);
+    this.edited();
     this.phase.set({ kind: "creating" });
     let result: CreatedWorktree;
     try {
@@ -273,7 +315,8 @@ export class CreateWindow implements OnInit {
         name: this.name(),
         folder: this.typedFolder(),
         action: check.action,
-        commit: check.commit!,
+        // A new branch starts at the commit that the window shows, also when the start moved after it was read.
+        commit: check.action === "new" ? this.read()!.start.commit! : check.commit!,
         links: [...this.chosen()],
       });
     } catch (error) {
@@ -283,7 +326,7 @@ export class CreateWindow implements OnInit {
     }
     if (result.outcome === "changed") {
       this.phase.set({ kind: "form" });
-      this.checkFailure.set(result.message);
+      this.refusal.set(result.message);
       this.epoch.update((value) => value + 1);
       afterNextRender(() => this.focusName(), { injector: this.injector });
       return;
@@ -331,7 +374,9 @@ export class CreateWindow implements OnInit {
       case "track":
         return `New branch ${this.name()} that tracks ${check.source} at ${this.short(check.commit)}`;
       case "held":
-        return `${this.name()} is checked out in the worktree ${check.holder?.name}.`;
+        return check.holder?.missing
+          ? `${this.name()} is checked out in the worktree ${check.holder.name}, whose folder is gone. Use Forget on it in the Worktrees section of the sidebar first.`
+          : `${this.name()} is checked out in the worktree ${check.holder?.name}.`;
       default:
         return "";
     }
