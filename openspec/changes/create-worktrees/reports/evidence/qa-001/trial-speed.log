@@ -1,0 +1,10 @@
+# under load, a browser suite running
+other worktrees 0, ABC-1: window ready 1009 ms, Enter to new tab 3923 ms 
+other worktrees 0, ABC-2: window ready 1708 ms, Enter to new tab 6002 ms 
+other worktrees 10, ABC-1: window ready 2441 ms, Enter to new tab 7521 ms 
+other worktrees 10, ABC-2: window ready 5312 ms, Enter to new tab 13200 ms 
+# after the suites
+other worktrees 0, ABC-1: window ready 870 ms, Enter to new tab 3379 ms 
+other worktrees 0, ABC-2: window ready 1055 ms, Enter to new tab 3403 ms 
+other worktrees 10, ABC-1: window ready 2936 ms, Enter to new tab 8017 ms 
+other worktrees 10, ABC-2: window ready 2716 ms, Enter to new tab 5457 ms 

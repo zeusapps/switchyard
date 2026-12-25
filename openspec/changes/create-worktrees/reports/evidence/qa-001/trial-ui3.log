@@ -1,0 +1,19 @@
+panel entries ["work\nmain\nAE\nDec 25, 2026, 01:37 AM\nStart the project","Group\nNew worktree in Shop","Worktree\nNew worktree","Search\nFind commits for “new worktree”"]
+panel entries after filtering ["work\nmain\nAE\nDec 25, 2026, 01:37 AM\nStart the project","Group\nNew worktree in Shop","Worktree\nNew worktree","Search\nFind commits for “new worktree”"]
+console []
+escape during fetch closed true
+nothing made true
+cleared folder after 3 s ends with t2 true
+  value empty false
+  by keys 
+600x450 form light {"top":24,"bottom":426,"footBottom":410,"hscroll":0,"vscroll":599}
+600x450 result light {"top":24,"bottom":426,"footBottom":410,"hscroll":0,"vscroll":610}
+  title Worktree tall-light was created
+  focus Close
+  Escape closes result true
+600x450 form dark {"top":24,"bottom":426,"footBottom":410,"hscroll":0,"vscroll":599}
+600x450 result dark {"top":24,"bottom":426,"footBottom":410,"hscroll":0,"vscroll":610}
+  title Worktree tall-dark was created
+  focus Close
+  Escape closes result true
+console []

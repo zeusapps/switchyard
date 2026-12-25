@@ -1,0 +1,27 @@
+focus create-name Name
+completion by Tab feature/
+tab order ["create-group feature/","create-folder Folder","INPUT openspec","INPUT src/shared-documents-of-the-te","create-cancel Cancel","create-confirm Create","create-name Name","create-group feature/","create-folder Folder"]
+space checks true
+disabled missing link true
+600px box light {"left":40,"right":560,"top":43.5,"bottom":556.5,"sw":496,"cw":496}
+  footer visible true
+600px box dark {"left":40,"right":560,"top":43.5,"bottom":556.5,"sw":496,"cw":496}
+  footer visible true
+created by keyboard true
+Escape in folder field closes without a question true
+  focus back BUTTON KB-1
+typed folder kept true
+cleared folder returns to default false
+empty name Enter keeps window 1
+rows light 1440 [{"name":"","rowRight":1427,"boxRight":1384,"rowH":26,"boxH":16,"overflow":"hidden","ws":"nowrap","ellipsis":"ellipsis","tags":[["link",true]]},{"name":"","rowRight":1427,"boxRight":1329,"rowH":26,"boxH":16,"overflow":"hidden","ws":"nowrap","ellipsis":"ellipsis","tags":[["missing",true],["link",true]]},{"name":"","rowRight":1427,"boxRight":1384,"rowH":26,"boxH":16,"overflow":"hidden","ws":"nowrap","ellipsis":"ellipsis","tags":[["link",true]]}]
+rows light 600 [{"name":"","rowRight":587,"boxRight":544,"rowH":26,"boxH":16,"overflow":"hidden","ws":"nowrap","ellipsis":"ellipsis","tags":[["link",true]]},{"name":"","rowRight":587,"boxRight":489,"rowH":26,"boxH":16,"overflow":"hidden","ws":"nowrap","ellipsis":"ellipsis","tags":[["missing",true],["link",true]]},{"name":"","rowRight":587,"boxRight":544,"rowH":26,"boxH":16,"overflow":"hidden","ws":"nowrap","ellipsis":"ellipsis","tags":[["link",true]]}]
+rows dark 1440 [{"name":"","rowRight":1427,"boxRight":1384,"rowH":26,"boxH":16,"overflow":"hidden","ws":"nowrap","ellipsis":"ellipsis","tags":[["link",true]]},{"name":"","rowRight":1427,"boxRight":1329,"rowH":26,"boxH":16,"overflow":"hidden","ws":"nowrap","ellipsis":"ellipsis","tags":[["missing",true],["link",true]]},{"name":"","rowRight":1427,"boxRight":1384,"rowH":26,"boxH":16,"overflow":"hidden","ws":"nowrap","ellipsis":"ellipsis","tags":[["link",true]]}]
+rows dark 600 [{"name":"","rowRight":587,"boxRight":544,"rowH":26,"boxH":16,"overflow":"hidden","ws":"nowrap","ellipsis":"ellipsis","tags":[["link",true]]},{"name":"","rowRight":587,"boxRight":489,"rowH":26,"boxH":16,"overflow":"hidden","ws":"nowrap","ellipsis":"ellipsis","tags":[["missing",true],["link",true]]},{"name":"","rowRight":587,"boxRight":544,"rowH":26,"boxH":16,"overflow":"hidden","ws":"nowrap","ellipsis":"ellipsis","tags":[["link",true]]}]
+menu of link by keyboard ["Open target folder","Copy target","Copy file path"]
+  focus after file-list Unstaged 1 file +1 −0 Discard 
+menu of missing link ["Copy target","Copy file path"]
+missing tag missing
+menu of nested link ["Open target folder","Copy target","Copy file path"]
+after target went: missing tags 1
+  menu ["Open target folder","Copy target","Copy file path"]
+  said ["The target <sandbox>\\a-rather-long-shared-folder-name-for-documents\\with another long part that has spaces in it\\and-one-more-unbroken-part-of-the-target-path-0123456789 does not exist."]
