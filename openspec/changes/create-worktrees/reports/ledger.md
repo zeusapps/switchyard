@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-25T14:42Z
-- Stage: 5. Accept, gate B: the trial is passed, a small fix is running
+- Updated (UTC): 2026-12-25T14:57Z
+- Stage: 5. Accept, gate B: everything is checked and committed on the local branch
 - Target: the commit "Step 9c: last Discard fixes", the same files as head=4fbfa90 baseline=e52d7ed files=56 diff=05a5b2cbf4f7 untracked=0/e3b0c44298fc
 - Waiting for the user: the word to push and merge
-- Next: the recheck of fix 4; then a break. Step 9e is not started, not even its plan, until the user asks
+- Next: after the break and with the word of the user: push the branch, wait for the hosted checks, merge, archive, clean up the worktree and both trial folders. Step 9e is not started, not even its plan, until the user asks
 
 ## Current orchestrator
 
@@ -57,12 +57,12 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-005 | QA | Claude Code / role default | none | Recheck of QA-081 and QA-082 | the commit "Step 9c: Discard refuses a taken place" | 2026-12-25T13:42Z | 2026-12-25T14:20Z | done: accepted, 1 warning | `reports/qa-005.md` | QA-101 used |
 | analysis-005 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-081 and the fix diff | the commit "Step 9c: Discard refuses a taken place" | 2026-12-25T13:42Z | 2026-12-25T14:20Z | done: 1 warning, 1 suggestion | `reports/analysis-005.md` | ANALYSIS-101 and ANALYSIS-102 used |
 | Fix 4 | Developer | Claude Code / role default | none | QA-101, ANALYSIS-101, ANALYSIS-102 | the commit "Step 9c: Discard rechecked, second trial" | 2026-12-25T14:20Z | 2026-12-25T14:42Z | done; head=4fbfa90 baseline=e52d7ed files=56 diff=05a5b2cbf4f7 untracked=0/e3b0c44298fc | inline handoff | none |
-| qa-006 | QA | Claude Code / role default | none | Recheck of QA-101 and ANALYSIS-101, WebKit once | the commit "Step 9c: last Discard fixes" | 2026-12-25T14:42Z |  | running | `reports/qa-006.md` | QA-111 to QA-120 |
-| analysis-006 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-101 and ANALYSIS-102 | the commit "Step 9c: last Discard fixes" | 2026-12-25T14:42Z |  | running | `reports/analysis-006.md` | ANALYSIS-111 to ANALYSIS-120 |
+| qa-006 | QA | Claude Code / role default | none | Recheck of QA-101 and ANALYSIS-101, WebKit once | the commit "Step 9c: last Discard fixes" | 2026-12-25T14:42Z | 2026-12-25T14:57Z | done: accepted, 1 warning | `reports/qa-006.md` | QA-111 used |
+| analysis-006 | Code analyzer | Claude Code / role default | none | Recheck of ANALYSIS-101 and ANALYSIS-102 | the commit "Step 9c: last Discard fixes" | 2026-12-25T14:42Z | 2026-12-25T14:57Z | done: 1 warning on the text | `reports/analysis-006.md` | ANALYSIS-111 used |
 
 ## Findings
 
-Open 3 · deferred 5 · verified 17 · dismissed 0 · duplicate 3
+Open 0 · deferred 6 · verified 21 · dismissed 0 · duplicate 3
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -91,9 +91,11 @@ Open 3 · deferred 5 · verified 17 · dismissed 0 · duplicate 3
 | QA-081 | qa-004 | Discard of a committed file whose place a junction or folder has taken deletes what is there | critical | yes | verified | developer | qa-005 |
 | QA-082 | qa-004 | Discard deletes a new file that took the name of a folder | warning | no | verified | developer | qa-005 |
 | ANALYSIS-081 | analysis-004 | The same as QA-081 | critical | yes | duplicate of QA-081 | - |  |
-| QA-101 | qa-005 | An empty folder left by a discard blocks the restore of the file | warning | no | fixed, recheck running | developer |  |
-| ANALYSIS-101 | analysis-005 | Discard of a submodule row loses edits when `submodule.recurse` is on | warning | no | fixed, recheck running | developer |  |
-| ANALYSIS-102 | analysis-005 | Two walks over the same folders | suggestion | no | fixed, recheck running | developer |  |
+| QA-101 | qa-005 | An empty folder left by a discard blocks the restore of the file | warning | no | verified | developer | qa-006 |
+| ANALYSIS-101 | analysis-005 | Discard of a submodule row loses edits when `submodule.recurse` is on | warning | no | verified | developer | analysis-006 |
+| ANALYSIS-102 | analysis-005 | Two walks over the same folders | suggestion | no | verified | developer | analysis-006 |
+| QA-111 | qa-006 | Discard of chosen lines fails over an empty folder; nothing is lost | warning | no | deferred, known limit in the design | PM |  |
+| ANALYSIS-111 | analysis-006 | The requirement forbade the replacing of an empty folder | warning | no | verified: the text is corrected, no code | PM | PM |
 
 ## History
 
@@ -173,6 +175,12 @@ Open 3 · deferred 5 · verified 17 · dismissed 0 · duplicate 3
 
 - All 1201 .NET tests passed on this target in one run, so the last full run is done. The WebKit run belongs to the recheck.
 
+### 2026-12-25T14:57Z · Finished, waits for the push
+
+- QA and the analyzer accepted the last target. WebKit ran once on it: 136 passed, 14 picture tests skipped. All 1201 .NET tests passed on it.
+- Not checked: macOS, a real network remote, the real file manager, and the full browser suite on this target. The hosted checks run that suite after the push.
+- The work pauses here at the wish of the user.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -182,6 +190,7 @@ Open 3 · deferred 5 · verified 17 · dismissed 0 · duplicate 3
 | ANALYSIS-008 | Load the three worktree windows on demand | roadmap note of 9c, at the close |
 | ANALYSIS-031 | "Go on" cancels any running fetch, also one from the toolbar | roadmap note of 9c, at the close |
 | ANALYSIS-032 | Check three or four open tabs at a time, with ANALYSIS-007 | roadmap note of 9c, at the close |
+| QA-111 | Discard of chosen lines over an empty folder | known limit in `design.md` |
 
 ## Completion
 

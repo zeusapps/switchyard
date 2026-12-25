@@ -26,5 +26,5 @@
 - [x] 4.1 Server: list and read behind a link of the working folder, and the message of a refused discard; tests with a real junction and symbolic links
 - [x] 4.2 Interface: link rows expand in All files, and the files behind them open read-only; unit and browser tests in Edge and WebKit; pictures in light and dark; `docs/architecture.md`
 - [x] 4.5 Links in All files of the checked-out commit when nothing is changed, and links with changes start expanded; tests
-- [ ] 4.3 QA and code analysis of 4.1 and 4.2
-- [ ] 4.4 PM: new trial package
+- [x] 4.3 QA and code analysis of 4.1 and 4.2
+- [x] 4.4 PM: new trial package

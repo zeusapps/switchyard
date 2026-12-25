@@ -1,0 +1,19 @@
+Windows 11, commit b344741, WebKit, 2 workers. Six specs: worktree-creation, all-files, changed-files, stage-and-commit-files, overlays, repository-tabs.
+Running 150 tests using 2 workers
+  14 skipped
+  136 passed (6.9m)
+Skipped tests (screenshot-only, no screenshot folder set):
+  -   77 e2e\overlays.spec.ts:574:5 › review pictures of the overlays at normal and minimum sizes
+  -   78 e2e\overlays.spec.ts:606:5 › review pictures of the question with the raccoon and of a light preview in dark mode
+  -  123 e2e\repository-tabs.spec.ts:903:9 › pictures of the group colors and the group menu › two groups, the menu and the close question in light
+  -  124 e2e\repository-tabs.spec.ts:903:9 › pictures of the group colors and the group menu › two groups, the menu and the close question in dark
+  -  125 e2e\repository-tabs.spec.ts:903:9 › pictures of the group colors and the group menu › two groups, the menu and the close question in solarized-light
+  -  126 e2e\repository-tabs.spec.ts:903:9 › pictures of the group colors and the group menu › two groups, the menu and the close question in dracula
+  -  132 e2e\repository-tabs.spec.ts:1082:9 › pictures of the color of a single tab › single tabs beside a group in light
+  -  133 e2e\repository-tabs.spec.ts:1082:9 › pictures of the color of a single tab › single tabs beside a group in dark
+  -  134 e2e\repository-tabs.spec.ts:1082:9 › pictures of the color of a single tab › single tabs beside a group in solarized-light
+  -  135 e2e\repository-tabs.spec.ts:1082:9 › pictures of the color of a single tab › single tabs beside a group in dracula
+  -  136 e2e\repository-tabs.spec.ts:1111:9 › pictures of the worktree tabs › a group, a mark and the removed message in the light theme
+  -  137 e2e\repository-tabs.spec.ts:1111:9 › pictures of the worktree tabs › a group, a mark and the removed message in the dark theme
+  -  149 e2e\repository-tabs.spec.ts:1368:9 › pictures of renaming › the field in a tab and in a group's name, and renamed tabs, in dark
+  -  150 e2e\repository-tabs.spec.ts:1368:9 › pictures of renaming › the field in a tab and in a group's name, and renamed tabs, in light

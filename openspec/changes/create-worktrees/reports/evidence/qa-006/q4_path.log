@@ -1,0 +1,27 @@
+## a junction where the committed file was; Discard of that one row
+   git status ["M a.txt"," D notes","?? notes/inner/k2.txt","?? notes/keep.txt"]
+   app lists ["modified a.txt","deleted notes","added notes/inner/k2.txt","added notes/keep.txt"]
+   target before ["inner/","inner/k2.txt","keep.txt"]
+   discard -> 409 'notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded. | target after ["inner/","inner/k2.txt","keep.txt"] | notes not a file
+## the same; Discard all
+   git status ["M a.txt"," D notes","?? notes/inner/k2.txt","?? notes/keep.txt"]
+   app lists ["modified a.txt","deleted notes","added notes/inner/k2.txt","added notes/keep.txt"]
+   target before ["inner/","inner/k2.txt","keep.txt"]
+   discard -> 409 'notes/inner/k2.txt' is behind the link 'notes', which points at <tmp>\t2. Nothing was discarded. | target after ["inner/","inner/k2.txt","keep.txt"] | notes not a file
+## the same; chosen lines of the deleted file
+   git status ["M a.txt"," D notes","?? notes/inner/k2.txt","?? notes/keep.txt"]
+   app lists ["modified a.txt","deleted notes","added notes/inner/k2.txt","added notes/keep.txt"]
+   target before ["inner/","inner/k2.txt","keep.txt"]
+   discard -> 409 'notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded. | target after ["inner/","inner/k2.txt","keep.txt"] | notes not a file
+## a real folder where the file was, with a junction inside; Discard of that one row
+   git status ["M a.txt"," D notes","?? notes/shared/inner/k2.txt","?? notes/shared/keep.txt"]
+   app lists ["modified a.txt","deleted notes","added notes/shared/inner/k2.txt","added notes/shared/keep.txt"]
+   target before ["inner/","inner/k2.txt","keep.txt"]
+   discard -> 409 'notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded. | target after ["inner/","inner/k2.txt","keep.txt"] | notes not a file
+## the same with an ignored junction inside
+   git status ["M a.txt"," D notes"]
+   app lists ["modified a.txt","deleted notes"]
+   target before ["inner/","inner/k2.txt","keep.txt"]
+   discard -> 409 'notes' cannot be restored: a folder is in the way. Move it away first. Nothing was discarded. | target after ["inner/","inner/k2.txt","keep.txt"] | notes not a file
+## git restore in a terminal: target after []
+cleaned true

@@ -1,0 +1,71 @@
+const L = require('./lib'); const { fs, path, git, write, link, log, root, call, cp } = L;
+const read = p => { try { const s = fs.lstatSync(p); return s.isSymbolicLink() ? 'link' : s.isDirectory() ? 'folder' : fs.readFileSync(p, 'utf8').trim(); } catch { return 'nothing'; } };
+L.run(async () => {
+  await L.start(); let n = 0, bad = 0;
+  const mk = () => { const repo = path.join(root, 'r' + ++n); fs.mkdirSync(repo); git(repo, 'init', '-q'); return repo; };
+  const open = async repo => { const id = await L.open(repo); const api = `/api/repositories/${id}`; const list = (await call('GET', api + '/changes?kind=unstaged')).body; return { api, files: list.files ?? list }; };
+  const disc = (api, paths) => call('POST', api + '/discard', { paths });
+  const check = (ok, ...m) => { if (!ok) bad++; log(ok ? 'ok     ' : 'PROBLEM', ...m); };
+  // QA-101, the sequence of the finding
+  { const repo = mk(); write(path.join(repo, 'foo.ts'), 'c\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one'); fs.unlinkSync(path.join(repo, 'foo.ts')); write(path.join(repo, 'foo.ts/index.ts'), 'new\n');
+    let x = await open(repo); let r = await disc(x.api, x.files.map(f => f.path)); check(r.status === 409 && read(path.join(repo, 'foo.ts/index.ts')) === 'new', 'discard all while the folder holds the new file', r.status, r.body.error);
+    r = await disc(x.api, ['foo.ts/index.ts']); r = await disc(x.api, ['foo.ts']); check(r.status === 204 && read(path.join(repo, 'foo.ts')) === 'c', 'new file, then the deleted file', r.status, r.body.error ?? ''); }
+  // what may stand at the path: [label, make(full, shared), expected status]
+  const cases = [
+    ['empty folder', f => fs.mkdirSync(f), 204], ['nested empty folders, non-Latin', f => fs.mkdirSync(path.join(f, 'а б/в/г'), { recursive: true }), 204],
+    ['own file deep', f => write(path.join(f, 'a/b/own'), 'MINE'), 409], ['empty file deep', f => write(path.join(f, 'a/b/own'), ''), 409],
+    ['hidden file', f => { write(path.join(f, 'h'), 'MINE'); cp.execFileSync('attrib', ['+h', '+s', path.join(f, 'h')], { windowsHide: true }); }, 409],
+    ['ignored file', (f, s, repo) => { write(path.join(f, 'x.log'), 'MINE'); write(path.join(repo, '.git/info/exclude'), '*.log\n'); }, 409],
+    ['junction deep, ignored', (f, s, repo) => { link(s, path.join(f, 'a/j'), 'junction'); write(path.join(repo, '.git/info/exclude'), 'j\n'); }, 409],
+    ['junction to an empty folder', (f) => { const e = path.join(root, 'empty' + ++n); fs.mkdirSync(e); link(e, path.join(f, 'j'), 'junction'); }, 409],
+    ['directory symlink deep', (f, s) => link(s, path.join(f, 'a/l'), 'dir'), 409], ['file symlink deep', (f, s) => link(path.join(s, 'keep'), path.join(f, 'a/l'), 'file'), 409],
+    ['the path is a junction to an empty folder', f => { const e = path.join(root, 'empty' + ++n); fs.mkdirSync(e); link(e, f, 'junction'); }, 409],
+    ['nested repository without files of its own', f => { fs.mkdirSync(path.join(f, 'n'), { recursive: true }); git(path.join(f, 'n'), 'init', '-q'); git(path.join(f, 'n'), 'commit', '-qm', 'x', '--allow-empty'); }, 409],
+    ['file deeper than 260 characters', f => write(path.join(f, ...Array(6).fill('d'.repeat(45)), 'own'), 'MINE'), 409],
+  ];
+  for (const committed of ['file', 'symlink']) for (const [label, make, expected] of cases) {
+    const repo = mk(), full = path.join(repo, 'sub/notes'), shared = path.join(root, 's' + ++n); write(path.join(shared, 'keep'), 'SHARED'); write(path.join(repo, 'a.txt'), 'a\n');
+    if (committed === 'file') write(full, 'committed\n'); else { fs.mkdirSync(path.dirname(full)); link('../a.txt', full, 'file'); }
+    git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one'); fs.unlinkSync(full); make(full, shared, repo); write(path.join(repo, 'a.txt'), 'changed\n');
+    const x = await open(repo); const T = L.snap(shared), W = L.snap(path.join(repo, 'sub'));
+    const paths = [...new Set(['a.txt', 'sub/notes'])]; const r = await disc(x.api, paths);
+    const same = !L.same(T, L.snap(shared)).length && (expected === 204 || !L.same(W, L.snap(path.join(repo, 'sub'))).length);
+    const restored = expected !== 204 || (committed === 'file' ? read(full) === 'committed' : read(full) === 'link');
+    check(r.status === expected && same && restored && (expected === 204 || read(path.join(repo, 'a.txt')) === 'changed'), committed, label, r.status, r.body.error ?? '');
+  }
+  // chosen lines over an empty folder
+  { const repo = mk(), full = path.join(repo, 'notes'); write(full, 'one\ntwo\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one'); fs.unlinkSync(full); fs.mkdirSync(path.join(full, 'a'), { recursive: true });
+    const x = await open(repo); const d = (await call('GET', x.api + '/changes/diff?kind=unstaged&path=notes')).body; const r = await call('POST', x.api + '/discard', { path: 'notes', hash: d.hash, lines: d.lines.map((_, i) => i) });
+    log('info    chosen lines over an empty folder', r.status, r.body.error ?? '', 'now', read(full)); }
+  // unreadable folder inside
+  { const repo = mk(), full = path.join(repo, 'notes'); write(full, 'c\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one'); fs.unlinkSync(full); write(path.join(full, 'locked/own'), 'MINE');
+    const x = await open(repo); const who = process.env.USERNAME; cp.execFileSync('icacls', [path.join(full, 'locked'), '/deny', who + ':(RD)'], { windowsHide: true });
+    let r; try { r = await disc(x.api, ['notes']); } finally { cp.execFileSync('icacls', [path.join(full, 'locked'), '/remove:d', who], { windowsHide: true }); }
+    check(r.status === 409 && read(path.join(full, 'locked/own')) === 'MINE', 'folder that cannot be listed', r.status, r.body.error); }
+  // ANALYSIS-101
+  for (const where of ['repository config', 'global config']) {
+    const inner = mk(); write(path.join(inner, 'i.txt'), 'i1\n'); git(inner, 'add', '-A'); git(inner, 'commit', '-qm', 'i');
+    const sub = mk(); write(path.join(sub, 's.txt'), '1\n'); git(sub, 'add', '-A'); git(sub, 'commit', '-qm', 's1'); git(sub, '-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', inner, 'deep'); git(sub, 'commit', '-qm', 's2');
+    const repo = mk(); write(path.join(repo, 'a.txt'), 'a\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one'); git(repo, '-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', sub, 'libs/mod'); git(repo, '-c', 'protocol.file.allow=always', 'submodule', 'update', '-q', '--init', '--recursive'); git(repo, 'commit', '-qam', 'sub');
+    const m = path.join(repo, 'libs/mod');
+    if (where === 'repository config') git(repo, 'config', 'submodule.recurse', 'true'); else fs.appendFileSync(L.env.GIT_CONFIG_GLOBAL, '[submodule]\n\trecurse = true\n');
+    for (const commit of [false, true]) {
+      write(path.join(m, 's.txt'), 'edited\n'); write(path.join(m, 'deep/i.txt'), 'deep edit\n'); write(path.join(m, 'new.txt'), 'new\n');
+      if (commit) { write(path.join(m, 'c.txt'), 'c\n'); git(m, 'add', 'c.txt'); git(m, 'commit', '-qm', 'c'); write(path.join(m, 's.txt'), 'edited again\n'); }
+      const head = git(m, 'rev-parse', 'HEAD').trim(); const S = L.snap(m);
+      for (const label of ['one row', 'discard all', 'lines']) {
+        write(path.join(repo, 'a.txt'), 'changed\n'); const x = await open(repo); if (!x.files.some(f => f.path === 'libs/mod')) { check(false, where, 'no submodule row'); continue; }
+        let r;
+        if (label === 'lines') { const d = (await call('GET', x.api + '/changes/diff?kind=unstaged&path=libs/mod')).body; if (!d.hash || !d.lines?.length) { log('info   ', where, 'submodule row offers no lines'); continue; } r = await call('POST', x.api + '/discard', { path: 'libs/mod', hash: d.hash, lines: d.lines.map((_, i) => i) }); }
+        else r = await disc(x.api, label === 'one row' ? ['libs/mod'] : x.files.map(f => f.path));
+        const diff = L.same(S, L.snap(m)).filter(k => !k.includes('.git')); check(!diff.length && git(m, 'rev-parse', 'HEAD').trim() === head, where, commit ? 'with a new commit' : 'edits only', label, r.status, r.body.error ?? '', diff.join());
+      }
+    }
+  }
+  // junction at a submodule, with recurse on
+  { const sub = mk(); write(path.join(sub, 's.txt'), '1\n'); git(sub, 'add', '-A'); git(sub, 'commit', '-qm', 's1'); const repo = mk(); git(repo, '-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', sub, 'mod'); git(repo, 'commit', '-qm', 'sub'); write(path.join(repo, 'a.txt'), 'x\n'); git(repo, 'add', 'a.txt'); git(repo, 'commit', '-qm', 'a');
+    fs.renameSync(path.join(repo, 'mod'), path.join(root, 'modaway')); const t = path.join(root, 'modt'); write(path.join(t, 's.txt'), 'SHARED\n'); write(path.join(t, 'k/k2'), 'SHARED2'); link(t, path.join(repo, 'mod'), 'junction'); write(path.join(repo, 'a.txt'), 'changed\n');
+    const T = L.snap(t); const x = await open(repo); const r = await disc(x.api, ['a.txt', ...x.files.map(f => f.path).filter(p => p !== 'a.txt')]); const r2 = await disc(x.api, ['mod']);
+    check(!L.same(T, L.snap(t)).length, 'junction at a submodule, recurse on: all', r.status, r.body.error ?? '', 'row', r2.status, r2.body.error ?? '', 'listed', x.files.map(f => f.path).join()); }
+  log('problems', bad);
+});

@@ -50,7 +50,7 @@ The app SHALL NOT delete or change a file behind a link of the working folder on
 - **THEN** no file is discarded, the files in the target are unchanged, and the message names `plans` as a link
 
 ### Requirement: Discard never clears a taken place
-When a committed file is to be restored and a folder, a junction or another file now takes its place or the place of one of its folders, the app SHALL discard nothing and SHALL name what is in the way. A symbolic link at the path itself and a submodule SHALL stay possible to discard as before.
+When a committed file is to be restored and a folder, a junction or another file now takes its place or the place of one of its folders, the app SHALL discard nothing and SHALL name what is in the way. A folder that holds nothing but empty folders SHALL NOT be in the way. A symbolic link at the path itself and a submodule SHALL stay possible to discard as before.
 
 #### Scenario: Junction where a committed file was
 - **WHEN** git has the committed file `docs`, a junction `docs` stands there now, and the user discards the row `docs`

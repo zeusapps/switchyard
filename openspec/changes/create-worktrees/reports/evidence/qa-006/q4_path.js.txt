@@ -1,0 +1,26 @@
+const L = require('./lib'); const { fs, path, git, write, link, log, root, call } = L;
+L.run(async () => {
+  await L.start(); let n = 0;
+  const run = async (label, setup, discard) => {
+    const repo = path.join(root, 'r' + ++n); fs.mkdirSync(repo); git(repo, 'init', '-q'); write(path.join(repo, 'notes'), 'committed\n'); write(path.join(repo, 'a.txt'), 'a\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one');
+    const t = path.join(root, 't' + n); write(path.join(t, 'keep.txt'), 'SHARED\n'); write(path.join(t, 'inner', 'k2.txt'), 'SHARED2\n');
+    fs.unlinkSync(path.join(repo, 'notes')); setup(repo, t); write(path.join(repo, 'a.txt'), 'changed\n');
+    const id = await L.open(repo), api = `/api/repositories/${id}`; const T0 = L.snap(t);
+    const list = (await call('GET', api + '/changes?kind=unstaged')).body; const files = list.files ?? list;
+    log('##', label); log('   git status', git(repo, 'status', '--porcelain', '-uall').trim().split('\n'));
+    log('   app lists', files.map(f => f.status + ' ' + f.path));
+    log('   target before', Object.keys(T0));
+    const r = await discard(api, files);
+    log('   discard ->', r.status, r.body.error ?? '', '| target after', Object.keys(L.snap(t)), '| notes', fs.existsSync(path.join(repo, 'notes')) && fs.statSync(path.join(repo, 'notes')).isFile() ? 'restored as file' : 'not a file');
+    await call('DELETE', api);
+  };
+  const one = api => call('POST', api + '/discard', { paths: ['notes'] });
+  await run('a junction where the committed file was; Discard of that one row', (repo, t) => link(t, path.join(repo, 'notes'), 'junction'), one);
+  await run('the same; Discard all', (repo, t) => link(t, path.join(repo, 'notes'), 'junction'), (api, files) => call('POST', api + '/discard', { paths: files.map(f => f.path) }));
+  await run('the same; chosen lines of the deleted file', (repo, t) => link(t, path.join(repo, 'notes'), 'junction'), async api => { const d = (await call('GET', api + '/changes/diff?kind=unstaged&path=notes')).body; return call('POST', api + '/discard', { path: 'notes', hash: d.hash, lines: d.lines.map((_, i) => i).filter(i => (d.kinds?.[i] ?? '-') === '-') }); });
+  await run('a real folder where the file was, with a junction inside; Discard of that one row', (repo, t) => { fs.mkdirSync(path.join(repo, 'notes')); link(t, path.join(repo, 'notes', 'shared'), 'junction'); }, one);
+  await run('the same with an ignored junction inside', (repo, t) => { fs.mkdirSync(path.join(repo, 'notes')); link(t, path.join(repo, 'notes', 'shared'), 'junction'); write(path.join(repo, '.git', 'info', 'exclude'), 'shared\n'); }, one);
+  // the same without the app
+  const repo = path.join(root, 'cli'); fs.mkdirSync(repo); git(repo, 'init', '-q'); write(path.join(repo, 'notes'), 'c\n'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one'); const t = path.join(root, 'tcli'); write(path.join(t, 'keep.txt'), 'S\n'); fs.unlinkSync(path.join(repo, 'notes')); link(t, path.join(repo, 'notes'), 'junction');
+  git(repo, 'restore', '--worktree', '--', 'notes'); log('## git restore in a terminal: target after', fs.readdirSync(t));
+});
