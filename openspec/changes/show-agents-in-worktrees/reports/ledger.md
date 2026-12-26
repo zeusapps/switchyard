@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 20:30
-- Stage: 2. Build, round after the user's trial (Build 3 running)
-- Target: baseline `31e5b52`, identity `files=45 diff=944eea922258 untracked=18/68f91dd9475d`, with `scripts/smoke-test.ps1` and `docs/development.md` beside it
+- Updated (UTC): 2026-12-26 20:42
+- Stage: 3. Review of Build 3 (QA 3 running)
+- Target: baseline `31e5b52`, identity `files=48 diff=84ad796f69be untracked=1/ad339b4c9ba7`
 - Waiting for the user: nothing
-- Next: check the handoff of Build 3; QA rechecks task 2.7 and QA-001; new trial package; gate B
+- Next: triage QA 3; then the new trial package and gate B
 
 ## Current orchestrator
 
@@ -39,7 +39,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 2 | developer | Claude Code / claude-sonnet-5-6 | none | Fix round 1: ANALYSIS-001, QA-001 (with ANALYSIS-002), QA-002, tasks 2.5 and 2.6 | `31e5b52` + identity `files=42 diff=e3c7a76abea3 untracked=17/4b87480bd506` | 2026-12-26 19:03 | 2026-12-26 19:19 | handed off | handoff in History | none |
 | QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Recheck of QA-001, QA-002, tasks 2.5 and 2.6; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 19:19 | 2026-12-26 20:22 | handed off | [qa-002.md](qa-002.md) | QA-021-030; none used |
 | Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | Recheck of ANALYSIS-001 | `31e5b52` + identity | 2026-12-26 19:19 | 2026-12-26 19:21 | handed off | [analysis-002.md](analysis-002.md) | ANALYSIS-021-025; none used |
-| Build 3 | developer | Claude Code / claude-sonnet-5-6 | none | Task 2.7 (three looks) and the Escape clause of QA-001 | `7745aa0` | 2026-12-26 20:30 | | running | handoff in History | none |
+| Build 3 | developer | Claude Code / claude-sonnet-5-6 | none | Task 2.7 (three looks) and the Escape clause of QA-001 | `7745aa0` | 2026-12-26 20:30 | 2026-12-26 20:42 | handed off | handoff in History | none |
+| QA 3 | qa | Claude Code / claude-sonnet-5-6 | none | Task 2.7, the Escape clause of QA-001, the commit box's border; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 20:42 | | running | `qa-003.md` | QA-031-040 |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `31e5b52` + identity | 2026-12-26 18:25 | 2026-12-26 18:34 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-007 |
 
 ## Findings
@@ -48,7 +49,7 @@ Open 1 · deferred 6 · verified 2 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-001 | [QA 1](qa-001.md) | 2.1 | suggestion (was warning) | No: Ctrl+F is fixed and verified by [QA 2](qa-002.md); one Escape on a badge with open text also closes the open diff | assigned | Build 3 | [QA 2](qa-002.md), in part |
+| QA-001 | [QA 1](qa-001.md) | 2.1 | suggestion (was warning) | No: Ctrl+F is fixed and verified by [QA 2](qa-002.md); one Escape on a badge with open text also closes the open diff | awaiting-verification | Build 3 | [QA 2](qa-002.md), in part |
 | QA-002 | [QA 1](qa-001.md) | 1.1, 1.3; decision 3 | suggestion | No | verified | Build 2 | [QA 2](qa-002.md) |
 | ANALYSIS-003 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
 | ANALYSIS-004 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
@@ -150,6 +151,15 @@ Open 1 · deferred 6 · verified 2 · dismissed 0 · duplicate 1
 - The PM revised the proposal, the spec (the requirement of two looks is replaced by "Three looks" and "The looks are quiet"), design decision 7 and the brief, and added task 2.7. openspec validate --strict passes. The earlier rule that nothing on the badge moves gives way to the user's decision: the border moves slowly, does not blink, and stands still with reduced motion.
 - The Escape clause of QA-001 goes into the same round, since the developer works in that file.
 - Build 3 is assigned. The roadmap row goes back to building.
+
+### 2026-12-26 20:42 · Build 3 handed off, QA 3 assigned
+
+- Task 2.7: the three looks. The border of the commit box's draft moved to `ui/src/styles/_ai-border.scss` and both use it; with reduced motion it stands still. A working badge is 4 px wider.
+- The Escape clause of QA-001: one Escape on a badge with open text closes the text only.
+- The PM looked at the first pictures and sent the developer back for two corrections in the same run: the waiting mark read as black in the light theme, because the app's warning color is a dark olive-brown there, and the hover text of a working session with a question as its reason said that it waits. Now a new token `--attention` (light `#bf7600`, dark `#f0ad2e`) colors the mark, and a working session's text says that it works. The developer's contrast figures for the mark: 3.0 to 3.6 in light, 6.6 to 9.1 in dark, default themes only.
+- The developer's checks on Windows: the build, 1034 interface unit tests, the agent-sessions specs in Edge on the final code (11 passed), the format check; before the corrections also the specs of the sidebar, the tabs, the author pictures and the commit message drafts (105 passed, 26 skipped).
+- The PM ran the identity command: it gives the developer's summary line. Twelve screenshots.
+- No analysis run for this round: it changes looks and styles, moves one mixin, and adds no structure. QA covers it.
 
 ## Follow-ups
 
