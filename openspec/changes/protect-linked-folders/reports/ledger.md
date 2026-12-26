@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 14:40
-- Stage: 2. Build of groups 1 and 2 (Build 1 running)
-- Target: baseline `9272daf`, identity before the build `files=0 diff=e3b0c44298fc untracked=0`
-- Waiting for the user: nothing
-- Next: check the handoff of Build 1, then the final review by QA and the code analyzer
+- Updated (UTC): 2026-12-26 15:06
+- Stage: 3. Review of the finished change (QA 1 and Analysis 1 running)
+- Target: baseline `9272daf`, identity `files=7 diff=26dc1084ee72 untracked=3/168a3fb39e6a`
+- Waiting for the user: whether the message keeps the advice to use a symbolic link (see History, Build 1 handed off). The reviews do not wait for it
+- Next: triage QA 1 and Analysis 1
 
 ## Current orchestrator
 
@@ -30,7 +30,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Build 1 | developer | Claude Code / claude-sonnet-5-6 | none | Groups 1 and 2: tasks 1.1-1.7, 2.1-2.2, 3.1 | `9272daf` | 2026-12-26 14:40 | | running | handoff in History | none |
+| Build 1 | developer | Claude Code / claude-sonnet-5-6 | none | Groups 1 and 2: tasks 1.1-1.7, 2.1-2.2, 3.1 | `9272daf` | 2026-12-26 14:40 | 2026-12-26 15:03 | handed off | handoff in History | none |
+| QA 1 | qa | Claude Code / claude-sonnet-5-6 | none | The finished change: all tasks and scenarios; the full .NET suite, the full browser suite, WebKit | `9272daf` + identity | 2026-12-26 15:06 | | running | `qa-001.md` | QA-001-020 |
+| Analysis 1 | code-analyzer | Claude Code / claude-opus-5-6, effort high | none | The finished change | `9272daf` + identity | 2026-12-26 15:06 | | running | `analysis-001.md` | ANALYSIS-001-020 |
 
 ## Findings
 
@@ -49,6 +51,21 @@ No review has run yet.
 
 - The user approved the plan and chose the plain rule. `openspec validate --strict` passes.
 - Build 1: one developer run for groups 1 and 2, one after the other, in the main checkout.
+
+### 2026-12-26 15:03 · Build 1 handed off
+
+- Tasks 1.1-1.7, 2.1-2.2 and 3.1 are implemented. New: `LinkGuard.cs`, `LinkGuardTests.cs`, `ui/e2e/linked-folders.spec.ts`. Changed: `RefWriter.cs`, `SyncRunner.cs`, `IntegrationRunner.cs`, `docs/architecture.md`. No change in `ui/src`. Two screenshots.
+- The developer's checks on Windows: 234 .NET tests of 16 classes, 81 browser tests in Edge (4 skipped), 1020 interface unit tests, the format check. All passed.
+- The PM ran the identity command: it gives the developer's summary line.
+- The probe (git 2.51.0.windows.2): behind a junction, stash, switch, merge, rebase and both aborts overwrite or delete files. Continue changes nothing.
+- The developer found that a symbolic link is not a full way out: nothing behind it changes, but git itself then fails Stash, and the other actions when they would write below the link. The message of design decision 6 still advises it. Open question for the user.
+- Cost: about 100 ms on the browser fixture of 20,000 files (one folder), about 180-190 ms with 2,000 folders. The developer added no cache and gave a reason; the code analyzer judges it.
+- Pull is checked before its fetch, so it is refused also when it is up to date.
+- Not verified by the developer: macOS, WebKit, a mounted disk.
+
+### 2026-12-26 15:06 · QA 1 and Analysis 1 assigned
+
+- Both review the finished change at the identity above. QA runs the full .NET suite and the full browser suite; the code analyzer runs only targeted tests.
 
 ## Follow-ups
 
