@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 16:00
-- Stage: 2. Build, fix round 1 (Build 2 running: task 2.3, QA-001, QA-003)
-- Target: baseline `9272daf`, identity `files=7 diff=26dc1084ee72 untracked=3/168a3fb39e6a`
-- Waiting for the user: whether the false sentence of ANALYSIS-005 is corrected in this change (the PM recommends it). Nothing waits for the answer
-- Next: check the handoff of Build 2, then a QA recheck of QA-001, QA-003 and task 2.3, with the full .NET suite and WebKit on that last target
+- Updated (UTC): 2026-12-26 16:07
+- Stage: 3. Review, recheck of fix round 1 (QA 2 running)
+- Target: baseline `9272daf`, identity `files=7 diff=f3503f4f4da1 untracked=3/7c705770b0a7`
+- Waiting for the user: whether ANALYSIS-005 is corrected in this change; whether the PM deletes three leftover test folders (`D:\sy-qa001`, `D:\sy-shots-512`, `qa\perf` in the session's temporary folder). Nothing waits for the answers
+- Next: triage QA 2; then look at the result, write the trial package and script, do task 3.2, commit the change, gate B
 
 ## Current orchestrator
 
@@ -33,7 +33,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Build 1 | developer | Claude Code / claude-sonnet-5-6 | none | Groups 1 and 2: tasks 1.1-1.7, 2.1-2.2, 3.1 | `9272daf` | 2026-12-26 14:40 | 2026-12-26 15:03 | handed off | handoff in History | none |
 | QA 1 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | The finished change: all tasks and scenarios; the full .NET suite, the full browser suite, WebKit | `9272daf` + identity | 2026-12-26 15:06 | 2026-12-26 16:00 | handed off | [qa-001.md](qa-001.md), `screenshots/qa-001-symlink-advice.png` | QA-001-020; used 001-004 |
-| Build 2 | developer | Claude Code / claude-sonnet-5-6 | none | Fix round 1: task 2.3, QA-001, QA-003 | `9272daf` + identity `files=7 diff=26dc1084ee72 untracked=3/168a3fb39e6a` | 2026-12-26 16:00 | | running | handoff in History | none |
+| Build 2 | developer | Claude Code / claude-sonnet-5-6 | none | Fix round 1: task 2.3, QA-001, QA-003 | `9272daf` + identity `files=7 diff=26dc1084ee72 untracked=3/168a3fb39e6a` | 2026-12-26 16:00 | 2026-12-26 16:07 | handed off | handoff in History | none |
+| QA 2 | qa | Claude Code / claude-sonnet-5-6 | none | Recheck of QA-001, QA-003 and task 2.3; the full .NET suite and WebKit on the last target | `9272daf` + identity | 2026-12-26 16:07 | | running | `qa-002.md` | QA-021-030 |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `9272daf` + identity | 2026-12-26 15:06 | 2026-12-26 15:38 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-005 |
 
 ## Findings
@@ -42,8 +43,8 @@ Open 2 · deferred 7 · verified 0 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-001 | [QA 1](qa-001.md) | 1.2, 1.5 | warning | Yes: a worktree without links must run the action | assigned | Build 2 | pending |
-| QA-003 | [QA 1](qa-001.md) | 1.1, 1.7, 2.3 | suggestion | No | assigned | Build 2 | pending |
+| QA-001 | [QA 1](qa-001.md) | 1.2, 1.5 | warning | Yes: a worktree without links must run the action | awaiting-verification | Build 2 | pending |
+| QA-003 | [QA 1](qa-001.md) | 1.1, 1.7, 2.3 | suggestion | No | awaiting-verification | Build 2 | pending |
 | QA-002 | [QA 1](qa-001.md) | 1.2 | suggestion | No | deferred | PM | none |
 | QA-004 | [QA 1](qa-001.md) | 1.4 | suggestion | No | deferred | PM | none |
 | ANALYSIS-001 | [Analysis 1](analysis-001.md) | 1.2, 1.6 | suggestion | No | deferred | PM | none |
@@ -106,6 +107,17 @@ Open 2 · deferred 7 · verified 0 · dismissed 0 · duplicate 0
 - Cost: QA measured that a check-out on 20,000 files takes 0.12-0.19 s longer. Accepted with the measured reason of Analysis 1.
 - QA left two generated repositories that a safety check did not let it remove: `D:\sy-qa001` and a `qa\perf` folder in the session's temporary folder. No links in them. The user is told.
 - Build 2: one developer run for task 2.3, QA-001 and QA-003.
+
+### 2026-12-26 16:07 · Build 2 handed off, QA 2 assigned
+
+- Task 2.3: the message has the approved wording for a check-out and an Abort, plain sentences when the target cannot be read, and the same order for a folder that cannot be looked at. New screenshots.
+- QA-001: the `git log` of the check gets `-c log.showSignature=false`, with one test that failed before the fix. The test returns early where `ssh-keygen` is missing. The developer tried 25 other git settings and found no other effect on the check's output, except `diff.orderFile` naming a missing file, which makes that `git log` fail. Not fixed: outside the run, and a broken setting of the user's own.
+- QA-003: the paragraph of `docs/architecture.md` is corrected.
+- The developer's checks on Windows: the build, 28 tests of `LinkGuardTests`, 5 browser tests of `linked-folders` in Edge, the format check. All passed.
+- The PM ran the identity command: it gives the developer's summary line.
+- Known inexact wording, kept: for a junction in place of a committed file the message says "committed files under" that name. For the user at gate B.
+- The developer left `D:\sy-shots-512` (test caches and a log): a safety check refused the removal. The user is told.
+- QA 2: recheck of QA-001, QA-003 and task 2.3, with the full .NET suite and WebKit, because this is the last target before the trial package.
 
 ## Follow-ups
 
