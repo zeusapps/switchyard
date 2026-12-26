@@ -262,11 +262,17 @@ internal static class IntegrationRunner
             throw new WriteRefusedException($"The name '{from.Name}' also names something else, such as a tag, and cannot be merged by name.");
         }
 
+        // Once, before the check out that a merge or rebase may need first, so that a refusal has changed nothing.
+        var action = request.Kind switch { IntegrationKind.FastForward => "Fast-forward", IntegrationKind.Merge => "Merge", _ => "Rebase" };
+        var replayed = request.Kind == IntegrationKind.Rebase ? $"{onto.Hash}..{from.Hash}" : null;
+        await LinkGuard.RefuseAsync(git, location.TopFolder, action, new([onto.Hash, from.Hash], replayed));
+
         var switched = false;
         if (!choice.CheckedOutHere)
         {
             var changing = request.Kind == IntegrationKind.Rebase ? from : onto;
-            await RefWriter.CheckoutBranchAsync(git, location, changing.Name, changing.Hash);
+            await RefWriter.ExpectBranchAsync(git, location, changing.Name, changing.Hash);
+            await RefWriter.SwitchAsync(git, location, changing.Name);
             switched = true;
         }
 
@@ -334,6 +340,7 @@ internal static class IntegrationRunner
             throw new WriteRefusedException(conflicted == 1 ? "One file is still conflicted." : $"{conflicted} files are still conflicted.");
         }
 
+        await LinkGuard.RefuseAsync(git, location.TopFolder, "Continue", await StoppedAsync(git, location));
         string[] command = state.Kind == OperationReader.Merge ? ["commit", "--no-edit", "--cleanup=strip"] : ["rebase", "--continue"];
         return await RunIntegrationAsync(git, location, command, null);
     }
@@ -341,8 +348,37 @@ internal static class IntegrationRunner
     public static async Task AbortAsync(GitClient git, RepositoryLocation location)
     {
         var state = OperationReader.Read(location) ?? throw new WriteRefusedException("No merge or rebase is in progress.");
+        await LinkGuard.RefuseAsync(git, location.TopFolder, "Abort", await StoppedAsync(git, location), abort: true);
         string[] command = state.Kind == OperationReader.Merge ? ["merge", "--abort"] : ["rebase", "--abort"];
         await git.RunWriteCheckedAsync(location.TopFolder, command);
+    }
+
+    /// <summary>
+    /// What Continue and Abort of the stopped merge or rebase bring in (decision 4 of step 9e): the merged commits, or the commit that
+    /// the rebase goes onto, the head that it started from and the commits between them. What cannot be read is left out, so
+    /// <c>HEAD</c> and the index are always checked.
+    /// </summary>
+    private static async Task<LinkGuard.Incoming> StoppedAsync(GitClient git, RepositoryLocation location)
+    {
+        async Task<string?> CommitAsync(params string[] file)
+        {
+            try
+            {
+                var path = Path.Combine([location.GitFolder, .. file]);
+                var name = File.Exists(path) ? File.ReadLines(path).FirstOrDefault()?.Trim() : null;
+                return string.IsNullOrEmpty(name) ? null : await RefWriter.ResolveAsync(git, location, name + "^{commit}");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        var folder = Directory.Exists(Path.Combine(location.GitFolder, "rebase-merge")) ? "rebase-merge" : "rebase-apply";
+        var onto = await CommitAsync(folder, "onto");
+        var original = await CommitAsync(folder, "orig-head");
+        var commits = new[] { await CommitAsync("MERGE_HEAD"), onto, original }.OfType<string>().ToList();
+        return new LinkGuard.Incoming(commits, onto is not null && original is not null ? $"{onto}..{original}" : null);
     }
 
     /// <summary>
