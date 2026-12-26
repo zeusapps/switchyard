@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using ZeusApps.Git.Agents;
 using ZeusApps.Git.Distribution;
 using ZeusApps.Git.Repositories;
 using ZeusApps.Git.Server.Avatars;
@@ -42,6 +43,9 @@ public sealed record LocalServerOptions(PreferencesStore Preferences, GitVersion
 
     /// <summary>How the AI clients for commit message drafts are found and run. Tests replace it with fake programs.</summary>
     public DraftOptions? Drafts { get; init; }
+
+    /// <summary>How Bell Tower's list of agent sessions is found. Tests replace it, so that none starts the user's Bell Tower.</summary>
+    public BellTowerEnvironment? BellTower { get; init; }
 
     /// <summary>
     /// The installation the running copy may update: that of an installed release or of a trial-feed package. Null for every other copy,
@@ -130,6 +134,7 @@ public sealed class LocalServer : IAsyncDisposable
         builder.Services.AddSingleton(readiness);
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton<RepositoryManager>();
+        builder.Services.AddSingleton(_ => new AgentSessionReader(options.BellTower ?? new BellTowerEnvironment(), time: options.TimeProvider));
         builder.Services.AddSingleton<RemovalManager>();
         builder.Services.AddSingleton<CreationManager>();
         builder.Services.AddSingleton<DraftManager>();
@@ -156,6 +161,7 @@ public sealed class LocalServer : IAsyncDisposable
         var removals = app.Services.GetRequiredService<RemovalManager>();
         RepositoryEndpoints.Map(app, repositories, removals, options);
         RemovalEndpoints.Map(app, repositories, removals);
+        AgentEndpoints.Map(app, repositories, app.Services.GetRequiredService<AgentSessionReader>());
         CreationEndpoints.Map(app, repositories, app.Services.GetRequiredService<CreationManager>(), options);
         DraftEndpoints.Map(app, repositories, app.Services.GetRequiredService<DraftManager>(), options);
         RefEndpoints.Map(app, repositories);

@@ -21,7 +21,7 @@ img {
 // A built-in picture of an agent is a glyph. It sits on a light round background in both color modes, because the glyph is dark.
 img.agent {
   box-sizing: border-box;
-  padding: 18%;
+  padding: var(--agent-glyph-padding, 18%);
   background: #f1f3f5;
   object-fit: contain;
 }

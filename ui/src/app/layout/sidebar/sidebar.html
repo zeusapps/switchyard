@@ -110,6 +110,11 @@
                 @if (changeCounts().get(row.worktree!.path); as changed) {
                   <app-changes-mark data-testid="worktree-changes" [count]="changed" />
                 }
+                @if (store.agentsAt(row.worktree!.path); as agents) {
+                  @if (agents.length > 0) {
+                    <app-agent-mark data-testid="worktree-agent" [sessions]="agents" />
+                  }
+                }
                 <span class="detail">{{ row.worktree!.branch ?? (row.worktree!.head ? row.worktree!.head!.slice(0, 7) : "") }}</span>
                 @if (row.worktree!.missing) {
                   <span class="badge missing-badge" data-testid="worktree-missing" [attr.role]="row.worktree!.finished ? 'img' : null" [attr.aria-label]="row.worktree!.finished ? 'missing: ' + finishedWords(row) : null" [attr.title]="row.worktree!.finished ? finishedWords(row) : null">missing</span>

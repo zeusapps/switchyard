@@ -4,7 +4,7 @@
 Opens the real window of a built switchyard executable, waits until the interface reports that it is ready, and returns the exit code.
 
 .DESCRIPTION
-Uses a disposable data folder, never the user's. Output and the app's own log are saved to -LogDirectory, and shown when the test fails.
+Uses a disposable data folder, never the user's, and tells the app that there is no Bell Tower, so that it never runs the user's. Output and the app's own log are saved to -LogDirectory, and shown when the test fails.
 The executable is a GUI program on Windows, so the exit code is taken from the started process, not from a shell. On macOS it is an
 ordinary program, and the same start works.
 #>
@@ -21,7 +21,10 @@ New-Item -ItemType Directory -Path $dataDirectory, $LogDirectory -Force | Out-Nu
 $output = Join-Path $LogDirectory 'smoke-output.txt'
 $errors = Join-Path $LogDirectory 'smoke-error.txt'
 
+$bellTower = $env:SWITCHYARD_BELL_TOWER
 try {
+    # A path that does not exist, inside the disposable folder: the app takes it instead of searching for Bell Tower.
+    $env:SWITCHYARD_BELL_TOWER = Join-Path $dataDirectory 'no-bell-tower'
     $process = Start-Process -FilePath $Executable `
         -ArgumentList (@('--smoke-test', '--data-dir', $dataDirectory) + $ExtraArguments) `
         -PassThru -RedirectStandardOutput $output -RedirectStandardError $errors
@@ -36,6 +39,7 @@ try {
         $exitCode = $process.ExitCode
     }
 } finally {
+    $env:SWITCHYARD_BELL_TOWER = $bellTower
     $appLog = Join-Path $dataDirectory 'logs/switchyard.log'
     if (Test-Path $appLog) { Copy-Item $appLog (Join-Path $LogDirectory 'switchyard.log') -Force }
     Remove-Item $dataDirectory -Recurse -Force -ErrorAction SilentlyContinue

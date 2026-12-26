@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
-import type { RepositoryTab } from "../../core/repository-types";
+import type { AgentSession, RepositoryTab } from "../../core/repository-types";
 import { tabName } from "../../core/tab-name";
+import { AgentMark } from "../agent-mark/agent-mark";
 import { ChangesMark } from "../../shared/changes-mark/changes-mark";
 import { NameField } from "./name-field";
 
@@ -8,7 +9,7 @@ import { NameField } from "./name-field";
 @Component({
   selector: "app-tab",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChangesMark, NameField],
+  imports: [AgentMark, ChangesMark, NameField],
   templateUrl: "./tab-item.html",
   styleUrl: "./tab-item.scss",
   host: {
@@ -32,6 +33,8 @@ export class TabItem {
   readonly withParent = input(false);
   /** Whether the label is being typed: the field stands in the place of the tab's button. */
   readonly typing = input(false);
+  /** The live agent sessions in this tab's worktree. */
+  readonly agents = input<readonly AgentSession[]>([]);
   readonly activate = output<void>();
   readonly closeAsked = output<void>();
 

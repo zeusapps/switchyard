@@ -6,6 +6,12 @@ if (File.Exists(Path.Combine(AppContext.BaseDirectory, "behavior.txt")))
     return FakeVersion(args);
 }
 
+// Copied into a folder as bell-tower, it stands in for Bell Tower, so that no test starts the user's.
+if (Path.GetFileNameWithoutExtension(Environment.ProcessPath) == "bell-tower")
+{
+    return FakeBellTower(args);
+}
+
 // A small program that tests run in place of git, to exercise the process runner.
 return args[0] switch
 {
@@ -127,4 +133,28 @@ static int Hold(string file)
     }
 
     return 0;
+}
+
+// Files beside the program say what "list" does:
+//   list.json  what it prints; "[]" without the file
+//   fail       it prints the list and exits with 1
+//   hold       it answers only when the file is gone, so it hangs while the file stays
+// Every run appends "<process id> <arguments>" to runs.txt. Any other argument runs until it is killed, like the tray.
+static int FakeBellTower(string[] args)
+{
+    var folder = AppContext.BaseDirectory;
+    File.AppendAllText(Path.Combine(folder, "runs.txt"), Environment.ProcessId + " " + string.Join(" ", args) + "\n");
+    if (args is not ["list"])
+    {
+        return Sleep();
+    }
+
+    while (File.Exists(Path.Combine(folder, "hold")))
+    {
+        Thread.Sleep(20);
+    }
+
+    var list = Path.Combine(folder, "list.json");
+    Console.Out.Write(File.Exists(list) ? File.ReadAllText(list) : "[]");
+    return File.Exists(Path.Combine(folder, "fail")) ? 1 : 0;
 }

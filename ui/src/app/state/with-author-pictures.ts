@@ -1,6 +1,7 @@
 import { InjectionToken, inject } from "@angular/core";
 import { computed } from "@angular/core";
 import { patchState, signalStoreFeature, type, withComputed, withMethods, withState } from "@ngrx/signals";
+import { AGENT_PICTURES } from "../core/agent-sessions";
 import { ApiClient } from "../core/api-client";
 
 /** An answer of "none" is kept this long. It also stands for a failed request, so the next time the person is shown after this, the backend is asked again. */
@@ -11,12 +12,6 @@ export const NONE_RETRY_MS = 10 * 60 * 1000;
 export const MAX_LOOKUPS = 2;
 
 export const AVATAR_CLOCK = new InjectionToken<() => number>("AVATAR_CLOCK", { providedIn: "root", factory: () => () => Date.now() });
-
-/** The built-in pictures of the known agents, as the backend names them in a lookup. The files are the interface's assets. */
-export const AGENT_PICTURES: Readonly<Record<string, string>> = {
-  claude: "agent-pictures/claude.svg",
-  codex: "agent-pictures/openai.svg",
-};
 
 export type AuthorPicture =
   | { state: "loading" }

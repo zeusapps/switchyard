@@ -36,6 +36,7 @@ import {
   TabList,
   WorkingTreeStatus,
   WorktreeChanges,
+  AgentSessions,
 } from "./repository-types";
 
 /** The history changed since the page was asked for. The version and row count are the current ones. */
@@ -168,6 +169,11 @@ export class RepositoryService {
 
   references(id: string): Promise<References> {
     return this.get<References>(`/api/repositories/${enc(id)}/references`);
+  }
+
+  /** The live agent sessions of the worktrees of the open projects. */
+  agentSessions(): Promise<AgentSessions> {
+    return this.get<AgentSessions>("/api/agents/sessions");
   }
 
   worktreeChanges(id: string): Promise<WorktreeChanges> {

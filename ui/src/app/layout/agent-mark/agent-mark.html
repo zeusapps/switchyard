@@ -1,0 +1,19 @@
+@for (own of clients(); track own.client) {
+  <span class="client" data-testid="agent-client" [attr.data-client]="own.client" [attr.data-look]="own.look">
+    @if (own.pictureFor; as pictureFor) {
+      <app-person-picture [pictureFor]="pictureFor" [name]="own.name" [size]="16" />
+    } @else {
+      <svg class="plain" data-testid="agent-plain" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 4.5L7 8l-3.5 3.5M8.5 11.5h4" /></svg>
+    }
+    @if (own.look === "working") {
+      <svg class="working-mark" data-testid="agent-working" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" /></svg>
+    }
+  </span>
+}
+@if (place(); as at) {
+  <span class="tip" role="tooltip" data-testid="agent-tip" [style.left.px]="at.left" [style.top.px]="at.top">
+    @for (line of lines(); track $index) {
+      <span>{{ line }}</span>
+    }
+  </span>
+}

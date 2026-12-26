@@ -87,6 +87,8 @@ export interface Confirmation {
   items: string[];
   /** Sentences under the list of items. */
   after?: string[];
+  /** The worktree that the answer acts in. The dialog says when an agent works there now. */
+  agentsIn?: string;
   confirm: string;
   /** A second way to go on, a button between Cancel and the confirming one (the push question: to a new branch). */
   alternate?: { label: string; run: () => void; /** The risky way: it carries the danger style, whatever its place. */ danger?: boolean };

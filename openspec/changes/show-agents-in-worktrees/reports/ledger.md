@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 19:19
-- Stage: 3. Review, recheck of fix round 1 (QA 2 and Analysis 2 running)
+- Updated (UTC): 2026-12-26 20:22
+- Stage: 5. Accept; gate B
 - Target: baseline `31e5b52`, identity `files=45 diff=944eea922258 untracked=18/68f91dd9475d`, with `scripts/smoke-test.ps1` and `docs/development.md` beside it
-- Waiting for the user: nothing
-- Next: triage QA 2 and Analysis 2; then the trial package and gate B
+- Waiting for the user: the trial, and the approval of push and merge
+- Next: after the approval: push, Validate, merge, archive, the roadmap's completion note, cleanup
 
 ## Current orchestrator
 
@@ -36,25 +36,25 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 1 | developer | Claude Code / claude-sonnet-5-6 | none | Groups 1 and 2: tasks 1.1-1.5, 2.1-2.4, 3.1 | `31e5b52` | 2026-12-26 18:03 | 2026-12-26 18:25 | handed off | handoff in History | none |
 | QA 1 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | The finished change: all tasks and scenarios; the full .NET suite, the full browser suite, WebKit | `31e5b52` + identity | 2026-12-26 18:25 | 2026-12-26 19:03 | handed off | [qa-001.md](qa-001.md) | QA-001-020; used 001-003 |
 | Build 2 | developer | Claude Code / claude-sonnet-5-6 | none | Fix round 1: ANALYSIS-001, QA-001 (with ANALYSIS-002), QA-002, tasks 2.5 and 2.6 | `31e5b52` + identity `files=42 diff=e3c7a76abea3 untracked=17/4b87480bd506` | 2026-12-26 19:03 | 2026-12-26 19:19 | handed off | handoff in History | none |
-| QA 2 | qa | Claude Code / claude-sonnet-5-6 | none | Recheck of QA-001, QA-002, tasks 2.5 and 2.6; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 19:19 | | running | `qa-002.md` | QA-021-030 |
-| Analysis 2 | code-analyzer | Claude Code / claude-opus-5-6, effort high | none | Recheck of ANALYSIS-001 | `31e5b52` + identity | 2026-12-26 19:19 | | running | `analysis-002.md` | ANALYSIS-021-025 |
+| QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Recheck of QA-001, QA-002, tasks 2.5 and 2.6; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 19:19 | 2026-12-26 20:22 | handed off | [qa-002.md](qa-002.md) | QA-021-030; none used |
+| Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | Recheck of ANALYSIS-001 | `31e5b52` + identity | 2026-12-26 19:19 | 2026-12-26 19:21 | handed off | [analysis-002.md](analysis-002.md) | ANALYSIS-021-025; none used |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `31e5b52` + identity | 2026-12-26 18:25 | 2026-12-26 18:34 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-007 |
 
 ## Findings
 
-Open 3 · deferred 6 · verified 0 · dismissed 0 · duplicate 1
+Open 0 · deferred 7 · verified 2 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | [Analysis 1](analysis-001.md) | 1.5; decisions 5, 6 | warning | Yes: with several sessions the limit can end every read, and no badge shows | awaiting-verification | Build 2 | pending |
-| QA-001 | [QA 1](qa-001.md) | 2.1 | warning | Yes: a focused badge takes Ctrl+F and Escape from the app | awaiting-verification | Build 2 | pending |
-| QA-002 | [QA 1](qa-001.md) | 1.1, 1.3; decision 3 | suggestion | No | awaiting-verification | Build 2 | pending |
+| QA-001 | [QA 1](qa-001.md) | 2.1 | suggestion (was warning) | No: Ctrl+F is fixed and verified by [QA 2](qa-002.md); one Escape on a badge with open text also closes the open diff | deferred | PM | [QA 2](qa-002.md), in part |
+| QA-002 | [QA 1](qa-001.md) | 1.1, 1.3; decision 3 | suggestion | No | verified | Build 2 | [QA 2](qa-002.md) |
 | ANALYSIS-003 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
 | ANALYSIS-004 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
 | ANALYSIS-005 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
 | ANALYSIS-006 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
 | QA-003 | [QA 1](qa-001.md) | 2.1 | suggestion | No | deferred | PM | none |
 | ANALYSIS-007 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
+| ANALYSIS-001 | [Analysis 1](analysis-001.md) | 1.5; decisions 5, 6 | warning | Yes: with several sessions the limit can end every read, and no badge shows | verified | Build 2 | [Analysis 2](analysis-002.md) |
 | ANALYSIS-002 | [Analysis 1](analysis-001.md) | 2.1 | warning | Yes, through QA-001 | duplicate | QA-001 | by the recheck of QA-001 |
 
 ## History
@@ -125,6 +125,22 @@ Open 3 · deferred 6 · verified 0 · dismissed 0 · duplicate 1
 - The PM ran the identity command: it gives the developer's summary line.
 - QA 2 runs the full browser suite again, because the fix touches the sidebar's keys and the picture component of the history. Analysis 2 rechecks ANALYSIS-001 by reading.
 
+### 2026-12-26 19:21 · Analysis 2 triage
+
+- ANALYSIS-001: verified by Analysis 2. The pace of 60 seconds and the limit of 10 seconds each stand in one place, the tests do not wait in real time, and the text on the cost is right. A hung command costs the user nothing; that the launcher's child process is ended too is confirmed by source only.
+- The badge reuses the picture component of the history, as the note of Analysis 1 proposed.
+- The PM corrected a roadmap note that still said 30 seconds, and noted the lighter list in Bell Tower there.
+
+### 2026-12-26 20:22 · QA 2 triage and acceptance
+
+- The report has every check marked and the same identity before and after. On Windows: the build, 1241 .NET tests, 1029 interface unit tests, the full browser suite in Edge (665 passed, 124 skipped), the WebKit specs of the touched views (89 passed, 20 skipped) and the format check passed. Not verified: macOS, the real window, the real Bell Tower, forced colors. The smoke test was not run.
+- QA-002, task 2.5 and task 2.6: verified. The sidebar's own keys show no regression.
+- QA-001: the blocking part is verified: Ctrl+F opens the history search from a focused badge. One clause of the PM's acceptance still fails: one Escape on a badge whose text is open closes the text and also the open diff. QA proposes the severity suggestion for it. The PM agrees and defers it: the clause came from the PM's assignment and not from the spec, nothing is lost but the open diff, and a second round with a full recheck costs more than it gives. The user hears of it at gate B.
+- Seen by QA and not raised: a click on the badge of another tab does not switch to that tab; after a click on a sidebar badge the arrows do not move the tree until the user goes back to it. For the user's look at the trial.
+- Contrast, measured by QA: Claude's picture in the light theme is 2.0:1 in the open look and 2.5:1 in the working look, below the usual 3:1 for a graphic; Codex is 9.8:1 and 19:1. The user judges it at the trial.
+- QA's suites made their temporary folders in the system's temporary folder, as the tests do by default; none is left.
+- The PM looked at the screenshots of both clients in light and dark, ran the hygiene search over the change (no hit but the pattern list in a report), and ticked every task but 3.2.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -132,9 +148,9 @@ Open 3 · deferred 6 · verified 0 · dismissed 0 · duplicate 1
 
 ## Completion
 
-- Current reports: none
-- Acceptance: not started
-- Findings: none
-- Gaps not verified: everything
-- Commit: not yet committed and its CI run: not run
-- OpenSpec tasks: none done
+- Current reports: [qa-002.md](qa-002.md), [analysis-002.md](analysis-002.md)
+- Acceptance: every scenario has a test or a trial on Windows; the PM looked at the screenshots
+- Findings: none open; deferred ANALYSIS-003 to ANALYSIS-007, QA-001 (the Escape clause) and QA-003
+- Gaps not verified: macOS, the real window, the real Bell Tower and the time of its list, forced colors
+- Commit: on `change/show-agents-in-worktrees`, not pushed, and its CI run: not run
+- OpenSpec tasks: all done but 3.2, which is done at the close

@@ -15,6 +15,8 @@ async function setup(first = question(PATH), results: ReturnType<typeof result>[
     readRemovalQuestion: vi.fn(async () => first),
     removeWorktrees: vi.fn(async () => [results.shift()!]),
     deleteLeftover: vi.fn(),
+    loadAgents: vi.fn(),
+    agentsAt: () => [],
   };
   const actions = { say: vi.fn() };
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: Actions, useValue: actions }] });

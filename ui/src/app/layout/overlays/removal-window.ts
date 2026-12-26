@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterRenderEffect, computed, effect, inject, input, output, signal } from "@angular/core";
+import { workingLine } from "../../core/agent-sessions";
 import type { RemovalQuestion, RemovalResult } from "../../core/repository-types";
 import { samePath } from "../../core/same-path";
 import { AppStore } from "../../state/app.store";
@@ -72,8 +73,13 @@ export class RemovalWindow implements OnInit {
     const tabs = this.store.tabs();
     this.opened = this.store.activeId();
     this.repository = tabs.find((tab) => tab.id === this.tabId())?.mainPath ?? "";
+    // Beside the question, which does not wait for it: the line comes when the list does.
+    void this.store.loadAgents();
     void this.read();
   }
+
+  /** Says that an agent works in the worktree, or null. It changes no choice. */
+  protected readonly agentLine = computed(() => workingLine(this.store.agentsAt(this.path())));
 
   protected close(): void {
     this.closed.emit(!this.store.tabs().some((tab) => tab.id === this.opened));

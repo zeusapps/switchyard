@@ -287,7 +287,10 @@ export class Actions {
     const created = entries.filter((file) => file.untracked);
     const listed = [...created, ...entries.filter((file) => !file.untracked)];
     const shown = listed.slice(0, DISCARD_ALL_LISTED).map((file) => (file.untracked ? `${file.path} (new file, will be deleted)` : file.path));
+    // Beside the question, which does not wait for it: the line comes when the list does.
+    void this.store.loadAgents();
     this.store.askConfirmation({
+      agentsIn: this.store.tabs().find((tab) => tab.id === id)?.path,
       title: `Discard changes to ${plural(entries.length, "file")}?`,
       lines: [
         `Every unstaged change in the working folder will be lost: ${plural(entries.length, "file")}.`,

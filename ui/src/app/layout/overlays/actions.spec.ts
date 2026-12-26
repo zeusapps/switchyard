@@ -192,7 +192,7 @@ describe("marking a conflicted file resolved", () => {
 describe("Discard all", () => {
   const entry = (path: string, untracked = false, overrides: Record<string, unknown> = {}) => ({ path, untracked, conflicted: false, group: "unstaged", unchanged: false, ...overrides });
   const setup = () => {
-    const store = { activeId: () => "tab", askConfirmation: vi.fn(), writeFiles: vi.fn() };
+    const store = { activeId: () => "tab", tabs: () => [{ id: "tab", path: "/work/app" }], loadAgents: vi.fn(), askConfirmation: vi.fn(), writeFiles: vi.fn() };
     TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: RefActions, useValue: {} }] });
     return { store, actions: TestBed.inject(Actions) };
   };
@@ -213,6 +213,9 @@ describe("Discard all", () => {
     expect(asked.items[10]).toBe("and 3 more");
     expect(asked.after.join(" ")).toContain("cannot be undone");
     expect(asked.confirm).toBe("Discard all");
+    // The list of agents is read again, and the question names the worktree that it acts in.
+    expect(store.loadAgents).toHaveBeenCalledOnce();
+    expect((asked as { agentsIn?: string }).agentsIn).toBe("/work/app");
     expect(store.writeFiles).not.toHaveBeenCalled();
   });
 

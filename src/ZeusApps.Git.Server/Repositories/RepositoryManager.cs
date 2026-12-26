@@ -705,6 +705,40 @@ public sealed class RepositoryManager : IDisposable
             return current with { SidebarStates = states };
         });
 
+    /// <summary>
+    /// The folders of the worktrees of every open project. A project whose list cannot be read now is left out.
+    /// </summary>
+    internal async Task<IReadOnlyList<string>> ReadProjectWorktreesAsync(CancellationToken cancellationToken)
+    {
+        var folders = new List<string>();
+        var read = new HashSet<string>(RepositoryPath.Comparer);
+        foreach (var tab in Tabs)
+        {
+            await tab.EndIfRemovedAsync();
+            if (tab.IsBeingRemoved || tab.State != TabState.Ready || tab.Repository is not { } repository || read.Contains(repository.Location.CommonFolder))
+            {
+                continue;
+            }
+
+            try
+            {
+                var worktrees = await repository.ReadWorktreesAsync(cancellationToken);
+                read.Add(repository.Location.CommonFolder);
+                folders.AddRange(worktrees.Where(entry => !entry.Bare).Select(entry => entry.Path));
+            }
+            catch (GitException e)
+            {
+                GitFailureLog.Read(log, tab.Id, e);
+            }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
+            {
+                GitFailureLog.Unreachable(log, tab.Id, e);
+            }
+        }
+
+        return folders;
+    }
+
     /// <summary>The changed files of each worktree, at most this many git reads at a time.</summary>
     private readonly SemaphoreSlim worktreeReads = new(4, 4);
 

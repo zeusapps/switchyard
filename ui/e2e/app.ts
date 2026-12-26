@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
+import { FakeBellTower } from "./fake-bell-tower";
 import { FakeClients } from "./fake-clients";
 import { removeFolder } from "./repository";
 
@@ -52,6 +53,8 @@ export interface Running {
   dataDirectory: string;
   /** The fake Claude Code and Codex that this backend finds first on its PATH, so a test never starts a real client. */
   fakeClients: FakeClients;
+  /** The stand-in for Bell Tower, the only one that this backend can start. It is not there until a test installs it. */
+  bellTower: FakeBellTower;
 }
 
 /** Starts the real backend without a window and a disposable data folder, and ends it by closing its standard input. */
@@ -61,17 +64,18 @@ export async function start(dataDirectory: string): Promise<Running> {
   const gitConfig = join(dataDirectory, "gitconfig-for-tests");
   writeFileSync(gitConfig, "[user]\n\tname = Ada Example\n\temail = ada@example.test\n[core]\n\tautocrlf = false\n");
   const fakeClients = new FakeClients(dataDirectory);
+  const bellTower = new FakeBellTower(dataDirectory);
   const child = spawn(executable, ["--no-window", "--data-dir", dataDirectory], {
     stdio: ["pipe", "pipe", "inherit"],
     windowsHide: true,
-    env: fakeClients.environment({ ...process.env, GIT_CONFIG_GLOBAL: gitConfig, GIT_CONFIG_NOSYSTEM: "1" }),
+    env: fakeClients.environment({ ...process.env, GIT_CONFIG_GLOBAL: gitConfig, GIT_CONFIG_NOSYSTEM: "1", SWITCHYARD_BELL_TOWER: bellTower.program }),
   });
   const lines = createInterface({ input: child.stdout! });
   const connectUrl = await new Promise<string>((done, fail) => {
     lines.once("line", done);
     child.once("exit", (code) => fail(new Error(`switchyard ended with code ${code} before printing its address`)));
   });
-  return { child, connectUrl, dataDirectory, fakeClients };
+  return { child, connectUrl, dataDirectory, fakeClients, bellTower };
 }
 
 export async function stop(running: Running): Promise<void> {
