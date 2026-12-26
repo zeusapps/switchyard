@@ -1,0 +1,21 @@
+# Tasks
+
+## 1. Server: the list of sessions
+
+- [ ] 1.1 Find, read-only, where an installed Bell Tower puts `bell-tower` and the exact field names of `bell-tower list` that design decision 3 needs, from Bell Tower's repository (`D:\Code\ZeusApps.BellTower`: `docs/installation.md`, `ListCommand`, `SessionSummary`, `SessionIdentity`, `SessionState`). Do not run the user's Bell Tower. Record both in `docs/architecture.md`; verify by the recorded text.
+- [ ] 1.2 Add a mode to the test helper that stands in for `bell-tower list`: it prints a list from a file beside it, waits, or fails. Verify with the reader's tests of 1.3.
+- [ ] 1.3 Add the reader in `src/ZeusApps.Git.Core` (decisions 1 to 5): find the program, run the command with no window and a time limit, read the fields, and give each session its worktree. Verify with tests for: two clients, a session in a folder below a worktree, a session outside every worktree, unknown fields, an entry without a folder, an unknown activity, output that is not JSON, a command that fails, a command that hangs, no program, and two reads asked at once.
+- [ ] 1.4 Add the endpoint that gives the sessions of the open projects' worktrees, with the short keep of decision 5. Verify with one endpoint test for a list and one for no Bell Tower.
+- [ ] 1.5 Measure one read with the stand-in and record the time and the pace in `docs/architecture.md`, with the rule, the source and the limits. Verify by the recorded number and text.
+
+## 2. Interface: the badge
+
+- [ ] 2.1 Show the badge on the worktree row and on the tab, with the two looks and the hover text (decisions 3 and 7), and ask for the list at the pace of decision 6. Verify with unit tests for the look and the text, and with a browser spec in `ui/e2e` that uses the stand-in: a working session, an open session, a session that ends, and no Bell Tower.
+- [ ] 2.2 Add the line of decision 8 to the questions of Remove worktree and Discard all. Verify in the same spec: the line is there for a working session, absent for an open one, and the choices are unchanged.
+- [ ] 2.3 Verify in the same spec that a check-out and a stash run with no question where an agent works.
+- [ ] 2.4 Take screenshots in light and dark of: the worktree list and the tabs with both looks, the hover text, and the question of Remove worktree with its line. Verify that the files are in the change's `screenshots/`.
+
+## 3. Integration
+
+- [ ] 3.1 Run the format check, the .NET test classes of the touched code, the interface unit tests and the browser specs of the touched views in Edge; verify that all pass and name them in the handoff.
+- [ ] 3.2 Update the status of step 9b in `docs/roadmaps/v1.md`, with its completion note; verify that the row links the change.
