@@ -76,7 +76,7 @@ The app SHALL NOT refuse an action because of a symbolic link, or because of a j
 - **THEN** the action runs as without this capability
 
 ### Requirement: A refusal names the link and what to do
-A refusal SHALL say which action did not run, the path of the link, the folder that it points at when that can be read, that nothing was changed, and that the user can remove the link or replace it by a symbolic link and repeat the action. The message SHALL appear where a failure of that action appears. There SHALL be no way to run the action anyway from the app.
+A refusal SHALL say which action did not run and that nothing was changed, the path of the link, the folder that it points at when that can be read, that git would write and delete files there, and how to fix it: remove the link, which leaves the files in that folder, and repeat the action. The message SHALL NOT advise a symbolic link. The message SHALL appear where a failure of that action appears. There SHALL be no way to run the action anyway from the app.
 
 #### Scenario: The message of a refused check-out
 - **GIVEN** a junction at `docs` that points at `D:\Shared\docs`, in place of a committed folder

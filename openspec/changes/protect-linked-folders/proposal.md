@@ -12,7 +12,7 @@ On Windows, a junction that stands where a committed file or folder was lets git
 - The actions: Stash, Pop and Apply of a stash; check-out of a branch, a remote branch or a commit, also with a new branch; Pull and the fast-forward of a branch, also of a branch that another worktree holds; Merge and Rebase; Continue and Abort of a merge or rebase.
 - The check runs in the worktree whose files git would write. For a branch that another worktree holds, that is the other worktree.
 - A symbolic link is not refused, because git replaces the link itself. A link that is only ignored or untracked, with no committed path at or below it, is not refused either.
-- The refusal has no "do it anyway". The user removes the link, or makes it a symbolic link, and repeats the action.
+- The refusal has no "do it anyway". The user removes the link and repeats the action.
 - A merge or rebase that already stopped in such a worktree keeps its bar. Continue and Abort are refused with the same message; the message for Abort adds that a terminal would overwrite the files behind the link.
 
 ## Non-goals

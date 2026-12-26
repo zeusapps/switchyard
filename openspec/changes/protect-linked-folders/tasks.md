@@ -14,6 +14,7 @@
 
 - [ ] 2.1 Check in the app, with the real backend, that the refusal of Stash, Pop, check-out, Pull, Update all branches, Merge by drop, Rebase, Continue and Abort shows the whole message where that action shows a failure; change only a place that cuts or drops it. Verify with one browser spec in `ui/e2e` that makes a junction in a repository of the test (Windows only, skipped elsewhere) and covers a check-out, a stash and an Abort.
 - [ ] 2.2 Take screenshots of one refusal in light and dark from that spec; verify that the files are in the change's `screenshots/`.
+- [ ] 2.3 Change the refusal message to the text of design decision 6, with no advice of a symbolic link, in the check, its tests, the browser spec and `docs/architecture.md`, and take the two screenshots again; verify with the tests of the message for a check-out, an Abort and a link whose target cannot be read.
 
 ## 3. Integration
 
