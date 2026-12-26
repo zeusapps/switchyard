@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 19:03
-- Stage: 2. Build, fix round 1 (Build 2 running: ANALYSIS-001, QA-001, QA-002, tasks 2.5 and 2.6)
-- Target: baseline `31e5b52`, identity `files=42 diff=e3c7a76abea3 untracked=17/4b87480bd506`
+- Updated (UTC): 2026-12-26 19:19
+- Stage: 3. Review, recheck of fix round 1 (QA 2 and Analysis 2 running)
+- Target: baseline `31e5b52`, identity `files=45 diff=944eea922258 untracked=18/68f91dd9475d`, with `scripts/smoke-test.ps1` and `docs/development.md` beside it
 - Waiting for the user: nothing
-- Next: check the handoff of Build 2; recheck by QA (QA-001, QA-002, tasks 2.5 and 2.6, the full .NET suite, the browser specs, WebKit) and by the code analyzer (ANALYSIS-001); then the PM looks at the pictures, makes the trial package and goes to gate B
+- Next: triage QA 2 and Analysis 2; then the trial package and gate B
 
 ## Current orchestrator
 
@@ -35,7 +35,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Build 1 | developer | Claude Code / claude-sonnet-5-6 | none | Groups 1 and 2: tasks 1.1-1.5, 2.1-2.4, 3.1 | `31e5b52` | 2026-12-26 18:03 | 2026-12-26 18:25 | handed off | handoff in History | none |
 | QA 1 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | The finished change: all tasks and scenarios; the full .NET suite, the full browser suite, WebKit | `31e5b52` + identity | 2026-12-26 18:25 | 2026-12-26 19:03 | handed off | [qa-001.md](qa-001.md) | QA-001-020; used 001-003 |
-| Build 2 | developer | Claude Code / claude-sonnet-5-6 | none | Fix round 1: ANALYSIS-001, QA-001 (with ANALYSIS-002), QA-002, tasks 2.5 and 2.6 | `31e5b52` + identity `files=42 diff=e3c7a76abea3 untracked=17/4b87480bd506` | 2026-12-26 19:03 | | running | handoff in History | none |
+| Build 2 | developer | Claude Code / claude-sonnet-5-6 | none | Fix round 1: ANALYSIS-001, QA-001 (with ANALYSIS-002), QA-002, tasks 2.5 and 2.6 | `31e5b52` + identity `files=42 diff=e3c7a76abea3 untracked=17/4b87480bd506` | 2026-12-26 19:03 | 2026-12-26 19:19 | handed off | handoff in History | none |
+| QA 2 | qa | Claude Code / claude-sonnet-5-6 | none | Recheck of QA-001, QA-002, tasks 2.5 and 2.6; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 19:19 | | running | `qa-002.md` | QA-021-030 |
+| Analysis 2 | code-analyzer | Claude Code / claude-opus-5-6, effort high | none | Recheck of ANALYSIS-001 | `31e5b52` + identity | 2026-12-26 19:19 | | running | `analysis-002.md` | ANALYSIS-021-025 |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `31e5b52` + identity | 2026-12-26 18:25 | 2026-12-26 18:34 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-007 |
 
 ## Findings
@@ -44,9 +46,9 @@ Open 3 · deferred 6 · verified 0 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | [Analysis 1](analysis-001.md) | 1.5; decisions 5, 6 | warning | Yes: with several sessions the limit can end every read, and no badge shows | assigned | Build 2 | pending |
-| QA-001 | [QA 1](qa-001.md) | 2.1 | warning | Yes: a focused badge takes Ctrl+F and Escape from the app | assigned | Build 2 | pending |
-| QA-002 | [QA 1](qa-001.md) | 1.1, 1.3; decision 3 | suggestion | No | assigned | Build 2 | pending |
+| ANALYSIS-001 | [Analysis 1](analysis-001.md) | 1.5; decisions 5, 6 | warning | Yes: with several sessions the limit can end every read, and no badge shows | awaiting-verification | Build 2 | pending |
+| QA-001 | [QA 1](qa-001.md) | 2.1 | warning | Yes: a focused badge takes Ctrl+F and Escape from the app | awaiting-verification | Build 2 | pending |
+| QA-002 | [QA 1](qa-001.md) | 1.1, 1.3; decision 3 | suggestion | No | awaiting-verification | Build 2 | pending |
 | ANALYSIS-003 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
 | ANALYSIS-004 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
 | ANALYSIS-005 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
@@ -111,6 +113,17 @@ Open 3 · deferred 6 · verified 0 · dismissed 0 · duplicate 1
 - QA-003: deferred. Tabs to the right move by 12 to 28 px when a badge appears or goes. For the user's own look at the trial.
 - The smoke test is the only path that can reach the real Bell Tower; task 2.6 closes it.
 - Build 2: ANALYSIS-001 (60 s and 10 s), QA-001, QA-002, task 2.5 (the client's picture) and task 2.6.
+
+### 2026-12-26 19:19 · Build 2 handed off, rechecks assigned
+
+- ANALYSIS-001: the pace is 60 seconds and the limit 10 seconds; the text on the cost is corrected.
+- QA-001: the badge stops no key; Escape only closes its hover text. The sidebar now ignores keys that do not target its tree, so that Enter and the arrows on a badge do not act on the tree. This touches a shared view.
+- QA-002: the reader takes `identity.name` first.
+- Task 2.5: the badge is the client's picture. Working adds a static dot at the lower right corner; open is the picture alone at 75% opacity; an unknown client gets a plain mark. The developer says that Claude's picture is faint at the tab's size in the light theme, mostly in the open look. Ten screenshots.
+- Task 2.6: `scripts/smoke-test.ps1` sets the variable to a missing path; `docs/development.md` says so. The smoke test was not run.
+- The developer's checks on Windows: the build, 12 tests of the agent session classes, 1029 interface unit tests, the browser specs of the touched views in Edge (one new test failed first and was fixed; the agent-sessions specs passed on the final code), the format check.
+- The PM ran the identity command: it gives the developer's summary line.
+- QA 2 runs the full browser suite again, because the fix touches the sidebar's keys and the picture component of the history. Analysis 2 rechecks ANALYSIS-001 by reading.
 
 ## Follow-ups
 
