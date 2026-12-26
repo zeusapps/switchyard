@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 16:26
-- Stage: 2. Build, fix round after gate B (Build 3 running: task 2.4, ANALYSIS-005)
-- Target: baseline `9272daf`, identity `files=7 diff=f3503f4f4da1 untracked=3/7c705770b0a7`
+- Updated (UTC): 2026-12-26 16:31
+- Stage: 3. Review, recheck after gate B (QA 3 and Analysis 2 running)
+- Target: baseline `9272daf`, identity `files=7 diff=fae34136b8ee untracked=0/e3b0c44298fc`
 - Waiting for the user: nothing
-- Next: check the handoff of Build 3; recheck by QA (message, full .NET suite, WebKit) and by the code analyzer (ANALYSIS-005); commit; push; wait for Validate; merge into `main`; then ask to archive
+- Next: triage QA 3 and Analysis 2; commit; push; wait for Validate; merge into `main`; then archive, which the user approved, with the roadmap note and the clean-up of the branch and the trial package
 
 ## Current orchestrator
 
@@ -28,6 +28,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-26 15:28 | The refusal message must explain clearly what happened and how to fix it. The user approved the new wording (design decision 6) and the revisions of the spec, the design, the proposal and the tasks | No advice of a symbolic link; new task 2.3 |
 | 2026-12-26 16:26 | The user removed the leftover test folders | Nothing of the reviews is left on the disks, except the trial package |
 | 2026-12-26 16:26 | Gate B: the user approved the shorter wording (the target named once, then "that folder"), the correction of ANALYSIS-005, and after their recheck the push of the branch and its merge into `main` once Validate passes | Build 3 and its recheck start; then push and merge. The user did not say whether they tried the package |
+| 2026-12-26 16:27 | The user approved the archive of this change once the merge is done | The PM archives after the merge without asking again |
 
 ## Runs
 
@@ -37,7 +38,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 1 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | The finished change: all tasks and scenarios; the full .NET suite, the full browser suite, WebKit | `9272daf` + identity | 2026-12-26 15:06 | 2026-12-26 16:00 | handed off | [qa-001.md](qa-001.md), `screenshots/qa-001-symlink-advice.png` | QA-001-020; used 001-004 |
 | Build 2 | developer | Claude Code / claude-sonnet-5-6 | none | Fix round 1: task 2.3, QA-001, QA-003 | `9272daf` + identity `files=7 diff=26dc1084ee72 untracked=3/168a3fb39e6a` | 2026-12-26 16:00 | 2026-12-26 16:07 | handed off | handoff in History | none |
 | QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Recheck of QA-001, QA-003 and task 2.3; the full .NET suite and WebKit on the last target | `9272daf` + identity | 2026-12-26 16:07 | 2026-12-26 16:22 | handed off | [qa-002.md](qa-002.md) | QA-021-030; none used |
-| Build 3 | developer | Claude Code / claude-sonnet-5-6 | none | Task 2.4 and ANALYSIS-005 | `9272daf` + identity `files=7 diff=f3503f4f4da1` at `b7d8453` | 2026-12-26 16:26 | | running | handoff in History | none |
+| Build 3 | developer | Claude Code / claude-sonnet-5-6 | none | Task 2.4 and ANALYSIS-005 | `9272daf` + identity `files=7 diff=f3503f4f4da1` at `b7d8453` | 2026-12-26 16:26 | 2026-12-26 16:31 | handed off | handoff in History | none |
+| QA 3 | qa | Claude Code / claude-sonnet-5-6 | none | Recheck of task 2.4; the full .NET suite and WebKit on the last target | `9272daf` + identity | 2026-12-26 16:31 | | running | `qa-003.md` | QA-031-040 |
+| Analysis 2 | code-analyzer | Claude Code / claude-opus-5-6, effort high | none | Recheck of ANALYSIS-005 | `9272daf` + identity | 2026-12-26 16:31 | | running | `analysis-002.md` | ANALYSIS-021-025 |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `9272daf` + identity | 2026-12-26 15:06 | 2026-12-26 15:38 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-005 |
 
 ## Findings
@@ -46,7 +49,7 @@ Open 1 · deferred 6 · verified 2 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-005 | [Analysis 1](analysis-001.md) | 1.2, 1.7 | suggestion | No | assigned | Build 3 | pending |
+| ANALYSIS-005 | [Analysis 1](analysis-001.md) | 1.2, 1.7 | suggestion | No | awaiting-verification | Build 3 | pending |
 | QA-002 | [QA 1](qa-001.md) | 1.2 | suggestion | No | deferred | PM | none |
 | QA-004 | [QA 1](qa-001.md) | 1.4 | suggestion | No | deferred | PM | none |
 | ANALYSIS-001 | [Analysis 1](analysis-001.md) | 1.2, 1.6 | suggestion | No | deferred | PM | none |
@@ -144,6 +147,15 @@ Open 1 · deferred 6 · verified 2 · dismissed 0 · duplicate 0
 - The user approved at gate B, with two changes before the push.
 - The PM revised design decision 6 (the target named once), the design goal and the spec sentence on what is looked at behind a link (ANALYSIS-005), and added task 2.4. `openspec validate --strict` passes.
 - ANALYSIS-005: fix, on the user's decision. Build 3 does it with task 2.4.
+
+### 2026-12-26 16:31 · Build 3 handed off, rechecks assigned
+
+- Task 2.4: the message names the target once and says "that folder" after it; "behind the link" when the target cannot be read. New screenshots.
+- ANALYSIS-005: the class comment and the sentence of `docs/architecture.md` are corrected. Text only.
+- The developer's checks on Windows: the build, 28 tests of `LinkGuardTests`, 5 browser tests of `linked-folders` in Edge, the format check. All passed.
+- For the screenshots the developer mapped a drive letter to a temporary folder and removed it afterwards. The PM checked that no mapped drive is left.
+- The PM ran the identity command: it gives the developer's summary line.
+- QA 3 rechecks task 2.4 with the full .NET suite and WebKit, because this is the last target before the push. Analysis 2 rechecks ANALYSIS-005, as the role that reported it.
 
 ## Follow-ups
 
