@@ -208,7 +208,7 @@ public sealed class LinkGuardTests
 
         Assert.Equal(
             $"Check out did not run, and nothing was changed. 'docs' in this worktree is a link to {world.Target}, but the repository has committed files under 'docs'. "
-            + $"Git would write and delete files in {world.Target}. To fix it, remove the link 'docs' (the files in {world.Target} stay) and try again.",
+            + "Git would write and delete files in that folder. To fix it, remove the link 'docs' (the files in that folder stay) and try again.",
             message);
 
         Assert.Equal(head, world.Head());
@@ -413,7 +413,7 @@ public sealed class LinkGuardTests
         await RefusedAsync(() => open.ContinueOperationAsync(), "Continue");
         var abort = await RefusedAsync(() => open.AbortOperationAsync(), "Abort");
 
-        Assert.EndsWith($"and try again. Do not abort in a terminal while the link stands: that would overwrite the files in {world.Target}.", abort);
+        Assert.EndsWith("and try again. Do not abort in a terminal while the link stands: that would overwrite the files in that folder.", abort);
         Assert.NotNull(await open.ReadOperationAsync());
         Assert.Equal(stopped, world.Head());
         world.TargetUnchanged();
@@ -424,11 +424,11 @@ public sealed class LinkGuardTests
     public void The_message_of_a_link_whose_target_cannot_be_read_names_the_link_only()
     {
         const string message = "Abort did not run, and nothing was changed. 'docs' in this worktree is a link, but the repository has committed files under 'docs'. "
-            + "Git would write and delete files behind the link 'docs'. To fix it, remove the link 'docs' (the files behind it stay) and try again.";
+            + "Git would write and delete files behind the link. To fix it, remove the link 'docs' (the files behind it stay) and try again.";
 
         Assert.Equal(message, LinkGuard.LinkMessage("Abort", "docs", null, abort: false));
         Assert.Equal(
-            message + " Do not abort in a terminal while the link stands: that would overwrite the files behind the link 'docs'.",
+            message + " Do not abort in a terminal while the link stands: that would overwrite the files behind the link.",
             LinkGuard.LinkMessage("Abort", "docs", null, abort: true));
     }
 

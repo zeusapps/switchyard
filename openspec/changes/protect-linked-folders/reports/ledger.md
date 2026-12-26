@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 16:50
-- Stage: 3. Review, recheck of fix round 2 of ANALYSIS-005 (Analysis 3 running)
+- Updated (UTC): 2026-12-26 16:51
+- Stage: 6. Close: the change is committed and pushed; waiting for Validate
 - Target: baseline `9272daf`, identity `files=7 diff=2d94c8b8b28c untracked=0/e3b0c44298fc`
 - Waiting for the user: nothing
-- Next: triage Analysis 3; commit; push; wait for Validate; merge into `main`; then archive, which the user approved, with the roadmap note and the clean-up of the branch and the trial package
+- Next: when Validate passes, merge into `main`; then archive, which the user approved, with the roadmap note and the clean-up of the branch and the trial package
 
 ## Current orchestrator
 
@@ -41,17 +41,16 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 3 | developer | Claude Code / claude-sonnet-5-6 | none | Task 2.4 and ANALYSIS-005 | `9272daf` + identity `files=7 diff=f3503f4f4da1` at `b7d8453` | 2026-12-26 16:26 | 2026-12-26 16:31 | handed off | handoff in History | none |
 | QA 3 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Recheck of task 2.4; the full .NET suite and WebKit on the last target | `9272daf` + identity | 2026-12-26 16:31 | 2026-12-26 16:47 | handed off | [qa-003.md](qa-003.md) | QA-031-040; none used |
 | Build 4 | developer | Claude Code / claude-sonnet-5-6 | none | Fix round 2 of ANALYSIS-005: one clause in the class comment and in `docs/architecture.md` | `9272daf` + identity `files=7 diff=fae34136b8ee` | 2026-12-26 16:47 | 2026-12-26 16:50 | handed off | handoff in History | none |
-| Analysis 3 | code-analyzer | Claude Code / claude-opus-5-6, effort high | none | Recheck of ANALYSIS-005, round 2 | `9272daf` + identity | 2026-12-26 16:50 | | running | `analysis-003.md` | ANALYSIS-026-030 |
+| Analysis 3 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | Recheck of ANALYSIS-005, round 2 | `9272daf` + identity | 2026-12-26 16:50 | 2026-12-26 16:51 | handed off | [analysis-003.md](analysis-003.md) | ANALYSIS-026-030; none used |
 | Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | Recheck of ANALYSIS-005 | `9272daf` + identity | 2026-12-26 16:31 | 2026-12-26 16:33 | handed off | [analysis-002.md](analysis-002.md) | ANALYSIS-021-025; none used |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `9272daf` + identity | 2026-12-26 15:06 | 2026-12-26 15:38 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-005 |
 
 ## Findings
 
-Open 1 · deferred 6 · verified 2 · dismissed 0 · duplicate 0
+Open 0 · deferred 6 · verified 3 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-005 | [Analysis 1](analysis-001.md) | 1.2, 1.7 | suggestion | No | awaiting-verification | Build 4 | failed in part by [Analysis 2](analysis-002.md); pending |
 | QA-002 | [QA 1](qa-001.md) | 1.2 | suggestion | No | deferred | PM | none |
 | QA-004 | [QA 1](qa-001.md) | 1.4 | suggestion | No | deferred | PM | none |
 | ANALYSIS-001 | [Analysis 1](analysis-001.md) | 1.2, 1.6 | suggestion | No | deferred | PM | none |
@@ -60,6 +59,7 @@ Open 1 · deferred 6 · verified 2 · dismissed 0 · duplicate 0
 | ANALYSIS-004 | [Analysis 1](analysis-001.md) | 1.4 | suggestion | No | deferred | PM | none |
 | QA-001 | [QA 1](qa-001.md) | 1.2, 1.5 | warning | Yes: a worktree without links must run the action | verified | Build 2 | [QA 2](qa-002.md) |
 | QA-003 | [QA 1](qa-001.md) | 1.1, 1.7, 2.3 | suggestion | No | verified | Build 2 | [QA 2](qa-002.md) |
+| ANALYSIS-005 | [Analysis 1](analysis-001.md) | 1.2, 1.7 | suggestion | No | verified | Build 4 | [Analysis 3](analysis-003.md), after a failed recheck in [Analysis 2](analysis-002.md) |
 
 ## History
 
@@ -178,6 +178,12 @@ Open 1 · deferred 6 · verified 2 · dismissed 0 · duplicate 0
 - The PM ran the identity command (the developer's summary line), read the changed lines of `LinkGuard.cs`: besides the message lines of Build 3, which QA 3 checked, only comment lines differ. The PM ran the 28 tests of `LinkGuardTests` on Windows: passed.
 - Coverage carried forward: the suites of QA 3 ran on `diff=fae34136b8ee`. The target `diff=2d94c8b8b28c` differs from it only by comment lines and one sentence of a document, so the full .NET suite, the browser specs and WebKit are not run again.
 
+### 2026-12-26 16:51 · Analysis 3 triage, second change commit
+
+- ANALYSIS-005: verified by Analysis 3. Both points of Analysis 2 are met, and the diff of `LinkGuard.cs` outside the message has comment lines only.
+- Task 2.4 is ticked. The PM's hygiene search over the changed files and the records found nothing.
+- The PM commits Builds 3 and 4 with the records and pushes the branch, as the user approved at gate B.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -185,9 +191,9 @@ Open 1 · deferred 6 · verified 2 · dismissed 0 · duplicate 0
 
 ## Completion
 
-- Current reports: [qa-002.md](qa-002.md) for the last target; [qa-001.md](qa-001.md) and [analysis-001.md](analysis-001.md) for the target before fix round 1, carried forward for all that the round did not touch
-- Acceptance: every scenario has a test or a trial (QA 1); the message of task 2.3 and the two fixes are checked on the last target (QA 2)
-- Findings: open 0, deferred 7, verified 2
-- Gaps not verified: macOS (no Validate run yet, no real Mac); a mounted disk; the real window
-- Commit: `b7d8453`, and its CI run: not run
-- OpenSpec tasks: 11 of 12 done; 3.2 at the close
+- Current reports: [qa-003.md](qa-003.md) and [analysis-003.md](analysis-003.md) for the last target; the earlier reports for all that the later rounds did not touch
+- Acceptance: every scenario has a test or a trial (QA 1); the message is checked on the target of QA 3; the last target differs from it by comments and one sentence of a document
+- Findings: open 0, deferred 6, verified 3
+- Gaps not verified: macOS on a real Mac; a mounted disk; the real window
+- Commit: `b7d8453` and the second change commit named in History, and its CI run: see History
+- OpenSpec tasks: 12 of 13 done; 3.2 at the close

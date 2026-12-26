@@ -42,10 +42,10 @@ function link(repo: Repo, name: string): { target: string } {
 
 const message = (action: string, target: string) =>
   `${action} did not run, and nothing was changed. 'docs' in this worktree is a link to ${target}, but the repository has committed files under 'docs'. `
-  + `Git would write and delete files in ${target}. To fix it, remove the link 'docs' (the files in ${target} stay) and try again.`;
+  + "Git would write and delete files in that folder. To fix it, remove the link 'docs' (the files in that folder stay) and try again.";
 
 const abortMessage = (target: string) =>
-  `${message("Abort", target)} Do not abort in a terminal while the link stands: that would overwrite the files in ${target}.`;
+  `${message("Abort", target)} Do not abort in a terminal while the link stands: that would overwrite the files in that folder.`;
 
 /** The notice holds the whole message, and none of it is cut off. */
 async function expectRefusal(page: Page, text: string): Promise<void> {

@@ -16,7 +16,7 @@
 - [x] 2.2 Take screenshots of one refusal in light and dark from that spec; verify that the files are in the change's `screenshots/`.
 - [x] 2.3 Change the refusal message to the text of design decision 6, with no advice of a symbolic link, in the check, its tests, the browser spec and `docs/architecture.md`, and take the two screenshots again; verify with the tests of the message for a check-out, an Abort and a link whose target cannot be read.
 
-- [ ] 2.4 Name the target once in the refusal message and say "that folder" after it (design decision 6), in the check, its tests, the browser spec, `docs/architecture.md` and the two screenshots; correct the sentences of the class comment and of `docs/architecture.md` that say that nothing behind a link is looked at (ANALYSIS-005). Verify with the tests of the message and by reading the corrected text.
+- [x] 2.4 Name the target once in the refusal message and say "that folder" after it (design decision 6), in the check, its tests, the browser spec, `docs/architecture.md` and the two screenshots; correct the sentences of the class comment and of `docs/architecture.md` that say that nothing behind a link is looked at (ANALYSIS-005). Verify with the tests of the message and by reading the corrected text.
 
 ## 3. Integration
 

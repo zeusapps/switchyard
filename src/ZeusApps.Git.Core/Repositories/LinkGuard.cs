@@ -5,7 +5,9 @@ namespace ZeusApps.Git.Repositories;
 /// disk, stands at a committed path or at a folder above one, because git would write and delete behind it. A symbolic link is not
 /// refused: git replaces the link itself. Committed paths are those of <c>HEAD</c>, of the index, and of what the action brings in.
 /// <para>Only Windows has junctions, so elsewhere nothing is looked at. Git lists the paths; the folder itself is never listed, and
-/// nothing behind a link is looked at. A folder that cannot be looked at refuses the action too.</para>
+/// the app itself goes through no link. Git's <c>diff-files</c> reads the size and the time of committed files behind a junction, and
+/// seldom their content, as <c>git status</c> does on every refresh; nothing there is changed. A folder that cannot be looked at
+/// refuses the action too.</para>
 /// </summary>
 internal static class LinkGuard
 {
@@ -27,7 +29,8 @@ internal static class LinkGuard
         }
 
         // The index without a look at the disk, and apart from it the files that are not on disk as they were: diff-files looks at
-        // the files several at a time, where "ls-files -m" takes them one by one.
+        // the files several at a time, where "ls-files -m" takes them one by one. It takes a junction for a folder, so it reads the size
+        // and the time of the files behind one.
         var index = ReadAsync(git, folder, ["ls-files", "-z", "-s"]);
         var changed = ReadAsync(git, folder, ["diff-files", "--name-only", "-z", "--ignore-submodules=all"]);
         var trees = new[] { "HEAD" }.Concat(incoming.Commits).Select(commit => ReadTreeAsync(git, folder, commit)).ToList();
@@ -146,8 +149,9 @@ internal static class LinkGuard
     internal static string LinkMessage(string action, string path, string? target, bool abort)
     {
         var link = target is null ? "a link" : $"a link to {target}";
-        var files = target is null ? $"behind the link '{path}'" : $"in {target}";
-        var kept = target is null ? "behind it" : $"in {target}";
+        // The target stands once, so that a long path does not fill the message.
+        var files = target is null ? "behind the link" : "in that folder";
+        var kept = target is null ? "behind it" : "in that folder";
         var message = $"{action} did not run, and nothing was changed. '{path}' in this worktree is {link}, but the repository has committed files under '{path}'. "
             + $"Git would write and delete files {files}. To fix it, remove the link '{path}' (the files {kept} stay) and try again.";
         return abort ? $"{message} Do not abort in a terminal while the link stands: that would overwrite the files {files}." : message;
