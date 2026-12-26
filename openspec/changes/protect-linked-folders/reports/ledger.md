@@ -6,10 +6,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 16:23
+- Updated (UTC): 2026-12-26 16:26
 - Stage: Gate B. The change is committed on its branch as `b7d8453`; the trial package is made; nothing is running
 - Target: baseline `9272daf`, identity `files=7 diff=f3503f4f4da1 untracked=3/7c705770b0a7`
-- Waiting for the user: three open questions, to be asked again at gate B: the shorter wording of the message (the target named once, then "that folder"); whether ANALYSIS-005 is corrected in this change; whether the PM deletes the leftover test folders `D:\sy-qa001`, `D:\sy-shots-512` and `qa\perf` in the session's temporary folder
+- Waiting for the user: gate B. Three answers: the shorter wording of the message (the target named once, then "that folder"); whether ANALYSIS-005 is corrected in this change; the push and the merge
 - Next: after approval, push the branch, wait for Validate, merge into `main`, archive, finish task 3.2. A changed wording first gets a developer run and a recheck
 
 ## Current orchestrator
@@ -26,6 +26,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-25 | Step 9e comes after 9c and before 9b, because it is about losing files (roadmap) | This change is planned next |
 | 2026-12-26 14:35 | Gate A: plan approved, with the plain rule of design decision 1 | Groups 1 and 2 may start |
 | 2026-12-26 15:28 | The refusal message must explain clearly what happened and how to fix it. The user approved the new wording (design decision 6) and the revisions of the spec, the design, the proposal and the tasks | No advice of a symbolic link; new task 2.3 |
+| 2026-12-26 16:26 | The user removed the leftover test folders | Nothing of the reviews is left on the disks, except the trial package |
 
 ## Runs
 
