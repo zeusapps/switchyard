@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 22:32
-- Stage: 5. Accept; gate B
+- Updated (UTC): 2026-12-26 23:09
+- Stage: 6. Close, stopped at Validate: two failures (Build 5 running)
 - Target: baseline `31e5b52`, identity `files=48 diff=6d4b06dc9da9 untracked=0/e3b0c44298fc`
-- Waiting for the user: the approval of push and merge
-- Next: after the approval: push, Validate, merge, archive, the roadmap's completion note, cleanup
+- Waiting for the user: nothing
+- Next: check the handoff of Build 5; push; Validate; then merge, archive and cleanup, all approved by the user
 
 ## Current orchestrator
 
@@ -29,6 +29,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-26 18:28 | The badge is a small picture of Claude or of Codex | New requirement and task 2.5; built in the fix round |
 | 2026-12-26 18:32 | Rerun once the failed macOS job of Validate run 51983550059 on `main` | The PM reran it; a second failure of the same kind is left to wait for capacity |
 | 2026-12-26 20:30 | After a trial of the package in this repository: three looks for the badge. Working gets the moving border of the commit box's draft in place of the green dot; an agent that waits for the user (question, permission, error) gets a static amber corner mark; open stays the plain subdued picture | New requirements, design decision 7 revised, task 2.7; push and merge are not approved yet |
+| 2026-12-26 | Gate B: push the branch and merge into `main` after Validate passes on Windows and macOS | The PM pushed `604f9e1` |
+| 2026-12-27 | Archive of this change after the merge: approved. For the night the user is away: every check may run, visible ones too, at full speed with `-Full` | The PM keeps to one heavy run at a time |
 
 ## Runs
 
@@ -43,6 +45,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 3 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Task 2.7, the Escape clause of QA-001, the commit box's border; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 20:42 | 2026-12-26 21:27 | handed off | [qa-003.md](qa-003.md) | QA-031-040; none used |
 | Build 4 | developer | Claude Code / claude-sonnet-5-6 | none | Task 2.8: the reason decides the waiting look | `95d0c29` | 2026-12-26 21:45 | 2026-12-26 21:49 | handed off | handoff in History | none |
 | QA 4 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Task 2.8; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 21:49 | 2026-12-26 22:23 | handed off | [qa-004.md](qa-004.md) | QA-041-050; used 041 |
+| Build 5 | developer | Claude Code / claude-sonnet-5-6 | none | The two failures of Validate run 52018865148 | `604f9e1` | 2026-12-26 23:09 | | running | handoff in History | none |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `31e5b52` + identity | 2026-12-26 18:25 | 2026-12-26 18:34 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-007 |
 
 ## Findings
@@ -196,6 +199,12 @@ Open 0 · deferred 7 · verified 3 · dismissed 0 · duplicate 1
 ### 2026-12-26 22:32 · The user's third trial
 
 - The user ran the third package in this repository. While this session worked and then asked a question, the user saw the amber mark on the badge. So the waiting look works with the real Bell Tower on Windows.
+
+### 2026-12-26 23:09 · Validate run 52018865148 failed in both jobs
+
+- macOS, .NET tests: `AgentSessionReaderTests.A_command_that_hangs_is_ended_at_the_limit` failed in 222 ms. The read ended empty at the limit, as it must, but the stand-in's process could still be found by its id. Either the reader does not wait for the ended process on a Unix system, or the process is not ended there. 1215 other tests passed.
+- Windows, browser tests: `all-files.spec.ts`, the test of a folder that cannot be read, found two notes, under `src` and under `vendor`, where it expects one. It passed in QA 4 on the same sources and in the run on `4633bf7`. The change does not touch that view; the cause is not known yet.
+- Build 5 is assigned for both. Nothing is merged.
 
 ## Follow-ups
 
