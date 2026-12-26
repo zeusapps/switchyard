@@ -1,3 +1,5 @@
+@use "../../../styles/ai-border" as *;
+
 :host {
   display: inline-flex;
   flex: none;
@@ -22,6 +24,23 @@
   --agent-glyph-padding: 1px;
 }
 
+// An agent works: the moving border around the picture, without a glow. The picture keeps its size and the badge grows by the border.
+.client[data-look="working"] {
+  width: 20px;
+  height: 20px;
+  border: 2px solid;
+  border-radius: 50%;
+  @include ai-border(var(--surface));
+  // The mixin's negative margin is for a box that had a border before. The badge had none.
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .client[data-look="working"] {
+    animation: none;
+  }
+}
+
 // A session that is only open: the picture alone, subdued.
 .client[data-look="open"] > :first-child {
   opacity: 0.75;
@@ -37,14 +56,15 @@
   stroke-linejoin: round;
 }
 
-// The mark for "works" is a shape of its own, so the looks do not differ by color or brightness only. It does not move.
-.working-mark {
+// An agent waits for the user: a mark at the picture's corner. It is a shape of its own, so the looks do not differ by color only. It
+// does not move.
+.waiting-mark {
   position: absolute;
   right: -3px;
   bottom: -3px;
   width: 9px;
   height: 9px;
-  fill: var(--accent);
+  fill: var(--attention);
   // A ring of the background's color keeps the dot apart from the picture.
   stroke: var(--surface);
   stroke-width: 1.5;
@@ -75,7 +95,11 @@
 
 // Windows' forced colors keep the shapes; the system color keeps them visible.
 @media (forced-colors: active) {
-  .working-mark {
+  .client[data-look="working"] {
+    border-color: CanvasText;
+  }
+
+  .waiting-mark {
     fill: CanvasText;
     stroke: Canvas;
   }

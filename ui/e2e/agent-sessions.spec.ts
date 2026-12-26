@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { afterReading, openShop, refocus, rowBadge, tabBadge } from "./agents";
 import { expect, test } from "./app";
 import { menuItem, sidebarRow, toolbar } from "./branches";
@@ -15,6 +15,10 @@ test.beforeEach(({ backend }) => backend.bellTower.install());
 test.afterEach(({ backend }) => backend.bellTower.clear());
 
 const tip = (page: Page) => page.getByTestId("agent-tip");
+
+/** The test ids of the parts of a badge that have an animation. */
+const moving = (badge: Locator) =>
+  badge.evaluate((element) => [element, ...element.querySelectorAll("*")].filter((part) => getComputedStyle(part).animationName !== "none").map((part) => part.getAttribute("data-testid") ?? part.tagName));
 
 test("without Bell Tower there is no badge and the questions are as before", async ({ backend, signedIn: page }) => {
   const { login } = await openShop(page, sandbox, "none");
@@ -33,7 +37,7 @@ test("without Bell Tower there is no badge and the questions are as before", asy
   await expect(removal(page).getByTestId("agent-line")).toHaveCount(0);
 });
 
-test("a working session and an open one get different badges, which name them, and go when the sessions end", async ({ backend, signedIn: page }) => {
+test("a working session and a waiting one get different badges, which name them, and go when the sessions end", async ({ backend, signedIn: page }) => {
   const { login, search } = await openShop(page, sandbox, "shop");
   await expect(page.getByTestId("worktree-agent")).toHaveCount(0);
 
@@ -45,8 +49,23 @@ test("a working session and an open one get different badges, which name them, a
 
   await expect(rowBadge(page, "shop-fix-login")).toHaveAttribute("data-look", "working");
   await expect(tabBadge(page, "shop-fix-login")).toHaveAttribute("data-look", "working");
-  await expect(rowBadge(page, "shop-search")).toHaveAttribute("data-look", "open");
-  await expect(tabBadge(page, "shop-search")).toHaveAttribute("data-look", "open");
+  await expect(rowBadge(page, "shop-search")).toHaveAttribute("data-look", "waiting");
+  await expect(tabBadge(page, "shop-search")).toHaveAttribute("data-look", "waiting");
+  for (const badge of [rowBadge(page, "shop-search"), tabBadge(page, "shop-search")]) {
+    await expect(badge.getByTestId("agent-waiting")).toBeVisible();
+    // Nothing on a waiting badge moves.
+    expect(await moving(badge)).toEqual([]);
+  }
+  for (const badge of [rowBadge(page, "shop-fix-login"), tabBadge(page, "shop-fix-login")]) {
+    // The border goes around the picture, which keeps its size.
+    const client = badge.getByTestId("agent-client");
+    await expect(client).toHaveCSS("width", "20px");
+    await expect(client).toHaveCSS("border-top-width", "2px");
+    await expect(client).toHaveCSS("box-shadow", "none");
+    await expect(client.locator("app-person-picture")).toHaveCSS("width", "16px");
+    await expect(badge.getByTestId("agent-waiting")).toHaveCount(0);
+    expect(await moving(badge)).toEqual(["agent-client"]);
+  }
   await expect(rowBadge(page, "shop")).toHaveCount(0);
   await expect(page.getByTestId("tab-agent")).toHaveCount(2);
 
@@ -86,9 +105,9 @@ test("a badge has one picture for each client, with the look of its own sessions
     const clients = badge.getByTestId("agent-client");
     await expect(clients).toHaveCount(2);
     await expect(clients.nth(0)).toHaveAttribute("data-look", "open");
-    await expect(clients.nth(0).getByTestId("agent-working")).toHaveCount(0);
+    await expect(clients.nth(0).getByTestId("agent-waiting")).toHaveCount(0);
     await expect(clients.nth(1)).toHaveAttribute("data-look", "working");
-    await expect(clients.nth(1).getByTestId("agent-working")).toBeVisible();
+    await expect(clients.nth(1)).toHaveCSS("border-top-width", "2px");
     // The pictures are the built-in ones of the history, and they load.
     for (const [at, file] of ["claude.svg", "openai.svg"].entries()) {
       const picture = clients.nth(at).locator("img");
@@ -101,7 +120,20 @@ test("a badge has one picture for each client, with the look of its own sessions
   await expect(unknown.getByTestId("agent-plain")).toBeVisible();
 });
 
-test("a badge with the focus takes no keys from the app", async ({ backend, signedIn: page }) => {
+test("with reduced motion the border of a working badge stands still", async ({ openApp, backend }) => {
+  const page = await openApp(undefined, { reducedMotion: "reduce" });
+  const { login } = await openShop(page, sandbox, "still");
+  backend.bellTower.set([{ client: "codex", folder: login, name: "login fix", activity: "working" }]);
+  await afterReading(page, () => expect(rowBadge(page, "still-fix-login")).toBeVisible({ timeout: 500 }));
+  for (const badge of [rowBadge(page, "still-fix-login"), tabBadge(page, "still-fix-login")]) {
+    const client = badge.getByTestId("agent-client");
+    await expect(client).toHaveCSS("border-top-width", "2px");
+    await expect(client).toHaveCSS("background-image", /linear-gradient\(90deg/);
+    expect(await moving(badge)).toEqual([]);
+  }
+});
+
+test("a badge with the focus takes no keys from the app, but for the Escape that closes its text", async ({ backend, signedIn: page }) => {
   const { login } = await openShop(page, sandbox, "keys");
   backend.bellTower.set([{ client: "codex", folder: login, name: "login fix", activity: "working" }]);
   const badge = rowBadge(page, "keys-fix-login");
@@ -115,7 +147,7 @@ test("a badge with the focus takes no keys from the app", async ({ backend, sign
   await page.keyboard.press("Escape");
   await expect(search).toHaveCount(0);
 
-  // Escape closes the hover text of the badge and, as elsewhere, an open diff.
+  // The first Escape closes the hover text of the badge and goes no further; without the text, Escape closes the diff as elsewhere.
   // The click on the badge opened its worktree, so the change is made there.
   writeFileSync(join(login, "src/login.ts"), "export const login = 2;\n");
   await selectWorkingTree(page);
@@ -125,6 +157,9 @@ test("a badge with the focus takes no keys from the app", async ({ backend, sign
   await expect(tip(page)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(tip(page)).toHaveCount(0);
+  await expect(page.getByTestId("diff-view")).toBeVisible();
+  await expect(badge).toBeFocused();
+  await page.keyboard.press("Escape");
   await expect(page.getByTestId("diff-view")).toHaveCount(0);
 });
 

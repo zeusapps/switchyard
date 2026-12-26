@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal } from "@angular/core";
-import { AGENT_PICTURES, agentClients, agentLook, clientName, sessionLine } from "../../core/agent-sessions";
+import { AGENT_PICTURES, agentClients, agentLook, clientName, isWorking, sessionLine } from "../../core/agent-sessions";
 import type { AgentSession } from "../../core/repository-types";
 import { PersonPicture } from "../person-picture/person-picture";
 
 /**
  * The badge of a worktree with a live agent session, on its tab and in the sidebar: the built-in picture of each client that has a session
- * there. A dot at a picture's corner says that an agent of that client works there; without it, and subdued, a session is only open.
+ * there. A moving border around a picture says that an agent of that client works there, a dot at its corner that one waits for the user;
+ * alone and subdued, a session is only open.
  * Pointing at the badge, or reaching it with Tab, names the sessions.
  */
 @Component({
@@ -41,7 +42,7 @@ export class AgentMark {
     }),
   );
   protected readonly lines = computed(() => this.sessions().map(sessionLine));
-  protected readonly label = computed(() => `${this.look() === "working" ? "An agent works here" : "An agent session is open here"}. ${this.lines().join("; ")}`);
+  protected readonly label = computed(() => `${this.sessions().some(isWorking) ? "An agent works here" : "An agent session is open here"}. ${this.lines().join("; ")}`);
   protected readonly place = signal<{ left: number; top: number } | null>(null);
 
   protected show(): void {
@@ -53,8 +54,14 @@ export class AgentMark {
     this.place.set(null);
   }
 
-  /** Escape closes the text. Every key goes on to the app, so that a badge with the focus takes none of its shortcuts. */
+  /**
+   * Escape on an open text closes it and goes no further, so that an open diff stays. Every other key, and Escape without the text, goes
+   * on to the app, so that a badge with the focus takes none of its shortcuts.
+   */
   protected key(event: KeyboardEvent): void {
-    if (event.key === "Escape") this.hide();
+    if (event.key !== "Escape" || this.place() === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.hide();
   }
 }

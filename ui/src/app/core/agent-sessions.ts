@@ -1,13 +1,20 @@
 import type { AgentSession } from "./repository-types";
 
-/** Whether an agent works there now: the badge's working look. Every other activity, also one that is not known, is only open. */
+/** Whether an agent works there now. An activity that is not known is not work. */
 export function isWorking(session: AgentSession): boolean {
   return session.activity === "working" || session.activity === "background work";
 }
 
-export type AgentLook = "working" | "open";
+/** Whether a session waits for the user: it stopped with a question, for a permission or with an error. A session that works never waits. */
+export function isWaiting(session: AgentSession): boolean {
+  return !isWorking(session) && (session.reason === "question" || session.reason === "permission" || session.reason === "error");
+}
 
+export type AgentLook = "working" | "waiting" | "open";
+
+/** The one look for several sessions: waiting wins over working, because a working agent needs nothing from the user. */
 export function agentLook(sessions: readonly AgentSession[]): AgentLook {
+  if (sessions.some(isWaiting)) return "waiting";
   return sessions.some(isWorking) ? "working" : "open";
 }
 
@@ -34,9 +41,11 @@ export function clientName(client: string): string {
   return client === "claude" ? "Claude Code" : client === "codex" ? "Codex" : "agent";
 }
 
-/** What a session does, in the words of the hover text. A wait or an error says more than the activity does. */
+/** What a session does, in the words of the hover text. For a session that does not work, a wait or an error says more than the activity. */
 export function sessionDoes(session: AgentSession): string {
   if (session.activity === "unavailable") return "cannot be reached";
+  // A session that works is never waiting, so the words agree with the look.
+  if (isWorking(session)) return "works";
   switch (session.reason) {
     case "permission":
       return "waits for a permission";
@@ -45,7 +54,6 @@ export function sessionDoes(session: AgentSession): string {
     case "error":
       return "had an error";
   }
-  if (isWorking(session)) return "works";
   return session.reason === "done" ? "is done" : "is idle";
 }
 

@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 20:42
-- Stage: 3. Review of Build 3 (QA 3 running)
+- Updated (UTC): 2026-12-26 21:27
+- Stage: 5. Accept; gate B
 - Target: baseline `31e5b52`, identity `files=48 diff=84ad796f69be untracked=1/ad339b4c9ba7`
-- Waiting for the user: nothing
-- Next: triage QA 3; then the new trial package and gate B
+- Waiting for the user: the second trial, and the approval of push and merge
+- Next: after the approval: push, Validate, merge, archive, the roadmap's completion note, cleanup
 
 ## Current orchestrator
 
@@ -40,16 +40,16 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Recheck of QA-001, QA-002, tasks 2.5 and 2.6; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 19:19 | 2026-12-26 20:22 | handed off | [qa-002.md](qa-002.md) | QA-021-030; none used |
 | Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | Recheck of ANALYSIS-001 | `31e5b52` + identity | 2026-12-26 19:19 | 2026-12-26 19:21 | handed off | [analysis-002.md](analysis-002.md) | ANALYSIS-021-025; none used |
 | Build 3 | developer | Claude Code / claude-sonnet-5-6 | none | Task 2.7 (three looks) and the Escape clause of QA-001 | `7745aa0` | 2026-12-26 20:30 | 2026-12-26 20:42 | handed off | handoff in History | none |
-| QA 3 | qa | Claude Code / claude-sonnet-5-6 | none | Task 2.7, the Escape clause of QA-001, the commit box's border; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 20:42 | | running | `qa-003.md` | QA-031-040 |
+| QA 3 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Task 2.7, the Escape clause of QA-001, the commit box's border; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 20:42 | 2026-12-26 21:27 | handed off | [qa-003.md](qa-003.md) | QA-031-040; none used |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `31e5b52` + identity | 2026-12-26 18:25 | 2026-12-26 18:34 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-007 |
 
 ## Findings
 
-Open 1 · deferred 6 · verified 2 · dismissed 0 · duplicate 1
+Open 0 · deferred 7 · verified 2 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-001 | [QA 1](qa-001.md) | 2.1 | suggestion (was warning) | No: Ctrl+F is fixed and verified by [QA 2](qa-002.md); one Escape on a badge with open text also closes the open diff | awaiting-verification | Build 3 | [QA 2](qa-002.md), in part |
+| QA-001 | [QA 1](qa-001.md) | 2.1 | suggestion (was warning) | No: Ctrl+F is fixed and verified by [QA 2](qa-002.md); with keyboard focus and on the row badge Escape closes only the text, verified by [QA 3](qa-003.md); when the text was opened by the pointer alone, as after a click on a tab badge, Escape closes the open diff and the text stays | deferred | PM | [QA 3](qa-003.md), in part |
 | QA-002 | [QA 1](qa-001.md) | 1.1, 1.3; decision 3 | suggestion | No | verified | Build 2 | [QA 2](qa-002.md) |
 | ANALYSIS-003 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
 | ANALYSIS-004 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
@@ -161,6 +161,15 @@ Open 1 · deferred 6 · verified 2 · dismissed 0 · duplicate 1
 - The PM ran the identity command: it gives the developer's summary line. Twelve screenshots.
 - No analysis run for this round: it changes looks and styles, moves one mixin, and adds no structure. QA covers it.
 
+### 2026-12-26 21:27 · QA 3 triage and acceptance
+
+- The report gives the same identity before and after. On Windows: the build, 1241 .NET tests, 1034 interface unit tests, the full browser suite in Edge (666 passed, 124 skipped), the WebKit specs (121 passed, 26 skipped) and the format check passed. Not verified: macOS, the real window. No visible check ran.
+- Task 2.7: met. The commit box's compiled rules are unchanged.
+- QA-001: still open in one case after its two fix rounds, as a suggestion. A click on a tab badge does not give it the focus; then, and whenever the text was opened by the pointer alone, one Escape closes the open diff and the text stays. With keyboard focus and on a clicked row badge it is right. The PM defers it and tells the user at gate B: nothing is lost but the open diff, and the limit of fix rounds is reached.
+- The amber mark is visible in the themes that QA viewed; its lowest contrast is 2.23:1, on hover in Solarized Light. No finding.
+- QA on the pictures: working is clear; waiting is recognizable but subtle in light; open is only weakly subdued in dark; no picture shows Claude working. For the user's look at the trial.
+- The PM looked at the three-looks pictures, ran the hygiene search (no hit) and ticked task 2.7.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -168,9 +177,9 @@ Open 1 · deferred 6 · verified 2 · dismissed 0 · duplicate 1
 
 ## Completion
 
-- Current reports: [qa-002.md](qa-002.md), [analysis-002.md](analysis-002.md)
-- Acceptance: every scenario has a test or a trial on Windows; the PM looked at the screenshots
-- Findings: none open; deferred ANALYSIS-003 to ANALYSIS-007, QA-001 (the Escape clause) and QA-003
-- Gaps not verified: macOS, the real window, the real Bell Tower and the time of its list, forced colors
+- Current reports: [qa-003.md](qa-003.md), [analysis-002.md](analysis-002.md)
+- Acceptance: every scenario has a test or a trial on Windows; the PM looked at the screenshots; the user saw a real session's badge in the first trial
+- Findings: none open; deferred ANALYSIS-003 to ANALYSIS-007, QA-001 (Escape after a pointer-only open) and QA-003
+- Gaps not verified: macOS, the real window by an agent, the time of Bell Tower's real list, forced colors
 - Commit: on `change/show-agents-in-worktrees`, not pushed, and its CI run: not run
 - OpenSpec tasks: all done but 3.2, which is done at the close
