@@ -6,7 +6,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 17:56
+- Updated (UTC): 2026-12-26 18:00
 - Stage: Gate A. The plan is written and passes strict validation; nothing is running.
 - Target: base `31e5b52`; no implementation yet
 - Waiting for the user: approval of the plan
@@ -44,6 +44,10 @@ No review has run yet.
 - The PM read Bell Tower's repository, read-only: `bell-tower list` gives the live sessions as JSON, so no change in Bell Tower comes first. The roadmap note is corrected.
 - The PM wrote the proposal, the spec of `agent-sessions`, the design, the tasks and the brief on `change/show-agents-in-worktrees`, from `31e5b52`.
 - No visible check applies: the change touches neither the window host, the startup nor the packaging.
+
+### 2026-12-26 18:00 · The search for Bell Tower's program
+
+- The user said that `bell-tower` is not on `PATH`. The PM saw, read-only, that its launcher stands in the usual program folder under the local application data and that its tray runs. Design decision 2 now names three places for the search, and task 1.3 tests them.
 
 ## Follow-ups
 
