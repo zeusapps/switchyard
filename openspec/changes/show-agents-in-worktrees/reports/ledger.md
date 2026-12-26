@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 21:27
-- Stage: 5. Accept; gate B
+- Updated (UTC): 2026-12-26 21:45
+- Stage: 2. Build, correction after the user's second trial (Build 4 running)
 - Target: baseline `31e5b52`, identity `files=48 diff=84ad796f69be untracked=1/ad339b4c9ba7`
-- Waiting for the user: the second trial, and the approval of push and merge
-- Next: after the approval: push, Validate, merge, archive, the roadmap's completion note, cleanup
+- Waiting for the user: nothing
+- Next: check the handoff of Build 4; QA rechecks task 2.8; new trial package; gate B
 
 ## Current orchestrator
 
@@ -41,6 +41,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | Recheck of ANALYSIS-001 | `31e5b52` + identity | 2026-12-26 19:19 | 2026-12-26 19:21 | handed off | [analysis-002.md](analysis-002.md) | ANALYSIS-021-025; none used |
 | Build 3 | developer | Claude Code / claude-sonnet-5-6 | none | Task 2.7 (three looks) and the Escape clause of QA-001 | `7745aa0` | 2026-12-26 20:30 | 2026-12-26 20:42 | handed off | handoff in History | none |
 | QA 3 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Task 2.7, the Escape clause of QA-001, the commit box's border; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 20:42 | 2026-12-26 21:27 | handed off | [qa-003.md](qa-003.md) | QA-031-040; none used |
+| Build 4 | developer | Claude Code / claude-sonnet-5-6 | none | Task 2.8: the reason decides the waiting look | `95d0c29` | 2026-12-26 21:45 | | running | handoff in History | none |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `31e5b52` + identity | 2026-12-26 18:25 | 2026-12-26 18:34 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-007 |
 
 ## Findings
@@ -169,6 +170,12 @@ Open 0 · deferred 7 · verified 2 · dismissed 0 · duplicate 1
 - The amber mark is visible in the themes that QA viewed; its lowest contrast is 2.23:1, on hover in Solarized Light. No finding.
 - QA on the pictures: working is clear; waiting is recognizable but subtle in light; open is only weakly subdued in dark; no picture shows Claude working. For the user's look at the trial.
 - The PM looked at the three-looks pictures, ran the hygiene search (no hit) and ticked task 2.7.
+
+### 2026-12-26 21:45 · The user's second trial: a question in the middle of work
+
+- The user ran the second package. The ring showed while this session worked. When this session asked a question, the badge still showed the ring and the text "works".
+- The PM read Bell Tower's source, read-only: the activity stays `working` until the foreground turn stops, so an agent that asks in the middle of its turn has the activity `working` and the reason `Question`; Bell Tower's own window puts a session that waits under "Needs you" before it looks at the activity. The PM's rule that a working session is never waiting was wrong, and so was the PM's correction of the hover text in Build 3. Whether the user's picture was also only up to a minute old is not known.
+- The PM revised the spec and design decision 7 and added task 2.8: the reason decides. This corrects the PM's error inside what the user approved, so no new approval of the plan is asked. openspec validate --strict passes.
 
 ## Follow-ups
 

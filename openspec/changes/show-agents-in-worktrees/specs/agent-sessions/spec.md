@@ -25,7 +25,7 @@ The app SHALL show a badge on a worktree in which at least one live agent sessio
 - **THEN** the badge is gone
 
 ### Requirement: Three looks: works, waits for the user, open
-The badge SHALL have three looks: working, when a session there works or has background work; waiting, when a session there does not work and stopped with a question, for a permission or with an error; and open otherwise. When the sessions of one picture differ, waiting SHALL win over working, and working over open. The difference between the looks SHALL NOT rest on color alone.
+The badge SHALL have three looks: waiting, when Bell Tower gives a session there the reason of a question, a permission or an error, whatever its activity is; working, when a session there works or has background work and has no such reason; and open otherwise. When the sessions of one picture differ, waiting SHALL win over working, and working over open. The difference between the looks SHALL NOT rest on color alone.
 
 #### Scenario: An agent works
 - **GIVEN** a session in `fix-login` whose activity is working
@@ -46,6 +46,11 @@ The badge SHALL have three looks: working, when a session there works or has bac
 - **GIVEN** the only session in `fix-login` is idle and stopped with a question
 - **WHEN** the list is shown
 - **THEN** the badge has the waiting look
+
+#### Scenario: An agent asks in the middle of its work
+- **GIVEN** a session in `fix-login` whose activity is working and whose reason is a question
+- **WHEN** the list is shown
+- **THEN** the badge has the waiting look, and the text says that it waits for an answer
 
 #### Scenario: A session had an error
 - **GIVEN** the only session in `fix-login` is idle and stopped with an error
