@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 16:22
-- Stage: 5. Accept: the change is committed on its branch; the trial package is being made
+- Updated (UTC): 2026-12-26 16:23
+- Stage: Gate B. The change is committed on its branch as `b7d8453`; the trial package is made; nothing is running
 - Target: baseline `9272daf`, identity `files=7 diff=f3503f4f4da1 untracked=3/7c705770b0a7`
 - Waiting for the user: three open questions, to be asked again at gate B: the shorter wording of the message (the target named once, then "that folder"); whether ANALYSIS-005 is corrected in this change; whether the PM deletes the leftover test folders `D:\sy-qa001`, `D:\sy-shots-512` and `qa\perf` in the session's temporary folder
-- Next: the trial package and the trial script, then gate B. Task 3.2 is finished at the close, with the completion note
+- Next: after approval, push the branch, wait for Validate, merge into `main`, archive, finish task 3.2. A changed wording first gets a developer run and a recheck
 
 ## Current orchestrator
 
@@ -130,6 +130,12 @@ Open 0 · deferred 7 · verified 2 · dismissed 0 · duplicate 0
 - Tasks 1.1-1.7, 2.1-2.3 and 3.1 are ticked. The roadmap row says that the step waits for the user's trial.
 - Not verified: macOS, a mounted disk, a run in the real window.
 
+### 2026-12-26 16:23 · Commit and trial package
+
+- The change is committed on `change/protect-linked-folders` as `b7d8453`. The commit holds the seven implementation files, the roadmap row and the change's records and screenshots, as meant.
+- The trial package is built from that commit in the session's temporary folder, `trial-9e`. No window was opened.
+- The PM probed with plain git, in a throwaway repository on Windows, that the fix of the message works: after the junction is removed, a check-out and a stash run, and the files in the target stay.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -141,5 +147,5 @@ Open 0 · deferred 7 · verified 2 · dismissed 0 · duplicate 0
 - Acceptance: every scenario has a test or a trial (QA 1); the message of task 2.3 and the two fixes are checked on the last target (QA 2)
 - Findings: open 0, deferred 7, verified 2
 - Gaps not verified: macOS (no Validate run yet, no real Mac); a mounted disk; the real window
-- Commit: see History, and its CI run: not run
+- Commit: `b7d8453`, and its CI run: not run
 - OpenSpec tasks: 11 of 12 done; 3.2 at the close
