@@ -6,10 +6,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 22:23
+- Updated (UTC): 2026-12-26 22:32
 - Stage: 5. Accept; gate B
 - Target: baseline `31e5b52`, identity `files=48 diff=6d4b06dc9da9 untracked=0/e3b0c44298fc`
-- Waiting for the user: the third trial, and the approval of push and merge
+- Waiting for the user: the approval of push and merge
 - Next: after the approval: push, Validate, merge, archive, the roadmap's completion note, cleanup
 
 ## Current orchestrator
@@ -192,6 +192,10 @@ Open 0 · deferred 7 · verified 3 · dismissed 0 · duplicate 1
 - Task 2.8: met. A trial with the stand-in, activity `working` and reason `Question`, showed the amber mark and no ring on the row and the tab; two pictures of it are in `screenshots/`. The developer's two choices are judged sensible.
 - QA-041: design decision 3 still said that the activity alone gives the look. It is the PM's planning text; the PM corrected it, and `openspec validate --strict` passes.
 - The PM ticked task 2.8.
+
+### 2026-12-26 22:32 · The user's third trial
+
+- The user ran the third package in this repository. While this session worked and then asked a question, the user saw the amber mark on the badge. So the waiting look works with the real Bell Tower on Windows.
 
 ## Follow-ups
 
