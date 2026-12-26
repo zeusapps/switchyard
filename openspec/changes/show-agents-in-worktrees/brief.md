@@ -12,7 +12,7 @@ Every assignment names this file. Where an assignment differs from the brief, th
 
 ## Goal
 
-A worktree where a Claude Code or Codex session is live gets a badge, read from `bell-tower list`, with one look for an agent that works now and one for a session that is only open. Nothing interrupts the user: no sound, no notification, no new question. Roadmap step 9b.
+A worktree where a Claude Code or Codex session is live gets a badge, read from `bell-tower list`, with three looks: an agent works now, an agent waits for the user, a session is only open. Nothing interrupts the user: no sound, no notification, no new question. Roadmap step 9b.
 
 ## Read first
 

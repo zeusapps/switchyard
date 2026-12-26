@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 20:22
-- Stage: 5. Accept; gate B
+- Updated (UTC): 2026-12-26 20:30
+- Stage: 2. Build, round after the user's trial (Build 3 running)
 - Target: baseline `31e5b52`, identity `files=45 diff=944eea922258 untracked=18/68f91dd9475d`, with `scripts/smoke-test.ps1` and `docs/development.md` beside it
-- Waiting for the user: the trial, and the approval of push and merge
-- Next: after the approval: push, Validate, merge, archive, the roadmap's completion note, cleanup
+- Waiting for the user: nothing
+- Next: check the handoff of Build 3; QA rechecks task 2.7 and QA-001; new trial package; gate B
 
 ## Current orchestrator
 
@@ -28,6 +28,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-26 18:03 | Gate A: plan approved as written, with the one line in the two existing questions. Bell Tower on a Mac is possible at some point and not planned now | Groups 1 and 2 may start |
 | 2026-12-26 18:28 | The badge is a small picture of Claude or of Codex | New requirement and task 2.5; built in the fix round |
 | 2026-12-26 18:32 | Rerun once the failed macOS job of Validate run 51983550059 on `main` | The PM reran it; a second failure of the same kind is left to wait for capacity |
+| 2026-12-26 20:30 | After a trial of the package in this repository: three looks for the badge. Working gets the moving border of the commit box's draft in place of the green dot; an agent that waits for the user (question, permission, error) gets a static amber corner mark; open stays the plain subdued picture | New requirements, design decision 7 revised, task 2.7; push and merge are not approved yet |
 
 ## Runs
 
@@ -38,15 +39,16 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 2 | developer | Claude Code / claude-sonnet-5-6 | none | Fix round 1: ANALYSIS-001, QA-001 (with ANALYSIS-002), QA-002, tasks 2.5 and 2.6 | `31e5b52` + identity `files=42 diff=e3c7a76abea3 untracked=17/4b87480bd506` | 2026-12-26 19:03 | 2026-12-26 19:19 | handed off | handoff in History | none |
 | QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Recheck of QA-001, QA-002, tasks 2.5 and 2.6; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 19:19 | 2026-12-26 20:22 | handed off | [qa-002.md](qa-002.md) | QA-021-030; none used |
 | Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | Recheck of ANALYSIS-001 | `31e5b52` + identity | 2026-12-26 19:19 | 2026-12-26 19:21 | handed off | [analysis-002.md](analysis-002.md) | ANALYSIS-021-025; none used |
+| Build 3 | developer | Claude Code / claude-sonnet-5-6 | none | Task 2.7 (three looks) and the Escape clause of QA-001 | `7745aa0` | 2026-12-26 20:30 | | running | handoff in History | none |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `31e5b52` + identity | 2026-12-26 18:25 | 2026-12-26 18:34 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-007 |
 
 ## Findings
 
-Open 0 · deferred 7 · verified 2 · dismissed 0 · duplicate 1
+Open 1 · deferred 6 · verified 2 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-001 | [QA 1](qa-001.md) | 2.1 | suggestion (was warning) | No: Ctrl+F is fixed and verified by [QA 2](qa-002.md); one Escape on a badge with open text also closes the open diff | deferred | PM | [QA 2](qa-002.md), in part |
+| QA-001 | [QA 1](qa-001.md) | 2.1 | suggestion (was warning) | No: Ctrl+F is fixed and verified by [QA 2](qa-002.md); one Escape on a badge with open text also closes the open diff | assigned | Build 3 | [QA 2](qa-002.md), in part |
 | QA-002 | [QA 1](qa-001.md) | 1.1, 1.3; decision 3 | suggestion | No | verified | Build 2 | [QA 2](qa-002.md) |
 | ANALYSIS-003 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
 | ANALYSIS-004 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
@@ -140,6 +142,14 @@ Open 0 · deferred 7 · verified 2 · dismissed 0 · duplicate 1
 - Contrast, measured by QA: Claude's picture in the light theme is 2.0:1 in the open look and 2.5:1 in the working look, below the usual 3:1 for a graphic; Codex is 9.8:1 and 19:1. The user judges it at the trial.
 - QA's suites made their temporary folders in the system's temporary folder, as the tests do by default; none is left.
 - The PM looked at the screenshots of both clients in light and dark, ran the hygiene search over the change (no hit but the pattern list in a report), and ticked every task but 3.2.
+
+### 2026-12-26 20:30 · The user's trial: three looks
+
+- The user ran the trial package in this repository and saw the working dot on a real session of Bell Tower's list. So the real read works on the user's machine; its time is still not measured.
+- The user asked for the app's moving border around the picture of a working agent, and then for a look of its own for an agent that waits. The PM proposed three looks, with an error counted as waiting and waiting above working; the user approved.
+- The PM revised the proposal, the spec (the requirement of two looks is replaced by "Three looks" and "The looks are quiet"), design decision 7 and the brief, and added task 2.7. openspec validate --strict passes. The earlier rule that nothing on the badge moves gives way to the user's decision: the border moves slowly, does not blink, and stands still with reduced motion.
+- The Escape clause of QA-001 goes into the same round, since the developer works in that file.
+- Build 3 is assigned. The roadmap row goes back to building.
 
 ## Follow-ups
 

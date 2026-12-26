@@ -8,7 +8,7 @@ Agents work in the user's worktrees for hours. A check-out, a stash, a discard o
 
 ## What Changes
 
-- A worktree where a Claude Code or Codex session is live gets a badge, in the sidebar's worktree list and on its tab. The badge has two looks: an agent works there now, or a session is only open there.
+- A worktree where a Claude Code or Codex session is live gets a badge, in the sidebar's worktree list and on its tab. The badge has three looks: an agent works there now, an agent waits for the user, or a session is only open there.
 - Pointing at the badge names the sessions: the name, the client, and what the session does (works, waits for an answer, waits for a permission, is done, had an error).
 - The questions that the app already asks before Remove worktree and Discard all get one more line when an agent works in that worktree right now. No action gets a new question.
 - Nothing interrupts the user: no sound, no notification, no new question and no new stop in any action. This is the user's decision of 2026-12-26.

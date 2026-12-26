@@ -19,6 +19,8 @@
 
 - [x] 2.6 Make `scripts/smoke-test.ps1` set `SWITCHYARD_BELL_TOWER` to a path that does not exist for the app that it starts (design decision 9), and say so in `docs/development.md` where the smoke test is described. Verify by reading the script and by a run of the script's own tests, if it has any; the smoke test itself is a visible check and is not run for this.
 
+- [ ] 2.7 Give the badge its three looks (design decision 7 and the spec's requirements "Three looks: works, waits for the user, open" and "The looks are quiet"): the shared moving border for working, the static amber corner mark for waiting, the plain subdued picture for open; and make an Escape on a badge with open text stop there. Verify with unit tests for each scenario of the two requirements, in the browser spec, with a test for the Escape, and by new screenshots in light and dark that show the three looks.
+
 ## 3. Integration
 
 - [x] 3.1 Run the format check, the .NET test classes of the touched code, the interface unit tests and the browser specs of the touched views in Edge; verify that all pass and name them in the handoff.

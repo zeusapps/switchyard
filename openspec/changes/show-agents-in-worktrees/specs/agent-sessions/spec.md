@@ -24,8 +24,8 @@ The app SHALL show a badge on a worktree in which at least one live agent sessio
 - **WHEN** its only session ends and the list is read again
 - **THEN** the badge is gone
 
-### Requirement: Working and open look different
-The badge SHALL have two looks. The first says that an agent works in the worktree now: at least one session there is working or has background work. The second says that a session is only open there. The difference SHALL NOT rest on color alone.
+### Requirement: Three looks: works, waits for the user, open
+The badge SHALL have three looks: working, when a session there works or has background work; waiting, when a session there does not work and stopped with a question, for a permission or with an error; and open otherwise. When the sessions of one picture differ, waiting SHALL win over working, and working over open. The difference between the looks SHALL NOT rest on color alone.
 
 #### Scenario: An agent works
 - **GIVEN** a session in `fix-login` whose activity is working
@@ -37,23 +37,56 @@ The badge SHALL have two looks. The first says that an agent works in the worktr
 - **WHEN** the list is shown
 - **THEN** the badge has the working look
 
-#### Scenario: A session waits for the user
+#### Scenario: A session waits for a permission
 - **GIVEN** the only session in `fix-login` is idle and waits for a permission
+- **WHEN** the list is shown
+- **THEN** the badge has the waiting look
+
+#### Scenario: A session waits for an answer
+- **GIVEN** the only session in `fix-login` is idle and stopped with a question
+- **WHEN** the list is shown
+- **THEN** the badge has the waiting look
+
+#### Scenario: A session had an error
+- **GIVEN** the only session in `fix-login` is idle and stopped with an error
+- **WHEN** the list is shown
+- **THEN** the badge has the waiting look
+
+#### Scenario: A session is done or idle
+- **GIVEN** the only session in `fix-login` is idle and is done, or has no reason
 - **WHEN** the list is shown
 - **THEN** the badge has the open look
 
-#### Scenario: Two sessions, one works
-- **GIVEN** two sessions in `fix-login`, one idle and one working
+#### Scenario: Two sessions, one works and one is done
+- **GIVEN** two sessions of one client in `fix-login`, one done and one working
 - **WHEN** the list is shown
 - **THEN** the badge has the working look
 
+#### Scenario: Two sessions, one works and one waits
+- **GIVEN** two sessions of one client in `fix-login`, one working and one that waits for an answer
+- **WHEN** the list is shown
+- **THEN** the badge has the waiting look
+
+### Requirement: The looks are quiet
+The working look SHALL be the moving border that the app already shows on the commit box while a draft runs, around the picture and without a glow. It SHALL move slowly and SHALL NOT blink. When the system asks for reduced motion, the border SHALL stand still. The waiting look and the open look SHALL NOT move.
+
+#### Scenario: Reduced motion
+- **GIVEN** the system asks for reduced motion and an agent works in `fix-login`
+- **WHEN** the list is shown
+- **THEN** the badge has the border, and the border does not move
+
+#### Scenario: A session waits
+- **GIVEN** a session in `fix-login` waits for an answer
+- **WHEN** the list is shown
+- **THEN** nothing on its badge moves
+
 ### Requirement: The badge shows the client
-The badge SHALL be the small built-in picture of the session's client, the same picture that the app shows for Claude and for Codex in the history. A worktree with sessions of both clients SHALL show both pictures. A session of a client that the app does not know SHALL get a plain agent mark. The working look SHALL add a mark to the picture, and the open look SHALL show the picture without it and subdued.
+The badge SHALL be the small built-in picture of the session's client, the same picture that the app shows for Claude and for Codex in the history. A worktree with sessions of both clients SHALL show both pictures. A session of a client that the app does not know SHALL get a plain agent mark. The working look SHALL put the moving border around the picture, the waiting look SHALL add a small mark at the picture's corner, and the open look SHALL show the picture alone and subdued.
 
 #### Scenario: A Claude Code session works
 - **GIVEN** a Claude Code session works in `fix-login`
 - **WHEN** the list is shown
-- **THEN** the badge of `fix-login` is the picture of Claude with the working mark
+- **THEN** the badge of `fix-login` is the picture of Claude with the working border
 
 #### Scenario: Both clients in one worktree
 - **GIVEN** a Claude Code session and a Codex session in `fix-login`
@@ -63,7 +96,7 @@ The badge SHALL be the small built-in picture of the session's client, the same 
 #### Scenario: Two sessions of one client
 - **GIVEN** two Codex sessions in `fix-login`, one idle and one working
 - **WHEN** the list is shown
-- **THEN** `fix-login` shows one picture of Codex, with the working mark
+- **THEN** `fix-login` shows one picture of Codex, with the working border
 
 ### Requirement: The badge names the sessions
 Pointing at the badge, or reaching it by keyboard, SHALL show each session of that worktree: its name, its client (Claude Code or Codex) and what it does. What it does is one of: works, waits for an answer, waits for a permission, is done, had an error, is idle, cannot be reached.
