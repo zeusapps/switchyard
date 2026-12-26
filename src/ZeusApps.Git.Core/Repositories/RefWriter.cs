@@ -193,6 +193,11 @@ internal static partial class RefWriter
     {
         await EnsureFreeAsync(git, location, RefKind.Branch, name);
         var commit = await RequireCommitAsync(git, location, hash);
+        if (checkout)
+        {
+            await RefuseCheckoutAsync(git, location, commit);
+        }
+
         string[] command = checkout ? ["switch", "-c", name, commit] : ["branch", name, commit];
         await git.RunWriteCheckedAsync(location.TopFolder, command);
     }
@@ -200,8 +205,16 @@ internal static partial class RefWriter
     public static async Task CheckoutBranchAsync(GitClient git, RepositoryLocation location, string name, string? hash)
     {
         await ExpectBranchAsync(git, location, name, hash);
-        await git.RunWriteCheckedAsync(location.TopFolder, ["switch", "--no-guess", name]);
+        await RefuseCheckoutAsync(git, location, RequireHash(hash));
+        await SwitchAsync(git, location, name);
     }
+
+    /// <summary>Switches to a local branch that the caller has checked, links included (<see cref="LinkGuard"/>).</summary>
+    internal static Task SwitchAsync(GitClient git, RepositoryLocation location, string name) =>
+        git.RunWriteCheckedAsync(location.TopFolder, ["switch", "--no-guess", name]);
+
+    private static Task RefuseCheckoutAsync(GitClient git, RepositoryLocation location, string commit) =>
+        LinkGuard.RefuseAsync(git, location.TopFolder, "Check out", new([commit]));
 
     /// <summary>
     /// Checks out a remote branch (<c>origin/feature</c>): the local branch that tracks it when there is one, a new local branch
@@ -221,6 +234,7 @@ internal static partial class RefWriter
         if (!exists)
         {
             await EnsureFreeAsync(git, location, RefKind.Branch, local);
+            await RefuseCheckoutAsync(git, location, RequireHash(hash));
             await git.RunWriteCheckedAsync(location.TopFolder, ["switch", "-c", local, "--track", name]);
             return;
         }
@@ -230,7 +244,8 @@ internal static partial class RefWriter
             throw new WriteRefusedException($"A local branch '{local}' already exists and does not track {name}.");
         }
 
-        await git.RunWriteCheckedAsync(location.TopFolder, ["switch", "--no-guess", local]);
+        await RefuseCheckoutAsync(git, location, "refs/heads/" + local);
+        await SwitchAsync(git, location, local);
     }
 
     public static async Task RenameBranchAsync(GitClient git, RepositoryLocation location, string name, string? hash, string newName)
@@ -361,6 +376,8 @@ internal static partial class RefWriter
             throw new WriteRefusedException("There are no changes to stash.");
         }
 
+        await LinkGuard.RefuseAsync(git, location.TopFolder, "Stash", LinkGuard.Incoming.Nothing);
+
         string[] command = string.IsNullOrWhiteSpace(message)
             ? ["stash", "push", "--include-untracked"]
             : ["stash", "push", "--include-untracked", "-m", message];
@@ -377,6 +394,19 @@ internal static partial class RefWriter
 
         var stash = $"stash@{{{index}}}";
         await ExpectAsync(git, location, stash, hash, "stashes");
+        if (action != "drop")
+        {
+            // A stash brings in its working tree, its index and, with untracked files, a third commit that holds them.
+            var commit = RequireHash(hash);
+            List<string> commits = [commit, commit + "^2"];
+            if (await ResolveAsync(git, location, commit + "^3") is not null)
+            {
+                commits.Add(commit + "^3");
+            }
+
+            await LinkGuard.RefuseAsync(git, location.TopFolder, action == "pop" ? "Pop" : "Apply", new(commits));
+        }
+
         await git.RunWriteCheckedAsync(location.TopFolder, ["stash", action, stash]);
     }
 }

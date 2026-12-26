@@ -120,7 +120,7 @@ Known limitations:
 - The answers are those of the files of a version: `FolderEntry`, and the diff record of an unchanged file, with the same size limit, binary check and image preview (`VersionFiles.ReadDiskFileAsync`). There is no guard hash, so no line can be chosen.
 - The interface keeps these listings with the other folders of All files. Nothing behind a link without changes is read until the user opens it. A link that starts open reads each folder that has a change. While the links are not read yet and more than 10 folders have changes, only the root is read, so that no folder behind a link is read as a folder of git first. A listing is read again when its folder is opened, and when the links are read again: once for each completed read of the uncommitted changes, and in the checked-out commit with each read of the status. A newer read of the links, and a newer refresh, end the folder reads of the one before. A file is read when it is opened; one opened from the uncommitted changes is read again with them. Its view says that it is behind a link and has no status badge, because whether it has changes is not known. The app does not watch the target.
 - Changes behind a link that git does not ignore are the changes of git. They keep their rows and diffs inside the folder of the link, and the listing adds only the files that are not among them.
-- Discard refuses the whole request when one of its paths is behind a link, before anything changes, and names the link and its target (`RepositoryWriter`, also for chosen lines). Every folder on the way of a path is looked at, and one that cannot be looked at refuses the request too; where nothing is there, as after a folder was deleted, there is nothing to go through. A symbolic link itself is not behind a link, so it can be discarded; a junction where a committed file was cannot (see "Discard safety").
+- Discard refuses the whole request when one of its paths is behind a link, before anything changes, and names the link and its target (`RepositoryWriter`, also for chosen lines). Every folder on the way of a path is looked at, and one that cannot be looked at refuses the request too; where nothing is there, as after a folder was deleted, there is nothing to go through. A symbolic link itself is not behind a link, so it can be discarded; a junction where a committed file was cannot (see "Discard safety"). The other actions that write the working folder are under "Junctions over committed paths".
 
 ## Interface
 
@@ -559,6 +559,52 @@ The names are compared without regard to case, and on Windows trailing dots and 
 - A rebase cannot be cancelled half way, and a long one holds its request until it ends; Abort afterwards returns everything.
 - The default application for a file type may not be the user's editor.
 - macOS has not been tried for step 10.
+
+## Junctions over committed paths (step 9e)
+
+On Windows git takes a junction for a folder and writes and deletes behind it. So the app runs none of these while a junction, or a mounted disk, stands at a committed path or at a folder above one: **Stash**, **Pop** and **Apply** of a stash, **check-out** of a branch, a remote branch or a commit (also with a new branch), **Pull** (also with merge or rebase) and the **fast-forward** of any branch (also of one that another worktree holds, and in Update all branches), **Merge**, **Rebase**, and **Continue** and **Abort** of a merge or rebase. There is no way to run one anyway. Discard has its own rule ("Discard safety"). Drop of a stash and a fast-forward of a branch that no worktree has checked out write no working folder and are not checked.
+
+### What git does there
+
+Probed on Windows with git 2.51.0.windows.2 in throwaway repositories, with a junction in place of the committed folder `docs` whose target had the files of the folder. "Same" means that the target held the committed content; "changed" means that it held work of its own.
+
+| Action | Target same | Target changed |
+| --- | --- | --- |
+| stash push | own files of the target deleted | files overwritten with the committed text, own files deleted |
+| stash push, junction at a committed file | the target is emptied | the target is emptied |
+| stash pop, stash apply | files overwritten | refused by git |
+| switch | files overwritten or deleted | refused by git |
+| fast-forward merge, merge, rebase | files overwritten or deleted | refused by git |
+| merge --continue (`commit`), rebase --continue | unchanged | unchanged, or refused by git |
+| merge --abort | files overwritten or deleted | refused by git |
+| rebase --abort | files overwritten or deleted | **a changed file is overwritten for good, or a file is deleted** |
+
+With a **symbolic link** in place of the folder nothing behind it was changed by any of these. Git does not quietly replace the link: stash push fails ("is beyond a symbolic link"). A merge that needs a merge commit fails and a rebase does not start, also when they write nothing below the link. Switch, a fast-forward merge and abort fail when they would write below the link ("would be overwritten"). Pop and apply replaced the link by a folder when the target held the same content. So the app does not refuse a symbolic link.
+
+### The check
+
+`LinkGuard` is the one check, called inside the write queue right before git writes. The committed paths are those of `HEAD`, of the index, and of what the action brings in: the branch or commit to check out, the upstream, both sides of a merge or rebase and the commits that a rebase replays, the stash with its index and its commit of new files. For Continue and Abort they are `MERGE_HEAD`, the rebase's `onto` and `orig-head` and the commits between them; what cannot be read is left out, so `HEAD` and the index are always checked.
+
+The paths come from git (`ls-tree` of each commit, `ls-files` of the index, `diff-files` for what is not on disk as it was), never from a listing of the disk. The app looks at each folder of those paths, from the top down, and at each path that only comes in, is not on disk as committed, or is a submodule. It goes below nothing that is not a real folder, so nothing behind a link is looked at. It does nothing outside Windows, which has no junctions.
+
+- A merge or rebase that needs a check out first is checked once, for both, before the check out.
+- A pull is checked before its fetch, with `HEAD` and the index, and again after it with what was fetched. A refusal after the fetch leaves the fetched remote branches.
+- Update all branches leaves the refused branch out with the message and updates the others.
+- The message says what did not run, names the link and its target and gives the fix: "Check out did not run, and nothing was changed. 'docs' in this worktree is a link to D:\Shared\docs, but the repository has committed files under 'docs'. Git would write and delete files in D:\Shared\docs. To fix it, remove the link 'docs' (the files in D:\Shared\docs stay) and try again." For Abort it adds "Do not abort in a terminal while the link stands: that would overwrite the files in D:\Shared\docs." When the target cannot be read, the sentences name the link only. A branch of another worktree adds "in the worktree <folder>" to the action. A path that cannot be looked at refuses the action too and is named.
+- It is a `WriteRefusedException`: a 409 for a quick action, the failure of the operation for network work.
+
+### Cost
+
+Measured on Windows (7 runs, median, quiet run with half of the processors) on packed repositories of 20,000 committed files without links: about **100 ms** (110 ms with one incoming commit) with the files in one folder, as in the browser tests' 20,000-file fixture, and about **180 to 190 ms** with them spread over 2,000 folders. There is no cache: the looks at the folders must be made each time, because a junction can appear while `HEAD` and the index stay, and the listings of git run beside each other. The git calls run with `core.fscache=true`, as an installed Git for Windows does; without it `diff-files` alone takes several times as long.
+
+### Known limitations
+
+- A junction that another program makes between the check and git's write is not seen.
+- What git does in a terminal or in an agent's session is not watched.
+- A junction that is untracked or ignored, with no committed path at or below it, is not refused. A stash can then still take the new files behind one that git does not ignore (step 9c); the target stays unchanged.
+- A file marked `skip-worktree` or `assume-unchanged` whose place a junction took is not seen, unless a folder above it is the junction.
+- A stopped merge or rebase cannot be continued or aborted in the app while the junction stands.
+- macOS has no junctions, so nothing is refused there.
 
 ## File icons (step 6a)
 

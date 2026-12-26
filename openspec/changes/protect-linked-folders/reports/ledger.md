@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 16:07
-- Stage: 3. Review, recheck of fix round 1 (QA 2 running)
+- Updated (UTC): 2026-12-26 16:22
+- Stage: 5. Accept: the change is committed on its branch; the trial package is being made
 - Target: baseline `9272daf`, identity `files=7 diff=f3503f4f4da1 untracked=3/7c705770b0a7`
-- Waiting for the user: whether ANALYSIS-005 is corrected in this change; whether the PM deletes three leftover test folders (`D:\sy-qa001`, `D:\sy-shots-512`, `qa\perf` in the session's temporary folder). Nothing waits for the answers
-- Next: triage QA 2; then look at the result, write the trial package and script, do task 3.2, commit the change, gate B
+- Waiting for the user: three open questions, to be asked again at gate B: the shorter wording of the message (the target named once, then "that folder"); whether ANALYSIS-005 is corrected in this change; whether the PM deletes the leftover test folders `D:\sy-qa001`, `D:\sy-shots-512` and `qa\perf` in the session's temporary folder
+- Next: the trial package and the trial script, then gate B. Task 3.2 is finished at the close, with the completion note
 
 ## Current orchestrator
 
@@ -34,17 +34,15 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 1 | developer | Claude Code / claude-sonnet-5-6 | none | Groups 1 and 2: tasks 1.1-1.7, 2.1-2.2, 3.1 | `9272daf` | 2026-12-26 14:40 | 2026-12-26 15:03 | handed off | handoff in History | none |
 | QA 1 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | The finished change: all tasks and scenarios; the full .NET suite, the full browser suite, WebKit | `9272daf` + identity | 2026-12-26 15:06 | 2026-12-26 16:00 | handed off | [qa-001.md](qa-001.md), `screenshots/qa-001-symlink-advice.png` | QA-001-020; used 001-004 |
 | Build 2 | developer | Claude Code / claude-sonnet-5-6 | none | Fix round 1: task 2.3, QA-001, QA-003 | `9272daf` + identity `files=7 diff=26dc1084ee72 untracked=3/168a3fb39e6a` | 2026-12-26 16:00 | 2026-12-26 16:07 | handed off | handoff in History | none |
-| QA 2 | qa | Claude Code / claude-sonnet-5-6 | none | Recheck of QA-001, QA-003 and task 2.3; the full .NET suite and WebKit on the last target | `9272daf` + identity | 2026-12-26 16:07 | | running | `qa-002.md` | QA-021-030 |
+| QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Recheck of QA-001, QA-003 and task 2.3; the full .NET suite and WebKit on the last target | `9272daf` + identity | 2026-12-26 16:07 | 2026-12-26 16:22 | handed off | [qa-002.md](qa-002.md) | QA-021-030; none used |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `9272daf` + identity | 2026-12-26 15:06 | 2026-12-26 15:38 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-005 |
 
 ## Findings
 
-Open 2 · deferred 7 · verified 0 · dismissed 0 · duplicate 0
+Open 0 · deferred 7 · verified 2 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-001 | [QA 1](qa-001.md) | 1.2, 1.5 | warning | Yes: a worktree without links must run the action | awaiting-verification | Build 2 | pending |
-| QA-003 | [QA 1](qa-001.md) | 1.1, 1.7, 2.3 | suggestion | No | awaiting-verification | Build 2 | pending |
 | QA-002 | [QA 1](qa-001.md) | 1.2 | suggestion | No | deferred | PM | none |
 | QA-004 | [QA 1](qa-001.md) | 1.4 | suggestion | No | deferred | PM | none |
 | ANALYSIS-001 | [Analysis 1](analysis-001.md) | 1.2, 1.6 | suggestion | No | deferred | PM | none |
@@ -52,6 +50,8 @@ Open 2 · deferred 7 · verified 0 · dismissed 0 · duplicate 0
 | ANALYSIS-003 | [Analysis 1](analysis-001.md) | 1.2 | suggestion | No | deferred | PM | none |
 | ANALYSIS-004 | [Analysis 1](analysis-001.md) | 1.4 | suggestion | No | deferred | PM | none |
 | ANALYSIS-005 | [Analysis 1](analysis-001.md) | 1.2, 1.7 | suggestion | No | deferred | PM | none |
+| QA-001 | [QA 1](qa-001.md) | 1.2, 1.5 | warning | Yes: a worktree without links must run the action | verified | Build 2 | [QA 2](qa-002.md) |
+| QA-003 | [QA 1](qa-001.md) | 1.1, 1.7, 2.3 | suggestion | No | verified | Build 2 | [QA 2](qa-002.md) |
 
 ## History
 
@@ -119,6 +119,17 @@ Open 2 · deferred 7 · verified 0 · dismissed 0 · duplicate 0
 - The developer left `D:\sy-shots-512` (test caches and a log): a safety check refused the removal. The user is told.
 - QA 2: recheck of QA-001, QA-003 and task 2.3, with the full .NET suite and WebKit, because this is the last target before the trial package.
 
+### 2026-12-26 16:22 · QA 2 triage, acceptance
+
+- The report has every check marked and the same identity before and after. No new finding.
+- QA-001: verified by QA 2, through the new test and a probe with plain git. The test passes without testing where `ssh-keygen` is missing.
+- QA-003: verified by QA 2.
+- Task 2.3: met. Both screenshots show the whole message in light and dark.
+- On Windows: the build, the full .NET suite (1229), `linked-folders` in Edge (5), five specs in WebKit (93 passed, 6 skipped) and the format check passed. The full browser suite in Edge is carried forward from QA 1, because `ui/src` did not change and the only spec that changed ran again.
+- The PM looked at both screenshots: the message is whole and readable, but the target path stands four times in the Abort message. The PM proposed to the user to name it once. No answer yet.
+- Tasks 1.1-1.7, 2.1-2.3 and 3.1 are ticked. The roadmap row says that the step waits for the user's trial.
+- Not verified: macOS, a mounted disk, a run in the real window.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -126,9 +137,9 @@ Open 2 · deferred 7 · verified 0 · dismissed 0 · duplicate 0
 
 ## Completion
 
-- Current reports: none
-- Acceptance: not started
-- Findings: none
-- Gaps not verified: everything
-- Commit: not yet committed and its CI run: not run
-- OpenSpec tasks: none done
+- Current reports: [qa-002.md](qa-002.md) for the last target; [qa-001.md](qa-001.md) and [analysis-001.md](analysis-001.md) for the target before fix round 1, carried forward for all that the round did not touch
+- Acceptance: every scenario has a test or a trial (QA 1); the message of task 2.3 and the two fixes are checked on the last target (QA 2)
+- Findings: open 0, deferred 7, verified 2
+- Gaps not verified: macOS (no Validate run yet, no real Mac); a mounted disk; the real window
+- Commit: see History, and its CI run: not run
+- OpenSpec tasks: 11 of 12 done; 3.2 at the close

@@ -373,6 +373,8 @@ internal static partial class SyncRunner
     /// </summary>
     private static async Task<SyncOutcome> PullAsync(GitClient git, RepositoryLocation location, SyncPlan plan, Action<string> onSegment, CancellationToken cancellationToken)
     {
+        // Before the fetch, so that a link that is in the way already refuses the pull as a whole.
+        await LinkGuard.RefuseAsync(git, location.TopFolder, "Pull", LinkGuard.Incoming.Nothing);
         var (early, ahead, behind) = await FetchAndCountAsync(git, location, plan, "HEAD", "@{upstream}", onSegment, cancellationToken);
         if (early is not null)
         {
@@ -384,6 +386,7 @@ internal static partial class SyncRunner
             return new SyncOutcome(SyncOutcomeKind.Diverged, $"The branch has diverged from {plan.Upstream!.Replace("refs/remotes/", string.Empty)} and cannot be fast-forwarded. Nothing was changed.");
         }
 
+        await LinkGuard.RefuseAsync(git, location.TopFolder, "Pull", new(["@{upstream}"]));
         var merge = await git.RunWriteAsync(location.TopFolder, ["merge", "--ff-only", "--no-autostash", "--progress", "@{upstream}"]);
         return merge.ExitCode == 0
             ? new SyncOutcome(SyncOutcomeKind.Done, "Fast-forwarded.")
@@ -391,7 +394,11 @@ internal static partial class SyncRunner
     }
 
     /// <summary>A worktree that has a branch checked out or is rebasing it. <c>Blocked</c> says why the branch cannot be moved there.</summary>
-    private sealed record Holder(string Path, bool IsCurrent, string? Blocked);
+    private sealed record Holder(string Path, bool IsCurrent, string? Blocked)
+    {
+        /// <summary>The name of an action on this branch in its worktree, for a refusal; another worktree than the tab's is named.</summary>
+        public string Name(string action) => IsCurrent ? action : $"{action} in the worktree {Path}";
+    }
 
     private static async Task<Holder?> FindHolderAsync(GitClient git, RepositoryLocation location, string branch, CancellationToken cancellationToken)
     {
@@ -424,7 +431,7 @@ internal static partial class SyncRunner
     /// Moves a local branch forward to its upstream: by git's local fetch when no worktree has it, else by a fast-forward merge
     /// inside that worktree, so its files follow. Uncommitted changes that are in the way make git refuse. Null means it moved.
     /// </summary>
-    private static async Task<SyncOutcome?> MoveBranchAsync(GitClient git, RepositoryLocation location, string branch, string upstream, Holder? holder)
+    private static async Task<SyncOutcome?> MoveBranchAsync(GitClient git, RepositoryLocation location, string branch, string upstream, Holder? holder, string action)
     {
         ProcessResult result;
         if (holder is null)
@@ -439,6 +446,8 @@ internal static partial class SyncRunner
             {
                 return new SyncOutcome(SyncOutcomeKind.Failed, RefWriter.ChangedMessage("branches"));
             }
+
+            await LinkGuard.RefuseAsync(git, holder.Path, holder.Name(action), new([upstream]));
 
             result = await git.RunWriteAsync(holder.Path, ["merge", "--ff-only", "--no-autostash", upstream]);
         }
@@ -469,6 +478,12 @@ internal static partial class SyncRunner
     private static async Task<SyncOutcome> PullBranchAsync(GitClient git, RepositoryLocation location, SyncPlan plan, Action<string> onSegment, Func<string, Task>? beforeMove, CancellationToken cancellationToken)
     {
         var branch = plan.Branch!;
+        // Before the fetch, as for the checked-out branch.
+        if (await FindHolderAsync(git, location, branch, cancellationToken) is { } before)
+        {
+            await LinkGuard.RefuseAsync(git, before.Path, before.Name("Pull"), LinkGuard.Incoming.Nothing);
+        }
+
         var (early, ahead, _) = await FetchAndCountAsync(git, location, plan, "refs/heads/" + branch, plan.Upstream!, onSegment, cancellationToken);
         if (early is not null)
         {
@@ -492,7 +507,7 @@ internal static partial class SyncRunner
             return new SyncOutcome(SyncOutcomeKind.Failed, blocked);
         }
 
-        return await MoveBranchAsync(git, location, branch, plan.Upstream!, holder) ?? new SyncOutcome(SyncOutcomeKind.Done, "Fast-forwarded.");
+        return await MoveBranchAsync(git, location, branch, plan.Upstream!, holder, "Pull") ?? new SyncOutcome(SyncOutcomeKind.Done, "Fast-forwarded.");
     }
 
     /// <summary>
@@ -552,7 +567,7 @@ internal static partial class SyncRunner
                 {
                     LeaveOut("inProgress", blocked);
                 }
-                else if (await MoveBranchAsync(git, location, branch, upstream.Full, holder) is { } refused)
+                else if (await MoveBranchAsync(git, location, branch, upstream.Full, holder, $"Update of '{branch}'") is { } refused)
                 {
                     LeaveOut(refused.Kind == SyncOutcomeKind.Diverged ? "diverged" : "failed", refused.Message!);
                 }
@@ -608,12 +623,14 @@ internal static partial class SyncRunner
     /// </summary>
     private static async Task<SyncOutcome> PullIntegrateAsync(GitClient git, RepositoryLocation location, SyncPlan plan, Action<string> onSegment, CancellationToken cancellationToken)
     {
+        await LinkGuard.RefuseAsync(git, location.TopFolder, "Pull", LinkGuard.Incoming.Nothing);
         var (early, ahead, _) = await FetchAndCountAsync(git, location, plan, "HEAD", "@{upstream}", onSegment, cancellationToken);
         if (early is not null)
         {
             return early;
         }
 
+        await LinkGuard.RefuseAsync(git, location.TopFolder, "Pull", new(["@{upstream}"], plan.Kind == SyncKind.PullRebase ? "@{upstream}..HEAD" : null));
         var fastForward = plan.Kind == SyncKind.PullMerge && ahead == 0;
         string[] command = fastForward
             ? ["merge", "--ff-only", "--no-autostash", "@{upstream}"]
