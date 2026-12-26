@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 16:47
-- Stage: 2. Build, fix round 2 of ANALYSIS-005 (Build 4 running)
-- Target: baseline `9272daf`, identity `files=7 diff=fae34136b8ee untracked=0/e3b0c44298fc`
+- Updated (UTC): 2026-12-26 16:50
+- Stage: 3. Review, recheck of fix round 2 of ANALYSIS-005 (Analysis 3 running)
+- Target: baseline `9272daf`, identity `files=7 diff=2d94c8b8b28c untracked=0/e3b0c44298fc`
 - Waiting for the user: nothing
-- Next: check the handoff of Build 4 and that it changed only a comment and the document; recheck by the code analyzer; commit; push; wait for Validate; merge into `main`; then archive, which the user approved, with the roadmap note and the clean-up of the branch and the trial package
+- Next: triage Analysis 3; commit; push; wait for Validate; merge into `main`; then archive, which the user approved, with the roadmap note and the clean-up of the branch and the trial package
 
 ## Current orchestrator
 
@@ -40,7 +40,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Recheck of QA-001, QA-003 and task 2.3; the full .NET suite and WebKit on the last target | `9272daf` + identity | 2026-12-26 16:07 | 2026-12-26 16:22 | handed off | [qa-002.md](qa-002.md) | QA-021-030; none used |
 | Build 3 | developer | Claude Code / claude-sonnet-5-6 | none | Task 2.4 and ANALYSIS-005 | `9272daf` + identity `files=7 diff=f3503f4f4da1` at `b7d8453` | 2026-12-26 16:26 | 2026-12-26 16:31 | handed off | handoff in History | none |
 | QA 3 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Recheck of task 2.4; the full .NET suite and WebKit on the last target | `9272daf` + identity | 2026-12-26 16:31 | 2026-12-26 16:47 | handed off | [qa-003.md](qa-003.md) | QA-031-040; none used |
-| Build 4 | developer | Claude Code / claude-sonnet-5-6 | none | Fix round 2 of ANALYSIS-005: one clause in the class comment and in `docs/architecture.md` | `9272daf` + identity `files=7 diff=fae34136b8ee` | 2026-12-26 16:47 | | running | handoff in History | none |
+| Build 4 | developer | Claude Code / claude-sonnet-5-6 | none | Fix round 2 of ANALYSIS-005: one clause in the class comment and in `docs/architecture.md` | `9272daf` + identity `files=7 diff=fae34136b8ee` | 2026-12-26 16:47 | 2026-12-26 16:50 | handed off | handoff in History | none |
+| Analysis 3 | code-analyzer | Claude Code / claude-opus-5-6, effort high | none | Recheck of ANALYSIS-005, round 2 | `9272daf` + identity | 2026-12-26 16:50 | | running | `analysis-003.md` | ANALYSIS-026-030 |
 | Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | Recheck of ANALYSIS-005 | `9272daf` + identity | 2026-12-26 16:31 | 2026-12-26 16:33 | handed off | [analysis-002.md](analysis-002.md) | ANALYSIS-021-025; none used |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `9272daf` + identity | 2026-12-26 15:06 | 2026-12-26 15:38 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-005 |
 
@@ -50,7 +51,7 @@ Open 1 · deferred 6 · verified 2 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-005 | [Analysis 1](analysis-001.md) | 1.2, 1.7 | suggestion | No | assigned | Build 4 | failed in part by [Analysis 2](analysis-002.md); pending |
+| ANALYSIS-005 | [Analysis 1](analysis-001.md) | 1.2, 1.7 | suggestion | No | awaiting-verification | Build 4 | failed in part by [Analysis 2](analysis-002.md); pending |
 | QA-002 | [QA 1](qa-001.md) | 1.2 | suggestion | No | deferred | PM | none |
 | QA-004 | [QA 1](qa-001.md) | 1.4 | suggestion | No | deferred | PM | none |
 | ANALYSIS-001 | [Analysis 1](analysis-001.md) | 1.2, 1.6 | suggestion | No | deferred | PM | none |
@@ -169,6 +170,13 @@ Open 1 · deferred 6 · verified 2 · dismissed 0 · duplicate 0
 - QA 3: no finding. The message part of task 2.4 meets the acceptance, and both screenshots show the whole message. On Windows: the build, the full .NET suite (1229), `linked-folders` in Edge (5), WebKit (93 passed, 6 skipped) and the format check passed. The identity is the same before and after. The full browser suite in Edge is carried forward from QA 1.
 - QA 3 saw that the PM's planning files and the ledger changed during its run; they are not part of the review target.
 - Build 4: the one clause of ANALYSIS-005, with the wording of Analysis 2.
+
+### 2026-12-26 16:50 · Build 4 handed off, Analysis 3 assigned
+
+- ANALYSIS-005: the class comment and the sentence of `docs/architecture.md` now say that git reads the size and the time, and seldom the content, and that nothing there is changed.
+- The developer's checks on Windows: the build and the format check passed.
+- The PM ran the identity command (the developer's summary line), read the changed lines of `LinkGuard.cs`: besides the message lines of Build 3, which QA 3 checked, only comment lines differ. The PM ran the 28 tests of `LinkGuardTests` on Windows: passed.
+- Coverage carried forward: the suites of QA 3 ran on `diff=fae34136b8ee`. The target `diff=2d94c8b8b28c` differs from it only by comment lines and one sentence of a document, so the full .NET suite, the browser specs and WebKit are not run again.
 
 ## Follow-ups
 
