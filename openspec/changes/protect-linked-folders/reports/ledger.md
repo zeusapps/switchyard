@@ -7,10 +7,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 ## Now
 
 - Updated (UTC): 2026-12-26 16:26
-- Stage: Gate B. The change is committed on its branch as `b7d8453`; the trial package is made; nothing is running
+- Stage: 2. Build, fix round after gate B (Build 3 running: task 2.4, ANALYSIS-005)
 - Target: baseline `9272daf`, identity `files=7 diff=f3503f4f4da1 untracked=3/7c705770b0a7`
-- Waiting for the user: gate B. Three answers: the shorter wording of the message (the target named once, then "that folder"); whether ANALYSIS-005 is corrected in this change; the push and the merge
-- Next: after approval, push the branch, wait for Validate, merge into `main`, archive, finish task 3.2. A changed wording first gets a developer run and a recheck
+- Waiting for the user: nothing
+- Next: check the handoff of Build 3; recheck by QA (message, full .NET suite, WebKit) and by the code analyzer (ANALYSIS-005); commit; push; wait for Validate; merge into `main`; then ask to archive
 
 ## Current orchestrator
 
@@ -27,6 +27,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-26 14:35 | Gate A: plan approved, with the plain rule of design decision 1 | Groups 1 and 2 may start |
 | 2026-12-26 15:28 | The refusal message must explain clearly what happened and how to fix it. The user approved the new wording (design decision 6) and the revisions of the spec, the design, the proposal and the tasks | No advice of a symbolic link; new task 2.3 |
 | 2026-12-26 16:26 | The user removed the leftover test folders | Nothing of the reviews is left on the disks, except the trial package |
+| 2026-12-26 16:26 | Gate B: the user approved the shorter wording (the target named once, then "that folder"), the correction of ANALYSIS-005, and after their recheck the push of the branch and its merge into `main` once Validate passes | Build 3 and its recheck start; then push and merge. The user did not say whether they tried the package |
 
 ## Runs
 
@@ -36,21 +37,22 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 1 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | The finished change: all tasks and scenarios; the full .NET suite, the full browser suite, WebKit | `9272daf` + identity | 2026-12-26 15:06 | 2026-12-26 16:00 | handed off | [qa-001.md](qa-001.md), `screenshots/qa-001-symlink-advice.png` | QA-001-020; used 001-004 |
 | Build 2 | developer | Claude Code / claude-sonnet-5-6 | none | Fix round 1: task 2.3, QA-001, QA-003 | `9272daf` + identity `files=7 diff=26dc1084ee72 untracked=3/168a3fb39e6a` | 2026-12-26 16:00 | 2026-12-26 16:07 | handed off | handoff in History | none |
 | QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Recheck of QA-001, QA-003 and task 2.3; the full .NET suite and WebKit on the last target | `9272daf` + identity | 2026-12-26 16:07 | 2026-12-26 16:22 | handed off | [qa-002.md](qa-002.md) | QA-021-030; none used |
+| Build 3 | developer | Claude Code / claude-sonnet-5-6 | none | Task 2.4 and ANALYSIS-005 | `9272daf` + identity `files=7 diff=f3503f4f4da1` at `b7d8453` | 2026-12-26 16:26 | | running | handoff in History | none |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `9272daf` + identity | 2026-12-26 15:06 | 2026-12-26 15:38 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-005 |
 
 ## Findings
 
-Open 0 · deferred 7 · verified 2 · dismissed 0 · duplicate 0
+Open 1 · deferred 6 · verified 2 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| ANALYSIS-005 | [Analysis 1](analysis-001.md) | 1.2, 1.7 | suggestion | No | assigned | Build 3 | pending |
 | QA-002 | [QA 1](qa-001.md) | 1.2 | suggestion | No | deferred | PM | none |
 | QA-004 | [QA 1](qa-001.md) | 1.4 | suggestion | No | deferred | PM | none |
 | ANALYSIS-001 | [Analysis 1](analysis-001.md) | 1.2, 1.6 | suggestion | No | deferred | PM | none |
 | ANALYSIS-002 | [Analysis 1](analysis-001.md) | 1.5 | suggestion | No | deferred | PM | none |
 | ANALYSIS-003 | [Analysis 1](analysis-001.md) | 1.2 | suggestion | No | deferred | PM | none |
 | ANALYSIS-004 | [Analysis 1](analysis-001.md) | 1.4 | suggestion | No | deferred | PM | none |
-| ANALYSIS-005 | [Analysis 1](analysis-001.md) | 1.2, 1.7 | suggestion | No | deferred | PM | none |
 | QA-001 | [QA 1](qa-001.md) | 1.2, 1.5 | warning | Yes: a worktree without links must run the action | verified | Build 2 | [QA 2](qa-002.md) |
 | QA-003 | [QA 1](qa-001.md) | 1.1, 1.7, 2.3 | suggestion | No | verified | Build 2 | [QA 2](qa-002.md) |
 
@@ -136,6 +138,12 @@ Open 0 · deferred 7 · verified 2 · dismissed 0 · duplicate 0
 - The change is committed on `change/protect-linked-folders` as `b7d8453`. The commit holds the seven implementation files, the roadmap row and the change's records and screenshots, as meant.
 - The trial package is built from that commit in the session's temporary folder, `trial-9e`. No window was opened.
 - The PM probed with plain git, in a throwaway repository on Windows, that the fix of the message works: after the junction is removed, a check-out and a stash run, and the files in the target stay.
+
+### 2026-12-26 16:26 · Gate B, plan revised, Build 3 assigned
+
+- The user approved at gate B, with two changes before the push.
+- The PM revised design decision 6 (the target named once), the design goal and the spec sentence on what is looked at behind a link (ANALYSIS-005), and added task 2.4. `openspec validate --strict` passes.
+- ANALYSIS-005: fix, on the user's decision. Build 3 does it with task 2.4.
 
 ## Follow-ups
 
