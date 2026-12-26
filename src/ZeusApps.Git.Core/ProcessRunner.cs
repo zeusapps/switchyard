@@ -125,15 +125,16 @@ public class ProcessRunner
         {
             Kill(process);
 
+            // A kill does not wait, so the program's end is awaited: on Unix its pipes close before it is reaped, and until then its ID stays taken.
             // A program that the tree kill missed (on Windows a child of a shell script can be listed under a parent that no longer exists)
             // may keep the pipes open, so the wait is bounded; the readers end when the pipes close or the process is disposed.
             try
             {
-                await Task.WhenAll(output, error, input).WaitAsync(AfterKillWait);
+                await Task.WhenAll(process.WaitForExitAsync(CancellationToken.None), output, error, input).WaitAsync(AfterKillWait);
             }
             catch (Exception)
             {
-                // Whatever the readers say after a cancel is of no interest.
+                // Whatever the readers or the wait say after a cancel is of no interest.
             }
 
             throw;

@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 23:20
-- Stage: 6. Close, stopped at Validate (QA 5 running)
+- Updated (UTC): 2026-12-26 23:37
+- Stage: 6. Close: pushed again, Validate running
 - Target: baseline `31e5b52`, identity `files=50 diff=9b27465ea2e1 untracked=0/e3b0c44298fc`
 - Waiting for the user: nothing
-- Next: triage QA 5; push; Validate; then merge, archive and cleanup, all approved by the user
+- Next: Validate; then merge, archive and cleanup, all approved by the user
 
 ## Current orchestrator
 
@@ -46,7 +46,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 4 | developer | Claude Code / claude-sonnet-5-6 | none | Task 2.8: the reason decides the waiting look | `95d0c29` | 2026-12-26 21:45 | 2026-12-26 21:49 | handed off | handoff in History | none |
 | QA 4 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Task 2.8; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 21:49 | 2026-12-26 22:23 | handed off | [qa-004.md](qa-004.md) | QA-041-050; used 041 |
 | Build 5 | developer | Claude Code / claude-sonnet-5-6 | none | The two failures of Validate run 52018865148 | `604f9e1` | 2026-12-26 23:09 | 2026-12-26 23:20 | handed off | handoff in History | none |
-| QA 5 | qa | Claude Code / claude-sonnet-5-6 | none | The two fixes of Build 5; the full .NET suite, the full browser suite | `31e5b52` + identity | 2026-12-26 23:20 | | running | `qa-005.md` | QA-051-060 |
+| QA 5 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | The two fixes of Build 5; the full .NET suite, the full browser suite | `31e5b52` + identity | 2026-12-26 23:20 | 2026-12-26 23:37 | handed off | [qa-005.md](qa-005.md) | QA-051-060; none used |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `31e5b52` + identity | 2026-12-26 18:25 | 2026-12-26 18:34 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-007 |
 
 ## Findings
@@ -214,6 +214,11 @@ Open 0 · deferred 7 · verified 3 · dismissed 0 · duplicate 1
 - The developer's checks on Windows, with `-Full`: the build, 19 tests of three classes, `all-files.spec.ts` in Edge (27 passed), the format check. Two of the runs overlapped.
 - The PM read both diffs and ran the identity command: it gives the developer's summary line. `ProcessRunner` serves every git command, so QA runs the full suites.
 
+### 2026-12-26 23:37 · QA 5 triage, second push
+
+- No findings. On Windows, at full speed: the build, 1241 .NET tests, the full browser suite in Edge (667 passed, 124 skipped), the repaired test 30 times with 8 workers, the format check. A cancel can now take at most 2 s longer, and only when the pipes close before the exit is seen. macOS is not verified; the CI run shows it.
+- The PM committed the two fixes and pushed the branch.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -221,7 +226,7 @@ Open 0 · deferred 7 · verified 3 · dismissed 0 · duplicate 1
 
 ## Completion
 
-- Current reports: [qa-004.md](qa-004.md), [qa-003.md](qa-003.md) for task 2.7, [analysis-002.md](analysis-002.md)
+- Current reports: [qa-005.md](qa-005.md), [qa-004.md](qa-004.md) for task 2.8, [qa-003.md](qa-003.md) for task 2.7, [analysis-002.md](analysis-002.md)
 - Acceptance: every scenario has a test or a trial on Windows; the PM looked at the screenshots; the user saw a real session's badge in the first trial
 - Findings: none open; deferred ANALYSIS-003 to ANALYSIS-007, QA-001 (Escape after a pointer-only open) and QA-003
 - Gaps not verified: macOS, the real window by an agent, the time of Bell Tower's real list, forced colors
