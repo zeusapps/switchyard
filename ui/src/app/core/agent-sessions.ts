@@ -5,14 +5,17 @@ export function isWorking(session: AgentSession): boolean {
   return session.activity === "working" || session.activity === "background work";
 }
 
-/** Whether a session waits for the user: it stopped with a question, for a permission or with an error. A session that works never waits. */
+/**
+ * Whether a session waits for the user: it has a question, needs a permission or had an error. The activity does not matter: Bell Tower
+ * keeps "working" while an agent asks in the middle of its turn.
+ */
 export function isWaiting(session: AgentSession): boolean {
-  return !isWorking(session) && (session.reason === "question" || session.reason === "permission" || session.reason === "error");
+  return session.reason === "question" || session.reason === "permission" || session.reason === "error";
 }
 
 export type AgentLook = "working" | "waiting" | "open";
 
-/** The one look for several sessions: waiting wins over working, because a working agent needs nothing from the user. */
+/** The one look for several sessions: waiting wins over working, because only a waiting session needs something from the user. */
 export function agentLook(sessions: readonly AgentSession[]): AgentLook {
   if (sessions.some(isWaiting)) return "waiting";
   return sessions.some(isWorking) ? "working" : "open";
@@ -41,11 +44,8 @@ export function clientName(client: string): string {
   return client === "claude" ? "Claude Code" : client === "codex" ? "Codex" : "agent";
 }
 
-/** What a session does, in the words of the hover text. For a session that does not work, a wait or an error says more than the activity. */
+/** What a session does, in the words of the hover text. A wait or an error says more than the activity, so the words agree with the look. */
 export function sessionDoes(session: AgentSession): string {
-  if (session.activity === "unavailable") return "cannot be reached";
-  // A session that works is never waiting, so the words agree with the look.
-  if (isWorking(session)) return "works";
   switch (session.reason) {
     case "permission":
       return "waits for a permission";
@@ -54,6 +54,8 @@ export function sessionDoes(session: AgentSession): string {
     case "error":
       return "had an error";
   }
+  if (session.activity === "unavailable") return "cannot be reached";
+  if (isWorking(session)) return "works";
   return session.reason === "done" ? "is done" : "is idle";
 }
 

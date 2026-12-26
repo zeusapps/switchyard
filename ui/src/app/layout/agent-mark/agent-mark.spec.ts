@@ -30,6 +30,11 @@ describe("AgentMark", () => {
     expect(badge(session("claude", "idle", reason))).toEqual([[CLAUDE, "waiting", "mark"]]);
   });
 
+  it("has the mark for a session that asks while it works or has background work", () => {
+    expect(badge(session("claude", "working", "question"))).toEqual([[CLAUDE, "waiting", "mark"]]);
+    expect(badge(session("claude", "background work", "permission"))).toEqual([[CLAUDE, "waiting", "mark"]]);
+  });
+
   it("is the picture alone for a session that is done or idle, or does something unknown", () => {
     for (const own of [session("claude", "idle", "done"), session("claude", "idle"), session("claude", "pondering")]) {
       expect(badge(own)).toEqual([[CLAUDE, "open", "no mark"]]);

@@ -21,7 +21,7 @@
 
 - [x] 2.7 Give the badge its three looks (design decision 7 and the spec's requirements "Three looks: works, waits for the user, open" and "The looks are quiet"): the shared moving border for working, the static amber corner mark for waiting, the plain subdued picture for open; and make an Escape on a badge with open text stop there. Verify with unit tests for each scenario of the two requirements, in the browser spec, with a test for the Escape, and by new screenshots in light and dark that show the three looks.
 
-- [ ] 2.8 Let the reason decide the waiting look and the hover text before the activity (design decision 7 and the scenario "An agent asks in the middle of its work"). The lines in the two questions still follow the activity. Verify with unit tests for a working session with each of the three reasons and with the reason done, and in the browser spec with the stand-in.
+- [x] 2.8 Let the reason decide the waiting look and the hover text before the activity (design decision 7 and the scenario "An agent asks in the middle of its work"). The lines in the two questions still follow the activity. Verify with unit tests for a working session with each of the three reasons and with the reason done, and in the browser spec with the stand-in.
 
 ## 3. Integration
 

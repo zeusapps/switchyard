@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 21:49
-- Stage: 3. Review of Build 4 (QA 4 running)
+- Updated (UTC): 2026-12-26 22:23
+- Stage: 5. Accept; gate B
 - Target: baseline `31e5b52`, identity `files=48 diff=6d4b06dc9da9 untracked=0/e3b0c44298fc`
-- Waiting for the user: nothing
-- Next: triage QA 4; then the third trial package and gate B
+- Waiting for the user: the third trial, and the approval of push and merge
+- Next: after the approval: push, Validate, merge, archive, the roadmap's completion note, cleanup
 
 ## Current orchestrator
 
@@ -42,12 +42,12 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 3 | developer | Claude Code / claude-sonnet-5-6 | none | Task 2.7 (three looks) and the Escape clause of QA-001 | `7745aa0` | 2026-12-26 20:30 | 2026-12-26 20:42 | handed off | handoff in History | none |
 | QA 3 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Task 2.7, the Escape clause of QA-001, the commit box's border; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 20:42 | 2026-12-26 21:27 | handed off | [qa-003.md](qa-003.md) | QA-031-040; none used |
 | Build 4 | developer | Claude Code / claude-sonnet-5-6 | none | Task 2.8: the reason decides the waiting look | `95d0c29` | 2026-12-26 21:45 | 2026-12-26 21:49 | handed off | handoff in History | none |
-| QA 4 | qa | Claude Code / claude-sonnet-5-6 | none | Task 2.8; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 21:49 | | running | `qa-004.md` | QA-041-050 |
+| QA 4 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Task 2.8; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 21:49 | 2026-12-26 22:23 | handed off | [qa-004.md](qa-004.md) | QA-041-050; used 041 |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `31e5b52` + identity | 2026-12-26 18:25 | 2026-12-26 18:34 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-007 |
 
 ## Findings
 
-Open 0 · deferred 7 · verified 2 · dismissed 0 · duplicate 1
+Open 0 · deferred 7 · verified 3 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -59,6 +59,7 @@ Open 0 · deferred 7 · verified 2 · dismissed 0 · duplicate 1
 | ANALYSIS-006 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
 | QA-003 | [QA 1](qa-001.md) | 2.1 | suggestion | No | deferred | PM | none |
 | ANALYSIS-007 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
+| QA-041 | [QA 4](qa-004.md) | decision 3 | suggestion | No | verified | PM | the PM: a planning text, corrected and validated |
 | ANALYSIS-001 | [Analysis 1](analysis-001.md) | 1.5; decisions 5, 6 | warning | Yes: with several sessions the limit can end every read, and no badge shows | verified | Build 2 | [Analysis 2](analysis-002.md) |
 | ANALYSIS-002 | [Analysis 1](analysis-001.md) | 2.1 | warning | Yes, through QA-001 | duplicate | QA-001 | by the recheck of QA-001 |
 
@@ -185,6 +186,13 @@ Open 0 · deferred 7 · verified 2 · dismissed 0 · duplicate 1
 - The developer's checks on Windows: 1039 interface unit tests, the build, the agent-sessions and worktree-removal specs in Edge (20 passed, 2 picture tests skipped), the format check.
 - The PM ran the identity command: it gives the developer's summary line.
 
+### 2026-12-26 22:23 · QA 4 triage and acceptance
+
+- The report gives the same identity before and after. On Windows: the build, 1241 .NET tests, 1039 interface unit tests, the full browser suite in Edge (667 passed, 124 skipped), the WebKit specs of the agent sessions and the worktree removal (20 passed, 2 skipped) and the format check passed. Not verified: macOS. No visible check ran.
+- Task 2.8: met. A trial with the stand-in, activity `working` and reason `Question`, showed the amber mark and no ring on the row and the tab; two pictures of it are in `screenshots/`. The developer's two choices are judged sensible.
+- QA-041: design decision 3 still said that the activity alone gives the look. It is the PM's planning text; the PM corrected it, and `openspec validate --strict` passes.
+- The PM ticked task 2.8.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -192,7 +200,7 @@ Open 0 · deferred 7 · verified 2 · dismissed 0 · duplicate 1
 
 ## Completion
 
-- Current reports: [qa-003.md](qa-003.md), [analysis-002.md](analysis-002.md)
+- Current reports: [qa-004.md](qa-004.md), [qa-003.md](qa-003.md) for task 2.7, [analysis-002.md](analysis-002.md)
 - Acceptance: every scenario has a test or a trial on Windows; the PM looked at the screenshots; the user saw a real session's badge in the first trial
 - Findings: none open; deferred ANALYSIS-003 to ANALYSIS-007, QA-001 (Escape after a pointer-only open) and QA-003
 - Gaps not verified: macOS, the real window by an agent, the time of Bell Tower's real list, forced colors

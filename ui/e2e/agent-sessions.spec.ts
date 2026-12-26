@@ -91,6 +91,18 @@ test("a working session and a waiting one get different badges, which name them,
   await expect(rowBadge(page, "shop-search")).toHaveAttribute("data-look", "working");
 });
 
+test("a session that asks in the middle of its work has the waiting look", async ({ backend, signedIn: page }) => {
+  const { login } = await openShop(page, sandbox, "asks");
+  backend.bellTower.set([{ client: "claude", folder: login, name: "login fix", activity: "working", reason: "Question" }]);
+  const badge = rowBadge(page, "asks-fix-login");
+  await afterReading(page, () => expect(badge).toBeVisible({ timeout: 500 }));
+  await expect(badge).toHaveAttribute("data-look", "waiting");
+  await expect(badge.getByTestId("agent-waiting")).toBeVisible();
+  await expect(badge).toHaveAccessibleName("An agent session is open here. login fix (Claude Code): waits for an answer");
+  await badge.hover();
+  await expect(tip(page)).toHaveText("login fix (Claude Code): waits for an answer");
+});
+
 test("a badge has one picture for each client, with the look of its own sessions", async ({ backend, signedIn: page }) => {
   const { login, search } = await openShop(page, sandbox, "clients");
   backend.bellTower.set([
