@@ -47,6 +47,24 @@ The badge SHALL have two looks. The first says that an agent works in the worktr
 - **WHEN** the list is shown
 - **THEN** the badge has the working look
 
+### Requirement: The badge shows the client
+The badge SHALL be the small built-in picture of the session's client, the same picture that the app shows for Claude and for Codex in the history. A worktree with sessions of both clients SHALL show both pictures. A session of a client that the app does not know SHALL get a plain agent mark. The working look SHALL add a mark to the picture, and the open look SHALL show the picture without it and subdued.
+
+#### Scenario: A Claude Code session works
+- **GIVEN** a Claude Code session works in `fix-login`
+- **WHEN** the list is shown
+- **THEN** the badge of `fix-login` is the picture of Claude with the working mark
+
+#### Scenario: Both clients in one worktree
+- **GIVEN** a Claude Code session and a Codex session in `fix-login`
+- **WHEN** the list is shown
+- **THEN** `fix-login` shows both pictures, and each has the look of its own sessions
+
+#### Scenario: Two sessions of one client
+- **GIVEN** two Codex sessions in `fix-login`, one idle and one working
+- **WHEN** the list is shown
+- **THEN** `fix-login` shows one picture of Codex, with the working mark
+
 ### Requirement: The badge names the sessions
 Pointing at the badge, or reaching it by keyboard, SHALL show each session of that worktree: its name, its client (Claude Code or Codex) and what it does. What it does is one of: works, waits for an answer, waits for a permission, is done, had an error, is idle, cannot be reached.
 

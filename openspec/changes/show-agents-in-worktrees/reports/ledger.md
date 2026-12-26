@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 18:25
-- Stage: 3. Review of the finished change (QA 1 and Analysis 1 running)
+- Updated (UTC): 2026-12-26 19:03
+- Stage: 2. Build, fix round 1 (Build 2 running: ANALYSIS-001, QA-001, QA-002, tasks 2.5 and 2.6)
 - Target: baseline `31e5b52`, identity `files=42 diff=e3c7a76abea3 untracked=17/4b87480bd506`
-- Waiting for the user: whether the PM reruns once the macOS job of Validate run 51983550059 on `main` (the close of step 9e), which no hosted runner took. This change does not wait for it
-- Next: triage QA 1 and Analysis 1. A fix round also gets the smoke test: it must name a missing Bell Tower program, so that a run with the real window cannot run the user's `bell-tower list`
+- Waiting for the user: nothing
+- Next: check the handoff of Build 2; recheck by QA (QA-001, QA-002, tasks 2.5 and 2.6, the full .NET suite, the browser specs, WebKit) and by the code analyzer (ANALYSIS-001); then the PM looks at the pictures, makes the trial package and goes to gate B
 
 ## Current orchestrator
 
@@ -26,20 +26,34 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-26 | The user asked to start step 9b after the explore of Bell Tower's list | This change is planned |
 | 2026-12-26 17:56 | Nothing that interrupts the user: no sound, no notification. Only a visual mark of an agent that works | The plan has no question before any action; the badge and one line in two existing questions remain |
 | 2026-12-26 18:03 | Gate A: plan approved as written, with the one line in the two existing questions. Bell Tower on a Mac is possible at some point and not planned now | Groups 1 and 2 may start |
+| 2026-12-26 18:28 | The badge is a small picture of Claude or of Codex | New requirement and task 2.5; built in the fix round |
+| 2026-12-26 18:32 | Rerun once the failed macOS job of Validate run 51983550059 on `main` | The PM reran it; a second failure of the same kind is left to wait for capacity |
 
 ## Runs
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Build 1 | developer | Claude Code / claude-sonnet-5-6 | none | Groups 1 and 2: tasks 1.1-1.5, 2.1-2.4, 3.1 | `31e5b52` | 2026-12-26 18:03 | 2026-12-26 18:25 | handed off | handoff in History | none |
-| QA 1 | qa | Claude Code / claude-sonnet-5-6 | none | The finished change: all tasks and scenarios; the full .NET suite, the full browser suite, WebKit | `31e5b52` + identity | 2026-12-26 18:25 | | running | `qa-001.md` | QA-001-020 |
-| Analysis 1 | code-analyzer | Claude Code / claude-opus-5-6, effort high | none | The finished change | `31e5b52` + identity | 2026-12-26 18:25 | | running | `analysis-001.md` | ANALYSIS-001-020 |
+| QA 1 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | The finished change: all tasks and scenarios; the full .NET suite, the full browser suite, WebKit | `31e5b52` + identity | 2026-12-26 18:25 | 2026-12-26 19:03 | handed off | [qa-001.md](qa-001.md) | QA-001-020; used 001-003 |
+| Build 2 | developer | Claude Code / claude-sonnet-5-6 | none | Fix round 1: ANALYSIS-001, QA-001 (with ANALYSIS-002), QA-002, tasks 2.5 and 2.6 | `31e5b52` + identity `files=42 diff=e3c7a76abea3 untracked=17/4b87480bd506` | 2026-12-26 19:03 | | running | handoff in History | none |
+| Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `31e5b52` + identity | 2026-12-26 18:25 | 2026-12-26 18:34 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-007 |
 
 ## Findings
 
-Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
+Open 3 · deferred 6 · verified 0 · dismissed 0 · duplicate 1
 
-No review has run yet.
+| ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ANALYSIS-001 | [Analysis 1](analysis-001.md) | 1.5; decisions 5, 6 | warning | Yes: with several sessions the limit can end every read, and no badge shows | assigned | Build 2 | pending |
+| QA-001 | [QA 1](qa-001.md) | 2.1 | warning | Yes: a focused badge takes Ctrl+F and Escape from the app | assigned | Build 2 | pending |
+| QA-002 | [QA 1](qa-001.md) | 1.1, 1.3; decision 3 | suggestion | No | assigned | Build 2 | pending |
+| ANALYSIS-003 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
+| ANALYSIS-004 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
+| ANALYSIS-005 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
+| ANALYSIS-006 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
+| QA-003 | [QA 1](qa-001.md) | 2.1 | suggestion | No | deferred | PM | none |
+| ANALYSIS-007 | [Analysis 1](analysis-001.md) | 1.3, 2.1 | suggestion | No | deferred | PM | none |
+| ANALYSIS-002 | [Analysis 1](analysis-001.md) | 2.1 | warning | Yes, through QA-001 | duplicate | QA-001 | by the recheck of QA-001 |
 
 ## History
 
@@ -70,6 +84,33 @@ No review has run yet.
 - The developer's checks on Windows: 57 .NET tests of five classes, 1025 interface unit tests, 134 browser tests in Edge (24 picture tests skipped) and 2 picture tests, the format check. All passed.
 - The PM ran the identity command: it gives the developer's summary line.
 - A separate matter of step 9e: Validate run 51983550059 on `main` (commit `1f50479`, records only on top of the merge) failed, because no hosted runner took its macOS job; the Windows job passed. The user is asked whether to rerun it once.
+
+### 2026-12-26 18:28 · The badge becomes the client's picture
+
+- The user asked for a small picture of the client on the badge. The app already has built-in pictures of Claude and Codex for the history (step 8g). The PM added a requirement to the spec, revised design decision 7 and added task 2.5. `openspec validate --strict` passes.
+- QA 1 and Analysis 1 are told that the icon of the badge changes after their review and gets no finding.
+
+### 2026-12-26 18:34 · Analysis 1 triage
+
+- The report has every check marked, labels its measurements and hypotheses, and gives the same identity before and after. Nothing in the change interrupts the user.
+- ANALYSIS-001: fix. The pace becomes 60 seconds and the limit 10 seconds; the PM revised design decisions 5 and 6. The analyzer measured the git reads that Bell Tower's list makes for each folder: 161 ms for 1 folder, 435 ms for 3, 1,320 ms for 7, while QA ran. The real command was not run.
+- ANALYSIS-002: fix. A focused badge must not take Ctrl+F from the history search.
+- ANALYSIS-003 to ANALYSIS-007: deferred. Five suggestions that only remove code: two switches for one platform rule, a second check of the session's folder, a copied rule for the window in use, a third copy of the helper-copy code, and a browser test that repeats a unit test.
+- `SWITCHYARD_BELL_TOWER`: a sound seam, and it stays. Design decision 9 now names it.
+- The report has a note on how task 2.5 reuses the client pictures; the developer reads it.
+
+### 2026-12-26 18:47 · The rerun of Validate on main
+
+- The second attempt of the macOS job of run 51983550059 ended as the first: no hosted runner took it, and no step ran. The Windows job passed. As agreed with the user, the PM does not rerun it again. `main` at `1f50479` has no macOS run; the same sources passed both jobs on `4633bf7`. The next push to `main` starts a new run.
+
+### 2026-12-26 19:03 · QA 1 triage and Build 2 assigned
+
+- The report has every check marked and the same identity before and after. On Windows: the build, 1241 .NET tests, 1025 interface unit tests, the full browser suite in Edge (663 passed, 124 skipped), the WebKit specs (109 passed, 26 skipped) and the format check passed. Every scenario has a test or a trial. No new question or stop in any action. Not verified: macOS, the real window, the real Bell Tower; a single discard and the absence of a sound by reading only.
+- QA-001: fix. A badge that has the focus takes Ctrl+F, and by reading also Escape, from the app. ANALYSIS-002 is the same fault and is its duplicate; QA rechecks.
+- QA-002: fix, although a suggestion, because it corrects an error of the PM's design: decision 3 left out `identity.name`, so the app could name a session otherwise than Bell Tower does, and the requirement is that the user knows the session by its name. One field in the reader.
+- QA-003: deferred. Tabs to the right move by 12 to 28 px when a badge appears or goes. For the user's own look at the trial.
+- The smoke test is the only path that can reach the real Bell Tower; task 2.6 closes it.
+- Build 2: ANALYSIS-001 (60 s and 10 s), QA-001, QA-002, task 2.5 (the client's picture) and task 2.6.
 
 ## Follow-ups
 

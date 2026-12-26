@@ -15,6 +15,10 @@
 - [ ] 2.3 Verify in the same spec that a check-out and a stash run with no question where an agent works.
 - [ ] 2.4 Take screenshots in light and dark of: the worktree list and the tabs with both looks, the hover text, and the question of Remove worktree with its line. Verify that the files are in the change's `screenshots/`.
 
+- [ ] 2.5 Make the badge the built-in picture of the client (design decision 7 and the spec's requirement "The badge shows the client"), reusing the pictures and the component of the history. Verify with unit tests for one client, both clients, two sessions of one client and an unknown client, in the browser spec, and by new screenshots of task 2.4.
+
+- [ ] 2.6 Make `scripts/smoke-test.ps1` set `SWITCHYARD_BELL_TOWER` to a path that does not exist for the app that it starts (design decision 9), and say so in `docs/development.md` where the smoke test is described. Verify by reading the script and by a run of the script's own tests, if it has any; the smoke test itself is a visible check and is not run for this.
+
 ## 3. Integration
 
 - [ ] 3.1 Run the format check, the .NET test classes of the touched code, the interface unit tests and the browser specs of the touched views in Edge; verify that all pass and name them in the handoff.
