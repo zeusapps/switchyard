@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 18:03
-- Stage: 2. Build of groups 1 and 2 (Build 1 running)
-- Target: baseline `31e5b52`, identity before the build `files=0 diff=e3b0c44298fc untracked=0`
-- Waiting for the user: nothing
-- Next: check the handoff of Build 1, then the final review by QA and the code analyzer
+- Updated (UTC): 2026-12-26 18:25
+- Stage: 3. Review of the finished change (QA 1 and Analysis 1 running)
+- Target: baseline `31e5b52`, identity `files=42 diff=e3c7a76abea3 untracked=17/4b87480bd506`
+- Waiting for the user: whether the PM reruns once the macOS job of Validate run 51983550059 on `main` (the close of step 9e), which no hosted runner took. This change does not wait for it
+- Next: triage QA 1 and Analysis 1. A fix round also gets the smoke test: it must name a missing Bell Tower program, so that a run with the real window cannot run the user's `bell-tower list`
 
 ## Current orchestrator
 
@@ -31,7 +31,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Build 1 | developer | Claude Code / claude-sonnet-5-6 | none | Groups 1 and 2: tasks 1.1-1.5, 2.1-2.4, 3.1 | `31e5b52` | 2026-12-26 18:03 | | running | handoff in History | none |
+| Build 1 | developer | Claude Code / claude-sonnet-5-6 | none | Groups 1 and 2: tasks 1.1-1.5, 2.1-2.4, 3.1 | `31e5b52` | 2026-12-26 18:03 | 2026-12-26 18:25 | handed off | handoff in History | none |
+| QA 1 | qa | Claude Code / claude-sonnet-5-6 | none | The finished change: all tasks and scenarios; the full .NET suite, the full browser suite, WebKit | `31e5b52` + identity | 2026-12-26 18:25 | | running | `qa-001.md` | QA-001-020 |
+| Analysis 1 | code-analyzer | Claude Code / claude-opus-5-6, effort high | none | The finished change | `31e5b52` + identity | 2026-12-26 18:25 | | running | `analysis-001.md` | ANALYSIS-001-020 |
 
 ## Findings
 
@@ -55,6 +57,19 @@ No review has run yet.
 
 - The user approved the plan. `openspec validate --strict` passes.
 - Build 1: one developer run for groups 1 and 2, one after the other, in the main checkout.
+
+### 2026-12-26 18:25 · Build 1 handed off, reviews assigned
+
+- Tasks 1.1-1.5, 2.1-2.4 and 3.1 are implemented: a reader in `src/ZeusApps.Git.Core/Agents`, an endpoint, the badge on the worktree row and the tab, the line in two questions. 42 changed files and 17 new ones. Eight screenshots.
+- From Bell Tower's source: the launcher stands at the top of `Programs\ZeusApps.BellTower` under the local application data; the fields are `key`, `checkout`, `activity`, `reason` and three names in `identity`, in camel case; `reason` is `Done`, `Question`, `Permission` or `Error`.
+- One read with the stand-in takes about 100 ms; the pace is 30 s. The real Bell Tower was not run, so its time is not measured.
+- The two looks: a filled disc with a bolt for an agent that works, an outlined square with a terminal prompt for an open session.
+- Added beyond the design: the variable `SWITCHYARD_BELL_TOWER` names the program and replaces the search. Every backend of the browser tests sets it. The code analyzer judges it.
+- The smoke test does not set that variable, so a run of it with the real window could run the user's `bell-tower list`. The script is outside the developer's paths. The PM adds it to the fix round. No visible check runs for this change before that.
+- A tab grows by the badge's width when the badge appears. A session without a name shows as "Session". The cleanup window has no agent line, as the spec names only two questions.
+- The developer's checks on Windows: 57 .NET tests of five classes, 1025 interface unit tests, 134 browser tests in Edge (24 picture tests skipped) and 2 picture tests, the format check. All passed.
+- The PM ran the identity command: it gives the developer's summary line.
+- A separate matter of step 9e: Validate run 51983550059 on `main` (commit `1f50479`, records only on top of the merge) failed, because no hosted runner took its macOS job; the Windows job passed. The user is asked whether to rerun it once.
 
 ## Follow-ups
 
