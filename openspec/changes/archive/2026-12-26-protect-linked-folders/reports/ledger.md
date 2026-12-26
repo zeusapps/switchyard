@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 16:51
-- Stage: 6. Close: the change is committed and pushed; waiting for Validate
-- Target: baseline `9272daf`, identity `files=7 diff=2d94c8b8b28c untracked=0/e3b0c44298fc`
+- Updated (UTC): 2026-12-26 17:35
+- Stage: 6. Close: merged into `main` and archived; nothing is running
+- Target: `4633bf7`, merged as `5f8f57a`
 - Waiting for the user: nothing
-- Next: when Validate passes, merge into `main`; then archive, which the user approved, with the roadmap note and the clean-up of the branch and the trial package
+- Next: nothing. The change is closed
 
 ## Current orchestrator
 
@@ -184,10 +184,22 @@ Open 0 · deferred 6 · verified 3 · dismissed 0 · duplicate 0
 - Task 2.4 is ticked. The PM's hygiene search over the changed files and the records found nothing.
 - The PM commits Builds 3 and 4 with the records and pushes the branch, as the user approved at gate B.
 
+### 2026-12-26 17:35 · Validate, merge and close
+
+- The branch was pushed with `4633bf7`. Validate run 51978135082 passed on that commit: the Windows job and the macOS job.
+- The PM merged the branch into `main` as `5f8f57a`, as the user approved at gate B, and archives the change, as the user approved.
+- Task 3.2: the roadmap row says done, and the completion note of step 9e names the six deferred findings. No item for the macOS checklist: the check does nothing outside Windows.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| ANALYSIS-001 | A simpler form of the check, with `diff-index` in place of whole tree listings | Roadmap, completion note of step 9e |
+| ANALYSIS-002 | `StoppedAsync` reads the stopped operation by its own rules | Roadmap, completion note of step 9e |
+| ANALYSIS-003 | Real access rights in place of the test hook `LinkGuard.Look` | Roadmap, completion note of step 9e |
+| ANALYSIS-004 | Pull runs the check twice | Roadmap, completion note of step 9e |
+| QA-002 | A committed folder name that Windows cannot hold refuses every action | Roadmap, completion note of step 9e |
+| QA-004 | A pull refused after its fetch did run a fetch; the spec's sentence has no exception | Roadmap, completion note of step 9e |
 
 ## Completion
 
@@ -195,5 +207,5 @@ Open 0 · deferred 6 · verified 3 · dismissed 0 · duplicate 0
 - Acceptance: every scenario has a test or a trial (QA 1); the message is checked on the target of QA 3; the last target differs from it by comments and one sentence of a document
 - Findings: open 0, deferred 6, verified 3
 - Gaps not verified: macOS on a real Mac; a mounted disk; the real window
-- Commit: `b7d8453` and the second change commit named in History, and its CI run: see History
-- OpenSpec tasks: 12 of 13 done; 3.2 at the close
+- Commit: `b7d8453` and `4633bf7`, merged into `main` as `5f8f57a`, and its CI run: Validate 51978135082, passed on Windows and on the hosted Mac
+- OpenSpec tasks: 13 of 13 done
