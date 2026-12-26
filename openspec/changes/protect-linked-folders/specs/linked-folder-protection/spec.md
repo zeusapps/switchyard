@@ -96,7 +96,7 @@ A refusal SHALL say which action did not run and that nothing was changed, the p
 - **THEN** the action is refused, and the message names that folder
 
 ### Requirement: The check does not slow the actions noticeably
-The app's own looks SHALL be only at the working folder's own entries on the way to committed paths, and SHALL NOT go through a link. The git commands of the check MAY read the size and the time of committed files behind a junction, as `git status` does; nothing SHALL read a file's content there or change anything there. In a worktree without links it SHALL NOT make an action noticeably slower.
+The app's own looks SHALL be only at the working folder's own entries on the way to committed paths, and SHALL NOT go through a link. The git commands of the check MAY read committed files behind a junction, as `git status` does; nothing SHALL change anything there. In a worktree without links it SHALL NOT make an action noticeably slower.
 
 #### Scenario: A large repository without links
 - **GIVEN** a repository with 20,000 committed files and no link
