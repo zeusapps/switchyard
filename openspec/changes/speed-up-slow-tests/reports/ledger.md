@@ -6,8 +6,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 18:22
-- Stage: 6. Close (merged into `main` as `cfc60b4` and pushed; Validate run 52151595822 on `main` is running)
+- Updated (UTC): 2026-12-27 18:55
+- Stage: 6. Close (merged into `main` as `cfc60b4` and pushed; Validate run 52151595822 on `main`: Windows passed, the macOS job got no runner and runs in a second attempt)
 - Target: the merge commit `cfc60b4` on `main`
 - Waiting for the user: nothing
 - Next: when the run passes: task 4.4, roadmap notes for F-1 to F-5, archive, remove the branch. When it fails: triage it as a finding of this change
@@ -172,6 +172,11 @@ Open 0 · deferred 6 · verified 8 · dismissed 0 · duplicate 0
 - Validate run 52131960052 on `main` with step 9b passed, so the condition of the user's approval of 15:43 held.
 - The PM merged `change/speed-up-slow-tests` into `main` with no conflict, as `cfc60b4`, and pushed `main`. Validate run 52151595822 started on it.
 - The client's automatic check blocked the commit and the push at first; the user allowed that command, and it ran unchanged.
+
+### 2026-12-27 18:55 · The macOS job of the run on `main` got no runner
+
+- Run 52151595822, first attempt: the Windows job passed. The macOS job was cancelled by GitHub after 15 minutes in the queue, with the message that no hosted runner took it, and a notice of scarce macOS runners. None of its steps ran, so it is no result about the change.
+- PM's decision: start that job again once. This is not a repeat of a failed check, because no check ran. When it gets no runner again, the PM asks the user.
 
 ## Follow-ups
 
