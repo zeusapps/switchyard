@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 20:56
-- Stage: 6. Close (gate B passed; Validate run 52170100350 on the branch: Windows passed, the macOS job got no runner and runs in a second attempt)
+- Updated (UTC): 2026-12-27 22:02
+- Stage: 6. Close (gate B passed; Validate run 52170100350 on the branch passed on Windows and macOS)
 - Target: head=05ddc06 baseline=97564f6 files=11 diff=e70ed3cd6a85 untracked=0/e3b0c44298fc
 - Waiting for the user: nothing
-- Next: when Validate passes on Windows and macOS: merge into `main`, push `main`; then task 4.4, the roadmap's completion note, the archive, which the user approved, and remove the branch. A red run is a finding of this change
+- Next: merge into `main`, push `main`; then task 4.4, the roadmap's completion note, the archive, which the user approved, and remove the branch. A red run is a finding of this change
 
 ## Current orchestrator
 
@@ -139,6 +139,11 @@ Open 0 · deferred 4 · verified 3 · dismissed 0 · duplicate 0
 
 - Run 52170100350 on `25c8412`: the Windows job passed, the hosted browser suite included. The macOS job was cancelled by GitHub after 15 minutes in the queue, with the message that no hosted runner took it; no step ran.
 - The PM started that job again once. For this change the macOS run matters more than for a records commit: it is the only evidence that the fix of QA-001 holds on macOS. When it gets no runner again, the PM asks the user and does not merge on its own.
+
+### 2026-12-27 22:02 · Validate passed on Windows and macOS
+
+- The second attempt of the macOS job of run 52170100350 got a runner and passed at 21:59, the .NET tests with the corrected test of QA-001 included. The Windows job had passed at 21:19. So the fix of QA-001 holds on macOS, by the hosted run; a real Mac stays untried.
+- The run is on `25c8412`. The two commits after it on the branch hold only this ledger.
 
 ## Follow-ups
 
