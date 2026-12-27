@@ -2,11 +2,11 @@
 
 ### Requirement: One history for the tabs of a repository
 
-The open tabs of one repository SHALL show the same commits, branches, tags and stashes. After a change in the repository the app SHALL read the history once for all of them, and every one of these tabs SHALL show the result. What belongs to one worktree SHALL stay its own: the checked-out branch or commit, the uncommitted changes, the selection and the place in the list.
+The open tabs of one repository SHALL show the same commits, branches, tags and stashes. After a change in the repository the app SHALL read the history once for all tabs whose worktree has a branch checked out, or stands on the tip of a branch or a tag, and every one of these tabs SHALL show the result. What belongs to one worktree SHALL stay its own: the checked-out branch or commit, the uncommitted changes, the selection and the place in the list.
 
 #### Scenario: A commit in one worktree shows in the others
 
-- **WHEN** two worktrees of one repository are open as tabs and a commit is made in one of them
+- **WHEN** two worktrees of one repository are open as tabs, each with a branch checked out, and a commit is made in one of them
 - **THEN** both tabs show the new commit, and the history was read once, not once for each tab
 
 #### Scenario: Each tab keeps its own checked-out branch
@@ -16,7 +16,7 @@ The open tabs of one repository SHALL show the same commits, branches, tags and 
 
 #### Scenario: A second tab opens without a new read
 
-- **WHEN** a worktree's tab is opened while another tab of the same repository already shows the history, and nothing changed in between
+- **WHEN** the tab of a worktree with a branch checked out is opened while another tab of the same repository already shows the history, and nothing changed in between
 - **THEN** the new tab shows the history without reading it again
 
 #### Scenario: Closing a tab leaves the others whole
@@ -28,6 +28,15 @@ The open tabs of one repository SHALL show the same commits, branches, tags and 
 
 - **WHEN** a tab is scrolled down with a commit selected, and a commit made in another worktree refreshes the history
 - **THEN** the tab keeps its selected commit and its place, as after a change of its own
+
+### Requirement: A worktree detached on another commit
+
+A tab whose worktree is detached on a commit that is the tip of no branch or tag MAY read the history for itself. It SHALL still show every commit, branch, tag and stash that the other tabs of the repository show.
+
+#### Scenario: A worktree detached on an older commit of a branch
+
+- **WHEN** one worktree is detached on a commit that a branch contains and that is the tip of no branch or tag, another worktree of the repository is open too, and a commit is made in that other worktree
+- **THEN** both tabs show the new commit, and the detached tab may have read the history for itself
 
 ### Requirement: A tab with commits of its own
 

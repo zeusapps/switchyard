@@ -151,6 +151,8 @@ public sealed class RepositoryManager : IDisposable
     {
         var saved = options.Preferences.Current;
         RepositoryTab? remembered = null;
+        // The main worktree of each repository, so that its tabs share one reading of the worktree list at this start.
+        var mainWorktrees = new Dictionary<string, string>(RepositoryPath.Comparer);
         foreach (var path in saved.OpenRepositories)
         {
             if (Tabs.Any(tab => RepositoryPath.AreSame(tab.Path, path)))
@@ -187,7 +189,7 @@ public sealed class RepositoryManager : IDisposable
                     var (repository, result) = await OpenRepository.OpenAsync(client, path, cancellationToken);
                     if (repository is not null)
                     {
-                        tab.MarkReady(repository, await ReadHomeAsync(repository, cancellationToken));
+                        tab.MarkReady(repository, await ReadHomeAsync(repository, mainWorktrees, cancellationToken));
                     }
                     else
                     {
@@ -246,7 +248,7 @@ public sealed class RepositoryManager : IDisposable
                 return new OpenOutcome(OpenOutcomeKind.Refused, Refusal: result.Refusal, Message: result.Message);
             }
 
-            var home = await ReadHomeAsync(repository, cancellationToken);
+            var home = await ReadHomeAsync(repository, null, cancellationToken);
             string id;
             RepositoryTab? marked = null;
             var kind = OpenOutcomeKind.Opened;
@@ -802,37 +804,49 @@ public sealed class RepositoryManager : IDisposable
     {
         try
         {
-            // One attempt for each opened repository, so a history that cannot be read is not tried again before every tab.
-            OpenRepository? tried = null;
-            await foreach (var tab in unmarked.Reader.ReadAllAsync(stopped.Token))
+            // One attempt for each opened repository, so a history that cannot be read is not tried again before every tab. Held
+            // weakly, so that a closed tab's history is not kept by this.
+            var tried = new WeakReference<OpenRepository?>(null);
+            while (await unmarked.Reader.WaitToReadAsync(stopped.Token))
             {
-                RepositoryTab? active;
-                lock (gate)
-                {
-                    active = tabs.FirstOrDefault(other => other.Id == activeId);
-                }
-
-                if (active is { State: TabState.Ready, Repository: { } repository } && repository != tried)
-                {
-                    tried = repository;
-                    await MarkAsync(active, async () =>
-                    {
-                        if (!await active.EndIfRemovedAsync())
-                        {
-                            await active.ReadUnlessClosedAsync(stopped.Token);
-                        }
-                    });
-                }
-
-                if (tab is { State: TabState.Ready, ChangedFiles: null })
-                {
-                    await MarkAsync(tab, tab.EnqueueAsync);
-                }
+                await MarkNextAsync(tried);
             }
         }
         catch (OperationCanceledException) when (stopped.IsCancellationRequested)
         {
             // The app is ending.
+        }
+    }
+
+    /// <summary>A method of its own, so that nothing holds a tab (and its history) while the loop waits for the next one.</summary>
+    private async Task MarkNextAsync(WeakReference<OpenRepository?> tried)
+    {
+        if (!unmarked.Reader.TryRead(out var tab))
+        {
+            return;
+        }
+
+        RepositoryTab? active;
+        lock (gate)
+        {
+            active = tabs.FirstOrDefault(other => other.Id == activeId);
+        }
+
+        if (active is { State: TabState.Ready, Repository: { } repository } && !(tried.TryGetTarget(out var last) && last == repository))
+        {
+            tried.SetTarget(repository);
+            await MarkAsync(active, async () =>
+            {
+                if (!await active.EndIfRemovedAsync())
+                {
+                    await active.ReadUnlessClosedAsync(stopped.Token);
+                }
+            });
+        }
+
+        if (tab is { State: TabState.Ready, ChangedFiles: null })
+        {
+            await MarkAsync(tab, tab.EnqueueAsync);
         }
     }
 
@@ -852,8 +866,11 @@ public sealed class RepositoryManager : IDisposable
         }
     }
 
-    /// <summary>The main worktree is the first that git lists; a main worktree's own tab needs no git call.</summary>
-    private async Task<TabRepository?> ReadHomeAsync(OpenRepository repository, CancellationToken cancellationToken)
+    /// <summary>
+    /// The main worktree is the first that git lists; a main worktree's own tab needs no git call. <paramref name="known"/> holds,
+    /// for each repository, the main worktree that was already read for another tab. A failed reading is not added to it.
+    /// </summary>
+    private async Task<TabRepository?> ReadHomeAsync(OpenRepository repository, Dictionary<string, string>? known, CancellationToken cancellationToken)
     {
         var location = repository.Location;
         if (RepositoryPath.AreSame(location.GitFolder, location.CommonFolder))
@@ -861,10 +878,21 @@ public sealed class RepositoryManager : IDisposable
             return new TabRepository(location.CommonFolder, location.TopFolder);
         }
 
+        if (known is not null && known.TryGetValue(location.Key, out var main))
+        {
+            return new TabRepository(location.CommonFolder, main);
+        }
+
         try
         {
             var worktrees = await repository.ReadWorktreesAsync(cancellationToken);
-            return worktrees.Count == 0 ? null : new TabRepository(location.CommonFolder, worktrees[0].Path);
+            if (worktrees.Count == 0)
+            {
+                return null;
+            }
+
+            known?.TryAdd(location.Key, worktrees[0].Path);
+            return new TabRepository(location.CommonFolder, worktrees[0].Path);
         }
         catch (Exception e) when (e is GitException or System.ComponentModel.Win32Exception or IOException)
         {
@@ -967,7 +995,7 @@ public sealed class RepositoryManager : IDisposable
     internal async Task<GitClient?> CreateClientAsync(CancellationToken cancellationToken)
     {
         var status = await options.Git.CheckAsync(cancellationToken);
-        return status is { Found: true, Path: { } path } ? new GitClient(path, environment: options.GitEnvironment) : null;
+        return status is { Found: true, Path: { } path } ? new GitClient(path, options.GitRunner, options.GitEnvironment) : null;
     }
 
     /// <summary>Groups the tabs, saves the list in preferences and pushes it.</summary>

@@ -11,6 +11,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using ZeusApps.Git.Agents;
 using ZeusApps.Git.Distribution;
+using ZeusApps.Git.Processes;
 using ZeusApps.Git.Repositories;
 using ZeusApps.Git.Server.Avatars;
 using ZeusApps.Git.Server.Repositories;
@@ -37,6 +38,9 @@ public sealed record LocalServerOptions(PreferencesStore Preferences, GitVersion
 
     /// <summary>Extra environment for every git process. Tests use it to isolate git from the user's configuration.</summary>
     public IReadOnlyDictionary<string, string>? GitEnvironment { get; init; }
+
+    /// <summary>Runs git for the repositories of the tabs. Tests replace it to count the commands; null is the ordinary runner.</summary>
+    internal ProcessRunner? GitRunner { get; init; }
 
     /// <summary>Makes the source of file change events for one repository. Tests replace it; the default watches the file system.</summary>
     public Func<RepositoryLocation, IChangeSource>? ChangeSources { get; init; }

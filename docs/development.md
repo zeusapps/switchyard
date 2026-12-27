@@ -25,6 +25,7 @@ Run from the repository root unless it says `ui/`.
 | Smoke test of a package | `./scripts/smoke-package.ps1 -Package <the ZIP> [-ExpectedKind development]`: extracts it into a temporary folder, starts it through its launcher and checks that it ran as the expected kind (`release` by default) |
 | Release signing key | `./scripts/new-release-key.ps1 -PrivateKeyPath <outside the repository>`, see [releases.md](releases.md#publisher-signature) |
 | Measure the graph | `./scripts/measure-graph.ps1 -Repository <disposable clone>`, and the interface probe `ui/e2e/measure-graph.spec.ts`, see [Measuring the graph](#measuring-the-graph) |
+| Measure worktree tabs | `node scripts/measure-worktrees.mjs`, see [Measuring worktree tabs](#measuring-worktree-tabs) |
 | README pictures | `./scripts/readme-screenshots.ps1`: builds the Release app and takes the eight pictures of the README into `docs/images/readme/`, see [README pictures](#readme-pictures) |
 | Run for development | `dotnet run -c Release --project src/ZeusApps.Git.Desktop -- --data-dir <a disposable folder>` |
 
@@ -323,6 +324,47 @@ dotnet build -c Release --no-restore
 ```
 
 The script creates all commits inside its own repository under the system temporary folder, uses an empty global Git configuration, gives the backend a disposable data directory, and removes the generated repository when it finishes. Playwright keeps its usual test results in `ui/test-results/measure-diffs`. The script does not clone or contact a remote. The `-Executable` parameter can select another Release build, for example a separate output directory when another test is using the default build. The Playwright probe uses a dedicated `SWITCHYARD_MEASURE_DIFFS_REPOSITORY` variable, so it cannot be activated by the graph probe's repository setting. The default is three runs; `-Runs` accepts 1 through 10.
+
+## Measuring worktree tabs
+
+`scripts/measure-worktrees.mjs` measures what the tabs of one repository cost (roadmap step 9d). It needs the Release build and Node, and it runs on Windows and macOS. It uses no network.
+
+```
+dotnet build -c Release --no-restore
+./scripts/quiet.ps1 node scripts/measure-worktrees.mjs
+```
+
+The script generates its repository with `git fast-import`: 60,012 commits, 4,403 of them merges, 234 branches, 138 tags, and three worktrees on different branches. The repository is only for comparing before and after; it has 200 small files and is not like a real one. Everything is in one new folder in the temporary folder, which the script removes at the end (`--folder` names another empty one, `--keep` keeps it, `--generate-only` only makes the repository). The backend runs with `--no-window`, a disposable data folder and an empty git configuration.
+
+How each number is measured:
+
+- Memory: the backend's working set and private bytes, read from the system after no git command has started or ended for two seconds. It is read with no tab, with the first worktree's tab and its history loaded, with all three, and again after the commit. It includes what the garbage collector has not freed yet.
+- Time until all three tabs have a commit: the clock starts when `git commit --allow-empty` is launched in the first worktree. The script then asks each tab for its first row until all three show the commit.
+- `git log` runs: the history reads (`git log --date-order`) that started after the commit, counted in the backend's `GIT_TRACE2_EVENT` file.
+- Start with 15 tabs: the script adds 12 worktrees, opens the 15 tabs, and starts the backend again. "Restored" is the time until the backend prints its address; "marks" is the time until every tab has its number of changed files. The `worktree list` runs of the restore are all the runs less one for each `status` run, because every check and first read runs one of each. The time of one run is the mean of git's own run times in the trace.
+
+### Before and after the shared history
+
+Measured on 2026-12-27 on Windows 11 with git 2.51.0 and .NET 10, 24 logical processors, through `quiet.ps1` (half of the processors, priority below normal), with the same script and the same generated repository. "Before" is commit 9f3be4c. "After" is the change of roadmap step 9d on top of it. The numbers are medians of 3 runs. macOS was not measured.
+
+| Three worktree tabs, then one commit | Before | After |
+| --- | ---: | ---: |
+| Working set / private bytes with no tab | 68 MB / 25 MB | 68 MB / 26 MB |
+| Working set / private bytes with one tab loaded | 131 MB / 85 MB | 131 MB / 86 MB |
+| Working set / private bytes with three tabs loaded | 217 MB / 167 MB | 135 MB / 87 MB |
+| Working set / private bytes after the commit | 363 MB / 312 MB | 178 MB / 128 MB |
+| From the commit until all three tabs have it | 1.8 s | 1.6 s |
+| `git log` runs of the history for the commit | 3 | 1 |
+
+| A start with 15 tabs of the repository | Before | After |
+| --- | ---: | ---: |
+| Start until the tabs are restored | 5.1 s | 3.7 s |
+| Start until every tab has its mark | 10.1 s | 8.8 s |
+| `worktree list` runs of the restore | 14 | 1 |
+| `worktree list` runs until the marks are done | 30 | 17 |
+| Time of one `worktree list` run | 78 ms | 84 ms |
+
+A first series of 3 runs of the "before" build gave 1.6 s for the commit, 5.6 s and 10.9 s for the start, and the same counts. So the difference in the time of the commit is within the spread of the runs. In the "after" series, one run of the start had 23 `worktree list` runs until the marks were done, and two had 17.
 
 ## Versions
 

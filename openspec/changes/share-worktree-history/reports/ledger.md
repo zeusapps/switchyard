@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 20:27
-- Stage: 4. Triage (QA-001 and QA-003 are verified; QA-002 waits for the user; the PM builds the trial package meanwhile)
-- Target: baseline=97564f6 files=11 diff=c2a0cb9662da untracked=3/e0b0dfe35417
-- Waiting for the user: QA-002, whether to narrow the spec to what design decision 2 says, or to change decision 2 so that a worktree detached on a commit of a branch shares the history too
-- Next: after the user's answer on QA-002 either the spec text or one more build round; then acceptance, the change commit and gate B
+- Updated (UTC): 2026-12-27 20:56
+- Stage: Gate B (accepted by the PM and committed on the change's branch; the user tried the trial package)
+- Target: baseline=97564f6 files=11 diff=c2a0cb9662da untracked=3/e0b0dfe35417, committed with `main` taken in
+- Waiting for the user: the approval of the push of the branch and, after Validate passes, of the merge into `main`
+- Next: after the approval: push, wait for Validate, merge, then the close
 
 ## Current orchestrator
 
@@ -27,6 +27,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-27 | The user confirmed the three revisions of the plan and the new wording of design decision 4 | Written on the branch |
 | 2026-12-27 19:00 | Start step 9d while the close of step 9f waits for a macOS runner of GitHub | The PM brought the branch onto `main` and wrote the brief |
 | 2026-12-27 19:08 | Gate A: the plan is approved, and the build may start | Build 1 starts |
+| 2026-12-27 20:50 | QA-002: narrow the spec to what the code does. A worktree detached on a commit that is no tip may read the history for itself | The PM revised the spec and added one line to the design's risks; no code changes |
+| 2026-12-27 20:50 | The user tried the trial package and found that the app works much faster, since it does not load the state again | The user's own trial on Windows is done; the approval of the push and the merge is still asked |
 
 ## Runs
 
@@ -41,17 +43,17 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Findings
 
-Open 1 · deferred 4 · verified 2 · dismissed 0 · duplicate 0
+Open 0 · deferred 4 · verified 3 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-002 | [QA 1](qa-001.md) | 2.2; "One history for the tabs of a repository"; decision 2 | warning | yes, until the spec and the design say the same | awaiting-user-decision | PM | pending |
 | ANALYSIS-001 | [Analysis 1](analysis-001.md) | 2.1; decision 2 | suggestion | no | deferred | PM | none |
 | ANALYSIS-002 | [Analysis 1](analysis-001.md) | 3.1 | suggestion | no | deferred | PM | none |
 | ANALYSIS-003 | [Analysis 1](analysis-001.md) | 2.2, 2.4 | suggestion | no | deferred | PM | none |
 | ANALYSIS-004 | [Analysis 1](analysis-001.md) | 1.1, 4.1 | suggestion | no | deferred | PM | none |
 | QA-001 | [QA 1](qa-001.md) | 3.1, 4.3; Windows and macOS | warning | yes: the new test is expected to fail in the macOS job of Validate | verified | Build 3 | [QA 2](qa-002.md), on Windows; the macOS run after the push shows the rest |
 | QA-003 | [QA 1](qa-001.md) | 4.2; decision 4 | suggestion | no | verified | Build 3 | [QA 2](qa-002.md) |
+| QA-002 | [QA 1](qa-001.md) | 2.2; "One history for the tabs of a repository"; decision 2 | warning | yes, until the spec and the design say the same | verified | PM | the PM: a planning text, revised by the user's decision and validated; the behavior is QA 1's observation |
 
 ## History
 
@@ -117,6 +119,15 @@ Open 1 · deferred 4 · verified 2 · dismissed 0 · duplicate 0
 - QA's limit: for the test file it showed that only the fix changed since QA 1; for `docs/architecture.md` it could not, because the text of QA 1's time is not in Git. The developer's handoff names one sentence.
 - No new finding. One finding stays open: QA-002, the user's decision.
 
+### 2026-12-27 20:56 · QA-002 decided; the trial package; acceptance by the PM
+
+- QA-002: the user chose to narrow the spec. The requirement "One history for the tabs of a repository" now promises one read for the tabs whose worktree has a branch checked out or stands on the tip of a branch or a tag. A new requirement, "A worktree detached on another commit", says that such a tab may read for itself and still shows what the others show; its scenario is what QA 1 observed in its trial (the right content, one more read). The design's risks name the cost. `openspec validate --strict` passes. No code changed, so the review target is the same.
+- The trial package: built by the PM in quiet mode from the target of QA 2, with `-AllowDirty`, into the session's temporary folder; the identity command gives the same line after it. The user ran it and reported that the app works much faster.
+- Acceptance. Both roles of the final review have a current report: QA 1 with its recheck QA 2 on the last target, and Analysis 1. The analyzer's coverage is carried forward: since its target only one comparison in a test and one sentence of a document changed, both rechecked by QA 2. Every scenario of the three requirements has a test or a trial of QA on Windows. Tasks 1.1 to 4.3 are ticked; task 4.3 is met by the developer's related runs together with QA's full .NET suite (twice, the second on the last target), the full browser suite in Edge and the changed spec in WebKit. Task 4.4 is done at the close.
+- The PM's look at the result: the user's own trial of the package and QA 1's live trials against a backend with no window; no view changed, so there are no screenshots.
+- Hygiene: QA 1 and QA 2 passed the check over the change's files and the reports. The PM read the text written after them (this ledger's later entries, the revised spec and design) for quotes of the user and private details: none.
+- Not verified: macOS (the Validate run after the push is its evidence, and it also shows whether the fix of QA-001 holds there), a trial on a real Mac, a stress run of the shared store's concurrency (judged by reading and by tests), and one start run in three that had more worktree list runs until the marks than the others.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -124,9 +135,9 @@ Open 1 · deferred 4 · verified 2 · dismissed 0 · duplicate 0
 
 ## Completion
 
-- Current reports: none yet
-- Acceptance: not yet judged
-- Findings: none yet
-- Gaps not verified: everything; the build has just started
-- Commit: not yet committed. CI: not run
-- OpenSpec tasks: 0 of 11 done
+- Current reports: [qa-001.md](qa-001.md) with the recheck [qa-002.md](qa-002.md) on the last target, [analysis-001.md](analysis-001.md) (coverage carried forward, see History)
+- Acceptance: every scenario has a test or a trial on Windows; both targets of design decision 7 are met by the developer's numbers and by QA's single run; the user tried the package
+- Findings: 3 verified (QA-001, QA-002, QA-003), 4 deferred (ANALYSIS-001 to ANALYSIS-004), none open
+- Gaps not verified: macOS before the push; a real Mac; a stress run of the shared store
+- Commit: on `change/share-worktree-history`, not pushed. CI: not run
+- OpenSpec tasks: 10 of 11 done; 4.4 at the close

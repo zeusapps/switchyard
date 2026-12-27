@@ -41,6 +41,7 @@
 - [Two tabs refresh at slightly different moments and briefly hold two histories] → accepted: memory is double only until the later tab's check runs; the test for "read once" drives both checks.
 - [A read in flight is cancelled by the tab that started it while others wait] → decision 3; a test covers it.
 - [The removal of a worktree ends the reads of its folder (`FolderReads`)] → the shared read runs in one worktree's folder. When that worktree is removed, the read ends and the waiting tabs read again from their own folder. A test covers a removal during a shared read.
+- [A worktree detached on a commit that a branch contains, but that is no tip, reads and keeps a history of its own] → accepted by the user on 2026-12-27, and the spec says so: it follows from decision 2, the content of its tab is right, and it costs one more read at the open and one more for each later change. Worktrees that agents create stand on branches, so the case is rare.
 - [The generated repository is not like a real one] → it is only for the comparison before and after; the notes say what it is.
 
 ## Migration Plan

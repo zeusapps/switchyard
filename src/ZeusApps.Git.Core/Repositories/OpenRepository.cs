@@ -41,6 +41,7 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
 
     private readonly SemaphoreSlim refreshing = new(1, 1);
     private readonly WriteQueue queue = WriteQueue.For(location.Key);
+    private readonly SharedHistories histories = SharedHistories.For(location.Key);
     // This tab's own lock: a write holds it after the queue, the watcher's check holds only it, so a check never waits for another tab's write.
     private readonly SemaphoreSlim tabLock = new(1, 1);
     private int writing;
@@ -85,7 +86,8 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     /// Reads the history and replaces the snapshot, and returns the check that the read stands on. References, HEAD, stashes and
     /// worktrees are read first (or taken from <paramref name="check"/>), all at once, and finish before the log starts: a change
     /// that happens during the log shows up as a difference at the next check. The remote names and the status are read
-    /// beside the log.
+    /// beside the log. The log itself does not run when a tab of this repository already has the history of the same input
+    /// (<see cref="SharedHistories"/>).
     /// </summary>
     public Task<(RepositorySnapshot Snapshot, RepositoryCheck Check)> ReadAsync(RepositoryCheck? check, CancellationToken cancellationToken = default) =>
         Reading(token => ReadHistoryAsync(check, token), cancellationToken);
@@ -121,14 +123,15 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
                 ? second.Add(token => StatusReader.ReadWithFilesAsync(git, Location, token))
                 : Task.FromResult(new StatusRead(check.Status, check.WorkingFiles));
             var parsed = ReferenceReader.ParseReferences(output.ReferencesText);
-            var historyTask = second.Add(token => HistoryReader.ReadAsync(git, Location, stashes, parsed.Select(reference => reference.TargetHash), token));
+            // HEAD is named after the tips, and the input names every commit once: it changes the input only when no tip is that commit.
+            var tips = parsed.Select(reference => reference.TargetHash);
+            var input = GitCommands.LogInput(output.Head.Hash is { } head ? tips.Append(head) : tips, includeHead: false);
+            var historyTask = second.Add(token => histories.GetAsync(input, output.StashesText, Location.TopFolder, shared => ReadSharedAsync(input, stashes, shared), token));
             await second.WaitAsync();
 
             var history = await historyTask;
             var references = ReferenceReader.Build(parsed, (await remotesTask).StandardOutputText, output.Head, output.BrokenNames);
-            var rows = history.Rows.ToArray();
-            var layout = GraphLayout.Compute([.. rows.Select(row => new LayoutNode(row.Hash, row.Parents, row.Kind == RowKind.Stash))]);
-            var next = new RepositorySnapshot(++version, rows, layout, history.IncludesHead, references, stashes);
+            var next = new RepositorySnapshot(++version, history, output.Head.Hash is not null, references);
             Volatile.Write(ref snapshot, next);
             return (next, check ?? MakeCheck(output, worktrees!, await statusTask));
         }
@@ -136,6 +139,13 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
         {
             refreshing.Release();
         }
+    }
+
+    private async Task<SharedHistory> ReadSharedAsync(byte[]? input, IReadOnlyList<StashEntry> stashes, CancellationToken cancellationToken)
+    {
+        var rows = (await HistoryReader.ReadAsync(git, Location, stashes, input, cancellationToken)).ToArray();
+        var layout = GraphLayout.Compute([.. rows.Select(row => new LayoutNode(row.Hash, row.Parents, row.Kind == RowKind.Stash))]);
+        return new SharedHistory(rows, layout, stashes);
     }
 
     /// <summary>
