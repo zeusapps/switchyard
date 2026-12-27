@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Mascot home
-The mascot's home SHALL be the bottom left corner of the window, above the status bar: a strip with a rail track along the bottom of the sidebar. The mascot SHALL stand on the rail at its left end, in the same size at every sidebar width, and the lantern it leaves behind SHALL stand on the rail too. The list of branches SHALL end above the strip and scroll there, so the mascot never covers an entry. The mascot SHALL be at home whenever a repository is open and the sidebar is open, also during a problem.
+The mascot's home SHALL be the bottom left corner of the window, above the status bar: a strip with a rail track along the bottom of the sidebar. The mascot SHALL stand on the rail at its left end, in the same size at every sidebar width, and the lantern it leaves behind SHALL stand on the rail too. The list of branches SHALL end above the strip and scroll there, so the mascot never covers an entry. The mascot SHALL be at home whenever a repository and the sidebar are open, also during a problem.
 
 #### Scenario: Long list of branches
 - **WHEN** the repository has more branches and tags than fit in the sidebar
