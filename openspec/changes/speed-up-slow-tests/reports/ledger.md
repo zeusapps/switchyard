@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 15:24
-- Stage: 6. Close (Validate passed on `3edc921`; the merge waits for the user and for step 9b's merge)
+- Updated (UTC): 2026-12-27 15:43
+- Stage: 6. Close (Validate passed on `3edc921`; step 9b is merged; the merge of this change waits for Validate run 52131960052 on `main`)
 - Target: head=33adbf3 baseline=2c7c280 files=17 diff=5ca98cfe57ac untracked=0/e3b0c44298fc
-- Waiting for the user: the word to merge, and the order with step 9b, whose merge is held
-- Next: after the user's word: merge, task 4.4, roadmap notes for F-1 to F-5, archive, clean up the branch
+- Waiting for the user: nothing
+- Next: when the run on `main` passes: merge into `main`, push, wait for Validate; then task 4.4, roadmap notes for F-1 to F-5, archive, remove the branch
 
 ## Current orchestrator
 
@@ -31,6 +31,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-27 08:20 | The user: night runs also stay quiet. Full speed drew more power than the adapter gives, and the battery ran empty | No run of this change uses `-Full` any more. The measured runs go in quiet mode, old and new test files in turn, so the night's full-speed numbers are not the comparison |
 | 2026-12-27 08:24 | The user: finish the steps one by one | Step 9d is not planned until this change is closed |
 | 2026-12-27 12:00 | The user approved the push of the branch for Validate, with no change to the PM's four choices of the night | The choices are kept, among them 18% for the browser suite. No merge into `main` yet |
+| 2026-12-27 15:43 | The user approved the merge of this change into `main`, the push of `main`, and the archive after its run passes. Step 9b was approved and merged before (`be22ff4`) | The PM merges after the run on `main` with step 9b passes |
 
 ## Runs
 
