@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 15:43
-- Stage: 6. Close (Validate passed on `3edc921`; step 9b is merged; the merge of this change waits for Validate run 52131960052 on `main`)
-- Target: head=33adbf3 baseline=2c7c280 files=17 diff=5ca98cfe57ac untracked=0/e3b0c44298fc
+- Updated (UTC): 2026-12-27 18:22
+- Stage: 6. Close (merged into `main` as `cfc60b4` and pushed; Validate run 52151595822 on `main` is running)
+- Target: the merge commit `cfc60b4` on `main`
 - Waiting for the user: nothing
-- Next: when the run on `main` passes: merge into `main`, push, wait for Validate; then task 4.4, roadmap notes for F-1 to F-5, archive, remove the branch
+- Next: when the run passes: task 4.4, roadmap notes for F-1 to F-5, archive, remove the branch. When it fails: triage it as a finding of this change
 
 ## Current orchestrator
 
@@ -167,6 +167,12 @@ Open 0 · deferred 6 · verified 8 · dismissed 0 · duplicate 0
 - Time of the jobs on the clock, against run 52031519997 of step 9b's branch: Windows about 23 min against about 42 min, macOS about 36 min against about 47 min. These are single hosted runs on machines that differ from run to run, so they are an observation and not a measurement.
 - The records commits after `3edc921` stay local until the next push.
 
+### 2026-12-27 18:22 · Merged into `main` and pushed
+
+- Validate run 52131960052 on `main` with step 9b passed, so the condition of the user's approval of 15:43 held.
+- The PM merged `change/speed-up-slow-tests` into `main` with no conflict, as `cfc60b4`, and pushed `main`. Validate run 52151595822 started on it.
+- The client's automatic check blocked the commit and the push at first; the user allowed that command, and it ran unchanged.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -183,6 +189,6 @@ Open 0 · deferred 6 · verified 8 · dismissed 0 · duplicate 0
 - Acceptance: tasks 1.1 to 4.3 met on Windows, by QA 2's task table. The browser suite is 18% faster against a target of a quarter
 - Findings: 8 verified, 6 deferred (ANALYSIS-004, 005, 007, 021, QA-001 and QA-041), none open
 - Gaps not verified: a trial on a real Mac; the gain in percent is the developer's measurement alone
-- Commit: `b66b63d` (the change) and `3edc921` (the fix of CI-001) on `change/speed-up-slow-tests`, pushed. CI: Validate 52105326523 failed on Windows (CI-001); Validate 52124701254 on `3edc921` passed on Windows and macOS
+- Commit: `b66b63d` (the change) and `3edc921` (the fix of CI-001) on `change/speed-up-slow-tests`, pushed. CI: Validate 52105326523 failed on Windows (CI-001); Validate 52124701254 on `3edc921` passed on Windows and macOS. Merged into `main` as `cfc60b4`; Validate 52151595822 on `main` is running
 - OpenSpec tasks: 9 of 10 done; 4.4 at the close
 
