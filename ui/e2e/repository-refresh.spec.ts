@@ -199,6 +199,33 @@ test.describe("keeping the user's place", () => {
     await expect(selected(page)).toContainText("Commit 685");
   });
 
+  test("a commit made in another worktree keeps the selected commit and the place", async ({ signedIn: page }) => {
+    const repo = createLongHistory(sandbox, "place-worktree", 800);
+    const linked = join(repo.path, "..", "place-worktree-side");
+    repo.git("worktree", "add", "--quiet", "-b", "side", linked);
+    await open(page, repo.path);
+    await open(page, linked);
+    await expect(tabs(page)).toHaveCount(2);
+    await expect(tabs(page).nth(1)).toHaveClass(/active/);
+    await tabs(page).first().locator("button.select").click();
+    await expect(tabs(page).first()).toHaveClass(/active/);
+    await expect(row(page, "Commit 800")).toBeVisible();
+    await graph(page).evaluate((element) => element.scrollTo({ top: 26 * 115 }));
+    await row(page, "Commit 685").click();
+    await expect(page.getByTestId("subject")).toHaveText("Commit 685");
+    const hash = await page.getByTestId("hash").innerText();
+    await graph(page).evaluate((element) => element.scrollTo({ top: 26 * 230 + 10 }));
+    await expect(row(page, "Commit 570")).toBeVisible(); // drawn after the scroll event that also saves the place
+
+    let clock = Date.parse("2026-12-01T08:00:00Z");
+    new Repo(linked, () => (clock += 3_600_000)).commit("Commit from the other worktree");
+
+    await expect.poll(async () => Math.floor((await graph(page).evaluate((element) => element.scrollTop)) / 26)).toBe(231);
+    await expect(page.getByTestId("hash")).toHaveText(hash);
+    await graph(page).evaluate((element) => element.scrollTo({ top: 26 * 116 }));
+    await expect(selected(page)).toContainText("Commit 685");
+  });
+
   test("a list at its very top shows a new commit there", async ({ signedIn: page }) => {
     const repo = createLongHistory(sandbox, "place-top", 300);
     await open(page, repo.path);

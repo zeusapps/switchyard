@@ -1,10 +1,6 @@
 using System.Globalization;
-using ZeusApps.Git.Processes;
 
 namespace ZeusApps.Git.Repositories;
-
-/// <summary>The commits reachable from branches, remote branches, tags and HEAD, newest first, plus the stashes.</summary>
-public sealed record History(IReadOnlyList<GraphRow> Rows, bool IncludesHead);
 
 /// <summary>Decisions 3 and 3a: one git log pass, with the stashes merged in.</summary>
 public static class HistoryReader
@@ -14,44 +10,18 @@ public static class HistoryReader
     private const int ChunkSize = 1 << 16;
 
     /// <summary>
-    /// Reads the whole history, parsing the log while git writes it. A repository without commits gives no rows. Every name
-    /// and hash is one string for the whole read.
+    /// Reads the history of the commits that <paramref name="input"/> names (<see cref="GitCommands.LogInput"/>), newest first, plus
+    /// the stashes, parsing the log while git writes it. Without an input there are no rows. Every name and hash is one string for
+    /// the whole read.
     /// </summary>
-    public static async Task<History> ReadAsync(GitClient git, RepositoryLocation location, IReadOnlyList<StashEntry> stashes, IEnumerable<string> tips, CancellationToken cancellationToken = default)
-    {
-        // The tips come from the list of refs that the sidebar shows; a ref that git cannot read is not among them.
-        var tipList = tips.ToList();
-        var includeHead = true;
-        var (commits, result) = await ReadLogAsync(git, location, tipList, includeHead, cancellationToken);
-        if (result.ExitCode != 0)
-        {
-            // An unborn HEAD (new repository, or a fresh orphan branch) cannot be named; the branches still can.
-            var head = await git.RunAsync(location.TopFolder, GitCommands.HeadCommit, cancellationToken);
-            if (head.ExitCode == 0)
-            {
-                throw new GitException(result.StandardErrorText.Trim(), result.ExitCode, "log");
-            }
-
-            // The rows of the failed attempt are dropped; the second pass starts from nothing.
-            includeHead = false;
-            (commits, result) = await ReadLogAsync(git, location, tipList, includeHead, cancellationToken);
-            if (result.ExitCode != 0)
-            {
-                throw new GitException(result.StandardErrorText.Trim(), result.ExitCode, "log");
-            }
-        }
-
-        return new History(MergeStashes(commits, stashes), includeHead);
-    }
-
-    private static async Task<(List<GraphRow> Rows, ProcessResult Result)> ReadLogAsync(GitClient git, RepositoryLocation location, IReadOnlyList<string> tips, bool includeHead, CancellationToken cancellationToken)
+    internal static async Task<List<GraphRow>> ReadAsync(GitClient git, RepositoryLocation location, IReadOnlyList<StashEntry> stashes, byte[]? input, CancellationToken cancellationToken = default)
     {
         var parser = new CommitStreamParser();
 
-        // Without a tip git log would read HEAD, which is not wanted here: a repository with no refs and no commit has no history.
-        if (GitCommands.LogInput(tips, includeHead) is not { } input)
+        // Without a name git log would read HEAD, which is not wanted here: a repository with no refs and no commit has no history.
+        if (input is null)
         {
-            return ([], new ProcessResult(0, [], []));
+            return MergeStashes([], stashes);
         }
 
         var result = await git.RunStreamingAsync(
@@ -68,7 +38,12 @@ public static class HistoryReader
             },
             cancellationToken,
             input: input);
-        return (parser.Complete(), result);
+        if (result.ExitCode != 0)
+        {
+            throw new GitException(result.StandardErrorText.Trim(), result.ExitCode, "log");
+        }
+
+        return MergeStashes(parser.Complete(), stashes);
     }
 
     /// <summary>The body on one line, cut to <see cref="BodyPreviewLength"/> characters without splitting a surrogate pair.</summary>
