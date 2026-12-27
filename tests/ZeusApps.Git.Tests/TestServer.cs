@@ -50,7 +50,8 @@ internal sealed class TestServer : IAsyncDisposable
         var git = new GitVersionCheck(
             gitEnvironment is null ? new GitLocator(new GitSearchEnvironment { PathVariable = () => null, FileExists = _ => false }) : new GitLocator(),
             new ZeusApps.Git.Processes.ProcessRunner());
-        var options = new LocalServerOptions(preferences, git) { TimeProvider = time, GitEnvironment = gitEnvironment };
+        // No test reaches the user's Bell Tower: a test of the sessions gives its stand-in.
+        var options = new LocalServerOptions(preferences, git) { TimeProvider = time, GitEnvironment = gitEnvironment, BellTower = FakeBellTower.Nothing() };
         if (configure is not null)
         {
             options = configure(options);

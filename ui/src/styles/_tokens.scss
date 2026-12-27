@@ -19,6 +19,8 @@
   --warning: #dfbf82;
   --warning-bg: #362f21;
   --warning-border: #665334;
+  // The mark of an agent that waits for the user: a graphic, not text, so it is brighter than --warning, with at least 3:1.
+  --attention: #f0ad2e;
   --danger: #f0aa99;
   --danger-bg: #3c2928;
   --danger-border: #70463e;
@@ -66,6 +68,7 @@
   --warning: #70591f;
   --warning-bg: #fdf8e9;
   --warning-border: #e3d3a6;
+  --attention: #bf7600;
   --danger: #8f4535;
   --danger-bg: #fff1ee;
   --danger-border: #f0d8d1;

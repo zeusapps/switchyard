@@ -21,7 +21,7 @@ Run from the repository root unless it says `ui/`.
 | Self-contained Windows build | `./scripts/build.ps1`: a folder and a zip under `artifacts/` |
 | macOS app | `./scripts/build-macos-app.sh [--install]`: `Switchyard.app` under `artifacts/`, copied to `/Applications` with `--install` (a shell script, so no PowerShell is needed on the Mac) |
 | Release package | `./scripts/package.ps1 [-Version x.y.z] [-OutputDirectory <folder>] [-AllowDirty]`: the installable ZIP (only without `-AllowDirty` and `-TrialFeed` is it a release, see "Kinds of build"), its `.sha256` and its description under `artifacts/releases/`; it refuses a dirty tree (`-AllowDirty` is for trial packages) and a version that differs from `Directory.Build.props`; see [releases.md](releases.md) |
-| Smoke test | `./scripts/smoke-test.ps1 -Executable <path to switchyard>`: opens the real window and returns 0 when the interface connects |
+| Smoke test | `./scripts/smoke-test.ps1 -Executable <path to switchyard>`: opens the real window and returns 0 when the interface connects. It sets `SWITCHYARD_BELL_TOWER` to a path that does not exist, so that the app never runs the user's Bell Tower |
 | Smoke test of a package | `./scripts/smoke-package.ps1 -Package <the ZIP> [-ExpectedKind development]`: extracts it into a temporary folder, starts it through its launcher and checks that it ran as the expected kind (`release` by default) |
 | Release signing key | `./scripts/new-release-key.ps1 -PrivateKeyPath <outside the repository>`, see [releases.md](releases.md#publisher-signature) |
 | Measure the graph | `./scripts/measure-graph.ps1 -Repository <disposable clone>`, and the interface probe `ui/e2e/measure-graph.spec.ts`, see [Measuring the graph](#measuring-the-graph) |

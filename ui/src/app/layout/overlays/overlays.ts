@@ -1,3 +1,4 @@
+import { workingLine } from "../../core/agent-sessions";
 import { CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio } from "@angular/cdk/menu";
 import { ChangeDetectionStrategy, Component, Directive, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, untracked, viewChild } from "@angular/core";
 import { tabName } from "../../core/tab-name";
@@ -62,6 +63,12 @@ export class Overlays {
   protected readonly confirmation = computed(() => {
     const overlay = this.store.overlay();
     return overlay?.kind === "confirm" ? overlay.confirmation : null;
+  });
+
+  /** Says that an agent works where the confirmed action acts, or null. It changes no choice. */
+  protected readonly agentLine = computed(() => {
+    const path = this.confirmation()?.agentsIn;
+    return path ? workingLine(this.store.agentsAt(path)) : null;
   });
   protected readonly entries = computed(() => {
     const overlay = this.store.overlay();

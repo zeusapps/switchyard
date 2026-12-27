@@ -1,3 +1,4 @@
+@use "../../../styles/ai-border" as *;
 @use "../../../styles/controls";
 
 :host {
@@ -20,23 +21,6 @@
 
 // One bordered box: the title, a line, the description, and the actions at the bottom edge. The border is a background layer, so that
 // while a draft runs the same box can show a moving gradient in its place.
-@mixin ai-border($fill) {
-  border-color: transparent;
-  background:
-    linear-gradient($fill, $fill) padding-box,
-    linear-gradient(90deg, var(--lane-0), var(--lane-3), var(--lane-5), var(--lane-1), var(--lane-4), var(--lane-2), var(--lane-6), var(--lane-0)) 0 0 / 300% 100% border-box;
-  // A 2px line replaces the 1px one; the negative margin keeps the outer size, so nothing jumps.
-  border-width: 2px;
-  margin: -1px;
-  animation: ai-border 2.5s ease-in-out infinite alternate;
-}
-
-@keyframes ai-border {
-  to {
-    background-position: 100% 0, 100% 0;
-  }
-}
-
 .message {
   display: flex;
   flex: 1 1 auto;

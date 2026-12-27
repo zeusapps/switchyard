@@ -248,6 +248,19 @@ export interface WorktreeChanges {
   worktrees: { path: string; changedFiles: number | null }[];
 }
 
+/** A live agent session, as Bell Tower lists it. `client` is `claude`, `codex` or `other`; `reason` is null when it gives none. */
+export interface AgentSession {
+  name: string;
+  client: string;
+  activity: string;
+  reason: string | null;
+}
+
+/** The worktrees of the open projects that have at least one live session. */
+export interface AgentSessions {
+  worktrees: { path: string; sessions: AgentSession[] }[];
+}
+
 /** A ref that git cannot read. It is left out of the history and the sidebar. `canRepair` is true only for the pointer of a remote's default branch. */
 export interface BrokenReference {
   /** The full name: `refs/remotes/origin/HEAD`. */

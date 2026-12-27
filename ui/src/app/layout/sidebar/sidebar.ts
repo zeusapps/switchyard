@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from "@angular/core";
 import { SidebarState } from "../../core/repository-types";
 import { samePath } from "../../core/same-path";
+import { AgentMark } from "../agent-mark/agent-mark";
 import { ChangesMark } from "../../shared/changes-mark/changes-mark";
 import { MenuItem } from "../../shared/menu-target";
 import { Mascot } from "../mascot/mascot";
@@ -16,7 +17,7 @@ const NOTHING_COLLAPSED: SidebarState = { collapsedSections: [], collapsedFolder
 @Component({
   selector: "app-sidebar",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChangesMark, MenuItem, Mascot],
+  imports: [AgentMark, ChangesMark, MenuItem, Mascot],
   templateUrl: "./sidebar.html",
   styleUrl: "./sidebar.scss",
 })
@@ -137,6 +138,8 @@ export class Sidebar {
     const rows = this.rows();
     const current = this.focused();
     if (!current || event.ctrlKey || event.metaKey || event.altKey) return;
+    // A key on something that has the focus inside a row, such as the badge of an agent, is not a key of the tree.
+    if (event.target !== event.currentTarget) return;
     const at = rows.indexOf(current);
     switch (event.key) {
       case "ArrowDown":

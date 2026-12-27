@@ -33,6 +33,9 @@
             }
           </div>
         }
+        @if (agentLine(); as line) {
+          <p data-testid="agent-line">{{ line }}</p>
+        }
         <footer>
           <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Cancel</button>
           <button type="button" [class.danger]="asked.losesWork" [class.go]="!asked.losesWork" data-testid="removal-confirm" (keydown.enter)="keepFromEnter($event, asked)" (click)="confirm(asked)">{{ confirmWords(asked) }}</button>

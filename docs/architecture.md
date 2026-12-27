@@ -202,6 +202,34 @@ On Windows the window library by default registers the app for toast notificatio
 **macOS menu bar.** Photino builds one menu when it starts, from the process name (so its last item reads "Quit switchyard"), with no About, Hide or Edit menu. Once the window exists, `MacMenu` replaces it through the Objective-C runtime with an app menu (About, Hide, Hide Others, Show All, Quit, all naming Switchyard) and an Edit menu (Undo, Redo, Cut, Copy, Paste, Select All) whose items have no target, so the first responder, the focused text box, handles them. A failure is logged and leaves Photino's menu.
 
 
+## Agent sessions on a worktree (step 9b)
+
+A worktree with a live Claude Code or Codex session has a badge. It is a mark only: no sound, no notification, no new question and no new stop.
+
+The only source is `bell-tower list`, run by `AgentSessionReader` (`src/ZeusApps.Git.Core/Agents`). Switchyard reads no file of Bell Tower, writes nothing and keeps the list in memory.
+
+**What was read in Bell Tower's source** (2026-12-26; the shape of the output is not promised):
+
+- A packaged installation stands in one folder, usually `Programs\ZeusApps.BellTower` under the local application data (`docs/installation.md` and `scripts/install-dev.ps1` of Bell Tower). The launcher `bell-tower.exe` is at its top and starts `versions\<version>\bell-tower.exe` of the selected version.
+- `list` prints a JSON array of the sessions that have not ended. Property names are camelCase. Switchyard reads `key` (`<client>:<session id>`, clients `claude` and `codex`), `checkout` (the working folder), `activity`, `reason` and `identity.name`, `identity.manualName`, `identity.nativeTitle`, `identity.defaultName`.
+- A session's name is `identity.name`, the name that Bell Tower itself shows. Without it, it is the first of the manual name, the native title and the default name.
+- `activity` is `working`, `background work`, `idle` or `unavailable`.
+- `reason` is `null` or `Done`, `Question`, `Permission` or `Error`, written as the names of the values, with a capital letter.
+- Characters outside ASCII are written as `\uXXXX`, so the console's code page does not change a name or a path.
+
+**Rules**
+
+- The program is searched for on `PATH`, then in the usual folder, then beside a running `bell-tower` process. The app runs the launcher at the top of an installation and never a file of a version folder. `SWITCHYARD_BELL_TOWER`, when set, names the program and replaces the search; the browser tests use it, so that they never reach the user's Bell Tower.
+- It runs with no window, with `list` only, for at most 10 seconds. A missing program, a failure, a timeout or output that is not a list is an empty list, without a message.
+- One read at a time; the answer is kept for 3 seconds.
+- A session belongs to the worktree whose folder is its folder or the nearest one above it. Without a session, no git command runs.
+- The interface asks every 60 seconds while the window has the focus, once when the focus comes back, and when the question of Remove worktree or Discard all opens. It does not ask while the window is in the background.
+- The badge is the built-in picture of each client that has a session there, one for each client; a client that is not known has a plain mark. A picture has one of three looks. Waiting: a session with the reason question, permission or error, whatever its activity is; the picture has a static amber dot (`--attention`, one value for light and one for dark; color themes do not change it) at its lower right corner. Working, for `working` and `background work` without such a reason: the picture has the moving gradient border of a running draft (`ui/src/styles/_ai-border.scss`, shared with the commit box), with no glow; with reduced motion the border stands still. Open, for everything else: the picture alone, subdued. When the sessions of one client differ, waiting wins over working, and working over open. The reason comes before the activity, in the look and in the hover text, because Bell Tower keeps `working` while an agent asks in the middle of its turn. The lines in the two questions follow the activity only, so such a session still has its line. An Escape on a badge whose text is open closes the text and goes no further; without open text the badge stops no key.
+
+**Time of one read.** The real time on the user's machine is not measured, because the user's Bell Tower was not run. The real command starts a launcher and then the program, and runs git reads for the folder of each session, so its time grows with the number of sessions. With the test stand-in (a .NET program, 10 sessions, Windows, started with no window, 12 runs) one run took about 100 ms (median; the first, cold one 245 ms). That is the time of the stand-in only, which prints a file. For this reason the pace is slow and the limit is long: no action waits for a read. For each read that has a session, the app also runs one `git worktree list` for each open project.
+
+**Limits.** On macOS there is no Bell Tower, so there is no badge. The folder of a session is Bell Tower's choice; an agent that works in another worktree than the one it was started in can show on the first one. The badge can be up to about 60 seconds old.
+
 ## Speed of the graph
 
 The targets are decision 13 of `browse-repository-graph`: first rows within 2 s of choosing the folder, no empty row once scrolling stops, a message search within 2 s, and an outside commit shown within 3 s. The memory budgets are 300 MB of backend working set after the first read, 500 MB at the end of a refresh, and 100 MB of interface heap after reading every page. They were measured on 2026-12-10 on Windows 11 (a desktop with 24 logical processors) with git 2.51 for Windows, Release builds, and a fresh clone of `github.com/git/git` with about 86,600 commits reachable from its branches and tags (one local branch, 9 remote branches, about 1,020 tags) and a working tree of about 4,900 files. The clone was made once, in a disposable folder, and removed afterwards. Git ran with an empty configuration. macOS was not measured. "Before" is the build in which every refresh read the log into memory and sent every line as an object; "after" is the build with the changes described under "Snapshot" above.

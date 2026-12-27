@@ -33,6 +33,9 @@
           @for (line of question.after ?? []; track $index) {
             <p>{{ line }}</p>
           }
+          @if (agentLine(); as line) {
+            <p data-testid="agent-line">{{ line }}</p>
+          }
         </div>
         <sy-mascot class="company" place="question" />
       </div>

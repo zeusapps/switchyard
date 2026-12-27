@@ -128,6 +128,7 @@ export function fakeService(overrides: Partial<FakeService> = {}): FakeService {
     status: async () => noChanges,
     references: fail("references"),
     worktreeChanges: async () => ({ worktrees: [] }),
+    agentSessions: async () => ({ worktrees: [] }),
     repairReference: async () => undefined,
     newWorktree: fail("newWorktree"),
     newWorktreeLinks: async () => [],

@@ -1,0 +1,110 @@
+@use "../../../styles/ai-border" as *;
+
+:host {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  // The room for the dot, which stands over the picture's corner.
+  padding-right: 2px;
+  border-radius: var(--radius-md);
+}
+
+:host(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.client {
+  position: relative;
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  // The badge is small and its picture is its only sign, so the glyph fills more of the circle than in the history.
+  --agent-glyph-padding: 1px;
+}
+
+// An agent works: the moving border around the picture, without a glow. The picture keeps its size and the badge grows by the border.
+.client[data-look="working"] {
+  width: 20px;
+  height: 20px;
+  border: 2px solid;
+  border-radius: 50%;
+  @include ai-border(var(--surface));
+  // The mixin's negative margin is for a box that had a border before. The badge had none.
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .client[data-look="working"] {
+    animation: none;
+  }
+}
+
+// A session that is only open: the picture alone, subdued.
+.client[data-look="open"] > :first-child {
+  opacity: 0.75;
+}
+
+.plain {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// An agent waits for the user: a mark at the picture's corner. It is a shape of its own, so the looks do not differ by color only. It
+// does not move.
+.waiting-mark {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 9px;
+  height: 9px;
+  fill: var(--attention);
+  // A ring of the background's color keeps the dot apart from the picture.
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+// Fixed, so that neither the sidebar's scroller nor the tab bar cuts it off.
+.tip {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 290px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: 0 4px 14px var(--shadow);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+// Windows' forced colors keep the shapes; the system color keeps them visible.
+@media (forced-colors: active) {
+  .client[data-look="working"] {
+    border-color: CanvasText;
+  }
+
+  .waiting-mark {
+    fill: CanvasText;
+    stroke: Canvas;
+  }
+
+  .plain {
+    stroke: CanvasText;
+  }
+}
