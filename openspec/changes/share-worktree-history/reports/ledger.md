@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 20:18
-- Stage: 4. Triage (Build 3 runs: fix round 1 for QA-001, and the sentence of QA-003)
-- Target: baseline=97564f6 files=11 diff=74dd17cde1f1 untracked=3/3a55d5aaa297 (before Build 3)
+- Updated (UTC): 2026-12-27 20:21
+- Stage: 4. Triage (QA 2 runs: the recheck of QA-001 and QA-003)
+- Target: baseline=97564f6 files=11 diff=c2a0cb9662da untracked=3/e0b0dfe35417
 - Waiting for the user: QA-002, whether to narrow the spec to what design decision 2 says, or to change decision 2 so that a worktree detached on a commit of a branch shares the history too
-- Next: read the handoff of Build 3; a light recheck by QA; after the user's answer on QA-002 either the spec text or one more build round; then acceptance and gate B
+- Next: read QA 2's report; after the user's answer on QA-002 either the spec text or one more build round; then acceptance and gate B
 
 ## Current orchestrator
 
@@ -36,7 +36,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 2 | developer | Claude Code 2.1.358 / role default | none | Group 2: tasks 3.1, 4.1-4.3 | `97564f6`, identity files=9 diff=718e3d7f5825 untracked=3/9625ae07d7ed | 2026-12-27 19:34 | 2026-12-27 19:44 | handed off | handoff in History | none |
 | QA 1 | qa | Claude Code 2.1.358 / role default | none | The finished change, final review: all tasks and scenarios; the full .NET suite, the full browser suite in Edge, the changed spec in WebKit | `97564f6`, identity files=11 diff=74dd17cde1f1 untracked=3/3a55d5aaa297 | 2026-12-27 19:46 | 2026-12-27 20:16 | handed off | [qa-001.md](qa-001.md); model claude-sonnet-5-6 | QA-001..QA-020 (used 001-003) |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / role default | none | The finished change, final review; targeted tests only | `97564f6`, identity files=11 diff=74dd17cde1f1 untracked=3/3a55d5aaa297 | 2026-12-27 19:46 | 2026-12-27 19:54 | handed off | [analysis-001.md](analysis-001.md); model claude-opus-5-6 | ANALYSIS-001..ANALYSIS-020 (used 001-004) |
-| Build 3 | developer | Claude Code 2.1.358 / role default | none | Fix round 1: QA-001; the sentence of QA-003 | `97564f6`, identity files=11 diff=74dd17cde1f1 untracked=3/3a55d5aaa297 | 2026-12-27 20:18 | | running | handoff in History | none |
+| Build 3 | developer | Claude Code 2.1.358 / role default | none | Fix round 1: QA-001; the sentence of QA-003 | `97564f6`, identity files=11 diff=74dd17cde1f1 untracked=3/3a55d5aaa297 | 2026-12-27 20:18 | 2026-12-27 20:19 | handed off | handoff in History | none |
+| QA 2 | qa | Claude Code 2.1.358 / role default | none | Light recheck of QA-001 and QA-003; the full .NET suite on the last target | `97564f6`, identity files=11 diff=c2a0cb9662da untracked=3/e0b0dfe35417 | 2026-12-27 20:21 | | running | `reports/qa-002.md` | QA-021..QA-030 |
 
 ## Findings
 
@@ -44,9 +45,9 @@ Open 3 · deferred 4 · verified 0 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-001 | [QA 1](qa-001.md) | 3.1, 4.3; Windows and macOS | warning | yes: the new test is expected to fail in the macOS job of Validate | assigned | Build 3 | pending |
+| QA-001 | [QA 1](qa-001.md) | 3.1, 4.3; Windows and macOS | warning | yes: the new test is expected to fail in the macOS job of Validate | awaiting-verification | Build 3 | pending |
 | QA-002 | [QA 1](qa-001.md) | 2.2; "One history for the tabs of a repository"; decision 2 | warning | yes, until the spec and the design say the same | awaiting-user-decision | PM | pending |
-| QA-003 | [QA 1](qa-001.md) | 4.2; decision 4 | suggestion | no | assigned | Build 3 | pending |
+| QA-003 | [QA 1](qa-001.md) | 4.2; decision 4 | suggestion | no | awaiting-verification | Build 3 | pending |
 | ANALYSIS-001 | [Analysis 1](analysis-001.md) | 2.1; decision 2 | suggestion | no | deferred | PM | none |
 | ANALYSIS-002 | [Analysis 1](analysis-001.md) | 3.1 | suggestion | no | deferred | PM | none |
 | ANALYSIS-003 | [Analysis 1](analysis-001.md) | 2.2, 2.4 | suggestion | no | deferred | PM | none |
@@ -100,6 +101,13 @@ Open 3 · deferred 4 · verified 0 · dismissed 0 · duplicate 0
 - QA-001, warning, fix: the new test of the restore compares a path that git gives with links resolved to one that is not resolved. QA made it fail on Windows with a temporary folder behind a junction; on macOS the temporary folder is always behind a link, so the macOS job is expected to fail. A fault of the test, not of the product. Build 3 corrects it; QA rechecks.
 - QA-003, suggestion, corrected in the same round, because it is a sentence of the PM's accepted limit that is not true: the old history can also show in a tab opened after all tabs of the repository were closed, until the memory is freed (3 of 3 tries with a shallow clone deepened in between). Only the sentence changes, no code.
 - QA-002, warning, the user's decision: a worktree detached on a commit that a branch reaches but that is no tip reads and keeps a history of its own (one more read at the open, two for each later commit). The tabs show the right content. Design decision 2 chose this on purpose; the spec's requirement says "read once for all tabs" with no such exception. So the spec and the design disagree, and one of them must change. The PM recommends to narrow the spec, by the profile's rule for rare paths, and asks the user, because it changes required behavior.
+
+### 2026-12-27 20:21 · Build 3 handed off; QA 2 assigned
+
+- Target: head=5fd4f2b baseline=97564f6 files=11 diff=c2a0cb9662da untracked=3/e0b0dfe35417. The PM ran the identity command and it gives the developer's summary line. Two files changed: `tests/ZeusApps.Git.Tests/SharedHistoryTests.cs` and `docs/architecture.md`. No product code.
+- QA-001: the restore test compares with the resolved path of the test repository. The developer found no other such comparison in the class. The class passed 10 of 10 with the ordinary temporary folder and 10 of 10 with the temporary folder behind a junction, on Windows.
+- QA-003: the sentence now says that the old history is used while it is in memory: while a tab holds it, and also after all tabs of the repository are closed, until the memory is freed.
+- QA 2 rechecks both, light, and runs the full .NET suite once more, as the profile asks for the last target before the trial package. No browser suite: nothing under `ui/` changed since QA 1.
 
 ## Follow-ups
 
