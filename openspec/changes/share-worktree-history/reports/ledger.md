@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 19:46
-- Stage: 3. Review (QA 1 and Analysis 1 run on the finished change)
-- Target: baseline=97564f6 files=11 diff=74dd17cde1f1 untracked=3/3a55d5aaa297
-- Waiting for the user: nothing
-- Next: triage of both reports; then acceptance, the change commit and gate B with a trial package
+- Updated (UTC): 2026-12-27 20:18
+- Stage: 4. Triage (Build 3 runs: fix round 1 for QA-001, and the sentence of QA-003)
+- Target: baseline=97564f6 files=11 diff=74dd17cde1f1 untracked=3/3a55d5aaa297 (before Build 3)
+- Waiting for the user: QA-002, whether to narrow the spec to what design decision 2 says, or to change decision 2 so that a worktree detached on a commit of a branch shares the history too
+- Next: read the handoff of Build 3; a light recheck by QA; after the user's answer on QA-002 either the spec text or one more build round; then acceptance and gate B
 
 ## Current orchestrator
 
@@ -34,17 +34,23 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Build 1 | developer | Claude Code 2.1.358 / role default | none | Group 1: tasks 1.1, 2.1-2.5 | `97564f6`, identity files=0 | 2026-12-27 19:10 | 2026-12-27 19:31 | handed off | handoff in History | none |
 | Build 2 | developer | Claude Code 2.1.358 / role default | none | Group 2: tasks 3.1, 4.1-4.3 | `97564f6`, identity files=9 diff=718e3d7f5825 untracked=3/9625ae07d7ed | 2026-12-27 19:34 | 2026-12-27 19:44 | handed off | handoff in History | none |
-| QA 1 | qa | Claude Code 2.1.358 / role default | none | The finished change, final review: all tasks and scenarios; the full .NET suite, the full browser suite in Edge, the changed spec in WebKit | `97564f6`, identity files=11 diff=74dd17cde1f1 untracked=3/3a55d5aaa297 | 2026-12-27 19:46 | | running | `reports/qa-001.md` | QA-001..QA-020 |
-| Analysis 1 | code-analyzer | Claude Code 2.1.358 / role default | none | The finished change, final review; targeted tests only | `97564f6`, identity files=11 diff=74dd17cde1f1 untracked=3/3a55d5aaa297 | 2026-12-27 19:46 | | running | `reports/analysis-001.md` | ANALYSIS-001..ANALYSIS-020 |
+| QA 1 | qa | Claude Code 2.1.358 / role default | none | The finished change, final review: all tasks and scenarios; the full .NET suite, the full browser suite in Edge, the changed spec in WebKit | `97564f6`, identity files=11 diff=74dd17cde1f1 untracked=3/3a55d5aaa297 | 2026-12-27 19:46 | 2026-12-27 20:16 | handed off | [qa-001.md](qa-001.md); model claude-sonnet-5-6 | QA-001..QA-020 (used 001-003) |
+| Analysis 1 | code-analyzer | Claude Code 2.1.358 / role default | none | The finished change, final review; targeted tests only | `97564f6`, identity files=11 diff=74dd17cde1f1 untracked=3/3a55d5aaa297 | 2026-12-27 19:46 | 2026-12-27 19:54 | handed off | [analysis-001.md](analysis-001.md); model claude-opus-5-6 | ANALYSIS-001..ANALYSIS-020 (used 001-004) |
+| Build 3 | developer | Claude Code 2.1.358 / role default | none | Fix round 1: QA-001; the sentence of QA-003 | `97564f6`, identity files=11 diff=74dd17cde1f1 untracked=3/3a55d5aaa297 | 2026-12-27 20:18 | | running | handoff in History | none |
 
 ## Findings
 
-Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
+Open 3 · deferred 4 · verified 0 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-
-No review has run yet.
+| QA-001 | [QA 1](qa-001.md) | 3.1, 4.3; Windows and macOS | warning | yes: the new test is expected to fail in the macOS job of Validate | assigned | Build 3 | pending |
+| QA-002 | [QA 1](qa-001.md) | 2.2; "One history for the tabs of a repository"; decision 2 | warning | yes, until the spec and the design say the same | awaiting-user-decision | PM | pending |
+| QA-003 | [QA 1](qa-001.md) | 4.2; decision 4 | suggestion | no | assigned | Build 3 | pending |
+| ANALYSIS-001 | [Analysis 1](analysis-001.md) | 2.1; decision 2 | suggestion | no | deferred | PM | none |
+| ANALYSIS-002 | [Analysis 1](analysis-001.md) | 3.1 | suggestion | no | deferred | PM | none |
+| ANALYSIS-003 | [Analysis 1](analysis-001.md) | 2.2, 2.4 | suggestion | no | deferred | PM | none |
+| ANALYSIS-004 | [Analysis 1](analysis-001.md) | 1.1, 4.1 | suggestion | no | deferred | PM | none |
 
 ## History
 
@@ -79,6 +85,21 @@ No review has run yet.
 - The developer's checks on Windows, quiet mode: the build; 315 .NET tests of 25 classes; 140 browser tests in Edge with 2 workers (25 skipped) of seven specs; the format check. No full suite. macOS was not run.
 - The developer's own choice: a tab of the main worktree does not fill the cache of the start, so the first linked tab of each repository still reads git's list.
 - QA 1 and Analysis 1 are assigned on this target. QA alone runs the full suites; the analyzer runs targeted tests only. No visible check applies, and no screenshots, because no view changed.
+
+### 2026-12-27 19:55 · Analysis 1 triage
+
+- The report has every part of its analysis marked, labels the performance numbers as the developer's, and gives the same identity before and after: head=1fc0d7c baseline=97564f6 files=11 diff=74dd17cde1f1 untracked=3/3a55d5aaa297. It ran 53 tests of four classes on Windows and no suite.
+- No critical finding and no warning. By reading the code and by the tests, not by a stress run: no race, deadlock, lost wake-up or kept failure in the shared store; the store cannot keep an unused history alive or grow without limit; no path gives a tab another worktree's HEAD. One entry for each input is judged better than only the newest. The removed retry, the change in `RepositoryManager`, the text of the known limit and the place of the script are judged sound.
+- ANALYSIS-001 to ANALYSIS-004: deferred by the severity gate; all four only remove or simplify code or complete the record. 001: the history and the search build the input of the log by two rules; one rule would remove about 10 lines. 002: the option `GitRunner` in `LocalServer.cs` is harmless and not needed, because the tests can count git runs through the trace file as another test class does. 003: three small parts of the shared store can be simpler. 004: the record does not say how to measure the build from before the change, and two options of the script have no use.
+- QA 1 still runs on the same target, so nothing changes in the tree and the PM commits no record until it returns.
+
+### 2026-12-27 20:18 · QA 1 triage; Build 3 assigned
+
+- The report has every check marked, labels tests, trials and inspections apart, and gives the same identity before and after: head=1fc0d7c baseline=97564f6 files=11 diff=74dd17cde1f1 untracked=3/3a55d5aaa297. The PM ran the identity command after the report and it is the same.
+- On Windows, quiet mode: the build, 1,251 of 1,251 .NET tests, 1,039 interface unit tests, the full browser suite in Edge with 2 workers (668 passed, 124 skipped), the changed spec in WebKit (19 passed), the format check and the hygiene check passed. Every scenario of both requirements has a test or a trial. In about 20 steps of a trial with three worktrees, one detached, no tab showed another worktree's HEAD. A repository with no commits, broken references and a shallow clone read as before. QA's single measurement run: one `git log` run for the commit, 138 MB with three tabs against 131 MB with one. Not performed: macOS, the real window.
+- QA-001, warning, fix: the new test of the restore compares a path that git gives with links resolved to one that is not resolved. QA made it fail on Windows with a temporary folder behind a junction; on macOS the temporary folder is always behind a link, so the macOS job is expected to fail. A fault of the test, not of the product. Build 3 corrects it; QA rechecks.
+- QA-003, suggestion, corrected in the same round, because it is a sentence of the PM's accepted limit that is not true: the old history can also show in a tab opened after all tabs of the repository were closed, until the memory is freed (3 of 3 tries with a shallow clone deepened in between). Only the sentence changes, no code.
+- QA-002, warning, the user's decision: a worktree detached on a commit that a branch reaches but that is no tip reads and keeps a history of its own (one more read at the open, two for each later commit). The tabs show the right content. Design decision 2 chose this on purpose; the spec's requirement says "read once for all tabs" with no such exception. So the spec and the design disagree, and one of them must change. The PM recommends to narrow the spec, by the profile's rule for rare paths, and asks the user, because it changes required behavior.
 
 ## Follow-ups
 
