@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-26 23:37
-- Stage: 6. Close: pushed again, Validate running
+- Updated (UTC): 2026-12-27 00:21
+- Stage: 6. Close, stopped at Validate: one failure on Windows (Build 6 running)
 - Target: baseline `31e5b52`, identity `files=50 diff=9b27465ea2e1 untracked=0/e3b0c44298fc`
 - Waiting for the user: nothing
-- Next: Validate; then merge, archive and cleanup, all approved by the user
+- Next: check the handoff of Build 6; push; Validate; then merge, archive and cleanup, all approved by the user
 
 ## Current orchestrator
 
@@ -47,6 +47,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 4 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Task 2.8; the full .NET suite, the full browser suite and WebKit on the last target | `31e5b52` + identity | 2026-12-26 21:49 | 2026-12-26 22:23 | handed off | [qa-004.md](qa-004.md) | QA-041-050; used 041 |
 | Build 5 | developer | Claude Code / claude-sonnet-5-6 | none | The two failures of Validate run 52018865148 | `604f9e1` | 2026-12-26 23:09 | 2026-12-26 23:20 | handed off | handoff in History | none |
 | QA 5 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | The two fixes of Build 5; the full .NET suite, the full browser suite | `31e5b52` + identity | 2026-12-26 23:20 | 2026-12-26 23:37 | handed off | [qa-005.md](qa-005.md) | QA-051-060; none used |
+| Build 6 | developer | Claude Code / claude-sonnet-5-6 | none | The failure of Validate run 52025966609 | `393cf8b` | 2026-12-27 00:21 | | running | handoff in History | none |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, effort high | none | The finished change | `31e5b52` + identity | 2026-12-26 18:25 | 2026-12-26 18:34 | handed off | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020; used 001-007 |
 
 ## Findings
@@ -218,6 +219,11 @@ Open 0 · deferred 7 · verified 3 · dismissed 0 · duplicate 1
 
 - No findings. On Windows, at full speed: the build, 1241 .NET tests, the full browser suite in Edge (667 passed, 124 skipped), the repaired test 30 times with 8 workers, the format check. A cancel can now take at most 2 s longer, and only when the pipes close before the exit is seen. macOS is not verified; the CI run shows it.
 - The PM committed the two fixes and pushed the branch.
+
+### 2026-12-27 00:21 · Validate run 52025966609: macOS passed, Windows failed in one browser test
+
+- macOS passed all its steps, so the wait for a cancelled program is proven there.
+- Windows: `agent-sessions.spec.ts:148`, the test of the keys on a focused badge. After Ctrl+F from a focused badge the search field was there but did not have the focus within 15 s. The test passed in every local run. This is the behavior of QA-001, so it may be a fault of the product and not only of the test. Build 6 is assigned. Nothing is merged.
 
 ## Follow-ups
 
