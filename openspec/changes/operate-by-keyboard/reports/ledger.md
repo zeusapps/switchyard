@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 22:04
-- Stage: 2. Build, group A, first part
-- Target: head=7df4577 baseline=9c79b06 files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc (nothing built yet)
+- Updated (UTC): 2026-12-27 22:31
+- Stage: 2. Build, group A, second part
+- Target: head=08dd76b baseline=9c79b06 files=29 diff=78cba03a29bd untracked=5/fbff8e1e9ad3 (Build 1; no review yet)
 - Waiting for the user: nothing. The user is away for the night.
-- Next: when Build 1 hands off, check its identity and assign Build 2 (tasks A.6 to A.9); then QA reviews group A
+- Next: when Build 2 hands off, check its identity and assign QA 1 on group A, with the full browser suite
 
 ## Current orchestrator
 
@@ -40,12 +40,17 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-27 21:31 | In the user's place: after a refused git action the focus stays where it was, and the notice is reached by the panel keys. The other option: the focus jumps onto the notice | Design decision 15 |
 | 2026-12-27 21:31 | In the user's place: the app never rewrites a key file that exists; "Open key file" makes one with the current keys when there is none. The other option: the app keeps the file complete and current | Design decision 3 |
 | 2026-12-27 21:31 | In the user's place: QA reviews after group A and at the end, not after each group. The other option: a review after every group, which the night does not hold | Review settings of the brief |
+| 2026-12-27 22:31 | In the user's place: the second stroke of a series also counts while the main modifier is still held. The other option, which the developer had built: it ends the series and runs nothing | Build 2 changes it |
+| 2026-12-27 22:31 | In the user's place: a mouse click, or the window losing the focus, ends a series. The other option, which the developer had built: the strip stays until a key | Build 2 changes it |
+| 2026-12-27 22:31 | In the user's place: Escape in a text field does not close the diff or go back; it stays the field's own. Today Escape closes the diff also from the commit message. The other option: keep that | Group B builds it with go back |
+| 2026-12-27 22:31 | In the user's place, for the first draft of the keys on a Mac: Cmd+0 goes to the uncommitted changes, because the system takes Cmd with the key left of 1; Backspace discards, because a Mac's delete key sends it. The other options: Cmd+Escape; no key on a Mac | The key map |
 
 ## Runs
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Build 1 | developer | Claude Code / role default | none | Group A, first part: tasks A.1 to A.5 | `9c79b06`, identity files=0 | 2026-12-27 22:04 | | running | handoff in History | none |
+| Build 1 | developer | Claude Code / role default | none | Group A, first part: tasks A.1 to A.5 | `9c79b06`, identity files=0 | 2026-12-27 22:04 | 2026-12-27 22:29 | handed off | handoff in History; model claude-sonnet-5-6 | none |
+| Build 2 | developer | Claude Code / role default | none | Group A, second part: tasks A.6 to A.9; two corrections of the series | `9c79b06`, identity files=29 diff=78cba03a29bd untracked=5/fbff8e1e9ad3 | 2026-12-27 22:31 | | running | handoff in History | none |
 
 ## Findings
 
@@ -78,6 +83,19 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 - The build runs in the main checkout. The planning worktree in the session's temporary folder is removed.
 - Group A is too wide for one run, so it is two developer runs, one after the other: Build 1 with tasks A.1 to A.5 (the probe of the keys, the commands, the key map, the one handler, the series), Build 2 with A.6 to A.9 (the key file, the hints, the shortcuts screen, the browser spec). QA reviews group A after Build 2.
 - Task A.1 must not open a window: the developer answers it from the window host's settings and code and from the test browsers, and names what only a real window can show.
+
+### 2026-12-27 22:31 · Build 1 handed off; Build 2 assigned
+
+- Target: head=08dd76b baseline=9c79b06 files=29 diff=78cba03a29bd untracked=5/fbff8e1e9ad3. The PM ran the identity command and it gives the developer's summary line. All changes are under `ui/src/app/`.
+- Built: the commands of design decision 1 in `actions.ts`; the key map (`layout/overlays/keymap.ts`) with chords, single keys and series; one key handler and the strip of a series (`layout/keyboard/`); the main modifier and the physical key in `shared/platform.ts`. The key handlers of the tab bar, the graph (find, Escape of a comparison, the menu key), the diff (Escape, Space), the file list (the mark and the menu key), the context menus and the commit box are gone. The texts of keys in the tab bar, the empty view, the commit box, the diff and the command panel come from the map.
+- Commands that run: the command panel, open, close tab, the tab moves, find, fetch, pull, push, new branch, stash, unstash, stage all, unstage all, commit in the message, draft, continue and abort of an operation, end a comparison, close the diff, the next and previous file, side by side or one column, rendered or source, mark a file, choose a line, open the menu. Registered and "not available yet", for Build 2 and groups B and C: go in, go back, the next and previous change, stage or unstage, the whole file from the diff, discard, whole file or changes, tree or flat list, the uncommitted changes, the panel moves, the shortcuts screen, reload key map, open key file, show or hide key hints.
+- Task A.1, with no window opened. Headless Edge and WebKit gave every default key to the page; the developer notes that this does not show what the system or the window host takes. The window host sets no accelerator setting, and the web view's own accelerator keys are on by default; the page stops them by refusing the default action. No list or tree finds entries by typed letters. Taken on a Mac: Cmd with the key left of 1 (the system moves between windows) and Cmd+Space (Spotlight; Ctrl+Space works there today). A Mac's delete key sends Backspace. Only a real window can show: F6 (the web view's own move between panes), Ctrl+G, Ctrl+Shift+S, Ctrl+Shift+U and F1 (Edge's own actions), and every key on a Mac.
+- The developer's checks on Windows, quiet mode: 1,096 interface unit tests of 78 files, the build, the format check, and ten browser specs in Edge with 2 workers: 257 passed, 1 failed, 36 skipped; the failure was the developer's (Tab closed a menu), corrected, and the four affected specs passed again (111 passed, 16 skipped). Not run: WebKit, the full browser suite, a Mac.
+- Changes of behavior that the developer names beyond the intended ones: letters follow the physical key; marks, line clicks and compare clicks take only the main modifier; find with an open diff closes the diff and shows the search, as the command does; a chord whose command cannot run says why in a notice; the modifiers must match exactly, so Ctrl+Alt+Enter no longer commits; the command panel has new entries. The PM takes them: each follows from design decisions 1, 2, 6 or 18. QA judges them in its review.
+- Three conflicts with the design, decided by the PM. (1) Space in the diff chooses a line today and the design gives it to stage: group C moves the choice of lines to Shift with the arrows, as the plan page says, and Space stages. (2) Escape in a text field still closes the diff: decided in the user's place, see User decisions; group B builds it. (3) The commit key is bound in the message only: group B widens it, as planned.
+- Two choices of the developer on the series are changed in the user's place, see User decisions: a second stroke with the modifier still held, and a mouse click.
+- The developer saw a build warning: the first bundle is 1.07 MB against a budget of 1.00 MB, and did not check whether the base has it. QA checks it.
+- Build 2: tasks A.6 to A.9 and the two corrections. It may write in `src/ZeusApps.Git.Core/`, `src/ZeusApps.Git.Server/` and `tests/ZeusApps.Git.Tests/` for the key file and the preference.
 
 ## Follow-ups
 
