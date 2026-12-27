@@ -6,18 +6,18 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 18:55
-- Stage: 6. Close (merged into `main` as `cfc60b4` and pushed; Validate run 52151595822 on `main`: Windows passed, the macOS job got no runner and runs in a second attempt)
+- Updated (UTC): 2026-12-27 19:15
+- Stage: 6. Close (merged into `main` as `cfc60b4` and pushed; Validate run 52151595822 on `main`: Windows passed, the macOS job got no runner in two attempts and ran no step)
 - Target: the merge commit `cfc60b4` on `main`
-- Waiting for the user: nothing
-- Next: when the run passes: task 4.4, roadmap notes for F-1 to F-5, archive, remove the branch. When it fails: triage it as a finding of this change
+- Waiting for the user: whether to close the step without a macOS run on `main`, and to push the closing records, which starts a new run
+- Next: after the user's word: task 4.4, roadmap notes for F-1 to F-5, archive, remove the branch
 
 ## Current orchestrator
 
-- Client / version: Claude Code
-- Session identity: PM session of the morning of 2026-12-27, after the computer started again
-- Since (UTC): 2026-12-27 08:13
-- Previous owner: Claude Code, PM session of the night of 2026-12-27 (ended by the power-off)
+- Client / version: Claude Code 2.1.358
+- Session identity: PM session of the evening of 2026-12-27
+- Since (UTC): 2026-12-27 18:10
+- Previous owner: Claude Code, PM session of the morning of 2026-12-27, after the computer started again
 
 ## User decisions
 
@@ -177,6 +177,13 @@ Open 0 · deferred 6 · verified 8 · dismissed 0 · duplicate 0
 
 - Run 52151595822, first attempt: the Windows job passed. The macOS job was cancelled by GitHub after 15 minutes in the queue, with the message that no hosted runner took it, and a notice of scarce macOS runners. None of its steps ran, so it is no result about the change.
 - PM's decision: start that job again once. This is not a repeat of a failed check, because no check ran. When it gets no runner again, the PM asks the user.
+
+### 2026-12-27 19:15 · The macOS job got no runner a second time
+
+- The second attempt of the macOS job of run 52151595822 ended as the first: cancelled by GitHub after 15 minutes in the queue, no step ran. The PM does not start it a third time.
+- What is known about macOS for this content: Validate 52124701254 passed on macOS on `3edc921`, the tip of the change's branch, and Validate 52131960052 passed on macOS on `main` with step 9b. The merge `cfc60b4` joins these two with no conflict. The merge itself has no macOS run.
+- The user's approval of the archive was for the time after the run on `main` passes. It did not pass, so the PM asks the user before the close.
+- Meanwhile step 9b is archived on `main` (`97564f6`, local), and step 9d started from that commit with the user's approval.
 
 ## Follow-ups
 
