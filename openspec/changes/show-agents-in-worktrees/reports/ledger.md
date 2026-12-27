@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 00:28
-- Stage: 6. Close: pushed a third time, Validate running
+- Updated (UTC): 2026-12-27 01:16
+- Stage: 6. Close: Validate passed; the merge waits
 - Target: baseline `31e5b52`, identity `files=50 diff=700f34b6dacb untracked=0/e3b0c44298fc`
-- Waiting for the user: nothing
-- Next: Validate; then merge, archive and cleanup, all approved by the user
+- Waiting for the user: to allow the merge into `main` and its push in this session; the automated check of the session refused that command while the user was away
+- Next: merge `9bba2fe` or later into `main`, push, archive, the roadmap's completion note, cleanup
 
 ## Current orchestrator
 
@@ -231,6 +231,12 @@ Open 0 · deferred 7 · verified 3 · dismissed 0 · duplicate 1
 - Only `ui/e2e/agent-sessions.spec.ts` changed, 16 lines. The developer's checks on Windows: the repaired test 50 times, the specs of the agent sessions, the search and the sidebar in Edge (32 passed, 6 skipped), the format check.
 - The PM read the diff and ran the identity command. No review run is assigned for a wait in one test: it loosens nothing and adds a check, and the CI run executes the full suite on both systems.
 - The PM committed and pushed.
+
+### 2026-12-27 01:16 · Validate run 52031519997 passed; the merge is held
+
+- Both jobs passed on `9bba2fe`, Windows and macOS.
+- The session's automated check refused the command that merges into `main` and pushes it. The PM does not try another way. The user approved the merge on 2026-12-26; the PM repeats the command when the user is back.
+- Step 9f starts from this branch, since `main` does not have step 9b yet.
 
 ## Follow-ups
 
