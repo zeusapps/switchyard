@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 12:02
-- Stage: Gate B (committed on the branch; waiting for the user)
+- Updated (UTC): 2026-12-27 12:01
+- Stage: 6. Close (the branch is pushed; Validate run 52105326523 is running)
 - Target: head=f485569 baseline=2c7c280 files=16 diff=a8fcfadb2a94 untracked=4/a2b65b81ac35
-- Waiting for the user: approval to push the branch; whether 18% for the browser suite is taken as it is; keep or change the PM's choices of the night
-- Next: after the approval, push the branch and wait for Validate; the merge comes after step 9b's merge; then task 4.4, the roadmap notes for F-1 to F-4, archive
+- Waiting for the user: nothing now; later, the word to merge, after step 9b's merge
+- Next: read the result of Validate; a red run is triaged as a finding; then ask about the merge order with step 9b
 
 ## Current orchestrator
 
@@ -147,5 +147,6 @@ Open 0 · deferred 5 · verified 7 · dismissed 0 · duplicate 0
 - Acceptance: tasks 1.1 to 4.3 met on Windows, by QA 2's task table. The browser suite is 18% faster against a target of a quarter
 - Findings: 7 verified, 5 deferred (ANALYSIS-004, 005, 007, 021 and QA-001), none open
 - Gaps not verified: macOS; the hosted Validate run; the gain in percent is the developer's measurement alone
-- Commit: `b66b63d` on `change/speed-up-slow-tests`; its CI run: not run, the branch is not pushed
+- Commit: `b66b63d` on `change/speed-up-slow-tests`; pushed with the records commit `0ea017f`; its CI run: Validate 52105326523, running
 - OpenSpec tasks: 9 of 10 done; 4.4 at the close
+
