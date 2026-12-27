@@ -21,6 +21,16 @@ public sealed class BrokenReferenceEndpointTests
 
     private static string Repair(string id) => $"/api/repositories/{id}/references/repair";
 
+    /// <summary>
+    /// Waits for the first read of the history, which starts with the open. The page offers Repair only after it showed the broken ref. A
+    /// repair that runs beside that read can leave the read's older list in place until the tab's next check.
+    /// </summary>
+    private static async Task ShowSidebarAsync(RepositoryApi api, string id)
+    {
+        var (status, _) = await api.GetAsync($"/api/repositories/{id}/references");
+        Assert.Equal(HttpStatusCode.OK, status);
+    }
+
     [Fact]
     public async Task The_sidebar_lists_the_broken_refs_with_whether_repair_applies()
     {
@@ -54,6 +64,7 @@ public sealed class BrokenReferenceEndpointTests
         var others = repo.Run("for-each-ref", "--format=%(refname) %(objectname)", "refs/heads", "refs/tags", "refs/remotes/origin/main", "refs/remotes/origin/feature");
         var (app, api, id) = await OpenAsync(repo);
         await using var _ = app;
+        await ShowSidebarAsync(api, id);
 
         var (status, _) = await api.PostAsync(Repair(id), new { name = "refs/remotes/origin/HEAD" });
 
@@ -114,6 +125,7 @@ public sealed class BrokenReferenceEndpointTests
         repo.Break("refs/remotes/origin/HEAD", RefDamage.NulBytes);
         var (app, api, id) = await OpenAsync(repo);
         await using var _ = app;
+        await ShowSidebarAsync(api, id);
 
         var (status, _) = await api.PostAsync(Repair(id), new { name = "refs/remotes/origin/HEAD" });
 
@@ -158,6 +170,7 @@ public sealed class BrokenReferenceEndpointTests
         var before = Snapshot(repo);
         var (app, api, id) = await OpenAsync(repo, logToFile: true);
         await using var _ = app;
+        await ShowSidebarAsync(api, id);
 
         var (status, body) = await api.PostAsync(Repair(id), new { name = "refs/remotes/origin/HEAD" });
 
@@ -189,6 +202,7 @@ public sealed class BrokenReferenceEndpointTests
         var before = Snapshot(repo);
         var (app, api, id) = await OpenAsync(repo);
         await using var _ = app;
+        await ShowSidebarAsync(api, id);
 
         var (status, body) = await api.PostAsync(Repair(id), new { name = "refs/remotes/origin/HEAD" });
 

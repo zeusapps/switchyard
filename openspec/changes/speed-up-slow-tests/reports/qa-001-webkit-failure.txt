@@ -1,0 +1,44 @@
+WebKit for Windows, full suite, shard 2 of 3, review target head=f485569 diff=63f2061b9e4d. Excerpt of the console output; paths are repository-relative.
+
+  1) e2e\mascot-merge.spec.ts:39:7 › the mascot during merges and conflicts › shows no lever in calm mode 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.click: Target page, context or browser has been closed
+    Call log:
+      - waiting for getByRole('menuitem', { name: 'Merge feature into main', exact: true })
+        - locator resolved to <button type="button" tabindex="-1" cdkmenuitem="" role="menuitem" _ngcontent-ng-c2814700591="" class="cdk-menu-item pictured" aria-label="Merge feature into main" aria-describedby="menu-detail-merge">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+       at integration.ts:68
+
+      66 | export async function mergeInApp(page: Page): Promise<void> {
+      67 |   await dragAndDrop(page, localRow(page, "feature"), localRow(page, "main"));
+    > 68 |   await menuItem(page, "Merge feature into main").click();
+         |                                                   ^
+      69 | }
+      70 |
+      71 | /** Opens the repository and waits for its sidebar and toolbar. */
+        at mergeInApp (ui\e2e\integration.ts:68:51)
+        at ui\e2e\mascot-merge.spec.ts:45:5
+
+    test-results\results\mascot-merge-the-mascot-du-861c4-shows-no-lever-in-calm-mode\test-failed-1.png
+
+    Error Context: test-results\results\mascot-merge-the-mascot-du-861c4-shows-no-lever-in-calm-mode\error-context.md
+
+    Error Context: test-results\results\mascot-merge-the-mascot-du-861c4-shows-no-lever-in-calm-mode\error-context.md
+
+    test-results\results\mascot-merge-the-mascot-du-861c4-shows-no-lever-in-calm-mode\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\results\mascot-merge-the-mascot-du-861c4-shows-no-lever-in-calm-mode\trace.zip
+
+
+  Slow test file: e2e\markdown-diff-view.spec.ts (5.6m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    e2e\mascot-merge.spec.ts:39:7 › the mascot during merges and conflicts › shows no lever in calm mode 
+  39 skipped
+  233 passed (6.4m)

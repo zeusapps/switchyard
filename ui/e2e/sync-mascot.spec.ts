@@ -59,8 +59,9 @@ test.describe("the mascot during sync", () => {
   });
 
   test("swings only the lantern for a slow fetch", async ({ signedIn: page }) => {
-    const repo = await openWithRemote(page, sandbox, "mp-fetch");
-    repo.git("config", "remote.origin.uploadpack", "sleep 3 && exec git-upload-pack");
+    // Set before the app opens the repository: a read of the app at the moment git replaces the configuration file fails on Windows,
+    // and the red signal of that failure then outranks the lantern.
+    await openWithRemote(page, sandbox, "mp-fetch", (repo) => repo.git("config", "remote.origin.uploadpack", "sleep 3 && exec git-upload-pack"));
     await recordPoses(page);
     await toolbar(page, "fetch").click();
     await expect(mascot(page)).toHaveAttribute("data-pose", "reading");

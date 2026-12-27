@@ -57,6 +57,227 @@ On **macOS** a process has no processor limit, so a quiet run there only lowers 
 
 **Full speed**, for an idle computer: `./scripts/quiet.ps1 -Full <command>` runs at normal priority on all processors, without the other limits and without waiting. `-Full` goes before the command. Inside a quiet run it also takes the limits off for its command, except that on macOS the priority stays low (a process cannot raise its own again).
 
+## Test times
+
+Measured on 2026-12-27 for roadmap step 9f, before and after its changes. macOS was not measured.
+
+**Time on the clock** is the whole command, from its start to its end.
+
+No test was removed, skipped or joined with another: the .NET suite has 1,241 tests before and after, and the browser suite runs 667 before and after and skips the same 124 picture and measurement specs.
+
+### The result: quiet runs
+
+"Before" is the test code of commit `2c7c280`. "After" has all the changes of step 9f. The two ran in turn, one run after the other.
+
+| Suite | Before, each run | After, each run | Median before and after | Change |
+|---|---|---|---|---|
+| .NET | 292.5 and 273.9 s | 229.9, 208.9 and 200.9 s | 283.2 and 208.9 s | 26% less |
+| Browser (Edge) | 1,312 and 1,353 s | 1,056, 1,119 and 1,096 s | 1,333 and 1,096 s | 18% less |
+
+The browser suite in WebKit for Windows passed all 667 tests in 1,251 s with the changes. The goal of a quarter less time is met for the .NET suite and not for the browser suite.
+
+Every run passed, except the third "after" run in Edge: 666 passed and 1 failed. The test was "works from the keyboard" in `all-files.spec.ts`, where a folder stayed open after the left arrow key. It fails now and then with the old test files too: repeated 60 times on its own, 5 runs failed with the old files and 2 with the new ones.
+
+**Machine and settings.** One Windows 11 computer with 12 processor cores (24 logical processors), 32 GB of memory and real-time virus scanning on. Every run used `./scripts/quiet.ps1` without `-Full` (priority below normal, 12 of the 24 logical processors, 2 browser workers), started from PowerShell 7 with a Release build that was already made. In that shell the `git` on `PATH` is a wrapper, which the old test files started and the new ones pass by. The computer was on mains power. Its battery fell from 64% to 52% during the .NET runs and charged again from the first Edge run on, to 100%. The user's own programs stayed open. A number holds only for this computer and these settings.
+
+### Earlier record: full speed
+
+These runs are from the night before the result above. Three later changes of the same step are not in them: the test helpers start the real git program, the browser tests copy their empty repositories, and `withRemote` pushes its branches in one push (see "What changed"). Every run used `./scripts/quiet.ps1 -Full` (normal priority, all processors) and the default worker counts: 24 threads for xUnit, 6 workers for Playwright in Microsoft Edge. The same settings and computer as above otherwise. One run could differ from the next by about a tenth.
+
+The computer became slower during the night of the measurement: the same browser code took 562 s early and 627 to 697 s two hours later. So a run from before the changes is compared only with a run of the same hour. The first table below has the fair comparison of that night: the old and the new test files ran in turn, one run after the other.
+
+| Suite, old and new in turn | Before | After | Change |
+|---|---|---|---|
+| .NET | 222, 212 and 209 s | 151, 151 and 157 s | 29% less |
+| Browser (Edge) | 818 and 823 s | 714 and 722 s | 12% less |
+
+| Other runs | .NET | Browser (Edge) |
+|---|---|---|
+| Before any change, one run on the rested computer | 166 s | 599 s, one test failed |
+| After, three runs in a row, all passing | 139, 131 and 128 s | 627, 659 and 697 s |
+| After, one quiet run, all passing | 211 s | 1,254 s |
+
+The browser suite in WebKit for Windows passed all 667 tests in 952 s after the changes; it was not timed before. The goal of a quarter less time is met for the .NET suite in the comparison in turn (20% against the single early run), and it is not met for the browser suite.
+
+The hosted runs of 2026-12-27, before the changes, are a second reference: browser tests 29 minutes on Windows and 31 on macOS, .NET tests 545 s on Windows and 845 s on macOS. A hosted machine has 4 cores or fewer.
+
+### What a test pays before its own checks
+
+Measured with temporary timers in the test helpers, during a run at the settings above. The timers are not in the code. A median is the middle call under load. "Alone" is the same git command 30 times in a row on the idle computer.
+
+**Browser tests**, on six specs with 180 tests (`sidebar`, `remote-sync`, `commit-graph`, `repository-tabs`, `stage-and-commit-lines`, `markdown-diff-view`; test time 919 s):
+
+| Part | How often | Median | Sum | Share of the test time |
+|---|---|---|---|---|
+| Git calls of the test that build its repository | 2,690 | 67 ms | 318 s | 35% |
+| New page | each test | 259 ms | 48 s | 5% |
+| Load of the interface | each test | 256 ms | 46 s | 5% |
+| Close of the browser context | each test | 94 ms | 18 s | 2% |
+| Wait for the toolbar after the load | each test | 88 ms | 16 s | 2% |
+| New browser context | each test | 45 ms | 8 s | 1% |
+| Preferences back to default, tabs closed | each test | 16 ms | 3 s | under 1% |
+| Start of the backend | each worker | 1.0 s | 6 s | 1% |
+
+The rest, about half, is the test's own steps: waits for the app and its git processes, animations, and waits that prove that nothing happens.
+
+**.NET tests**, on the whole suite (test time 3,145 s):
+
+| Part | How often | Median | Sum | Share of the test time |
+|---|---|---|---|---|
+| Git calls of the tests that build repositories | 7,950 | 151 ms | 1,427 s | 45% |
+| Of these: `commit` | 1,438 | 244 ms | 352 s | 11% |
+| Of these: `rev-parse`, mostly to read the new commit | 1,842 | 123 ms | 224 s | 7% |
+| Of these: `add` | 1,564 | 138 ms | 222 s | 7% |
+| Of these: `push` | 239 | 649 ms | 155 s | 5% |
+| Of these: `init` | 920 | 165 ms | 152 s | 5% |
+| Start of the local server | 267 | 275 ms | 78 s | 2% |
+| Delete of a temporary folder | 1,267 | 11 ms | 18 s | 1% |
+
+The solution build makes the test helper once; no test builds it.
+
+**Alone**, without load: `git init` 25 to 30 ms, `add` 18 ms, `rev-parse` 15 ms, `commit` 57 to 61 ms, and 25 to 27 ms with git's maintenance off.
+
+**What the numbers showed.**
+
+- Each `commit`, `merge` and `fetch` started a second git process for automatic maintenance. About half of the time of a `commit` was that process.
+- Each commit of a test was followed by a git process that only read the new commit.
+- A test class of the .NET suite runs its tests one after the other, and only 24 classes run at a time. A large class that started late ran alone at the end. One test took 131 s.
+- The trace of a browser test recorded a film of the page for every test and kept it only for a failed one. Without the film the six specs took 189 s in place of 211 and 217 s; without any trace, 181 s.
+- A browser run keeps the processor 80 to 95% busy, so more workers cannot help. The virus scanner was the program that used the most processor time: about 170 of about 630 busy processor seconds in a sample of 45 s.
+
+### What changed
+
+- The global git configuration of every test turns git's automatic maintenance off (`GitTestRepo.cs`, `repository.ts`, and the backend's configuration in `app.ts`).
+- The test helpers read the hash of a new commit from the repository's files and start no git process for it.
+- A new test repository, bare or not, is a copy of an empty one that git made once, without the sample hooks: once for the run in the .NET suite, once for each worker in the browser suite. In the browser suite the copy of `.git` is not hidden on Windows, as `git init` would make it; the app does not read that attribute.
+- The test helpers start the real git program, which they find with `git --exec-path`. On Windows the `git` on `PATH` can be a wrapper that starts the real program as a second process, and then the time of a suite depends on the shell that starts it. The app under test still finds git by itself.
+- `withRemote` of the browser tests pushes all its branches in one push.
+- The .NET test classes with the most cases start first (`LargestCollectionsFirst.cs`), the three longest classes are two classes each, and the parts of the one very long test run side by side.
+- The trace of a browser test records no film of the page. A failed test keeps its snapshots, actions, network, console and picture.
+
+### What still takes the time
+
+- **Browser suite.** The processor is the limit. Before the three later changes, the git calls that build a test's repository were still 836 s of about 3,200 s of test time (`push` 195 s, `commit` 159 s, `add` 128 s, `init` 81 s). To build each kind of finished repository once and copy it would remove a part of that. It was not done: a copy holds absolute paths of remotes and worktrees that must be rewritten, and git sees copied files as possibly changed.
+- **Both suites.** Real-time virus scanning was the largest user of the processor in the sample. An exclusion for the temporary test folders is a setting of the computer, not of the project.
+
+### Fixed waits
+
+The waits that are sleeps: in the browser specs, `waitForTimeout` in `commit-message-drafts`, `file-icons`, `mascot-merge`, `overlays`, `remote-sync`, `repository-refresh`, `repository-tabs`, `stage-and-commit-files`, `sync-mascot` and `working-tree-follow-ups`. Nearly all of them prove that nothing happens, which no state can show, and they stay. The pre-push hooks that `sleep` hold a network operation open. The `*-screenshots` specs wait for animations to end and are skipped in a normal run. In the .NET tests the sleeps are 10 to 100 ms steps of a loop that waits for a state, and a few longer ones that order steps, let a process end or prove that nothing happens (`ChangeEndpointTests` 1,500 and 1,000 ms, `DraftEndpointTests` 1,500 ms, `SingleInstanceTests` 500 ms, `TabListOrderTests` 500 ms, `SyncEndpointTests` 300 ms, `VersionLauncherTests` 200 ms, `WriteQueueTests` 200 to 300 ms).
+
+No test shared its setup: each .NET test makes its own repository, and each browser test makes its own inside its spec's sandbox. A worker's backend and browser are shared.
+
+### Lists, before the changes
+
+**.NET suite: the 30 dearest tests**
+
+| s | Class | Test |
+|---|---|---|
+| 131.1 | `StagingEdgeCaseTests` | Every_accepted_choice_on_a_file_without_a_final_newline_gives_exactly_the_expected_lines_and_every_refusal_... |
+| 28.8 | `ReadOnlyReadingTests` | Listing_and_diffing_every_target_leaves_the_working_tree_the_index_and_the_git_folder_unchanged |
+| 20.1 | `RemovalEndpointTests` | Finished_worktrees_are_marked_and_listed_with_what_each_would_lose |
+| 18.5 | `RefEndpointTests` | Every_write_returns_after_the_sidebar_the_graph_and_the_status_are_current_and_is_announced_as_the_app_s_own |
+| 18.4 | `CreationEndpointTests` | A_new_worktree_is_the_active_tab_and_its_links_are_chosen_again_after_a_restart |
+| 15.2 | `IntegrationEndpointTests` | A_refusal_before_any_change_is_a_409_with_git_s_message_and_abort_answers_204 |
+| 14.4 | `SyncEndpointTests` | Prepare_force_push_ends_with_done_and_reports_the_remote_branch_its_hash_and_the_commits_a_force_push_would... |
+| 14.3 | `LinkGuardTests` | A_branch_that_another_worktree_holds_is_checked_in_that_worktree |
+| 13.8 | `CreationEndpointTests` | A_folder_below_a_link_gets_the_worktree_its_tab_and_its_links_and_can_be_removed |
+| 13.3 | `SyncBranchTests` | Update_all_moves_every_branch_that_is_only_behind_and_then_all_are_up_to_date |
+| 13.1 | `IntegrationEndpointTests` | A_merge_with_conflicts_is_a_200_and_the_operation_is_read_resolved_and_continued_through_the_endpoints |
+| 12.6 | `SyncEndpointTests` | A_rejected_push_reports_the_remote_branch_and_its_last_fetched_hash_and_a_force_push_with_that_lease_succeeds |
+| 12.6 | `SyncTests` | Fetch_updates_every_remote_prunes_deleted_branches_and_marks_the_upstream_gone |
+| 12.4 | `OperationStateTests` | A_merge_a_rebase_and_their_end_from_outside_each_send_an_operation_notice |
+| 12.0 | `WorktreeRemovalTests` | A_merged_branch_can_be_deleted_too_and_the_remote_branch_stays (one case) |
+| 12.0 | `SyncEndpointTests` | Start_answers_202_with_an_ID_a_second_operation_is_a_409_and_a_quick_write_waits_until_cancel_ends_the_oper... |
+| 11.7 | `RemovalEndpointTests` | Of_several_the_free_ones_are_removed_and_the_one_in_use_says_why |
+| 11.6 | `OperationFinishTests` | Continue_replays_a_rebase_through_two_conflicts_and_ends_on_the_rebased_branch |
+| 11.3 | `SyncEndpointTests` | A_named_pull_and_update_all_report_the_branch_and_each_branch_s_result |
+| 11.2 | `DraftInputTests` | About_1100_staged_files_with_long_paths_are_read_without_a_path_list_and_the_file_list_stays_within_its_share |
+| 11.0 | `SyncTests` | Prepare_force_push_lists_at_most_five_subjects_newest_first_and_counts_them_all |
+| 10.9 | `SyncBranchTests` | Pull_of_a_branch_that_is_not_checked_out_moves_only_that_branch_whatever_the_fetch_settings_say |
+| 10.9 | `WorktreeTabsTests` | One_color_stays_with_a_project_as_its_group_forms_and_shrinks_and_a_group_cannot_lose_it |
+| 10.4 | `SyncSafetyTests` | An_unreachable_remote_fails_with_git_s_message_and_does_not_hang |
+| 10.3 | `IntegrationOptionsTests` | A_branch_on_top_of_a_pushed_branch_needs_no_force_push |
+| 10.2 | `IntegrationOptionsTests` | A_force_push_is_announced_only_when_a_normal_push_would_fail (one case) |
+| 10.1 | `WriteQueueTests` | A_change_in_another_worktree_reaches_its_tab_while_a_hook_holds_the_commit_of_the_first |
+| 10.0 | `IntegrationOptionsTests` | A_branch_that_tracks_another_name_is_judged_by_the_branch_of_its_own_name (one case) |
+| 9.9 | `WorktreeTabsTests` | Each_project_gets_a_color_of_its_own_and_keeps_the_chosen_one_after_its_tabs_were_closed |
+| 9.9 | `WorktreeRemovalTests` | A_merged_branch_can_be_deleted_too_and_the_remote_branch_stays (one case) |
+
+**.NET suite: the 15 dearest classes** (the sum of their tests)
+
+| s | Tests | s a test | Class |
+|---|---|---|---|
+| 163 | 41 | 4.0 | `SyncTests` |
+| 157 | 28 | 5.6 | `SyncBranchTests` |
+| 147 | 13 | 11.3 | `StagingEdgeCaseTests` |
+| 139 | 23 | 6.1 | `IntegrationOptionsTests` |
+| 128 | 28 | 4.6 | `LinkGuardTests` |
+| 119 | 22 | 5.4 | `WorktreeTabsTests` |
+| 113 | 19 | 5.9 | `WorktreeRemovalTests` |
+| 101 | 17 | 6.0 | `IntegrationWriteTests` |
+| 95 | 36 | 2.6 | `FileDiffReaderTests` |
+| 91 | 10 | 9.1 | `SyncEndpointTests` |
+| 90 | 14 | 6.4 | `OperationFinishTests` |
+| 83 | 26 | 3.2 | `BrokenReferenceTests` |
+| 80 | 30 | 2.7 | `DraftInputTests` |
+| 72 | 17 | 4.2 | `RepositoryRefreshTests` |
+| 67 | 22 | 3.1 | `RemovalQuestionTests` |
+
+**Browser suite: the 30 dearest tests**
+
+| s | File | Test |
+|---|---|---|
+| 51.7 | `file-icons` | nothing loads at startup, the rules load once, and a folder of 20,000 files loads each icon at most once wh... |
+| 27.1 | `all-files` | keeps the list usable with a folder of 20,000 files |
+| 20.6 | `markdown-diff-view` | moves through every change in both directions, however many fit in one view, and keeps the selection when s... |
+| 20.2 | `author-pictures` | a long run of commits by one person makes one lookup |
+| 18.9 | `sync-mascot` | swings only the lantern for a slow fetch |
+| 18.8 | `worktree-removal` | finished worktrees are marked, and the cleanup removes the ones without anything to lose |
+| 17.2 | `markdown-diff-view` | marks and explains passages that look the same when rendered, with the spacing visible in a note that is ne... |
+| 16.1 | `markdown-diff-view` | keeps every change that a list number does not explain, and explains it |
+| 15.7 | `sidebar` | a collapsed section and a collapsed folder stay collapsed after a reload, for that repository only |
+| 15.7 | `markdown-diff-view` | keeps a change taller than the view, a changed item with changed children and changed table cells as single... |
+| 15.0 | `sidebar` | is on each worktree with changes, follows its tab, and is read again when the window comes back |
+| 13.9 | `explain-integration` | runs Pull and rebase with the question for pushed commits first |
+| 13.5 | `branch-trial-fixes` | after a rejected push to a new branch, Force push names that branch, offers no Pull and moves only it (QA-171) |
+| 13.4 | `remote-sync` | the status bar never widens the window, with progress, the sign-in hint and the outside-change notice |
+| 13.3 | `worktree-creation` | the menus of a commit, a remote branch, a tab and the command panel open the window |
+| 13.3 | `update-branches` | a rejected push of another branch offers Check out and a force push of that branch |
+| 13.2 | `mascot-merge` | holds the conflict pose while files are conflicted, turns the signal green once at the last resolution, and... |
+| 13.1 | `markdown-diff-view` | measures a generated review document and a near-byte-limit preview while the interface stays responsive |
+| 12.5 | `code-diff-view` | Show more opens the adjacent 20 lines from either edge in both layouts |
+| 12.4 | `update-branches` | a diverged branch offers Check out, and after it Pull and merge and Pull and rebase |
+| 12.3 | `sync-mascot` | calm mode keeps the push pose still and plays no crate |
+| 12.0 | `sidebar` | choosing a worktree opens it in its own tab, or makes its tab active, and a missing one does nothing |
+| 11.9 | `merge-progress` | stops at the first commit, goes on to the second after Continue, and ends after the second |
+| 11.9 | `sidebar` | a worktree whose tab was closed opens again in a new tab |
+| 11.8 | `markdown-diff-view` | keeps a renumbered list to its real changes, and marks and explains a list whose numbers are the only change |
+| 11.7 | `markdown-diff-view` | counts and explains a trimmed separator and a whitespace-only code change, and draws code appended to a fil... |
+| 11.7 | `remote-sync` | a write that waits for the push says so and runs when the push ends |
+| 11.2 | `explain-integration` | is offered by the command panel for a diverged checked-out branch, and stacks in a narrow window |
+| 10.9 | `branches` | is offered in its worktree from every way to check out, and nothing changes here |
+| 10.7 | `update-branches` | Check out and pull checks the branch out at its upstream's commit |
+
+**Browser suite: the 15 dearest files** (the sum of their tests)
+
+| s | Tests | s a test | File |
+|---|---|---|---|
+| 247 | 39 | 6.3 | `markdown-diff-view` |
+| 191 | 38 | 5.0 | `commit-graph` |
+| 156 | 21 | 7.4 | `remote-sync` |
+| 154 | 44 | 3.5 | `repository-tabs` |
+| 135 | 16 | 8.4 | `sidebar` |
+| 131 | 18 | 7.3 | `integrate` |
+| 129 | 31 | 4.2 | `commit-message-drafts` |
+| 129 | 26 | 5.0 | `code-diff-view` |
+| 125 | 25 | 5.0 | `branches` |
+| 119 | 18 | 6.6 | `repository-refresh` |
+| 112 | 27 | 4.2 | `all-files` |
+| 112 | 32 | 3.5 | `mascot` |
+| 108 | 19 | 5.7 | `drag-and-drop` |
+| 107 | 12 | 8.9 | `update-branches` |
+| 103 | 14 | 7.3 | `merge-progress` |
+
 ## Measuring the graph
 
 `scripts/measure-graph.ps1` measures the speed targets of the commit graph (see "Speed of the graph" in [architecture.md](architecture.md)). It needs the Release build (`dotnet build -c Release --no-restore`) and runs on Windows and macOS.

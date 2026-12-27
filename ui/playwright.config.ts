@@ -25,7 +25,9 @@ export default defineConfig({
     ...(webkit ? { browserName: "webkit" as const } : { channel: process.env["SWITCHYARD_BROWSER_CHANNEL"] ?? "msedge" }),
     headless: true,
     viewport: { width: 1440, height: 900 },
-    trace: "retain-on-failure",
+    // A failed test keeps its trace with the page's snapshots, actions, network and console, and its picture below. The trace records no
+    // film of the page: every test paid for that film, about a tenth of the time of the suite, and only a failed one kept it.
+    trace: { mode: "retain-on-failure", screenshots: false },
     screenshot: "only-on-failure",
   },
 });

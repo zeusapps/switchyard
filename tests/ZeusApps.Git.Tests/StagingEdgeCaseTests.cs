@@ -110,8 +110,7 @@ public sealed class StagingEdgeCaseTests
     public async Task Every_accepted_choice_on_a_file_without_a_final_newline_gives_exactly_the_expected_lines_and_every_refusal_changes_nothing()
     {
         var random = new Random(20260418);
-        var checkedChoices = 0;
-        var refusedChoices = 0;
+        var files = new List<(string Base, string Work, string Ending)>();
         for (var round = 0; round < 6; round++)
         {
             var baseLines = Enumerable.Range(0, random.Next(2, 5)).Select(i => "l" + i).ToList();
@@ -140,69 +139,82 @@ public sealed class StagingEdgeCaseTests
             var ending = random.Next(3) == 0 ? "\r\n" : "\n";
             var baseText = string.Join(ending, baseLines) + (random.Next(4) == 0 ? ending : string.Empty);
             var workText = string.Join(ending, work) + (work.Count > 0 && random.Next(3) == 0 ? ending : string.Empty);
-            if (baseText == workText)
+            if (baseText != workText)
             {
-                continue;
-            }
-
-            using var repo = new GitTestRepo();
-            repo.Commit("one", "f.txt", content: baseText);
-            Write(repo, "f.txt", workText);
-            var open = await ChangeTestSupport.OpenAsync(repo);
-            var shown = await open.ReadFileDiffAsync(ChangeTarget.Unstaged, "f.txt");
-            var changed = Changed(shown);
-            if (changed.Length is 0 or > 4)
-            {
-                continue;
-            }
-
-            foreach (var action in new[] { LineAction.Stage, LineAction.Unstage, LineAction.Discard })
-            {
-                for (var mask = 1; mask < 1 << changed.Length; mask++)
-                {
-                    var chosen = Enumerable.Range(0, changed.Length).Where(k => (mask & (1 << k)) != 0).Select(k => changed[k]).ToArray();
-                    var chosenSet = chosen.ToHashSet();
-
-                    // The state before: stage and unstage start from the index at HEAD (unstage after adding everything), discard from the file.
-                    Write(repo, "f.txt", workText);
-                    repo.Run("reset", "-q");
-                    if (action == LineAction.Unstage)
-                    {
-                        repo.Run("add", "--", "f.txt");
-                    }
-
-                    var target = action == LineAction.Unstage ? ChangeTarget.Staged : ChangeTarget.Unstaged;
-                    var diff = await open.ReadFileDiffAsync(target, "f.txt");
-                    var before = action == LineAction.Discard ? Worktree(repo, "f.txt") : Index(repo, "f.txt");
-                    var kept = KeptInPairOrder(diff, action, chosenSet);
-                    var flagged = FlaggedLines(diff);
-                    var mustRefuse = kept.Select((index, position) => (index, position)).Any(item => flagged.Contains(item.index) && item.position < kept.Count - 1);
-                    var expected = string.Concat(kept.Select((index, position) => diff.Lines[index] + (flagged.Contains(index) && position == kept.Count - 1 ? string.Empty : ending)));
-
-                    try
-                    {
-                        await ApplyAsync(open, action, diff, chosen);
-                    }
-                    catch (WriteRefusedException)
-                    {
-                        Assert.True(mustRefuse, $"{action} {string.Join(",", chosen)} of base '{baseText.Replace("\r", "<").Replace("\n", "|")}' work '{workText.Replace("\r", "<").Replace("\n", "|")}' was refused although a result can be written");
-                        refusedChoices++;
-                        Assert.Equal(before, action == LineAction.Discard ? Worktree(repo, "f.txt") : Index(repo, "f.txt"));
-                        continue;
-                    }
-
-                    Assert.False(mustRefuse, $"{action} {string.Join(",", chosen)} of base '{baseText.Replace("\r", "<").Replace("\n", "|")}' work '{workText.Replace("\r", "<").Replace("\n", "|")}' joined a line without a final newline to the next");
-                    var after = action == LineAction.Discard ? Worktree(repo, "f.txt") : Index(repo, "f.txt");
-                    Assert.True(
-                        expected == after,
-                        $"{action} {string.Join(",", chosen)} of base '{baseText.Replace("\r", "<").Replace("\n", "|")}' work '{workText.Replace("\r", "<").Replace("\n", "|")}': expected '{expected.Replace("\r", "<").Replace("\n", "|")}', got '{after.Replace("\r", "<").Replace("\n", "|")}'");
-                    checkedChoices++;
-                }
+                files.Add((baseText, workText, ending));
             }
         }
 
+        // Each file and action has a repository of its own, so they are checked side by side.
+        var counts = await Task.WhenAll(
+            from file in files
+            from action in new[] { LineAction.Stage, LineAction.Unstage, LineAction.Discard }
+            select Task.Run(() => CheckChoicesAsync(file.Base, file.Work, file.Ending, action)));
+
+        var checkedChoices = counts.Sum(count => count.Checked);
+        var refusedChoices = counts.Sum(count => count.Refused);
         Assert.True(checkedChoices > 20, $"only {checkedChoices} accepted choices were checked");
         Assert.True(refusedChoices > 0, "no refusal was exercised");
+    }
+
+    /// <summary>Applies every choice of the changed lines of one file with one action, and returns how many were accepted and refused.</summary>
+    private static async Task<(int Checked, int Refused)> CheckChoicesAsync(string baseText, string workText, string ending, LineAction action)
+    {
+        var checkedChoices = 0;
+        var refusedChoices = 0;
+        using var repo = new GitTestRepo();
+        repo.Commit("one", "f.txt", content: baseText);
+        Write(repo, "f.txt", workText);
+        var open = await ChangeTestSupport.OpenAsync(repo);
+        var shown = await open.ReadFileDiffAsync(ChangeTarget.Unstaged, "f.txt");
+        var changed = Changed(shown);
+        if (changed.Length is 0 or > 4)
+        {
+            return (0, 0);
+        }
+
+        for (var mask = 1; mask < 1 << changed.Length; mask++)
+        {
+            var chosen = Enumerable.Range(0, changed.Length).Where(k => (mask & (1 << k)) != 0).Select(k => changed[k]).ToArray();
+            var chosenSet = chosen.ToHashSet();
+
+            // The state before: stage and unstage start from the index at HEAD (unstage after adding everything), discard from the file.
+            Write(repo, "f.txt", workText);
+            repo.Run("reset", "-q");
+            if (action == LineAction.Unstage)
+            {
+                repo.Run("add", "--", "f.txt");
+            }
+
+            var target = action == LineAction.Unstage ? ChangeTarget.Staged : ChangeTarget.Unstaged;
+            var diff = await open.ReadFileDiffAsync(target, "f.txt");
+            var before = action == LineAction.Discard ? Worktree(repo, "f.txt") : Index(repo, "f.txt");
+            var kept = KeptInPairOrder(diff, action, chosenSet);
+            var flagged = FlaggedLines(diff);
+            var mustRefuse = kept.Select((index, position) => (index, position)).Any(item => flagged.Contains(item.index) && item.position < kept.Count - 1);
+            var expected = string.Concat(kept.Select((index, position) => diff.Lines[index] + (flagged.Contains(index) && position == kept.Count - 1 ? string.Empty : ending)));
+
+            try
+            {
+                await ApplyAsync(open, action, diff, chosen);
+            }
+            catch (WriteRefusedException)
+            {
+                Assert.True(mustRefuse, $"{action} {string.Join(",", chosen)} of base '{baseText.Replace("\r", "<").Replace("\n", "|")}' work '{workText.Replace("\r", "<").Replace("\n", "|")}' was refused although a result can be written");
+                refusedChoices++;
+                Assert.Equal(before, action == LineAction.Discard ? Worktree(repo, "f.txt") : Index(repo, "f.txt"));
+                continue;
+            }
+
+            Assert.False(mustRefuse, $"{action} {string.Join(",", chosen)} of base '{baseText.Replace("\r", "<").Replace("\n", "|")}' work '{workText.Replace("\r", "<").Replace("\n", "|")}' joined a line without a final newline to the next");
+            var after = action == LineAction.Discard ? Worktree(repo, "f.txt") : Index(repo, "f.txt");
+            Assert.True(
+                expected == after,
+                $"{action} {string.Join(",", chosen)} of base '{baseText.Replace("\r", "<").Replace("\n", "|")}' work '{workText.Replace("\r", "<").Replace("\n", "|")}': expected '{expected.Replace("\r", "<").Replace("\n", "|")}', got '{after.Replace("\r", "<").Replace("\n", "|")}'");
+            checkedChoices++;
+        }
+
+        return (checkedChoices, refusedChoices);
     }
 
     /// <summary>
