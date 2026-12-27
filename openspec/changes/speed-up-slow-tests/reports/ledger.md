@@ -147,5 +147,5 @@ Open 0 · deferred 5 · verified 7 · dismissed 0 · duplicate 0
 - Acceptance: tasks 1.1 to 4.3 met on Windows, by QA 2's task table. The browser suite is 18% faster against a target of a quarter
 - Findings: 7 verified, 5 deferred (ANALYSIS-004, 005, 007, 021 and QA-001), none open
 - Gaps not verified: macOS; the hosted Validate run; the gain in percent is the developer's measurement alone
-- Commit: see `git log` of the branch for the change commit; its CI run: not run, the branch is not pushed
+- Commit: `b66b63d` on `change/speed-up-slow-tests`; its CI run: not run, the branch is not pushed
 - OpenSpec tasks: 9 of 10 done; 4.4 at the close
