@@ -10,8 +10,7 @@ internal static class RemoteTestSupport
     public static string AddRemote(GitTestRepo repo, string name = "origin")
     {
         var path = repo.Sibling(name + ".git");
-        Directory.CreateDirectory(path);
-        repo.RunIn(path, "init", "-q", "--bare", "-b", "main");
+        GitTestRepo.InitBare(path);
         repo.Run("remote", "add", name, path);
         return path;
     }
@@ -29,7 +28,7 @@ internal static class RemoteTestSupport
         File.WriteAllText(Path.Combine(folder, file), message + "\n");
         repo.RunIn(folder, "add", "--", file);
         repo.RunIn(folder, "commit", "-q", "-m", message);
-        return repo.RunIn(folder, "rev-parse", "HEAD");
+        return repo.Head(folder);
     }
 
     public static void WriteHook(string gitFolder, string name, string script)

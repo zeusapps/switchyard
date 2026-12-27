@@ -20,6 +20,21 @@ internal sealed class GitTestRepo : IDisposable
     private static readonly Lazy<string> GitPath = new(() =>
         new GitLocator().FindAsync().GetAwaiter().GetResult() ?? throw new InvalidOperationException("git is needed to run these tests"));
 
+    /// <summary>
+    /// What every test's own global configuration holds: git starts no maintenance of its own. Without it every commit, merge and fetch
+    /// starts a second git process for it, which was about half of the time of a commit on Windows.
+    /// </summary>
+    private const string Configuration = "[maintenance]\n\tauto = false\n";
+
+    /// <summary>
+    /// The git program that the setup calls of the tests start. On Windows the git on PATH can be a wrapper that starts the real program
+    /// as a second process. <see cref="Client"/>, which the code under test uses, keeps the git that the app's own search finds.
+    /// </summary>
+    private static readonly Lazy<string> SetupGit = new(FindSetupGit);
+
+    /// <summary>A folder with a new repository of each kind, made by git once; the tests copy them in place of running git init again.</summary>
+    private static readonly Lazy<TempFolder> Templates = new(CreateTemplates);
+
     private static readonly DateTimeOffset Start = new(2024, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
     private readonly TempFolder folder = new();
@@ -27,12 +42,18 @@ internal sealed class GitTestRepo : IDisposable
 
     public GitTestRepo(bool init = true)
     {
-        File.WriteAllText(folder.File("empty.gitconfig"), string.Empty);
+        File.WriteAllText(folder.File("empty.gitconfig"), Configuration);
         Path = folder.File("repo");
         Directory.CreateDirectory(Path);
         if (init)
         {
-            Run("init", "-q", "-b", "main");
+            var git = System.IO.Path.Combine(Path, ".git");
+            Copy(Templates.Value.File("repo" + System.IO.Path.DirectorySeparatorChar + ".git"), git);
+            // Git hides this folder on Windows.
+            if (OperatingSystem.IsWindows())
+            {
+                File.SetAttributes(git, File.GetAttributes(git) | FileAttributes.Hidden);
+            }
         }
     }
 
@@ -44,6 +65,85 @@ internal sealed class GitTestRepo : IDisposable
 
     /// <summary>A folder next to the repository for clones and worktrees.</summary>
     public string Sibling(string name) => folder.File(name);
+
+    /// <summary>Makes an empty bare repository with the branch "main" in a folder.</summary>
+    public static void InitBare(string path) => Copy(Templates.Value.File("bare.git"), path);
+
+    /// <summary>
+    /// The commit that is checked out in a folder. It is read from the files of the repository, because one git process for it after
+    /// every commit of every test costs much time; anything that is not a plain branch or commit is left to git.
+    /// </summary>
+    public string Head(string directory)
+    {
+        var git = System.IO.Path.Combine(directory, ".git");
+        if (Directory.Exists(git))
+        {
+            var head = File.ReadAllText(System.IO.Path.Combine(git, "HEAD")).Trim();
+            if (head.StartsWith("ref: ", StringComparison.Ordinal))
+            {
+                var reference = System.IO.Path.Combine(git, head[5..]);
+                head = File.Exists(reference) ? File.ReadAllText(reference).Trim() : string.Empty;
+            }
+
+            if (head.Length is 40 or 64 && head.All(char.IsAsciiHexDigitLower))
+            {
+                return head;
+            }
+        }
+
+        return RunIn(directory, "rev-parse", "HEAD");
+    }
+
+    private static string FindSetupGit()
+    {
+        var result = new ProcessRunner().RunAsync(new ProcessRequest(GitPath.Value, ["--exec-path"])).GetAwaiter().GetResult();
+        var real = System.IO.Path.GetFullPath(System.IO.Path.Combine(
+            result.StandardOutputText.Trim(), "..", "..", "bin", OperatingSystem.IsWindows() ? "git.exe" : "git"));
+        return result.ExitCode == 0 && File.Exists(real) ? real : GitPath.Value;
+    }
+
+    private static TempFolder CreateTemplates()
+    {
+        var templates = new TempFolder();
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => templates.Dispose();
+        var config = templates.File("template.gitconfig");
+        File.WriteAllText(config, Configuration);
+        foreach (var arguments in (string[][])[["init", "-q", "-b", "main", "repo"], ["init", "-q", "--bare", "-b", "main", "bare.git"]])
+        {
+            var result = new ProcessRunner()
+                .RunAsync(new ProcessRequest(SetupGit.Value, arguments) { WorkingDirectory = templates.Path, Environment = IsolatedEnvironment(config) })
+                .GetAwaiter().GetResult();
+            if (result.ExitCode != 0)
+            {
+                throw new InvalidOperationException($"git {string.Join(' ', arguments)} failed: {result.StandardErrorText}");
+            }
+        }
+
+        // No test uses the sample hooks, and every copy would carry them.
+        foreach (var hooks in (string[])["repo/.git/hooks", "bare.git/hooks"])
+        {
+            foreach (var sample in Directory.GetFiles(templates.File(hooks), "*.sample"))
+            {
+                File.Delete(sample);
+            }
+        }
+
+        return templates;
+    }
+
+    private static void Copy(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (var file in Directory.GetFiles(from))
+        {
+            File.Copy(file, System.IO.Path.Combine(to, System.IO.Path.GetFileName(file)));
+        }
+
+        foreach (var folder in Directory.GetDirectories(from))
+        {
+            Copy(folder, System.IO.Path.Combine(to, System.IO.Path.GetFileName(folder)));
+        }
+    }
 
     public GitClient Client => new(GitPath.Value, environment: BaseEnvironment());
 
@@ -82,7 +182,7 @@ internal sealed class GitTestRepo : IDisposable
         }
 
         var result = new ProcessRunner()
-            .RunAsync(new ProcessRequest(GitPath.Value, arguments) { WorkingDirectory = directory, Environment = environment })
+            .RunAsync(new ProcessRequest(SetupGit.Value, arguments) { WorkingDirectory = directory, Environment = environment })
             .GetAwaiter().GetResult();
         if (result.ExitCode != 0)
         {
@@ -115,7 +215,7 @@ internal sealed class GitTestRepo : IDisposable
         }
 
         RunWith(Path, extra, "commit", "-q", "-m", message);
-        return Run("rev-parse", "HEAD");
+        return Head(Path);
     }
 
     /// <summary>The time of the n-th commit made without an explicit time, plus any fraction of a minute.</summary>
@@ -134,7 +234,7 @@ internal sealed class GitTestRepo : IDisposable
     {
         var time = Start.AddMinutes(++clock).ToString("o");
         RunWith(Path, new Dictionary<string, string> { ["GIT_AUTHOR_DATE"] = time, ["GIT_COMMITTER_DATE"] = time }, "merge", "-q", "--no-ff", "-m", message, branch);
-        return Run("rev-parse", "HEAD");
+        return Head(Path);
     }
 
     /// <summary>

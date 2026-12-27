@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { FakeBellTower } from "./fake-bell-tower";
 import { FakeClients } from "./fake-clients";
-import { removeFolder } from "./repository";
+import { gitTestConfig, removeFolder } from "./repository";
 
 export const executable = process.env["SWITCHYARD_EXECUTABLE"]
   ?? resolve(__dirname, "../../src/ZeusApps.Git.Desktop/bin/Release/net10.0", process.platform === "win32" ? "switchyard.exe" : "switchyard");
@@ -62,7 +62,7 @@ export async function start(dataDirectory: string): Promise<Running> {
   // The backend runs git for the tests' repositories, and for the writes of step 6 it commits and restores files: it gets its own
   // git configuration, so that nothing of the user's or the system's applies (identity, line-ending conversion, hooks path).
   const gitConfig = join(dataDirectory, "gitconfig-for-tests");
-  writeFileSync(gitConfig, "[user]\n\tname = Ada Example\n\temail = ada@example.test\n[core]\n\tautocrlf = false\n");
+  writeFileSync(gitConfig, `[user]\n\tname = Ada Example\n\temail = ada@example.test\n[core]\n\tautocrlf = false\n${gitTestConfig}`);
   const fakeClients = new FakeClients(dataDirectory);
   const bellTower = new FakeBellTower(dataDirectory);
   const child = spawn(executable, ["--no-window", "--data-dir", dataDirectory], {

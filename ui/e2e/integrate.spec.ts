@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./app";
-import { Sandbox, git } from "./repository";
+import { Sandbox, git, type Repo } from "./repository";
 import { command, commandTitles, menuItem, notice, remoteOf, toolbar } from "./branches";
 import { barText, barConflicted as conflicted, diverged, dragAndDrop, dropMenu, featureAhead, label, localRow, open } from "./integration";
 
@@ -195,8 +195,8 @@ test.describe("pull when diverged", () => {
   });
 
   test("neither follows pull.rebase silently: the choice made decides", async ({ signedIn: page }) => {
-    const { repo } = await prepared(page, "pm-config");
-    repo.git("config", "pull.rebase", "true");
+    // Set before the app opens the repository: a read of the app at the moment git replaces the configuration file fails on Windows.
+    const { repo } = await prepared(page, "pm-config", false, false, (made) => made.git("config", "pull.rebase", "true"));
     await toolbar(page, "pull").click();
     await page.getByTestId("repo-notice-pull-merge").click();
     await expect.poll(() => parents(repo)).toBe(2);
@@ -224,11 +224,12 @@ test.describe("pull when diverged", () => {
   });
 
   /** A repository where `main` has a local commit and its upstream has one from elsewhere; the fetch has brought it in. */
-  async function prepared(page: Page, name: string, conflict = false, pushedElsewhere = false) {
+  async function prepared(page: Page, name: string, conflict = false, pushedElsewhere = false, configure?: (repo: Repo) => void) {
     const repo = sandbox.create(name);
     repo.commit("First commit");
     repo.commit("Second commit", { file: "second.txt" });
     repo.withRemote(`${name}-origin.git`, "main");
+    configure?.(repo);
     await open(page, repo);
     const other = sandbox.folder(`${name}-sam`);
     git(other, ["clone", "--quiet", remoteOf(repo), "."]);

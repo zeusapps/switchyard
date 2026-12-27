@@ -1,14 +1,35 @@
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+
+/**
+ * What every global configuration of a test holds: git starts no maintenance of its own. Without it every commit, merge and fetch
+ * starts a second git process for it, which was about half of the time of a commit on Windows.
+ */
+export const gitTestConfig = "[maintenance]\n\tauto = false\n";
+
+let program: string | undefined;
+
+/**
+ * The git program that the tests' own calls start, found once. On Windows the `git` on PATH can be a wrapper that starts the real
+ * program as a second process. The backend under test finds git by itself, as it does for a user.
+ */
+function gitProgram(): string {
+  if (program === undefined) {
+    const execPath = execFileSync("git", ["--exec-path"], { encoding: "utf8" }).trim();
+    const real = resolve(execPath, "../../bin", process.platform === "win32" ? "git.exe" : "git");
+    program = existsSync(real) ? real : "git";
+  }
+  return program;
+}
 
 /** Runs git in a folder with its own configuration, isolated from the user's and the system's. */
 export function git(cwd: string, args: string[], extra: Record<string, string> = {}, input?: string): string {
   const isolated = join(cwd, "..", ".git-test-config");
-  writeFileSync(isolated, "");
-  return execFileSync("git", args, {
+  writeFileSync(isolated, gitTestConfig);
+  return execFileSync(gitProgram(), args, {
     cwd,
     input,
     encoding: "utf8",
@@ -21,6 +42,31 @@ export function git(cwd: string, args: string[], extra: Record<string, string> =
       ...extra,
     },
   });
+}
+
+let templates: string | undefined;
+
+/**
+ * Makes the folder an empty repository on the branch "main", bare or not, unless it is one already. It is a copy of one that git
+ * made once for the worker, without the sample hooks, because one `git init` for every repository of every test costs much time.
+ * On Windows the copy of `.git` is not hidden, unlike after `git init`: the app does not read that attribute, and Node can set it
+ * only through one more process for each repository.
+ */
+function initialize(path: string, bare: boolean): void {
+  if (templates === undefined) {
+    const folder = mkdtempSync(join(tmpdir(), "switchyard-e2e-template-"));
+    process.on("exit", () => rmSync(folder, { recursive: true, force: true }));
+    for (const [name, options] of [["repo", []], ["bare", ["--bare"]]] as const) {
+      const made = join(folder, name);
+      mkdirSync(made);
+      git(made, ["init", "--quiet", ...options, "--initial-branch=main"]);
+      const hooks = join(made, name === "bare" ? "hooks" : ".git/hooks");
+      for (const file of readdirSync(hooks)) rmSync(join(hooks, file));
+    }
+    templates = folder;
+  }
+  const [from, to] = bare ? [join(templates, "bare"), path] : [join(templates, "repo", ".git"), join(path, ".git")];
+  if (!existsSync(join(to, "HEAD"))) cpSync(from, to, { recursive: true });
 }
 
 export interface Person {
@@ -56,7 +102,7 @@ export class Sandbox {
   create(name: string): Repo {
     const path = join(this.root, name);
     mkdirSync(path, { recursive: true });
-    git(path, ["init", "--quiet", "--initial-branch=main"]);
+    initialize(path, false);
     return new Repo(path, () => (this.clock += 3_600_000));
   }
 
@@ -95,7 +141,7 @@ export class Repo {
     this.git("add", "--all");
     const message = options.body ? `${subject}\n\n${options.body}` : subject;
     git(this.path, ["commit", "--quiet", "--message", message], this.identity(author));
-    return this.git("rev-parse", "HEAD").trim();
+    return this.head();
   }
 
   /** Writes the given files and commits them all, as `author`, an hour after the previous commit. For pictures: the files hold real text. */
@@ -104,7 +150,7 @@ export class Repo {
     this.git("add", "--all");
     const message = options.body ? `${subject}\n\n${options.body}` : subject;
     git(this.path, ["commit", "--quiet", "--message", message], this.identity(options.author ?? ADA));
-    return this.git("rev-parse", "HEAD").trim();
+    return this.head();
   }
 
   merge(branch: string, message: string): void {
@@ -115,13 +161,29 @@ export class Repo {
   withRemote(remote: string, ...branches: string[]): void {
     const remotePath = join(this.path, "..", remote);
     mkdirSync(remotePath, { recursive: true });
-    git(remotePath, ["init", "--quiet", "--bare", "--initial-branch=main"]);
+    initialize(remotePath, true);
     this.git("remote", "add", "origin", remotePath);
-    for (const branch of branches) this.git("push", "--quiet", "--set-upstream", "origin", branch);
+    if (branches.length > 0) this.git("push", "--quiet", "--set-upstream", "origin", ...branches);
   }
 
   stash(message: string): void {
     git(this.path, ["stash", "push", "--message", message], this.identity(SAM, this.tick()));
+  }
+
+  /**
+   * The commit that is checked out. It is read from the files of the repository, because one git process for it after every commit
+   * of every test costs much time; anything that is not a plain branch or commit, such as a linked worktree, is left to git.
+   */
+  private head(): string {
+    const gitFolder = join(this.path, ".git");
+    try {
+      let head = readFileSync(join(gitFolder, "HEAD"), "utf8").trim();
+      if (head.startsWith("ref: ")) head = readFileSync(join(gitFolder, head.slice(5)), "utf8").trim();
+      if (/^([0-9a-f]{40}|[0-9a-f]{64})$/.test(head)) return head;
+    } catch {
+      // Git answers below.
+    }
+    return this.git("rev-parse", "HEAD").trim();
   }
 
   private identity(person: Person, time = this.tick()): Record<string, string> {
