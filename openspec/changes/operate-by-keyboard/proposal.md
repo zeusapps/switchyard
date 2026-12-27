@@ -1,25 +1,29 @@
 ## Why
 
-The user asked on 2026-12-19 to operate the whole app by keyboard: a key map, shortcuts shown in menus and in the command panel, and moving between the panels by keys. Today the app has eight global shortcuts and no way to move from one panel to the next but Tab through every control. The shortcut's text and its key are written in separate places, so only five commands show a shortcut, and menus show none. Some keys accept Ctrl and Cmd on any system and others only the system's own. In the changed files list, reading a commit file by file takes two actions for each file; the user asked on 2026-12-26 that Up and Down show the file at once.
+The user asked on 2026-12-19 to operate the whole app by keyboard, and said on 2026-12-27 that this is a main way to use the app, not an addition: checking commits, reviewing changes, staging and unstaging, committing and pushing by series of key strokes that are easy to remember. Today the app has eight global shortcuts, staging by keyboard goes through a context menu, and no key moves from one panel to the next but Tab through every control. A shortcut's text and its key are written in separate places, so only five commands show a shortcut and buttons show none.
+
+The user does not yet know which keys are right and will find out by using them. So the foundation comes first: every action is a command, one key map binds keys to commands, and the user changes the map in a file without a new build. The keys of this change are a first draft for that trial.
 
 ## What Changes
 
-- One key map: every shortcut of the app stands in one table, and the key, its text in the command panel, in menus and in the hints of buttons all come from it.
-- Shortcuts for the actions that the user does all day: fetch, pull, push, stage all, unstage all, commit, the commit message, a new branch, stash and pop, the next and the previous file, and the views of the diff.
-- Moving between the panels by keys: one key to go to the next panel and one to go back, and a direct key for each panel.
-- Arrow keys inside the tab bar and the toolbar, as inside the lists.
-- In the changed files list, Up and Down show the file at once; the focus stays in the list.
-- The diff can always take the focus, and Escape from it goes back to where the user came from.
-- A window that lists every shortcut, opened by a command and a key.
+- Every action that a key can run is a command: also go in, go back, next change, stage or unstage, whole file, and the moves to a panel.
+- One key map: which key runs which command and where. It holds single keys, chords and series of two strokes. The key handling of the views moves into one handler that reads it.
+- The user's own key file in the data folder overrides the defaults; a command reads it again; a faulty entry is reported and ignored.
+- Key hints: every button with a key shows it as a small dim badge, always visible, with a setting to hide them. Menus and the command panel show the key beside each entry.
+- A shortcuts screen, reached from the command panel and by a key, with the main scenario on top and every shortcut below.
+- The main scenario works by keys alone: go to the uncommitted changes, walk the files with the diff following the cursor, step change by change across files, switch between whole file and changes and between side by side and one column without losing the place, stage a file or a part and land on the next file, commit, push.
+- Go in and go back with the same keys everywhere: commit, its files, the diff.
+- Git actions (fetch, pull, push, new branch, stash, unstash) as a series of two strokes with a strip that shows the choices.
+- Moving between the panels by keys, and arrows inside the tab bar and the toolbar.
 - One rule for the modifier: Ctrl on Windows, Cmd on a Mac, everywhere.
-- **BREAKING** for habits only: keys that accepted the other system's modifier no longer do.
-- The shortcuts are not editable in the app in this step. Roadmap step 10a.
+- **BREAKING** for habits only: Space in the changed files list stages instead of opening the file, and keys that accepted the other system's modifier no longer do.
+- No window for editing keys in this step. Roadmap step 10a.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `keyboard-operation`: the key map, where shortcuts are shown, moving between the panels, and the window of shortcuts.
+- `keyboard-operation`: commands and the key map, the user's key file, key hints, the shortcuts screen, key series, and the main scenario by keys.
 
 ### Modified Capabilities
 
@@ -27,7 +31,8 @@ The user asked on 2026-12-19 to operate the whole app by keyboard: a key map, sh
 
 ## Impact
 
-- `ui/src/app/`: a new key map beside `layout/overlays/actions.ts`; the document-level key handling of `layout/tab-bar/tab-bar.ts`; the command panel, the menus and the toolbar for the texts; `layout/file-list/`, `layout/diff-view/`, `layout/details-panel/`, `layout/sidebar/`, `layout/graph/` for focus and keys; `shared/platform.ts`.
-- The macOS menu bar of the window host, if its entries show shortcuts: `src/ZeusApps.Git.Desktop/`. If it is touched, the window check and the smoke test apply.
-- `docs/architecture.md`: a section for the key map; the user-facing list of shortcuts in `README.md` or `docs/`, by the PM.
-- Step 10b (collapse the side panels) adds three shortcuts of its own; whichever of the two steps comes second puts them into the key map.
+- `ui/src/app/`: a key map beside `layout/overlays/actions.ts`; the document-level key handling of `layout/tab-bar/tab-bar.ts` and the handlers in the graph, the diff, the file list, the commit box and the context menus; the command panel, the menus and the toolbar for texts and badges; `layout/file-list/`, `layout/diff-view/`, `layout/details-panel/`, `layout/sidebar/`, `layout/graph/` for focus and keys; `shared/platform.ts`.
+- `src/ZeusApps.Git.Core` and `src/ZeusApps.Git.Server`: reading the user's key file from the data folder, and the preference that hides the badges, with tests in `tests/`.
+- `docs/architecture.md`: a section for commands, the key map and the key file. The list of shortcuts for a reader of the repository, by the PM.
+- The macOS menu bar of the window host is not touched in this step.
+- Step 10b (collapse the side panels) adds three shortcuts of its own to the key map.

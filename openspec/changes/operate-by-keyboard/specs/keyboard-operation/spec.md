@@ -2,53 +2,54 @@
 
 ## Purpose
 
-Lets the user operate the app without the mouse: one set of shortcuts that is shown wherever a command is shown, keys to move between the panels of the window, and a list of all shortcuts.
+Lets the user operate the app without the mouse: every action is a command, one key map binds keys to commands and can be changed by the user, the keys are shown where the commands are shown, and reviewing, staging, committing and pushing work by keys alone.
 
 ## ADDED Requirements
 
-### Requirement: One key map
-Every shortcut of the app SHALL come from one key map, which gives each command at most one key for Windows and one for macOS. The key that runs a command and the text that shows its shortcut SHALL always be the same. No two commands that can run in the same place SHALL have the same key.
+### Requirement: Every key runs a command
+Every action that a key can run SHALL be a command of the app that the command panel lists. A key SHALL do nothing but run its command, so that a command behaves the same from a key, from the command panel, from a menu and from its button. Moving inside a list, a tree or a text field is the control's own and is not a command.
 
-#### Scenario: The text and the key agree
-- **GIVEN** the command panel shows a shortcut beside "Fetch"
-- **WHEN** the user closes the panel and presses that shortcut
-- **THEN** a fetch starts
-
-#### Scenario: No double use
-- **WHEN** the key map is checked
-- **THEN** no key stands for two commands of the same place, and no key takes one that a text field needs for typing or editing
-
-### Requirement: Shortcuts for the daily actions
-The app SHALL have a shortcut for each of these: open the command panel; open a repository; close the tab; the next and the previous tab; find commits; fetch; pull; push; stage all; unstage all; commit; put the focus in the commit message; draft a commit message; create a branch; stash; pop; the next and the previous file; close the diff; switch the diff between unified and split, and between rendered and source; show the uncommitted changes; and show the list of shortcuts.
-
-#### Scenario: Commit without the mouse
-- **GIVEN** a repository with changed files
-- **WHEN** the user presses the shortcuts for stage all and for the commit message, types a message and presses the shortcut for commit
-- **THEN** the commit is made
+#### Scenario: The same from a key and from the panel
+- **GIVEN** a changed file is under the cursor in the changed files list
+- **WHEN** the user stages it once by its key and, after unstaging it, once from the command panel
+- **THEN** both ways stage the file and move the cursor in the same way
 
 #### Scenario: A command that cannot run now
 - **GIVEN** nothing is staged
-- **WHEN** the user presses the shortcut for commit
+- **WHEN** the user presses the key for commit in the commit message
 - **THEN** nothing is committed, and the app says why in the same words as the unavailable command does
 
-### Requirement: Shortcuts are shown where commands are shown
-A command that has a shortcut SHALL show it in the command panel, in every menu that offers the command, and in the hint of its button. The text SHALL name the keys as the user's system names them.
+### Requirement: One key map
+Every key that runs a command SHALL come from one key map, which says for each command its key on Windows and on macOS and the place where the key runs: the whole window or one panel. The key that runs a command and the text that shows it SHALL always be the same. No two commands that can run in the same place SHALL have the same key.
 
-#### Scenario: A menu entry
-- **GIVEN** "Close tab" has a shortcut
-- **WHEN** the user opens the menu of a tab
-- **THEN** the entry "Close tab" shows that shortcut at its right
+#### Scenario: The text and the key agree
+- **GIVEN** the command panel shows a key beside "Find commits"
+- **WHEN** the user closes the panel and presses that key
+- **THEN** the search of the commits opens
 
-#### Scenario: A button's hint
-- **WHEN** the user points at the Fetch button or reaches it by keyboard
-- **THEN** its hint names the shortcut for fetch
+#### Scenario: No double use
+- **WHEN** the default key map is checked
+- **THEN** no key stands for two commands of the same place, and no single key runs where the user types
 
-#### Scenario: On a Mac
-- **WHEN** the app runs on macOS
-- **THEN** shortcuts are shown with the Mac's signs for its modifier keys, and they run with Cmd where Windows uses Ctrl
+### Requirement: The user's own keys
+The app SHALL read a key file from its data folder at the start and when the user runs the command that reloads the key map. An entry of the file SHALL replace the default key of its command, and an entry with an empty key SHALL remove it. An entry that names an unknown command, a key that cannot be read, or a key that another command of the same place already has SHALL be ignored and named in a notice, and the other entries SHALL apply.
+
+#### Scenario: Change a key without a new build
+- **GIVEN** the user's key file gives the command "Fetch" another key
+- **WHEN** the user runs "Reload key map" and presses that key
+- **THEN** a fetch starts, the old key no longer starts one, and the badge, the menu and the shortcuts screen show the new key
+
+#### Scenario: A faulty entry
+- **GIVEN** the key file has one entry for a command that does not exist and one valid entry
+- **WHEN** the key map is reloaded
+- **THEN** a notice names the faulty entry, the valid entry applies, and every other command keeps its default key
+
+#### Scenario: No key file
+- **WHEN** the app starts with no key file in the data folder
+- **THEN** the default keys apply, and the command "Open key file" makes a file with the current keys and opens it
 
 ### Requirement: One modifier rule
-A shortcut that uses the main modifier SHALL use Ctrl on Windows and Cmd on macOS, and SHALL NOT run with the other one. A shortcut SHALL act on the physical key for a letter, so that it works with any keyboard layout.
+A key that uses the main modifier SHALL use Ctrl on Windows and Cmd on macOS, and SHALL NOT run with the other one. A key SHALL be matched by the physical key for a letter, so that it works with any keyboard layout.
 
 #### Scenario: The other modifier
 - **GIVEN** the app runs on Windows
@@ -60,31 +61,175 @@ A shortcut that uses the main modifier SHALL use Ctrl on Windows and Cmd on macO
 - **WHEN** the user presses the main modifier with the key that is P on a Latin keyboard
 - **THEN** the command panel opens
 
-### Requirement: Shortcuts do not fight with typing
-A shortcut without a modifier or a function key SHALL run only when the focus is not in a text field. While a dialog, a menu or the command panel is open, only the shortcuts of that surface SHALL run.
+### Requirement: Keys do not fight with typing
+A key without a modifier or a function key SHALL run only while the focus is in the panel of that key and not in a text field. While a dialog, a menu, the command panel or a key series is open, only the keys of that surface SHALL run.
 
 #### Scenario: Typing a message
 - **GIVEN** the focus is in the commit message
-- **WHEN** the user types letters, digits and brackets
+- **WHEN** the user types letters, digits, spaces and brackets
 - **THEN** every character lands in the message and no command runs
 
 #### Scenario: Behind a dialog
 - **GIVEN** a question is open
-- **WHEN** the user presses the shortcut for fetch
+- **WHEN** the user presses the keys for fetch
 - **THEN** no fetch starts
 
+### Requirement: Key series
+A command MAY have a series of two strokes: a leader, then one key. After the leader the app SHALL show a strip that lists the second keys with their commands, and SHALL wait without a time limit. A listed key SHALL run its command; Escape or any other key SHALL end the series and run nothing.
+
+#### Scenario: Push by a series
+- **GIVEN** the branch has commits to push
+- **WHEN** the user presses the leader of the git series and then the key that the strip shows for push
+- **THEN** the push starts and the strip is gone
+
+#### Scenario: A slip
+- **GIVEN** the strip of a series is shown
+- **WHEN** the user presses a key that the strip does not list
+- **THEN** no command runs and the strip is gone
+
+### Requirement: Keys that cannot do harm by a slip
+In the default key map no command that can lose work SHALL run without the app's question, and no command that sends to a remote SHALL run on a single stroke.
+
+#### Scenario: Discard asks
+- **GIVEN** a changed file is under the cursor
+- **WHEN** the user presses the key for discard
+- **THEN** the question for discarding that file opens, and nothing is discarded before the user confirms
+
+### Requirement: Key hints
+A button whose command has a key SHALL show that key as a small badge, and every menu entry and every entry of the command panel SHALL show it beside the name, in the names that the user's system gives the keys. A button of a row or of a change SHALL show its badge only where the cursor is. A setting SHALL hide the badges of buttons; they are shown by default.
+
+#### Scenario: The toolbar
+- **WHEN** a repository is open
+- **THEN** the buttons for fetch, pull and push show the strokes of their series
+
+#### Scenario: A menu entry
+- **GIVEN** "Close tab" has a key
+- **WHEN** the user opens the menu of a tab
+- **THEN** the entry "Close tab" shows that key at its right
+
+#### Scenario: Only where the cursor is
+- **GIVEN** ten changed files are listed
+- **WHEN** the cursor is on the third
+- **THEN** only the third row shows the badges for stage and discard
+
+#### Scenario: Hidden
+- **WHEN** the user turns the key hints off
+- **THEN** no button shows a badge, and menus and the command panel still show the keys
+
+#### Scenario: On a Mac
+- **WHEN** the app runs on macOS
+- **THEN** keys are shown with the Mac's signs for its modifier keys
+
+### Requirement: The shortcuts screen
+A command SHALL open a screen that shows, on top, the main scenario as steps with their current keys, and below every key of the key map by group, with the keys that move inside lists, trees and the diff. The screen SHALL have a field that filters it, SHALL show the user's own keys, and SHALL close with Escape. It SHALL open from the command panel and by a key of its own.
+
+#### Scenario: Look up a key
+- **WHEN** the user opens the screen and types "stash"
+- **THEN** it shows the keys for stash and unstash
+
+#### Scenario: From the command panel
+- **WHEN** the user opens the command panel, types "keys" and presses Enter
+- **THEN** the shortcuts screen opens
+
+#### Scenario: The screen is complete
+- **WHEN** the key map gets a new key
+- **THEN** the screen shows it without a second change
+
+### Requirement: Go to the uncommitted changes
+One command SHALL select the uncommitted changes and put the focus into the changed files list, on the first unstaged file or, when nothing is unstaged, on the first staged one, with that file's diff shown. When the working tree is clean, the app SHALL say so.
+
+#### Scenario: Straight to the first file
+- **GIVEN** the focus is in the sidebar and three files are changed, none staged
+- **WHEN** the user presses the key for the uncommitted changes
+- **THEN** the focus is on the first changed file and its diff is shown
+
+#### Scenario: Nothing to review
+- **GIVEN** a clean working tree
+- **WHEN** the user presses that key
+- **THEN** the app says that there are no changes
+
+### Requirement: Go in and go back
+One command SHALL go in: from a commit to its changed files, and from a file into its diff. One command SHALL go back: from the diff to the file, and from the files to the commit. Going back SHALL land on the entry that led in. In a file tree the left and right arrows SHALL still fold and unfold a folder.
+
+#### Scenario: In twice, back twice
+- **GIVEN** the focus is on a commit in the graph
+- **WHEN** the user goes in, moves down to the second file, goes in, and then goes back twice
+- **THEN** the focus was in the diff of the second file, then on the second file, and is now on that commit
+
+#### Scenario: A folder
+- **GIVEN** the cursor is on an open folder of the file tree
+- **WHEN** the user presses the left arrow
+- **THEN** the folder closes and the focus stays in the list
+
+### Requirement: Step through the changes
+Commands for the next and the previous change SHALL move through the shown diff, with the focus in the changed files list or in the diff. After the last change of a file the next change SHALL be the first one of the next file, and the list's cursor SHALL follow. After the last change of the last file the app SHALL say that there are no more.
+
+#### Scenario: One key reads everything
+- **GIVEN** two changed files with two changes each, the cursor on the first file
+- **WHEN** the user presses the key for the next change four times
+- **THEN** the view showed each change in order, and the cursor of the list is on the second file
+
+#### Scenario: A file without lines
+- **GIVEN** the next file is an image
+- **WHEN** the user steps on from the last change of the file before
+- **THEN** the image is shown as one stop, and the next step goes to the file after it
+
+### Requirement: View switches keep the place
+Commands SHALL switch the diff between the whole file and the changes only, and between side by side and one column, and the file list between tree and flat list. After a switch of the diff the change that was in view SHALL still be in view, and the choice SHALL stay for the next files. After a switch of the list the cursor SHALL be on the same file.
+
+#### Scenario: Whole file
+- **GIVEN** the third change of a long file is in view
+- **WHEN** the user switches to the whole file
+- **THEN** the whole file is shown with that change in view
+
+#### Scenario: The choice stays
+- **GIVEN** the user switched to side by side
+- **WHEN** the user moves to the next file
+- **THEN** its diff is shown side by side
+
+### Requirement: Stage and unstage by one key
+One command SHALL stage what the cursor is on, or unstage it when it is staged: a file or the marked files in the list; a change or the chosen lines in the diff. Another command SHALL do it for the whole file from inside the diff. When a file leaves its group, the cursor SHALL move to the entry that followed it there, or to the one before, or to the other group when the group is empty, and its diff SHALL show.
+
+#### Scenario: Look, stage, look, stage
+- **GIVEN** three unstaged files, the cursor on the first
+- **WHEN** the user presses the key for stage three times
+- **THEN** all three are staged, and after each of the first two strokes the cursor was on the next unstaged file with its diff shown
+
+#### Scenario: Take it back
+- **GIVEN** the cursor is on a staged file
+- **WHEN** the user presses the same key
+- **THEN** the file is unstaged
+
+#### Scenario: Only a part
+- **GIVEN** the focus is in the diff of an unstaged file with two changes, the cursor in the first
+- **WHEN** the user presses the key for stage
+- **THEN** the first change is staged and the second is not
+
+#### Scenario: Where staging cannot run
+- **GIVEN** the diff of a commit of the history
+- **WHEN** the user presses the key for stage
+- **THEN** nothing changes
+
+### Requirement: Commit and push by keys
+One command SHALL put the focus into the commit message and, pressed there, SHALL commit. After a commit the focus SHALL go to the changed files list when changes are left, otherwise to the graph on the new commit. A notice that a git action leaves, with the actions that it offers, SHALL be reachable by the keys that move between the panels.
+
+#### Scenario: The whole run
+- **GIVEN** three changed files that are all right
+- **WHEN** the user presses, by keys alone: go to the changes, stage three times, the commit key, a typed message, the commit key, and the series for push
+- **THEN** one commit with the three files is made and pushed
+
+#### Scenario: A refused push
+- **GIVEN** the remote has commits that the branch does not have
+- **WHEN** the user pushes by keys and the push is refused
+- **THEN** the notice with its offered actions can be reached and one of them run by keys alone
+
 ### Requirement: Move between the panels
-The window's panels SHALL be: the tabs, the sidebar, the toolbar, the main view (the commit graph or the diff), the changed files, and the commit message. One key SHALL move the focus to the next panel and one to the previous, in that order and around the ends, and each of the sidebar, the main view, the changed files and the commit message SHALL also have a key of its own. The focus SHALL land on the entry that the panel last had, or on its chosen or first entry, and SHALL be clearly visible.
+The window's panels SHALL be: a shown notice, the tabs, the sidebar, the toolbar, the main view, the changed files, and the commit message. One key SHALL move the focus to the next panel and one to the previous, around the ends, and the sidebar, the main view, the changed files and the commit message SHALL each have a key of their own. The focus SHALL land on the entry that the panel last had, or on its chosen or first entry, and SHALL be clearly visible.
 
 #### Scenario: Around the window
-- **GIVEN** the focus is in the commit graph
+- **GIVEN** the focus is in the commit graph and no notice is shown
 - **WHEN** the user presses the key for the next panel again and again
 - **THEN** the focus goes to the changed files, the commit message, the tabs, the sidebar, the toolbar and back to the graph, skipping a panel that is not shown
-
-#### Scenario: Straight to the changed files
-- **GIVEN** the focus is anywhere in the window and a commit is selected
-- **WHEN** the user presses the key of the changed files
-- **THEN** the focus is on the chosen file of the list, or on the first one
 
 #### Scenario: Come back to the same place
 - **GIVEN** the user moved down to a branch in the sidebar and then went to the graph
@@ -105,25 +250,9 @@ Inside the tab bar and inside the toolbar, the left and right arrows SHALL move 
 - **THEN** the focus leaves the toolbar in one step
 
 ### Requirement: The diff by keyboard
-An open diff SHALL be able to take the focus in every one of its views, and SHALL take it when the user opens a file with Enter. With the focus in the diff, the keys for scrolling SHALL scroll it, and keys SHALL move to the next and the previous change. Closing the diff, or Escape from it, SHALL put the focus back on the entry from which the user opened it.
-
-#### Scenario: Open, read, go back
-- **GIVEN** the focus is on a file in the changed files list
-- **WHEN** the user presses Enter, scrolls with Page Down, and presses Escape
-- **THEN** the diff had the focus and scrolled, and after Escape the diff is closed and the focus is on that file
+An open diff SHALL be able to take the focus in every one of its views. With the focus in the diff, the keys for scrolling SHALL scroll it when no line can be chosen, and SHALL move the cursor through the lines when lines can be chosen.
 
 #### Scenario: A diff without lines to choose
 - **GIVEN** the diff of a commit's file, where no line can be chosen
-- **WHEN** the user moves to the main view by its key
-- **THEN** the diff has the focus and the arrow keys scroll it
-
-### Requirement: The list of shortcuts
-A command with a shortcut of its own SHALL open a window that lists every shortcut of the key map by group, with the same texts as elsewhere, and the keys that move inside lists, trees and the diff. The window SHALL have a field that filters the list, and SHALL close with Escape.
-
-#### Scenario: Look up a key
-- **WHEN** the user opens the list and types "stash"
-- **THEN** the list shows the shortcuts for stash and pop
-
-#### Scenario: The list is complete
-- **WHEN** the key map gets a new shortcut
-- **THEN** the list shows it without a second change
+- **WHEN** the user goes into the diff and presses Page Down
+- **THEN** the diff has the focus and scrolls

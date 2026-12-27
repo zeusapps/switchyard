@@ -6,18 +6,18 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 01:25
-- Stage: 1. Plan, at gate A
+- Updated (UTC): 2026-12-27 21:31
+- Stage: 1. Plan, rewritten; gate A passed in the user's place
 - Target: none yet
-- Waiting for the user: the approval of the plan, with design decisions 2 (shortcuts not editable in this step), 3 (the default keys), 5 (the keys that move between the panels) and 6 (arrows show the file, with no switch)
-- Next: after the approval, move the branch onto the current `main` and assign the build
+- Waiting for the user: nothing. The user is away for the night.
+- Next: when step 9d is merged, move the branch onto that `main`, record the base commit, and assign group A to the developer
 
 ## Current orchestrator
 
 - Client / version: Claude Code
-- Session identity: PM session of 2026-12-26, continued in the night of 2026-12-27
-- Since (UTC): 2026-12-27 01:25
-- Previous owner: none
+- Session identity: PM session of 2026-12-27, evening and night
+- Since (UTC): 2026-12-27 21:26
+- Previous owner: PM session of 2026-12-26, which wrote the first plan
 
 ## User decisions
 
@@ -25,7 +25,21 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- |
 | 2026-12-19 | The user asked to operate the whole app by keyboard: a key map, shortcuts shown in menus and the command panel, and moving between the panels by keys | Roadmap step 10a |
 | 2026-12-26 | In the changed files list, Up and Down show the file at once | Part of step 10a |
-| 2026-12-27 | While the user is away for the night: explore steps 10a, 10b and 10c and write their plans; no build | This plan; it waits for the user at gate A and is not approved by the PM |
+| 2026-12-27 | While the user is away for the night: explore steps 10a, 10b and 10c and write their plans; no build | The first plan; it waited at gate A |
+| 2026-12-27 evening | The keyboard is a main way to use the app: checking commits, reviewing changes, staging and unstaging by series of strokes that are easy to remember. Buttons show small indicators of their keys. Think in scenarios. A screen for the keys, reached from the command panel | The first plan is too narrow; it is rewritten |
+| 2026-12-27 evening | Keys that lie apart on the keyboard lead to wrong strokes; take the whole keyboard into account, not one pair | The default keys are chosen by where the hands are |
+| 2026-12-27 evening | The user does not know yet which keys are right and will find out by using them. The foundation must be right; the mapping is secondary | Commands, one key map and the user's own key file with a command that reads it again. The default keys are a first draft |
+| 2026-12-27 evening | Key hints on buttons are always visible | Design decision 4 |
+| 2026-12-27 evening | No window for editing keys in this step; later | The key file is the way in this step |
+| 2026-12-27 evening | The user allows the PM to plan and build `operate-by-keyboard` during the night. Where two options are reasonable the PM chooses and lists each choice in the morning. The PM may push the branch so that Validate runs. No merge, no archive, no release | Unattended work on `operate-by-keyboard`, up to gate B |
+| 2026-12-27 evening | The main scenario, step by step: go to the uncommitted changes, look over the file list, choose a file, go through the files in order, read a file's content, the whole file or only the changes, side by side or not, stage the file when it is right, commit, push | The specs are built on this scenario |
+| 2026-12-27 evening | The user read the plan page with the scenario, the foundation and the first draft of the keys, and told the PM to start | The page is approved |
+| 2026-12-27 21:31 | In the user's place: Gate A, the detailed plan approved. It holds more than the page: design decisions 5 to 17 and 19. The other option: wait for the user | Build may start |
+| 2026-12-27 21:31 | In the user's place: a key series waits with no time limit while its strip is shown. The other option: it ends by itself after a pause | Design decision 5 |
+| 2026-12-27 21:31 | In the user's place: a key that the strip does not list ends the series and runs nothing. The other option: that key then runs its usual command | Design decision 5 |
+| 2026-12-27 21:31 | In the user's place: after a refused git action the focus stays where it was, and the notice is reached by the panel keys. The other option: the focus jumps onto the notice | Design decision 15 |
+| 2026-12-27 21:31 | In the user's place: the app never rewrites a key file that exists; "Open key file" makes one with the current keys when there is none. The other option: the app keeps the file complete and current | Design decision 3 |
+| 2026-12-27 21:31 | In the user's place: QA reviews after group A and at the end, not after each group. The other option: a review after every group, which the night does not hold | Review settings of the brief |
 
 ## Runs
 
@@ -44,11 +58,18 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 ### 2026-12-27 01:25 · Plan written
 
 - The PM had the interface's key handling surveyed, read-only: eight global shortcuts in four places, no table of keys, five commands with a shortcut text, menus and button hints without one, two rules for the modifier, no key that moves to a panel, a diff that cannot always take the focus. The findings are in the design's Context.
-- The plan adds the capability `keyboard-operation` with nine requirements and changes "Choosing a file" of `changed-files`. `openspec validate --strict` passes.
-- The plan has three build groups, each reviewed before the next. That differs from the profile's setting of no groups and is the PM's proposal for this change only; the user approves it with the plan.
-- A visible check applies only if task D.1 changes the window host.
-- Four choices are the user's: shortcuts not editable in this step; the default keys; the keys that move between the panels; arrows that show the file, with no switch.
+- The plan added the capability `keyboard-operation` with nine requirements and changed "Choosing a file" of `changed-files`.
+- Four choices were the user's: shortcuts not editable in this step; the default keys; the keys that move between the panels; arrows that show the file, with no switch.
 - Step 10b adds three shortcuts of its own. Whichever of the two steps is built second puts them into the key map.
+
+### 2026-12-27 21:31 · Plan rewritten after the user's direction
+
+- The user gave the direction in five messages of this evening; the rows of User decisions hold them. The PM wrote an overnight plan page, the user commented on it line by line, and told the PM to start.
+- The PM rewrote the proposal, the design (22 decisions), both spec deltas and the tasks. What changed against the first plan: the foundation of commands, one key map and the user's key file; single keys and key series, which the first plan excluded; key hints as badges on buttons; the main scenario with its needs (land on the first file, step across files, keep the place at a view switch, move on after staging, the focus after a commit, a reachable result of a push); Space stages in the changed files list.
+- `keyboard-operation` now has 19 requirements. `openspec validate --strict` passes.
+- The macOS menu bar and the window host are out of this change, so no visible check applies.
+- The backend is touched for two things only: reading the key file from the data folder, and the preference that hides the badges.
+- The work is wider than the first plan and may not fit one night. The groups are ordered so that each is useful alone.
 
 ## Follow-ups
 

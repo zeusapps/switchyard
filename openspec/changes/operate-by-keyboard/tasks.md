@@ -1,32 +1,39 @@
 # Tasks
 
-## A. The key map and its texts
+## A. The foundation
 
-- [ ] A.1 Add the key map with the keys of design decision 3 and its check (decisions 1 and 4). Verify with unit tests: no key twice in one place, no key of a text field, every id is a command, the lookup for Windows and for macOS.
-- [ ] A.2 Add one function for the main modifier and the physical key, and use it in every handler (decision 10). Verify with unit tests of the commit box, the diff's lines and the file list's marks for both systems.
-- [ ] A.3 Move the global keys to one handler that reads the key map, and remove the separate handlers and texts (decision 1). Verify with unit tests for each key that moved, and for the rule that only the open surface's keys run behind a dialog, a menu or the command panel.
-- [ ] A.4 Make the missing commands entries of `actions.ts` (decision 9) and give the new shortcuts their keys. Verify with a unit test for each new command, also when it cannot run.
-- [ ] A.5 Show the shortcut in the command panel, in menus and in the hints of buttons, from the key map, with the system's names for the keys. Verify with unit tests for each of the three places on both systems.
-- [ ] A.6 Add the list of shortcuts with its filter (decision 11). Verify with unit tests that it lists every entry of the key map and filters.
-- [ ] A.7 Browser spec for group A: each new shortcut once, the texts in the three places, typing in the commit message, a commit made by keys alone, the list of shortcuts. Verify in Edge and WebKit.
+- [ ] A.1 Try each default key of design decision 20 against the window host and the test browsers, and check whether a list finds entries by typed letters today. Verify by a short table in the handoff: each key, taken or free, and the nearest free key for a taken one.
+- [ ] A.2 Make every action of decision 1 an entry of `actions.ts`, with where it can run and why it cannot run now. Commands whose behavior belongs to group B or C may answer "not available yet" until then. Verify with a unit test for each new command.
+- [ ] A.3 Add the key map with its three kinds of key, the lookup for Windows and macOS, and its check (decision 2), and the one function for the main modifier and the physical key (decision 18). Verify with unit tests: no key twice in one place, no single key where the user types, every id is a command, both systems.
+- [ ] A.4 Move the key handling of the tab bar, the graph, the diff, the commit box, the file list's marks and the context menus into one handler that reads the key map (decisions 2 and 6). Verify with a unit test for each key that moved, and for the rule that only the open surface's keys run.
+- [ ] A.5 Add the key series with its strip (decision 5) and the git series (decision 15). Verify with unit tests: a listed key runs its command, another key and Escape run nothing, no time limit, typing is not caught.
+- [ ] A.6 Read the user's key file in the backend, apply it over the defaults, and add the commands "Reload key map" and "Open key file" (decision 3). Verify with backend tests for reading the file and its faults, and unit tests for an override, a removed key, an unknown command, an unreadable key and a clash.
+- [ ] A.7 Show the keys: badges on buttons with the preference that hides them, keys in menus and in the command panel, all from the key map (decision 4). Verify with unit tests for each place on both systems, for a series, and for the hidden state.
+- [ ] A.8 Add the shortcuts screen with the main scenario on top, the groups and the filter (decision 19). Verify with unit tests that it lists every entry of the key map, shows an overridden key, and filters.
+- [ ] A.9 Browser spec for group A: each key that existed before still works, the git series with its strip, the texts in the three places, typing in the commit message, a key changed in the key file and read again, the shortcuts screen from the command panel. Verify in Edge and WebKit.
 
-## B. Panels and focus
+## B. The main scenario around the file list
 
-- [ ] B.1 Add the panel order with the next and previous keys and the four direct keys, with each panel's remembered entry (decision 5). Verify with unit tests for the order, a panel that is not shown, and the remembered entry.
-- [ ] B.2 Make the tab bar and the toolbar one Tab stop each with arrows inside, and add Left and Right to the color row of a menu (decision 8). Verify with unit tests.
-- [ ] B.3 Let the diff take the focus in every view, scroll by keys, and give the focus back to the entry that opened it (decision 7). Verify with unit tests for a diff with and without lines to choose, opened from the file list and from the graph.
-- [ ] B.4 Browser spec for group B: around the window by the keys, the four direct keys, the rows of controls, open a file by Enter and come back by Escape. Verify in Edge and WebKit.
+- [ ] B.1 Add the panel order with the next and previous keys and the four direct keys, each panel's remembered entry, and a shown notice as a panel (decisions 15 and 16). Verify with unit tests for the order, a panel that is not shown, the remembered entry, and a notice with offered actions.
+- [ ] B.2 Make the tab bar and the toolbar one Tab stop each with arrows inside, and add Left and Right to the color row of a menu (decision 16). Verify with unit tests.
+- [ ] B.3 Add go in and go back between a commit, its files and the diff, with the entry that led in remembered (decision 7), and the command that goes to the uncommitted changes (decision 8). Verify with unit tests for each step, a folder of the tree, and a clean working tree.
+- [ ] B.4 Make the arrows show the file at once by the rule of decision 9. Verify with unit tests for: a file, a folder, a row that opens nothing, Shift with an arrow, a held arrow with the pause, a read that is dropped.
+- [ ] B.5 Add stage or unstage and discard by key in the file list, with the cursor's move after a file leaves its group, and the row's badges where the cursor is (decisions 4, 12 and 13). Verify with unit tests for a file, marked files, the staged group, the last file of a group, an unavailable state, and the question before a discard.
+- [ ] B.6 Add the commit command's two steps and the focus after a commit (decision 14). Verify with unit tests for both steps, nothing staged, changes left and none left.
+- [ ] B.7 Measure the list with 2,000 files while an arrow is held, and record the result in `docs/architecture.md`. Verify by the recorded number.
+- [ ] B.8 Browser spec for group B: the main scenario with whole files by keys alone, from the uncommitted changes to a push to a local bare remote; a refused push whose offered action is run by keys; around the window by the panel keys; the scenarios of "Choosing a file". Verify in Edge and WebKit.
 
-## C. The changed files list
+## C. The diff
 
-- [ ] C.1 Make the arrows show the file at once by the rule of decision 6. Verify with unit tests for: a file, a folder, a row that opens nothing, Shift with an arrow, a held arrow with the pause, a read that is dropped, Enter and Space.
-- [ ] C.2 Measure the list with 2,000 files while an arrow is held, and record the result in `docs/architecture.md`. Verify by the recorded number.
-- [ ] C.3 Browser spec for group C: read a commit file by file with the arrows; the scenarios of "Choosing a file". Verify in Edge and WebKit.
+- [ ] C.1 Let the diff take the focus in every view and scroll by keys (decision 17). Verify with unit tests for a diff with and without lines to choose, in unified, split and whole-file view.
+- [ ] C.2 Add the next and previous change with the step across files and the list's cursor following, and the next and previous file from inside the diff (decision 10). Verify with unit tests for the middle of a file, the last change of a file, an image, a binary file and the very end.
+- [ ] C.3 Add the view switches that keep the place and stay for the next files (decision 11). Verify with unit tests for whole file, side by side, tree and flat list, and rendered or source.
+- [ ] C.4 Add stage or unstage of the change or the chosen lines, of the whole file from the diff, and discard, by key (decisions 12 and 13). Verify with unit tests for a change, chosen lines, the whole file, a staged diff, and a diff where staging cannot run.
+- [ ] C.5 Browser spec for group C: a commit read change by change across its files; a part of a file staged by keys; each view switch with the place kept. Verify in Edge and WebKit.
 
 ## D. Proof
 
-- [ ] D.1 If the macOS menu bar can show shortcuts with a small change, take them from the key map (decision 12); otherwise name it in the handoff. Verify by the window check and the smoke test if the window host changed.
-- [ ] D.2 Describe the key map, the panel order and the rules in `docs/architecture.md`. Verify by the recorded text.
-- [ ] D.3 Take screenshots in light and dark of: the command panel with shortcuts, a menu with shortcuts, the list of shortcuts. Verify that the files are in the change's `screenshots/`.
-- [ ] D.4 Run the format check, the interface unit tests and the full browser suite in Edge after each group; verify that all pass and name them in the handoff.
-- [ ] D.5 Update the status of step 10a in `docs/roadmaps/v1.md`, with its completion note, and add the list of shortcuts for a reader of the repository; verify that the row links the change.
+- [ ] D.1 Describe commands, the key map, the key file with an example, the series, and the panel order in `docs/architecture.md`. Verify by the recorded text.
+- [ ] D.2 Take screenshots in light and dark of: the toolbar and the changed files with badges, a menu with keys, the strip of the git series, the shortcuts screen. Verify that the files are in the change's `screenshots/`.
+- [ ] D.3 Run the format check and the unit tests of the touched parts after each group, and name them in the handoff. The full suites are QA's.
+- [ ] D.4 Update the status of step 10a in `docs/roadmaps/v1.md`, with its completion note, and add the list of shortcuts for a reader of the repository; verify that the row links the change.
