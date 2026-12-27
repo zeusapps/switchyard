@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 22:08
+- Updated (UTC): 2026-12-27 23:05
 - Stage: closed. Merged into `main` and archived on 2026-12-27
 - Target: head=05ddc06 baseline=97564f6 files=11 diff=e70ed3cd6a85 untracked=0/e3b0c44298fc
-- Waiting for the user: nothing
-- Next: nothing. Validate run 52178032662 on the merge in `main` was still running at the close; a red run there is brought to the user
+- Waiting for the user: what to do about one browser test that failed once on macOS in the run on `main` (see the last History entry)
+- Next: the user's answer; the PM recommends a bounded look by QA, not a rerun until green
 
 ## Current orchestrator
 
@@ -152,6 +152,12 @@ Open 0 · deferred 4 · verified 3 · dismissed 0 · duplicate 0
 - The archive, which the user approved before the merge, moves the change to `openspec/changes/archive/2026-12-27-share-worktree-history` and adds its three requirements to the main spec `worktree-tabs`.
 - The closing records are one local commit on `main`; it goes out with the next push that the user approves.
 
+### 2026-12-27 23:05 · The run on `main`: Windows passed, one browser test failed on macOS
+
+- Validate run 52178032662 on the merge `1003138`: the Windows job passed. The macOS job got no runner in its first attempt. In the second it ran, and one of 792 browser tests failed: `worktree-creation.spec.ts:298`, "without changes, All files of the checked-out commit shows the ignored link and opens the files behind it". The row of the folder `docs` did not appear in the file list within 15 s. 662 passed, 129 skipped.
+- The same test with the same code passed on macOS in run 52170100350 on the change's branch, in 10.3 s. Before this change it passed there in 6.4 s (run 52158063200). So the failure comes and goes. Whether this change makes it more likely is not known: one slower pass and one failure are too few to say.
+- The PM did not start the job a third time: a rerun until green would hide it. The change stays merged and archived, as the user approved after the green run on the branch. The question for the user is in the Now block and in the roadmap's note.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -160,6 +166,7 @@ Open 0 · deferred 4 · verified 3 · dismissed 0 · duplicate 0
 | ANALYSIS-002 | Count git runs in the restore test through the trace file and remove the runner option of `LocalServer.cs` | The roadmap's completion note of step 9d, left for later |
 | ANALYSIS-003 | Three small simplifications of the shared store | The roadmap's completion note of step 9d, left for later |
 | ANALYSIS-004 | Say how to measure the build from before the change; remove two unused options of the script | The roadmap's completion note of step 9d, left for later |
+| none | `worktree-creation.spec.ts:298` failed once on macOS in the run on `main` after the merge, and passed there on the branch | The roadmap's completion note of step 9d; waits for the user |
 
 ## Completion
 
