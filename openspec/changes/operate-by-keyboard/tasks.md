@@ -2,15 +2,15 @@
 
 ## A. The foundation
 
-- [ ] A.1 Try each default key of design decision 20 against the window host and the test browsers, and check whether a list finds entries by typed letters today. Verify by a short table in the handoff: each key, taken or free, and the nearest free key for a taken one.
-- [ ] A.2 Make every action of decision 1 an entry of `actions.ts`, with where it can run and why it cannot run now. Commands whose behavior belongs to group B or C may answer "not available yet" until then. Verify with a unit test for each new command.
-- [ ] A.3 Add the key map with its three kinds of key, the lookup for Windows and macOS, and its check (decision 2), and the one function for the main modifier and the physical key (decision 18). Verify with unit tests: no key twice in one place, no single key where the user types, every id is a command, both systems.
-- [ ] A.4 Move the key handling of the tab bar, the graph, the diff, the commit box, the file list's marks and the context menus into one handler that reads the key map (decisions 2 and 6). Verify with a unit test for each key that moved, and for the rule that only the open surface's keys run.
-- [ ] A.5 Add the key series with its strip (decision 5) and the git series (decision 15). Verify with unit tests: a listed key runs its command, another key and Escape run nothing, no time limit, typing is not caught.
-- [ ] A.6 Read the user's key file in the backend, apply it over the defaults, and add the commands "Reload key map" and "Open key file" (decision 3). Verify with backend tests for reading the file and its faults, and unit tests for an override, a removed key, an unknown command, an unreadable key and a clash.
+- [x] A.1 Try each default key of design decision 20 against the window host and the test browsers, and check whether a list finds entries by typed letters today. Verify by a short table in the handoff: each key, taken or free, and the nearest free key for a taken one.
+- [x] A.2 Make every action of decision 1 an entry of `actions.ts`, with where it can run and why it cannot run now. Commands whose behavior belongs to group B or C may answer "not available yet" until then. Verify with a unit test for each new command.
+- [x] A.3 Add the key map with its three kinds of key, the lookup for Windows and macOS, and its check (decision 2), and the one function for the main modifier and the physical key (decision 18). Verify with unit tests: no key twice in one place, no single key where the user types, every id is a command, both systems.
+- [x] A.4 Move the key handling of the tab bar, the graph, the diff, the commit box, the file list's marks and the context menus into one handler that reads the key map (decisions 2 and 6). Verify with a unit test for each key that moved, and for the rule that only the open surface's keys run.
+- [x] A.5 Add the key series with its strip (decision 5) and the git series (decision 15). Verify with unit tests: a listed key runs its command, another key and Escape run nothing, no time limit, typing is not caught.
+- [x] A.6 Read the user's key file in the backend, apply it over the defaults, and add the commands "Reload key map" and "Open key file" (decision 3). Verify with backend tests for reading the file and its faults, and unit tests for an override, a removed key, an unknown command, an unreadable key and a clash.
 - [ ] A.7 Show the keys: badges on buttons with the preference that hides them, keys in menus and in the command panel, all from the key map (decision 4). Verify with unit tests for each place on both systems, for a series, and for the hidden state.
-- [ ] A.8 Add the shortcuts screen with the main scenario on top, the groups and the filter (decision 19). Verify with unit tests that it lists every entry of the key map, shows an overridden key, and filters.
-- [ ] A.9 Browser spec for group A: each key that existed before still works, the git series with its strip, the texts in the three places, typing in the commit message, a key changed in the key file and read again, the shortcuts screen from the command panel. Verify in Edge and WebKit.
+- [x] A.8 Add the shortcuts screen with the main scenario on top, the groups and the filter (decision 19). Verify with unit tests that it lists every entry of the key map, shows an overridden key, and filters.
+- [x] A.9 Browser spec for group A: each key that existed before still works, the git series with its strip, the texts in the three places, typing in the commit message, a key changed in the key file and read again, the shortcuts screen from the command panel. Verify in Edge and WebKit.
 
 ## B. The main scenario around the file list
 

@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 23:22
-- Stage: 3. Review of group A
+- Updated (UTC): 2026-12-27 23:45
+- Stage: 2. Build, group B, first part
 - Target: head=d508fad baseline=9c79b06 files=60 diff=788fb0ef5f54 untracked=13/300b5e3a081e (group A)
 - Waiting for the user: nothing. The user is away for the night.
-- Next: triage QA 1; then group B, in two developer runs
+- Next: when Build 4 hands off, check its identity and assign Build 5 (tasks B.5 to B.8)
 
 ## Current orchestrator
 
@@ -55,14 +55,19 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 1 | developer | Claude Code / role default | none | Group A, first part: tasks A.1 to A.5 | `9c79b06`, identity files=0 | 2026-12-27 22:04 | 2026-12-27 22:29 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | Build 2 | developer | Claude Code / role default | none | Group A, second part: tasks A.6 to A.9; two corrections of the series | `9c79b06`, identity files=29 diff=78cba03a29bd untracked=5/fbff8e1e9ad3 | 2026-12-27 22:31 | 2026-12-27 23:09 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | Build 3 | developer | Claude Code / role default | none | One correction of task A.6: the key file that "Open key file" makes | `9c79b06`, identity files=60 diff=e9ec9cca3de1 untracked=13/4b31533f7d7a | 2026-12-27 23:12 | 2026-12-27 23:21 | handed off | handoff in History; model claude-sonnet-5-6 | none |
-| QA 1 | qa | Claude Code / role default | none | Group A, tasks A.1 to A.9: the full .NET suite, the interface unit tests, the full browser suite in Edge, the new spec in WebKit; screenshots | `9c79b06`, identity files=60 diff=788fb0ef5f54 untracked=13/300b5e3a081e | 2026-12-27 23:22 | | running | [qa-001.md](qa-001.md) | QA-001..QA-020 |
+| QA 1 | qa | Claude Code / role default | none | Group A, tasks A.1 to A.9: the full .NET suite, the interface unit tests, the full browser suite in Edge, the new spec in WebKit; screenshots | `9c79b06`, identity files=60 diff=788fb0ef5f54 untracked=13/300b5e3a081e | 2026-12-27 23:22 | 2026-12-27 23:43 | handed off | [qa-001.md](qa-001.md); model claude-sonnet-5-6 | QA-001..QA-020 (used 001-004) |
+| Build 4 | developer | Claude Code / role default | none | Group B, first part: tasks B.1 to B.4; the fix of QA-001; Escape in a text field | `9c79b06`, identity files=60 diff=788fb0ef5f54 untracked=13/300b5e3a081e | 2026-12-27 23:45 | | running | handoff in History | none |
 
 ## Findings
 
-Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
+Open 1 · deferred 2 · verified 1 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| QA-001 | [QA 1](qa-001.md) | A.7; Key hints | warning | yes: the badges of Stage all and Unstage all are hidden at the default width | assigned | Build 4 | none |
+| QA-002 | [QA 1](qa-001.md) | A.3, A.4; One modifier rule | suggestion | no | deferred | PM | none |
+| QA-004 | [QA 1](qa-001.md) | A.6; The user's own keys | suggestion | no | deferred | PM | none |
+| QA-003 | [QA 1](qa-001.md) | A.2; Every key runs a command | suggestion | no | verified | PM | the PM: a planning text; the report judges the code's reason sound |
 
 ## History
 
@@ -119,6 +124,19 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 - Target: head=d508fad baseline=9c79b06 files=60 diff=788fb0ef5f54 untracked=13/300b5e3a081e. The PM ran the identity command and it gives the developer's summary line.
 - Build 3: "Open key file" makes a file with a short explanation on top and every command with its current key as a commented line, under the groups of the shortcuts screen; a command with no key stands with an empty text. The file changes nothing until the user takes a comment sign away. Checks on Windows, quiet mode: the build, the format check, 7 tests of `KeyFileTests`, 1,121 interface unit tests, the new spec in Edge (7 passed).
 - QA 1 reviews group A before group B builds on its key handler. QA alone runs the full suites, with at most 4 browser workers, since the user is away. No visible check applies: the window host is untouched. QA also takes the first screenshots of task D.2, in light and dark.
+
+### 2026-12-27 23:45 · QA 1 triage; Build 4 assigned
+
+- The report has every check marked and labels tests, trials and inspections apart. Its identity before and after is head=b37dce2 baseline=9c79b06 files=60 diff=788fb0ef5f54 untracked=13/300b5e3a081e; the PM ran the command after the report and it is the same.
+- On Windows, quiet mode: the build, the format check, 1,259 .NET tests, 1,121 interface unit tests, the full browser suite in Edge with 4 workers (675 passed, 124 skipped), the new spec in WebKit (7 passed), and trials without a window of the key file, of typing and of the old keys. No old key is lost and no safety problem was found. Not performed: a Mac, the real window with the keys that the web view or the system may take, the key file in a real editor.
+- The PM looked at the screenshots in light and dark: the badges are small and dim and do not change the height of a button; the strip of the series stands at the bottom with its six keys and Esc; the shortcuts screen shows the main scenario on top, with "Not available yet" for the steps of groups B and C.
+- QA-001, warning, fix: with the default width of the details panel (360 px) the file list is 335 px wide and the badges of Stage all and Unstage all are hidden, because they hide at 345 px or less. The choice to hide badges in a narrow list did not mean the default width. The browser spec checks only an attribute and so passes. Build 4 makes room at the default width and asserts that the badge is visible there. QA rechecks in the final review.
+- QA-002, suggestion, deferred by the severity gate: the hint of the diff names Ctrl on every system. Group C rewrites that hint anyway, because the lines are then chosen in another way, and takes the names from the key map.
+- QA-003, suggestion: three commands with a key (mark a file, choose a line, open the menu) are not in the command panel, because the panel takes the focus that they act on. The report judges the reason sound and asks only for the spec to say so. The PM added one sentence to the requirement "Every key runs a command"; `openspec validate --strict` passes. No code changes.
+- QA-004, suggestion, deferred: a punctuation key with Shift in the key file is accepted and never works, because the browser names the shifted character. Task D.1 names it as a known limit in `docs/architecture.md`.
+- The first bundle: QA confirms 1.06 MB on the base and 1.09 MB now, against a budget of 1.00 MB. The warning is older than this change; the PM names it at gate B.
+- Tasks A.1 to A.6, A.8 and A.9 are ticked. A.7 waits for the fix of QA-001.
+- Group B is two developer runs. Build 4: the fix of QA-001, the panels (B.1), the rows of controls (B.2), go in, go back and the uncommitted changes (B.3), arrows that show the file (B.4), and Escape in a text field. Build 5: stage, unstage and discard by key (B.5), the commit command (B.6), the measurement (B.7), the browser spec (B.8).
 
 ## Follow-ups
 

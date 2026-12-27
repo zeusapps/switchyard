@@ -7,7 +7,7 @@ Lets the user operate the app without the mouse: every action is a command, one 
 ## ADDED Requirements
 
 ### Requirement: Every key runs a command
-Every action that a key can run SHALL be a command of the app that the command panel lists. A key SHALL do nothing but run its command, so that a command behaves the same from a key, from the command panel, from a menu and from its button. Moving inside a list, a tree or a text field is the control's own and is not a command.
+Every action that a key can run SHALL be a command of the app that the command panel lists. A key SHALL do nothing but run its command, so that a command behaves the same from a key, from the command panel, from a menu and from its button. Moving inside a list, a tree or a text field is the control's own and is not a command. A command that only marks or opens the entry that has the focus MAY be left out of the command panel, because the panel takes that focus.
 
 #### Scenario: The same from a key and from the panel
 - **GIVEN** a changed file is under the cursor in the changed files list
