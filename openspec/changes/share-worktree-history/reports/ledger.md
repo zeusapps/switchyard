@@ -10,7 +10,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 - Stage: 6. Close (gate B passed; the branch is pushed and Validate runs on it)
 - Target: head=05ddc06 baseline=97564f6 files=11 diff=e70ed3cd6a85 untracked=0/e3b0c44298fc
 - Waiting for the user: nothing
-- Next: when Validate passes on Windows and macOS: merge into `main`, push `main`; then the word to archive, task 4.4, the roadmap's completion note, remove the branch. A red run is a finding of this change
+- Next: when Validate passes on Windows and macOS: merge into `main`, push `main`; then task 4.4, the roadmap's completion note, the archive, which the user approved, and remove the branch. A red run is a finding of this change
 
 ## Current orchestrator
 
@@ -30,6 +30,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-27 20:50 | QA-002: narrow the spec to what the code does. A worktree detached on a commit that is no tip may read the history for itself | The PM revised the spec and added one line to the design's risks; no code changes |
 | 2026-12-27 20:50 | The user tried the trial package and found that the app works much faster, since it does not load the state again | The user's own trial on Windows is done; the approval of the push and the merge is still asked |
 | 2026-12-27 21:00 | Gate B: push the branch, and after Validate passes merge it into `main` and push `main` | The PM pushes the branch and waits for Validate |
+| 2026-12-27 20:57 | Archive the change after the merge | No further word is needed for the archive once the change is merged into `main` |
 
 ## Runs
 
