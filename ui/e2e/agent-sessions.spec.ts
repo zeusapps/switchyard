@@ -153,11 +153,19 @@ test("a badge with the focus takes no keys from the app, but for the Escape that
   const search = page.getByTestId("search-input");
 
   await badge.click();
+  // The click also switches to the worktree's tab, when the backend answers. A key pressed before that acts on the tab still on screen.
+  await expect(page.locator('[data-testid="tab"][title$="keys-fix-login"]').getByRole("tab")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("graph").getByRole("option").first()).toBeVisible();
+  // The badge that was clicked keeps the focus through the switch.
   await expect(badge).toBeFocused();
-  await page.keyboard.press("ControlOrMeta+f");
-  await expect(search).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(search).toHaveCount(0);
+  for (const focused of [badge, tabBadge(page, "keys-fix-login")]) {
+    await focused.focus();
+    await expect(focused).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+f");
+    await expect(search).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(search).toHaveCount(0);
+  }
 
   // The first Escape closes the hover text of the badge and goes no further; without the text, Escape closes the diff as elsewhere.
   // The click on the badge opened its worktree, so the change is made there.
