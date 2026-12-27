@@ -128,6 +128,11 @@ Open 0 · deferred 4 · verified 3 · dismissed 0 · duplicate 0
 - Hygiene: QA 1 and QA 2 passed the check over the change's files and the reports. The PM read the text written after them (this ledger's later entries, the revised spec and design) for quotes of the user and private details: none.
 - Not verified: macOS (the Validate run after the push is its evidence, and it also shows whether the fix of QA-001 holds there), a trial on a real Mac, a stress run of the shared store's concurrency (judged by reading and by tests), and one start run in three that had more worktree list runs until the marks than the others.
 
+### 2026-12-27 20:58 · The change is committed; `main` is taken in
+
+- `16d5c07` holds the eleven implementation files and the change's records; the PM compared its file list with the target. `05ddc06` takes in `main` with the closing records of steps 9b and 9f; it changes no file under `src`, `tests`, `ui` or `scripts`, and the roadmap rows merged with no conflict.
+- The identity command now gives head=05ddc06 baseline=97564f6 files=11 diff=e70ed3cd6a85 untracked=0/e3b0c44298fc. The diff hash differs from the reviewed one only because the three new files are tracked now and so count in the tracked diff.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -139,5 +144,5 @@ Open 0 · deferred 4 · verified 3 · dismissed 0 · duplicate 0
 - Acceptance: every scenario has a test or a trial on Windows; both targets of design decision 7 are met by the developer's numbers and by QA's single run; the user tried the package
 - Findings: 3 verified (QA-001, QA-002, QA-003), 4 deferred (ANALYSIS-001 to ANALYSIS-004), none open
 - Gaps not verified: macOS before the push; a real Mac; a stress run of the shared store
-- Commit: on `change/share-worktree-history`, not pushed. CI: not run
+- Commit: `16d5c07` (the change) and `05ddc06` (`main` taken in, records only) on `change/share-worktree-history`, not pushed. CI: not run
 - OpenSpec tasks: 10 of 11 done; 4.4 at the close
