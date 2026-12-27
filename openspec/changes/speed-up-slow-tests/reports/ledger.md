@@ -30,6 +30,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-27 05:32 | PM's choice in the user's place: the browser suite's result is taken as it is, about 12% less time on the clock where the target was a quarter; the .NET suite reached about 29%. Other option: one more build round that makes each kind of test repository once and copies it; the developer expects that it would not close the gap and that it brings risks (paths of remotes and worktrees to rewrite, git seeing copied files as changed) | The user keeps it or asks for the further round at gate B |
 | 2026-12-27 08:20 | The user: night runs also stay quiet. Full speed drew more power than the adapter gives, and the battery ran empty | No run of this change uses `-Full` any more. The measured runs go in quiet mode, old and new test files in turn, so the night's full-speed numbers are not the comparison |
 | 2026-12-27 08:24 | The user: finish the steps one by one | Step 9d is not planned until this change is closed |
+| 2026-12-27 12:00 | The user approved the push of the branch for Validate, with no change to the PM's four choices of the night | The choices are kept, among them 18% for the browser suite. No merge into `main` yet |
 
 ## Runs
 
