@@ -6,18 +6,18 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 18:55
-- Stage: 6. Close (merged into `main` as `cfc60b4` and pushed; Validate run 52151595822 on `main`: Windows passed, the macOS job got no runner and runs in a second attempt)
+- Updated (UTC): 2026-12-27 19:20
+- Stage: 6. Close: done. Merged into `main` as `cfc60b4`; Validate on the merge passed on Windows and had no macOS runner; the change is archived
 - Target: the merge commit `cfc60b4` on `main`
 - Waiting for the user: nothing
-- Next: when the run passes: task 4.4, roadmap notes for F-1 to F-5, archive, remove the branch. When it fails: triage it as a finding of this change
+- Next: nothing; the push of `main` with the closing records starts a new Validate run
 
 ## Current orchestrator
 
-- Client / version: Claude Code
-- Session identity: PM session of the morning of 2026-12-27, after the computer started again
-- Since (UTC): 2026-12-27 08:13
-- Previous owner: Claude Code, PM session of the night of 2026-12-27 (ended by the power-off)
+- Client / version: Claude Code 2.1.358
+- Session identity: PM session of the evening of 2026-12-27
+- Since (UTC): 2026-12-27 18:10
+- Previous owner: Claude Code, PM session of the morning of 2026-12-27, after the computer started again
 
 ## User decisions
 
@@ -32,6 +32,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-27 08:24 | The user: finish the steps one by one | Step 9d is not planned until this change is closed |
 | 2026-12-27 12:00 | The user approved the push of the branch for Validate, with no change to the PM's four choices of the night | The choices are kept, among them 18% for the browser suite. No merge into `main` yet |
 | 2026-12-27 15:43 | The user approved the merge of this change into `main`, the push of `main`, and the archive after its run passes. Step 9b was approved and merged before (`be22ff4`) | The PM merges after the run on `main` with step 9b passes |
+| 2026-12-27 19:18 | Close the step now and push `main`, although the merge has no macOS run: macOS is not in priority | The PM closes the step, archives the change and pushes `main` with the closing records of steps 9b and 9f |
 
 ## Runs
 
@@ -178,6 +179,17 @@ Open 0 · deferred 6 · verified 8 · dismissed 0 · duplicate 0
 - Run 52151595822, first attempt: the Windows job passed. The macOS job was cancelled by GitHub after 15 minutes in the queue, with the message that no hosted runner took it, and a notice of scarce macOS runners. None of its steps ran, so it is no result about the change.
 - PM's decision: start that job again once. This is not a repeat of a failed check, because no check ran. When it gets no runner again, the PM asks the user.
 
+### 2026-12-27 19:15 · The macOS job got no runner a second time
+
+- The second attempt of the macOS job of run 52151595822 ended as the first: cancelled by GitHub after 15 minutes in the queue, no step ran. The PM does not start it a third time.
+- What is known about macOS for this content: Validate 52124701254 passed on macOS on `3edc921`, the tip of the change's branch, and Validate 52131960052 passed on macOS on `main` with step 9b. The merge `cfc60b4` joins these two with no conflict. The merge itself has no macOS run.
+- The user's approval of the archive was for the time after the run on `main` passes. It did not pass, so the PM asks the user before the close.
+- Meanwhile step 9b is archived on `main` (`97564f6`, local), and step 9d started from that commit with the user's approval.
+
+### 2026-12-27 19:20 · The step is closed
+
+- The user decided to close the step without a macOS run on the merge. The PM ticked task 4.4, set the roadmap row to done, wrote the completion note under "Step 9: completion" with F-1 to F-5, gave the three deferred suggestions that had no row a row in Follow-ups, and archived the change. The change has no spec, so no main spec changes.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -187,6 +199,9 @@ Open 0 · deferred 6 · verified 8 · dismissed 0 · duplicate 0
 | F-3 | `all-files.spec.ts` "works from the keyboard" fails now and then in Edge: a folder stays open after two presses of the left arrow. Also with the test files from before this change | roadmap note at the close of this step |
 | F-4 | The browser tests' copy of an empty repository fails without an error when a path has a letter outside ASCII (ANALYSIS-021). A filter that skips the sample hooks is the proposed fix | roadmap note at the close of this step |
 | F-5 | The list of references can stay old after a repair or another write when a second check ends at the moment the first history read ends (QA-041). Forced with added delays only | roadmap note at the close of this step |
+| ANALYSIS-004 | The one-time lists of the measurement stand in the development guide | Roadmap, "Step 9: completion", the note of step 9f, which links this ledger |
+| ANALYSIS-005 | The record does not explain the time on the clock outside the tests | Roadmap, the same note |
+| ANALYSIS-007 | The order of the .NET classes follows the number of cases, a weak sign of their time | Roadmap, the same note |
 
 ## Completion
 
@@ -194,6 +209,6 @@ Open 0 · deferred 6 · verified 8 · dismissed 0 · duplicate 0
 - Acceptance: tasks 1.1 to 4.3 met on Windows, by QA 2's task table. The browser suite is 18% faster against a target of a quarter
 - Findings: 8 verified, 6 deferred (ANALYSIS-004, 005, 007, 021, QA-001 and QA-041), none open
 - Gaps not verified: a trial on a real Mac; the gain in percent is the developer's measurement alone
-- Commit: `b66b63d` (the change) and `3edc921` (the fix of CI-001) on `change/speed-up-slow-tests`, pushed. CI: Validate 52105326523 failed on Windows (CI-001); Validate 52124701254 on `3edc921` passed on Windows and macOS. Merged into `main` as `cfc60b4`; Validate 52151595822 on `main` is running
-- OpenSpec tasks: 9 of 10 done; 4.4 at the close
+- Commit: `b66b63d` (the change) and `3edc921` (the fix of CI-001) on `change/speed-up-slow-tests`, pushed. CI: Validate 52105326523 failed on Windows (CI-001); Validate 52124701254 on `3edc921` passed on Windows and macOS. Merged into `main` as `cfc60b4`; Validate 52151595822 on `main` passed on Windows, and its macOS job got no runner in two attempts
+- OpenSpec tasks: all done
 

@@ -20,4 +20,4 @@
 - [x] 4.1 Change the settings of the test steps in CI only where the measurement supports it (design decision 7). Verify by reading the workflow; the PM's push shows the run.
 - [x] 4.2 Run each full suite three times in a row at full speed, once in a quiet run, and the WebKit run once. Verify that all pass, and record the times after the change beside the times before.
 - [x] 4.3 Run the format check and the interface unit tests. Verify that both pass and name them in the handoff.
-- [ ] 4.4 Update the status of step 9f in `docs/roadmaps/v1.md`, with its completion note; verify that the row links the change.
+- [x] 4.4 Update the status of step 9f in `docs/roadmaps/v1.md`, with its completion note; verify that the row links the change.
