@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 01:16
-- Stage: 6. Close: Validate passed; the merge waits
+- Updated (UTC): 2026-12-27 15:42
+- Stage: 6. Close: merged into `main` as `be22ff4` and pushed; Validate on `main` is awaited
 - Target: baseline `31e5b52`, identity `files=50 diff=700f34b6dacb untracked=0/e3b0c44298fc`
-- Waiting for the user: to allow the merge into `main` and its push in this session; the automated check of the session refused that command while the user was away
-- Next: merge `9bba2fe` or later into `main`, push, archive, the roadmap's completion note, cleanup
+- Waiting for the user: the word to archive the change
+- Next: read Validate on `main`; after the user's word: archive, task 3.2 with the roadmap's completion note, remove the branch
 
 ## Current orchestrator
 
@@ -31,6 +31,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-26 20:30 | After a trial of the package in this repository: three looks for the badge. Working gets the moving border of the commit box's draft in place of the green dot; an agent that waits for the user (question, permission, error) gets a static amber corner mark; open stays the plain subdued picture | New requirements, design decision 7 revised, task 2.7; push and merge are not approved yet |
 | 2026-12-26 | Gate B: push the branch and merge into `main` after Validate passes on Windows and macOS | The PM pushed `604f9e1` |
 | 2026-12-27 | Archive of this change after the merge: approved. For the night the user is away: every check may run, visible ones too, at full speed with `-Full` | The PM keeps to one heavy run at a time |
+| 2026-12-27 15:42 | The user tried the result, found it fine and approved the merge into `main` | Merged as `be22ff4` and pushed. The archive waits for its own word |
 
 ## Runs
 
@@ -237,6 +238,10 @@ Open 0 · deferred 7 · verified 3 · dismissed 0 · duplicate 1
 - Both jobs passed on `9bba2fe`, Windows and macOS.
 - The session's automated check refused the command that merges into `main` and pushes it. The PM does not try another way. The user approved the merge on 2026-12-26; the PM repeats the command when the user is back.
 - Step 9f starts from this branch, since `main` does not have step 9b yet.
+
+### 2026-12-27 15:42 · Merged into `main`
+
+- The user approved the merge at gate B after their own trial. The PM merged `change/show-agents-in-worktrees` at `2c7c280` into `main` with the merge commit `be22ff4` and pushed `main`. Nothing is archived yet.
 
 ## Follow-ups
 
