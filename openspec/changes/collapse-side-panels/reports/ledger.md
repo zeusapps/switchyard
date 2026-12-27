@@ -42,8 +42,8 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 
 ### 2026-12-27 01:22 · Plan written
 
-- The PM read the workspace's grid, the saved widths, the global key handling and the main specs `app-shell` and `mascot`. The requirement "Mascot home" says that the mascot is at home whenever a repository is open; the plan changes it for a collapsed sidebar.
-- The plan adds five requirements to `app-shell` and changes one of `mascot`. `openspec validate --strict` passes.
+- The PM read the workspace's grid, the saved widths, the global key handling and the main specs `app-shell` and `mascot`. The requirement "Mascot home" says that the mascot is at home whenever a repository is open; the plan limits it to an open sidebar by a new requirement.
+- The plan adds five requirements to `app-shell` and one to `mascot`. `openspec validate --strict` passes.
 - A visible check does not apply by the profile's rule, as long as the window host is not touched.
 - Four choices are the user's: gone with a thin edge or a rail of icons; the shortcuts; one state for all tabs or one for each; where the raccoon is while the sidebar is collapsed.
 

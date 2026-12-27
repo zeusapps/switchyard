@@ -21,7 +21,7 @@ None.
 ### Modified Capabilities
 
 - `app-shell`: new requirements for collapsing the two side panels.
-- `mascot`: "Mascot home" says that the mascot is at home while the sidebar is open; a new requirement for the mascot while the sidebar is collapsed.
+- `mascot`: a new requirement for the mascot while the sidebar is collapsed; it limits "Mascot home" to an open sidebar.
 
 ## Impact
 
