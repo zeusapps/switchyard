@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 23:12
-- Stage: 2. Build, group A, one correction before its review
-- Target: head=4955797 baseline=9c79b06 files=60 diff=e9ec9cca3de1 untracked=13/4b31533f7d7a (Builds 1 and 2; no review yet)
+- Updated (UTC): 2026-12-27 23:22
+- Stage: 3. Review of group A
+- Target: head=d508fad baseline=9c79b06 files=60 diff=788fb0ef5f54 untracked=13/300b5e3a081e (group A)
 - Waiting for the user: nothing. The user is away for the night.
-- Next: when Build 3 hands off, check its identity and assign QA 1 on group A, with the full browser suite and the full .NET suite
+- Next: triage QA 1; then group B, in two developer runs
 
 ## Current orchestrator
 
@@ -54,7 +54,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Build 1 | developer | Claude Code / role default | none | Group A, first part: tasks A.1 to A.5 | `9c79b06`, identity files=0 | 2026-12-27 22:04 | 2026-12-27 22:29 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | Build 2 | developer | Claude Code / role default | none | Group A, second part: tasks A.6 to A.9; two corrections of the series | `9c79b06`, identity files=29 diff=78cba03a29bd untracked=5/fbff8e1e9ad3 | 2026-12-27 22:31 | 2026-12-27 23:09 | handed off | handoff in History; model claude-sonnet-5-6 | none |
-| Build 3 | developer | Claude Code / role default | none | One correction of task A.6: the key file that "Open key file" makes | `9c79b06`, identity files=60 diff=e9ec9cca3de1 untracked=13/4b31533f7d7a | 2026-12-27 23:12 | | running | handoff in History | none |
+| Build 3 | developer | Claude Code / role default | none | One correction of task A.6: the key file that "Open key file" makes | `9c79b06`, identity files=60 diff=e9ec9cca3de1 untracked=13/4b31533f7d7a | 2026-12-27 23:12 | 2026-12-27 23:21 | handed off | handoff in History; model claude-sonnet-5-6 | none |
+| QA 1 | qa | Claude Code / role default | none | Group A, tasks A.1 to A.9: the full .NET suite, the interface unit tests, the full browser suite in Edge, the new spec in WebKit; screenshots | `9c79b06`, identity files=60 diff=788fb0ef5f54 untracked=13/300b5e3a081e | 2026-12-27 23:22 | | running | [qa-001.md](qa-001.md) | QA-001..QA-020 |
 
 ## Findings
 
@@ -90,7 +91,7 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 
 ### 2026-12-27 22:31 · Build 1 handed off; Build 2 assigned
 
-- Target: head=4955797 baseline=9c79b06 files=60 diff=e9ec9cca3de1 untracked=13/4b31533f7d7a (Builds 1 and 2; no review yet)
+- Target: head=d508fad baseline=9c79b06 files=60 diff=788fb0ef5f54 untracked=13/300b5e3a081e (group A)
 - Built: the commands of design decision 1 in `actions.ts`; the key map (`layout/overlays/keymap.ts`) with chords, single keys and series; one key handler and the strip of a series (`layout/keyboard/`); the main modifier and the physical key in `shared/platform.ts`. The key handlers of the tab bar, the graph (find, Escape of a comparison, the menu key), the diff (Escape, Space), the file list (the mark and the menu key), the context menus and the commit box are gone. The texts of keys in the tab bar, the empty view, the commit box, the diff and the command panel come from the map.
 - Commands that run: the command panel, open, close tab, the tab moves, find, fetch, pull, push, new branch, stash, unstash, stage all, unstage all, commit in the message, draft, continue and abort of an operation, end a comparison, close the diff, the next and previous file, side by side or one column, rendered or source, mark a file, choose a line, open the menu. Registered and "not available yet", for Build 2 and groups B and C: go in, go back, the next and previous change, stage or unstage, the whole file from the diff, discard, whole file or changes, tree or flat list, the uncommitted changes, the panel moves, the shortcuts screen, reload key map, open key file, show or hide key hints.
 - Task A.1, with no window opened. Headless Edge and WebKit gave every default key to the page; the developer notes that this does not show what the system or the window host takes. The window host sets no accelerator setting, and the web view's own accelerator keys are on by default; the page stops them by refusing the default action. No list or tree finds entries by typed letters. Taken on a Mac: Cmd with the key left of 1 (the system moves between windows) and Cmd+Space (Spotlight; Ctrl+Space works there today). A Mac's delete key sends Backspace. Only a real window can show: F6 (the web view's own move between panes), Ctrl+G, Ctrl+Shift+S, Ctrl+Shift+U and F1 (Edge's own actions), and every key on a Mac.
@@ -103,7 +104,7 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 
 ### 2026-12-27 23:12 · Build 2 handed off; Build 3 assigned
 
-- Target: head=4955797 baseline=9c79b06 files=60 diff=e9ec9cca3de1 untracked=13/4b31533f7d7a. The PM ran the identity command and it gives the developer's summary line.
+- Target: head=d508fad baseline=9c79b06 files=60 diff=788fb0ef5f54 untracked=13/300b5e3a081e (group A)
 - Built: the key file (`src/ZeusApps.Git.Core/KeyFile.cs`, `src/ZeusApps.Git.Server/KeyMapEndpoints.cs`, changes in `DataFolder.cs`, `Preferences.cs` and `LocalServer.cs`): one object of command id to a key, a list of keys, or an empty text for none; comments and trailing commas are read. Faulty entries and a file that cannot be read show in one notice. "Open key file" uses the app's existing way to open a file in the editor; the window host is untouched. The preference `keyHints`, on by default.
 - Badges: the toolbar's Fetch, Pull, Push, Branch, Stash and Pop with their two strokes; Stage all, Unstage all, Commit, Draft; in the diff, side by side or one column, rendered or source, the previous and next file, close; End comparison; Open and Commands of the tab bar. A command that is not built yet shows no badge. Menus show the keys of built commands.
 - The shortcuts screen with the main scenario on top; a step whose command is not built says "Not available yet". The new browser spec `ui/e2e/keyboard-operation.spec.ts`.
@@ -112,6 +113,12 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 - The first bundle is 1.09 MB against a budget of 1.00 MB. The base `9c79b06` already warns at 1.06 MB, by the developer's build of it in a temporary folder. The budget is unchanged. Not a finding of this change; named at gate B.
 - The developer's choices that the PM takes without a row of their own: when two entries of the key file want one key, the later one is left out; the four keyboard commands stand last in the command panel; Mac keys show as signs and Escape as "Esc"; a step that is not built yet is shown honestly on the shortcuts screen.
 - One choice is changed, see User decisions: what "Open key file" writes. Build 3 does it; the PM revised design decision 3 and the scenario "No key file" of the spec; `openspec validate --strict` passes.
+
+### 2026-12-27 23:22 · Build 3 handed off; QA 1 assigned on group A
+
+- Target: head=d508fad baseline=9c79b06 files=60 diff=788fb0ef5f54 untracked=13/300b5e3a081e. The PM ran the identity command and it gives the developer's summary line.
+- Build 3: "Open key file" makes a file with a short explanation on top and every command with its current key as a commented line, under the groups of the shortcuts screen; a command with no key stands with an empty text. The file changes nothing until the user takes a comment sign away. Checks on Windows, quiet mode: the build, the format check, 7 tests of `KeyFileTests`, 1,121 interface unit tests, the new spec in Edge (7 passed).
+- QA 1 reviews group A before group B builds on its key handler. QA alone runs the full suites, with at most 4 browser workers, since the user is away. No visible check applies: the window host is untouched. QA also takes the first screenshots of task D.2, in light and dark.
 
 ## Follow-ups
 
