@@ -26,4 +26,4 @@
 ## 3. Integration
 
 - [x] 3.1 Run the format check, the .NET test classes of the touched code, the interface unit tests and the browser specs of the touched views in Edge; verify that all pass and name them in the handoff.
-- [ ] 3.2 Update the status of step 9b in `docs/roadmaps/v1.md`, with its completion note; verify that the row links the change.
+- [x] 3.2 Update the status of step 9b in `docs/roadmaps/v1.md`, with its completion note; verify that the row links the change.

@@ -6,18 +6,18 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 15:42
-- Stage: 6. Close: merged into `main` as `be22ff4` and pushed; Validate on `main` is awaited
-- Target: baseline `31e5b52`, identity `files=50 diff=700f34b6dacb untracked=0/e3b0c44298fc`
-- Waiting for the user: the word to archive the change
-- Next: read Validate on `main`; after the user's word: archive, task 3.2 with the roadmap's completion note, remove the branch
+- Updated (UTC): 2026-12-27 19:05
+- Stage: 6. Close: done. Merged into `main` as `be22ff4`, Validate passed on `main`, the change is archived
+- Target: the merge commit `be22ff4` on `main`
+- Waiting for the user: nothing
+- Next: nothing; the push of the closing records goes with the next push of `main`
 
 ## Current orchestrator
 
 - Client / version: Claude Code
-- Session identity: PM session of 2026-12-26
-- Since (UTC): 2026-12-26 17:56
-- Previous owner: none
+- Session identity: PM session of the evening of 2026-12-27
+- Since (UTC): 2026-12-27 18:10
+- Previous owner: Claude Code, PM session of 2026-12-26
 
 ## User decisions
 
@@ -32,6 +32,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-26 | Gate B: push the branch and merge into `main` after Validate passes on Windows and macOS | The PM pushed `604f9e1` |
 | 2026-12-27 | Archive of this change after the merge: approved. For the night the user is away: every check may run, visible ones too, at full speed with `-Full` | The PM keeps to one heavy run at a time |
 | 2026-12-27 15:42 | The user tried the result, found it fine and approved the merge into `main` | Merged as `be22ff4` and pushed. The archive waits for its own word |
+| 2026-12-27 19:03 | The user approved the archive of this change, asked once more because two earlier notes disagreed | The PM archives it and closes the step |
 
 ## Runs
 
@@ -243,10 +244,18 @@ Open 0 · deferred 7 · verified 3 · dismissed 0 · duplicate 1
 
 - The user approved the merge at gate B after their own trial. The PM merged `change/show-agents-in-worktrees` at `2c7c280` into `main` with the merge commit `be22ff4` and pushed `main`. Nothing is archived yet.
 
+### 2026-12-27 19:05 · Validate on `main` passed; the step is closed
+
+- Validate run 52131960052 on `main` at `5d05d84` (the merge `be22ff4` and one records commit) passed on Windows and macOS.
+- The user approved the archive. The PM ticked task 3.2, set the roadmap row to done with a completion note, gave each deferred finding a row in Follow-ups and archived the change.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| QA-001 | When the badge's text was opened by the pointer alone, one Escape closes the open diff and the text stays | Roadmap, "Step 9: completion", the note of step 9b |
+| QA-003 | Tabs to the right move by 12 to 28 px when a badge appears or goes | Roadmap, the same note |
+| ANALYSIS-003 to ANALYSIS-007 | Five simplifications that only remove code: two switches for one platform rule, a second check of the session's folder, a copied rule for the window in use, a third copy of the helper-copy code, a browser test that repeats a unit test | Roadmap, the same note, which links this ledger |
 
 ## Completion
 
@@ -254,5 +263,5 @@ Open 0 · deferred 7 · verified 3 · dismissed 0 · duplicate 1
 - Acceptance: every scenario has a test or a trial on Windows; the PM looked at the screenshots; the user saw a real session's badge in the first trial
 - Findings: none open; deferred ANALYSIS-003 to ANALYSIS-007, QA-001 (Escape after a pointer-only open) and QA-003
 - Gaps not verified: macOS, the real window by an agent, the time of Bell Tower's real list, forced colors
-- Commit: on `change/show-agents-in-worktrees`, not pushed, and its CI run: not run
-- OpenSpec tasks: all done but 3.2, which is done at the close
+- Commit: `2c7c280` on `change/show-agents-in-worktrees`, merged into `main` as `be22ff4`. CI: Validate 52031519997 on the branch and Validate 52131960052 on `main` passed on Windows and macOS
+- OpenSpec tasks: all done
