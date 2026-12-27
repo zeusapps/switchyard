@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 21:31
-- Stage: 1. Plan, rewritten; gate A passed in the user's place
-- Target: none yet
+- Updated (UTC): 2026-12-27 22:04
+- Stage: 2. Build, group A, first part
+- Target: head=7df4577 baseline=9c79b06 files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc (nothing built yet)
 - Waiting for the user: nothing. The user is away for the night.
-- Next: when step 9d is merged, move the branch onto that `main`, record the base commit, and assign group A to the developer
+- Next: when Build 1 hands off, check its identity and assign Build 2 (tasks A.6 to A.9); then QA reviews group A
 
 ## Current orchestrator
 
@@ -45,6 +45,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Build 1 | developer | Claude Code / role default | none | Group A, first part: tasks A.1 to A.5 | `9c79b06`, identity files=0 | 2026-12-27 22:04 | | running | handoff in History | none |
 
 ## Findings
 
@@ -70,6 +71,13 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 - The macOS menu bar and the window host are out of this change, so no visible check applies.
 - The backend is touched for two things only: reading the key file from the data folder, and the preference that hides the badges.
 - The work is wider than the first plan and may not fit one night. The groups are ordered so that each is useful alone.
+
+### 2026-12-27 22:04 · The base, and Build 1 assigned
+
+- Step 9d is merged and archived. The branch is on `main` at `9c79b06`, which is the base commit of this change; it holds the profile that the PM read. `9c79b06` is local on `main` and not pushed: it holds only the closing records of step 9d.
+- The build runs in the main checkout. The planning worktree in the session's temporary folder is removed.
+- Group A is too wide for one run, so it is two developer runs, one after the other: Build 1 with tasks A.1 to A.5 (the probe of the keys, the commands, the key map, the one handler, the series), Build 2 with A.6 to A.9 (the key file, the hints, the shortcuts screen, the browser spec). QA reviews group A after Build 2.
+- Task A.1 must not open a window: the developer answers it from the window host's settings and code and from the test browsers, and names what only a real window can show.
 
 ## Follow-ups
 
