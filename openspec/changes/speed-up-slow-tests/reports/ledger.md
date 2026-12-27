@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 14:45
-- Stage: 6. Close (the fix of CI-001 is committed and pushed; the second Validate run is awaited)
+- Updated (UTC): 2026-12-27 15:24
+- Stage: 6. Close (Validate passed on `3edc921`; the merge waits for the user and for step 9b's merge)
 - Target: head=33adbf3 baseline=2c7c280 files=17 diff=5ca98cfe57ac untracked=0/e3b0c44298fc
-- Waiting for the user: nothing now; later, the word to merge, after step 9b's merge
-- Next: read the result of the second Validate run; then ask the user about the merge, after step 9b's merge
+- Waiting for the user: the word to merge, and the order with step 9b, whose merge is held
+- Next: after the user's word: merge, task 4.4, roadmap notes for F-1 to F-5, archive, clean up the branch
 
 ## Current orchestrator
 
@@ -160,6 +160,12 @@ Open 0 · deferred 6 · verified 8 · dismissed 0 · duplicate 0
 - QA-041, new, a suggestion against the product and outside this change: a second check that ends just as the first read ends can leave the list of references old until the next change of a reference. QA forced it with added delays only. Deferred: follow-up F-5.
 - The user's approval of the push was for this branch and its Validate run, so the PM commits the fix and pushes it for the second run. No merge.
 
+### 2026-12-27 15:24 · The second Validate run passed
+
+- Run 52124701254 on `3edc921`: both jobs passed, the hosted browser suite on Windows and macOS among them. This is the first hosted pass of the change.
+- Time of the jobs on the clock, against run 52031519997 of step 9b's branch: Windows about 23 min against about 42 min, macOS about 36 min against about 47 min. These are single hosted runs on machines that differ from run to run, so they are an observation and not a measurement.
+- The records commits after `3edc921` stay local until the next push.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -175,7 +181,7 @@ Open 0 · deferred 6 · verified 8 · dismissed 0 · duplicate 0
 - Current reports: `reports/qa-002.md` with the recheck `reports/qa-003.md`, `reports/analysis-002.md` (the analyzer's coverage is carried forward: the later fix is 14 lines in one test file, rechecked by QA)
 - Acceptance: tasks 1.1 to 4.3 met on Windows, by QA 2's task table. The browser suite is 18% faster against a target of a quarter
 - Findings: 8 verified, 6 deferred (ANALYSIS-004, 005, 007, 021, QA-001 and QA-041), none open
-- Gaps not verified: macOS; the hosted Validate run; the gain in percent is the developer's measurement alone
-- Commit: `b66b63d` on `change/speed-up-slow-tests`; pushed with the records commit `0ea017f`; its CI run: Validate 52105326523, failed on Windows (CI-001), passed on macOS
+- Gaps not verified: a trial on a real Mac; the gain in percent is the developer's measurement alone
+- Commit: `b66b63d` (the change) and `3edc921` (the fix of CI-001) on `change/speed-up-slow-tests`, pushed. CI: Validate 52105326523 failed on Windows (CI-001); Validate 52124701254 on `3edc921` passed on Windows and macOS
 - OpenSpec tasks: 9 of 10 done; 4.4 at the close
 
