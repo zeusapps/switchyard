@@ -21,6 +21,8 @@
 - The status, the changed files and the diff of a worktree stay its own.
 - No change of the messages to the interface, and no change of what the user sees but speed and memory.
 - No smaller rows, no paging of the history from git, no history on disk.
+- No marks for the other worktrees in the graph. That is step 9g.
+- No shared place for the state of the worktrees (branch, counts of changes, agent). Step 9g decides it.
 
 ## Decisions
 
@@ -47,4 +49,4 @@ No stored data changes. A fault found later is undone by reverting the change.
 
 ## Open Questions
 
-None for the build. For the user at gate B: whether the cheap checks of each tab should be shared in a later step, once the numbers of this one are known.
+None for the build. For the user at gate B: whether the cheap checks of each tab should be shared in a later step, once the numbers of this one are known. Step 9g needs the state of every worktree in one place for each repository; whether that place also takes over the cheap checks is decided in its plan.

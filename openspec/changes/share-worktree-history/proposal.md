@@ -1,6 +1,8 @@
 ## Why
 
-Each tab of a repository reads the whole history and keeps its own copy in memory, although the worktrees of one repository share the same commits, branches, tags and stashes. On git/git, three worktree tabs used about 2.7 GB in the backend, and a commit took about 3.1 s to show in all three (measured 2026-12-10). The user works with many worktrees that agents create, so the cost grows with every open tab. At the start, each linked worktree's tab also lists the worktrees on its own, about 1.2 s with 15 tabs.
+Each tab of a repository reads the whole history and keeps its own copy, although the worktrees of one repository share the same commits, branches, tags and stashes. So a repository has as many histories in memory as it has open tabs, each refreshed at its own moment. The step gives a repository one history, read once for all its tabs. It is also the base for step 9g, which shows in a tab's graph where the other worktrees stand.
+
+The saving is a second reason, not the first. In daily use the app is not slow and used about 220 MB with several repositories open (the user, 2026-12-27). The cost shows on a very large repository: on git/git, three worktree tabs used about 2.7 GB in the backend, and a commit took about 3.1 s to show in all three (measured 2026-12-10). At the start, each linked worktree's tab also lists the worktrees on its own, about 1.2 s with 15 tabs.
 
 ## What Changes
 
