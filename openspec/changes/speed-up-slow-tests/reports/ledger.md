@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 12:01
-- Stage: 6. Close (the branch is pushed; Validate run 52105326523 is running)
-- Target: head=f485569 baseline=2c7c280 files=16 diff=a8fcfadb2a94 untracked=4/a2b65b81ac35
+- Updated (UTC): 2026-12-27 14:45
+- Stage: 6. Close (the fix of CI-001 is committed and pushed; the second Validate run is awaited)
+- Target: head=33adbf3 baseline=2c7c280 files=17 diff=5ca98cfe57ac untracked=0/e3b0c44298fc
 - Waiting for the user: nothing now; later, the word to merge, after step 9b's merge
-- Next: read the result of Validate; a red run is triaged as a finding; then ask about the merge order with step 9b
+- Next: read the result of the second Validate run; then ask the user about the merge, after step 9b's merge
 
 ## Current orchestrator
 
@@ -44,13 +44,16 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 4 | developer | Claude Code / default | none | Tasks 1.3 and 4.1-4.3 again: measured runs in quiet mode, the times in `docs/development.md` | `2c7c280` | 2026-12-27 08:31 | 2026-12-27 11:02 | done: measured in quiet mode; .NET 26% less, browser 18% less (target missed); one failure of a test outside the change | handoff in History | none |
 | QA 2 | qa | Claude Code / default | none | Whole change, final review: the parts changed since QA 1, QA-002, QA-003, the full suites | `2c7c280` | 2026-12-27 11:05 | 2026-12-27 11:58 | done: no finding; QA-002 and QA-003 verified; all suites passed once each | `reports/qa-002.md` | QA-021..QA-040 (none used) |
 | Analysis 2 | code-analyzer | Claude Code / default | none | Whole change, final review: the parts changed since Analysis 1, ANALYSIS-001, 002, 003, 006 (the test), 008 | `2c7c280` | 2026-12-27 11:05 | 2026-12-27 11:08 | done: five findings verified, one new suggestion | `reports/analysis-002.md` | ANALYSIS-021..ANALYSIS-040 (used 021) |
+| Build 5 | developer | Claude Code / default | none | CI-001: find the cause of the failed .NET test of the Validate run; fix only a fault of the test code | `33adbf3` | 2026-12-27 12:42 | 2026-12-27 13:58 | done: the cause is found, a fix in one test file | handoff in History | none |
+| QA 3 | qa | Claude Code / default | none | Recheck of CI-001, light, with the full .NET suite | `2c7c280` | 2026-12-27 14:01 | 2026-12-27 14:43 | done: CI-001 verified; one new suggestion against the product | `reports/qa-003.md`, `reports/qa-003-trials.txt` | QA-041..QA-050 (used 041) |
 
 ## Findings
 
-Open 0 · deferred 5 · verified 7 · dismissed 0 · duplicate 0
+Open 0 · deferred 6 · verified 8 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| CI-001 | Validate 52105326523 | 2.1 | warning | yes | verified | developer | QA 3 |
 | ANALYSIS-001 | Analysis 1 | 3.1 | warning | no | verified | developer | Analysis 2 |
 | ANALYSIS-002 | Analysis 1 | 3.1 | suggestion | no | verified | developer | Analysis 2 |
 | ANALYSIS-003 | Analysis 1 | 3.1 | suggestion | no | verified | developer | Analysis 2 |
@@ -63,6 +66,7 @@ Open 0 · deferred 5 · verified 7 · dismissed 0 · duplicate 0
 | QA-001 | QA 1 | 4.2 | warning | no | deferred | PM | |
 | QA-002 | QA 1 | 2.1 | suggestion | no | verified | developer | QA 2 |
 | QA-003 | QA 1 | 1.3 | suggestion | no | verified | developer | QA 2 |
+| QA-041 | QA 3 | outside the change (product) | suggestion | no | deferred | PM | |
 
 ## History
 
@@ -75,7 +79,7 @@ Open 0 · deferred 5 · verified 7 · dismissed 0 · duplicate 0
 
 ### 2026-12-27 05:29 · Build 1 handed back
 
-- Target: head=f485569 baseline=2c7c280 files=16 diff=a8fcfadb2a94 untracked=4/a2b65b81ac35
+- Target: head=33adbf3 baseline=2c7c280 files=17 diff=5ca98cfe57ac untracked=0/e3b0c44298fc
 - Times on the clock, Windows, full speed, old and new test files run in turn on the same night: .NET before 222, 212, 209 s, after 151, 151, 157 s (about 29% less); browser (Edge) before 818, 823 s, after 714, 722 s (about 12% less). The computer became slower during the night, so single runs from different hours are not compared.
 - Counts as before: 1,241 .NET tests; 667 browser tests run, 124 skipped. Three runs in a row of each suite, a quiet run of each, and the WebKit run (667) passed. The interface unit tests and the format check passed. macOS was not run.
 - Changes: git maintenance is off in every test's git configuration; helpers read a new commit's hash from the repository files; new .NET test repositories are copies of one made once per run; the classes with the most cases start first; three long classes are split with tests moved unchanged; the browser trace records no page film; the record is in `docs/development.md`. Nothing changed in `src/`, `scripts/` or the CI workflow.
@@ -100,7 +104,7 @@ Open 0 · deferred 5 · verified 7 · dismissed 0 · duplicate 0
 
 ### 2026-12-27 08:29 · Build 3 handed back; Build 4 assigned
 
-- Target: head=f485569 baseline=2c7c280 files=16 diff=254dc4c45a75 untracked=4/a2b65b81ac35. The PM ran the identity command and it matches the handoff. Nothing changed in `src/`, `scripts/` or the CI workflow.
+- Target: head=33adbf3 baseline=2c7c280 files=17 diff=5ca98cfe57ac untracked=0/e3b0c44298fc
 - Build 2 had finished the code of ANALYSIS-001, 002, 003, 006 (the test), 008 and QA-002 before the power-off. Build 3 checked each, finished QA-003 and brought `docs/development.md` up to date. All seven await a check by the role that reported them.
 - Checks on Windows, in quiet mode: build, format check, 347 of 347 related .NET tests, 254 related browser tests in Edge (16 skipped), 10 of 10 repeats of the changed `integrate.spec.ts` test. The lists still count 1,241 .NET tests and 791 browser tests. No full suite ran and no time was measured. macOS was not run.
 - PM's decision on the developer's question: the copied `.git` folder of a browser test repository stays not hidden. No product code reads the attribute, and setting it would cost one more process for each repository.
@@ -110,7 +114,7 @@ Open 0 · deferred 5 · verified 7 · dismissed 0 · duplicate 0
 
 ### 2026-12-27 11:02 · Build 4 handed back: the measured runs
 
-- Target: head=f485569 baseline=2c7c280 files=16 diff=a8fcfadb2a94 untracked=4/a2b65b81ac35. The PM ran the identity command and it matches the handoff. Build 4 changed only `docs/development.md`.
+- Target: head=33adbf3 baseline=2c7c280 files=17 diff=5ca98cfe57ac untracked=0/e3b0c44298fc
 - Times on the clock, Windows, quiet mode, old and new test files in turn. .NET: before 292.5 and 273.9 s, after 229.9, 208.9 and 200.9 s; medians 283.2 and 208.9 s, 26% less. Browser (Edge): before 1,312.3 and 1,352.8 s, after 1,055.5, 1,119.1 and 1,095.6 s; medians 1,332.6 and 1,095.6 s, 18% less. The target of a quarter is reached for .NET and missed for the browser suite.
 - The battery fell from 64% to 52% on mains during the .NET runs and charged from the first browser run on, so the power conditions of the .NET runs may differ from the later ones.
 - Counts: 1,241 .NET tests in each run; 667 browser tests run and 124 skipped. The third "after" run in Edge had one failure: `all-files.spec.ts` "works from the keyboard". The change does not edit that file. Run alone 60 times it failed 5 times with the old test files and 2 times with the new ones, so it is intermittent and older than this change: follow-up F-3. The full WebKit run on the tree passed (667), the interface unit tests (1,039) and the format check passed. macOS was not run.
@@ -133,6 +137,29 @@ Open 0 · deferred 5 · verified 7 · dismissed 0 · duplicate 0
 - Task 4.4 (the roadmap status) stays open until the close.
 - The PM read the ledger, the brief and the tasks for private context before the commit: none found.
 
+### 2026-12-27 12:42 · Validate is red on Windows
+
+- Run 52105326523 on `0ea017f`: the macOS job passed, the first hosted run of this change on macOS. The Windows job failed in the .NET tests: 1,240 of 1,241 passed. The later steps of the Windows job, the browser suite among them, did not run.
+- The failed test is `BrokenReferenceEndpointTests.Repair_points_the_ref_at_main_and_changes_nothing_else` in the case of a missing object in a packed reference. The repair answered with success and git showed the repaired reference, but the list of broken references that the app gave right after still held `refs/remotes/origin/HEAD`.
+- The change does not edit this test. It did change the helpers that the test uses, and it makes the tests faster. The five earlier red runs that the PM read do not show this test. So the PM treats it as a finding of this change until the cause is known: CI-001, blocking.
+- No run again to get a green result. Build 5 is a bounded investigation: the cause, and a fix only when the fault is in the test code.
+
+### 2026-12-27 13:58 · Build 5 handed back: the cause of CI-001
+
+- Target: head=33adbf3 baseline=2c7c280 files=17 diff=5ca98cfe57ac untracked=0/e3b0c44298fc. The PM ran the identity command and it matches. The one changed file is `tests/ZeusApps.Git.Tests/BrokenReferenceEndpointTests.cs`, 14 added lines; `src/` is unchanged.
+- The developer could not make the test fail in plain repeats: 0 failures in 60 runs of the class on the working tree and in 30 runs of the five cases with the test files of `2c7c280`. With a delay of 5 s put for the trial before the first history read publishes, in a temporary worktree of `2c7c280`, the old test failed 7 times of 20 with the message of the CI run; the fixed test passed 20 of 20 with the same delay.
+- Cause, by the developer: opening a repository starts a first history read in the background. A repair that runs beside it can be followed by that read's older list, until the tab's next check replaces the list and sends a change notice. The test asked for the list right after the repair. The page offers Repair only after it showed the first list, so the developer judges this as a fault of the older test and not of the product. That the faster start of the tests exposed it is the developer's inference.
+- Fix: the four tests that repair and then judge the list read the list once before the repair. No assertion changed.
+- The PM asks QA to judge the claim "not a fault of the product" independently and to recheck the fix.
+
+### 2026-12-27 14:45 · QA 3 is back: CI-001 verified
+
+- QA 3 covers the target head=33adbf3 baseline=2c7c280 files=17 diff=5ca98cfe57ac untracked=0/e3b0c44298fc, with matching identities before and after; the PM ran the command again and it is the same.
+- QA confirms the developer's cause with its own trial in a copy of the sources: with the first read delayed by 5 s the old test file failed all 21 repair cases, and the fixed file passed. For the reported case the app corrects the list by itself, about 1 s after the repair in QA's probe, with a change notice. The fix keeps the tests' strength: with the refresh after a repair switched off for the trial, the old and the fixed file fail the same 7 cases. QA found no other test with the pattern by a text search.
+- Checks on Windows, quiet mode: build, format check, the class 20 times, the full .NET suite 1,241 of 1,241, hygiene of the test file and the report. No browser suite, because no file under `ui/` changed since QA 2. macOS not run.
+- QA-041, new, a suggestion against the product and outside this change: a second check that ends just as the first read ends can leave the list of references old until the next change of a reference. QA forced it with added delays only. Deferred: follow-up F-5.
+- The user's approval of the push was for this branch and its Validate run, so the PM commits the fix and pushes it for the second run. No merge.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -141,13 +168,14 @@ Open 0 · deferred 5 · verified 7 · dismissed 0 · duplicate 0
 | F-2 | `mascot-merge.spec.ts` "shows no lever in calm mode" timed out once on a menu click in WebKit (QA-001) | roadmap note at the close of this step |
 | F-3 | `all-files.spec.ts` "works from the keyboard" fails now and then in Edge: a folder stays open after two presses of the left arrow. Also with the test files from before this change | roadmap note at the close of this step |
 | F-4 | The browser tests' copy of an empty repository fails without an error when a path has a letter outside ASCII (ANALYSIS-021). A filter that skips the sample hooks is the proposed fix | roadmap note at the close of this step |
+| F-5 | The list of references can stay old after a repair or another write when a second check ends at the moment the first history read ends (QA-041). Forced with added delays only | roadmap note at the close of this step |
 
 ## Completion
 
-- Current reports: `reports/qa-002.md`, `reports/analysis-002.md`
+- Current reports: `reports/qa-002.md` with the recheck `reports/qa-003.md`, `reports/analysis-002.md` (the analyzer's coverage is carried forward: the later fix is 14 lines in one test file, rechecked by QA)
 - Acceptance: tasks 1.1 to 4.3 met on Windows, by QA 2's task table. The browser suite is 18% faster against a target of a quarter
-- Findings: 7 verified, 5 deferred (ANALYSIS-004, 005, 007, 021 and QA-001), none open
+- Findings: 8 verified, 6 deferred (ANALYSIS-004, 005, 007, 021, QA-001 and QA-041), none open
 - Gaps not verified: macOS; the hosted Validate run; the gain in percent is the developer's measurement alone
-- Commit: `b66b63d` on `change/speed-up-slow-tests`; pushed with the records commit `0ea017f`; its CI run: Validate 52105326523, running
+- Commit: `b66b63d` on `change/speed-up-slow-tests`; pushed with the records commit `0ea017f`; its CI run: Validate 52105326523, failed on Windows (CI-001), passed on macOS
 - OpenSpec tasks: 9 of 10 done; 4.4 at the close
 

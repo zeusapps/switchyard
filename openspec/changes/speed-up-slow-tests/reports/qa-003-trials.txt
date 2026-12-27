@@ -1,0 +1,27 @@
+QA 3 trials. Windows. Copy of HEAD 33adbf3 made with "git archive" in the session's temporary folder (no .git, no worktree),
+with the changed test file on top. The copy was removed afterwards. src/ in the main checkout was not edited.
+All runs went through scripts/quiet.ps1 without -Full.
+
+Probe switches added to the copy only (environment variables):
+  PROBE_FIRST_MS          OpenRepository.ReadHistoryAsync waits before the first snapshot is published.
+  PROBE_NO_OWN_REFRESH=1  RepositoryTab.CheckCoreAsync returns at once for the app's own write (a broken refresh after a repair).
+  PROBE_LATE_MS           One check that is not an own write waits just before "baseline = check".
+
+A. First read delayed by 5 s
+   fixed test file: the whole class 3 times, 20 of 20 passed each time.
+   test file of HEAD: the 7 repair cases that judge the list, 3 times, 7 of 7 failed each time (21 of 21),
+   with "Assert.Empty() Failure: Collection was not empty".
+
+B. Refresh after the repair switched off
+   fixed test file: 7 failed, 13 passed. The 7 failures are the repair cases that judge the list.
+   test file of HEAD: the same 7 cases, 7 failed.
+
+C. Probe: first read delayed 5 s, repair sent 1.5 s after the open, one packed ref with a missing object
+   Repair only:
+     right after 204: broken=1 at 3819 ms
+     after the tab is idle: broken=0 checks=2 at 4886 ms
+     notice RepositoryChanged parts=[graph, sidebar] ownWrite=false
+   Repair, then a second check that waits 8 s before "baseline = check" (QA-041):
+     right after 204: broken=1 at 3879 ms
+     after the tab is idle: broken=1 checks=3 at 9659 ms
+     after one more check: broken=1
