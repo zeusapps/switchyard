@@ -21,4 +21,4 @@
 - [x] 4.1 Measure again as in 1.1 and record both sets of numbers in `docs/development.md`. Verify that one `git log` run serves the three tabs and that the memory target of decision 7 is met; stop and report if it is not.
 - [x] 4.2 Describe the shared history in `docs/architecture.md`. Verify by reading it against the code.
 - [x] 4.3 Run the full .NET suite, the interface unit tests, the browser specs of tabs, worktrees, the graph, the search and the refresh, and the format check. Verify that all pass and name them in the handoff.
-- [ ] 4.4 Update the status of step 9d in `docs/roadmaps/v1.md`, with its completion note and the numbers; verify that the row links the change.
+- [x] 4.4 Update the status of step 9d in `docs/roadmaps/v1.md`, with its completion note and the numbers; verify that the row links the change.

@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-27 22:02
-- Stage: 6. Close (gate B passed; Validate run 52170100350 on the branch passed on Windows and macOS)
+- Updated (UTC): 2026-12-27 22:08
+- Stage: closed. Merged into `main` and archived on 2026-12-27
 - Target: head=05ddc06 baseline=97564f6 files=11 diff=e70ed3cd6a85 untracked=0/e3b0c44298fc
 - Waiting for the user: nothing
-- Next: merge into `main`, push `main`; then task 4.4, the roadmap's completion note, the archive, which the user approved, and remove the branch. A red run is a finding of this change
+- Next: nothing. Validate run 52178032662 on the merge in `main` was still running at the close; a red run there is brought to the user
 
 ## Current orchestrator
 
@@ -145,16 +145,27 @@ Open 0 · deferred 4 · verified 3 · dismissed 0 · duplicate 0
 - The second attempt of the macOS job of run 52170100350 got a runner and passed at 21:59, the .NET tests with the corrected test of QA-001 included. The Windows job had passed at 21:19. So the fix of QA-001 holds on macOS, by the hosted run; a real Mac stays untried.
 - The run is on `25c8412`. The two commits after it on the branch hold only this ledger.
 
+### 2026-12-27 22:08 · Merged, closed and archived
+
+- `1003138` on `main` is the merge, pushed with the user's approval of gate B. Validate run 52178032662 started on it.
+- Task 4.4: the roadmap row says done and links the archive; the completion note holds the numbers, the two known limits, what is not verified and what is left for later.
+- The archive, which the user approved before the merge, moves the change to `openspec/changes/archive/2026-12-27-share-worktree-history` and adds its three requirements to the main spec `worktree-tabs`.
+- The closing records are one local commit on `main`; it goes out with the next push that the user approves.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| ANALYSIS-001 | One rule for the input of the log in the history and in the search | The roadmap's completion note of step 9d, left for later |
+| ANALYSIS-002 | Count git runs in the restore test through the trace file and remove the runner option of `LocalServer.cs` | The roadmap's completion note of step 9d, left for later |
+| ANALYSIS-003 | Three small simplifications of the shared store | The roadmap's completion note of step 9d, left for later |
+| ANALYSIS-004 | Say how to measure the build from before the change; remove two unused options of the script | The roadmap's completion note of step 9d, left for later |
 
 ## Completion
 
 - Current reports: [qa-001.md](qa-001.md) with the recheck [qa-002.md](qa-002.md) on the last target, [analysis-001.md](analysis-001.md) (coverage carried forward, see History)
 - Acceptance: every scenario has a test or a trial on Windows; both targets of design decision 7 are met by the developer's numbers and by QA's single run; the user tried the package
 - Findings: 3 verified (QA-001, QA-002, QA-003), 4 deferred (ANALYSIS-001 to ANALYSIS-004), none open
-- Gaps not verified: macOS before the push; a real Mac; a stress run of the shared store
-- Commit: `16d5c07` (the change) and `05ddc06` (`main` taken in, records only) on `change/share-worktree-history`, not pushed. CI: not run
-- OpenSpec tasks: 10 of 11 done; 4.4 at the close
+- Gaps not verified: a real Mac; a stress run of the shared store
+- Commit: `16d5c07` (the change) and `05ddc06` (`main` taken in) on `change/share-worktree-history`; merged into `main` as `1003138` and pushed. CI: Validate run 52170100350 on the branch passed on Windows and macOS (the macOS job in its second attempt, after no runner took the first)
+- OpenSpec tasks: 11 of 11 done
