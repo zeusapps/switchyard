@@ -46,7 +46,7 @@ The app SHALL read a key file from its data folder at the start and when the use
 
 #### Scenario: No key file
 - **WHEN** the app starts with no key file in the data folder
-- **THEN** the default keys apply, and the command "Open key file" makes a file with the current keys and opens it
+- **THEN** the default keys apply, and the command "Open key file" makes a file that lists every command with its current key as a comment, and opens it
 
 ### Requirement: One modifier rule
 A key that uses the main modifier SHALL use Ctrl on Windows and Cmd on macOS, and SHALL NOT run with the other one. A key SHALL be matched by the physical key for a letter, so that it works with any keyboard layout.
