@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-28 20:37
-- Stage: 5. Accept: the review after the trial is complete with no open finding; the PM builds the new trial package. Gate B is not approved; nothing is pushed
+- Updated (UTC): 2026-12-28 20:38
+- Stage: gate B, the second time. The review is complete with no open finding; the second trial package is ready. Nothing is pushed
 - Target: baseline=9c79b06 files=94 diff=194ae6a0f591 untracked=0/e3b0c44298fc (the change after Build 15; the head moves with record commits)
-- Waiting for the user: nothing now; at gate B the word on the choices made in the user's place and the approval of the push and the merge
-- Next: the new trial package with the script that makes a throwaway repository and with the key file for the layout by the left hand; gate B again. After the approval: push `change/operate-by-keyboard`, wait for Validate on the pushed commit, merge, archive, the completion note with the follow-ups, the clean-up of the branch and the trial folder
+- Waiting for the user: the trial of the second package; the word on the choices made while the user was away; the watch item of the Follow-ups; whether ANALYSIS-141 is fixed before the merge; the approval of push and merge
+- Next, after the approval: push `change/operate-by-keyboard`, wait for Validate on the pushed commit, merge, archive, the completion note with the follow-ups, the clean-up of the branch and of both trial folders
 
 ## Current orchestrator
 
@@ -587,6 +587,12 @@ Open 0 · deferred 23 · verified 41 · dismissed 2 · duplicate 1
 - Notes of QA, no findings: Shift+Space right after the next file is named, before its lines are drawn, does nothing; QA could not reach in the app the state in which the list's cursor has no row.
 - No finding is open. Tasks E.2 to E.5 are ticked. Not tried anywhere: a Mac, the real window after Build 12, a screen reader, a second keyboard layout.
 - Next: the trial package from this commit with the script that makes a throwaway repository, then gate B.
+### 2026-12-28 20:38 · The second trial package; gate B again
+
+- The PM built the trial package for Windows from the commit 126e02a by `scripts/package.ps1 -AllowDirty` in quiet mode: version 0.1.3, a development build, in a new temporary folder, because the first trial build still ran from the old one. The .NET suite was not run again: QA 9 ran it on the target of Build 14, and Build 15 changed no .NET file.
+- Beside the build, not in the repository: a script that makes a throwaway repository with a local remote, changed files of several kinds and a disposable data folder, and starts the build on it; one start file for the default keys and one with the trial key file. The PM ran the script and started the build with no window on its data folder: the build took the repository as its open tab and ended with no error in its log. Not tried by the PM: the visible window.
+- A slip of the PM: the first test of the script ran on the old trial folder while the user's trial build was open there. It stopped at a file in use; the settings and the key file stayed, and some of that window's stored web data may be gone. The script now refuses to run while a build from its folder is open.
+- Waiting for the user at gate B: the trial, the word on the choices made while the user was away, the watch item of the Follow-ups, whether ANALYSIS-141 is fixed before the merge, and the approval of push and merge.
 ## Follow-ups
 
 | ID | What | Moved to |
