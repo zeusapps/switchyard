@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-28 04:08
-- Stage: 3. Review of fix round 1
-- Target: head=d688fff baseline=9c79b06 files=82 diff=a2bf7bb31623 untracked=23/27a300061f4d (the finished change after fix round 1; the head moves with record commits only)
+- Updated (UTC): 2026-12-28 06:16
+- Stage: 4. Triage done; fix round 2
+- Target: head=35760ed baseline=9c79b06 files=82 diff=a2bf7bb31623 untracked=23/27a300061f4d (the finished change after fix round 1; the head moves with record commits only)
 - Waiting for the user: nothing. The user is away for the night.
-- Next: when QA 3 and Analysis 2 hand off, check both identities and triage. With nothing left to fix: acceptance, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
+- Next: when Build 8 hands off, check its identity; the code analyzer rechecks ANALYSIS-001, 021 and 023; QA rechecks QA-041, 043 and 044, walks the main scenario and runs the full browser suite. ANALYSIS-001 is then at its last round: still failing, it goes to the user
 
 ## Current orchestrator
 
@@ -66,6 +66,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-28 04:08 | In the user's place: in the key file a key is written by its unshifted sign with `Shift` spelled out, as `Mod+Shift+,`. A shifted sign such as `<` or `?` is refused and named in the notice. The other option: accept both spellings | As the developer built it in Build 7 |
 | 2026-12-28 04:08 | In the user's place: in the short time after the cursor's file has left its group and before the lists are read again, Space and Delete do nothing and say nothing. The other option: a message for each stroke that was not taken | As the developer built it in Build 7 |
 | 2026-12-28 04:08 | In the user's place: while the diff has the keyboard, the cursor's line has a filled number column, a bar on the left and a frame, and the header of the change that Space acts on is tinted with a bar. Chosen lines keep the thin frame. The other option: a full background on the cursor's line, which would hide the colors of added and removed lines | As the developer built it in Build 7; QA 3 judges it in light and dark |
+| 2026-12-28 06:16 | In the user's place: when the cursor's file leaves the list because another program committed or reverted it, the cursor goes to the file that followed it, as after the user's own stage, and never to the first row. The other option: no cursor until the user moves, with Space doing nothing | Build 8 |
+| 2026-12-28 06:16 | In the user's place: the keys of "Stage all" and "Unstage all" do nothing while a file of their group is being written, as their buttons are disabled then. The other option: leave the repeat, which shows an error for a stage that worked | Build 8 |
+| 2026-12-28 06:16 | In the user's place: in a narrow diff the hunk buttons show no key badges, so that "Discard hunk" stays whole; the keys still work and are on the shortcuts screen. The other option: a second row for the buttons | Build 8 |
 
 ## Runs
 
@@ -81,27 +84,22 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 2 | qa | Claude Code / role default | none | The finished change, final review: groups B and C in full, group A for regression; recheck of QA-001 and QA-002; the full suites; screenshots | `9c79b06`, identity files=82 diff=d3122f69e607 untracked=23/44267847e4bb | 2026-12-28 01:58 | 2026-12-28 02:32 | handed off | [qa-002.md](qa-002.md); model claude-sonnet-5-6 | QA-021..QA-040 (used 021-025) |
 | Analysis 1 | code-analyzer | Claude Code / role default | none | The finished change, final review; targeted tests only | `9c79b06`, identity files=82 diff=d3122f69e607 untracked=23/44267847e4bb | 2026-12-28 01:58 | 2026-12-28 02:27 | handed off | [analysis-001.md](analysis-001.md); model claude-opus-5-6 | ANALYSIS-001..ANALYSIS-020 (used 001-015) |
 | Build 7 | developer | Claude Code / role default | none | Fix round 1: ANALYSIS-001 to 006, QA-004, QA-021 to QA-025, and the line cursor's look | `9c79b06`, identity files=82 diff=d3122f69e607 untracked=23/44267847e4bb | 2026-12-28 02:34 | 2026-12-28 04:05 | handed off | handoff in History; model claude-sonnet-5-6 | none |
-| QA 3 | qa | Claude Code / role default | none | Recheck of fix round 1: QA-004, QA-021 to QA-025 and the look of the line cursor; the fault that Build 7 found outside its list; the two tests it named as unsteady; the full suites again; screenshots | `9c79b06`, identity files=82 diff=a2bf7bb31623 untracked=23/27a300061f4d | 2026-12-28 04:08 | | running | [qa-003.md](qa-003.md) | QA-041..QA-060 |
-| Analysis 2 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001 to ANALYSIS-006 and of what fix round 1 changed; targeted tests only | `9c79b06`, identity files=82 diff=a2bf7bb31623 untracked=23/27a300061f4d | 2026-12-28 04:08 | | running | [analysis-002.md](analysis-002.md) | ANALYSIS-021..ANALYSIS-040 |
+| QA 3 | qa | Claude Code / role default | none | Recheck of fix round 1: QA-004, QA-021 to QA-025 and the look of the line cursor; the fault that Build 7 found outside its list; the two tests it named as unsteady; the full suites again; screenshots | `9c79b06`, identity files=82 diff=a2bf7bb31623 untracked=23/27a300061f4d | 2026-12-28 04:08 | 2026-12-28 06:10 | handed off | [qa-003.md](qa-003.md); model claude-sonnet-5-6; stopped once at its turn limit and was continued | QA-041..QA-060 (used 041, 043, 044) |
+| Analysis 2 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001 to ANALYSIS-006 and of what fix round 1 changed; targeted tests only | `9c79b06`, identity files=82 diff=a2bf7bb31623 untracked=23/27a300061f4d | 2026-12-28 04:08 | 2026-12-28 04:33 | handed off | [analysis-002.md](analysis-002.md); model claude-opus-5-6 | ANALYSIS-021..ANALYSIS-040 (used 021-023) |
+| Build 8 | developer | Claude Code / role default | none | Fix round 2: ANALYSIS-001 (its last round), ANALYSIS-021, ANALYSIS-023, QA-041, QA-043, QA-044, and the slow test of `diff-keys.spec.ts` | `9c79b06`, identity files=82 diff=a2bf7bb31623 untracked=23/27a300061f4d | 2026-12-28 06:16 | | running | handoff in History | none |
 
 ## Findings
 
-Open 12 · deferred 9 · verified 3 · dismissed 0 · duplicate 0
+Open 6 · deferred 10 · verified 14 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | [Analysis 1](analysis-001.md) | B.5; decision 12; nothing is staged unseen | warning | yes: a second stroke can stage or unstage a file that the user did not choose | awaiting-verification | Build 7 | pending |
-| QA-025 | [QA 2](qa-002.md) | B.3, B.4; Go in and go back; the full browser suite | warning | yes: `changed-files.spec.ts:275` fails about every second run | awaiting-verification | Build 7 | pending |
-| QA-024 | [QA 2](qa-002.md) | A.7, B.5; staging by the mouse | warning | yes: a click on Stage of the cursor's row does nothing after keyboard use | awaiting-verification | Build 7 | pending |
-| QA-023 | [QA 2](qa-002.md) | B.6, B.1; Commit and push by keys | warning | yes: the focus is lost after an answer from the notice of a refused push | awaiting-verification | Build 7 | pending |
-| QA-022 | [QA 2](qa-002.md) | C.4; Stage and unstage by one key | warning | yes: Escape on chosen lines also drops the line cursor | awaiting-verification | Build 7 | pending |
-| ANALYSIS-002 | [Analysis 1](analysis-001.md) | A.5, A.6; One key map | warning | yes: a user's series of a panel command runs from any panel | awaiting-verification | Build 7 | pending |
-| ANALYSIS-003 | [Analysis 1](analysis-001.md) | A.3; Keys do not fight with typing | warning | yes: behind a dialog, keys of its fields are taken | awaiting-verification | Build 7 | pending |
-| ANALYSIS-004 | [Analysis 1](analysis-001.md) | A.6; The user's own keys | warning | yes: the key file accepts keys that never work | awaiting-verification | Build 7 | pending |
-| ANALYSIS-005 | [Analysis 1](analysis-001.md) | B.6; Every key runs a command | warning | yes: Commit is missing in the command panel when nothing is staged | awaiting-verification | Build 7 | pending |
-| ANALYSIS-006 | [Analysis 1](analysis-001.md) | C.2; Every key runs a command | warning | yes: the buttons of the next and previous file do not do what their command does | awaiting-verification | Build 7 | pending |
-| QA-004 | [QA 1](qa-001.md) | A.6; The user's own keys | suggestion | no | awaiting-verification | Build 7 | pending; [QA 2](qa-002.md) found it still failing |
-| QA-021 | [QA 2](qa-002.md) | C.4; The diff by keyboard | suggestion | no | awaiting-verification | Build 7 | pending |
+| ANALYSIS-001 | [Analysis 1](analysis-001.md) | B.5; decision 12; nothing is staged unseen | warning | yes: a second stroke can stage or unstage a file that the user did not choose | assigned (fix round 2 of 2) | Build 8 | [Analysis 2](analysis-002.md): still failing when a list read was under way at the stroke |
+| ANALYSIS-021 | [Analysis 2](analysis-002.md) | B.5; decision 12; nothing is staged unseen | warning | yes: after another program takes the cursor's file away, Space writes the first file of the list | assigned | Build 8 | none |
+| QA-044 | [QA 3](qa-003.md) | A.7; Key hints | warning | yes: "Discard hunk" is half cut off in a window of 800 to 1000 px | assigned | Build 8 | none |
+| QA-041 | [QA 3](qa-003.md) | B.4, B.8; the keyboard specs in WebKit | warning | yes: a test of this change fails by timing, 5 of 8 in WebKit | assigned | Build 8 | none |
+| QA-043 | [QA 3](qa-003.md) | C.3; the full browser suite | warning | yes: an existing test fails 2 of 48 on the change and 0 of 32 on the base | assigned | Build 8 | none |
+| ANALYSIS-023 | [Analysis 2](analysis-002.md) | Every key runs a command | suggestion | no | assigned | Build 8 | none |
 | ANALYSIS-007 | [Analysis 1](analysis-001.md) | C.4 | suggestion | no | deferred | PM | none |
 | ANALYSIS-008 | [Analysis 1](analysis-001.md) | C.1 to C.3 | suggestion | no | deferred | PM | none |
 | ANALYSIS-009 | [Analysis 1](analysis-001.md) | A.2; decision 1 | suggestion | no | deferred | PM | none |
@@ -111,6 +109,18 @@ Open 12 · deferred 9 · verified 3 · dismissed 0 · duplicate 0
 | ANALYSIS-013 | [Analysis 1](analysis-001.md) | B.3, C.2 | suggestion | no | deferred | PM | none |
 | ANALYSIS-014 | [Analysis 1](analysis-001.md) | A.4, A.7 | suggestion | no | deferred | PM | none |
 | ANALYSIS-015 | [Analysis 1](analysis-001.md) | the first bundle | suggestion | no | deferred | PM | none |
+| ANALYSIS-022 | [Analysis 2](analysis-002.md) | A.6; One key map | suggestion | no | deferred | PM | none |
+| ANALYSIS-002 | [Analysis 1](analysis-001.md) | A.5, A.6; One key map | warning | yes, until fixed | verified | Build 7 | [Analysis 2](analysis-002.md) |
+| ANALYSIS-003 | [Analysis 1](analysis-001.md) | A.3; Keys do not fight with typing | warning | yes, until fixed | verified | Build 7 | [Analysis 2](analysis-002.md) |
+| ANALYSIS-004 | [Analysis 1](analysis-001.md) | A.6; The user's own keys | warning | yes, until fixed | verified | Build 7 | [Analysis 2](analysis-002.md); ANALYSIS-022 is what is left |
+| ANALYSIS-005 | [Analysis 1](analysis-001.md) | B.6; Every key runs a command | warning | yes, until fixed | verified | Build 7 | [Analysis 2](analysis-002.md) |
+| ANALYSIS-006 | [Analysis 1](analysis-001.md) | C.2; Every key runs a command | warning | yes, until fixed | verified | Build 7 | [Analysis 2](analysis-002.md) |
+| QA-025 | [QA 2](qa-002.md) | B.3, B.4; Go in and go back; the full browser suite | warning | yes, until fixed | verified | Build 7 | [QA 3](qa-003.md) |
+| QA-024 | [QA 2](qa-002.md) | A.7, B.5; staging by the mouse | warning | yes, until fixed | verified | Build 7 | [QA 3](qa-003.md); QA-044 is a side effect of the fix |
+| QA-023 | [QA 2](qa-002.md) | B.6, B.1; Commit and push by keys | warning | yes, until fixed | verified | Build 7 | [QA 3](qa-003.md) |
+| QA-022 | [QA 2](qa-002.md) | C.4; Stage and unstage by one key | warning | yes, until fixed | verified | Build 7 | [QA 3](qa-003.md) |
+| QA-021 | [QA 2](qa-002.md) | C.4; The diff by keyboard | suggestion | no | verified | Build 7 | [QA 3](qa-003.md) |
+| QA-004 | [QA 1](qa-001.md) | A.6; The user's own keys | suggestion | no | verified | Build 7 | [QA 3](qa-003.md) |
 | QA-001 | [QA 1](qa-001.md) | A.7; Key hints | warning | yes, until fixed | verified | Build 4 | [QA 2](qa-002.md) |
 | QA-002 | [QA 1](qa-001.md) | A.3, A.4; One modifier rule | suggestion | no | verified | Build 6 | [QA 2](qa-002.md); Mac names by unit tests only |
 | QA-003 | [QA 1](qa-001.md) | A.2; Every key runs a command | suggestion | no | verified | PM | the PM: a planning text; the report judges the code's reason sound |
@@ -246,6 +256,27 @@ Open 12 · deferred 9 · verified 3 · dismissed 0 · duplicate 0
 - Named by the developer as unsteady: the limit of the held-arrow test (fewer than 10 files read) depends on load, and it saw 11, 14 and 16; one of six unit runs met a 5 s timeout in `diff-keys.spec.ts`. QA 3 repeats both and says whether they are faults of the tests or of the product.
 - The developer's checks on the final build, Windows, quiet mode: the build, the format check, 1,195 interface unit tests of 84 files, eleven browser specs in Edge with 4 workers (204 passed, 3 skipped), the three keyboard specs in WebKit (22 passed). Not run: the full browser suite, the .NET tests (no backend change), a Mac, the real window.
 - The rechecks: QA 3 and Analysis 2 on this target at the same time. QA alone runs the full suites, with at most 4 browser workers; the analyzer runs targeted unit tests only.
+
+### 2026-12-28 06:16 · The rechecks of fix round 1: triage; fix round 2 assigned
+
+- Both reports give the same identity before and after: head=35760ed baseline=9c79b06 files=82 diff=a2bf7bb31623 untracked=23/27a300061f4d. The PM ran the command after each and it is the same. QA 3 stopped once at its turn limit with no report; the PM continued it, and it wrote the report from its evidence.
+- QA 3, on Windows, quiet mode. Passed: the build, the format check, 1,259 .NET tests, 1,195 interface unit tests (nine runs), **the full browser suite in Edge with 4 workers: 690 passed, 125 skipped, 0 failed**, the hygiene check. Both tests that failed in QA 2 passed. **Failed: the three keyboard specs in WebKit, 21 passed and 1 failed** (QA-041).
+- Verified by QA 3 in the built app: QA-004, QA-021, QA-022, QA-023, QA-024, QA-025. Verified by Analysis 2 in the code: ANALYSIS-002 to ANALYSIS-006. The line cursor is clear at a glance in both themes and both layouts, and the added and removed lines keep their colors.
+- **ANALYSIS-001 still fails** (Analysis 2, five probes). The guard ends when a list read that began before the write comes back. The cursor then falls to the first row and stays there, and the next Space writes that file; with an empty group it unstages the first staged file. It happens when a read is under way at the stroke: another program changes files, or the user taps Space quickly. QA's about 275 staging runs saw no wrong write, but did not set up these two cases. Fix round 2, the last one for this finding.
+- New, fix round 2:
+  - ANALYSIS-021, warning: another program takes the cursor's file out of the list; the cursor falls to the first row, which can be off the screen, and Space writes it. The fault is older than the change, but before the change no key wrote what the cursor points at.
+  - QA-044, warning: the room kept for the badges of the hunk buttons cuts "Discard hunk" to 60 of 122 px in a diff 342 px wide (windows of 800 to 1000 px). A side effect of the fix of QA-024.
+  - QA-041, warning: the held-arrow test of this change counts the files read in 60 strokes; in WebKit it failed 5 of 8. The app's rule holds: every read followed at least 104 ms without a stroke.
+  - QA-043, warning: the existing long-file test scrolls within two frames of the switch to "Whole file", and the new place restore undoes that scroll: 2 failures in 48 runs, 0 in 32 on the base. A user cannot scroll that fast; the test waits.
+  - ANALYSIS-023, suggestion, taken into the round because a sentence of `docs/architecture.md` is otherwise not true and the fix is one condition: see User decisions.
+  - Without a finding: one test of `diff-keys.spec.ts` takes 4.2 s of its 5 s limit; the developer splits it or gives it a fitting limit.
+- ANALYSIS-022, suggestion, deferred: the key file accepts a letter such as `Ф` that never runs.
+- Not done by QA 3, for the next QA run: the walk of the main scenario by hand; the read of the fake-list edits in three unit specs; the mouse variant of the long-file trial.
+- QA's observations without a finding, kept for the user at gate B:
+  - The pointer rests on "Stage" of a row, the keys bring the cursor to that row, the badges widen the buttons, and "Discard" is then under the resting pointer. A click there asks before it discards.
+  - After the last unstaged file the cursor goes to the first staged file, and more strokes of Space unstage file after file, each under the cursor.
+  - `Space`, `Left` and `Right` can be given to a panel command when the user frees them first; the document says so.
+  - A headless Edge page crashed in QA's reload loops: with the mouse only at about the 27th reload on the change and the 28th on the base, so not from this change; with keys at about the 10th to 13th in some runs, with no run on the base to compare. The full suite had no crash. The next QA run compares within a time limit.
 
 ## Follow-ups
 
