@@ -6,18 +6,18 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-28 09:50
-- Stage: 3. Review of fix round 3, paused: the user asked for a break
-- Target: head=f6a925a baseline=9c79b06 files=86 diff=63d6d0856620 untracked=24/3b92142b4274 (the finished change after fix round 3; the head moves with record commits only)
-- Waiting for the user: the word to go on. The user is back and asked for a break at 09:47; no run is active
-- Next, when the user says to go on: continue QA 5 for what its draft lacks (the suites on the final target with their numbers, the verdict on QA-062, the identity at the end); then triage of QA 5 and Analysis 4 (decide ANALYSIS-061, a two-line fix; take ANALYSIS-062 into the text of the spec and decision 12 as a known limit); then acceptance, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
+- Updated (UTC): 2026-12-28 15:58
+- Stage: 2. Build 10 fixes ANALYSIS-061 and QA-081; then a narrow recheck by QA and the code analyzer
+- Target: head=c752e93 baseline=9c79b06 files=86 diff=63d6d0856620 untracked=24/3b92142b4274 (the finished change after fix round 3; the head moves with record commits only)
+- Waiting for the user: nothing. The user said at 15:05 to go on with the QA recheck
+- Next: the handoff of Build 10; the narrow recheck (QA: the file list's unit tests, the three keyboard specs in Edge and WebKit, the two changed tests repeated in WebKit; the code analyzer: ANALYSIS-061); then acceptance, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
 
 ## Current orchestrator
 
 - Client / version: Claude Code
-- Session identity: PM session of 2026-12-27, evening and night
-- Since (UTC): 2026-12-27 21:26
-- Previous owner: PM session of 2026-12-26, which wrote the first plan
+- Session identity: PM session of 2026-12-28, afternoon
+- Since (UTC): 2026-12-28 15:05
+- Previous owner: PM session of 2026-12-27, evening and night, which ended with the pause of 09:50
 
 ## User decisions
 
@@ -70,6 +70,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-28 07:12 | In the user's place, replaces the row above: when the cursor's file leaves because another program committed or reverted it, or because a mouse press in the diff took its last lines, the open diff stays and says that the file has no changes, the list draws no cursor on another row, no key writes, and the next Down or Up continues from the place where the file was. The cursor moves on by itself only after the user ran the command that writes the file: by key, the command panel, a menu or the list's own button. Why: an existing requirement of `repository-refresh` says that the diff says so and does not close, and Build 8's first version switched the diff to the next file. The other option: the cursor and the diff go to the next file, which needs the user's approval of a changed requirement | Build 8, corrected before the review |
 | 2026-12-28 06:16 | In the user's place: the keys of "Stage all" and "Unstage all" do nothing while a file of their group is being written, as their buttons are disabled then. The other option: leave the repeat, which shows an error for a stage that worked | Build 8 |
 | 2026-12-28 09:47 | The user is back and asked for a break. The PM stopped the one running review and starts nothing until the user says to go on | No run is active; the state is in Now |
+| 2026-12-28 15:05 | The user told the PM to go on with the QA recheck | QA 5b starts; the unattended time ended when the user came back, so the PM asks again where two options are reasonable |
+| 2026-12-28 15:20 | The user decided ANALYSIS-061: the fix is made now, in this change, with a narrow recheck. The other option: defer it to a follow-up | Build 10 after QA 5b ends, because the fix changes the target that QA 5b reviews |
+| 2026-12-28 15:20 | The user accepted ANALYSIS-062 as a known limit: a cursor that nobody set can still go to another row when its file leaves, and the key writes the file that is drawn as the cursor. The other option: a fix in code | One sentence in the requirement "Nothing is staged unseen" and in design decision 12; no code |
 | 2026-12-28 08:55 | In the user's place: the requirement "Stage and unstage by one key" and design decision 12 now say that the cursor moves on after the user's own command, and a new requirement "Nothing is staged unseen" holds the rule for a file that another program takes away and for a second stroke before the list shows the result. The other option: leave the plan's text as it was, which would contradict `repository-refresh` after the archive | The change's spec and design; `openspec validate --strict` passes |
 | 2026-12-28 08:55 | In the user's place: the buttons of the cursor's row with their key badges never reach the middle of the row, so that a click on the row chooses the file; where they would not fit, the row shows no badges. The other option: wide buttons, with a click in the middle that stages the file | Build 9 |
 | 2026-12-28 06:16 | In the user's place: in a narrow diff the hunk buttons show no key badges, so that "Discard hunk" stays whole; the keys still work and are on the shortcuts screen. The other option: a second row for the buttons | Build 8 |
@@ -96,17 +99,22 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 9 | developer | Claude Code / role default | none | Fix round 3: ANALYSIS-021 (its last round), QA-061, QA-062, and three sentences of `docs/architecture.md` | `9c79b06`, identity files=85 diff=514d3519a77f untracked=23/0e2f4ccc3823 | 2026-12-28 08:55 | 2026-12-28 09:23 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | QA 5 | qa | Claude Code / role default | none | Recheck of fix round 3: QA-061, QA-062; the behavior of ANALYSIS-021 with two tabs; the full suites on the final target; screenshots | `9c79b06`, identity files=86 diff=63d6d0856620 untracked=24/3b92142b4274 | 2026-12-28 09:28 | 2026-12-28 09:47 | stopped by the PM for the user's break, with its suites still running; can be continued | [qa-005.md](qa-005.md), a draft with open places; model claude-sonnet-5-6 | QA-081..QA-100 (none used so far) |
 | Analysis 4 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-021 and of what fix round 3 changed; targeted tests only | `9c79b06`, identity files=86 diff=63d6d0856620 untracked=24/3b92142b4274 | 2026-12-28 09:28 | 2026-12-28 09:38 | handed off | [analysis-004.md](analysis-004.md); model claude-opus-5-6 | ANALYSIS-061..ANALYSIS-080 (used 061, 062) |
+| QA 5b | qa | Claude Code / role default | none | Finishes the draft of QA 5 with a new agent, because the first one ended with its session: the full suites on the final target, the verdict on QA-062, the table of checks, the result, the identity at the end | `9c79b06`, identity files=86 diff=63d6d0856620 untracked=24/3b92142b4274 | 2026-12-28 15:06 | 2026-12-28 15:56 | handed off | [qa-005.md](qa-005.md), complete; model claude-sonnet-5-6 | QA-081..QA-100, the range of QA 5 (used 081) |
+| Build 10 | developer | Claude Code / role default | none | Fix round 4 of the change, round 1 of each finding: ANALYSIS-061, QA-081, and the pattern of the middle-click test | `9c79b06`, identity files=86 diff=63d6d0856620 untracked=24/3b92142b4274 | 2026-12-28 15:58 | | running | handoff in History | none |
 
 ## Findings
 
-Open 3 · deferred 12 · verified 20 · dismissed 0 · duplicate 0
+Open 2 · deferred 12 · verified 23 · dismissed 1 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-021 | [Analysis 2](analysis-002.md) | B.5; decision 12; Nothing is staged unseen | warning | yes: after a change of the tab and back, a file taken away by another program puts the cursor on the first row, and Space writes it | awaiting-verification (fix round 2 of 2) | Build 9 | [Analysis 3](analysis-003.md): its first case is fixed, the case after a change of the tab still fails; [QA 4](qa-004.md): the first case holds in the built app |
-| QA-061 | [QA 4](qa-004.md) | A.7; Key hints; changed-files, open by mouse | warning | yes: after keys, a click in the middle of the cursor's row stages the file | awaiting-verification | Build 9 | pending |
-| QA-062 | [QA 4](qa-004.md) | B.8; the keyboard specs in WebKit | warning | yes: a test of this change failed once in ten runs in WebKit, and a real press may be lost | awaiting-verification | Build 9 | pending |
+| ANALYSIS-061 | [Analysis 4](analysis-004.md) | A.7; Key hints; the remainder of QA-061 | suggestion | no; the user asked for the fix | assigned (fix round 1 of 2) | Build 10 | pending |
+| QA-081 | [QA 5](qa-005.md) | B.8; the keyboard specs in WebKit | warning | yes: a test of this change failed once in WebKit on a lock of git's index that the test's own read likely held; a hosted run can fail on it | assigned (fix round 1 of 2) | Build 10 | pending |
+| QA-061 | [QA 4](qa-004.md) | A.7; Key hints; changed-files, open by mouse | warning | was blocking: after keys, a click in the middle of the cursor's row staged the file | verified | Build 9 | [QA 5](qa-005.md): 24 clicks at three widths and two panel widths in both groups |
+| QA-062 | [QA 4](qa-004.md) | B.8; the keyboard specs in WebKit | warning | was blocking: a test of this change failed once in ten runs in WebKit | verified | Build 9 | [QA 5](qa-005.md): 30 of 30 in WebKit, and the fix meets the cause by reading |
 | ANALYSIS-007 | [Analysis 1](analysis-001.md) | C.4 | suggestion | no | deferred | PM | none |
+| ANALYSIS-021 | [Analysis 2](analysis-002.md) | B.5; decision 12; Nothing is staged unseen | warning | was blocking: after a change of the tab and back, a file taken away by another program put the cursor on the first row, and Space wrote it | verified (fix round 2 of 2) | Build 9 | [Analysis 4](analysis-004.md): verified in the code, 30 probes; the draft of [QA 5](qa-005.md): holds in the built app with two tabs |
+| ANALYSIS-062 | [Analysis 4](analysis-004.md) | Nothing is staged unseen; decision 12 | suggestion | no | dismissed: the user accepted it as a known limit on 2026-12-28; the requirement has a sentence and a scenario for it, and decision 12 names it | PM | none |
 | ANALYSIS-008 | [Analysis 1](analysis-001.md) | C.1 to C.3 | suggestion | no | deferred | PM | none |
 | ANALYSIS-009 | [Analysis 1](analysis-001.md) | A.2; decision 1 | suggestion | no | deferred | PM | none |
 | ANALYSIS-010 | [Analysis 1](analysis-001.md) | A.5, A.6 | suggestion | no | deferred | PM | none |
@@ -358,6 +366,25 @@ Open 3 · deferred 12 · verified 20 · dismissed 0 · duplicate 0
   - The short walk of the main scenario by keys shows no difference from QA 4's.
   - Its observations, no finding: the new middle-click test collects writes with a pattern that matches no write address, so that expectation cannot fail, though the test still catches the fault through git's index; after the user's Space and a change of the tab within about a second, no cursor is drawn and the old diff stays; a crowded row shows no badge, which "Key hints" does not name; "Stage" of the cursor's row starts 10 px right of the middle.
 - Not known yet: the results of the full suites on the final target, and the verdict on QA-062.
+
+### 2026-12-28 15:25 · A new session goes on; triage of Analysis 4
+
+- A new PM session took over at 15:05, after the user's word. The first QA 5 agent ended with its session, so QA 5b, a new agent, finishes the draft `qa-005.md`: the four suites one after the other with 2 browser workers, the verdict on QA-062, the open places. Target at its start: head=c752e93 baseline=9c79b06 files=86 diff=63d6d0856620 untracked=24/3b92142b4274; only record commits moved the head.
+- ANALYSIS-021: verified, by Analysis 4 in the code and by the draft of QA 5 in the built app.
+- ANALYSIS-061: the user asked for the fix now. It waits for the end of QA 5b, because one checkout holds the target. Build 10: look for the row in `ngOnInit` in `badge-room.ts`, and change the width to 960 px after the arrows in the browser test of the row's middle. With it goes observation 1 of the draft of QA 5: the pattern that collects writes in that test matches no write address. Recheck: narrow, the file list's unit tests and the keyboard specs; the full suites of QA 5b carry over for the rest, because the fix touches one directive and one test.
+- ANALYSIS-062: the user accepted the limit. The requirement "Nothing is staged unseen" now names a cursor that nobody put, with a scenario; decision 12 has the same. `openspec validate --strict` passes. Evidence for the new scenario: the analyzer's probe in Analysis 4.
+
+### 2026-12-28 15:58 · QA 5 is complete; its triage; Build 10 starts
+
+- QA 5b handed off at 15:56 with the same identity before and after: files=86 diff=63d6d0856620 untracked=24/3b92142b4274. The report has no open place. All on Windows, quiet mode, 2 browser workers:
+  - The .NET suite: 1,259 passed, 0 failed. The timeout test of the draft runner, which failed once in QA 4, passed.
+  - The interface unit tests: 1,226 passed, and 13 script tests.
+  - The full browser suite in Edge: 695 passed, 125 skipped, 0 failed.
+  - The three keyboard specs in WebKit: 26 passed, 1 failed (QA-081); that test then passed alone and 20 of 20.
+  - Not run: the format check, a Mac, the real window.
+- QA-061 and QA-062: verified.
+- QA-081, warning, gated because task B.8 asks for the specs in WebKit and a hosted run can fail: the `status` helper of `keyboard-scenario.spec.ts` polls `git status` while the app writes, and that read can hold the lock of git's index. The cause is by reading, not proven. The fix is clear: `--no-optional-locks` in the reads that a spec polls, as `branches.spec.ts` has it. Assigned to Build 10 with ANALYSIS-061.
+- The full suites of QA 5b carry over to the target after Build 10 for everything but the file list's badges and the changed specs: Build 10 may touch only `badge-room.ts`, its unit test and the keyboard specs. The recheck checks that by the list of changed files.
 ## Follow-ups
 
 | ID | What | Moved to |

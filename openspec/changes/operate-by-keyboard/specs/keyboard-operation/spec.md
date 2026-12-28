@@ -211,7 +211,7 @@ One command SHALL stage what the cursor is on, or unstage it when it is staged: 
 - **THEN** nothing changes
 
 ### Requirement: Nothing is staged unseen
-A key SHALL NOT stage, unstage or discard a file that is not under the shown cursor. When the cursor's file leaves its group for another reason than the user's own command, such as another program that changed the repository, the cursor SHALL NOT go to another entry, and these keys SHALL do nothing until the user moves the cursor.
+A key SHALL NOT stage, unstage or discard a file that is not under the shown cursor. When the cursor was put by the user or by the chosen file, and its file leaves its group for another reason than the user's own command, such as another program that changed the repository, the cursor SHALL NOT go to another entry, and these keys SHALL do nothing until the user moves the cursor. A cursor that nobody put MAY go to another entry.
 
 #### Scenario: Another program takes the file
 - **GIVEN** the cursor is on an unstaged file with its diff open, and other unstaged files are listed
@@ -222,6 +222,11 @@ A key SHALL NOT stage, unstage or discard a file that is not under the shown cur
 - **GIVEN** the cursor is on the last unstaged file, and staged files are listed
 - **WHEN** the user presses the key for stage, and again before the list shows the result
 - **THEN** that one file is staged, and the second press stages and unstages nothing
+
+#### Scenario: A cursor that nobody put
+- **GIVEN** no file is chosen, the focus came into the list by Tab, and the list shows the cursor on its first file
+- **WHEN** another program reverts that file, and the user then presses the key for stage
+- **THEN** the cursor is shown on the file that is now first, and that file and no other is staged
 
 ### Requirement: Commit and push by keys
 One command SHALL put the focus into the commit message and, pressed there, SHALL commit. After a commit the focus SHALL go to the changed files list when changes are left, otherwise to the graph on the new commit. A notice that a git action leaves, with the actions that it offers, SHALL be reachable by the keys that move between the panels.
