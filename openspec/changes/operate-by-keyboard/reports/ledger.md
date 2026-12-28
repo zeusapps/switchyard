@@ -6,8 +6,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-28 22:05
-- Stage: 6. Close: Build 16 fixed the tests that failed in Validate; pushed again; waiting for Validate. Gate B is approved, also a release after the merge
+- Updated (UTC): 2026-12-28 22:43
+- Stage: 6. Close, held: the second run of Validate failed on Windows at one test (CI-003); Build 17 finds the cause; a rerun gives the Mac result. Gate B is approved, also a release after the merge
 - Target: baseline=9c79b06 files=96 diff=3c474a12a780 untracked=1/b7698b1689cf (the change after Build 16)
 - Waiting for the user: nothing
 - Next: the handoff of Build 16; a narrow recheck; push; a green Validate; merge, archive, version 0.1.4, the release; the completion note; the clean-up; then shut the computer down, as the user asked
@@ -129,6 +129,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 15 | developer | Claude Code / role default | none | Fixes of ANALYSIS-121 (with QA-161), 122, 123, 125; two sentences of the architecture text and one comment of ANALYSIS-126 | `9c79b06`, identity files=94 diff=5351d9301fb2 untracked=0/e3b0c44298fc | 2026-12-28 20:10 | 2026-12-28 20:18 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | QA 10 | qa | Claude Code / role default | none | Narrow recheck of Build 15: QA-161 and the behavior of ANALYSIS-122, 123, 125 in the built app; the diff view's unit tests; three browser specs in Edge, one in WebKit | `9c79b06`, identity files=94 diff=194ae6a0f591 untracked=0/e3b0c44298fc | 2026-12-28 20:18 | 2026-12-28 20:37 | handed off | [qa-010.md](qa-010.md); model claude-sonnet-5-6 | QA-181..QA-200 (none used) |
 | Build 16 | developer | Claude Code / role default | none | The failures of Validate on the pushed branch: CI-001 (Windows, one browser test) and CI-002 (macOS, seven browser tests) | `9c79b06`, identity files=94 diff=194ae6a0f591 untracked=0/e3b0c44298fc | 2026-12-28 21:54 | 2026-12-28 22:05 | handed off | handoff in History; model claude-sonnet-5-6 | none |
+| Build 17 | developer | Claude Code / role default | none | CI-003: one browser test of the single keys failed in the second run of Validate on Windows | `9c79b06`, identity files=96 diff=3c474a12a780 | 2026-12-28 22:43 | | running | handoff in History | none |
 | Analysis 8 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-121, 122, 123, 125 and of what Build 15 changed; targeted unit tests only | `9c79b06`, identity files=94 diff=194ae6a0f591 untracked=0/e3b0c44298fc | 2026-12-28 20:18 | 2026-12-28 20:30 | handed off | [analysis-008.md](analysis-008.md); model claude-opus-5-6 | ANALYSIS-141..ANALYSIS-160 (used 141-145) |
 | Analysis 7 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-101, 102, 104, 105 and review of Build 14; targeted unit tests only | `9c79b06`, identity files=94 diff=5351d9301fb2 untracked=0/e3b0c44298fc | 2026-12-28 19:20 | 2026-12-28 19:34 | handed off | [analysis-007.md](analysis-007.md); model claude-opus-5-6 | ANALYSIS-121..ANALYSIS-140 (used 121-128) |
 | Build 12 | developer | Claude Code / role default | none | After the user's trial: the four panel keys on Windows become Alt+1 to Alt+4; TRIAL-001; reproduction and fix of TRIAL-002 | `9c79b06`, identity head=9009089 files=87 diff=74e7bb9f008a untracked=0/e3b0c44298fc (the committed change) | 2026-12-28 18:02 | 2026-12-28 18:17 | handed off | handoff in History; model claude-sonnet-5-6 | none |
@@ -141,8 +142,11 @@ Open 2 · deferred 23 · verified 41 · dismissed 2 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CI-001 | Validate on the pushed branch, Windows | Main scenario; the commit box | critical | yes | awaiting-verification (fix round 1 of 2) | Build 16 | the next run of Validate |
+| CI-003 | The second run of Validate, Windows | E.2; single keys | critical | yes | assigned (fix round 1 of 2) | Build 17 | pending |
+| CI-001 | Validate on the pushed branch, Windows | Main scenario; the commit box | critical | yes | verified | Build 16 | the second run of Validate, Windows: the test passed |
+| Build 17 | developer | Claude Code / role default | none | CI-003: one browser test of the single keys failed in the second run of Validate on Windows | `9c79b06`, identity files=96 diff=3c474a12a780 | 2026-12-28 22:43 | | running | handoff in History | none |
 | CI-002 | Validate on the pushed branch, macOS | the keyboard on a Mac | critical | yes | awaiting-verification (fix round 1 of 2) | Build 16 | the next run of Validate |
+| Build 17 | developer | Claude Code / role default | none | CI-003: one browser test of the single keys failed in the second run of Validate on Windows | `9c79b06`, identity files=96 diff=3c474a12a780 | 2026-12-28 22:43 | | running | handoff in History | none |
 | ANALYSIS-141 | [Analysis 8](analysis-008.md) | E.4 | suggestion | no | deferred: a step that ends in "There are no more changes." forgets the scroll place, so the step after it can start from the wrong change; brought in by Build 15; a one-line fix is tried | PM | none |
 | ANALYSIS-142 | [Analysis 8](analysis-008.md) | the architecture text | suggestion | no | deferred | PM | none |
 | ANALYSIS-143 | [Analysis 8](analysis-008.md) | decision 12 | suggestion | no | deferred | PM | none |
@@ -618,6 +622,11 @@ Open 2 · deferred 23 · verified 41 · dismissed 2 · duplicate 1
 - The PM read the changed lines of the specs: no test is skipped and no expectation is taken away; six expectations are added. No separate report by QA: the build changes tests only, and the run of Validate on both systems is its independent check.
 - A remark of the developer for the user, not a finding: after every commit that leaves changes, the diff of the next changed file opens and covers the graph, also when the commit was made by the mouse. Before this change the graph stayed in view. It is as design decision 14 says; the PM names it to the user in the final report.
 - Target: head=e49e122 baseline=9c79b06 files=96 diff=3c474a12a780 untracked=1/b7698b1689cf.
+### 2026-12-28 22:43 · The second run of Validate failed on Windows at another test; Build 17 starts
+
+- The run on the commit c5cab2d: Windows 698 passed, 125 skipped, 1 failed; the macOS job was cancelled when the Windows job failed, so there is still no Mac result. The test of CI-001 passed.
+- CI-003: `keyboard-operation.spec.ts:175`, "single keys and single leaders of the key file run anywhere but in a text field": after the key of the main view and then the single leader, the strip of the series did not show for 15 seconds. The test passed in the first run and on this computer. Not known yet: whether the test presses the second key too early, or the app loses a key pressed right after a panel key.
+- Build 17 finds which. In parallel the PM started a rerun of the failed and cancelled jobs of this run, to get a Mac result for the fixes of Build 16. A green rerun does not close CI-003: the merge waits for the cause.
 ## Follow-ups
 
 | ID | What | Moved to |
