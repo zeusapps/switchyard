@@ -20,7 +20,7 @@ Every action that a key can run SHALL be a command of the app that the command p
 - **THEN** nothing is committed, and the app says why in the same words as the unavailable command does
 
 ### Requirement: One key map
-Every key that runs a command SHALL come from one key map, which says for each command its key on Windows and on macOS and the place where the key runs: the whole window or one panel. The key that runs a command and the text that shows it SHALL always be the same. No two commands that can run in the same place SHALL have the same key; the exceptions are a key that types a character, and Escape, when a panel and the whole window both have it: it runs the panel's command in that panel.
+Every key that runs a command SHALL come from one key map, which gives each command its key on Windows and on macOS and its place: the whole window or one panel. The key and the text that shows it SHALL always be the same. No two commands that can run in the same place SHALL have the same key; the exception is a key without a modifier, other than a function key or the menu key, that a panel and the whole window both have: it runs the panel's command in that panel.
 
 #### Scenario: The text and the key agree
 - **GIVEN** the command panel shows a key beside "Find commits"
@@ -62,7 +62,7 @@ A key that uses the main modifier SHALL use Ctrl on Windows and Cmd on macOS, an
 - **THEN** the command panel opens
 
 ### Requirement: Keys do not fight with typing
-A key that types a character SHALL run a command only while the focus is in the place of that key, one panel or the whole window, and not in a text field. While a dialog, a menu, the command panel or a key series is open, only the keys of that surface SHALL run.
+A key without a modifier, other than a function key or the menu key, SHALL run a command only while the focus is in the place of that key, one panel or the whole window, and not in a text field. While a dialog, a menu, the command panel or a key series is open, only the keys of that surface SHALL run.
 
 #### Scenario: Typing a message
 - **GIVEN** the focus is in the commit message

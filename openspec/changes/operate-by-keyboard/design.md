@@ -50,7 +50,7 @@ The user settled on 2026-12-27: the foundation (1 to 3), badges always visible (
 18. **One modifier.** One function answers "is the main modifier held" for the system: Ctrl on Windows, Cmd on a Mac, and every key uses it. A letter is matched by its physical key, so the map works with any keyboard layout.
 19. **The shortcuts screen.** A window from the app's own overlay, opened by the command "Keyboard shortcuts" in the command panel and by its keys. On top the main scenario as its steps with their current keys; below every entry of the key map by group, and a short fixed part for the keys inside lists, trees and text fields. A filter field. Built from the key map, so the user's own keys show.
 20. **The default keys, a first draft.** "Mod" is Ctrl on Windows and Cmd on a Mac. Chosen by where the hands are: the right hand on the arrows and Enter, the left on Space, Escape and the modifiers; one key for stage and unstage; bigger steps by a modifier on the same arrows; push alone on its key.
-    - Go to the uncommitted changes: Mod with the key left of 1.
+    - Go to the uncommitted changes: Mod with the key left of 1; on a Mac Cmd+0, because the system takes Cmd with that key.
     - Go in: Right or Enter. Go back: Left or Escape.
     - Next and previous change: Mod+Down, Mod+Up. Next and previous file: Alt+Down, Alt+Up.
     - Stage or unstage the file, in the list and from inside the diff: Space. A change or the chosen lines, inside the diff: Shift+Space. Discard: Delete.
