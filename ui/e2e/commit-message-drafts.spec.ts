@@ -419,10 +419,10 @@ test.describe("the message box after the user's trial", () => {
     await page.setViewportSize({ width: 900, height: 700 });
     await expectAligned(page);
     // The box is empty and Draft is available, so Ctrl+Enter drafts: the shown key says so.
-    await expect(page.getByTestId("draft-key")).toHaveText(/^(Ctrl|Cmd)\+Enter$/);
+    await expect(page.getByTestId("draft-key")).toHaveAttribute("aria-label", /^(Ctrl|Command)\+Enter$/);
     await summary(page).fill("Fix it");
-    await expect(page.getByTestId("draft-key")).toHaveText(/^(Ctrl|Cmd)\+Shift\+Enter$/);
-    await expect(page.getByTestId("commit-key")).toHaveText(/^(Ctrl|Cmd)\+Enter$/);
+    await expect(page.getByTestId("draft-key")).toHaveAttribute("aria-label", /^(Ctrl\+Shift|Shift\+Command)\+Enter$/);
+    await expect(page.getByTestId("commit-key")).toHaveAttribute("aria-label", /^(Ctrl|Command)\+Enter$/);
   });
 
   for (const [lines, width, height] of [

@@ -107,7 +107,7 @@
           <span class="detail" [id]="'menu-detail-' + action.id">{{ action.detail }}</span>
         </button>
       } @else {
-        <button type="button" cdkMenuItem [class.attached]="action.attached" [cdkMenuItemDisabled]="!!action.disabled" [attr.data-testid]="action.disabled ? 'menu-note' : null" [attr.aria-keyshortcuts]="action.shortcut ?? null" (cdkMenuItemTriggered)="execute(action)">{{ action.title }}@if (action.shortcut) {<span class="menu-key" aria-hidden="true" [attr.data-key]="action.shortcut"></span>}</button>
+        <button type="button" cdkMenuItem [class.attached]="action.attached" [cdkMenuItemDisabled]="!!action.disabled" [attr.data-testid]="action.disabled ? 'menu-note' : null" [attr.aria-keyshortcuts]="action.shortcut ? (action.shortcut | keyWords) : null" (cdkMenuItemTriggered)="execute(action)">{{ action.title }}@if (action.shortcut) {<app-keys class="menu-key" aria-hidden="true" [key]="action.shortcut" />}</button>
       }
     }
   </div>

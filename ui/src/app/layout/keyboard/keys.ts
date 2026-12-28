@@ -3,7 +3,7 @@ import { Directive, Injectable, computed, DestroyRef, effect, inject, signal, un
 import { isMac } from "../../shared/platform";
 import { AppStore } from "../../state/app.store";
 import { Action, Actions, commandOf } from "../overlays/actions";
-import { KeyMap, Place, kindOf, keyText, lookup, seriesOf, strokeOf, typesNothing } from "../overlays/keymap";
+import { KeyMap, Place, kindOf, lookup, seriesOf, strokeOf, typesNothing } from "../overlays/keymap";
 import { Panels } from "./panels";
 
 /** The panels by what holds them. The first that holds the focus is the place of the key. */
@@ -16,7 +16,7 @@ const PANELS: readonly [Place, string][] = [
 ];
 
 /** Where the user types. */
-const TEXT_FIELD = "input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]";
+const TEXT_FIELD = "input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable]:not([contenteditable=false])";
 
 /**
  * The one handler of the keys that run commands (design decisions 2, 5 and 6): it looks a stroke up in the key map and runs the
@@ -38,9 +38,9 @@ export class Keys {
     const mac = isMac();
     const keys = seriesOf(this.map.entries(), leader.key, mac, leader.places).map(({ second, command }) => {
       const action = this.actions.command(command);
-      return { key: keyText(second, mac), title: commandOf(command)?.title ?? action.title, unavailable: action.unavailable ?? null };
+      return { key: second, title: commandOf(command)?.title ?? action.title, unavailable: action.unavailable ?? null };
     });
-    return { leader: keyText(leader.key, mac), keys };
+    return { leader: leader.key, keys };
   });
 
   constructor() {
@@ -53,6 +53,7 @@ export class Keys {
   /** Takes the keys of the window until the returned function is called. */
   listen(): () => void {
     // A chord is taken before any element of the window can take it. A single key is taken after, so that a control that uses it wins.
+    // The same holds for a series by its leader.
     const first = (event: KeyboardEvent) => this.first(event);
     const last = (event: KeyboardEvent) => this.last(event);
     this.document.addEventListener("keydown", first, true);
@@ -117,7 +118,11 @@ export class Keys {
     }
     const panel = PANELS.find(([, selector]) => target?.closest(selector))?.[0];
     const places: Place[] = panel ? [panel, "window"] : ["window"];
-    for (const entry of lookup(this.map.entries(), stroke, places, mac)) {
+    const found = lookup(this.map.entries(), stroke, places, mac);
+    // A key that a panel has for itself is the panel's there, also while its command cannot run: the window's command of the same
+    // key does not run. Escape is the one key that the panel takes first and the window after it.
+    const own = stroke === "Escape" ? [] : found.filter((entry) => entry.place !== "window");
+    for (const entry of own.length ? own : found) {
       const info = commandOf(entry.command);
       const isSeries = kindOf(mac ? entry.mac : entry.windows) === "series";
       if (isSeries) {
@@ -139,6 +144,9 @@ export class Keys {
     const mac = isMac();
     const stroke = strokeOf(event, mac);
     const overlay = this.store.overlay()!;
+    const single = kindOf(stroke) === "single";
+    // A key that types stays a field's own here too, such as the field of the command panel or of a dialog.
+    if (single && !typesNothing(stroke) && event.target instanceof Element && event.target.closest(`${TEXT_FIELD},select`)) return;
     // Only the window's keys: a chord of a panel cannot run here, and a field of a dialog may need it.
     const found = lookup(this.map.entries(), stroke, ["window"], mac);
     if (overlay.kind === "commands" && found.some((entry) => entry.command === "command-panel")) {
@@ -153,7 +161,7 @@ export class Keys {
     }
     // The browser does nothing of its own with a chord of the app, such as its search or its print. Enter still presses a button.
     // A function key too, which the browser would take for its help.
-    if (event.key !== "Enter" && found.some((entry) => kindOf(mac ? entry.mac : entry.windows) !== "single" || entry.command === "open-menu" || /F\d+$/.test(stroke))) event.preventDefault();
+    if (event.key !== "Enter" && found.some((entry) => !single || entry.command === "open-menu" || /F\d+$/.test(stroke))) event.preventDefault();
   }
 }
 

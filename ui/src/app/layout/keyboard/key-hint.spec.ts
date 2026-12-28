@@ -2,6 +2,7 @@ import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { AppStore } from "../../state/app.store";
 import { KeyMap } from "../overlays/keymap";
+import { keysIn } from "./keys-in";
 import { RefActions } from "../overlays/ref-actions";
 import { RepoToolbar } from "../repo-toolbar/repo-toolbar";
 
@@ -18,7 +19,7 @@ function toolbar() {
   const fixture = TestBed.createComponent(RepoToolbar);
   const badges = () => {
     fixture.detectChanges();
-    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll("app-key-hint:not([hidden])")).map((badge) => badge.getAttribute("data-key"));
+    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll("app-key-hint:not([hidden])")).map((badge) => keysIn(badge));
   };
   return { fixture, badges, hints, map: TestBed.inject(KeyMap) };
 }
@@ -28,9 +29,11 @@ describe("the badges of buttons", () => {
     expect(toolbar().badges()).toEqual(["Ctrl+G F", "Ctrl+G D", "Ctrl+G P", "Ctrl+G B", "Ctrl+G H", "Ctrl+G U"]);
   });
 
-  it("show a Mac's signs on a Mac", () => {
+  it("show a Mac's signs on a Mac, and name the keys by their words", () => {
     vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
-    expect(toolbar().badges()[0]).toBe("⌘G F");
+    const { badges, fixture } = toolbar();
+    expect(badges()[0]).toBe("Command+G F");
+    expect(Array.from((fixture.nativeElement as HTMLElement).querySelector("app-key-hint")!.querySelectorAll("[data-cap]")).map((cap) => cap.getAttribute("data-cap"))).toEqual(["⌘", "G", "F"]);
   });
 
   it("follow the user's key, go with a removed one, and go altogether when turned off", () => {

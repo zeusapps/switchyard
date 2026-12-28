@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test, expect, scrollSettled } from "./app";
+import { test, expect, keycaps, scrollSettled } from "./app";
 import { Sandbox, type Repo } from "./repository";
 
 /**
@@ -187,7 +187,7 @@ test("a part of a file is staged by keys, and then the whole file with the next 
   const badge = page.locator('[data-testid="hunk-stage"] app-key-hint').filter({ visible: true });
   await expect(badge).toHaveCount(1);
   await expect(badge).toBeVisible();
-  await expect(badge).toHaveAttribute("data-key", "Space");
+  await expect(keycaps(badge)).toHaveAttribute("aria-label", "Space");
   // Every hunk keeps the room of the badges, so no button moves when the cursor goes to another change or a press takes the keyboard.
   const buttons = page.getByTestId("hunk-stage");
   const places = async () => (await Promise.all((await buttons.all()).map((button) => button.boundingBox()))).map((box) => [box!.x, box!.width]);

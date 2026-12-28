@@ -94,8 +94,7 @@ textarea {
   justify-content: flex-end;
   flex-wrap: wrap;
 }
-kbd {
-  font: inherit;
+app-keys {
   font-size: var(--text-xs);
   color: var(--muted);
 }
@@ -119,7 +118,7 @@ button {
 
 // In a narrow panel the key hints go first: the shortcuts still work, and the buttons keep their accessible shortcut (aria-keyshortcuts).
 @container (max-width: 300px) {
-  kbd {
+  app-keys {
     display: none;
   }
 }
@@ -144,7 +143,7 @@ button {
   @include ai-border(var(--surface));
 }
 
-.commit:not(:disabled) kbd {
+.commit:not(:disabled) app-keys {
   color: inherit;
   opacity: 0.8;
 }

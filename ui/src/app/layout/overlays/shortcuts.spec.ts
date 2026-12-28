@@ -10,8 +10,8 @@ function screen() {
   fixture.detectChanges();
   const all = (selector: string) => Array.from(element.querySelectorAll(selector));
   const listed = () => all('[data-testid="shortcut"]').map((row) => row.getAttribute("data-command")!);
-  const keys = (command: string) => all(`[data-testid="shortcut"][data-command="${command}"] kbd`).map((key) => key.textContent);
-  const steps = () => all('[data-testid="shortcut-step"]').map((step) => Array.from(step.querySelectorAll(".step, .title, .missing, kbd")).map((part) => part.textContent!.trim()).join(" "));
+  const keys = (command: string) => all(`[data-testid="shortcut"][data-command="${command}"] app-keys`).map((key) => key.getAttribute("aria-label"));
+  const steps = () => all('[data-testid="shortcut-step"]').map((step) => Array.from(step.querySelectorAll(".step, .title, .missing, app-keys")).map((part) => part.getAttribute("aria-label") ?? part.textContent!.trim()).join(" "));
   const filter = (text: string) => {
     const field = element.querySelector("input")!;
     field.value = text;
@@ -60,6 +60,6 @@ describe("the shortcuts screen", () => {
 
   it("writes a Mac's signs on a Mac", () => {
     vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
-    expect(screen().keys("command-panel")).toEqual(["⌘P"]);
+    expect(screen().keys("command-panel")).toEqual(["Command+P"]);
   });
 });

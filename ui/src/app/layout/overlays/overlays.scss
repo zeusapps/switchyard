@@ -55,14 +55,11 @@ dialog:has(app-shortcuts) { margin: min(6vh, 56px) auto auto; }
     &[aria-disabled="true"] { color: var(--muted); cursor: default; }
   }
 
-  // Drawn from an attribute, so that the entry's text is its name alone.
   .menu-key {
     margin-left: auto;
     padding-left: var(--space-4);
     color: var(--muted);
     font-size: var(--text-sm);
-
-    &::after { content: attr(data-key); }
   }
 }
 

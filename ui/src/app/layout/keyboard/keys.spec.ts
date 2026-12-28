@@ -5,6 +5,7 @@ import { tab } from "../../state/fake-repository-service";
 import { COMMANDS } from "../overlays/actions";
 import { KeyMap } from "../overlays/keymap";
 import { RefActions } from "../overlays/ref-actions";
+import { keysIn } from "./keys-in";
 import { Keys } from "./keys";
 import { SeriesStrip } from "./series-strip";
 
@@ -268,6 +269,53 @@ describe("a chord of a panel behind a dialog", () => {
   });
 });
 
+describe("a single key for a command of the whole window", () => {
+  const give = (map: KeyMap, keys: [command: string, place: string, key: string][]) =>
+    map.entries.update((entries) => [...entries, ...keys.map(([command, place, key]) => ({ command, place: place as never, windows: key, mac: key }))]);
+
+  it("runs wherever no text is typed, and not in a text field or behind a dialog", () => {
+    const { store, map, overlay } = setup();
+    give(map, [["open", "window", "A"]]);
+    for (const html of [GRAPH, LIST, DIFF, "<button data-focus></button>", '<input type="checkbox" data-focus>']) press("a", {}, focused(html));
+    press("a");
+    expect(store.openWithDialog).toHaveBeenCalledTimes(6);
+    for (const html of [SUMMARY, '<textarea data-focus></textarea>', '<div contenteditable="" data-focus></div>', '<app-file-list><input data-focus></app-file-list>']) {
+      expect(press("a", {}, focused(html)).defaultPrevented).toBe(false);
+    }
+    for (const kind of ["confirm", "menu", "commands", "prompt", "shortcuts"]) {
+      overlay.set({ kind });
+      expect(press("a").defaultPrevented).toBe(false);
+    }
+    expect(store.openWithDialog).toHaveBeenCalledTimes(6);
+  });
+
+  it("is the panel's own where the panel has the same key, also while the panel's command cannot run", () => {
+    const { store, map } = setup();
+    give(map, [["open", "window", "F"]]);
+    for (const html of [LIST, DIFF]) press("f", {}, focused(html));
+    expect(store.openWithDialog).not.toHaveBeenCalled();
+    press("f", {}, focused(GRAPH));
+    expect(store.openWithDialog).toHaveBeenCalledOnce();
+  });
+
+  it("starts a series as its leader, with the second key listed in the strip, but not in a text field or behind a dialog", () => {
+    const { refs, keys, map, overlay } = setup();
+    give(map, [["push", "window", "G P"]]);
+    expect(press("g", {}, focused(SUMMARY)).defaultPrevented).toBe(false);
+    expect(keys.series()).toBeNull();
+    // Behind a dialog a field of it keeps the letter.
+    overlay.set({ kind: "prompt" });
+    expect(press("g", {}, focused("<input data-focus>")).defaultPrevented).toBe(false);
+    expect(press("g").defaultPrevented).toBe(false);
+    overlay.set(null);
+    expect(press("g", {}, focused(GRAPH)).defaultPrevented).toBe(true);
+    expect(keys.series()).toEqual({ leader: "G", keys: [{ key: "P", title: "Push", unavailable: null }] });
+    press("p");
+    expect(refs.push).toHaveBeenCalledOnce();
+    expect(keys.series()).toBeNull();
+  });
+});
+
 describe("typing", () => {
   it("runs no command for letters, digits, spaces and brackets in a field", () => {
     const { keys, store } = setup();
@@ -290,7 +338,7 @@ describe("the git series", () => {
   it.each([["f", "fetchRemotes"], ["d", "pull"], ["p", "push"], ["b", "createBranch"], ["h", "stash"]] as const)("runs its command for %s", (second, action) => {
     const { refs, keys } = setup();
     expect(press("g", ctrl).defaultPrevented).toBe(true);
-    expect(keys.series()!.leader).toBe("Ctrl+G");
+    expect(keys.series()!.leader).toBe("Mod+G");
     expect(press(second).defaultPrevented).toBe(true);
     expect(refs[action]).toHaveBeenCalledOnce();
     expect(keys.series()).toBeNull();
@@ -302,7 +350,7 @@ describe("the git series", () => {
     press("g", ctrl);
     strip.detectChanges();
     const entries = Array.from((strip.nativeElement as HTMLElement).querySelectorAll('[data-testid="series-key"]'));
-    expect(entries.map((entry) => entry.textContent!.trim())).toEqual(["F Fetch all remotes", "D Pull", "P Push", "B Create branch", "H Stash changes", "U Pop the newest stash"]);
+    expect(entries.map((entry) => `${keysIn(entry)} ${entry.textContent!.trim()}`)).toEqual(["F Fetch all remotes", "D Pull", "P Push", "B Create branch", "H Stash changes", "U Pop the newest stash"]);
     expect(entries[5].getAttribute("title")).toBe("There is no stash to pop.");
     press("u");
     strip.detectChanges();

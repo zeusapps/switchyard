@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { isMac } from "../../shared/platform";
+import { Keycaps } from "../keyboard/keycaps";
 import { commandOf } from "./actions";
-import { GROUPS, KeyMap, Place, keyFor, keyText } from "./keymap";
+import { GROUPS, KeyMap, Place, keyFor, keyParts, keyText } from "./keymap";
 
 /** The main scenario as its steps, each with the commands whose keys it shows (design decision 19). */
 const STEPS: readonly [string, readonly string[]][] = [
@@ -40,10 +41,11 @@ interface Row {
 @Component({
   selector: "app-shortcuts",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Keycaps],
   template: `
     <header>
       <h2 id="overlay-title">Keyboard shortcuts</h2>
-      <kbd>Esc</kbd>
+      <app-keys key="Escape" />
     </header>
     <input #field autofocus type="text" aria-label="Filter shortcuts" placeholder="Filter by command or key" autocomplete="off" spellcheck="false" [value]="query()" (input)="query.set(field.value)" />
     <div class="body" tabindex="0" role="region" aria-label="Shortcuts">
@@ -59,7 +61,7 @@ interface Row {
                     <li>
                       <span class="title">{{ row.title }}</span>
                       @for (key of row.keys; track key) {
-                        <kbd>{{ key }}</kbd>
+                        <app-keys [key]="key" />
                       } @empty {
                         <span class="missing">No key</span>
                       }
@@ -81,7 +83,7 @@ interface Row {
                 @if (row.where) { <span class="where">{{ row.where }}</span> }
                 <span class="keys">
                   @for (key of row.keys; track key) {
-                    <kbd>{{ key }}</kbd>
+                    <app-keys [key]="key" />
                   }
                 </span>
               </li>
@@ -98,7 +100,7 @@ interface Row {
                 <span class="title">{{ row.title }}</span>
                 <span class="keys">
                   @for (key of row.keys; track key) {
-                    <kbd>{{ key }}</kbd>
+                    <app-keys [key]="key" />
                   }
                 </span>
               </li>
@@ -127,9 +129,10 @@ interface Row {
     ul li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); min-height: 20px; }
     .title { flex: 1; min-width: 160px; }
     .where, .missing { color: var(--muted); font-size: var(--text-sm); }
-    .keys { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1); min-width: 110px; }
-    kbd { padding: 0 5px; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--ink); font: inherit; font-size: var(--text-sm); white-space: nowrap; }
-    header kbd { color: var(--muted); border: 0; }
+    /* Two keys of one command stand further apart than the two strokes of a series. */
+    .keys { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); min-width: 110px; }
+    app-keys { color: var(--ink); font-size: var(--text-sm); line-height: 16px; }
+    header app-keys { color: var(--muted); }
   `,
 })
 export class Shortcuts {
@@ -143,7 +146,7 @@ export class Shortcuts {
     for (const entry of this.map.entries()) {
       if (!keyFor(entry, mac)) continue;
       const row = rows.get(entry.command) ?? { keys: new Set<string>(), places: new Set<Place>() };
-      row.keys.add(keyText(keyFor(entry, mac), mac));
+      row.keys.add(keyFor(entry, mac));
       row.places.add(entry.place);
       rows.set(entry.command, row);
     }
@@ -152,7 +155,7 @@ export class Shortcuts {
 
   protected readonly steps = computed(() =>
     STEPS.map(([title, commands]) => ({ title, rows: commands.map((id) => this.rows().get(id) ?? this.row(id, [], "")) }))
-      .filter((step) => this.matches(step.title, ...step.rows.flatMap((row) => [row.title, ...row.keys]))),
+      .filter((step) => this.matches(step.title, ...step.rows.flatMap((row) => [row.title, ...this.texts(row.keys)]))),
   );
 
   protected readonly groups = computed(() => {
@@ -162,18 +165,23 @@ export class Shortcuts {
     return groups
       .map(([title, ids]) => ({
         title,
-        rows: ids.flatMap((id) => rows.get(id) ?? []).filter((row) => this.matches(title, row.title, row.where, ...row.keys)),
+        rows: ids.flatMap((id) => rows.get(id) ?? []).filter((row) => this.matches(title, row.title, row.where, ...this.texts(row.keys))),
       }))
       .filter((group) => group.rows.length > 0);
   });
 
   protected readonly fixed = computed(() => {
-    const mac = isMac();
-    return FIXED.map(([keys, title]) => ({ title, keys: keys.split(" ").map((key) => keyText(key, mac)) })).filter((row) => this.matches(row.title, ...row.keys));
+    return FIXED.map(([keys, title]) => ({ title, keys: keys.split(" ") })).filter((row) => this.matches(row.title, ...this.texts(row.keys)));
   });
 
   private row(id: string, keys: string[], where: string): Row {
     return { id, keys, where, title: commandOf(id)?.title ?? id };
+  }
+
+  /** What the filter finds a key by: its words and what its keycaps show. */
+  private texts(keys: string[]): string[] {
+    const mac = isMac();
+    return keys.flatMap((key) => [keyText(key, mac), ...keyParts(key, mac).map((stroke) => stroke.map((cap) => cap.sign).join(""))]);
   }
 
   /** Every word of the filter is somewhere in these texts. */

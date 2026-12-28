@@ -1,0 +1,16 @@
+// Trial layout for the left hand (Windows): copy this file as keymap.json into the data folder, then run "Reload key map".
+{
+  "panel-main": ["A", "Alt+2"],
+  "panel-files": ["D", "Alt+3"],
+  "panel-message": ["C", "Alt+4"],
+  "next-change": ["S", "Mod+Down"],
+  "previous-change": ["W", "Mod+Up"],
+  "next-file": ["E", "Alt+Down"],
+  "previous-file": ["Q", "Alt+Up"],
+  "fetch": ["G F", "Mod+G F"],
+  "pull": ["G D", "Mod+G D"],
+  "push": ["G P", "Mod+G P"],
+  "create-branch": ["G B", "Mod+G B"],
+  "stash": ["G H", "Mod+G H"],
+  "pop": ["G U", "Mod+G U"]
+}

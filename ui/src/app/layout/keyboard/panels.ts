@@ -35,6 +35,15 @@ const ENTRIES: Record<PanelId, readonly string[]> = {
   message: ['[data-testid="commit-summary"]'],
 };
 
+/**
+ * The parts of a panel's content that a panel key may give back the focus to. A button or a switch of these panels, such as "Amend"
+ * or a view switch, is not one: the arrows do nothing there (design decision 16).
+ */
+const CONTENT: Partial<Record<PanelId, string>> = {
+  main: '[data-testid="graph"],.diff-viewport,[data-testid="markdown-document"],[data-testid="diff-view"] .special,[data-testid="diff-view"]',
+  message: '[data-testid="commit-summary"],[data-testid="commit-description"]',
+};
+
 /** Focuses with the ring shown: a chord of the panel keys does not show it by itself after a click. */
 export const focusShown = (element: HTMLElement): void => element.focus({ focusVisible: true } as FocusOptions);
 
@@ -138,7 +147,8 @@ export class Panels {
     // The changed files list and the sidebar's tree keep their own cursor, and a notice starts at the first action that it offers.
     // So the sidebar never gives back another thing that had the focus in it, such as the raccoon or the filter.
     const last = panel === "files" || panel === "notice" || panel === "sidebar" ? undefined : this.memory.get(this.key(panel));
-    if (last?.isConnected && shown(last) && this.panelOf(last) === panel) return last;
+    const content = CONTENT[panel];
+    if (last?.isConnected && shown(last) && this.panelOf(last) === panel && (!content || last.matches(content))) return last;
     const selector = ROOTS.find(([id]) => id === panel)![1];
     const roots = Array.from(this.document.querySelectorAll<HTMLElement>(selector)).filter(shown);
     for (const wanted of ENTRIES[panel]) {

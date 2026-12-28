@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { test, expect } from "./app";
+import { test, expect, keycaps } from "./app";
 import { Sandbox, type Repo } from "./repository";
 
 /**
@@ -104,12 +104,12 @@ test("the same key unstages, discard asks first, and a commit leaves the focus o
   await expect(page.locator('[data-testid="file-list"] app-key-hint[data-command="stage-cursor"]')).toHaveCount(1);
   const row = page.locator('[data-testid="file-list"] .row.cursor');
   await expect(row.locator('app-key-hint[data-command="stage-cursor"]')).toBeVisible();
-  await expect(row.locator('app-key-hint[data-command="stage-cursor"]')).toHaveAttribute("data-key", "Space");
-  await expect(row.locator('app-key-hint[data-command="discard-cursor"]')).toHaveAttribute("data-key", mac ? "⌫" : "Delete");
+  await expect(keycaps(row.locator('app-key-hint[data-command="stage-cursor"]'))).toHaveAttribute("aria-label", "Space");
+  await expect(keycaps(row.locator('app-key-hint[data-command="discard-cursor"]'))).toHaveAttribute("aria-label", mac ? "Backspace" : "Delete");
 
   // The menu names the keys.
   await page.keyboard.press("Shift+F10");
-  await expect(page.getByRole("menuitem", { name: "Stage", exact: true }).locator(".menu-key")).toHaveAttribute("data-key", "Space");
+  await expect(keycaps(page.getByRole("menuitem", { name: "Stage", exact: true }))).toHaveAttribute("aria-label", "Space");
   await page.keyboard.press("Escape");
   await expect(list(page)).toBeFocused();
 

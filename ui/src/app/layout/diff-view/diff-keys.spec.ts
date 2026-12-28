@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { AppStore } from "../../state/app.store";
 import type { OpenDiff } from "../../state/with-diff";
 import type { ChosenFile } from "../../state/with-changes";
+import { keysIn } from "../keyboard/keys-in";
 import { Panels } from "../keyboard/panels";
 import { Actions } from "../overlays/actions";
 import { DiffView } from "./diff-view";
@@ -248,13 +249,13 @@ describe("the diff by keys", () => {
   it("names the keys of the key map in its hint, with the signs of the system", () => {
     const windows = setup();
     const hint = () => windows.host.querySelector('[data-testid="choice-hint"]')!;
-    expect(hint().textContent).toContain("Shift+Up or Shift+Down");
+    expect(keysIn(hint())).toBe("Shift+Up Shift+Down");
     expect(hint().getAttribute("title")).toBe("Shift+click chooses a range and Ctrl+click adds or removes a line. Space stages the chosen lines, or the change at the cursor. Shift+Space stages the whole file. Delete discards, after a question.");
     windows.fixture.nativeElement.remove();
 
     TestBed.resetTestingModule();
     vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
     const mac = setup(openOf(textDiff("a.txt"), "staged"));
-    expect(mac.host.querySelector('[data-testid="choice-hint"]')!.getAttribute("title")).toBe("⇧click chooses a range and ⌘click adds or removes a line. Space unstages the chosen lines, or the change at the cursor. ⇧Space unstages the whole file.");
+    expect(mac.host.querySelector('[data-testid="choice-hint"]')!.getAttribute("title")).toBe("Shift+click chooses a range and Command+click adds or removes a line. Space unstages the chosen lines, or the change at the cursor. Shift+Space unstages the whole file.");
   });
 });

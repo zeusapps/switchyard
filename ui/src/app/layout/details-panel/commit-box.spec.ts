@@ -140,14 +140,14 @@ describe("CommitBox drafting", () => {
   it("shows the keys: Ctrl+Enter commits and Ctrl+Shift+Enter drafts once something is written", () => {
     const { query } = setup({ summary: "Fix" });
 
-    expect(query("commit-key")!.textContent).toBe("Ctrl+Enter");
-    expect(query("draft-key")!.textContent).toBe("Ctrl+Shift+Enter");
+    expect(query("commit-key")!.getAttribute("aria-label")).toBe("Ctrl+Enter");
+    expect(query("draft-key")!.getAttribute("aria-label")).toBe("Ctrl+Shift+Enter");
   });
 
   it("says that Ctrl+Enter drafts while the box is empty and Draft is available", () => {
     const { query } = setup();
 
-    expect(query("draft-key")!.textContent).toBe("Ctrl+Enter");
+    expect(query("draft-key")!.getAttribute("aria-label")).toBe("Ctrl+Enter");
     expect(query("commit-key")).toBeNull();
   });
 

@@ -1,5 +1,5 @@
 import { COMMANDS } from "./actions";
-import { DEFAULT_KEYS, KeyEntry, keyFor, keyMapProblems, keyText, kindOf, lookup, readKey, seriesOf, strokeOf, withUserKeys } from "./keymap";
+import { DEFAULT_KEYS, KeyEntry, keyFor, keyMapProblems, keyParts, keyText, kindOf, lookup, readKey, seriesOf, strokeOf, withUserKeys } from "./keymap";
 
 const ids = new Set(COMMANDS.map((command) => command.id));
 const press = (key: string, code: string, held: Partial<Record<"ctrlKey" | "metaKey" | "altKey" | "shiftKey", boolean>> = {}) => ({
@@ -47,15 +47,29 @@ describe("the check of a key map", () => {
     expect(problems(entry("end", "Escape", "graph"), entry("close-diff", "Escape"))).toEqual([]);
   });
 
-  it("names a single key where the user types, but not a key that types nothing", () => {
-    expect(problems(entry("fetch", "F"))).toEqual(["fetch (F, window): a single key would run where the user types."]);
-    expect(problems(entry("draft", "Shift+D", "commitMessage"))).toHaveLength(1);
+  it("lets the window have a single key, also as a leader, and names one of the commit message, where the user types", () => {
+    expect(problems(entry("panel-files", "D"), entry("fetch", "G F"), entry("pull", "G D"), entry("push", "Shift+G P"))).toEqual([]);
+    expect(problems(entry("draft", "Shift+D", "commitMessage"))).toEqual(["draft (Shift+D, commitMessage): a single key would run where the user types."]);
+    expect(problems(entry("draft", "G D", "commitMessage"))).toHaveLength(1);
     expect(problems(entry("fetch", "F5"), entry("close-diff", "Escape"), entry("open-menu", "Shift+F10"))).toEqual([]);
   });
 
-  it("names an id that is no command and a series without a leader", () => {
+  it("lets a panel have a single key of the window for itself, and names two window commands with one, also as a leader", () => {
+    expect(problems(entry("panel-files", "F"), entry("whole-file", "F", "diff"))).toEqual([]);
+    expect(problems(entry("fetch", "G F"), entry("toggle-tree", "G", "fileList"))).toEqual([]);
+    expect(problems(entry("fetch", "F"), entry("pull", "F"))).toEqual(["pull (F, window): fetch has the same key."]);
+    expect(problems(entry("fetch", "G F"), entry("pull", "G"))).toEqual(["pull (G, window): fetch has the same key."]);
+  });
+
+  it("names a key of the window that moves in lists or between controls", () => {
+    for (const key of ["Down", "Shift+Up", "Home", "PageDown", "Tab", "Shift+Tab", "Down P"]) {
+      expect(problems(entry("fetch", key))).toEqual([`fetch (${key}, window): the key moves in lists and between controls.`]);
+    }
+  });
+
+  it("names an id that is no command and a series whose second stroke has a modifier", () => {
     expect(problems(entry("nothing", "Mod+K"))).toEqual(["nothing (Mod+K, window): there is no such command."]);
-    expect(problems(entry("fetch", "G F", "diff"))).toHaveLength(1);
+    expect(problems(entry("fetch", "Mod+G Shift+F"))).toEqual(["fetch (Mod+G Shift+F, window): a series is a leader and then one key."]);
   });
 });
 
@@ -94,7 +108,7 @@ describe("the lookup", () => {
     expect(of(false, { ctrlKey: true })).toEqual([[], [], [], []]);
     // Alt with the number pad types a character by its number.
     expect(commandsOf(strokeOf(press("1", "Numpad1", { altKey: true }), false), false)).toEqual([]);
-    expect([keyText("Alt+1", false), keyText("Mod+1", true)]).toEqual(["Alt+1", "⌘1"]);
+    expect([keyText("Alt+1", false), keyText("Mod+1", true)]).toEqual(["Alt+1", "Command+1"]);
   });
 
   it("gives the panel's entry before the window's", () => {
@@ -108,8 +122,8 @@ describe("the lookup", () => {
     expect(lookup(DEFAULT_KEYS, "Backspace", ["fileList"], true).map((found) => found.command)).toEqual(["discard-cursor"]);
   });
 
-  it("writes a key with the names of the system", () => {
-    expect([keyText("Mod+P", false), keyText("Mod+P", true), keyText("Alt+Down", true), keyText("Mod+G F", false)]).toEqual(["Ctrl+P", "⌘P", "⌥↓", "Ctrl+G F"]);
+  it("writes a key in words with the names of the system", () => {
+    expect([keyText("Mod+Shift+Enter", false), keyText("Mod+P", true), keyText("Alt+Down", true), keyText("Mod+G F", false)]).toEqual(["Ctrl+Shift+Enter", "Command+P", "Option+Down", "Ctrl+G F"]);
   });
 });
 
@@ -138,8 +152,8 @@ describe("the user's keys over the defaults", () => {
   });
 
   it("leaves out a key that another command of the same place has, and a single key where the user types", () => {
-    const { entries, faults } = read({ fetch: ["Mod+P"], pull: ["F"] });
-    expect(faults).toEqual(["pull: F cannot be used, because a single key would run where the user types.", "fetch: Mod+P is already the key of command-panel."]);
+    const { entries, faults } = read({ fetch: ["Mod+P"], draft: ["F"] });
+    expect(faults).toEqual(["draft: F cannot be used, because a single key would run where the user types.", "fetch: Mod+P is already the key of command-panel."]);
     expect(keysOf(entries, "fetch")).toEqual(["Mod+G F"]);
   });
 
@@ -166,6 +180,13 @@ describe("the user's keys over the defaults", () => {
     expect(read({ find: ["Mod+Shift+<"] }).faults).toEqual(['find: "Mod+Shift+<" is not a key that can be read.']);
   });
 
+  it("takes single keys for the window and for series, beside the default ones", () => {
+    const { entries, faults } = read({ "panel-files": ["D", "Alt+3"], fetch: ["G F", "Mod+G F"], "next-file": ["E"] });
+    expect(faults).toEqual([]);
+    expect(keysOf(entries, "panel-files")).toEqual(["D", "Alt+3"]);
+    expect(keysOf(entries, "fetch")).toEqual(["G F", "Mod+G F"]);
+  });
+
   it("leaves out a movement key in a panel that moves by it", () => {
     const { entries, faults } = read({ "next-file": ["Down"], "previous-file": ["Home"], "go-in": ["Shift+PageDown"] });
     expect(faults).toEqual([
@@ -185,7 +206,24 @@ describe("the user's keys over the defaults", () => {
     expect([readKey("Cmd+Option+x", true), readKey("Cmd+x", false), readKey("ctrl+x", false), readKey("Ctrl+x", true), readKey("mod+g p", false)]).toEqual(["Mod+Alt+X", null, "Mod+X", "Ctrl+X", "Mod+G P"]);
   });
 
-  it("writes Mac signs for the modifiers in the order of a Mac", () => {
-    expect([keyText("Mod+Shift+S", true), keyText("Ctrl+Shift+Tab", true), keyText("Shift+Escape", false)]).toEqual(["⇧⌘S", "⌃⇧⇥", "Shift+Esc"]);
+  const signs = (key: string, mac: boolean) => keyParts(key, mac).map((stroke) => stroke.map((cap) => cap.sign));
+
+  it("gives a keycap to each key of a stroke, with a sign for the keys that have a common one and words for the rest", () => {
+    expect(signs("Mod+Shift+Enter", false)).toEqual([["Ctrl", "⇧", "↵"]]);
+    expect(signs("Alt+Shift+Tab", false)).toEqual([["Alt", "⇧", "⇥"]]);
+    expect(["Backspace", "Delete", "Up", "Down", "Left", "Right"].flatMap((key) => signs(key, false)[0])).toEqual(["⌫", "⌦", "↑", "↓", "←", "→"]);
+    expect(["Escape", "Space", "F6", "PageUp", "PageDown", "Home", "End", "`"].flatMap((key) => signs(key, false)[0])).toEqual(["Esc", "Space", "F6", "PageUp", "PageDown", "Home", "End", "`"]);
+    expect(keyParts("Shift+Enter", false)).toEqual([[{ sign: "⇧", word: "Shift" }, { sign: "↵", word: "Enter" }]]);
+  });
+
+  it("keeps the two strokes of a series apart", () => {
+    expect(signs("Mod+G F", false)).toEqual([["Ctrl", "G"], ["F"]]);
+    expect(signs("G P", true)).toEqual([["G"], ["P"]]);
+  });
+
+  it("writes Mac signs for the modifiers in the order of a Mac, and names them by their words", () => {
+    expect(signs("Mod+Shift+S", true)).toEqual([["⇧", "⌘", "S"]]);
+    expect(signs("Ctrl+Alt+Shift+Tab", true)).toEqual([["⌃", "⌥", "⇧", "⇥"]]);
+    expect([keyText("Mod+Shift+S", true), keyText("Ctrl+Shift+Tab", true), keyText("Shift+Escape", false)]).toEqual(["Shift+Command+S", "Control+Shift+Tab", "Shift+Esc"]);
   });
 });

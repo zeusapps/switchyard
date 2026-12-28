@@ -17,7 +17,7 @@ const WINDOW = `
   <app-graph-view><div class="list"><div data-testid="graph" tabindex="0" id="graph"></div></div></app-graph-view>
 </app-main-view>
 <app-details-panel><button id="mode">List</button><app-file-list><div data-testid="file-list" tabindex="0" id="files"></div></app-file-list>
-  <div data-testid="commit-box"><input data-testid="commit-summary" id="summary"><textarea id="description"></textarea></div>
+  <div data-testid="commit-box"><input data-testid="commit-summary" id="summary"><textarea data-testid="commit-description" id="description"></textarea></div>
 </app-details-panel>`;
 
 function setup() {
@@ -105,6 +105,40 @@ describe("the walk of the panels", () => {
     focus("graph");
     panels.focus("files");
     expect(at()).toBe("files");
+  });
+
+  it("gives the main view back to its content only, never to a view switch or a button that was clicked there", () => {
+    const { panels, focus, at } = setup();
+    document.querySelector("app-graph-view")!.classList.add("hidden");
+    document.querySelector("app-main-view")!.insertAdjacentHTML(
+      "beforeend",
+      '<div data-testid="diff-view" tabindex="-1"><button id="unified">Unified</button><input type="checkbox" id="whole"><article data-testid="markdown-document" tabindex="0" id="document"></article><div class="diff-viewport" tabindex="0" id="diff"><button id="hunk">Stage hunk</button></div></div>',
+    );
+    for (const other of ["unified", "whole", "hunk"]) {
+      focus(other);
+      focus("files");
+      panels.focus("main");
+      expect(at()).toBe("diff");
+    }
+    focus("document");
+    focus("files");
+    panels.focus("main");
+    expect(at()).toBe("document");
+  });
+
+  it("gives the commit message back to the summary or the description only, never to Amend or a button of the box", () => {
+    const { panels, focus, at } = setup();
+    document.querySelector('[data-testid="commit-box"]')!.insertAdjacentHTML("beforeend", '<input type="checkbox" id="amend"><button id="commit">Commit</button>');
+    for (const other of ["amend", "commit"]) {
+      focus(other);
+      focus("graph");
+      panels.focus("message");
+      expect(at()).toBe("summary");
+    }
+    focus("description");
+    focus("graph");
+    panels.focus("message");
+    expect(at()).toBe("description");
   });
 
   it("goes to the sidebar's tree also after the raccoon or the filter had the focus in the sidebar", () => {

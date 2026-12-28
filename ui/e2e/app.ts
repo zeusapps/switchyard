@@ -23,6 +23,12 @@ export const focusKeys = process.platform === "darwin" ? { next: "Alt+Tab", prev
 /** The version of the app under test, from the one place that sets it, so that a version bump does not break the specs. */
 export const buildVersion = /<Version>([^<]+)<\/Version>/.exec(readFileSync(resolve(__dirname, "../../Directory.Build.props"), "utf8"))![1];
 
+/**
+ * The keycaps that something shows. Their accessible name is the key in words, and each cap has what it shows in `data-cap`: a spec
+ * reads a key by these and not by the text of the page.
+ */
+export const keycaps = (locator: Locator): Locator => locator.locator("app-keys");
+
 /** Waits until a scroll has finished, which is four equal readings 100 ms apart, and returns where it rests. */
 export async function scrollSettled(scroller: Locator): Promise<number> {
   let last = -1;

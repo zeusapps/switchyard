@@ -20,6 +20,7 @@ import { CHANGE_STATUS, FileStatusBadge } from "../file-status-badge/file-status
 import { MarkdownBlockView } from "./markdown-block-view";
 import type { MarkdownPreview } from "./markdown-preview";
 import { mainModifier } from "../../shared/platform";
+import { Keycaps } from "../keyboard/keycaps";
 import { KeyHint } from "../keyboard/key-hint";
 import { KeyMap, keyText } from "../overlays/keymap";
 
@@ -65,7 +66,7 @@ interface SourceAnchor {
 @Component({
   selector: "app-diff-view",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ScrollingModule, FileStatusBadge, FileIcon, MarkdownBlockView, KeyHint],
+  imports: [ScrollingModule, FileStatusBadge, FileIcon, MarkdownBlockView, KeyHint, Keycaps],
   templateUrl: "./diff-view.html",
   styleUrl: "./diff-view.scss",
   host: { "(diffenter)": "enter()" },
@@ -172,8 +173,8 @@ export class DiffView {
     const cursor = this.cursor();
     return cursor === null || this.chosenLines().size > 0 ? null : this.hunks().find((hunk) => hunk.changed.includes(cursor)) ?? null;
   });
-  /** What the choice bar says while no line is chosen, with the keys of the key map. */
-  protected readonly hint = computed(() => {
+  /** The tooltip of what the choice bar says while no line is chosen, with the keys of the key map. */
+  protected readonly hintTitle = computed(() => {
     const mac = isMac();
     const staged = this.open()?.target.kind === "staged";
     const verb = staged ? "unstages" : "stages";
@@ -186,7 +187,7 @@ export class DiffView {
       ...(whole ? [`${whole} ${verb} the whole file.`] : []),
       ...(discard ? [`${discard} discards, after a question.`] : []),
     ];
-    return { text: `Click a line number, or press ${keyText("Shift+Up", mac)} or ${keyText("Shift+Down", mac)}, to choose lines.`, title: sentences.join(" ") };
+    return sentences.join(" ");
   });
   /** After a line or hunk action: where it was, for the cursor to go on to the next change once the diff has been read again. */
   private focusAt: WrittenAt | null = null;

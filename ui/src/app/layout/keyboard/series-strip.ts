@@ -1,19 +1,21 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { Keycaps } from "./keycaps";
 import { Keys } from "./keys";
 
 /** The strip at the bottom of the window while a key series waits: the second keys and what they run. */
 @Component({
   selector: "app-series-strip",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Keycaps],
   template: `
     <div role="status">
       @if (keys.series(); as series) {
         <div class="strip" data-testid="series-strip">
-          <kbd class="leader">{{ series.leader }}</kbd>
+          <app-keys class="leader" [key]="series.leader" />
           @for (entry of series.keys; track entry.key) {
-            <span class="entry" data-testid="series-key" [class.unavailable]="!!entry.unavailable" [attr.title]="entry.unavailable"><kbd>{{ entry.key }}</kbd> {{ entry.title }}</span>
+            <span class="entry" data-testid="series-key" [class.unavailable]="!!entry.unavailable" [attr.title]="entry.unavailable"><app-keys [key]="entry.key" /> {{ entry.title }}</span>
           }
-          <span class="entry cancel"><kbd>Esc</kbd> Cancel</span>
+          <span class="entry cancel"><app-keys key="Escape" /> Cancel</span>
         </div>
       }
     </div>

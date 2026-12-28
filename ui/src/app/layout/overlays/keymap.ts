@@ -6,7 +6,8 @@ import { isMac, keyName } from "../../shared/platform";
  * and so does every text that shows a key.
  *
  * A key is written as its modifiers and its name, joined with "+": `Mod` is Ctrl on Windows and Cmd on a Mac, `Ctrl`, `Alt` and
- * `Shift` are those keys. A series is two strokes with a space between them: a leader and one key.
+ * `Shift` are those keys. A series is two strokes with a space between them: a leader and one key. A leader can be a chord or a
+ * single key.
  */
 
 /** Where a key runs: in the whole window, or only while the focus is in one panel. */
@@ -57,23 +58,38 @@ export function strokeOf(event: Stroke, mac = isMac()): string {
   return canonical([...held, keyName(event)].join("+"), mac);
 }
 
+/** One keycap: what it shows, and the word that a screen reader and a tooltip say for it. */
+export interface Keycap {
+  sign: string;
+  word: string;
+}
+
+/** The keys that have a common sign, on both systems. */
+const SIGNS = new Map(Object.entries({ Shift: "⇧", Enter: "↵", Tab: "⇥", Backspace: "⌫", Delete: "⌦", Up: "↑", Down: "↓", Left: "←", Right: "→" }));
 /** The key names that are not written as the browser names them: what a keyboard prints on the key. */
 const WINDOWS_NAMES = new Map(Object.entries({ Escape: "Esc", Mod: "Ctrl", Meta: "Win" }));
-const MAC_NAMES = new Map(Object.entries({ Escape: "Esc", Enter: "↩", Tab: "⇥", Backspace: "⌫", Delete: "⌦", Up: "↑", Down: "↓", Left: "←", Right: "→" }));
-/** The signs of a Mac's modifier keys, in the order in which a Mac writes them. */
-const MAC_SIGNS: readonly [string, string][] = [["Ctrl", "⌃"], ["Alt", "⌥"], ["Shift", "⇧"], ["Mod", "⌘"], ["Meta", "⌘"]];
+const MAC_NAMES = new Map(Object.entries({ Escape: "Esc", Ctrl: "Control", Alt: "Option", Mod: "Command", Meta: "Command" }));
+/** The signs of a Mac's own modifier keys. */
+const MAC_SIGNS = new Map(Object.entries({ Ctrl: "⌃", Alt: "⌥", Mod: "⌘", Meta: "⌘" }));
+/** The order in which a Mac writes its modifier keys. */
+const MAC_ORDER = ["Ctrl", "Alt", "Shift", "Mod", "Meta"];
 
-/** The key as the user reads it, with the names or signs that the system gives the keys; the strokes of a series stay apart. */
+/** The keycaps of a key, one list for each stroke, so that the strokes of a series stay apart. */
+export function keyParts(key: string, mac: boolean): Keycap[][] {
+  return key.split(" ").map((stroke) => {
+    const held = stroke.split("+");
+    const name = held.pop()!;
+    if (mac) held.sort((one, other) => MAC_ORDER.indexOf(one) - MAC_ORDER.indexOf(other));
+    return [...held, name].map((part) => {
+      const word = (mac ? MAC_NAMES : WINDOWS_NAMES).get(part) ?? part;
+      return { word, sign: (mac ? MAC_SIGNS.get(part) : undefined) ?? SIGNS.get(part) ?? word };
+    });
+  });
+}
+
+/** The key in words, for a sentence, a tooltip and a screen reader: every key is named, as "Ctrl+Shift+Enter". */
 export function keyText(key: string, mac: boolean): string {
-  return key
-    .split(" ")
-    .map((stroke) => {
-      const held = stroke.split("+");
-      const name = held.pop()!;
-      if (!mac) return [...held, name].map((part) => WINDOWS_NAMES.get(part) ?? part).join("+");
-      return MAC_SIGNS.filter(([modifier]) => held.includes(modifier)).map(([, sign]) => sign).join("") + (MAC_NAMES.get(name) ?? name);
-    })
-    .join(" ");
+  return keyParts(key, mac).map((stroke) => stroke.map((cap) => cap.word).join("+")).join(" ");
 }
 
 /** The names of keys that a key file can use, by their lower case form, and two short forms. */
@@ -117,12 +133,11 @@ export function seriesOf(entries: readonly KeyEntry[], leader: string, mac: bool
 /** A key that types no character: it can stand for a command wherever the focus is. */
 export const typesNothing = (stroke: string): boolean => /(^|\+)(Escape|Menu|F\d{1,2})$/.test(stroke);
 
-/** Where the user types, or can: a key that would type a character may not stand for a command there. */
-const TYPED: readonly Place[] = ["window", "commitMessage"];
-
 /** The panels that move by the arrows that go up and down, Home, End and the page keys, and the keys that they so keep. */
 const MOVING: readonly Place[] = ["fileList", "diff", "graph", "sidebar"];
 const MOVEMENT = /^(Shift\+)?(Up|Down|Home|End|PageUp|PageDown)$/;
+/** A key of the whole window would run in those panels too, and Tab moves between the controls. */
+const MOVES_ANYWHERE = /^(Shift\+)?(Up|Down|Home|End|PageUp|PageDown|Tab)$/;
 
 /** An entry with its key in the one way of writing. */
 type Written = KeyEntry & { key: string };
@@ -131,8 +146,9 @@ const written = (entry: KeyEntry, mac: boolean): Written => ({ ...entry, key: ca
 
 /** Whether two entries cannot both have their keys. */
 function clash(one: Written, other: Written): boolean {
-  // A key of the whole window also runs in every panel. Escape is the one key that a panel takes first and the window after it.
-  const meet = other.place === one.place || ((other.place === "window" || one.place === "window") && one.key !== "Escape");
+  // A chord of the whole window also runs in every panel. A single key that a panel has for itself wins there, so it and the
+  // window's same key do not clash.
+  const meet = other.place === one.place || ((other.place === "window" || one.place === "window") && kindOf(one.key.split(" ")[0]) === "chord");
   return meet && (other.key === one.key || other.key === one.key.split(" ")[0] || other.key.split(" ")[0] === one.key);
 }
 
@@ -140,11 +156,15 @@ function clash(one: Written, other: Written): boolean {
 function faultsOf(entry: Written): string[] {
   const faults: string[] = [];
   const strokes = entry.key.split(" ");
-  if (strokes.length > 2 || (strokes.length === 2 && (kindOf(strokes[0]) !== "chord" || (strokes[1].length > 1 && strokes[1].includes("+"))))) {
-    faults.push("a series is a leader with a modifier and then one key");
+  if (strokes.length > 2 || (strokes.length === 2 && strokes[1].length > 1 && strokes[1].includes("+"))) {
+    faults.push("a series is a leader and then one key");
   }
-  if (kindOf(entry.key) === "single" && TYPED.includes(entry.place) && !typesNothing(entry.key)) faults.push("a single key would run where the user types");
-  if (MOVING.includes(entry.place) && MOVEMENT.test(entry.key)) faults.push("the key moves in that panel");
+  const [first] = strokes;
+  // The commit message is where the user types: a key that would type a character may not stand for a command of that panel. A
+  // single key of the whole window may, because it does not run in a text field.
+  if (entry.place === "commitMessage" && kindOf(first) === "single" && !typesNothing(first)) faults.push("a single key would run where the user types");
+  if (MOVING.includes(entry.place) && MOVEMENT.test(first)) faults.push("the key moves in that panel");
+  if (entry.place === "window" && MOVES_ANYWHERE.test(first)) faults.push("the key moves in lists and between controls");
   return faults;
 }
 
@@ -286,7 +306,7 @@ export class KeyMap {
   /** What the user should know about the key file, one sentence each, until it is dismissed. */
   readonly notice = signal<readonly string[]>([]);
 
-  /** The text of a command's first key, or undefined when it has none. */
+  /** A command's first key in words, or undefined when it has none. */
   text(command: string): string | undefined {
     const key = this.key(command);
     return key && keyText(key, isMac());

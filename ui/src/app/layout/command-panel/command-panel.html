@@ -6,7 +6,7 @@
       <button type="button" [attr.aria-pressed]="page() === 'dark'" (click)="switchPage('dark')">Dark</button>
     </span>
   }
-  <kbd>Esc</kbd>
+  <app-keys key="Escape" />
 </header>
 <input autofocus #field role="combobox" aria-expanded="true" aria-controls="choices" aria-autocomplete="list"
   [attr.aria-activedescendant]="entries().length ? 'choice-' + marked() : null"
@@ -19,7 +19,7 @@
       (mousemove)="hover(i, $event)" (mousedown)="$event.preventDefault()" (click)="run(entry)">
       @if (!page()) { <span class="group">{{ entry.group }}</span> }
       <span class="title">{{ entry.title }}</span>
-      @if (entry.shortcut) { <kbd>{{ entry.shortcut }}</kbd> }
+      @if (entry.shortcut) { <app-keys [key]="entry.shortcut" /> }
       @if (current() === entry.id || entry.current) { <strong>Current</strong> }
     </div>
   } @empty {
@@ -27,6 +27,6 @@
   }
 </div>
 <footer>
-  <span>{{ more() ? more() + " more matches" : "↑ ↓  Move" }}</span>
-  <span>Enter  {{ page() ? "Keep theme" : "Choose" }}</span>
+  <span>@if (more()) {{{ more() }} more matches} @else {<app-keys key="Up Down" /> Move}</span>
+  <span><app-keys key="Enter" /> {{ page() ? "Keep theme" : "Choose" }}</span>
 </footer>

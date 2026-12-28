@@ -32,7 +32,7 @@ input { @include controls.text-field; width: 100%; height: var(--control-height)
 
 .title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .group { flex: 0 0 94px; }
-.group, kbd, p, footer, strong { color: var(--muted); font: inherit; font-size: var(--text-sm); }
-kbd, strong { margin-left: auto; white-space: nowrap; }
+.group, app-keys, p, footer, strong { color: var(--muted); font: inherit; font-size: var(--text-sm); }
+[role="option"] app-keys, strong { margin-left: auto; white-space: nowrap; }
 p { margin: var(--space-1); }
 footer { justify-content: space-between; border-top: 1px solid var(--border); padding-top: var(--space-2); }

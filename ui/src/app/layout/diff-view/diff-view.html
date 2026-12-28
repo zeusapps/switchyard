@@ -69,7 +69,7 @@
         @if (!choosing()) {
           <span class="reason" data-testid="choice-unavailable">{{ info.reason }}</span>
         } @else if (chosenLines().size === 0) {
-          <span class="hint" data-testid="choice-hint" [title]="hint().title">{{ hint().text }}</span>
+          <span class="hint" data-testid="choice-hint" [title]="hintTitle()">Click a line number, or press <app-keys key="Shift+Up" /> or <app-keys key="Shift+Down" />, to choose lines.</span>
         } @else {
           <span class="count" data-testid="choice-count" role="status">{{ chosenLines().size }} {{ chosenLines().size === 1 ? "line" : "lines" }} chosen</span>
           @for (action of info.actions; track action) {

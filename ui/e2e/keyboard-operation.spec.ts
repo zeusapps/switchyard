@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test, expect } from "./app";
+import { test, expect, keycaps } from "./app";
 import { Sandbox } from "./repository";
 
 const sandbox = new Sandbox();
@@ -19,10 +19,10 @@ const command = async (page: Page, title: string) => {
   await input(page).fill(title);
   await input(page).press("Enter");
 };
-/** The signs that the app writes: macOS in WebKit on a Mac has its own. */
+/** The words for the keys of the app: macOS in WebKit on a Mac has its own. */
 const mac = process.platform === "darwin";
-const series = (second: string) => (mac ? `⌘G ${second}` : `Ctrl+G ${second}`);
-const chord = (name: string) => (mac ? `⌘${name}` : `Ctrl+${name}`);
+const series = (second: string) => (mac ? `Command+G ${second}` : `Ctrl+G ${second}`);
+const chord = (name: string) => (mac ? `Command+${name}` : `Ctrl+${name}`);
 /** The direct key of a panel: Alt with a digit, Cmd with it on a Mac. */
 const panel = (digit: number) => `${mac ? "Meta" : "Alt"}+${digit}`;
 
@@ -78,9 +78,9 @@ test("the git series shows its strip, takes the second key with the modifier hel
 
 test("buttons, menus and the command panel show the keys, and the badges can be turned off", async ({ signedIn: page }) => {
   await open(page, "texts");
-  await expect(badge(page, "toolbar-fetch")).toHaveAttribute("data-key", series("F"));
-  await expect(badge(page, "toolbar-push")).toHaveAttribute("data-key", series("P"));
-  await expect(badge(page, "toolbar-pop")).toHaveAttribute("data-key", series("U"));
+  await expect(keycaps(badge(page, "toolbar-fetch"))).toHaveAttribute("aria-label", series("F"));
+  await expect(keycaps(badge(page, "toolbar-push"))).toHaveAttribute("aria-label", series("P"));
+  await expect(keycaps(badge(page, "toolbar-pop"))).toHaveAttribute("aria-label", series("U"));
   await expect(page.getByRole("button", { name: "Fetch", exact: true })).toBeVisible();
 
   // The badges cost no height, and the toolbar stays on one line at the usual widths.
@@ -93,24 +93,29 @@ test("buttons, menus and the command panel show the keys, and the badges can be 
 
   await page.getByTestId("tab").click({ button: "right" });
   const close = page.getByRole("menuitem", { name: "Close tab", exact: true });
-  await expect(close.locator(".menu-key")).toHaveAttribute("data-key", chord("W"));
+  await expect(keycaps(close)).toHaveAttribute("aria-label", chord("W"));
   await page.keyboard.press("Escape");
 
   await page.keyboard.press("ControlOrMeta+p");
   await input(page).fill("Find commits");
-  await expect(dialog(page).getByRole("option").first().locator("kbd")).toHaveText(chord("F"));
+  await expect(keycaps(dialog(page).getByRole("option").first())).toHaveAttribute("aria-label", chord("F"));
   await page.keyboard.press("Escape");
 
   await page.getByTestId("file-entry").first().or(graph(page).locator("app-graph-row").first()).first().click();
-  await expect(badge(page, "stage-all")).toHaveAttribute("data-key", mac ? "⇧⌘S" : "Ctrl+Shift+S");
+  await expect(keycaps(badge(page, "stage-all"))).toHaveAttribute("aria-label", mac ? "Shift+Command+S" : "Ctrl+Shift+S");
+  // A keycap for each key, with a sign where a key has a common one.
+  const caps = (testid: string) => page.getByTestId(testid).locator("[data-cap]").evaluateAll((all) => all.map((cap) => cap.getAttribute("data-cap")));
+  await page.getByTestId("commit-summary").fill("Fix it");
+  await expect(page.getByTestId("draft-key")).toHaveAttribute("aria-label", mac ? "Shift+Command+Enter" : "Ctrl+Shift+Enter");
+  expect(await caps("draft-key")).toEqual(mac ? ["⇧", "⌘", "↵"] : ["Ctrl", "⇧", "↵"]);
   await page.getByTestId("file-entry").first().click();
-  await expect(badge(page, "close-diff")).toHaveAttribute("data-key", "Esc");
+  await expect(keycaps(badge(page, "close-diff"))).toHaveAttribute("aria-label", "Esc");
 
   await command(page, "Show or hide the key hints");
   await expect(page.locator("app-key-hint:visible")).toHaveCount(0);
   await expect(page.getByTestId("commit-key")).toHaveCount(0);
   await page.getByTestId("tab").click({ button: "right" });
-  await expect(close.locator(".menu-key")).toHaveAttribute("data-key", chord("W"));
+  await expect(keycaps(close)).toHaveAttribute("aria-label", chord("W"));
 });
 
 test("typing in the commit message runs no command", async ({ signedIn: page }) => {
@@ -138,12 +143,94 @@ test("a key changed in the key file applies after a reload, and a faulty entry i
   await page.keyboard.press("ControlOrMeta+Shift+k");
   await expect(page.getByTestId("search-input")).toBeFocused();
   await page.keyboard.press("F1");
-  await expect(page.locator('[data-testid="shortcut"][data-command="find"] kbd')).toHaveText(mac ? "⇧⌘K" : "Ctrl+Shift+K");
+  await expect(keycaps(page.locator('[data-testid="shortcut"][data-command="find"]'))).toHaveAttribute("aria-label", mac ? "Shift+Command+K" : "Ctrl+Shift+K");
   await page.keyboard.press("Escape");
 
   // Read at the start too.
   await page.reload();
   await expect(notice).toContainText("no-such-command");
+});
+
+/** A layout for the left hand through the key file: each key beside its default one. */
+const LEFT_HAND = `// Single keys for the left hand.
+{
+  "panel-main": ["A", "Alt+2"],
+  "panel-files": ["D", "Alt+3"],
+  "panel-message": ["C", "Alt+4"],
+  "next-change": ["S", "Mod+Down"],
+  "previous-change": ["W", "Mod+Up"],
+  "next-file": ["E", "Alt+Down"],
+  "previous-file": ["Q", "Alt+Up"],
+  "fetch": ["G F", "Mod+G F"],
+  "pull": ["G D", "Mod+G D"],
+  "push": ["G P", "Mod+G P"],
+  "create-branch": ["G B", "Mod+G B"],
+  "stash": ["G H", "Mod+G H"],
+  "pop": ["G U", "Mod+G U"]
+}
+`;
+
+test("single keys and single leaders of the key file run anywhere but in a text field", async ({ signedIn: page, backend }) => {
+  const repo = await openTwoFiles(page, "left-hand");
+  writeFileSync(join(backend.dataDirectory, "keymap.json"), LEFT_HAND);
+  await command(page, "Reload key map");
+  await expect(page.getByRole("status").filter({ hasText: "The key map was read again." })).toBeVisible();
+  await expect(page.getByTestId("key-file-notice")).toBeHidden();
+
+  await page.keyboard.press("ControlOrMeta+" + (mac ? "0" : "Backquote"));
+  await expect(page.getByTestId("diff-path")).toHaveText("first.txt");
+  await page.keyboard.press("e");
+  await expect(page.getByTestId("diff-path")).toHaveText("second.txt");
+  await page.keyboard.press("q");
+  await expect(page.getByTestId("diff-path")).toHaveText("first.txt");
+  // A step goes on from the change at the cursor, once the file is read: from its one change to the next file, and back.
+  const atCursor = page.locator('[data-testid="diff-viewport"] .cursor-line').first();
+  await expect(atCursor).toContainText("first");
+  await page.keyboard.press("s");
+  await expect(page.getByTestId("diff-path")).toHaveText("second.txt");
+  await expect(atCursor).toContainText("second");
+  await page.keyboard.press("w");
+  await expect(page.getByTestId("diff-path")).toHaveText("first.txt");
+  await expect(atCursor).toContainText("first");
+  await page.keyboard.press("a");
+  await expect(page.getByTestId("diff-viewport")).toBeFocused();
+  await page.keyboard.press("d");
+  await expect(page.getByTestId("file-list")).toBeFocused();
+
+  // In a text field every one of these is a letter.
+  const summary = page.getByTestId("commit-summary");
+  await page.keyboard.press("c");
+  await expect(summary).toBeFocused();
+  await expect(summary).toHaveValue("");
+  await summary.pressSequentially("acdeqswg h");
+  await expect(summary).toHaveValue("acdeqswg h");
+  await expect(summary).toBeFocused();
+  await expect(strip(page)).toBeHidden();
+  await page.getByTestId("sidebar-filter").focus();
+  await page.keyboard.press("d");
+  await expect(page.getByTestId("sidebar-filter")).toHaveValue("d");
+  await page.getByTestId("sidebar-filter").fill("");
+
+  // The series of the single leader, from a panel that has no such key.
+  await page.keyboard.press("Alt+2");
+  await page.keyboard.press("g");
+  await expect(page.getByTestId("series-key")).toHaveCount(6);
+  for (const [at, letter] of ["F", "D", "P", "B", "H", "U"].entries()) {
+    await expect(keycaps(page.getByTestId("series-key").nth(at))).toHaveAttribute("aria-label", letter);
+  }
+  await page.keyboard.press("b");
+  await expect(dialog(page)).toBeVisible();
+  await expect(strip(page)).toBeHidden();
+  // In the dialog's field the letter is typed.
+  await dialog(page).getByRole("textbox").first().press("g");
+  await expect(dialog(page).getByRole("textbox").first()).toHaveValue("g");
+  await expect(strip(page)).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toBeHidden();
+  await page.keyboard.press("Alt+2");
+  await page.keyboard.press("g");
+  await page.keyboard.press("h");
+  await expect.poll(() => repo.git("stash", "list")).toContain("stash@{0}");
 });
 
 test("Open key file makes a file that changes no key until a line is taken in, and leaves an existing one alone", async ({ signedIn: page, backend }) => {
@@ -325,7 +412,7 @@ test("the panel keys go around the window and come back to the same entry", asyn
   // From the command panel too, which names the key.
   await page.keyboard.press("ControlOrMeta+p");
   await input(page).fill("Go to the sidebar");
-  await expect(dialog(page).getByRole("option").first().locator("kbd")).toHaveText(mac ? "⌘1" : "Alt+1");
+  await expect(keycaps(dialog(page).getByRole("option").first())).toHaveAttribute("aria-label", mac ? "Command+1" : "Alt+1");
   await input(page).press("Enter");
   await expect(tree).toBeFocused();
 });

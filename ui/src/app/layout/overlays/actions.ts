@@ -140,6 +140,7 @@ export interface Action {
   id: string;
   title: string;
   group: string;
+  /** The key that the entry shows, as the key map writes it. */
   shortcut?: string;
   /** A menu entry that says something and cannot be chosen. */
   disabled?: boolean;
@@ -228,7 +229,7 @@ export class Actions {
 
   /** The key that a button or a menu shows for a command. */
   keyOf(id: string): string | undefined {
-    return this.keys.text(id);
+    return this.keys.key(id);
   }
 
   /** Shows the changed files as a tree or a flat list, or All files, with the list's cursor on the file it is on. */
@@ -520,7 +521,7 @@ export class Actions {
 
   find(text = ""): Action {
     return {
-      id: text ? "find-query" : "find", group: "Search", title: text ? `Find commits for “${text}”` : "Find commits", shortcut: text ? undefined : this.keys.text("find"),
+      id: text ? "find-query" : "find", group: "Search", title: text ? `Find commits for “${text}”` : "Find commits", shortcut: text ? undefined : this.keys.key("find"),
       run: () => {
         const id = this.store.activeId();
         if (!id) return;
@@ -759,7 +760,7 @@ export class Actions {
   private readonly moves = computed(() => {
     const store = this.store;
     const actions: Action[] = [];
-    const add = (id: string, run: () => void) => actions.push({ group: "Keys", id, title: commandOf(id)!.title, run, shortcut: this.keys.text(id) });
+    const add = (id: string, run: () => void) => actions.push({ group: "Keys", id, title: commandOf(id)!.title, run, shortcut: this.keys.key(id) });
     if (!store.activeId()) return actions;
     const from = this.panels.current();
     add("go-uncommitted", () => this.command("go-uncommitted").run());
@@ -779,7 +780,7 @@ export class Actions {
   });
 
   private readonly keyboard = computed(() => {
-    const entry = (id: string, title: string, run: () => void): Action => ({ group: "Keys", id, title, run, shortcut: this.keys.text(id) });
+    const entry = (id: string, title: string, run: () => void): Action => ({ group: "Keys", id, title, run, shortcut: this.keys.key(id) });
     return [
       entry("shortcuts", "Keyboard shortcuts", () => this.store.showShortcuts()),
       entry("reload-keys", "Reload key map", () => void this.loadKeys(true)),
@@ -793,7 +794,7 @@ export class Actions {
     const store = this.store;
     const id = store.activeId();
     const actions: Action[] = [];
-    const add = (group: string, id: string, title: string, run: () => void) => actions.push({ group, id, title, run, shortcut: this.keys.text(id) });
+    const add = (group: string, id: string, title: string, run: () => void) => actions.push({ group, id, title, run, shortcut: this.keys.key(id) });
     add("Repository", "open", "Open repository", () => store.openWithDialog());
     if (id) {
       // The command panel names the project and the worktree of a tab of a group.

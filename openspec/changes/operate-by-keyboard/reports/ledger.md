@@ -6,10 +6,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-28 18:30
-- Stage: 2. Build 13: tasks E.2 and E.3 and the fix of QA-141. Gate B is not approved; nothing is pushed
+- Updated (UTC): 2026-12-28 18:50
+- Stage: 3. Analysis 6 reviews Build 13; Build 14 (task E.4) waits for the user's answers; the full review by QA follows the last build. Gate B is not approved; nothing is pushed
 - Target: head=83308f1 baseline=9c79b06 files=87 diff=63d6d0856620 untracked=25/fdbdb994bcba (the finished change after Build 11; the head moves with record commits only)
-- Waiting for the user: whether Ctrl+Tab works in the real window and whether a tab gets a key by its number; whether a step goes by git's change or by each block of changed lines; whether the local commit that still holds the name of the user's program is rewritten before the push; later the word on the choices made in the user's place and the approval of the push and the merge
+- Waiting for the user: whether a step goes by git's change or by each block of changed lines; whether the local commit that still holds the name of the user's program is rewritten before the push; later the word on the choices made in the user's place and the approval of the push and the merge
 - Next: the handoff of Build 13; the final review by QA with the full suites and by the code analyzer; a new trial package with a key file for the layout by W, A, S, D; gate B again. After the approval: push `change/operate-by-keyboard`, wait for Validate on the pushed commit, merge, archive, the completion note with the follow-ups, the clean-up of the branch and the trial folder, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
 
 ## Current orchestrator
@@ -82,6 +82,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-28 18:22 | The user wants to try the layout by W, A, S, D that the PM proposed (A and D between the sections, W and S through the changes, Q and E through the files, C to the message, G for the git series); it is not decided as the default | Task E.2: a command of the whole window and the leader of a series may take a single key that runs anywhere but in a text field; the user tries the layout by the key file. Design decision 6 and a scenario of the spec |
 | 2026-12-28 18:22 | The user expected signs for the keys in the interface, such as the signs for Enter and Shift, drawn as keys. The PM's choice of the details, for the user to judge in the next trial: one keycap for each key; signs for Shift, Enter, Tab, Backspace, Delete and the arrows; words for Ctrl, Alt, Esc, Space and the function keys. The other option: signs for those too, which few people can read on Windows | Task E.3; design decision 4 and a scenario of the spec |
 | 2026-12-28 18:22 | The user did not notice a way to switch between the tabs of repositories and worktrees by keys. The keys exist (Ctrl+Tab, Ctrl+Shift+Tab). The PM asked whether they work in the real window and whether the user wants a key for a tab by its number | The README names them; the answer is open |
+| 2026-12-28 18:36 | The user tried Ctrl+Tab in the real window on Windows: it switches the tabs, and the user is content with it. The user did not ask for a key for a tab by its number | Ctrl+Tab is tried in the real window; no key by number is built |
+| 2026-12-28 18:44 | The user on reading a file's changes: a step goes by git's change, as built, and never line by line; the change that a step lands on is shown in the middle of the window, so that the view switches can follow at once; after a step the user wants a way to scroll, above all in a change that is taller than the window, and is not sure by which keys | Task E.4 after Build 13: the place of the change after a step, and scrolling a tall change. The PM proposed the keys and asked |
+| 2026-12-28 18:44 | The user stages whole files as a rule, not single changes, and wants that to be the default | Open: the PM asked whether Space inside the diff stages the whole file, with the change on Shift+Space |
+| 2026-12-28 18:44 | The user asked the PM to keep specifics of the user's computer out of the records. The PM reads this also as the answer to its question: the local commit that holds such a name is rewritten before any push. This reading is the PM's | The PM rewrites the unpushed history of the branch when no run is active, and checks the result |
 | 2026-12-28 17:32 | The user told the PM to run the full .NET suite and to build the trial package with about 3 GB of memory free | Both ran |
 | 2026-12-28 08:55 | In the user's place: the requirement "Stage and unstage by one key" and design decision 12 now say that the cursor moves on after the user's own command, and a new requirement "Nothing is staged unseen" holds the rule for a file that another program takes away and for a second stroke before the list shows the result. The other option: leave the plan's text as it was, which would contradict `repository-refresh` after the archive | The change's spec and design; `openspec validate --strict` passes |
 | 2026-12-28 08:55 | In the user's place: the buttons of the cursor's row with their key badges never reach the middle of the row, so that a click on the row chooses the file; where they would not fit, the row shows no badges. The other option: wide buttons, with a click in the middle that stages the file | Build 9 |
@@ -117,7 +121,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 7 | qa | Claude Code / role default | none | Recheck of QA-101: the click at the middle of the cursor's row at 950 to 985 px in Edge and WebKit; the file list's unit tests; `keyboard-operation` in both browsers | `9c79b06`, identity files=87 diff=63d6d0856620 untracked=25/fdbdb994bcba | 2026-12-28 16:52 | 2026-12-28 17:07 | handed off | [qa-007.md](qa-007.md); model claude-sonnet-5-6 | QA-121..QA-140 (none used) |
 | Build 12 | developer | Claude Code / role default | none | After the user's trial: the four panel keys on Windows become Alt+1 to Alt+4; TRIAL-001; reproduction and fix of TRIAL-002 | `9c79b06`, identity head=9009089 files=87 diff=74e7bb9f008a untracked=0/e3b0c44298fc (the committed change) | 2026-12-28 18:02 | 2026-12-28 18:17 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | QA 8 | qa | Claude Code / role default | none | Narrow recheck of Build 12: the panel keys, TRIAL-001, TRIAL-002 in the built app; the unit tests of the touched parts; the three keyboard specs in Edge. The full suites wait for the last target | `9c79b06`, identity head=9009089 files=87 diff=d4a3fbf8c3ba untracked=0/e3b0c44298fc | 2026-12-28 18:20 | 2026-12-28 18:26 | handed off | [qa-008.md](qa-008.md); model claude-sonnet-5-6 | QA-141..QA-160 (used 141, 142) |
-| Build 13 | developer | Claude Code / role default | none | Tasks E.2 and E.3 (a single key for a command of the whole window; keycaps with signs) and the fix of QA-141 | `9c79b06`, identity files=87 diff=d4a3fbf8c3ba untracked=0/e3b0c44298fc | 2026-12-28 18:30 | | running | handoff in History | none |
+| Build 13 | developer | Claude Code / role default | none | Tasks E.2 and E.3 (a single key for a command of the whole window; keycaps with signs) and the fix of QA-141 | `9c79b06`, identity files=87 diff=d4a3fbf8c3ba untracked=0/e3b0c44298fc | 2026-12-28 18:28 | 2026-12-28 18:47 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 
 ## Findings
 
@@ -125,7 +129,7 @@ Open 1 · deferred 12 · verified 29 · dismissed 1 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-141 | [QA 8](qa-008.md) | B.1; decision 16 | warning | yes: after a click on a view switch or on "Amend", the key of the main view or of the commit message lands on that control, and the arrows do nothing; the same kind of fault as TRIAL-001 | assigned (fix round 1 of 2) | Build 13 | pending |
+| QA-141 | [QA 8](qa-008.md) | B.1; decision 16 | warning | yes: after a click on a view switch or on "Amend", the key of the main view or of the commit message lands on that control, and the arrows do nothing; the same kind of fault as TRIAL-001 | awaiting-verification (fix round 1 of 2) | Build 13 | pending |
 | QA-142 | [QA 8](qa-008.md) | hygiene | critical | was blocking: the design and the ledger named a program of the user's computer setup | verified | PM | the PM's search after the redaction: no hit in the tracked files of the working tree |
 | TRIAL-001 | the user's trial at gate B, real window, Windows | B.1; Move between the panels | warning | was blocking: the key of the sidebar sometimes landed on the mascot, and the arrows then reached no entry of the sidebar | verified, in headless Edge; the user's own trial in the real window is still to come | Build 12 | [QA 8](qa-008.md) |
 | TRIAL-002 | the user's trial at gate B, real window, Windows | C.2; Step through the changes | warning | was blocking: from the file list a step to the next change of a code file did not show its place, so only the switch of the file at the end was seen | verified, in headless Edge; the user's own trial in the real window is still to come | Build 12 | [QA 8](qa-008.md) |
@@ -440,6 +444,7 @@ Open 1 · deferred 12 · verified 29 · dismissed 1 · duplicate 0
 - QA-101: the badges now hide when the buttons with them would start 5 px or less right of the middle: 2 px as asked, 1.5 px for the hit test on whole pixels, 1.5 px for rounded measures. A unit test for the edge and a browser case at 960 px fail without the fix.
 - What the user would notice: the row's badges now go from a window of 978 px down, where it was 958 px.
 - By the developer's account `docs/architecture.md` stays true.
+- The developer's checks, Windows, quiet mode: 74 unit tests of the file list's folder, `keyboard-operation` in Edge and WebKit (14 each), the Release build. Not run: the full suites, a Mac, the real window.
 
 ### 2026-12-28 17:30 · QA 7 handed off; acceptance; the change commit
 
@@ -487,7 +492,18 @@ Open 1 · deferred 12 · verified 29 · dismissed 1 · duplicate 0
 - QA-142, critical, hygiene: the PM's own records of 18:00 named a program of the user's computer in the design and in two places of the ledger. Redacted by the PM to general words; a search of the tracked files finds none. The local commit of 18:00 still holds the name in its history; it is not pushed. The user decides before the push whether it is rewritten.
 - The plan after the user's word of 18:22: tasks E.1 to E.3 in `tasks.md`; decisions 4, 6 and 16 of the design; two new scenarios of the spec ("A key without a modifier for the whole window", "Keycaps with signs"). `openspec validate --strict` passes. E.1 is Build 12 and is ticked with this entry.
 - Build 12 and the records are committed before Build 13 starts. Because Build 13 touches the handler and every place that shows a key, the final review after it is a full one: QA with the full suites and WebKit, and the code analyzer.
-- The developer's checks, Windows, quiet mode: 74 unit tests of the file list's folder, `keyboard-operation` in Edge and WebKit (14 each), the Release build. Not run: the full suites, a Mac, the real window.
+
+### 2026-12-28 18:50 · Build 13 handed off; the history of the branch is cleaned
+
+- Target after Build 13: baseline=9c79b06 files=94 diff=09b6398f9353 untracked=2/416207fd2b74, by the PM's own run; the same content after the commit. Changed: files of `ui/src` and `ui/e2e`, `docs/architecture.md`, two new files `layout/keyboard/keycaps.ts` and `keys-in.ts`, and `trial-keymap.json` in the change folder. No .NET file.
+- E.2: a command of the whole window and the leader of a series may take a single key; it runs anywhere but in a text field. Where a panel has the same single key, the window's command does not run there, also while the panel's command is unavailable. Arrows, Home, End, the page keys and Tab stay refused as single keys of the window.
+- E.3: keycaps with signs in badges, menus, the command panel with its footer, the strip, the shortcuts screen and the diff's hint line. A thin border in the text color; the signs a little larger. The developer saved no pictures; QA takes them.
+- QA-141: two new panel tests fail without the fix.
+- The trial key file: no key of the layout had to change. It lists each new key first, so the badges show the new keys, and the default keys still work. S, W, E and Q work in the changed files and the diff only, as their default keys do. Its Alt keys would replace Cmd on a Mac, so it is a file for Windows.
+- The developer's checks, Windows, quiet mode: 1,242 interface unit tests; the Release build; six browser specs in Edge, 102 passed and 4 skipped; the three keyboard specs in WebKit, 29 passed. Not run: the full browser suite, the .NET suite, the real window, a Mac.
+- The history: after the user's word of 18:44 the PM made the three newest commits of the branch again, so that no commit holds the name that QA-142 found. The content of the last commit is the same as before. The old commits are unreachable and stay on this computer only until git removes them.
+- Task E.4 (the place of a change after a step, scrolling a tall change, and what Space stages inside the diff) waits for the user's answers. The code analyzer reviews Build 13 meanwhile with targeted unit tests; QA's full review follows the last build.
+
 ## Follow-ups
 
 | ID | What | Moved to |

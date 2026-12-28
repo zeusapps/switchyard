@@ -2,10 +2,12 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRender
 import { ThemeKind } from "../../core/themes/theme-mapping";
 import { AppStore } from "../../state/app.store";
 import { Action, Actions, matches } from "../overlays/actions";
+import { Keycaps } from "../keyboard/keycaps";
 
 @Component({
   selector: "app-command-panel",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Keycaps],
   templateUrl: "./command-panel.html",
   styleUrl: "./command-panel.scss",
 })

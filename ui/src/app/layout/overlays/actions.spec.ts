@@ -651,8 +651,8 @@ describe("the key file and the key hints", () => {
     const { actions, map, listed } = setup({ entries: [{ command: "close", keys: ["Mod+Shift+W"] }, { command: "nothing", keys: ["Mod+K"] }], faults: ["x: the key must be a text or a list of texts."] });
     await actions.loadKeys();
     expect(map.notice()).toEqual(["keymap.json: x: the key must be a text or a list of texts.", "keymap.json: nothing: there is no such command."]);
-    expect(listed("close").shortcut).toBe("Ctrl+Shift+W");
-    expect(actions.menu({ kind: "tab", tab: tab("a") }).find((action) => action.id === "close")!.shortcut).toBe("Ctrl+Shift+W");
+    expect(listed("close").shortcut).toBe("Mod+Shift+W");
+    expect(actions.menu({ kind: "tab", tab: tab("a") }).find((action) => action.id === "close")!.shortcut).toBe("Mod+Shift+W");
     expect(listed("command-panel")).toBeUndefined();
   });
 
@@ -660,7 +660,7 @@ describe("the key file and the key hints", () => {
     const { actions, store, listed } = setup({ entries: [], faults: [] });
     listed("key-hints").run();
     expect(store.setKeyHints).toHaveBeenCalledWith(false);
-    expect(actions.menu({ kind: "tab", tab: tab("a") }).find((action) => action.id === "close")!.shortcut).toBe("Ctrl+W");
+    expect(actions.menu({ kind: "tab", tab: tab("a") }).find((action) => action.id === "close")!.shortcut).toBe("Mod+W");
   });
 
   it("opens the shortcuts screen", () => {

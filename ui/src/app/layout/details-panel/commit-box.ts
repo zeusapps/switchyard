@@ -1,6 +1,7 @@
 import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, untracked, viewChild } from "@angular/core";
 import { Actions } from "../overlays/actions";
 import { Navigation } from "../keyboard/navigation";
+import { Keycaps } from "../keyboard/keycaps";
 import { KeyMap } from "../overlays/keymap";
 import { focusIsFree } from "../../shared/focus-free";
 import { isMac } from "../../shared/platform";
@@ -21,6 +22,7 @@ export function commitReason(input: { summary: string; staged: number; amend: bo
 @Component({
   selector: "app-commit-box",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Keycaps],
   templateUrl: "./commit-box.html",
   styleUrl: "./commit-box.scss",
 })
@@ -64,9 +66,9 @@ export class CommitBox {
   private readonly canDraft = computed(() => !this.draftReason() && !this.drafting() && !this.working());
   private readonly enterDrafts = computed(() => this.emptyBox() && this.canDraft());
   /** The key that Draft shows: the commit key when the box is empty, because then it is the one that drafts. */
-  protected readonly draftKey = computed(() => this.keys.text(this.enterDrafts() ? "commit" : "draft"));
+  protected readonly draftKey = computed(() => this.keys.key(this.enterDrafts() ? "commit" : "draft"));
   /** The key that Commit shows, hidden while that key drafts. */
-  protected readonly commitKey = computed(() => (this.enterDrafts() ? undefined : this.keys.text("commit")));
+  protected readonly commitKey = computed(() => (this.enterDrafts() ? undefined : this.keys.key("commit")));
   /** The keys as aria-keyshortcuts writes them, for the narrow box that leaves the badges out. */
   protected readonly draftAria = computed(() => this.aria(this.enterDrafts() ? "commit" : "draft"));
   protected readonly commitAria = computed(() => this.aria("commit"));
