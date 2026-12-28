@@ -53,7 +53,8 @@ The user settled on 2026-12-27: the foundation (1 to 3), badges always visible (
     - Go to the uncommitted changes: Mod with the key left of 1.
     - Go in: Right or Enter. Go back: Left or Escape.
     - Next and previous change: Mod+Down, Mod+Up. Next and previous file: Alt+Down, Alt+Up.
-    - Stage or unstage: Space. The whole file from the diff: Shift+Space. Discard: Delete.
+    - Stage or unstage the file, in the list and from inside the diff: Space. A change or the chosen lines, inside the diff: Shift+Space. Discard: Delete.
+    - Scroll the diff down and up by half of its view, from the list and from the diff: Mod+Shift+Down, Mod+Shift+Up.
     - Whole file or changes: F. Side by side or one column: V. Tree or flat list: T. Rendered or source: M. Single keys in the file list and the diff.
     - Commit: Mod+Enter. Draft a message: Mod+Shift+Enter, as today.
     - The git series: Mod+G, then F fetch, D pull, P push, B new branch, H stash, U unstash.
