@@ -6,7 +6,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-28 23:31
+- Updated (UTC): 2026-12-28 23:32
 - Stage: 3. QA 11 and Analysis 9 review Build 17, which fixes a fault of the product found by Validate. Gate B is approved, also a release after the merge
 - Target: baseline=9c79b06 files=96 diff=e2ddc0a7ed0b untracked=0/e3b0c44298fc (the change after Build 17)
 - Waiting for the user: nothing
@@ -144,12 +144,13 @@ Open 2 · deferred 23 · verified 41 · dismissed 2 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| CI-004 | The rerun of the second run of Validate, macOS | Key series on a Mac | critical | not decided: seen once, cause not known | reported; the developer investigates and changes no file during the review | PM | pending |
 | CI-003 | The second run of Validate, Windows | E.2; single keys | critical | yes | awaiting-verification (fix round 1 of 2) | Build 17 | pending |
 | CI-001 | Validate on the pushed branch, Windows | Main scenario; the commit box | critical | yes | verified | Build 16 | the second run of Validate, Windows: the test passed |
 | Build 17 | developer | Claude Code / role default | none | CI-003: one browser test of the single keys failed in the second run of Validate on Windows | `9c79b06`, identity files=96 diff=3c474a12a780 | 2026-12-28 22:43 | 2026-12-28 23:31 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | QA 11 | qa | Claude Code / role default | none | Recheck of Build 17 in the built app: a key right after a key that moves the focus; regression of the focus | `9c79b06`, identity baseline=9c79b06 files=96 diff=e2ddc0a7ed0b untracked=0/e3b0c44298fc | 2026-12-28 23:31 | | running | [qa-011.md](qa-011.md) | QA-201..QA-220 |
 | Analysis 9 | code-analyzer | Claude Code / role default | none | Review of Build 17: the focus moved at once, the render on a key | `9c79b06`, identity baseline=9c79b06 files=96 diff=e2ddc0a7ed0b untracked=0/e3b0c44298fc | 2026-12-28 23:31 | | running | [analysis-009.md](analysis-009.md) | ANALYSIS-161..ANALYSIS-180 |
-| CI-002 | Validate on the pushed branch, macOS | the keyboard on a Mac | critical | yes | awaiting-verification (fix round 1 of 2) | Build 16 | the next run of Validate |
+| CI-002 | Validate on the pushed branch, macOS | the keyboard on a Mac | critical | yes | verified | Build 16 | the rerun of the second run of Validate, macOS: the seven tests passed |
 | Build 17 | developer | Claude Code / role default | none | CI-003: one browser test of the single keys failed in the second run of Validate on Windows | `9c79b06`, identity files=96 diff=3c474a12a780 | 2026-12-28 22:43 | 2026-12-28 23:31 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | QA 11 | qa | Claude Code / role default | none | Recheck of Build 17 in the built app: a key right after a key that moves the focus; regression of the focus | `9c79b06`, identity baseline=9c79b06 files=96 diff=e2ddc0a7ed0b untracked=0/e3b0c44298fc | 2026-12-28 23:31 | | running | [qa-011.md](qa-011.md) | QA-201..QA-220 |
 | Analysis 9 | code-analyzer | Claude Code / role default | none | Review of Build 17: the focus moved at once, the render on a key | `9c79b06`, identity baseline=9c79b06 files=96 diff=e2ddc0a7ed0b untracked=0/e3b0c44298fc | 2026-12-28 23:31 | | running | [analysis-009.md](analysis-009.md) | ANALYSIS-161..ANALYSIS-180 |
@@ -640,6 +641,11 @@ Open 2 · deferred 23 · verified 41 · dismissed 2 · duplicate 1
 - Tests made to wait: three places in `keyboard-diff.spec.ts`, one in `keyboard-scenario.spec.ts`, and the amend test of `stage-and-commit-commit.spec.ts`, which failed here up to 9 times of 20 and now passed 280 of 280 for its file.
 - Changed: `overlays/actions.ts` and `keyboard/navigation.ts` with two unit test files, and three browser specs. The PM's own check of the tree agrees. The developer's checks, Windows, quiet mode: the unit tests 1,260 passed, and the 5 new ones fail without the fix; in Edge the search, the three keyboard specs, the drafts, the commit box and All files, 109 passed and 2 skipped; the three keyboard specs in WebKit 31 passed; the format check passed.
 - Because product code changed, QA 11 and Analysis 9 review this build before the push. Target: baseline=9c79b06 files=96 diff=e2ddc0a7ed0b untracked=0/e3b0c44298fc.
+### 2026-12-28 23:32 · The rerun of the second run; pushed with Build 17; one new failure on a Mac
+
+- The rerun of the failed jobs on the commit c5cab2d (before Build 17): Windows failed again at the test of CI-003, so that fault shows there every time; macOS 693 passed, 130 skipped, 1 failed. The seven tests of CI-002 passed on the Mac: CI-002 is verified.
+- CI-004, macOS: `keyboard-operation.spec.ts:60`, "the git series shows its strip, takes the second key with the modifier held, and ends with a click": after the leader and the key of the stash with the modifier held, the strip hid, and no stash was made in 15 seconds. The same test passed on the Mac in the first run. The developer investigates with the trace and changes no file while the review runs.
+- The branch was pushed at a715e5d with Build 17, so that Validate runs on both systems while QA 11 and Analysis 9 review. The merge waits for the review and for a green run.
 ## Follow-ups
 
 | ID | What | Moved to |
