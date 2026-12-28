@@ -6,10 +6,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-28 20:38
-- Stage: gate B, the second time. The review is complete with no open finding; the second trial package is ready. Nothing is pushed
+- Updated (UTC): 2026-12-28 21:07
+- Stage: 6. Close: gate B is approved; push, Validate, merge, archive
 - Target: baseline=9c79b06 files=94 diff=194ae6a0f591 untracked=0/e3b0c44298fc (the change after Build 15; the head moves with record commits)
-- Waiting for the user: the trial of the second package; the word on the choices made while the user was away; the watch item of the Follow-ups; whether ANALYSIS-141 is fixed before the merge; the approval of push and merge
+- Waiting for the user: nothing
 - Next, after the approval: push `change/operate-by-keyboard`, wait for Validate on the pushed commit, merge, archive, the completion note with the follow-ups, the clean-up of the branch and of both trial folders
 
 ## Current orchestrator
@@ -593,6 +593,12 @@ Open 0 · deferred 23 · verified 41 · dismissed 2 · duplicate 1
 - Beside the build, not in the repository: a script that makes a throwaway repository with a local remote, changed files of several kinds and a disposable data folder, and starts the build on it; one start file for the default keys and one with the trial key file. The PM ran the script and started the build with no window on its data folder: the build took the repository as its open tab and ended with no error in its log. Not tried by the PM: the visible window.
 - A slip of the PM: the first test of the script ran on the old trial folder while the user's trial build was open there. It stopped at a file in use; the settings and the key file stayed, and some of that window's stored web data may be gone. The script now refuses to run while a build from its folder is open.
 - Waiting for the user at gate B: the trial, the word on the choices made while the user was away, the watch item of the Follow-ups, whether ANALYSIS-141 is fixed before the merge, and the approval of push and merge.
+### 2026-12-28 21:07 · Gate B approved
+
+- The user tried the second trial build with the layout by the left hand, accepts the current state, and approves the publication of the change, to use it in daily work for some time: push and, after a green Validate, merge.
+- With that the user keeps the choices made while the user was away, as they stand. Not fixed before the merge, by the acceptance of the current state: ANALYSIS-141 (a follow-up), and the watch item of the draft-runner test (stays a watch item).
+- The user asked how to leave the commit message with the trial layout. Answer: the keys of the panels with Alt, and F6 with Shift. The user accepts that. An idea for later, not decided: Escape in the commit message goes back to the changed files.
+- Whether the layout by the left hand becomes the default stays open until the user has worked with it.
 ## Follow-ups
 
 | ID | What | Moved to |
