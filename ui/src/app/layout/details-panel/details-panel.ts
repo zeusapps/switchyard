@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal, untracked } from "@angular/core";
 import { AppStore } from "../../state/app.store";
 import { ChosenFile, changedFolders, groupsOf } from "../../state/with-changes";
 import { FileListMode } from "../../core/api-client";
@@ -7,6 +7,7 @@ import { rowAt } from "../../state/with-graph";
 import { FileList } from "../file-list/file-list";
 import { Actions } from "../overlays/actions";
 import { CommitBox } from "./commit-box";
+import { KeyHint } from "../keyboard/key-hint";
 import { FileWriteAction } from "../../core/repository-types";
 import { coAuthorsOf } from "./co-authors";
 import { PersonPicture } from "../person-picture/person-picture";
@@ -17,7 +18,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", ti
 @Component({
   selector: "app-details-panel",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FileList, CommitBox, PersonPicture],
+  imports: [FileList, CommitBox, PersonPicture, KeyHint],
   templateUrl: "./details-panel.html",
   styleUrl: "./details-panel.scss",
 })
@@ -91,13 +92,21 @@ export class DetailsPanel {
     return { group: read.group, folders: read.reads, opened: this.store.activeExpandedFolders(), changed, links: links ?? [] };
   });
   protected readonly parts = computed(() => this.store.activeChanges()?.parts ?? []);
+  /** The newest complete read of the changes of the tab, and how many began: by these the list knows that a write is shown. */
+  protected readonly reads = computed(() => this.store.changesRead()[this.store.activeId() ?? ""] ?? 0);
+  protected readonly begunReads = computed(() => this.store.changesBegun()[this.store.activeId() ?? ""] ?? 0);
   /** The state of the file list: reading, git's message, no files, or the groups. */
-  protected readonly listState = computed<"none" | "loading" | "failed" | "empty" | "ready">(() => {
-    const parts = this.parts();
-    if (parts.length === 0) return "none";
-    if (parts.some((part) => part.status === "failed")) return "failed";
-    if (parts.some((part) => part.status === "loading")) return "loading";
-    return this.groups().length === 0 ? "empty" : "ready";
+  protected readonly listState = linkedSignal<{ parts: readonly { status: string }[]; groups: number; reading: boolean }, "none" | "loading" | "failed" | "empty" | "ready">({
+    source: () => ({ parts: this.parts(), groups: this.groups().length, reading: this.begunReads() > this.reads() }),
+    computation: ({ parts, groups, reading }, previous) => {
+      if (parts.length === 0) return "none";
+      if (parts.some((part) => part.status === "failed")) return "failed";
+      if (parts.some((part) => part.status === "loading")) return "loading";
+      // The lists of the uncommitted changes arrive one by one, and both can be empty between them. A list that is shown stays until
+      // the read is complete: it keeps where its cursor was.
+      if (groups === 0) return reading && previous?.value === "ready" ? "ready" : "empty";
+      return "ready";
+    },
   });
   protected readonly errors = computed(() => this.parts().flatMap((part) => (part.error ? [part.error] : [])));
   /** The totals of a list that is one group: the working tree shows them in each group header instead. */
@@ -193,7 +202,7 @@ export class DetailsPanel {
   }
 
   protected setMode(mode: FileListMode): void {
-    this.store.setFileListMode(mode);
+    this.actions.setFileList(mode);
   }
 
   protected setAllFolders(collapsed: boolean): void {

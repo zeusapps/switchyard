@@ -32,6 +32,9 @@ public static class DataFolder
 
     public static string PreferencesFile(string dataFolder) => Path.Combine(dataFolder, "preferences.json");
 
+    /// <summary>The user's own keys, which the app makes on request and then only reads.</summary>
+    public static string KeyMapFile(string dataFolder) => Path.Combine(dataFolder, "keymap.json");
+
     public static string LogFile(string dataFolder) => Path.Combine(dataFolder, "logs", "switchyard.log");
 
     /// <summary>Where the window component keeps its own files, so a test run never touches the user's profile.</summary>

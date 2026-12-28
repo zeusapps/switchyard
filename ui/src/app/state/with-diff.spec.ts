@@ -210,6 +210,17 @@ describe("withDiff", () => {
     expect(store.diffs()["a"].folds).toEqual({ 4: { above: 40, below: 0, all: false }, 9: { above: 0, below: 0, all: true } });
   });
 
+  it("keeps Whole file for the next files until it is switched back", async () => {
+    const { store } = setup();
+    await store.openDiff("a", target, file, false);
+    store.setWholeFile("a", true);
+    await store.openDiff("a", target, file, false);
+    expect(store.diffs()["a"].wholeFile).toBe(true);
+    store.setWholeFile("a", false);
+    await store.openDiff("a", target, file, false);
+    expect(store.diffs()["a"].wholeFile).toBe(false);
+  });
+
   it("uses an unfiltered Markdown diff, retains Git newline metadata, and does not highlight while rendered", async () => {
     const fileDiff = vi.fn(async () => textDiff({ path: "README.MD", kinds: "-+", lines: ["old", "new"], oldNoFinalNewline: true, newNoFinalNewline: true }));
     const { store, highlighter, markdown } = setup({ fileDiff });

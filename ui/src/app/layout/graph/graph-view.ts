@@ -3,9 +3,9 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRe
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { WorkingTreeStatus } from "../../core/repository-types";
 import { ResizeHandle } from "../../shared/resize-handle/resize-handle";
-import { MenuItem, isMenuKey } from "../../shared/menu-target";
+import { MenuItem } from "../../shared/menu-target";
 import { AppStore } from "../../state/app.store";
-import { isMac, shortcutLetter } from "../../shared/platform";
+import { mainModifier } from "../../shared/platform";
 import { DEFAULT_LABELS_WIDTH } from "../../state/with-preferences";
 import { Comparison, GraphData, Selection, rowAt } from "../../state/with-graph";
 import { GRAPH_MAX_SHARE, ROW_HEIGHT, graphWidth, lineFrom, lineTo } from "./graph-geometry";
@@ -31,7 +31,7 @@ const POPOVER_WIDTH = 360;
   imports: [MenuItem, ScrollingModule, GraphRow, ResizeHandle],
   templateUrl: "./graph-view.html",
   styleUrl: "./graph-view.scss",
-  host: { "(document:keydown.escape)": "escape($event)", "(document:keydown)": "shortcut($event)" },
+  host: { "(document:keydown.escape)": "dismissPopover()" },
 })
 export class GraphView {
   readonly repositoryId = input.required<string>();
@@ -265,18 +265,13 @@ export class GraphView {
   }
 
   protected select(index: number, event?: MouseEvent): void {
-    const compareModifier = isMac() ? event?.metaKey : event?.ctrlKey;
-    if (compareModifier) void this.store.compareWith(this.repositoryId(), index);
+    if (event && mainModifier(event)) void this.store.compareWith(this.repositoryId(), index);
     else void this.store.selectIndex(this.repositoryId(), index);
   }
 
-  protected escape(event: Event): void {
-    if (this.store.overlay()) return;
-    this.overflow.set(null);
-    const target = event.target as Node | null;
-    const graph = this.viewport()?.elementRef.nativeElement;
-    const graphHasFocus = !!graph && !!target && (graph === target || graph.contains(target));
-    if (graphHasFocus && this.store.comparisons()[this.repositoryId()]) this.store.endComparison(this.repositoryId());
+  /** The list of a row's labels, which hovering shows, closes on Escape as any popover does. */
+  protected dismissPopover(): void {
+    if (!this.store.overlay()) this.overflow.set(null);
   }
 
   protected selectWorkingTree(): void {
@@ -307,7 +302,6 @@ export class GraphView {
     }
     const onWip = this.workingTreeSelected() && !!this.wip();
     const current = onWip ? -1 : (this.selection()?.index ?? -1);
-    if (isMenuKey(event) && current >= 0) this.reveal(current + this.offset());
     const page = Math.max(1, Math.floor((this.viewport()?.getViewportSize() ?? 0) / ROW_HEIGHT) - 1);
     let next: number;
     switch (event.key) {
@@ -338,6 +332,12 @@ export class GraphView {
     }
     event.preventDefault();
     this.select(Math.min(Math.max(next, 0), data.rowCount - 1));
+  }
+
+  /** Scrolls the selected commit into view, for the menu that the menu key opens at it. */
+  protected revealCursor(): void {
+    const index = this.workingTreeSelected() ? -1 : (this.selection()?.index ?? -1);
+    if (index >= 0) this.reveal(index + this.offset());
   }
 
   private selectKey(event: KeyboardEvent, action: () => void): void {
@@ -387,15 +387,6 @@ export class GraphView {
     this.store.typeSearch(this.repositoryId(), (event.target as HTMLInputElement).value);
   }
 
-  protected openSearch(): void {
-    this.store.openSearch(this.repositoryId());
-    setTimeout(() => {
-      const box = this.searchBox()?.nativeElement;
-      box?.focus();
-      box?.select();
-    });
-  }
-
   protected closeSearch(): void {
     this.store.closeSearch(this.repositoryId());
     this.viewport()?.elementRef.nativeElement.focus();
@@ -411,14 +402,6 @@ export class GraphView {
     else return;
     event.preventDefault();
     event.stopPropagation();
-  }
-
-  protected shortcut(event: KeyboardEvent): void {
-    if (this.store.overlay()) return;
-    if (shortcutLetter(event) !== "f" || event.altKey || event.shiftKey || (isMac() ? !event.metaKey : !event.ctrlKey)) return;
-    if (this.data()?.status !== "ready") return;
-    event.preventDefault();
-    this.openSearch();
   }
 
   /** Scrolls the least that shows the item. */

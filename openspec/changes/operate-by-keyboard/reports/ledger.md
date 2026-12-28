@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-28 16:36
-- Stage: 2. Build 11 fixes QA-101; then QA rechecks it
-- Target: head=c2b78f2 baseline=9c79b06 files=87 diff=63d6d0856620 untracked=25/8c9889562094 (the finished change after Build 10; the head moves with record commits only)
-- Waiting for the user: nothing. The user said at 15:05 to go on with the QA recheck
-- Next: the handoff of Build 11; QA 7 rechecks QA-101 (the click at the middle at 955 to 965 px in Edge and WebKit, the file list's unit tests, `keyboard-operation` in both browsers); then acceptance, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
+- Updated (UTC): 2026-12-28 17:30
+- Stage: 5. Accept: the change is committed on its branch; the last .NET run and the trial package wait for memory
+- Target: head=83308f1 baseline=9c79b06 files=87 diff=63d6d0856620 untracked=25/fdbdb994bcba (the finished change after Build 11; the head moves with record commits only)
+- Waiting for the user: whether the PM runs the full .NET suite and builds the trial package now, with about 3 GB of 31 GB free, or after the user has freed memory
+- Next: the full .NET suite once on the last target (the profile asks for it before the trial package; the client stopped the PM's first run for low memory, after the build passed); the trial package and the trial steps; then acceptance, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
 
 ## Current orchestrator
 
@@ -103,15 +103,16 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 10 | developer | Claude Code / role default | none | Fix round 4 of the change, round 1 of each finding: ANALYSIS-061, QA-081, and the pattern of the middle-click test | `9c79b06`, identity files=86 diff=63d6d0856620 untracked=24/3b92142b4274 | 2026-12-28 15:58 | 2026-12-28 16:13 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | QA 6 | qa | Claude Code / role default | none | Narrow recheck of Build 10: QA-081, the behavior of ANALYSIS-061 in the built app, the corrected test pattern; the file list's unit tests, the three keyboard specs in Edge and WebKit, the two changed tests repeated in WebKit | `9c79b06`, identity files=87 diff=63d6d0856620 untracked=25/8c9889562094 | 2026-12-28 16:15 | 2026-12-28 16:34 | handed off | [qa-006.md](qa-006.md); model claude-sonnet-5-6 | QA-101..QA-120 (used 101) |
 | Analysis 5 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-061 and of what Build 10 changed; targeted unit tests only | `9c79b06`, identity files=87 diff=63d6d0856620 untracked=25/8c9889562094 | 2026-12-28 16:15 | 2026-12-28 16:32 | handed off | [analysis-005.md](analysis-005.md); model claude-opus-5-6 | ANALYSIS-081..ANALYSIS-100 (none used) |
-| Build 11 | developer | Claude Code / role default | none | Fix of QA-101: a margin in the rule of `badge-room.ts`, with tests | `9c79b06`, identity files=87 diff=63d6d0856620 untracked=25/8c9889562094 | 2026-12-28 16:38 | | running | handoff in History | none |
+| Build 11 | developer | Claude Code / role default | none | Fix of QA-101: a margin in the rule of `badge-room.ts`, with tests | `9c79b06`, identity files=87 diff=63d6d0856620 untracked=25/8c9889562094 | 2026-12-28 16:38 | 2026-12-28 16:50 | handed off | handoff in History; model claude-sonnet-5-6 | none |
+| QA 7 | qa | Claude Code / role default | none | Recheck of QA-101: the click at the middle of the cursor's row at 950 to 985 px in Edge and WebKit; the file list's unit tests; `keyboard-operation` in both browsers | `9c79b06`, identity files=87 diff=63d6d0856620 untracked=25/fdbdb994bcba | 2026-12-28 16:52 | 2026-12-28 17:07 | handed off | [qa-007.md](qa-007.md); model claude-sonnet-5-6 | QA-121..QA-140 (none used) |
 
 ## Findings
 
-Open 1 · deferred 12 · verified 25 · dismissed 1 · duplicate 0
+Open 0 · deferred 12 · verified 26 · dismissed 1 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-101 | [QA 6](qa-006.md) | A.7; Key hints; decision 4 | warning | yes: at a window of 959 to 962 px "Stage" of the cursor's row starts less than 2 px right of the middle, and a click at the exact middle presses it | assigned (fix round 1 of 2) | Build 11 | pending |
+| QA-101 | [QA 6](qa-006.md) | A.7; Key hints; decision 4 | warning | was blocking: at a window of 959 to 962 px "Stage" of the cursor's row started less than 2 px right of the middle, and a click at the exact middle pressed it | verified | Build 11 | [QA 7](qa-007.md): no click within 2 px of the middle wrote anything, at 950 to 985 px in Edge and at two ranges in WebKit |
 | ANALYSIS-061 | [Analysis 4](analysis-004.md) | A.7; Key hints; the remainder of QA-061 | suggestion | no; the user asked for the fix | verified | Build 10 | [Analysis 5](analysis-005.md): in the code, by a probe; [QA 6](qa-006.md): in the built app, the badges follow a new width with no key |
 | QA-081 | [QA 5](qa-005.md) | B.8; the keyboard specs in WebKit | warning | was blocking: a test of this change failed once in WebKit on a lock of git's index that the test's own read likely held | verified | Build 10 | [QA 6](qa-006.md): the three keyboard specs 27 of 27 three times in WebKit, the failed test 20 of 20; every polled read has the flag |
 | QA-061 | [QA 4](qa-004.md) | A.7; Key hints; changed-files, open by mouse | warning | was blocking: after keys, a click in the middle of the cursor's row staged the file | verified | Build 9 | [QA 5](qa-005.md): 24 clicks at three widths and two panel widths in both groups |
@@ -415,6 +416,25 @@ Open 1 · deferred 12 · verified 25 · dismissed 1 · duplicate 0
 - Numbers, Windows, quiet mode, 2 workers: the three keyboard specs in WebKit 27 of 27 three times and in Edge 27 of 27; "the same key unstages" 20 of 20 in WebKit; 72 unit tests of the file list's folder. Not run: the full suites, a Mac, the real window.
 - QA-101, new, warning, not caused by Build 10: the rule of `badge-room.ts` lets the buttons with badges stay when they end just short of the middle. At a window of 959 to 962 px "Stage" starts 0.8 to 1.3 px right of the middle, and a click at the exact middle, or half a pixel right of it, presses it. At 958 px the badges go, and from 963 px the click is on the row. Tried in headless Edge only.
 - Triage: gated, because the user's decision of 08:55 and the architecture text say that a click in the middle chooses the file. The fix is clear and in scope: a margin of a few pixels in the comparison, as QA proposes. Assigned to Build 11 with no question to the user. This is the first round of QA-101.
+
+### 2026-12-28 16:52 · Build 11 handed off; QA 7 starts
+
+- Target: head=83308f1 baseline=9c79b06 files=87 diff=63d6d0856620 untracked=25/fdbdb994bcba, by the PM's own run. Written since the start of Build 11, by the write times: `badge-room.ts`, `badge-room.spec.ts`, `keyboard-operation.spec.ts`; none outside the assigned paths. The full suites of QA 5 carry over as before.
+- QA-101: the badges now hide when the buttons with them would start 5 px or less right of the middle: 2 px as asked, 1.5 px for the hit test on whole pixels, 1.5 px for rounded measures. A unit test for the edge and a browser case at 960 px fail without the fix.
+- What the user would notice: the row's badges now go from a window of 978 px down, where it was 958 px.
+- By the developer's account `docs/architecture.md` stays true.
+
+### 2026-12-28 17:30 · QA 7 handed off; acceptance; the change commit
+
+- QA 7: identity before and after the same, files=87 diff=63d6d0856620 untracked=25/fdbdb994bcba; the PM's own run agrees. QA-101 verified: in Edge at every width from 950 to 985 px, and in WebKit at 955 to 965 and 975 to 980 px, no click at -2, -0.5, 0, +0.5 or +2 px from the middle of the cursor's row wrote anything or pressed a button; also at the narrowest panel and in the staged group. The badges show from 979 px and at 1100, 1440 and 1920 px. 74 unit tests of the file list's folder; `keyboard-operation` 14 of 14 in Edge and in WebKit. No new finding. Hygiene passed.
+- No finding is open. 26 verified, 12 suggestions deferred, 1 dismissed as a known limit that the user accepted.
+- Reports that cover the last target: QA 5 (the full suites, before Builds 10 and 11), QA 6 and QA 7 (each build's files), Analysis 4 and Analysis 5. Builds 10 and 11 wrote only `badge-room.ts`, its unit test and two keyboard specs, so the full suites carry over. The code analyzer did not read Build 11: it changed one comparison by a margin, and QA, which reported the finding, rechecked it.
+- Scenarios: the table of QA 2 covers the scenarios of both specs. "Go in and go back / A folder" failed there (QA-025) and was verified in QA 3. The two scenarios of "Nothing is staged unseen" have QA 4 and QA 5 and Analysis 4. The scenario "A cursor that nobody put" has the probe of Analysis 4 only; no browser test.
+- The PM looked at the result through QA's pictures (the cursor's row at 979 px, the shortcuts screen): they show the badges and the scenario with its keys as planned. The PM did not start the app.
+- Task D.4, the PM's: the README has a section "Keyboard" with the default keys, checked against `DEFAULT_KEYS` of `keymap.ts`; the roadmap row says built and reviewed, waiting at gate B. The completion note comes at the close, so D.4 stays open: 25 of 26 tasks.
+- The profile asks for the full .NET suite once more on the last target before the trial package. The PM's run: the build passed; the client stopped the test run because the system was low on memory. About 3 GB of 31 GB were free afterwards with no process of the PM left. Not run again yet. QA 5's run of the suite (1,259 passed) was on the target before Builds 10 and 11, which changed no .NET file.
+- Not verified: a Mac; the real window, with a real scrollbar and the keys that the window host or the system can take; a screen reader; a second keyboard layout.
+- The developer's checks, Windows, quiet mode: 74 unit tests of the file list's folder, `keyboard-operation` in Edge and WebKit (14 each), the Release build. Not run: the full suites, a Mac, the real window.
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -423,9 +443,9 @@ Open 1 · deferred 12 · verified 25 · dismissed 1 · duplicate 0
 
 ## Completion
 
-- Current reports: none
-- Acceptance: not started
-- Findings: none
-- Gaps not verified: everything
-- Commit: plan only, not pushed, and its CI run: not run
-- OpenSpec tasks: none done
+- Current reports: [qa-005.md](qa-005.md), [qa-006.md](qa-006.md), [qa-007.md](qa-007.md), [analysis-004.md](analysis-004.md), [analysis-005.md](analysis-005.md)
+- Acceptance: the scenarios have evidence as the History entry of 2026-12-28 17:30 says; the last .NET run and the trial package are open
+- Findings: 0 open, 26 verified, 12 deferred, 1 dismissed
+- Gaps not verified: a Mac; the real window; a screen reader; a second keyboard layout; the full .NET suite after Builds 10 and 11
+- Commit: the change commit on `change/operate-by-keyboard`, named in the next History entry; not pushed, and its CI run: not run
+- OpenSpec tasks: 25 of 26; D.4 closes with the completion note

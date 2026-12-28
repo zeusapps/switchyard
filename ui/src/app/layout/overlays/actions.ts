@@ -1,11 +1,10 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import { bundledThemesInfo } from "shiki/themes";
-import type { DiffLayout, MarkdownView } from "../../core/api-client";
+import type { DiffLayout, FileListMode, KeyFileContent, MarkdownView } from "../../core/api-client";
 import type { FileWriteAction, IntegrationAction, IntegrationOptions, LocalBranch, References, RepositoryTab, Stash } from "../../core/repository-types";
 import type { ThemeKind } from "../../core/themes/theme-mapping";
 import { GROUP_COLORS } from "../../core/group-colors";
 import { tabName } from "../../core/tab-name";
-import { isMac } from "../../shared/platform";
 import { AppStore } from "../../state/app.store";
 import { errorText } from "../../state/notice";
 import type { WorkingLink } from "../../core/repository-types";
@@ -13,17 +12,129 @@ import { rowAt } from "../../state/with-graph";
 import { MenuTarget } from "../../state/with-overlay";
 import { ChosenFile, FileGroupId, groupsOf, writable } from "../../state/with-changes";
 import { RefActions, stashIndex } from "./ref-actions";
+import { isMac } from "../../shared/platform";
+import { DEFAULT_KEYS, GROUPS, KeyMap, Place, keyFor, withUserKeys } from "./keymap";
 import { pictureOf, sentenceOf, type Picture, effectOf } from "./integration-words";
+import { Navigation } from "../keyboard/navigation";
+import { PanelId, Panels } from "../keyboard/panels";
 
 /** How many files the question of Discard all names before it says how many more there are. */
 const DISCARD_ALL_LISTED = 10;
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
+/** What a key that writes does in the open diff, or why it does nothing. */
+export type DiffKeyAction = { reason: string } | { run: () => void };
+
 interface DiffControls {
   markdown: () => boolean;
+  /** To the next or the previous change, on across the files. */
+  step: (direction: 1 | -1) => void;
+  /** Stage or unstage, or discard, the chosen lines or the change at the cursor. */
+  change: (discard: boolean) => DiffKeyAction;
+  /** The diff can be switched between the whole file and the changes. */
+  hasWholeFile: () => boolean;
+  wholeFile: () => void;
+  /** The whole file is about to leave its group from inside the diff: the diff keeps the focus for the file that comes next. */
+  keep: () => void;
   layout: (layout: DiffLayout) => void;
   view: (view: MarkdownView) => void;
+  /** What Escape does in the view: it lets go of the chosen lines first, then closes the diff. */
+  back: () => void;
+  /** Lets go of the chosen lines. Says whether there were any. */
+  letGo: () => boolean;
+  /** The file before or after the open one, when there is one. */
+  hasFile: (step: 1 | -1) => boolean;
+  file: (step: 1 | -1) => void;
 }
+
+/** What the commit box gives the commit and draft commands. */
+interface CommitControls {
+  /** Why Commit cannot run now, or null. */
+  reason: () => string | null;
+  /** The box is empty and Draft can start: the commit command then drafts. */
+  drafts: () => boolean;
+  commit: () => void;
+  draft: () => void;
+}
+
+/** A command as the key map names it, whether or not it can run now. */
+export interface Command {
+  id: string;
+  title: string;
+  /** Where it can run. */
+  places: readonly Place[];
+  /** When it cannot run, its key is left to what has the focus, and nothing is said. */
+  quiet?: boolean;
+  /** A held key runs it again and again. */
+  repeats?: boolean;
+}
+
+const WINDOW: readonly Place[] = ["window"];
+const READING: readonly Place[] = ["fileList", "diff"];
+const run = (id: string, title: string, places = WINDOW, more: Partial<Command> = {}): Command => ({ id, title, places, ...more });
+
+/** Every action that a key can run (design decision 1). The command panel lists those that can run now. */
+export const COMMANDS: readonly Command[] = [
+  run("command-panel", "Command panel"),
+  run("open", "Open repository"),
+  run("close", "Close tab"),
+  run("next", "Next tab", WINDOW, { repeats: true }),
+  run("previous", "Previous tab", WINDOW, { repeats: true }),
+  run("move-tab-left", "Move tab left", WINDOW, { repeats: true }),
+  run("move-tab-right", "Move tab right", WINDOW, { repeats: true }),
+  run("find", "Find commits"),
+  run("fetch", "Fetch all remotes"),
+  run("pull", "Pull"),
+  run("push", "Push"),
+  run("create-branch", "Create branch"),
+  run("stash", "Stash changes"),
+  run("pop", "Pop the newest stash"),
+  run("stage-all", "Stage all"),
+  run("unstage-all", "Unstage all"),
+  run("commit", "Commit"),
+  run("draft", "Draft a commit message", ["commitMessage"]),
+  run("continue-operation", "Continue the merge or rebase"),
+  run("abort-operation", "Abort the merge or rebase"),
+  run("end", "End comparison", ["graph"], { quiet: true, repeats: true }),
+  run("close-diff", "Close diff", WINDOW, { quiet: true, repeats: true }),
+  run("next-file", "Next file", READING, { repeats: true }),
+  run("previous-file", "Previous file", READING, { repeats: true }),
+  run("toggle-layout", "Side by side or one column", READING),
+  run("toggle-markdown", "Rendered or source", READING),
+  // The control's own choice and the menu of what has the focus. The command panel takes the focus, so it does not list them.
+  run("mark-file", "Choose the file with others", ["fileList"], { quiet: true, repeats: true }),
+  run("toggle-line", "Choose the line", ["diff"], { quiet: true, repeats: true }),
+  run("open-menu", "Open the menu", WINDOW, { quiet: true }),
+  run("go-in", "Go in", ["graph", "fileList"], { quiet: true }),
+  run("go-back", "Go back", READING, { quiet: true }),
+  run("next-change", "Next change", READING, { repeats: true }),
+  run("previous-change", "Previous change", READING, { repeats: true }),
+  run("stage-cursor", "Stage or unstage", READING),
+  run("stage-diff-file", "Stage or unstage the whole file", ["diff"]),
+  run("discard-cursor", "Discard", READING),
+  run("whole-file", "Whole file or changes", READING),
+  run("toggle-tree", "Tree or flat list", READING),
+  run("go-uncommitted", "Go to the uncommitted changes"),
+  run("panel-next", "Next panel"),
+  run("panel-previous", "Previous panel"),
+  run("panel-sidebar", "Go to the sidebar"),
+  run("panel-main", "Go to the main view"),
+  run("panel-files", "Go to the changed files"),
+  run("panel-message", "Go to the commit message"),
+  run("shortcuts", "Keyboard shortcuts"),
+  run("reload-keys", "Reload key map"),
+  run("open-key-file", "Open key file"),
+  run("key-hints", "Show or hide the key hints"),
+];
+
+export const commandOf = (id: string): Command | undefined => COMMANDS.find((command) => command.id === id);
+
+/** The commands that move the focus to a panel of its own, with what is said when that panel is not shown. */
+const TO_PANEL: Record<string, [PanelId, string]> = {
+  "panel-sidebar": ["sidebar", "The sidebar is not shown."],
+  "panel-main": ["main", "The main view is not shown."],
+  "panel-files": ["files", "No changed files are shown."],
+};
 
 export interface Action {
   id: string;
@@ -81,12 +192,13 @@ export function matches(actions: Action[], query: string): Action[] {
   return ranks.flat();
 }
 
-const modifier = () => isMac() ? "Cmd" : "Ctrl";
-
 @Injectable({ providedIn: "root" })
 export class Actions {
   private readonly store = inject(AppStore);
   private readonly refs = inject(RefActions);
+  private readonly keys = inject(KeyMap);
+  private readonly panels = inject(Panels);
+  private readonly navigation = inject(Navigation);
   /** A short word about something that just happened, shown as a toast. */
   readonly copyMessage = signal("");
 
@@ -98,6 +210,13 @@ export class Actions {
     return () => this.diffControls.update((current) => current === controls ? null : current);
   }
 
+  private readonly commitControls = signal<CommitControls | null>(null);
+
+  registerCommit(controls: CommitControls): () => void {
+    this.commitControls.set(controls);
+    return () => this.commitControls.update((current) => current === controls ? null : current);
+  }
+
   private timer?: ReturnType<typeof setTimeout>;
 
   /** Shows a sentence as a toast for a short time. */
@@ -105,6 +224,53 @@ export class Actions {
     this.copyMessage.set(message);
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.copyMessage.set(""), 3500);
+  }
+
+  /** The key that a button or a menu shows for a command. */
+  keyOf(id: string): string | undefined {
+    return this.keys.text(id);
+  }
+
+  /** Shows the changed files as a tree or a flat list, or All files, with the list's cursor on the file it is on. */
+  setFileList(mode: FileListMode): void {
+    this.panels.list()?.hold(true);
+    this.store.setFileListMode(mode);
+  }
+
+  /** Reads the user's key file and applies it over the default keys. A read that fails leaves the keys as they are. */
+  async loadKeys(announce = false): Promise<void> {
+    let file: KeyFileContent;
+    try {
+      file = await this.store.readKeyFile();
+    } catch (error) {
+      console.error(error);
+      this.keys.notice.set([`The key file could not be read. ${errorText(error)}`]);
+      return;
+    }
+    const commands = new Map(COMMANDS.map((command) => [command.id, command.places]));
+    const { entries, faults } = withUserKeys(DEFAULT_KEYS, file.entries, commands, isMac());
+    this.keys.entries.set(entries);
+    this.keys.notice.set([...file.faults, ...faults].map((fault) => `keymap.json: ${fault}`));
+    if (announce && this.keys.notice().length === 0) this.say("The key map was read again.");
+  }
+
+  /** Makes the key file, which lists the keys in use as comments, when there is none, and opens it. When it cannot be opened, the notice says where it is. */
+  private async openKeyFile(): Promise<void> {
+    const mac = isMac();
+    const keys = new Map<string, Set<string>>();
+    for (const entry of this.keys.entries()) keys.set(entry.command, (keys.get(entry.command) ?? new Set()).add(keyFor(entry, mac)));
+    // Every command, in the groups of the shortcuts screen, also one without a key, so that the user can give it one.
+    const named = new Set(GROUPS.flatMap(([, ids]) => ids));
+    const groups = [...GROUPS, ["Other", COMMANDS.map((command) => command.id).filter((id) => !named.has(id))] as const];
+    const lines = groups.flatMap(([group, ids]) => ids.filter((id) => commandOf(id)).map((command) => ({ command, keys: [...(keys.get(command) ?? [])], group })));
+    let path = "";
+    try {
+      path = (await this.store.createKeyFile(lines)).path;
+      await this.store.openKeyFile();
+    } catch (error) {
+      console.error(error);
+      this.keys.notice.set([path ? `${errorText(error)} The key file is ${path}` : errorText(error)]);
+    }
   }
 
   private copy(id: string, title: string, value: string): Action {
@@ -122,7 +288,7 @@ export class Actions {
   }
 
   private close(id: string, title = "Close tab"): Action {
-    return { id: "close", title, group: "Repository", shortcut: `${modifier()}+W`, run: () => this.store.askClose(id) };
+    return { id: "close", title, group: "Repository", shortcut: this.keyOf("close"), run: () => this.store.askClose(id) };
   }
 
   /**
@@ -250,13 +416,30 @@ export class Actions {
     };
   }
 
+  /** Writes whole files. The list is told first, so that its cursor can move on from a file that leaves. */
+  private async write(id: string, action: FileWriteAction, files: readonly ChosenFile[], group: FileGroupId): Promise<void> {
+    // Discarding every change there is leaves nothing to stand on: the focus then goes to the history.
+    const listed = action === "discard" ? groupsOf(this.store.activeChanges()).flatMap((part) => part.files.map((file) => `${part.id}:${file.path}`)) : [];
+    const discarded = new Set(files.map((file) => `${file.group}:${file.path}`));
+    const last = listed.length > 0 && listed.every((key) => discarded.has(key));
+    this.panels.list()?.leaving(action, files);
+    if (!(await this.store.writeFiles(id, action, files, group))) return void this.panels.list()?.stayed(files);
+    this.panels.list()?.wrote(files);
+    if (last) this.navigation.afterDiscard(id);
+  }
+
+  /** Every change of the working tree was discarded from the diff. */
+  discardedLast(id: string): void {
+    this.navigation.afterDiscard(id);
+  }
+
   /** Stage, unstage or discard whole files; discarding asks first and names what is lost. */
   writeFiles(action: FileWriteAction, files: readonly ChosenFile[]): void {
     const id = this.store.activeId();
     const entries = files.filter(writable);
     if (!id || entries.length === 0) return;
     const group = entries[0].group;
-    const run = () => void this.store.writeFiles(id, action, entries, group);
+    const run = () => void this.write(id, action, entries, group);
     if (action !== "discard") {
       run();
       return;
@@ -299,7 +482,7 @@ export class Actions {
       items: listed.length > DISCARD_ALL_LISTED ? [...shown, `and ${listed.length - DISCARD_ALL_LISTED} more`] : shown,
       after: ["Staged changes stay. This cannot be undone."],
       confirm: "Discard all",
-      run: () => void this.store.writeFiles(id, "discard", entries, "unstaged"),
+      run: () => void this.write(id, "discard", entries, "unstaged"),
     });
   }
 
@@ -337,27 +520,281 @@ export class Actions {
 
   find(text = ""): Action {
     return {
-      id: text ? "find-query" : "find", group: "Search", title: text ? `Find commits for “${text}”` : "Find commits", shortcut: text ? undefined : `${modifier()}+F`,
+      id: text ? "find-query" : "find", group: "Search", title: text ? `Find commits for “${text}”` : "Find commits", shortcut: text ? undefined : this.keys.text("find"),
       run: () => {
         const id = this.store.activeId();
         if (!id) return;
         this.showGraph(id);
         this.store.openSearch(id);
         if (text) this.store.typeSearch(id, text);
-        requestAnimationFrame(() => document.querySelector<HTMLInputElement>("app-graph-view input")?.focus());
+        requestAnimationFrame(() => {
+          const box = document.querySelector<HTMLInputElement>("app-graph-view input");
+          box?.focus();
+          box?.select();
+        });
       },
     };
   }
 
   readonly searchable = computed(() => this.store.activeGraph()?.status === "ready");
 
+  /** Abort of the merge or rebase in progress, after the question: the button of the bar and the command. */
+  abortOperation(id: string): void {
+    const operation = this.store.operations()[id];
+    if (!operation) return;
+    const merge = operation.kind === "merge";
+    this.store.askConfirmation({
+      title: merge ? "Abort the merge?" : "Abort the rebase?",
+      lines: [
+        "The resolutions made so far will be lost.",
+        merge ? "The branch goes back to where it was before the merge." : `${operation.source ?? "The branch"} goes back to where it was before the rebase.`,
+      ],
+      items: [],
+      confirm: merge ? "Abort merge" : "Abort rebase",
+      run: () => void this.store.abortOperation(id),
+    });
+  }
+
+  /**
+   * The command that a key or the key strip runs: the same entry as in the command panel when it can run now, else one that says why
+   * in `unavailable`. `target` is what had the focus, for the commands of a control.
+   */
+  command(id: string, target: EventTarget | null = null): Action {
+    const info = commandOf(id);
+    const title = info?.title ?? id;
+    const can = (run: () => void): Action => ({ id, title, group: "Keys", run });
+    const cannot = (reason: string): Action => ({ ...can(() => this.say(reason)), unavailable: reason });
+    const element = target instanceof HTMLElement ? target : null;
+    const store = this.store;
+    switch (id) {
+      case "command-panel":
+        return can(() => store.showCommands());
+      case "open-menu": {
+        const typing = !element || !!element.closest("input,textarea") || element.isContentEditable;
+        if (typing || document.getSelection()?.isCollapsed === false) return cannot("There is no menu here.");
+        return can(() => element.dispatchEvent(new Event("appmenu", { bubbles: true })));
+      }
+      case "mark-file":
+      case "toggle-line": {
+        // The control has the focus itself, not one of its buttons, and its keyboard stands on a row or a line.
+        const control = id === "mark-file" ? '[data-testid="file-list"]' : ".diff-viewport";
+        if (!element?.matches(`${control}[aria-activedescendant]`)) return cannot("Nothing can be chosen here.");
+        return can(() => element.dispatchEvent(new Event(id === "mark-file" ? "togglemark" : "toggleline")));
+      }
+      case "go-in":
+      case "go-back": {
+        // From the panel that has the focus; from the command panel, which has taken it, the one that had it before.
+        const from = this.panels.panelOf(element) ?? this.panels.current();
+        const into = id === "go-in";
+        if (into ? !this.navigation.canGoIn(from) : !this.navigation.canGoBack(from)) return cannot(into ? "There is nothing to go into here." : "There is nothing to go back to here.");
+        return can(() => {
+          if (into) this.navigation.goIn(from);
+          // Chosen lines of the diff are let go of first, as the close command does.
+          else if (from !== "main" || !this.diffControls()?.letGo()) this.navigation.goBack(from);
+        });
+      }
+      case "go-uncommitted":
+        return store.activeId() ? can(() => this.navigation.goUncommitted((message) => this.say(message))) : cannot("No tab is open.");
+      case "panel-next":
+      case "panel-previous":
+        return can(() => this.walk(id === "panel-next" ? 1 : -1));
+      case "stage-cursor":
+      case "discard-cursor": {
+        const discard = id === "discard-cursor";
+        const controls = this.diffControls();
+        if (!controls || !this.inDiff(element)) return this.atCursor(discard, can, cannot);
+        const change = controls.change(discard);
+        return "reason" in change ? cannot(change.reason) : can(change.run);
+      }
+      case "stage-diff-file":
+        return this.wholeFromDiff(can, cannot);
+      case "next-change":
+      case "previous-change": {
+        const controls = this.diffControls();
+        if (!controls || !store.activeDiff()) return cannot("Open a diff first.");
+        return can(() => controls.step(id === "next-change" ? 1 : -1));
+      }
+      case "whole-file": {
+        const controls = this.diffControls();
+        if (!controls || !store.activeDiff()) return cannot("Open a diff first.");
+        return controls.hasWholeFile() ? can(() => controls.wholeFile()) : cannot("This diff has no such view.");
+      }
+      case "toggle-tree":
+        return store.activeChanges() ? can(() => this.setFileList(store.fileListMode() === "path" ? "tree" : "path")) : cannot("No changed files are shown.");
+      case "panel-message":
+        return this.toMessage(can, cannot);
+      case "panel-sidebar":
+      case "panel-main":
+      case "panel-files":
+        return this.panels.entry(TO_PANEL[id][0]) ? can(() => this.toPanel(id)) : cannot(TO_PANEL[id][1]);
+      case "commit": {
+        const box = this.commitControls();
+        // From the command panel, which has the focus, the panel that had it before counts.
+        const inMessage = element ? !!element.closest('[data-testid="commit-box"]') : this.panels.current() === "message";
+        if (!box || !inMessage) return this.toMessage(can, cannot);
+        const reason = box.reason();
+        return reason === null || box.drafts() ? can(() => box.commit()) : cannot(reason);
+      }
+      case "draft": {
+        const box = this.commitControls();
+        if (box && store.activeDraftReason() === null && !store.activeDraftRunning()) return can(() => box.draft());
+        return cannot(store.activeDraftReason() ?? (store.activeDraftRunning() ? "A draft is being made." : "Open the uncommitted changes to draft a message."));
+      }
+    }
+    return this.commands().find((action) => action.id === id) ?? cannot(this.whyNot(id));
+  }
+
+  /** To the commit message, selecting the uncommitted changes when a commit of the history is selected. */
+  private toMessage(can: (run: () => void) => Action, cannot: (reason: string) => Action): Action {
+    if (!this.store.activeId()) return cannot("No tab is open.");
+    if (!this.store.activeWorkingTreeSelected() && !this.store.activeStatus()?.hasChanges) return cannot("There are no changes.");
+    return can(() => this.navigation.goMessage((message) => this.say(message)));
+  }
+
+  /** Whether a command acts in the diff: what has the focus is in it, or, from the command panel, the main view had it before. */
+  private inDiff(element: HTMLElement | null): boolean {
+    if (!this.store.activeDiff()) return false;
+    return element ? !!element.closest('[data-testid="diff-view"]') : this.panels.current() === "main";
+  }
+
+  /** Stages or unstages the whole file that the diff shows (design decision 12). */
+  private wholeFromDiff(can: (run: () => void) => Action, cannot: (reason: string) => Action): Action {
+    if (!this.store.activeDiff()) return cannot("Open a diff first.");
+    if (!this.store.activeWorkingTreeSelected()) return cannot("Open the uncommitted changes to stage.");
+    const chosen = this.store.activeChosen();
+    if (chosen?.conflicted) return cannot("This file is in conflict. Mark it as resolved to stage it.");
+    if (!chosen || !writable(chosen)) return cannot("There is nothing to stage here.");
+    return can(() => {
+      // Until the list has read the write, a second stroke would repeat it.
+      if (this.store.writes()[this.store.activeId() ?? ""]?.pending.includes(`${chosen.group}:${chosen.path}`) || this.panels.list()?.waits(chosen)) return;
+      this.panels.list()?.toFile();
+      this.diffControls()?.keep();
+      this.writeFiles(chosen.group === "staged" ? "unstage" : "stage", [chosen]);
+    });
+  }
+
+  /** Stage or unstage, or discard, what the cursor of the changed files list is on (design decisions 12 and 13). */
+  private atCursor(discard: boolean, can: (run: () => void) => Action, cannot: (reason: string) => Action): Action {
+    const verb = discard ? "discard" : "stage";
+    if (!this.store.activeId()) return cannot("No tab is open.");
+    if (!this.store.activeWorkingTreeSelected()) return cannot(`Open the uncommitted changes to ${verb}.`);
+    const list = this.panels.list();
+    const at = list?.cursorTarget();
+    if (!list || !at || at.kind === "other") return cannot(`There is nothing to ${verb} here.`);
+    if (at.kind === "folder") return cannot(`A folder cannot be ${discard ? "discarded" : "staged or unstaged"}. Choose its files.`);
+    if (at.kind === "conflicted") return cannot(discard ? "A file in conflict cannot be discarded." : "This file is in conflict. Mark it as resolved to stage it.");
+    if (discard && at.group === "staged") return cannot("Unstage the file to discard its changes.");
+    // The write of the cursor's file is not shown yet: the stroke does nothing, and says nothing.
+    if (at.files.length === 0) return can(() => undefined);
+    const action = discard ? "discard" : at.group === "staged" ? "unstage" : "stage";
+    return can(() => {
+      list.hold();
+      this.writeFiles(action, at.files);
+    });
+  }
+
+  /** After this turn, so that a command panel that closes has given the focus back first. */
+  private walk(step: 1 | -1): void {
+    setTimeout(() => this.panels.walk(step));
+  }
+
+  private toPanel(id: string): void {
+    const [panel, missing] = TO_PANEL[id];
+    setTimeout(() => {
+      if (!this.panels.focus(panel)) this.say(missing);
+    });
+  }
+
+  /** Why a command that the command panel leaves out cannot run now. */
+  private whyNot(id: string): string {
+    const store = this.store;
+    switch (id) {
+      case "close":
+      case "move-tab-left":
+      case "move-tab-right":
+        return store.activeId() ? "There is no other tab." : "No tab is open.";
+      case "next":
+      case "previous":
+        return "There is no other tab.";
+      case "find":
+        return "The history is not read yet.";
+      case "fetch":
+      case "pull":
+      case "push":
+      case "stash":
+      case "pop":
+      case "create-branch": {
+        if (!store.activeId()) return "No tab is open.";
+        const button = store.activeToolbar().buttons[id === "create-branch" ? "branch" : id];
+        return button.reason ?? "Reading the repository.";
+      }
+      case "stage-all":
+        return store.activeWorkingTreeSelected() ? "There is nothing to stage." : "Open the uncommitted changes to stage.";
+      case "unstage-all":
+        return store.activeWorkingTreeSelected() ? "Nothing is staged." : "Open the uncommitted changes to unstage.";
+      case "continue-operation":
+        return "No merge or rebase can continue now.";
+      case "abort-operation":
+        return "No merge or rebase is in progress.";
+      case "end":
+        return "No comparison is open.";
+      case "close-diff":
+        return "No diff is open.";
+      case "next-file":
+        return store.activeDiff() ? "There is no next file." : "Open a diff first.";
+      case "previous-file":
+        return store.activeDiff() ? "There is no previous file." : "Open a diff first.";
+      default:
+        return store.activeDiff() ? "This diff has no such view." : "Open a diff first.";
+    }
+  }
+
+  /**
+   * The commands of the command panel. Those of the keyboard come last: the panel shows only its first entries for an empty text,
+   * and they must not push out what is done with the repository. "keys" finds them.
+   */
+  readonly commands = computed((): Action[] => [...this.current(), ...this.moves(), ...this.keyboard()]);
+
+  /** The ways around the window, those that can be taken now. */
+  private readonly moves = computed(() => {
+    const store = this.store;
+    const actions: Action[] = [];
+    const add = (id: string, run: () => void) => actions.push({ group: "Keys", id, title: commandOf(id)!.title, run, shortcut: this.keys.text(id) });
+    if (!store.activeId()) return actions;
+    const from = this.panels.current();
+    add("go-uncommitted", () => this.command("go-uncommitted").run());
+    if (this.navigation.canGoIn(from)) add("go-in", () => this.navigation.goIn(from));
+    if (this.navigation.canGoBack(from)) add("go-back", () => this.command("go-back").run());
+    add("panel-next", () => this.walk(1));
+    add("panel-previous", () => this.walk(-1));
+    add("panel-sidebar", () => this.toPanel("panel-sidebar"));
+    add("panel-main", () => this.toPanel("panel-main"));
+    if (store.activeWorkingTreeSelected() || store.activeSelection()) add("panel-files", () => this.toPanel("panel-files"));
+    if (store.activeWorkingTreeSelected() || store.activeStatus()?.hasChanges) add("panel-message", () => this.command("panel-message").run());
+    // The file under the cursor of the list, by the command of its key.
+    for (const id of ["stage-cursor", "discard-cursor", "stage-diff-file"]) {
+      if (!this.command(id).unavailable) add(id, () => this.command(id).run());
+    }
+    return actions;
+  });
+
+  private readonly keyboard = computed(() => {
+    const entry = (id: string, title: string, run: () => void): Action => ({ group: "Keys", id, title, run, shortcut: this.keys.text(id) });
+    return [
+      entry("shortcuts", "Keyboard shortcuts", () => this.store.showShortcuts()),
+      entry("reload-keys", "Reload key map", () => void this.loadKeys(true)),
+      entry("open-key-file", "Open key file", () => void this.openKeyFile()),
+      entry("key-hints", "Show or hide the key hints", () => this.store.setKeyHints(!this.store.keyHints())),
+    ];
+  });
+
   /** Availability is evaluated against the current tab each time its state changes. */
-  readonly commands = computed(() => {
+  private readonly current = computed(() => {
     const store = this.store;
     const id = store.activeId();
     const actions: Action[] = [];
-    const add = (group: string, id: string, title: string, run: () => void, shortcut?: string) => actions.push({ group, id, title, run, shortcut });
-    add("Repository", "open", "Open repository", () => store.openWithDialog(), `${modifier()}+O`);
+    const add = (group: string, id: string, title: string, run: () => void) => actions.push({ group, id, title, run, shortcut: this.keys.text(id) });
+    add("Repository", "open", "Open repository", () => store.openWithDialog());
     if (id) {
       // The command panel names the project and the worktree of a tab of a group.
       const active = store.tabs().find((tab) => tab.id === id);
@@ -365,8 +802,10 @@ export class Actions {
       actions.push(this.close(id, active?.group ? `Close tab ${tabName(active)}` : undefined));
     }
     if (store.tabs().length > 1) {
-      add("Repository", "next", "Next tab", () => store.activateNeighbor(1), "Ctrl+Tab");
-      add("Repository", "previous", "Previous tab", () => store.activateNeighbor(-1), "Ctrl+Shift+Tab");
+      add("Repository", "next", "Next tab", () => store.activateNeighbor(1));
+      add("Repository", "previous", "Previous tab", () => store.activateNeighbor(-1));
+      add("Repository", "move-tab-left", "Move tab left", () => store.moveActive(-1));
+      add("Repository", "move-tab-right", "Move tab right", () => store.moveActive(1));
     }
     for (const mode of ["system", "light", "dark"] as const) {
       add("Appearance", mode, `${mode[0].toUpperCase() + mode.slice(1)} mode`, () => store.setTheme(mode));
@@ -413,22 +852,36 @@ export class Actions {
         const found = groups.find((candidate) => candidate.id === group);
         return (found?.files ?? []).map((file) => ({ ...file, group, target: found!.target }));
       };
-      if (asEntries("unstaged").length > 0) add("Changes", "stage-all", "Stage all", () => this.writeFiles("stage", asEntries("unstaged")));
+      // As their buttons, which are disabled then: a second stroke would send the same files again.
+      const writing = (group: FileGroupId) => !!store.writes()[id]?.pending.some((key) => key.startsWith(`${group}:`));
+      const all = (action: FileWriteAction, group: FileGroupId) => () => {
+        if (!writing(group)) this.writeFiles(action, asEntries(group));
+      };
+      if (asEntries("unstaged").length > 0) add("Changes", "stage-all", "Stage all", all("stage", "unstaged"));
       if (asEntries("unstaged").length > 0) add("Changes", "discard-all", "Discard all", () => this.discardAll(asEntries("unstaged")));
-      if (asEntries("staged").length > 0) add("Changes", "unstage-all", "Unstage all", () => this.writeFiles("unstage", asEntries("staged")));
+      if (asEntries("staged").length > 0) add("Changes", "unstage-all", "Unstage all", all("unstage", "staged"));
     }
+    const operation = id ? store.operations?.()[id] : undefined;
+    if (id && operation && !store.integrating()[id]) {
+      if (operation.conflicted === 0) add("Sync", "continue-operation", "Continue the merge or rebase", () => void store.continueOperation(id));
+      add("Sync", "abort-operation", "Abort the merge or rebase", () => this.abortOperation(id));
+    }
+    const commit = this.commitControls();
+    // Outside the message the command goes to it, so it can run also while the box is not shown.
+    if (!this.command("commit").unavailable) add("Commit", "commit", "Commit", () => this.command("commit").run());
     // Cancel is offered while a draft runs, whatever is selected; Draft follows the commit box's rule (working tree selected).
     if (id && store.activeDraftRunning()) add("Commit", "draft-cancel", "Cancel the commit message draft", () => void store.cancelDraft(id));
     else if (id && store.activeWorkingTreeSelected() && store.activeDraftReason() === null) {
-      add("Commit", "draft", "Draft a commit message", () => store.requestDraft(id));
+      add("Commit", "draft", "Draft a commit message", () => (commit ? commit.draft() : store.requestDraft(id)));
     }
     add("Commit", "draft-client", "Choose the AI client for commit message drafts", () => store.showDraftSettings("client"));
     if (id) add("Commit", "draft-instructions", "Edit the instructions for commit message drafts", () => store.showDraftSettings("instructions"));
     if (store.activeChanges()?.parts.some((part) => part.list?.files.length)) {
-      add("Files", "list", "List files", () => store.setFileListMode("path"));
-      add("Files", "tree", "Tree of files", () => store.setFileListMode("tree"));
+      add("Files", "list", "List files", () => this.setFileList("path"));
+      add("Files", "tree", "Tree of files", () => this.setFileList("tree"));
+      add("Files", "toggle-tree", "Tree or flat list", () => this.setFileList(store.fileListMode() === "path" ? "tree" : "path"));
     }
-    if (store.activeChanges()) add("Files", "all", "All files", () => store.setFileListMode("all"));
+    if (store.activeChanges()) add("Files", "all", "All files", () => this.setFileList("all"));
     const open = store.activeDiff();
     const diff = open?.diff;
     const controls = this.diffControls();
@@ -447,6 +900,26 @@ export class Actions {
           add("Diff", view, view === "source" ? "Source Markdown" : "Rendered Markdown", () => controls.view(view));
         }
       }
+    }
+    if (id && open) {
+      add("Diff", "close-diff", "Close diff", () => {
+        if (controls) controls.back();
+        else this.showGraph(id);
+      });
+    }
+    if (controls && open) {
+      if (controls.hasFile(-1)) add("Diff", "previous-file", "Previous file", () => controls.file(-1));
+      if (controls.hasFile(1)) add("Diff", "next-file", "Next file", () => controls.file(1));
+      add("Diff", "next-change", "Next change", () => controls.step(1));
+      add("Diff", "previous-change", "Previous change", () => controls.step(-1));
+      if (controls.hasWholeFile?.()) add("Diff", "whole-file", "Whole file or changes", () => controls.wholeFile());
+    }
+    if (controls && open?.status === "ready" && diff && (diff.kind === "text" || diff.kind === "whitespaceOnly")) {
+      const markdown = controls.markdown();
+      if (!markdown || open.markdownView === "source") {
+        add("Diff", "toggle-layout", "Side by side or one column", () => controls.layout(store.diffLayout() === "sideBySide" ? "unified" : "sideBySide"));
+      }
+      if (markdown) add("Diff", "toggle-markdown", "Rendered or source", () => controls.view(open.markdownView === "source" ? "rendered" : "source"));
     }
     for (const tab of store.tabs()) {
       const duplicate = !tab.group && store.tabs().some((other) => !other.group && !other.renamed && other.id !== tab.id && other.name.toLowerCase() === tab.name.toLowerCase());
@@ -481,7 +954,7 @@ export class Actions {
   });
 
   /** Fetch, pull, push, branches, tags and stashes of the active repository. An action that cannot run now is left out. */
-  private addGitActions(id: string, refs: References, add: (group: string, id: string, title: string, run: () => void, shortcut?: string) => void): void {
+  private addGitActions(id: string, refs: References, add: (group: string, id: string, title: string, run: () => void) => void): void {
     const buttons = this.store.activeToolbar().buttons;
     if (buttons.fetch.enabled) add("Sync", "fetch", "Fetch all remotes", () => this.refs.fetchRemotes());
     if (buttons.pull.enabled) {
@@ -563,8 +1036,8 @@ export class Actions {
           item("rename", "Rename", () => this.refs.renameBranch(branch)),
         );
         if (branch.isHead) {
-          if (buttons.pull.enabled) entries.push(item("pull", "Pull", () => this.refs.pull()));
-          if (buttons.push.enabled) entries.push(item("push", "Push", () => this.refs.push()));
+          if (buttons.pull.enabled) entries.push({ ...item("pull", "Pull", () => this.refs.pull()), shortcut: this.keyOf("pull") });
+          if (buttons.push.enabled) entries.push({ ...item("push", "Push", () => this.refs.push()), shortcut: this.keyOf("push") });
         } else {
           entries.push(...this.branchIntegration(id, name, item));
           entries.push(item("delete", "Delete", () => void this.refs.deleteBranch(name, hash)));
@@ -725,10 +1198,10 @@ export class Actions {
       const write: Action[] = [];
       if (writable(file)) {
         if (file.group === "unstaged") {
-          write.push(item("stage", many ? `Stage ${plural(chosen.length, "file")}` : "Stage", () => this.writeFiles("stage", chosen)));
-          write.push(item("discard", many ? `Discard ${plural(chosen.length, "file")}` : "Discard changes", () => this.writeFiles("discard", chosen)));
+          write.push({ ...item("stage", many ? `Stage ${plural(chosen.length, "file")}` : "Stage", () => this.writeFiles("stage", chosen)), shortcut: this.keyOf("stage-cursor") });
+          write.push({ ...item("discard", many ? `Discard ${plural(chosen.length, "file")}` : "Discard changes", () => this.writeFiles("discard", chosen)), shortcut: this.keyOf("discard-cursor") });
         } else {
-          write.push(item("unstage", many ? `Unstage ${plural(chosen.length, "file")}` : "Unstage", () => this.writeFiles("unstage", chosen)));
+          write.push({ ...item("unstage", many ? `Unstage ${plural(chosen.length, "file")}` : "Unstage", () => this.writeFiles("unstage", chosen)), shortcut: this.keyOf("stage-cursor") });
         }
       }
       const conflict: Action[] = file.conflicted

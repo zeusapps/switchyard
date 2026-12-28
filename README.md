@@ -40,6 +40,30 @@ Version 0.1 is released for Windows: an installable ZIP on [the releases page](h
 
 Windows is the daily platform. macOS was tried by hand on a real Mac (Apple silicon) with Claude Code on 2026-12-19, and several Mac checks are still open. The macOS build and the browser tests, in WebKit, run on GitHub's hosted Mac for every push. Codex has not been tried on a Mac.
 
+## Keyboard
+
+The app can be used by keys alone. `Ctrl` below is `Cmd` on a Mac. These are the default keys, and they are a first draft.
+
+| What | Key |
+| --- | --- |
+| Go to the uncommitted changes | `Ctrl` with the key left of `1` (on a Mac `Cmd+0`) |
+| Move in the changed files, which shows each file at once | `Up`, `Down` |
+| Go into the file's changes, and go back | `Right` or `Enter`, `Left` or `Esc` |
+| Next and previous change, also across files | `Ctrl+Down`, `Ctrl+Up` |
+| Next and previous file | `Alt+Down`, `Alt+Up` |
+| Whole file or only the changes; side by side or one column | `F`; `V` |
+| Stage or unstage the file, the change or the chosen lines | `Space` |
+| Stage or unstage the whole file from inside its changes | `Shift+Space` |
+| Discard, after a question | `Delete` (on a Mac `Backspace`) |
+| Go to the commit message, and commit from there | `Ctrl+Enter` |
+| Fetch, pull, push, new branch, stash, unstash | `Ctrl+G`, then `F`, `D`, `P`, `B`, `H`, `U` |
+| Sidebar, main view, changed files, commit message | `Ctrl+1` to `Ctrl+4` |
+| Next and previous panel | `F6`, `Shift+F6` |
+| The command panel | `Ctrl+P` |
+| All shortcuts, with a filter | `F1` or `Ctrl+/` |
+
+Buttons and menu entries show their keys. To change a key, run "Open key file" from the command panel, edit `keymap.json`, and run "Reload key map"; no new build is needed. The details are in ["The keyboard" of the architecture notes](docs/architecture.md).
+
 ## SSH keys
 
 Fetch, pull and push have no terminal to ask in. A remote that uses SSH works when the key has no passphrase or is already loaded in the ssh agent (`ssh-add`); a key with a passphrase that is not in the agent makes the operation fail. Only on macOS, when the app was started from a Terminal, ssh may instead ask and wait for the passphrase in that terminal until you press Cancel; on Windows the app has no console, so git fails with ssh's message. HTTPS remotes sign in through git's credential helper.

@@ -97,6 +97,9 @@ public sealed record Preferences
     /// <summary>Whether the graph and the details panel show author pictures. On by default; while off, no request for a picture leaves the app.</summary>
     public bool AuthorPictures { get; init; } = true;
 
+    /// <summary>Whether buttons show the key of their command. On by default.</summary>
+    public bool KeyHints { get; init; } = true;
+
     public int SidebarWidth { get; init; } = DefaultSidebarWidth;
 
     public int DetailsWidth { get; init; } = DefaultDetailsWidth;

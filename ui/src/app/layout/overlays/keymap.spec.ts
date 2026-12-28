@@ -1,0 +1,178 @@
+import { COMMANDS } from "./actions";
+import { DEFAULT_KEYS, KeyEntry, keyFor, keyMapProblems, keyText, kindOf, lookup, readKey, seriesOf, strokeOf, withUserKeys } from "./keymap";
+
+const ids = new Set(COMMANDS.map((command) => command.id));
+const press = (key: string, code: string, held: Partial<Record<"ctrlKey" | "metaKey" | "altKey" | "shiftKey", boolean>> = {}) => ({
+  key, code, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...held,
+});
+const entry = (command: string, key: string, place: KeyEntry["place"] = "window"): KeyEntry => ({ command, windows: key, mac: key, place });
+const commandsOf = (stroke: string, mac: boolean) => lookup(DEFAULT_KEYS, stroke, ["window"], mac).map((found) => found.command);
+
+describe("the default key map", () => {
+  it.each([["Windows", false], ["macOS", true]])("has no fault on %s: no key twice in a place, no single key where the user types, every id a command", (_, mac) => {
+    expect(keyMapProblems(DEFAULT_KEYS, ids, mac)).toEqual([]);
+  });
+
+  it("has only places that the command can run in", () => {
+    for (const found of DEFAULT_KEYS) {
+      const places = COMMANDS.find((command) => command.id === found.command)!.places;
+      expect([found.command, places.includes(found.place)]).toEqual([found.command, true]);
+    }
+  });
+
+  it("has a key on both systems for every entry, and a command entry for each command of a key", () => {
+    expect(DEFAULT_KEYS.filter((found) => !found.windows || !found.mac)).toEqual([]);
+  });
+
+  it("sends nothing to a remote on a single stroke", () => {
+    const pushes = DEFAULT_KEYS.filter((found) => found.command === "push");
+    expect(pushes.map((found) => kindOf(found.windows))).toEqual(["series"]);
+  });
+
+  it("has the git series with its six second keys", () => {
+    expect(seriesOf(DEFAULT_KEYS, "Mod+G", false).map((found) => `${found.second} ${found.command}`)).toEqual(["F fetch", "D pull", "P push", "B create-branch", "H stash", "U pop"]);
+  });
+});
+
+describe("the check of a key map", () => {
+  const problems = (...entries: KeyEntry[]) => keyMapProblems(entries, ids, false);
+
+  it("names a key that two commands of one place have, also a panel's and the whole window's, and Ctrl that is Mod on Windows", () => {
+    expect(problems(entry("fetch", "Mod+K"), entry("pull", "Mod+K"))).toEqual(["pull (Mod+K, window): fetch has the same key."]);
+    expect(problems(entry("fetch", "Mod+K"), entry("next-file", "Mod+K", "diff"))).toHaveLength(1);
+    expect(problems(entry("next", "Ctrl+Tab"), entry("fetch", "Mod+Tab"))).toHaveLength(1);
+    expect(keyMapProblems([entry("next", "Ctrl+Tab"), entry("fetch", "Mod+Tab")], ids, true)).toEqual([]);
+    expect(problems(entry("fetch", "Mod+G F"), entry("pull", "Mod+G"))).toHaveLength(1);
+    expect(problems(entry("fetch", "F", "diff"), entry("pull", "F", "fileList"))).toEqual([]);
+    expect(problems(entry("end", "Escape", "graph"), entry("close-diff", "Escape"))).toEqual([]);
+  });
+
+  it("names a single key where the user types, but not a key that types nothing", () => {
+    expect(problems(entry("fetch", "F"))).toEqual(["fetch (F, window): a single key would run where the user types."]);
+    expect(problems(entry("draft", "Shift+D", "commitMessage"))).toHaveLength(1);
+    expect(problems(entry("fetch", "F5"), entry("close-diff", "Escape"), entry("open-menu", "Shift+F10"))).toEqual([]);
+  });
+
+  it("names an id that is no command and a series without a leader", () => {
+    expect(problems(entry("nothing", "Mod+K"))).toEqual(["nothing (Mod+K, window): there is no such command."]);
+    expect(problems(entry("fetch", "G F", "diff"))).toHaveLength(1);
+  });
+});
+
+describe("the lookup", () => {
+  it("finds a main-modifier key with Ctrl on Windows and with Cmd on a Mac, never with the other one", () => {
+    const ctrl = press("p", "KeyP", { ctrlKey: true });
+    const meta = press("p", "KeyP", { metaKey: true });
+    expect([commandsOf(strokeOf(ctrl, false), false), commandsOf(strokeOf(meta, false), false)]).toEqual([["command-panel"], []]);
+    expect([commandsOf(strokeOf(meta, true), true), commandsOf(strokeOf(ctrl, true), true)]).toEqual([["command-panel"], []]);
+  });
+
+  it("finds the tab keys with Ctrl on both systems", () => {
+    for (const mac of [false, true]) {
+      expect(commandsOf(strokeOf(press("Tab", "Tab", { ctrlKey: true }), mac), mac)).toEqual(["next"]);
+      expect(commandsOf(strokeOf(press("Tab", "Tab", { ctrlKey: true, shiftKey: true }), mac), mac)).toEqual(["previous"]);
+      expect(commandsOf(strokeOf(press("PageUp", "PageUp", { ctrlKey: true, shiftKey: true }), mac), mac)).toEqual(["move-tab-left"]);
+    }
+  });
+
+  it("finds a letter by the physical key in any layout", () => {
+    expect(commandsOf(strokeOf(press("з", "KeyP", { ctrlKey: true }), false), false)).toEqual(["command-panel"]);
+  });
+
+  it("takes a modifier that was not asked for as another key", () => {
+    expect(commandsOf(strokeOf(press("p", "KeyP", { ctrlKey: true, altKey: true }), false), false)).toEqual([]);
+    expect(commandsOf(strokeOf(press("P", "KeyP", { ctrlKey: true, shiftKey: true }), false), false)).toEqual([]);
+  });
+
+  it("gives the panel's entry before the window's", () => {
+    expect(lookup(DEFAULT_KEYS, "Escape", ["graph", "window"], false).map((found) => found.command)).toEqual(["end", "close-diff"]);
+  });
+
+  it("has a Mac key of its own where the system takes the Windows one", () => {
+    expect(commandsOf("Mod+`", false)).toEqual(["go-uncommitted"]);
+    expect(commandsOf("Mod+0", true)).toEqual(["go-uncommitted"]);
+    expect(lookup(DEFAULT_KEYS, "Ctrl+Space", ["fileList"], true).map((found) => found.command)).toEqual(["mark-file"]);
+    expect(lookup(DEFAULT_KEYS, "Backspace", ["fileList"], true).map((found) => found.command)).toEqual(["discard-cursor"]);
+  });
+
+  it("writes a key with the names of the system", () => {
+    expect([keyText("Mod+P", false), keyText("Mod+P", true), keyText("Alt+Down", true), keyText("Mod+G F", false)]).toEqual(["Ctrl+P", "⌘P", "⌥↓", "Ctrl+G F"]);
+  });
+});
+
+describe("the user's keys over the defaults", () => {
+  const commands = new Map(COMMANDS.map((command) => [command.id, command.places]));
+  const read = (user: Record<string, string[]>, mac = false) =>
+    withUserKeys(DEFAULT_KEYS, Object.entries(user).map(([command, keys]) => ({ command, keys })), commands, mac);
+  const keysOf = (entries: readonly KeyEntry[], command: string, mac = false) => [...new Set(entries.filter((found) => found.command === command).map((found) => keyFor(found, mac)))];
+
+  it("replaces a command's keys in every place it has them, and an empty key removes them", () => {
+    const { entries, faults } = read({ fetch: ["ctrl+shift+f"], "go-back": ["Backspace"], pop: [], "continue-operation": ["Mod+Alt+C"] });
+    expect(faults).toEqual([]);
+    expect(keysOf(entries, "fetch")).toEqual(["Mod+Shift+F"]);
+    expect(entries.filter((found) => found.command === "go-back").map((found) => `${found.place} ${found.windows}`)).toEqual(["fileList Backspace", "diff Backspace"]);
+    expect(keysOf(entries, "pop")).toEqual([]);
+    expect(keysOf(entries, "continue-operation")).toEqual(["Mod+Alt+C"]);
+    expect(keysOf(entries, "push")).toEqual(["Mod+G P"]);
+    expect(keyMapProblems(entries, ids, false)).toEqual([]);
+  });
+
+  it("leaves out an unknown command and a key that cannot be read, and applies the rest", () => {
+    const { entries, faults } = read({ fetsh: ["Mod+K"], pull: ["Mod+Qq"], push: ["Mod+K"] });
+    expect(faults).toEqual(["fetsh: there is no such command.", 'pull: "Mod+Qq" is not a key that can be read.']);
+    expect(keysOf(entries, "pull")).toEqual(["Mod+G D"]);
+    expect(keysOf(entries, "push")).toEqual(["Mod+K"]);
+  });
+
+  it("leaves out a key that another command of the same place has, and a single key where the user types", () => {
+    const { entries, faults } = read({ fetch: ["Mod+P"], pull: ["F"] });
+    expect(faults).toEqual(["pull: F cannot be used, because a single key would run where the user types.", "fetch: Mod+P is already the key of command-panel."]);
+    expect(keysOf(entries, "fetch")).toEqual(["Mod+G F"]);
+  });
+
+  it("lets two commands swap their keys, and takes the first of two that want one key", () => {
+    const swapped = read({ open: ["Mod+P"], "command-panel": ["Mod+O"] });
+    expect(swapped.faults).toEqual([]);
+    expect(keysOf(swapped.entries, "open")).toEqual(["Mod+P"]);
+    const twice = read({ fetch: ["Mod+K"], pull: ["Mod+K"] });
+    expect(twice.faults).toEqual(["pull: Mod+K is already the key of fetch."]);
+  });
+
+  it("gives a command its default back when the entry that took its key falls away", () => {
+    // Pull's entry clashes, so pull keeps Mod+G D, which fetch's entry then cannot have.
+    const { entries, faults } = read({ fetch: ["Mod+G D"], pull: ["Mod+P"] });
+    expect(faults).toEqual(["pull: Mod+P is already the key of command-panel.", "fetch: Mod+G D is already the key of pull."]);
+    expect(keysOf(entries, "fetch")).toEqual(["Mod+G F"]);
+  });
+
+  it("names a punctuation key by its place, so a key with Shift works as it is written", () => {
+    const { entries, faults } = read({ find: ["Mod+Shift+,"] });
+    expect(faults).toEqual([]);
+    const struck = strokeOf({ key: "<", code: "Comma", ctrlKey: true, metaKey: false, altKey: false, shiftKey: true }, false);
+    expect(lookup(entries, struck, ["window"], false).map((found) => found.command)).toEqual(["find"]);
+    expect(read({ find: ["Mod+Shift+<"] }).faults).toEqual(['find: "Mod+Shift+<" is not a key that can be read.']);
+  });
+
+  it("leaves out a movement key in a panel that moves by it", () => {
+    const { entries, faults } = read({ "next-file": ["Down"], "previous-file": ["Home"], "go-in": ["Shift+PageDown"] });
+    expect(faults).toEqual([
+      "next-file: Down cannot be used, because the key moves in that panel.",
+      "previous-file: Home cannot be used, because the key moves in that panel.",
+      "go-in: Shift+PageDown cannot be used, because the key moves in that panel.",
+    ]);
+    expect(keysOf(entries, "next-file")).toEqual(["Alt+Down"]);
+  });
+
+  it("takes a name that every object has for no key", () => {
+    const { faults } = read({ fetch: ["Mod+constructor"], pull: ["constructor+K"], push: ["Mod+__proto__"] });
+    expect(faults).toEqual(['fetch: "Mod+constructor" is not a key that can be read.', 'pull: "constructor+K" is not a key that can be read.', 'push: "Mod+__proto__" is not a key that can be read.']);
+  });
+
+  it("reads the names of a Mac on a Mac only", () => {
+    expect([readKey("Cmd+Option+x", true), readKey("Cmd+x", false), readKey("ctrl+x", false), readKey("Ctrl+x", true), readKey("mod+g p", false)]).toEqual(["Mod+Alt+X", null, "Mod+X", "Ctrl+X", "Mod+G P"]);
+  });
+
+  it("writes Mac signs for the modifiers in the order of a Mac", () => {
+    expect([keyText("Mod+Shift+S", true), keyText("Ctrl+Shift+Tab", true), keyText("Shift+Escape", false)]).toEqual(["⇧⌘S", "⌃⇧⇥", "Shift+Esc"]);
+  });
+});

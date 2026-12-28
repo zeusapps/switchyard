@@ -3,7 +3,7 @@
     <span class="what" data-testid="operation-text">{{ text() }}</span>
     <span class="conflicted" [class.none]="op.conflicted === 0" data-testid="operation-conflicted">{{ conflictText() }}</span>
     <span class="spacer"></span>
-    <button type="button" data-testid="operation-continue" [disabled]="op.conflicted > 0 || busy()" [title]="op.conflicted > 0 ? 'Resolve the conflicted files first' : 'Continue'" (click)="next()">Continue</button>
-    <button type="button" class="abort" data-testid="operation-abort" [disabled]="busy()" (click)="abort()">Abort</button>
+    <button type="button" data-testid="operation-continue" [disabled]="op.conflicted > 0 || busy()" [title]="op.conflicted > 0 ? 'Resolve the conflicted files first' : 'Continue'" (click)="next()">Continue <app-key-hint command="continue-operation" /></button>
+    <button type="button" class="abort" data-testid="operation-abort" [disabled]="busy()" (click)="abort()">Abort <app-key-hint command="abort-operation" /></button>
   </div>
 }

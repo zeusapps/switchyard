@@ -17,6 +17,8 @@ function setup(summary = summaryOf(HASH, { message: "Subject\n\nBody\n\nCo-autho
     activeWorkingTreeSelected: signal(false),
     activeTargets: () => [],
     activeChanges: () => undefined,
+    changesRead: () => ({}),
+    changesBegun: () => ({}),
     activeId: signal("tab"),
     fileListMode: signal("path"),
     comparisons: () => ({}),

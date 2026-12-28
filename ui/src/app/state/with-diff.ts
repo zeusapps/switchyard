@@ -42,7 +42,8 @@ export interface OpenDiff {
  */
 export function withDiff() {
   return signalStoreFeature(
-    withState({ diffs: {} as Record<string, OpenDiff> }),
+    // Whole file stays for the next files until it is switched back, as long as the app runs.
+    withState({ diffs: {} as Record<string, OpenDiff>, showWholeFile: false }),
     withMethods((store, service = inject(RepositoryService), highlighter = inject(Highlighter), markdown = inject(MarkdownPreviewService)) => {
       const running = new Map<string, AbortController>();
 
@@ -130,7 +131,7 @@ export function withDiff() {
         async openDiff(id: string, target: ChangeTarget, file: DiffFile, ignoreWhitespace: boolean, markdownView: MarkdownView = "rendered"): Promise<void> {
           stop(id);
           patchState(store, {
-            diffs: put(store.diffs(), id, { target, file, force: false, status: "loading", diff: null, diffIgnoreWhitespace: null, error: null, wholeFile: false, folds: {}, tokens: null, markdownView, markdownPreview: null, markdownChangeIndex: 0, nowChanged: false }),
+            diffs: put(store.diffs(), id, { target, file, force: false, status: "loading", diff: null, diffIgnoreWhitespace: null, error: null, wholeFile: store.showWholeFile(), folds: {}, tokens: null, markdownView, markdownPreview: null, markdownChangeIndex: 0, nowChanged: false }),
           });
           await read(id, ignoreWhitespace);
         },
@@ -167,6 +168,7 @@ export function withDiff() {
         },
 
         setWholeFile(id: string, wholeFile: boolean): void {
+          patchState(store, { showWholeFile: wholeFile });
           patchDiff(id, { wholeFile });
         },
 

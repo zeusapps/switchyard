@@ -16,16 +16,31 @@ import { HistoryPicture } from "./history-picture";
 import { CleanupWindow } from "./cleanup-window";
 import { RemovalWindow } from "./removal-window";
 import { CreateWindow } from "./create-window";
+import { Shortcuts } from "./shortcuts";
 
 /**
  * Focus through the menu so the first arrow moves from the focused entry. The menu starts on its first entry; a drop menu on the
  * first action that can run and changes something, or else on the first entry that can be chosen. The entry is picked first and
  * focused once, so that no other one is read out on the way.
  */
-@Directive({ selector: "[appFocusMenu]" })
+@Directive({ selector: "[appFocusMenu]", host: { "(keydown)": "color($event)" } })
 class FocusMenu {
+  private readonly menu = inject(CdkMenu);
+
+  /** In a row of colors Left and Right move between the colors. */
+  protected color(event: KeyboardEvent): void {
+    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    const row = (event.target as Element).closest(".swatches");
+    if (!step || !row || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const colors = Array.from(row.querySelectorAll(".swatch"));
+    const next = colors[(colors.indexOf(event.target as Element) + step + colors.length) % colors.length];
+    const item = this.menu.items.find((candidate) => candidate._elementRef.nativeElement === next);
+    event.preventDefault();
+    if (item) this.menu.setActiveMenuItem(item);
+  }
+
   constructor() {
-    const menu = inject(CdkMenu);
+    const menu = this.menu;
     const element = inject<ElementRef<HTMLElement>>(ElementRef);
     afterNextRender(() => {
       const wanted = element.nativeElement.querySelector(".pictured:not(.unavailable):not(.idle)");
@@ -40,7 +55,7 @@ class FocusMenu {
 @Component({
   selector: "app-overlays",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CleanupWindow, CreateWindow, RemovalWindow, ExplainWindow, HistoryPicture, CommandPanel, DraftSettings, UpdatePanel, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu],
+  imports: [CleanupWindow, CreateWindow, RemovalWindow, ExplainWindow, HistoryPicture, CommandPanel, DraftSettings, UpdatePanel, Shortcuts, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu],
   templateUrl: "./overlays.html",
   styleUrl: "./overlays.scss",
 })

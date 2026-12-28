@@ -11,6 +11,16 @@
       (checkAgain)="checkAgain()"
     />
   } @else if (store.gitResult() !== "unknown" && store.tabsKnown()) {
+    @if (keys.notice().length > 0) {
+      <div class="open-message" role="alert" data-testid="key-file-notice">
+        <span>
+          @for (line of keys.notice(); track $index) {
+            <span class="line">{{ line }}</span>
+          }
+        </span>
+        <button type="button" aria-label="Dismiss" (click)="keys.notice.set([])">Dismiss</button>
+      </div>
+    }
     @if (store.openMessage(); as message) {
       <div class="open-message" role="alert" data-testid="open-message">
         <span>{{ message.text }}</span>
@@ -115,7 +125,7 @@
         <h1>No repository open</h1>
         <p>Choose a folder that is a git working tree.</p>
         <button type="button" class="primary" data-testid="open-repository" (click)="open()">Open repository</button>
-        <p class="hint">{{ shortcut }}</p>
+        <p class="hint">{{ store.keyHints() ? shortcut() : "" }}</p>
       </section>
     }
   }

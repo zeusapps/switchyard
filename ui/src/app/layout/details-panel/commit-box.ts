@@ -1,6 +1,9 @@
 import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, untracked, viewChild } from "@angular/core";
-import { isMac } from "../../shared/platform";
+import { Actions } from "../overlays/actions";
+import { Navigation } from "../keyboard/navigation";
+import { KeyMap } from "../overlays/keymap";
 import { focusIsFree } from "../../shared/focus-free";
+import { isMac } from "../../shared/platform";
 import { AppStore } from "../../state/app.store";
 import { emptyDraft, messageOf, splitMessage } from "../../state/with-writes";
 
@@ -53,22 +56,38 @@ export class CommitBox {
   /** The reason is shown as a line of its own, except when nothing is staged: the commit's own line says so already. */
   protected readonly draftReasonShown = computed(() => !!this.draftReason() && (this.staged() > 0 || this.draft().amend));
   protected readonly draftFailure = computed(() => this.store.draftMessages()[this.store.activeId() ?? ""] ?? null);
-  protected readonly modifier = isMac() ? "Cmd" : "Ctrl";
-  /** Nothing is written, so Ctrl+Enter has nothing to commit and drafts instead. */
+  private readonly keys = inject(KeyMap);
+  private readonly navigation = inject(Navigation);
+  /** Nothing is written, so the commit key has nothing to commit and drafts instead. */
   private readonly emptyBox = computed(() => !messageOf(this.draft()));
   /** Whether Draft can start now: it is available, no draft runs and no commit is being made. */
   private readonly canDraft = computed(() => !this.draftReason() && !this.drafting() && !this.working());
   private readonly enterDrafts = computed(() => this.emptyBox() && this.canDraft());
-  /** The key that Draft shows: the plain Enter key when the box is empty, because then it is the one that drafts. */
-  protected readonly draftKey = computed(() => (this.enterDrafts() ? `${this.modifier}+Enter` : `${this.modifier}+Shift+Enter`));
+  /** The key that Draft shows: the commit key when the box is empty, because then it is the one that drafts. */
+  protected readonly draftKey = computed(() => this.keys.text(this.enterDrafts() ? "commit" : "draft"));
   /** The key that Commit shows, hidden while that key drafts. */
-  protected readonly commitKey = computed(() => (this.enterDrafts() ? null : `${this.modifier}+Enter`));
+  protected readonly commitKey = computed(() => (this.enterDrafts() ? undefined : this.keys.text("commit")));
+  /** The keys as aria-keyshortcuts writes them, for the narrow box that leaves the badges out. */
+  protected readonly draftAria = computed(() => this.aria(this.enterDrafts() ? "commit" : "draft"));
+  protected readonly commitAria = computed(() => this.aria("commit"));
   protected readonly label = computed(() => {
     const count = this.staged();
     return count === 0 ? "Commit" : `Commit ${count} ${count === 1 ? "file" : "files"}`;
   });
 
   constructor() {
+    inject(DestroyRef).onDestroy(inject(Actions).registerCommit({
+      reason: () => (this.working() ? "Git is committing." : this.reason()),
+      drafts: () => this.enterDrafts(),
+      // On an empty box the commit command drafts. One press does one of the two, so a draft is never committed by the press that made it.
+      commit: () => {
+        if (!this.emptyBox()) void this.commit();
+        else if (this.canDraft()) this.makeDraft();
+      },
+      draft: () => {
+        if (this.canDraft()) this.makeDraft();
+      },
+    }));
     // The description grows with its text, also when a draft fills it, and again when the panel is resized and the lines wrap differently.
     afterRenderEffect(() => {
       this.draft().description;
@@ -101,9 +120,9 @@ export class CommitBox {
     });
   }
 
-  /** A shortcut as aria-keyshortcuts writes it, for the narrow box that leaves the key hints out. */
-  protected ariaKeys(key: string): string {
-    return key.replace("Ctrl", "Control").replace("Cmd", "Meta");
+  private aria(command: string): string | null {
+    const key = this.keys.key(command);
+    return key ? key.replace("Mod", isMac() ? "Meta" : "Control").replace("Ctrl", "Control") : null;
   }
 
   protected typeSummary(event: Event): void {
@@ -132,20 +151,6 @@ export class CommitBox {
     field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
   }
 
-  /**
-   * Ctrl+Enter (Cmd on macOS) commits, but on an empty box it drafts; Ctrl+Shift+Enter always drafts. One press does one of them,
-   * so a draft is never committed by the press that made it.
-   */
-  protected keydown(event: KeyboardEvent): void {
-    if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
-    event.preventDefault();
-    // A held key does nothing more than the first press did.
-    if (event.repeat) return;
-    if (event.shiftKey || this.emptyBox()) {
-      if (this.canDraft()) this.makeDraft();
-    } else void this.commit();
-  }
-
   protected async commit(): Promise<void> {
     const id = this.store.activeId();
     if (!id || this.reason() || this.working()) return;
@@ -170,10 +175,15 @@ export class CommitBox {
     await this.finish(id, messageOf(draft), draft.amend);
   }
 
-  /** Commits, and gives the keyboard back to the summary whatever the outcome, so that Ctrl+Enter works again after a refusal, unless the user moved on. */
+  /**
+   * Commits. The keyboard then goes to the changes that are left, else to the new commit; after a refusal it goes back to the summary,
+   * so that the commit key works again. Unless the user moved on meanwhile.
+   */
   private async finish(id: string, message: string, amend: boolean): Promise<void> {
-    await this.store.commitStaged(id, message, amend);
-    if (focusIsFree(this.host.nativeElement)) this.summary()?.nativeElement.focus({ preventScroll: true });
+    const committed = await this.store.commitStaged(id, message, amend);
+    if (!focusIsFree(this.host.nativeElement)) return;
+    if (committed) this.navigation.afterCommit(id);
+    else this.summary()?.nativeElement.focus({ preventScroll: true });
   }
 
   /** Drafts a message for the staged changes. It asks first when the box holds text. */

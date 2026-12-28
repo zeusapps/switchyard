@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
 import type { OperationInfo } from "../../core/repository-types";
 import { AppStore } from "../../state/app.store";
+import { Actions } from "../overlays/actions";
+import { KeyHint } from "../keyboard/key-hint";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
@@ -24,11 +26,13 @@ export function operationText(operation: OperationInfo): string {
 @Component({
   selector: "app-operation-bar",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [KeyHint],
   templateUrl: "./operation-bar.html",
   styleUrl: "./operation-bar.scss",
 })
 export class OperationBar {
   protected readonly store = inject(AppStore);
+  private readonly actions = inject(Actions);
   private readonly id = computed(() => this.store.activeId() ?? "");
   protected readonly operation = computed(() => this.store.operations()[this.id()] ?? null);
   protected readonly text = computed(() => {
@@ -46,19 +50,6 @@ export class OperationBar {
   }
 
   protected abort(): void {
-    const operation = this.operation();
-    if (!operation) return;
-    const id = this.id();
-    const merge = operation.kind === "merge";
-    this.store.askConfirmation({
-      title: merge ? "Abort the merge?" : "Abort the rebase?",
-      lines: [
-        "The resolutions made so far will be lost.",
-        merge ? "The branch goes back to where it was before the merge." : `${operation.source ?? "The branch"} goes back to where it was before the rebase.`,
-      ],
-      items: [],
-      confirm: merge ? "Abort merge" : "Abort rebase",
-      run: () => void this.store.abortOperation(id),
-    });
+    this.actions.abortOperation(this.id());
   }
 }

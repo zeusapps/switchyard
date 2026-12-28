@@ -1,6 +1,8 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { AppStore } from "../../state/app.store";
+import { Keys } from "../keyboard/keys";
+import { Navigation } from "../keyboard/navigation";
 import { emptyDraft } from "../../state/with-writes";
 import { commitReason, CommitBox } from "./commit-box";
 
@@ -25,6 +27,9 @@ describe("commitReason", () => {
 });
 
 describe("CommitBox drafting", () => {
+  let stop = () => {};
+  afterEach(() => stop());
+
   function setup(options: { staged?: number; reason?: string | null; run?: object | null; message?: string | null; amend?: boolean; clients?: object | null; summary?: string; working?: boolean } = {}) {
     const staged = options.staged ?? 1;
     const files = Array.from({ length: staged }, (_, index) => ({ path: `f${index}` }));
@@ -35,6 +40,7 @@ describe("CommitBox drafting", () => {
       writes: signal(options.working ? { a: { pending: ["commit"], message: null } } : {}),
       activeChanges: signal({ parts: [{ target: { kind: "staged" }, list: { files } }] }),
       activeDraftReason: signal(options.reason ?? null),
+      keyHints: signal(true),
       draftRuns: signal(options.run ? { a: options.run } : {}),
       draftMessages: signal(options.message ? { a: options.message } : {}),
       draftClients: signal(options.clients === undefined ? {} : options.clients),
@@ -47,8 +53,16 @@ describe("CommitBox drafting", () => {
       cancelDraft: vi.fn(async () => undefined),
       dismissDraftMessage: vi.fn(),
       showDraftSettings: vi.fn(),
+      // What the commit and what follows it read besides.
+      activeWorkingTreeSelected: () => true,
+      activeStatus: () => null,
+      chooseFile: vi.fn(),
+      closeDiff: vi.fn(),
     };
-    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: { ...store, overlay: () => null, activeDraftRunning: () => false } }] });
+    // A test that sets up twice must not leave the first handler on the document, which other specs share.
+    stop();
+    stop = TestBed.inject(Keys).listen();
     const fixture = TestBed.createComponent(CommitBox);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
@@ -187,5 +201,34 @@ describe("CommitBox drafting", () => {
     const written = setup({ summary: "Fix" });
     press(written.host, { ctrlKey: true, repeat: true });
     expect(written.store.commitStaged).not.toHaveBeenCalled();
+  });
+});
+
+describe("CommitBox after a commit", () => {
+  function setup(committed: boolean) {
+    const store = {
+      activeId: signal("a"), drafts: signal({ a: { ...emptyDraft, summary: "Fix" } }), commitStates: signal({}), writes: signal({}),
+      activeChanges: signal({ parts: [{ target: { kind: "staged" }, list: { files: [{ path: "f" }] } }] }), activeDraftReason: signal(null), keyHints: signal(true),
+      draftRuns: signal({}), draftMessages: signal({}), draftClients: signal({}), draftClientName: signal("Claude Code"),
+      loadCommitState: vi.fn(async () => undefined), loadDraftClients: vi.fn(async () => undefined), commitStaged: vi.fn(async () => committed), setDraft: vi.fn(),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+    const after = vi.spyOn(TestBed.inject(Navigation), "afterCommit").mockImplementation(() => {});
+    const fixture = TestBed.createComponent(CommitBox);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    host.querySelector<HTMLButtonElement>('[data-testid="commit-button"]')!.click();
+    return { after, host };
+  }
+
+  it("goes on to what is next after a commit, and back to the summary after a refusal", async () => {
+    const made = setup(true);
+    await vi.waitFor(() => expect(made.after).toHaveBeenCalledWith("a"));
+    TestBed.resetTestingModule();
+    const refused = setup(false);
+    document.body.append(refused.host);
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute("data-testid")).toBe("commit-summary"));
+    expect(refused.after).not.toHaveBeenCalled();
+    refused.host.remove();
   });
 });

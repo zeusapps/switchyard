@@ -7,7 +7,7 @@ import { MenuItem } from "../../shared/menu-target";
 import { Mascot } from "../mascot/mascot";
 import { AppStore } from "../../state/app.store";
 import { SidebarRow, buildTree } from "./sidebar-tree";
-import { isMac } from "../../shared/platform";
+import { mainModifier } from "../../shared/platform";
 import { RefActions } from "../overlays/ref-actions";
 import { FINISHED_MARKS, FINISHED_REASONS } from "../overlays/removal-words";
 
@@ -48,8 +48,9 @@ export class Sidebar {
     );
   });
 
-  /** The row that the keyboard is on, by key. */
-  private readonly focusedKey = signal<string | null>(null);
+  /** The row that the keyboard is on, by key, of each repository tab. */
+  private readonly focusedKeys = signal<Record<string, string>>({});
+  private readonly focusedKey = computed(() => this.focusedKeys()[this.store.activeId() ?? ""] ?? null);
   protected readonly focused = computed(() => {
     const rows = this.rows();
     return rows.find((row) => row.key === this.focusedKey()) ?? rows[0] ?? null;
@@ -58,6 +59,10 @@ export class Sidebar {
     const focused = this.focused();
     return focused ? `sidebar-row-${this.rows().indexOf(focused)}` : null;
   });
+
+  private remember(key: string): void {
+    this.focusedKeys.update((keys) => ({ ...keys, [this.store.activeId() ?? ""]: key }));
+  }
 
   protected retry(id: string): void {
     this.store.retryRead(id);
@@ -79,7 +84,7 @@ export class Sidebar {
   }
 
   protected click(row: SidebarRow, event: MouseEvent): void {
-    this.focusedKey.set(row.key);
+    this.remember(row.key);
     this.choose(row, event);
   }
 
@@ -121,8 +126,7 @@ export class Sidebar {
       if (worktree.missing || worktree.isCurrent) return;
       void this.store.showWorktree(worktree);
     } else if (row.hash) {
-      const compareModifier = isMac() ? event?.metaKey : event?.ctrlKey;
-      if (compareModifier) void this.store.compareHash(id, row.hash);
+      if (event && mainModifier(event)) void this.store.compareHash(id, row.hash);
       else void this.store.jumpTo(id, row.hash);
     }
   }
@@ -177,7 +181,7 @@ export class Sidebar {
   }
 
   private moveTo(row: SidebarRow): void {
-    this.focusedKey.set(row.key);
+    this.remember(row.key);
     setTimeout(() => this.element.nativeElement.querySelector('[data-focused="true"]')?.scrollIntoView({ block: "nearest" }));
   }
 

@@ -1,5 +1,5 @@
 import { DestroyRef, Directive, effect, inject } from "@angular/core";
-import { isMenuKey, targetOf } from "../../shared/menu-target";
+import { targetOf } from "../../shared/menu-target";
 import { isMac } from "../../shared/platform";
 import { AppStore } from "../../state/app.store";
 
@@ -21,7 +21,7 @@ function selected(event: MouseEvent): boolean {
 /** One handler for the window. The focus of a list belongs to its container, its current row to aria-activedescendant. */
 @Directive({
   selector: "[appContextMenus]",
-  host: { "(document:contextmenu)": "context($event)", "(document:keydown)": "key($event)" },
+  host: { "(document:contextmenu)": "context($event)", "(document:appmenu)": "menu($event)" },
 })
 export class ContextMenus {
   private readonly store = inject(AppStore);
@@ -84,11 +84,11 @@ export class ContextMenus {
     this.open(element, event.clientX, event.clientY);
   }
 
-  protected key(event: KeyboardEvent): void {
-    if (!isMenuKey(event)) return;
+  /** The menu key: the menu of the row that the keyboard is on, or of the element that has the focus. */
+  protected menu(event: Event): void {
     const element = event.target as Element;
-    if (editable(element)) return;
-    event.preventDefault();
+    // A virtual list may have scrolled its row out of view.
+    element.dispatchEvent(new Event("revealcursor"));
     const id = element.getAttribute("aria-activedescendant");
     // Virtual lists scroll in their own key handler. Wait for that exact row to be rendered.
     let frames = 0;

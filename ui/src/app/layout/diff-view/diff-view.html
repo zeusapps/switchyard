@@ -1,5 +1,5 @@
 @if (open(); as item) {
-  <section class="viewer" data-testid="diff-view" [attr.data-layout]="sideBySide() ? 'sideBySide' : 'unified'" [attr.data-status]="item.status" [attr.data-unchanged]="unchanged() ? 'true' : null" [class.unchanged-view]="unchanged()">
+  <section class="viewer" tabindex="-1" data-testid="diff-view" [attr.data-layout]="sideBySide() ? 'sideBySide' : 'unified'" [attr.data-status]="item.status" [attr.data-unchanged]="unchanged() ? 'true' : null" [class.unchanged-view]="unchanged()">
     <header class="toolbar">
       <div class="file-heading">
         <div class="path-row">
@@ -28,15 +28,18 @@
         </div>
       }
       <div class="navigation" role="group" aria-label="Move between changed files">
-        <button type="button" class="icon" data-testid="previous-file" aria-label="Previous file" title="Previous file" [disabled]="!previousAndNext().previous" (click)="navigate(previousAndNext().previous)">
+        <button type="button" class="icon" data-testid="previous-file" aria-label="Previous file" title="Previous file" [disabled]="!previousAndNext().previous" (click)="goToFile(-1, 'first', true)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
+          <app-key-hint command="previous-file" />
         </button>
-        <button type="button" class="icon" data-testid="next-file" aria-label="Next file" title="Next file" [disabled]="!previousAndNext().next" (click)="navigate(previousAndNext().next)">
+        <button type="button" class="icon" data-testid="next-file" aria-label="Next file" title="Next file" [disabled]="!previousAndNext().next" (click)="goToFile(1, 'first', true)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+          <app-key-hint command="next-file" />
         </button>
       </div>
-      <button type="button" class="icon" data-testid="close-diff" aria-label="Close diff" title="Close diff (Escape)" (click)="close()">
+      <button type="button" class="icon" data-testid="close-diff" aria-label="Close diff" [title]="closeKey() ? 'Close diff (' + closeKey() + ')' : 'Close diff'" (click)="close()">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>
+        <app-key-hint command="close-diff" />
       </button>
     </header>
 
@@ -47,14 +50,16 @@
           <button type="button" data-testid="markdown-rendered" [attr.aria-pressed]="item.markdownView === 'rendered'" (click)="setMarkdownView('rendered')">Rendered</button>
           <button type="button" data-testid="markdown-source" [attr.aria-pressed]="item.markdownView === 'source'" (click)="setMarkdownView('source')">Source</button>
         </span>
+        <app-key-hint command="toggle-markdown" />
       }
       @if (!unchanged() && (!markdownPath() || item.markdownView === 'source')) {
       <span class="layout-toggle" role="group" aria-label="Diff layout">
         <button type="button" data-testid="layout-unified" [attr.aria-pressed]="store.diffLayout() === 'unified'" (click)="setLayout('unified')">Unified</button>
         <button type="button" data-testid="layout-side-by-side" [attr.aria-pressed]="store.diffLayout() === 'sideBySide'" (click)="setLayout('sideBySide')">Side by side</button>
       </span>
+      <app-key-hint command="toggle-layout" />
       <label class="toggle"><input type="checkbox" data-testid="ignore-whitespace" [checked]="store.ignoreWhitespace()" (change)="setIgnoreWhitespace($event)" /> Ignore whitespace</label>
-      <label class="toggle"><input type="checkbox" data-testid="whole-file" [checked]="item.wholeFile" (change)="wholeFile($event)" /> Whole file</label>
+      <label class="toggle"><input type="checkbox" data-testid="whole-file" [checked]="item.wholeFile" (change)="wholeFile($event)" /> Whole file <app-key-hint command="whole-file" /></label>
       }
     </nav>
     }
@@ -64,11 +69,11 @@
         @if (!choosing()) {
           <span class="reason" data-testid="choice-unavailable">{{ info.reason }}</span>
         } @else if (chosenLines().size === 0) {
-          <span class="hint" data-testid="choice-hint" title="Shift extends the choice, Ctrl toggles a line. With the keyboard, use the arrow keys in the diff and Space.">Click a line number to choose lines.</span>
+          <span class="hint" data-testid="choice-hint" [title]="hint().title">{{ hint().text }}</span>
         } @else {
           <span class="count" data-testid="choice-count" role="status">{{ chosenLines().size }} {{ chosenLines().size === 1 ? "line" : "lines" }} chosen</span>
           @for (action of info.actions; track action) {
-            <button type="button" [attr.data-testid]="'choice-' + action" [disabled]="linesWorking()" (click)="actOnChosen(action)">{{ actionLabel(action) }} {{ chosenLines().size === 1 ? "line" : "lines" }}</button>
+            <button type="button" [attr.data-testid]="'choice-' + action" [disabled]="linesWorking()" (click)="actOnChosen(action)">{{ actionLabel(action) }} {{ chosenLines().size === 1 ? "line" : "lines" }}<app-key-hint [command]="action === 'discard' ? 'discard-cursor' : 'stage-cursor'" /></button>
           }
           <button type="button" class="quiet" data-testid="choice-clear" (click)="clearChoice()">Clear</button>
         }
@@ -89,7 +94,7 @@
     } @else if (item.status === "failed") {
       <pre class="message error" role="alert" data-testid="diff-error">{{ item.error }}</pre>
     } @else if (item.nowChanged) {
-      <div class="special" data-testid="now-changed">
+      <div class="special" tabindex="0" data-testid="now-changed">
         <h2>This file has changes now.</h2>
         <p>It was read as unchanged. Close it and open the file again from the changes to see the diff.</p>
         <button type="button" data-testid="close-now-changed" (click)="close()">Close</button>
@@ -108,14 +113,14 @@
           } @else {
             @if (item.markdownPreview; as preview) {
               @if (preview.reason; as reason) {
-                <div class="special" data-testid="markdown-fallback"><p>{{ reason }}</p><button type="button" data-testid="markdown-use-source" (click)="setMarkdownView('source')">Open Source</button></div>
+                <div class="special" tabindex="0" data-testid="markdown-fallback"><p>{{ reason }}</p><button type="button" data-testid="markdown-use-source" (click)="setMarkdownView('source')">Open Source</button></div>
               } @else {
                 @if (!unchanged()) {
                 <nav class="markdown-change-navigation" aria-label="Changed passages">
-                  <button type="button" data-testid="markdown-previous-change" aria-label="Previous change" [disabled]="item.markdownChangeIndex <= 0" (click)="moveMarkdownChange(-1)">Previous change</button>
+                  <button type="button" data-testid="markdown-previous-change" aria-label="Previous change" [disabled]="item.markdownChangeIndex <= 0" (click)="moveMarkdownChange(-1)">Previous change<app-key-hint command="previous-change" /></button>
                   <span data-testid="markdown-change-count" aria-live="polite">{{ markdownChangePosition() }}</span>
                   <span class="markdown-change-status" data-testid="markdown-change-status" aria-live="polite">{{ markdownCurrentStatus() }}</span>
-                  <button type="button" data-testid="markdown-next-change" aria-label="Next change" [disabled]="item.markdownChangeIndex >= preview.changes.length - 1" (click)="moveMarkdownChange(1)">Next change</button>
+                  <button type="button" data-testid="markdown-next-change" aria-label="Next change" [disabled]="item.markdownChangeIndex >= preview.changes.length - 1" (click)="moveMarkdownChange(1)">Next change<app-key-hint command="next-change" /></button>
                 </nav>
                 }
                 <div class="markdown-reading-area">
@@ -153,18 +158,19 @@
               [style.--horizontal-extent]="horizontalExtent()"
               [style.--number-digits]="numberDigits()"
               [attr.aria-label]="unchanged() ? 'File content' : sideBySide() ? 'Side-by-side code diff' : 'Unified code diff'"
-              [attr.tabindex]="choosing() ? 0 : -1"
+              tabindex="0"
               [attr.aria-activedescendant]="choosing() && cursor() !== null ? 'diff-line-' + cursor() : null"
               (wheel)="horizontalWheel($event)"
               (keydown)="choiceKey($event)"
+              (toggleline)="toggleLine()"
             >
               <div *cdkVirtualFor="let row of rows(); trackBy: trackRow" class="diff-row" [class.fold-row]="isFold(row)" [class.paired-row]="isPair(row)" data-testid="diff-row">
                 @if (isHunk(row)) {
-                  <div class="hunk-row" data-testid="diff-hunk">
+                  <div class="hunk-row" data-testid="diff-hunk" [class.current]="row.hunk === cursorHunk()">
                     <code class="hunk-header">{{ row.hunk.header }}</code>
                     <span class="hunk-actions">
                       @for (action of choice()!.actions; track action) {
-                        <button type="button" [attr.data-testid]="'hunk-' + action" [attr.aria-label]="actionLabel(action) + ' hunk ' + row.hunk.header" [disabled]="linesWorking()" (click)="actOnHunk(action, row.hunk)">{{ actionLabel(action) }} hunk</button>
+                        <button type="button" [attr.data-testid]="'hunk-' + action" [attr.aria-label]="actionLabel(action) + ' hunk ' + row.hunk.header" [disabled]="linesWorking()" (click)="actOnHunk(action, row.hunk)">{{ actionLabel(action) }} hunk<app-key-hint [command]="action === 'discard' ? 'discard-cursor' : 'stage-cursor'" /></button>
                       }
                     </span>
                   </div>
@@ -233,9 +239,9 @@
         }
         }
       } @else if (file.kind === "tooLarge") {
-        <div class="special" [attr.data-kind]="file.kind" data-testid="diff-special"><h2>{{ specialName(file.kind) }}</h2>@if (unchanged()) { <p>Size: {{ formatSize(file.newSize) }}</p> } @else { <p>Old: {{ formatSize(file.oldSize) }} · New: {{ formatSize(file.newSize) }}</p> }<button type="button" data-testid="show-anyway" (click)="showAnyway()">Show anyway</button></div>
+        <div class="special" tabindex="0" [attr.data-kind]="file.kind" data-testid="diff-special"><h2>{{ specialName(file.kind) }}</h2>@if (unchanged()) { <p>Size: {{ formatSize(file.newSize) }}</p> } @else { <p>Old: {{ formatSize(file.oldSize) }} · New: {{ formatSize(file.newSize) }}</p> }<button type="button" data-testid="show-anyway" (click)="showAnyway()">Show anyway</button></div>
       } @else {
-        <div class="special" [attr.data-kind]="file.kind" data-testid="diff-special">
+        <div class="special" tabindex="0" [attr.data-kind]="file.kind" data-testid="diff-special">
           <h2>{{ specialName(file.kind) }}</h2>
           @switch (file.kind) {
             @case ("binary") {

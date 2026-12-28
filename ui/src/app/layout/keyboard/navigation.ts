@@ -1,0 +1,201 @@
+import { DOCUMENT } from "@angular/common";
+import { Injectable, inject } from "@angular/core";
+import { AppStore } from "../../state/app.store";
+import { ChosenFile, FileGroupId, groupsOf } from "../../state/with-changes";
+import { FileRow, listRows } from "../file-list/file-rows";
+import { PanelId, Panels, focusShown } from "./panels";
+
+/** How often a place that is still being read is looked for, and for how long. */
+const EVERY = 20;
+const TRIES = 500;
+
+/** The first unstaged file is reviewed first; the staged ones when nothing is unstaged (design decision 8). */
+const REVIEW_ORDER: readonly FileGroupId[] = ["unstaged", "staged", "conflicted"];
+
+/** Go in, go back and go to the uncommitted changes (design decisions 7 and 8). */
+@Injectable({ providedIn: "root" })
+export class Navigation {
+  private readonly store = inject(AppStore);
+  private readonly panels = inject(Panels);
+  private readonly document = inject(DOCUMENT);
+  private wait = 0;
+
+  canGoIn(from: PanelId | null): boolean {
+    if (from === "files") return !!this.panels.list()?.cursorFile();
+    if (this.store.activeDiff()) return false;
+    return !!(this.store.activeSelection() || this.store.activeWorkingTreeSelected());
+  }
+
+  /** From a commit to its changed files, from a file into its diff. */
+  goIn(from: PanelId | null): void {
+    const id = this.store.activeId();
+    if (!id) return;
+    if (from === "files") {
+      const file = this.panels.list()?.cursorFile();
+      if (!file) return;
+      this.show(id, file);
+      // The diff is focused once it is read: before that there is nothing in it. The view then takes the focus to its content and
+      // puts its cursor on a change.
+      this.when(
+        () => (this.store.activeDiff() && this.store.activeDiff()!.status !== "loading" ? this.panels.entry("main") : null),
+        (diff) => {
+          focusShown(diff);
+          diff.dispatchEvent(new Event("diffenter", { bubbles: true }));
+        },
+      );
+      return;
+    }
+    this.when(
+      () => {
+        // The list of the commit selected before can still be there while the files of this one are read.
+        if (this.store.activeChanges()?.parts.some((part) => part.status === "loading")) return null;
+        return this.panels.entry("files") ?? (this.document.querySelector('[data-testid="changes-empty"]') ? this.document.body : null);
+      },
+      (list) => {
+        if (list === this.document.body) return;
+        this.panels.list()?.toFile();
+        focusShown(list);
+        const file = this.panels.list()?.cursorFile();
+        if (file) this.show(id, file);
+      },
+    );
+  }
+
+  canGoBack(from: PanelId | null): boolean {
+    return from === "files" || (from === "main" && !!this.store.activeDiff());
+  }
+
+  /** From a diff to the file it came from, from the files to the commit. */
+  goBack(from: PanelId | null): void {
+    const id = this.store.activeId();
+    if (!id) return;
+    const list = this.panels.entry("files");
+    if (from === "main" && this.store.activeDiff() && list) {
+      this.wait++;
+      this.panels.list()?.toFile();
+      focusShown(list);
+      return;
+    }
+    this.toGraph(id);
+  }
+
+  goUncommitted(say: (message: string) => void): void {
+    const id = this.store.activeId();
+    if (!id) return;
+    const status = this.store.activeStatus();
+    if (!status) return say("The repository is still being read.");
+    if (!status.hasChanges) {
+      say("There are no changes.");
+      this.toGraph(id);
+      return;
+    }
+    this.store.selectWorkingTree(id);
+    this.when(
+      () => {
+        const data = this.store.activeChanges();
+        const read = this.store.activeWorkingTreeSelected() && data?.parts[0]?.target.kind === "unstaged" && data.parts.every((part) => part.status !== "loading");
+        return read ? this.panels.entry("files") : null;
+      },
+      (list) => {
+        const file = this.firstToReview();
+        if (file) {
+          this.open(id, file);
+          focusShown(list);
+        }
+      },
+    );
+  }
+
+  /** To the commit message, selecting the uncommitted changes when needed (design decision 14). */
+  goMessage(say: (message: string) => void): void {
+    const id = this.store.activeId();
+    if (!id) return;
+    if (!this.store.activeWorkingTreeSelected()) {
+      if (!this.store.activeStatus()?.hasChanges) return say("There are no changes.");
+      this.store.selectWorkingTree(id);
+    }
+    this.when(() => (this.store.activeWorkingTreeSelected() ? this.panels.entry("message") : null), focusShown);
+  }
+
+  /** After a commit: to the changes that are left, else to the history, which shows the new commit. */
+  afterCommit(id: string): void {
+    if (this.store.activeId() !== id) return;
+    if (this.store.activeStatus()?.hasChanges) this.goUncommitted(() => undefined);
+    else this.toGraph(id);
+  }
+
+  /** After a discard that can have taken the last change: to the history once the working tree is read as clean. */
+  afterDiscard(id: string): void {
+    if (this.store.activeId() !== id) return;
+    this.when(
+      () => (this.store.activeStatus()?.hasChanges === false ? this.document.body : null),
+      () => this.toGraph(id),
+    );
+  }
+
+  /** Shows a file's diff unless it is the one that is open. */
+  private show(id: string, file: ChosenFile): void {
+    const chosen = this.store.activeChosen();
+    if (!this.store.activeDiff() || chosen?.path !== file.path || chosen.group !== file.group) this.open(id, file);
+  }
+
+  private firstToReview(): ChosenFile | null {
+    const rows = listRows(groupsOf(this.store.activeChanges()), this.store.fileListMode(), []).filter((row): row is FileRow => row.type === "file" && row.file !== null);
+    const row = REVIEW_ORDER.map((group) => rows.find((candidate) => candidate.group === group)).find((found) => !!found);
+    return row ? { ...row.file!, group: row.group, target: row.target } : null;
+  }
+
+  /** Opens a file's diff and the folders of the tree on the way to it. */
+  private open(id: string, file: ChosenFile): void {
+    if (this.store.fileListMode() !== "path") {
+      let folder = "";
+      for (const part of file.path.split("/").slice(0, -1)) {
+        folder = folder ? `${folder}/${part}` : part;
+        const key = `${file.group}:${folder}`;
+        if (this.store.activeCollapsedFolders().includes(key)) this.store.setFolderCollapsed(id, key, false);
+      }
+    }
+    void this.store.openChosenFile(id, file);
+  }
+
+  /** Closes the diff, which lies over the graph, and puts the focus into the history. */
+  private toGraph(id: string): void {
+    this.store.chooseFile(id, null);
+    this.store.closeDiff(id);
+    this.when(() => this.document.querySelector<HTMLElement>('app-graph-view:not(.hidden) .list:not(.hidden) [data-testid="graph"]'), focusShown);
+  }
+
+  /**
+   * Looks for a place until it is there, and then goes to it: the files of a commit and a diff are read first. The way is given up
+   * when the user presses a key or clicks, or goes to another tab. It starts after this turn, so that a command panel that closes
+   * has given the focus back.
+   */
+  private when(find: () => HTMLElement | null, then: (place: HTMLElement) => void): void {
+    const run = ++this.wait;
+    const id = this.store.activeId();
+    let tries = 0;
+    const stop = () => {
+      this.document.removeEventListener("keydown", user, true);
+      this.document.removeEventListener("mousedown", user, true);
+    };
+    const user = (event: Event) => {
+      if (event instanceof KeyboardEvent && (event.repeat || ["Shift", "Control", "Alt", "Meta"].includes(event.key))) return;
+      this.wait++;
+      stop();
+    };
+    this.document.addEventListener("keydown", user, true);
+    this.document.addEventListener("mousedown", user, true);
+    const look = () => {
+      if (run !== this.wait || this.store.activeId() !== id) return stop();
+      const place = find();
+      if (!place) {
+        if (tries++ < TRIES) setTimeout(look, EVERY);
+        else stop();
+        return;
+      }
+      stop();
+      then(place);
+    };
+    setTimeout(look);
+  }
+}

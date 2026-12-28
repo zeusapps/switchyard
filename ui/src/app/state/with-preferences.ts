@@ -1,6 +1,6 @@
 import { inject } from "@angular/core";
 import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/signals";
-import { ApiClient, DiffLayout, FileListMode, MarkdownView, PreferencesChange, Theme } from "../core/api-client";
+import { ApiClient, DiffLayout, FileListMode, KeyFileEntry, MarkdownView, PreferencesChange, Theme } from "../core/api-client";
 
 export const DEFAULT_SIDEBAR_WIDTH = 280;
 export const DEFAULT_DETAILS_WIDTH = 360;
@@ -30,6 +30,8 @@ export function withPreferences() {
        * choice is read (on when nothing was saved), so that a person who turned pictures off never sends a request while the page starts.
        */
       authorPictures: false,
+      /** Buttons show the key of their command. */
+      keyHints: true,
       /** The last save failed. The values in use stay as they are and are saved again with the next change or when the connection returns. */
       saveFailed: false,
     }),
@@ -93,6 +95,7 @@ export function withPreferences() {
               ignoreWhitespace: saved.ignoreWhitespace ?? false,
               automaticUpdateChecks: saved.automaticUpdateChecks ?? true,
               authorPictures: saved.authorPictures ?? true,
+              keyHints: saved.keyHints ?? true,
             });
           } catch (error) {
             console.error(error);
@@ -111,6 +114,11 @@ export function withPreferences() {
         setIgnoreWhitespace: (ignoreWhitespace: boolean) => change({ ignoreWhitespace }),
         setAutomaticUpdateChecks: (automaticUpdateChecks: boolean) => change({ automaticUpdateChecks }),
         setAuthorPictures: (authorPictures: boolean) => change({ authorPictures }),
+        setKeyHints: (keyHints: boolean) => change({ keyHints }),
+        /** The user's key file, which the key map lays over its defaults. */
+        readKeyFile: () => api.keyFile(),
+        createKeyFile: (entries: KeyFileEntry[]) => api.createKeyFile(entries),
+        openKeyFile: () => api.openKeyFile(),
         /** Saves what is waiting now, for example when the page is being closed or the connection returned. */
         savePending: flush,
       };

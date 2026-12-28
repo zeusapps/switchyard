@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { BrokenReference, LeftOutBranch } from "../../core/repository-types";
-import { openShortcutText } from "../../shared/platform";
 import { AppStore } from "../../state/app.store";
 import { Mascot } from "../mascot/mascot";
 import { GitMissing } from "../git-missing/git-missing";
@@ -9,6 +8,7 @@ import { DiffView } from "../diff-view/diff-view";
 import { RepoToolbar } from "../repo-toolbar/repo-toolbar";
 import { OperationBar } from "../operation-bar/operation-bar";
 import { RefActions } from "../overlays/ref-actions";
+import { KeyMap } from "../overlays/keymap";
 
 @Component({
   selector: "app-main-view",
@@ -23,7 +23,8 @@ export class MainView {
   protected readonly gitUnavailable = computed(() => ["missing", "failed"].includes(this.store.gitResult()));
   /** Set only when the user chose Check again, so that a check after a reconnect never says "still not found". */
   protected readonly checkedAgain = signal(false);
-  protected readonly shortcut = openShortcutText();
+  protected readonly keys = inject(KeyMap);
+  protected readonly shortcut = computed(() => this.keys.text("open"));
 
   /**
    * The branch that the notice is about when it is not checked out here, with the other worktree that holds it. Null for a notice

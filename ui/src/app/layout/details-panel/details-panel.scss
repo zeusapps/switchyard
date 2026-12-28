@@ -395,8 +395,12 @@ dd {
   gap: var(--space-2);
   padding: 0 var(--space-1);
 
+  // The key of "Tree or flat list" stands beside the modes; in a narrow panel the row wraps.
+  flex-wrap: wrap;
+
   .section-title {
     @include controls.section-heading;
+    margin-right: auto;
   }
 }
 

@@ -8,6 +8,10 @@
   data-testid="file-list"
   [attr.aria-activedescendant]="activeId()"
   (keydown)="keydown($event)"
+  (focus)="keyboardCame()"
+  (focusout)="keyboardLeft($event)"
+  (togglemark)="markCursor()"
+  (revealcursor)="revealCursor()"
 >
   <div
     *cdkVirtualFor="let row of rows(); trackBy: trackRow; let at = index"
@@ -24,6 +28,8 @@
     [class.working]="isWorking(row)"
     [attr.aria-busy]="isWorking(row) ? 'true' : null"
     [class.cursor]="at === cursor() && row.type !== 'group'"
+    [class.keyed]="row.key === keyedRow()"
+    (mouseleave)="letRoomGo()"
     [id]="idOf(row)"
     [attr.data-testid]="row.type === 'group' ? 'file-group' : row.type === 'folder' ? 'file-folder' : row.type === 'note' ? 'folder-note' : row.type === 'file' && row.unchanged ? 'file-entry-unchanged' : 'file-entry'"
     [attr.role]="row.type === 'group' || row.type === 'note' ? 'presentation' : treeShaped() ? 'treeitem' : 'option'"
@@ -112,7 +118,7 @@
           @if (actions.length > 0) {
             <span class="actions" role="group" [attr.aria-label]="'Actions for ' + row.path">
               @for (action of actions; track action) {
-                <button type="button" tabindex="-1" [class.discard]="action === 'discard'" [attr.data-testid]="action + '-file'" [attr.aria-label]="(action === 'discard' ? 'Discard changes to ' : action === 'stage' ? 'Stage ' : 'Unstage ') + row.path" [title]="action === 'discard' ? 'Discard changes' : action === 'stage' ? 'Stage' : 'Unstage'" [disabled]="isWorking(row)" (click)="run($event, action, row)">{{ action === "discard" ? "Discard" : action === "stage" ? "Stage" : "Unstage" }}</button>
+                <button type="button" tabindex="-1" [class.discard]="action === 'discard'" [attr.data-testid]="action + '-file'" [attr.aria-label]="(action === 'discard' ? 'Discard changes to ' : action === 'stage' ? 'Stage ' : 'Unstage ') + row.path" [title]="action === 'discard' ? 'Discard changes' : action === 'stage' ? 'Stage' : 'Unstage'" [disabled]="isWorking(row)" (click)="run($event, action, row)">{{ action === "discard" ? "Discard" : action === "stage" ? "Stage" : "Unstage" }}@if (at === cursor() || row.key === keyedRow()) {<app-key-hint appBadgeRoom [command]="action === 'discard' ? 'discard-cursor' : 'stage-cursor'" />}</button>
               }
             </span>
           }
@@ -148,7 +154,7 @@
       @if (row.group === "unstaged") {
         <button type="button" class="bulk discard" tabindex="-1" [attr.data-testid]="'discard-all' + (sticky ? '-sticky' : '')" [disabled]="isWorking(row)" (click)="runDiscardAll($event, row)">Discard all</button>
       }
-      <button type="button" class="bulk" tabindex="-1" [attr.data-testid]="(row.group === 'unstaged' ? 'stage-all' : 'unstage-all') + (sticky ? '-sticky' : '')" [disabled]="isWorking(row)" (click)="runGroup($event, row)">{{ row.group === "unstaged" ? "Stage all" : "Unstage all" }}</button>
+      <button type="button" class="bulk" tabindex="-1" [attr.data-testid]="(row.group === 'unstaged' ? 'stage-all' : 'unstage-all') + (sticky ? '-sticky' : '')" [disabled]="isWorking(row)" (click)="runGroup($event, row)">{{ row.group === "unstaged" ? "Stage all" : "Unstage all" }}<app-key-hint [command]="row.group === 'unstaged' ? 'stage-all' : 'unstage-all'" /></button>
     }
 </ng-template>
 

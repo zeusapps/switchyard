@@ -171,6 +171,7 @@ public sealed class LocalServer : IAsyncDisposable
         RefEndpoints.Map(app, repositories);
         SyncEndpoints.Map(app, repositories, app.Services.GetRequiredService<SyncManager>());
         IntegrationEndpoints.Map(app, repositories, options);
+        KeyMapEndpoints.Map(app, options);
         var updates = app.Services.GetRequiredService<UpdateManager>();
         UpdateEndpoints.Map(app, updates);
         AvatarEndpoints.Map(app, app.Services.GetRequiredService<AvatarService>());
@@ -375,10 +376,11 @@ internal sealed record PreferencesResponse(
     string DarkTheme,
     bool CalmMode,
     bool AutomaticUpdateChecks,
-    bool AuthorPictures)
+    bool AuthorPictures,
+    bool KeyHints)
 {
     public static PreferencesResponse From(Preferences value) =>
-        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace, value.MarkdownView, value.LightTheme, value.DarkTheme, value.CalmMode, value.AutomaticUpdateChecks, value.AuthorPictures);
+        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace, value.MarkdownView, value.LightTheme, value.DarkTheme, value.CalmMode, value.AutomaticUpdateChecks, value.AuthorPictures, value.KeyHints);
 }
 
 /// <summary>The fields the interface may change. Fields that are left out keep their value, and the window's fields are never touched.</summary>
@@ -395,7 +397,8 @@ internal sealed record PreferencesChange(
     string? DarkTheme = null,
     bool? CalmMode = null,
     bool? AutomaticUpdateChecks = null,
-    bool? AuthorPictures = null)
+    bool? AuthorPictures = null,
+    bool? KeyHints = null)
 {
     private const int MinimumWidth = 100;
     private const int MaximumWidth = 4000;
@@ -427,5 +430,6 @@ internal sealed record PreferencesChange(
         CalmMode = CalmMode ?? current.CalmMode,
         AutomaticUpdateChecks = AutomaticUpdateChecks ?? current.AutomaticUpdateChecks,
         AuthorPictures = AuthorPictures ?? current.AuthorPictures,
+        KeyHints = KeyHints ?? current.KeyHints,
     };
 }

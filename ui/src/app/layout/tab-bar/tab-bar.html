@@ -1,10 +1,11 @@
-<header>
+<!-- The bar is one Tab stop; the arrows move along its tabs and buttons. -->
+<header appRowKeys="button:not(.close):not(.unseen)">
   <span class="brand">
     <img class="logo" src="favicon.svg" alt="" width="20" height="20" aria-hidden="true" data-testid="app-icon" />
     <span class="name" data-testid="app-name">{{ store.name() }}</span>
   </span>
   <nav class="tabs" aria-label="Repository tabs">
-    <div #list class="list" role="tablist" data-testid="tab-list" cdkScrollable cdkDropList cdkDropListOrientation="horizontal" (cdkDropListDropped)="dropped($event)" (wheel)="wheel($event)">
+    <div #list class="list" role="tablist" tabindex="-1" data-testid="tab-list" cdkScrollable cdkDropList cdkDropListOrientation="horizontal" (cdkDropListDropped)="dropped($event)" (wheel)="wheel($event)">
       @for (item of items(); track item.key) {
         @if (item.project !== null) {
           <div
@@ -61,12 +62,13 @@
       }
     </div>
   </nav>
-  <button type="button" class="open" data-testid="open-tab" aria-label="Open repository" [title]="'Open repository (' + shortcut + ')'" (click)="open()">
+  <button type="button" class="open" data-testid="open-tab" aria-label="Open repository" [title]="shortcut() ? 'Open repository (' + shortcut() + ')' : 'Open repository'" (click)="open()">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+    <app-key-hint command="open" />
   </button>
-  <button type="button" class="commands" data-testid="commands" [title]="'Commands (' + commandsShortcut + ')'" (mousedown)="$event.preventDefault()" (click)="store.showCommands()">
+  <button type="button" class="commands" data-testid="commands" [title]="commandsShortcut() ? 'Commands (' + commandsShortcut() + ')' : 'Commands'" (mousedown)="$event.preventDefault()" (click)="store.showCommands()">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4l4 4-4 4M8 12h5" /></svg>
-    Commands <kbd>{{ commandsShortcut }}</kbd>
+    Commands @if (store.keyHints() && commandsShortcut(); as key) { <kbd>{{ key }}</kbd> }
   </button>
   <app-theme-picker [theme]="store.theme()" (themeChange)="store.setTheme($event)" />
   <button type="button" class="palette" data-testid="color-themes" title="Choose color theme" aria-label="Choose color theme" (mousedown)="$event.preventDefault()" (click)="store.showCommands(store.shownKind())">

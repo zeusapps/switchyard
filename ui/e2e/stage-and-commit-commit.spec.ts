@@ -245,7 +245,8 @@ test.describe("the commit box keeps the keyboard and its size", () => {
 
     await expect(page.getByTestId("commit-error")).toHaveCount(0);
     expect(repo.git("log", "-1", "--format=%s").trim()).toBe("Change a");
-    await expect(summary(page)).toBeFocused();
+    // A change is left: the keyboard is on it.
+    await expect(page.getByTestId("file-list")).toBeFocused();
   });
 
   test("returns the focus from the Commit button to the summary after a refusal, and Ctrl+Enter then commits", async ({ signedIn: page }) => {

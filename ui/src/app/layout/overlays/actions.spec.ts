@@ -2,7 +2,11 @@ import { TestBed } from "@angular/core/testing";
 import { signal } from "@angular/core";
 import { AppStore } from "../../state/app.store";
 import { tab } from "../../state/fake-repository-service";
-import { Actions, matches } from "./actions";
+import { Actions, COMMANDS, matches } from "./actions";
+import { CursorTarget, Panels } from "../keyboard/panels";
+import { Navigation } from "../keyboard/navigation";
+import type { ChosenFile } from "../../state/with-changes";
+import { KeyMap } from "./keymap";
 import { RefActions } from "./ref-actions";
 
 it("matches every word regardless of case, ranking a prefix above a word start above a substring", () => {
@@ -20,12 +24,12 @@ it("offers only commands that can run with the current selection and tab", () =>
   const reason = signal<string | null>("Stage changes to draft a message.");
   const store = {
     activeId, activeSelection: selected, activeChanges: none, activeDiff: none, activeGraph: none,
-    activeComparison: none, activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => workingTree(), activeDraftRunning: () => running(), activeDraftReason: () => reason(), references: () => ({}), tabs: () => [], calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
+    activeComparison: none, activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => workingTree(), activeDraftRunning: () => running(), activeDraftReason: () => reason(), references: () => ({}), tabs: () => [], operations: () => ({}), integrating: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
   };
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
   const actions = TestBed.inject(Actions);
   const ids = () => actions.commands().map((action) => action.id);
-  expect(ids()).toEqual(["open", "system", "light", "dark", "theme-light", "theme-dark", "calm-mode", "check-updates", "automatic-updates", "author-pictures", "draft-client"]);
+  expect(ids()).toEqual(["open", "system", "light", "dark", "theme-light", "theme-dark", "calm-mode", "check-updates", "automatic-updates", "author-pictures", "draft-client", "shortcuts", "reload-keys", "open-key-file", "key-hints"]);
   activeId.set("tab");
   expect(ids()).toContain("close");
   expect(ids()).toContain("draft-instructions");
@@ -43,7 +47,7 @@ it("offers Draft only in the working tree view while it can start, Cancel while 
   const none = () => null;
   const store = {
     activeId, activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none,
-    activeWorkingTreeSelected: workingTree, activeDraftRunning: running, activeDraftReason: reason, references: () => ({}), tabs: () => [], calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
+    activeWorkingTreeSelected: workingTree, activeDraftRunning: running, activeDraftReason: reason, references: () => ({}), tabs: () => [], operations: () => ({}), integrating: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
     requestDraft: vi.fn(), cancelDraft: vi.fn(), showDraftSettings: vi.fn(),
   };
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
@@ -77,7 +81,7 @@ it("offers Remove worktree for linked worktrees only, and Clean up worktrees onl
   const none = () => null;
   const store = {
     activeId: () => "main", tabs: () => tabs, references, activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none,
-    activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: none, calmMode: () => false,
+    activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: none, calmMode: () => false, operations: () => ({}), integrating: () => ({}),
     automaticUpdateChecks: () => true, authorPictures: () => true, activeRunKind: none, branchMenu: none,
     activeToolbar: () => ({ buttons: { fetch: {}, pull: {}, push: {}, updateAll: {}, branch: {}, stash: {}, pop: {} } }),
     askRemoval: vi.fn(), showCleanup: vi.fn(),
@@ -192,7 +196,7 @@ describe("marking a conflicted file resolved", () => {
 describe("Discard all", () => {
   const entry = (path: string, untracked = false, overrides: Record<string, unknown> = {}) => ({ path, untracked, conflicted: false, group: "unstaged", unchanged: false, ...overrides });
   const setup = () => {
-    const store = { activeId: () => "tab", tabs: () => [{ id: "tab", path: "/work/app" }], loadAgents: vi.fn(), askConfirmation: vi.fn(), writeFiles: vi.fn() };
+    const store = { activeId: () => "tab", tabs: () => [{ id: "tab", path: "/work/app" }], activeChanges: () => null, loadAgents: vi.fn(), askConfirmation: vi.fn(), writeFiles: vi.fn() };
     TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: RefActions, useValue: {} }] });
     return { store, actions: TestBed.inject(Actions) };
   };
@@ -502,5 +506,358 @@ describe("updating a branch that is not checked out", () => {
     const { actions, menu } = setup({ kind: "fetch" });
     expect(ownTitles(menu("free"))).toEqual(["Check out", "Delete"]);
     expect(actions.commands().filter((action) => action.group === "Sync")).toEqual([]);
+  });
+});
+
+describe("the commands of the key map", () => {
+  function setup(overrides: object = {}) {
+    const none = () => null;
+    const store = {
+      activeId: () => "a", tabs: () => [tab("a"), tab("b")], activeSelection: none, activeChanges: none, activeDiff: signal<object | null>(null), activeGraph: none,
+      activeComparison: none, activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: none,
+      references: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true, diffLayout: () => "unified", ignoreWhitespace: () => false,
+      operations: signal<Record<string, object>>({}), integrating: () => ({}), activeToolbar: () => ({ buttons: { fetch: { reason: "This repository has no remote." } } }),
+      moveActive: vi.fn(), continueOperation: vi.fn(), abortOperation: vi.fn(), askConfirmation: vi.fn(), chooseFile: vi.fn(), closeDiff: vi.fn(),
+      ...overrides,
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+    const actions = TestBed.inject(Actions);
+    const listed = (id: string) => actions.commands().find((action) => action.id === id);
+    return { store, actions, listed };
+  }
+
+  it("moves the active tab", () => {
+    const { store, listed } = setup();
+    listed("move-tab-left")!.run();
+    listed("move-tab-right")!.run();
+    expect(store.moveActive.mock.calls).toEqual([[-1], [1]]);
+    expect(listed("move-tab-left")!.shortcut).toBe("Ctrl+Shift+PageUp");
+  });
+
+  it("continues a merge when nothing is conflicted, and aborts it after a question", () => {
+    const { store, actions, listed } = setup();
+    expect(listed("continue-operation")).toBeUndefined();
+    expect(actions.command("continue-operation").unavailable).toBe("No merge or rebase can continue now.");
+    store.operations.set({ a: { kind: "merge", conflicted: 0 } });
+    listed("continue-operation")!.run();
+    listed("abort-operation")!.run();
+    expect(store.continueOperation).toHaveBeenCalledWith("a");
+    expect(store.abortOperation).not.toHaveBeenCalled();
+    store.askConfirmation.mock.calls[0][0].run();
+    expect(store.abortOperation).toHaveBeenCalledWith("a");
+  });
+
+  it("closes the diff, goes to the next and previous file and switches the view, when the diff view is there", () => {
+    const { store, actions, listed } = setup();
+    for (const id of ["close-diff", "next-file", "previous-file", "toggle-layout", "toggle-markdown"]) expect(actions.command(id).unavailable).toBeTruthy();
+    const controls = { ...noKeys(), markdown: signal(false), layout: vi.fn(), view: vi.fn(), back: vi.fn(), letGo: () => false, hasFile: (step: number) => step > 0, file: vi.fn() };
+    actions.registerDiff(controls);
+    store.activeDiff.set({ status: "ready", diff: { kind: "text" }, markdownView: "rendered" });
+    listed("close-diff")!.run();
+    listed("next-file")!.run();
+    listed("toggle-layout")!.run();
+    expect(controls.back).toHaveBeenCalledOnce();
+    expect(controls.file).toHaveBeenCalledWith(1);
+    expect(controls.layout).toHaveBeenCalledWith("sideBySide");
+    expect(listed("previous-file")).toBeUndefined();
+    expect(actions.command("previous-file").unavailable).toBe("There is no previous file.");
+    controls.markdown.set(true);
+    listed("toggle-markdown")!.run();
+    expect(controls.view).toHaveBeenCalledWith("source");
+  });
+
+  it("goes back from a diff only after it let go of the chosen lines, which looking the command up does not do", () => {
+    const { store, actions } = setup();
+    const letGo = vi.fn(() => true);
+    actions.registerDiff({ ...noKeys(), markdown: signal(false), layout: vi.fn(), view: vi.fn(), back: vi.fn(), letGo, hasFile: () => false, file: vi.fn() });
+    store.activeDiff.set({ status: "ready", diff: { kind: "text" }, markdownView: "rendered" });
+    TestBed.inject(Panels).current.set("main");
+    const back = actions.command("go-back");
+    expect(letGo).not.toHaveBeenCalled();
+    back.run();
+    expect(letGo).toHaveBeenCalledOnce();
+    expect(store.closeDiff).not.toHaveBeenCalled();
+  });
+
+  it("commits from the commit box only when it can, else says the box's reason; an empty box drafts instead", () => {
+    const { actions, listed } = setup();
+    // The focus is in the message.
+    TestBed.inject(Panels).current.set("message");
+    const reason = signal<string | null>("Stage changes to commit.");
+    const drafts = signal(false);
+    const box = { reason, drafts, commit: vi.fn(), draft: vi.fn() };
+    actions.registerCommit(box);
+    expect(listed("commit")).toBeUndefined();
+    // From outside the message the command goes to it, so the panel lists it as the key runs it.
+    TestBed.inject(Panels).current.set("files");
+    Object.assign(TestBed.inject(AppStore), { activeStatus: () => ({ hasChanges: true }), activeWorkingTreeSelected: () => true });
+    expect(listed("commit")).toBeDefined();
+    TestBed.inject(Panels).current.set("message");
+    const refused = actions.command("commit");
+    expect(refused.unavailable).toBe("Stage changes to commit.");
+    refused.run();
+    expect(box.commit).not.toHaveBeenCalled();
+    expect(actions.copyMessage()).toBe("Stage changes to commit.");
+    drafts.set(true);
+    actions.command("commit").run();
+    drafts.set(false);
+    reason.set(null);
+    listed("commit")!.run();
+    expect(box.commit).toHaveBeenCalledTimes(2);
+  });
+
+  it("opens the command panel, and offers the choices of a control only where its keyboard stands on something", () => {
+    const { actions, listed } = setup({ showCommands: vi.fn() });
+    actions.command("command-panel").run();
+    const list = document.createElement("div");
+    list.dataset["testid"] = "file-list";
+    const marked = vi.fn();
+    list.addEventListener("togglemark", marked);
+    expect(actions.command("mark-file", list).unavailable).toBeTruthy();
+    list.setAttribute("aria-activedescendant", "row");
+    actions.command("mark-file", list).run();
+    expect(marked).toHaveBeenCalledOnce();
+    expect(actions.command("toggle-line", list).unavailable).toBeTruthy();
+    expect(actions.command("open-menu", document.createElement("input")).unavailable).toBeTruthy();
+    expect(actions.command("open-menu", list).unavailable).toBeUndefined();
+    for (const id of ["command-panel", "mark-file", "toggle-line", "open-menu"]) expect(listed(id)).toBeUndefined();
+  });
+
+  it("answers for a fetch that cannot run with the toolbar's reason", () => {
+    expect(setup().actions.command("fetch").unavailable).toBe("This repository has no remote.");
+  });
+
+});
+
+describe("the key file and the key hints", () => {
+  function setup(file: { entries: { command: string; keys: string[] }[]; faults: string[] }) {
+    const none = () => null;
+    const hints = signal(true);
+    const store = {
+      activeId: () => "a", tabs: () => [tab("a")], activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none,
+      activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: none, references: () => ({}),
+      operations: () => ({}), integrating: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
+      keyHints: hints, setKeyHints: vi.fn((on: boolean) => hints.set(on)), showShortcuts: vi.fn(),
+      readKeyFile: vi.fn(async () => file), createKeyFile: vi.fn(async (_: { command: string; keys: string[] }[]) => ({ path: "data/keymap.json" })), openKeyFile: vi.fn(async () => {}),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+    const actions = TestBed.inject(Actions);
+    const map = TestBed.inject(KeyMap);
+    const listed = (id: string) => actions.commands().find((action) => action.id === id)!;
+    return { store, actions, map, listed };
+  }
+
+  it("reads the key file again: its keys apply in the panel and the menu, and one notice names what is wrong", async () => {
+    const { actions, map, listed } = setup({ entries: [{ command: "close", keys: ["Mod+Shift+W"] }, { command: "nothing", keys: ["Mod+K"] }], faults: ["x: the key must be a text or a list of texts."] });
+    await actions.loadKeys();
+    expect(map.notice()).toEqual(["keymap.json: x: the key must be a text or a list of texts.", "keymap.json: nothing: there is no such command."]);
+    expect(listed("close").shortcut).toBe("Ctrl+Shift+W");
+    expect(actions.menu({ kind: "tab", tab: tab("a") }).find((action) => action.id === "close")!.shortcut).toBe("Ctrl+Shift+W");
+    expect(listed("command-panel")).toBeUndefined();
+  });
+
+  it("keeps the keys of the menu with the badges turned off", () => {
+    const { actions, store, listed } = setup({ entries: [], faults: [] });
+    listed("key-hints").run();
+    expect(store.setKeyHints).toHaveBeenCalledWith(false);
+    expect(actions.menu({ kind: "tab", tab: tab("a") }).find((action) => action.id === "close")!.shortcut).toBe("Ctrl+W");
+  });
+
+  it("opens the shortcuts screen", () => {
+    const { store, listed } = setup({ entries: [], faults: [] });
+    listed("shortcuts").run();
+    expect(store.showShortcuts).toHaveBeenCalledOnce();
+  });
+
+  it("makes the key file from every command with its key in use, by group, and opens it", async () => {
+    const { store, map, listed } = setup({ entries: [], faults: [] });
+    listed("open-key-file").run();
+    await vi.waitFor(() => expect(store.openKeyFile).toHaveBeenCalled());
+    const entries = store.createKeyFile.mock.calls[0][0];
+    expect(entries.find((entry) => entry.command === "go-in")!.keys).toEqual(["Right", "Enter"]);
+    expect(entries.find((entry) => entry.command === "go-uncommitted")!.keys).toEqual(["Mod+`"]);
+    expect(entries.map((entry) => entry.command).sort()).toEqual(COMMANDS.map((command) => command.id).sort());
+    expect(entries.find((entry) => entry.command === "continue-operation")).toEqual({ command: "continue-operation", keys: [], group: "Commit and Git" });
+    expect(map.notice()).toEqual([]);
+  });
+
+  it("says where the key file is when it cannot be opened", async () => {
+    const { store, map, listed } = setup({ entries: [], faults: [] });
+    store.openKeyFile.mockRejectedValue(new Error("Opening a file is not available here."));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    listed("open-key-file").run();
+    await vi.waitFor(() => expect(map.notice()).toEqual(["Opening a file is not available here. The key file is data/keymap.json"]));
+  });
+});
+
+/** The parts of the diff's controls that a test does not look at. */
+const noKeys = () => ({ step: vi.fn(), change: () => ({ reason: "" }), hasWholeFile: () => true, wholeFile: vi.fn(), keep: vi.fn() });
+
+describe("the commands on the list's cursor and the commit command", () => {
+  const file = (path: string, group: "unstaged" | "staged" = "unstaged") => ({ path, group, oldPath: null, status: "modified", untracked: false, conflicted: false, target: { kind: group } }) as unknown as ChosenFile;
+
+  function setup() {
+    const none = () => null;
+    const wip = signal(true);
+    const status = signal<{ hasChanges: boolean } | null>({ hasChanges: true });
+    const store = {
+      activeId: () => "a", tabs: () => [tab("a")], activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none,
+      activeStatus: status, activeChosen: none, activeWorkingTreeSelected: wip, activeDraftRunning: () => false, activeDraftReason: none, references: () => ({}),
+      operations: () => ({}), integrating: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
+      writeFiles: vi.fn(async () => true), askConfirmation: vi.fn(), selectWorkingTree: vi.fn(),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+    const actions = TestBed.inject(Actions);
+    const panels = TestBed.inject(Panels);
+    const at = signal<CursorTarget | null>({ kind: "files", group: "unstaged", files: [file("a.txt"), file("b.txt")] });
+    const list = { cursorFile: () => null, toFile: vi.fn(), cursorTarget: () => at(), hold: vi.fn(), leaving: vi.fn(), wrote: vi.fn(), stayed: vi.fn(), waits: () => false };
+    panels.registerList(list);
+    const listed = (id: string) => actions.commands().find((action) => action.id === id);
+    return { store, actions, panels, list, at, wip, status, listed };
+  }
+
+  it("stages the whole file from the diff, and says why where it cannot", () => {
+    const { store, actions, list, wip } = setup();
+    const chosen = signal<ChosenFile | null>(file("a.txt"));
+    Object.assign(store, { activeDiff: () => ({}), activeChosen: chosen, writes: () => ({}) });
+    const keep = vi.fn();
+    actions.registerDiff({ ...noKeys(), keep, markdown: () => false, layout: vi.fn(), view: vi.fn(), back: vi.fn(), letGo: () => false, hasFile: () => false, file: vi.fn() });
+    actions.command("stage-diff-file").run();
+    expect(list.toFile).toHaveBeenCalled();
+    expect(keep).toHaveBeenCalled();
+    expect(store.writeFiles).toHaveBeenLastCalledWith("a", "stage", [file("a.txt")], "unstaged");
+    chosen.set(file("a.txt", "staged"));
+    actions.command("stage-diff-file").run();
+    expect(store.writeFiles).toHaveBeenLastCalledWith("a", "unstage", [file("a.txt", "staged")], "staged");
+    chosen.set({ ...file("a.txt"), conflicted: true });
+    expect(actions.command("stage-diff-file").unavailable).toBe("This file is in conflict. Mark it as resolved to stage it.");
+    wip.set(false);
+    expect(actions.command("stage-diff-file").unavailable).toBe("Open the uncommitted changes to stage.");
+  });
+
+  it("goes to the history after the last change of the working tree is discarded, and not after another one", async () => {
+    const { store, actions } = setup();
+    const after = vi.spyOn(TestBed.inject(Navigation), "afterDiscard").mockImplementation(() => {});
+    const part = (files: ChosenFile[]) => ({ target: { kind: "unstaged" }, status: "ready", list: { files, added: 0, removed: 0 } });
+    Object.assign(store, { activeChanges: () => ({ parts: [part([file("a.txt"), file("b.txt")])] }) });
+    actions.writeFiles("discard", [file("a.txt")]);
+    store.askConfirmation.mock.calls[0][0].run();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(after).not.toHaveBeenCalled();
+    actions.writeFiles("discard", [file("a.txt"), file("b.txt")]);
+    store.askConfirmation.mock.calls[1][0].run();
+    await vi.waitFor(() => expect(after).toHaveBeenCalledWith("a"));
+  });
+
+  it("switches between the tree and the flat list with the cursor held", () => {
+    const { store, actions, list } = setup();
+    const mode = signal("path");
+    Object.assign(store, { activeChanges: () => ({ parts: [] }), fileListMode: mode, setFileListMode: (next: string) => mode.set(next) });
+    actions.command("toggle-tree").run();
+    expect([mode(), list.hold.mock.calls.length]).toEqual(["tree", 1]);
+    actions.command("toggle-tree").run();
+    expect(mode()).toBe("path");
+  });
+
+  it("stages the files under the cursor, by the key's command and from the command panel alike", async () => {
+    const { store, actions, list, listed } = setup();
+    actions.command("stage-cursor").run();
+    listed("stage-cursor")!.run();
+    expect(store.writeFiles.mock.calls).toEqual(Array(2).fill(["a", "stage", [file("a.txt"), file("b.txt")], "unstaged"]));
+    expect(list.hold).toHaveBeenCalledTimes(2);
+    expect(list.leaving).toHaveBeenCalledWith("stage", [file("a.txt"), file("b.txt")]);
+    await Promise.resolve();
+    expect(list.stayed).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing and says nothing while the list offers no file, and tells the list when git wrote", async () => {
+    const { store, actions, list, at } = setup();
+    at.set({ kind: "files", group: "unstaged", files: [] });
+    for (const id of ["stage-cursor", "discard-cursor"]) actions.command(id).run();
+    expect([store.writeFiles.mock.calls.length, store.askConfirmation.mock.calls.length, actions.copyMessage()]).toEqual([0, 0, ""]);
+    at.set({ kind: "files", group: "unstaged", files: [file("a.txt")] });
+    actions.command("stage-cursor").run();
+    await vi.waitFor(() => expect(list.wrote).toHaveBeenCalled());
+  });
+
+  it("stages and unstages no group by Stage all while a file of it is being written, as its button does not", () => {
+    const { store, actions } = setup();
+    const writes = signal({ a: { pending: ["unstaged:a.txt"] } });
+    const part = (kind: "unstaged" | "staged", path: string) => ({ target: { kind }, status: "ready", list: { files: [file(path, kind)], added: 0, removed: 0 } });
+    Object.assign(store, { writes, activeChanges: () => ({ parts: [part("unstaged", "a.txt"), part("staged", "s.txt")] }) });
+    actions.command("stage-all").run();
+    expect(store.writeFiles).not.toHaveBeenCalled();
+    // The other group is not being written.
+    actions.command("unstage-all").run();
+    expect(store.writeFiles).toHaveBeenCalledTimes(1);
+    writes.set({ a: { pending: ["staged:s.txt"] } });
+    actions.command("unstage-all").run();
+    expect(store.writeFiles).toHaveBeenCalledTimes(1);
+    actions.command("stage-all").run();
+    expect(store.writeFiles).toHaveBeenLastCalledWith("a", "stage", [expect.objectContaining({ path: "a.txt" })], "unstaged");
+  });
+
+  it("repeats no stage of the whole file from the diff while the list waits for it", () => {
+    const { store, actions, list } = setup();
+    Object.assign(store, { activeDiff: () => ({}), activeChosen: () => file("a.txt"), writes: () => ({}) });
+    list.waits = () => true;
+    actions.command("stage-diff-file").run();
+    expect(store.writeFiles).not.toHaveBeenCalled();
+  });
+
+  it("unstages in the staged group, and tells the list when git refuses", async () => {
+    const { store, actions, list, at } = setup();
+    store.writeFiles.mockResolvedValue(false);
+    at.set({ kind: "files", group: "staged", files: [file("a.txt", "staged")] });
+    actions.command("stage-cursor").run();
+    expect(store.writeFiles).toHaveBeenCalledWith("a", "unstage", [file("a.txt", "staged")], "staged");
+    await vi.waitFor(() => expect(list.stayed).toHaveBeenCalled());
+  });
+
+  it("asks before it discards, and writes only after the answer", () => {
+    const { store, actions, list } = setup();
+    actions.command("discard-cursor").run();
+    expect(store.writeFiles).not.toHaveBeenCalled();
+    expect(list.leaving).not.toHaveBeenCalled();
+    store.askConfirmation.mock.calls[0][0].run();
+    expect(store.writeFiles).toHaveBeenCalledWith("a", "discard", [file("a.txt"), file("b.txt")], "unstaged");
+  });
+
+  it("says why it cannot run, and lists nothing then", () => {
+    const { actions, at, wip, listed } = setup();
+    const why = () => ["stage-cursor", "discard-cursor"].map((id) => actions.command(id).unavailable);
+    at.set({ kind: "folder" });
+    expect(why()).toEqual(["A folder cannot be staged or unstaged. Choose its files.", "A folder cannot be discarded. Choose its files."]);
+    at.set({ kind: "conflicted" });
+    expect(why()).toEqual(["This file is in conflict. Mark it as resolved to stage it.", "A file in conflict cannot be discarded."]);
+    at.set({ kind: "files", group: "staged", files: [] });
+    expect(why()).toEqual([undefined, "Unstage the file to discard its changes."]);
+    wip.set(false);
+    expect(why()).toEqual(["Open the uncommitted changes to stage.", "Open the uncommitted changes to discard."]);
+    expect(listed("stage-cursor")).toBeUndefined();
+  });
+
+  it("goes to the message from outside it, and commits in it", () => {
+    const { actions, panels, wip, status } = setup();
+    const navigation = TestBed.inject(Navigation);
+    const go = vi.spyOn(navigation, "goMessage").mockImplementation(() => {});
+    const box = { reason: () => null, drafts: () => false, commit: vi.fn(), draft: vi.fn() };
+    actions.registerCommit(box);
+    actions.command("commit").run();
+    expect([go.mock.calls.length, box.commit.mock.calls.length]).toEqual([1, 0]);
+    panels.current.set("message");
+    actions.command("commit").run();
+    expect([go.mock.calls.length, box.commit.mock.calls.length]).toEqual([1, 1]);
+
+    // With a commit of the history selected both keys select the uncommitted changes and go there.
+    wip.set(false);
+    panels.current.set("files");
+    actions.command("commit").run();
+    actions.command("panel-message").run();
+    expect(go).toHaveBeenCalledTimes(3);
+    status.set({ hasChanges: false });
+    expect(actions.command("commit").unavailable).toBe("There are no changes.");
+    expect(actions.command("panel-message").unavailable).toBe("There are no changes.");
   });
 });

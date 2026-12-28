@@ -93,6 +93,11 @@ test.describe("changed files of a commit", () => {
           await page.screenshot({ path: join(process.env["SY_SHOTS"], `${process.env["SY_TAG"] ?? "after"}-focus-${id}-${scheme}.png`) });
         }
       }
+      // The arrow in the list shows the file that it reached: the diff view is read once that one is drawn.
+      if (id === "file-list") {
+        await expect(page.getByTestId("diff-path")).toHaveText("other.txt");
+        await expect(page.getByTestId("diff-viewport")).toBeVisible();
+      }
     }
   });
 
