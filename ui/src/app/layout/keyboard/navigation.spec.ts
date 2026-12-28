@@ -160,6 +160,24 @@ describe("after a commit", () => {
   });
 });
 
+describe("by a key", () => {
+  it("is at a place that needs no read before the next key", () => {
+    const { store, navigation, focus, diff, selection } = setup();
+    selection.set({});
+    navigation.goUncommitted(() => undefined, true);
+    expect(document.activeElement?.id).toBe("files");
+
+    navigation.goIn("files", true);
+    expect(document.activeElement?.id).toBe("diff");
+
+    diff.set(null);
+    focus("files");
+    navigation.goBack("files", true);
+    expect(document.activeElement?.id).toBe("graph");
+    expect(store.closeDiff).toHaveBeenCalledWith("a");
+  });
+});
+
 describe("go to the commit message", () => {
   const BOX = '<div data-testid="commit-box"><input data-testid="commit-summary" id="summary"></div>';
 
@@ -171,6 +189,16 @@ describe("go to the commit message", () => {
     expect(store.selectWorkingTree).toHaveBeenCalledWith("a");
     navigation.goMessage(() => undefined);
     expect(store.selectWorkingTree).toHaveBeenCalledOnce();
+  });
+
+  it("by a key is there before the next key when the box can be drawn", () => {
+    const { store, navigation, wip } = setup();
+    store.selectWorkingTree.mockImplementation(() => {
+      wip.set(true);
+      document.querySelector("app-details-panel")!.insertAdjacentHTML("beforeend", BOX);
+    });
+    navigation.goMessage(() => undefined, true);
+    expect(document.activeElement?.id).toBe("summary");
   });
 
   it("says that there is nothing with a clean working tree", () => {

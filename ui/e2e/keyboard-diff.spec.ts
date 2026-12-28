@@ -117,18 +117,24 @@ test("a commit is read change by change across its files, with a picture as one 
   await page.keyboard.press("f");
   await expect(page.getByTestId("whole-file")).not.toBeChecked();
   await page.keyboard.press("f");
+  await expect(page.getByTestId("whole-file")).toBeChecked();
 
   // Side by side.
   await page.keyboard.press("v");
   await expect(page.getByTestId("diff-view")).toHaveAttribute("data-layout", "sideBySide");
   await expect(viewport(page)).toBeFocused();
   await page.keyboard.press("Alt+ArrowDown");
+  // The next file is read before the key for the one after it.
+  await expect(diffPath(page)).toHaveText("b.png");
+  await expect(page.getByTestId("diff-special")).toBeFocused();
   await page.keyboard.press("Alt+ArrowDown");
   await expect(diffPath(page)).toHaveText("c.txt");
   await expect(viewport(page)).toBeFocused();
   await expect(page.getByTestId("diff-view")).toHaveAttribute("data-layout", "sideBySide");
   await expect(page.getByTestId("whole-file")).toBeChecked();
   await page.keyboard.press("v");
+  await expect(page.getByTestId("diff-view")).toHaveAttribute("data-layout", "unified");
+  await expect(viewport(page)).toBeFocused();
   await page.keyboard.press("f");
 
   // Tree or flat list: the cursor stays on the file.

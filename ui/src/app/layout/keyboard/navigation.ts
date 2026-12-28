@@ -1,5 +1,5 @@
 import { DOCUMENT } from "@angular/common";
-import { Injectable, inject } from "@angular/core";
+import { ApplicationRef, Injectable, inject } from "@angular/core";
 import { AppStore } from "../../state/app.store";
 import { ChosenFile, FileGroupId, groupsOf } from "../../state/with-changes";
 import { FileRow, listRows } from "../file-list/file-rows";
@@ -18,6 +18,7 @@ export class Navigation {
   private readonly store = inject(AppStore);
   private readonly panels = inject(Panels);
   private readonly document = inject(DOCUMENT);
+  private readonly app = inject(ApplicationRef);
   private wait = 0;
 
   canGoIn(from: PanelId | null): boolean {
@@ -27,7 +28,7 @@ export class Navigation {
   }
 
   /** From a commit to its changed files, from a file into its diff. */
-  goIn(from: PanelId | null): void {
+  goIn(from: PanelId | null, byKey = false): void {
     const id = this.store.activeId();
     if (!id) return;
     if (from === "files") {
@@ -42,6 +43,7 @@ export class Navigation {
           focusShown(diff);
           diff.dispatchEvent(new Event("diffenter", { bubbles: true }));
         },
+        byKey,
       );
       return;
     }
@@ -58,6 +60,7 @@ export class Navigation {
         const file = this.panels.list()?.cursorFile();
         if (file) this.show(id, file);
       },
+      byKey,
     );
   }
 
@@ -66,7 +69,7 @@ export class Navigation {
   }
 
   /** From a diff to the file it came from, from the files to the commit. */
-  goBack(from: PanelId | null): void {
+  goBack(from: PanelId | null, byKey = false): void {
     const id = this.store.activeId();
     if (!id) return;
     const list = this.panels.entry("files");
@@ -76,17 +79,17 @@ export class Navigation {
       focusShown(list);
       return;
     }
-    this.toGraph(id);
+    this.toGraph(id, byKey);
   }
 
-  goUncommitted(say: (message: string) => void): void {
+  goUncommitted(say: (message: string) => void, byKey = false): void {
     const id = this.store.activeId();
     if (!id) return;
     const status = this.store.activeStatus();
     if (!status) return say("The repository is still being read.");
     if (!status.hasChanges) {
       say("There are no changes.");
-      this.toGraph(id);
+      this.toGraph(id, byKey);
       return;
     }
     this.store.selectWorkingTree(id);
@@ -103,18 +106,19 @@ export class Navigation {
           focusShown(list);
         }
       },
+      byKey,
     );
   }
 
   /** To the commit message, selecting the uncommitted changes when needed (design decision 14). */
-  goMessage(say: (message: string) => void): void {
+  goMessage(say: (message: string) => void, byKey = false): void {
     const id = this.store.activeId();
     if (!id) return;
     if (!this.store.activeWorkingTreeSelected()) {
       if (!this.store.activeStatus()?.hasChanges) return say("There are no changes.");
       this.store.selectWorkingTree(id);
     }
-    this.when(() => (this.store.activeWorkingTreeSelected() ? this.panels.entry("message") : null), focusShown);
+    this.when(() => (this.store.activeWorkingTreeSelected() ? this.panels.entry("message") : null), focusShown, byKey);
   }
 
   /** After a commit: to the changes that are left, else to the history, which shows the new commit. */
@@ -159,19 +163,24 @@ export class Navigation {
   }
 
   /** Closes the diff, which lies over the graph, and puts the focus into the history. */
-  private toGraph(id: string): void {
+  private toGraph(id: string, byKey = false): void {
     this.store.chooseFile(id, null);
     this.store.closeDiff(id);
-    this.when(() => this.document.querySelector<HTMLElement>('app-graph-view:not(.hidden) .list:not(.hidden) [data-testid="graph"]'), focusShown);
+    this.when(() => this.document.querySelector<HTMLElement>('app-graph-view:not(.hidden) .list:not(.hidden) [data-testid="graph"]'), focusShown, byKey);
   }
 
   /**
    * Looks for a place until it is there, and then goes to it: the files of a commit and a diff are read first. The way is given up
    * when the user presses a key or clicks, or goes to another tab. It starts after this turn, so that a command panel that closes
-   * has given the focus back.
+   * has given the focus back. By a key the window is drawn at once, and a place that needs no read is gone to before the next key.
    */
-  private when(find: () => HTMLElement | null, then: (place: HTMLElement) => void): void {
+  private when(find: () => HTMLElement | null, then: (place: HTMLElement) => void, byKey = false): void {
     const run = ++this.wait;
+    if (byKey) {
+      this.app.tick();
+      const place = find();
+      if (place) return then(place);
+    }
     const id = this.store.activeId();
     let tries = 0;
     const stop = () => {

@@ -1,4 +1,4 @@
-import { signal } from "@angular/core";
+import { ApplicationRef, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { AppStore } from "../../state/app.store";
 import { tab } from "../../state/fake-repository-service";
@@ -236,6 +236,41 @@ describe("while a surface is open", () => {
     expect(reached).not.toHaveBeenCalled();
     overlay.set({ kind: "confirm" });
     expect(press("Enter", ctrl).defaultPrevented).toBe(false);
+  });
+});
+
+describe("the panel keys", () => {
+  it("move the focus before the next key arrives, so that it is not typed into the field that was left", () => {
+    const { store, keys } = setup();
+    store.activeWorkingTreeSelected = () => true;
+    const field = focused('<app-sidebar><input data-testid="sidebar-filter" data-focus></app-sidebar>');
+    const diff = focused(`<app-main-view>${DIFF}</app-main-view>`);
+    const summary = focused(`<app-details-panel>${SUMMARY.replace("<input", '<input data-testid="commit-summary"')}</app-details-panel>`);
+    for (const [key, options, to] of [["2", { altKey: true, code: "Digit2" }, diff], ["4", { altKey: true, code: "Digit4" }, summary], ["F6", {}, diff]] as const) {
+      field.focus();
+      // No timer runs between the key and the look at the focus.
+      press(key, options, field);
+      expect(document.activeElement).toBe(to);
+    }
+    expect(keys.series()).toBeNull();
+  });
+});
+
+describe("a command that opens a text field", () => {
+  const strike = (key: string, code: string) => document.body.dispatchEvent(new KeyboardEvent("keydown", { key, code, ctrlKey: true, bubbles: true, cancelable: true }));
+
+  it("has the focus in the search box before the next key", () => {
+    const { store } = setup();
+    store.openSearch.mockImplementation(() => focused("<app-graph-view><input data-focus></app-graph-view>"));
+    strike("f", "KeyF");
+    expect(document.activeElement?.tagName).toBe("INPUT");
+  });
+
+  it("draws the surface that it opens before the next key", () => {
+    setup();
+    const tick = vi.spyOn(TestBed.inject(ApplicationRef), "tick");
+    strike("p", "KeyP");
+    expect(tick).toHaveBeenCalled();
   });
 });
 

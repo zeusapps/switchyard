@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from "@angular/core";
+import { ApplicationRef, Injectable, computed, inject, signal } from "@angular/core";
 import { bundledThemesInfo } from "shiki/themes";
 import type { DiffLayout, FileListMode, KeyFileContent, MarkdownView } from "../../core/api-client";
 import type { FileWriteAction, IntegrationAction, IntegrationOptions, LocalBranch, References, RepositoryTab, Stash } from "../../core/repository-types";
@@ -204,6 +204,7 @@ export class Actions {
   private readonly keys = inject(KeyMap);
   private readonly panels = inject(Panels);
   private readonly navigation = inject(Navigation);
+  private readonly app = inject(ApplicationRef);
   /** A short word about something that just happened, shown as a toast. */
   readonly copyMessage = signal("");
 
@@ -523,7 +524,7 @@ export class Actions {
     void this.store.jumpTo(id, hash);
   }
 
-  find(text = ""): Action {
+  find(text = "", byKey = false): Action {
     return {
       id: text ? "find-query" : "find", group: "Search", title: text ? `Find commits for “${text}”` : "Find commits", shortcut: text ? undefined : this.keys.key("find"),
       run: () => {
@@ -532,11 +533,14 @@ export class Actions {
         this.showGraph(id);
         this.store.openSearch(id);
         if (text) this.store.typeSearch(id, text);
-        requestAnimationFrame(() => {
+        const enter = () => {
           const box = document.querySelector<HTMLInputElement>("app-graph-view input");
           box?.focus();
           box?.select();
-        });
+        };
+        if (!byKey) return void requestAnimationFrame(enter);
+        this.app.tick();
+        enter();
       },
     };
   }
@@ -565,11 +569,24 @@ export class Actions {
    * in `unavailable`. `target` is what had the focus, for the commands of a control.
    */
   command(id: string, target: EventTarget | null = null): Action {
+    const element = target instanceof HTMLElement ? target : null;
+    const action = this.resolve(id, element);
+    if (!element) return action;
+    // By a key: a surface that the command opened is drawn at once, so that what is typed next lands in its field.
+    return {
+      ...action,
+      run: () => {
+        action.run();
+        if (this.store.overlay?.()) this.app.tick();
+      },
+    };
+  }
+
+  private resolve(id: string, element: HTMLElement | null): Action {
     const info = commandOf(id);
     const title = info?.title ?? id;
     const can = (run: () => void): Action => ({ id, title, group: "Keys", run });
     const cannot = (reason: string): Action => ({ ...can(() => this.say(reason)), unavailable: reason });
-    const element = target instanceof HTMLElement ? target : null;
     const store = this.store;
     switch (id) {
       case "command-panel":
@@ -593,16 +610,16 @@ export class Actions {
         const into = id === "go-in";
         if (into ? !this.navigation.canGoIn(from) : !this.navigation.canGoBack(from)) return cannot(into ? "There is nothing to go into here." : "There is nothing to go back to here.");
         return can(() => {
-          if (into) this.navigation.goIn(from);
+          if (into) this.navigation.goIn(from, !!element);
           // Chosen lines of the diff are let go of first, as the close command does.
-          else if (from !== "main" || !this.diffControls()?.letGo()) this.navigation.goBack(from);
+          else if (from !== "main" || !this.diffControls()?.letGo()) this.navigation.goBack(from, !!element);
         });
       }
       case "go-uncommitted":
-        return store.activeId() ? can(() => this.navigation.goUncommitted((message) => this.say(message))) : cannot("No tab is open.");
+        return store.activeId() ? can(() => this.navigation.goUncommitted((message) => this.say(message), !!element)) : cannot("No tab is open.");
       case "panel-next":
       case "panel-previous":
-        return can(() => this.walk(id === "panel-next" ? 1 : -1));
+        return can(() => this.walk(id === "panel-next" ? 1 : -1, !!element));
       case "stage-cursor":
         // Files: the list's cursor, and from inside the diff the file that it shows.
         return this.inDiff(element) ? this.wholeFromDiff(can, cannot) : this.atCursor(false, can, cannot);
@@ -637,17 +654,21 @@ export class Actions {
       }
       case "toggle-tree":
         return store.activeChanges() ? can(() => this.setFileList(store.fileListMode() === "path" ? "tree" : "path")) : cannot("No changed files are shown.");
+      case "find":
+        // By a key the box has the focus before the next key; from the command panel it gets it after the panel is gone.
+        if (!element || !this.searchable()) break;
+        return can(() => this.find("", true).run());
       case "panel-message":
-        return this.toMessage(can, cannot);
+        return this.toMessage(can, cannot, !!element);
       case "panel-sidebar":
       case "panel-main":
       case "panel-files":
-        return this.panels.entry(TO_PANEL[id][0]) ? can(() => this.toPanel(id)) : cannot(TO_PANEL[id][1]);
+        return this.panels.entry(TO_PANEL[id][0]) ? can(() => this.toPanel(id, !!element)) : cannot(TO_PANEL[id][1]);
       case "commit": {
         const box = this.commitControls();
         // From the command panel, which has the focus, the panel that had it before counts.
         const inMessage = element ? !!element.closest('[data-testid="commit-box"]') : this.panels.current() === "message";
-        if (!box || !inMessage) return this.toMessage(can, cannot);
+        if (!box || !inMessage) return this.toMessage(can, cannot, !!element);
         const reason = box.reason();
         return reason === null || box.drafts() ? can(() => box.commit()) : cannot(reason);
       }
@@ -661,10 +682,10 @@ export class Actions {
   }
 
   /** To the commit message, selecting the uncommitted changes when a commit of the history is selected. */
-  private toMessage(can: (run: () => void) => Action, cannot: (reason: string) => Action): Action {
+  private toMessage(can: (run: () => void) => Action, cannot: (reason: string) => Action, byKey: boolean): Action {
     if (!this.store.activeId()) return cannot("No tab is open.");
     if (!this.store.activeWorkingTreeSelected() && !this.store.activeStatus()?.hasChanges) return cannot("There are no changes.");
-    return can(() => this.navigation.goMessage((message) => this.say(message)));
+    return can(() => this.navigation.goMessage((message) => this.say(message), byKey));
   }
 
   /** Whether a command acts in the diff: what has the focus is in it, or, from the command panel, the main view had it before. */
@@ -713,16 +734,22 @@ export class Actions {
     });
   }
 
-  /** After this turn, so that a command panel that closes has given the focus back first. */
-  private walk(step: 1 | -1): void {
-    setTimeout(() => this.panels.walk(step));
+  /**
+   * By a key the focus moves at once: a key that follows it must find the new place, not the field that was left. From the command
+   * panel it moves after this turn, so that the closing panel has given the focus back first.
+   */
+  private walk(step: 1 | -1, byKey = false): void {
+    if (byKey) this.panels.walk(step);
+    else setTimeout(() => this.panels.walk(step));
   }
 
-  private toPanel(id: string): void {
+  private toPanel(id: string, byKey = false): void {
     const [panel, missing] = TO_PANEL[id];
-    setTimeout(() => {
+    const go = () => {
       if (!this.panels.focus(panel)) this.say(missing);
-    });
+    };
+    if (byKey) go();
+    else setTimeout(go);
   }
 
   /** Why a command that the command panel leaves out cannot run now. */

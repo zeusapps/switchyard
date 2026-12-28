@@ -188,6 +188,9 @@ test.describe("amending", () => {
     await summary(page).fill("New subject");
     await commitButton(page).click();
 
+    // Changes are left: the focus goes to them, and the diff of the first one lies over the graph.
+    await expect(page.getByTestId("diff-path")).toHaveText("b.txt");
+    await page.getByTestId("close-diff").click();
     await expect(graph(page).locator("app-graph-row .subject", { hasText: /^New subject$/ })).toBeVisible();
     await expect(graph(page).locator("app-graph-row .subject", { hasText: /^Old subject$/ })).toHaveCount(0);
     expect(repo.git("log", "-1", "--format=%s").trim()).toBe("New subject");

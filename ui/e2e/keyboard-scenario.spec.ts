@@ -251,7 +251,6 @@ test("every move of the cursor shows the file it ends on, and a held arrow reads
   await open(page, repo, 2);
 
   await page.keyboard.press(panel(2));
-  // The panel key focuses after its turn: a key sent at once can come before it.
   await expect(graph(page)).toBeFocused();
   await page.keyboard.press("Home");
   await expect(page.getByTestId("subject")).toHaveText("Many files");
@@ -302,6 +301,9 @@ test("every move of the cursor shows the file it ends on, and a held arrow reads
 
   // A folder of the tree is not opened or closed by an arrow, and Shift with an arrow only marks.
   await command(page, "Tree of files");
+  // The closing command panel gives the focus back: the panel key comes after it.
+  await expect(page.getByRole("combobox")).toHaveCount(0);
+  await expect(list(page)).toBeFocused();
   await page.keyboard.press(panel(3));
   await page.keyboard.press("Home");
   const folder = page.getByTestId("file-folder");
