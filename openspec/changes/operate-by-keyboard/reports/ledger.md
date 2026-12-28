@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-28 02:34
-- Stage: 4. Triage done; fix round 1
-- Target: head=f9abfc9 baseline=9c79b06 files=82 diff=d3122f69e607 untracked=23/44267847e4bb (the finished change)
+- Updated (UTC): 2026-12-28 04:08
+- Stage: 3. Review of fix round 1
+- Target: head=d688fff baseline=9c79b06 files=82 diff=a2bf7bb31623 untracked=23/27a300061f4d (the finished change after fix round 1; the head moves with record commits only)
 - Waiting for the user: nothing. The user is away for the night.
-- Next: when Build 7 hands off, check its identity; QA rechecks its findings and runs the full browser suite again; the code analyzer rechecks its six
+- Next: when QA 3 and Analysis 2 hand off, check both identities and triage. With nothing left to fix: acceptance, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
 
 ## Current orchestrator
 
@@ -63,6 +63,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-28 01:58 | In the user's place: "Whole file" stays for the next files while the app runs and is not kept over a restart. The other option: a saved preference | As the developer built it |
 | 2026-12-28 02:34 | In the user's place: punctuation keys are matched by their place on the keyboard, as letters are. The other option: by the character, which made a key with Shift in the key file never work | Build 7; the known limit of QA-004 goes away |
 | 2026-12-28 02:34 | In the user's place: the buttons of the next and previous file do what their keys do: the cursor lands on the first change and the focus goes into the diff, also after a mouse click. The other option: a click only opens the file | Build 7 |
+| 2026-12-28 04:08 | In the user's place: in the key file a key is written by its unshifted sign with `Shift` spelled out, as `Mod+Shift+,`. A shifted sign such as `<` or `?` is refused and named in the notice. The other option: accept both spellings | As the developer built it in Build 7 |
+| 2026-12-28 04:08 | In the user's place: in the short time after the cursor's file has left its group and before the lists are read again, Space and Delete do nothing and say nothing. The other option: a message for each stroke that was not taken | As the developer built it in Build 7 |
+| 2026-12-28 04:08 | In the user's place: while the diff has the keyboard, the cursor's line has a filled number column, a bar on the left and a frame, and the header of the change that Space acts on is tinted with a bar. Chosen lines keep the thin frame. The other option: a full background on the cursor's line, which would hide the colors of added and removed lines | As the developer built it in Build 7; QA 3 judges it in light and dark |
 
 ## Runs
 
@@ -77,7 +80,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 6 | developer | Claude Code / role default | none | Group C: tasks C.1 to C.5; task D.1; the focus after the last discard; the hint of QA-002 | `9c79b06`, identity files=74 diff=5abdc17a28d2 untracked=21/74ef70a2da22 | 2026-12-28 01:17 | 2026-12-28 01:58 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | QA 2 | qa | Claude Code / role default | none | The finished change, final review: groups B and C in full, group A for regression; recheck of QA-001 and QA-002; the full suites; screenshots | `9c79b06`, identity files=82 diff=d3122f69e607 untracked=23/44267847e4bb | 2026-12-28 01:58 | 2026-12-28 02:32 | handed off | [qa-002.md](qa-002.md); model claude-sonnet-5-6 | QA-021..QA-040 (used 021-025) |
 | Analysis 1 | code-analyzer | Claude Code / role default | none | The finished change, final review; targeted tests only | `9c79b06`, identity files=82 diff=d3122f69e607 untracked=23/44267847e4bb | 2026-12-28 01:58 | 2026-12-28 02:27 | handed off | [analysis-001.md](analysis-001.md); model claude-opus-5-6 | ANALYSIS-001..ANALYSIS-020 (used 001-015) |
-| Build 7 | developer | Claude Code / role default | none | Fix round 1: ANALYSIS-001 to 006, QA-004, QA-021 to QA-025, and the line cursor's look | `9c79b06`, identity files=82 diff=d3122f69e607 untracked=23/44267847e4bb | 2026-12-28 02:34 | | running | handoff in History | none |
+| Build 7 | developer | Claude Code / role default | none | Fix round 1: ANALYSIS-001 to 006, QA-004, QA-021 to QA-025, and the line cursor's look | `9c79b06`, identity files=82 diff=d3122f69e607 untracked=23/44267847e4bb | 2026-12-28 02:34 | 2026-12-28 04:05 | handed off | handoff in History; model claude-sonnet-5-6 | none |
+| QA 3 | qa | Claude Code / role default | none | Recheck of fix round 1: QA-004, QA-021 to QA-025 and the look of the line cursor; the fault that Build 7 found outside its list; the two tests it named as unsteady; the full suites again; screenshots | `9c79b06`, identity files=82 diff=a2bf7bb31623 untracked=23/27a300061f4d | 2026-12-28 04:08 | | running | [qa-003.md](qa-003.md) | QA-041..QA-060 |
+| Analysis 2 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001 to ANALYSIS-006 and of what fix round 1 changed; targeted tests only | `9c79b06`, identity files=82 diff=a2bf7bb31623 untracked=23/27a300061f4d | 2026-12-28 04:08 | | running | [analysis-002.md](analysis-002.md) | ANALYSIS-021..ANALYSIS-040 |
 
 ## Findings
 
@@ -85,18 +90,18 @@ Open 12 · deferred 9 · verified 3 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | [Analysis 1](analysis-001.md) | B.5; decision 12; nothing is staged unseen | warning | yes: a second stroke can stage or unstage a file that the user did not choose | assigned | Build 7 | none |
-| QA-025 | [QA 2](qa-002.md) | B.3, B.4; Go in and go back; the full browser suite | warning | yes: `changed-files.spec.ts:275` fails about every second run | assigned | Build 7 | none |
-| QA-024 | [QA 2](qa-002.md) | A.7, B.5; staging by the mouse | warning | yes: a click on Stage of the cursor's row does nothing after keyboard use | assigned | Build 7 | none |
-| QA-023 | [QA 2](qa-002.md) | B.6, B.1; Commit and push by keys | warning | yes: the focus is lost after an answer from the notice of a refused push | assigned | Build 7 | none |
-| QA-022 | [QA 2](qa-002.md) | C.4; Stage and unstage by one key | warning | yes: Escape on chosen lines also drops the line cursor | assigned | Build 7 | none |
-| ANALYSIS-002 | [Analysis 1](analysis-001.md) | A.5, A.6; One key map | warning | yes: a user's series of a panel command runs from any panel | assigned | Build 7 | none |
-| ANALYSIS-003 | [Analysis 1](analysis-001.md) | A.3; Keys do not fight with typing | warning | yes: behind a dialog, keys of its fields are taken | assigned | Build 7 | none |
-| ANALYSIS-004 | [Analysis 1](analysis-001.md) | A.6; The user's own keys | warning | yes: the key file accepts keys that never work | assigned | Build 7 | none |
-| ANALYSIS-005 | [Analysis 1](analysis-001.md) | B.6; Every key runs a command | warning | yes: Commit is missing in the command panel when nothing is staged | assigned | Build 7 | none |
-| ANALYSIS-006 | [Analysis 1](analysis-001.md) | C.2; Every key runs a command | warning | yes: the buttons of the next and previous file do not do what their command does | assigned | Build 7 | none |
-| QA-004 | [QA 1](qa-001.md) | A.6; The user's own keys | suggestion | no | assigned | Build 7 | [QA 2](qa-002.md): still failing, the advised spelling in the document is wrong |
-| QA-021 | [QA 2](qa-002.md) | C.4; The diff by keyboard | suggestion | no | assigned | Build 7 | none |
+| ANALYSIS-001 | [Analysis 1](analysis-001.md) | B.5; decision 12; nothing is staged unseen | warning | yes: a second stroke can stage or unstage a file that the user did not choose | awaiting-verification | Build 7 | pending |
+| QA-025 | [QA 2](qa-002.md) | B.3, B.4; Go in and go back; the full browser suite | warning | yes: `changed-files.spec.ts:275` fails about every second run | awaiting-verification | Build 7 | pending |
+| QA-024 | [QA 2](qa-002.md) | A.7, B.5; staging by the mouse | warning | yes: a click on Stage of the cursor's row does nothing after keyboard use | awaiting-verification | Build 7 | pending |
+| QA-023 | [QA 2](qa-002.md) | B.6, B.1; Commit and push by keys | warning | yes: the focus is lost after an answer from the notice of a refused push | awaiting-verification | Build 7 | pending |
+| QA-022 | [QA 2](qa-002.md) | C.4; Stage and unstage by one key | warning | yes: Escape on chosen lines also drops the line cursor | awaiting-verification | Build 7 | pending |
+| ANALYSIS-002 | [Analysis 1](analysis-001.md) | A.5, A.6; One key map | warning | yes: a user's series of a panel command runs from any panel | awaiting-verification | Build 7 | pending |
+| ANALYSIS-003 | [Analysis 1](analysis-001.md) | A.3; Keys do not fight with typing | warning | yes: behind a dialog, keys of its fields are taken | awaiting-verification | Build 7 | pending |
+| ANALYSIS-004 | [Analysis 1](analysis-001.md) | A.6; The user's own keys | warning | yes: the key file accepts keys that never work | awaiting-verification | Build 7 | pending |
+| ANALYSIS-005 | [Analysis 1](analysis-001.md) | B.6; Every key runs a command | warning | yes: Commit is missing in the command panel when nothing is staged | awaiting-verification | Build 7 | pending |
+| ANALYSIS-006 | [Analysis 1](analysis-001.md) | C.2; Every key runs a command | warning | yes: the buttons of the next and previous file do not do what their command does | awaiting-verification | Build 7 | pending |
+| QA-004 | [QA 1](qa-001.md) | A.6; The user's own keys | suggestion | no | awaiting-verification | Build 7 | pending; [QA 2](qa-002.md) found it still failing |
+| QA-021 | [QA 2](qa-002.md) | C.4; The diff by keyboard | suggestion | no | awaiting-verification | Build 7 | pending |
 | ANALYSIS-007 | [Analysis 1](analysis-001.md) | C.4 | suggestion | no | deferred | PM | none |
 | ANALYSIS-008 | [Analysis 1](analysis-001.md) | C.1 to C.3 | suggestion | no | deferred | PM | none |
 | ANALYSIS-009 | [Analysis 1](analysis-001.md) | A.2; decision 1 | suggestion | no | deferred | PM | none |
@@ -226,6 +231,21 @@ Open 12 · deferred 9 · verified 3 · dismissed 0 · duplicate 0
 - ANALYSIS-007 to ANALYSIS-015: deferred by the severity gate. 007: a refused stage of the whole file leaves a note that puts the cursor on the first change of the next file. 008: finding the row in view costs more than it must in very long files; the numbers are from a test engine, and 100,000 lines are a hypothesis. 009: whether a command can run stands in three places of `actions.ts`. 010: a user's series whose leader has two modifiers ends when both are still held. 011 to 014: duplicated small rules. 015: what the change adds to the first bundle.
 - The PM's look at the screenshots: the badges, the strip, the shortcuts screen with a real key for every step, and the notice of a refused push are as planned. **The line cursor in the diff is hard to see**: only its line number is bold and underlined. The spec asks for a focus that is clearly visible, and Space acts on the change under that cursor. Build 7 makes the cursor's line and its change clear in light and dark; QA judges it in the recheck.
 - QA's observations without a finding, taken by the PM: Ctrl+Down after the last unstaged file goes on into the staged group; Ctrl+2 comes back to the last control of the main view, also a resize handle.
+
+### 2026-12-28 04:08 · Fix round 1 handed off; the rechecks start
+
+- Target: head=d688fff baseline=9c79b06 files=82 diff=a2bf7bb31623 untracked=23/27a300061f4d. The PM ran the identity command and it gives the developer's end line. No file outside the assigned paths changed.
+- The developer reports a fix and a test for each of the twelve findings: 17 new unit tests that failed on the old sources, and browser tests for QA-023, QA-024 and QA-025. All twelve wait for an independent recheck.
+  - ANALYSIS-001: no key writes while the cursor's file has left and the cursor has not moved, or after git wrote and before the lists are read again. Shift+Space from the diff follows the same rule.
+  - QA-024: the cursor's row keeps the room of its badges while the pointer or the focus is on it; every hunk keeps it. QA-025: a switch of the list's mode keeps only a cursor that the user placed, or the chosen file; `changed-files.spec.ts:275` passed 10 of 10 unchanged. QA-023: the focus goes to the first button of the notice that shows, else to the main view. QA-022 and QA-021: as assigned.
+  - ANALYSIS-002: a series is looked up in the place where its first key was struck. ANALYSIS-003: behind a dialog only the window's keys are taken. ANALYSIS-004 and QA-004: punctuation is matched by its place, a movement key for a panel is a fault, shifted signs are refused (see User decisions). ANALYSIS-005 and ANALYSIS-006: as assigned.
+  - The line cursor: see User decisions. `docs/architecture.md`: the three untrue sentences are corrected.
+- **Found and fixed outside the list, a fault of this change:** after a jump in the diff, staging lines could send the view back near the top of a long file. The existing test "keeps the user's place in a long file" of `stage-and-commit-lines.spec.ts` failed 5 of 12 runs on the change before this round and passed 12 of 12 on `9c79b06`. QA 2's full run did not meet it. After the fix it passed 16 of 16. QA 3 rechecks it.
+- Also fixed: `commit-box.spec.ts` left key handlers on the document, which made three tests of `keys.spec.ts` fail at random.
+- Existing tests changed, by the developer's account with no expectation weakened: the badge locator of `keyboard-diff.spec.ts` counts visible badges; the held-arrow test of `keyboard-scenario.spec.ts` waits for the focus before Home; two focus expectations added to the refused push; the fake lists of three unit specs gained two members. QA 3 reads these changes.
+- Named by the developer as unsteady: the limit of the held-arrow test (fewer than 10 files read) depends on load, and it saw 11, 14 and 16; one of six unit runs met a 5 s timeout in `diff-keys.spec.ts`. QA 3 repeats both and says whether they are faults of the tests or of the product.
+- The developer's checks on the final build, Windows, quiet mode: the build, the format check, 1,195 interface unit tests of 84 files, eleven browser specs in Edge with 4 workers (204 passed, 3 skipped), the three keyboard specs in WebKit (22 passed). Not run: the full browser suite, the .NET tests (no backend change), a Mac, the real window.
+- The rechecks: QA 3 and Analysis 2 on this target at the same time. QA alone runs the full suites, with at most 4 browser workers; the analyzer runs targeted unit tests only.
 
 ## Follow-ups
 
