@@ -9,6 +9,7 @@ import { keysIn } from "../keyboard/keys-in";
 import { Panels } from "../keyboard/panels";
 import { Actions } from "../overlays/actions";
 import { DiffView } from "./diff-view";
+import { makeMarkdownPreview } from "./markdown-preview";
 
 /** Sixteen lines with a change at line 1 and one at line 12, which are two hunks. */
 const KINDS = " -+" + " ".repeat(10) + "-+" + "  ";
@@ -262,7 +263,7 @@ describe("the diff by keys", () => {
   }
 
   // The rows of the first change are 100 to 109 in one column and 100 to 104 side by side; the tall one starts 100 rows further.
-  it.each([["unified", 2000, 4160, 6910], ["sideBySide", 1950, 4060, 6810]] as const)("shows the change of a step in the middle, a taller one from its top, in the %s view", async (layout, small, high, last) => {
+  it.each([["unified", 2000, 4140, 6910], ["sideBySide", 1950, 4040, 6810]] as const)("shows the change of a step in the middle, a taller one from the first line of its hunk, in the %s view", async (layout, small, high, last) => {
     const { step } = tall(layout);
     expect(await step("next-change")).toEqual([100, small]);
     expect(await step("next-change")).toEqual([210, high]);
@@ -274,10 +275,10 @@ describe("the diff by keys", () => {
   it("scrolls by half of the view and moves no cursor, and the next step goes on from the change that the last one reached", async () => {
     const { step, element, view, actions, list } = tall("unified", "unstaged");
     await step("next-change");
-    // With the rows that head each change, the tall one starts at row 212 and is shown from two rows above it.
-    expect(await step("next-change")).toEqual([210, 4200]);
+    // With the rows that head each change, the tall one starts at row 212 and is shown from its header, in row 208.
+    expect(await step("next-change")).toEqual([210, 4160]);
     for (let stroke = 0; stroke < 4; stroke++) await step("scroll-down");
-    expect([view.cursor(), element.scrollTop]).toEqual([210, 4600]);
+    expect([view.cursor(), element.scrollTop]).toEqual([210, 4560]);
     // The cursor is off the screen, and the step still goes from it: backwards too, to the change before the tall one.
     expect((await step("previous-change"))[0]).toBe(100);
     await step("next-change");
@@ -287,6 +288,63 @@ describe("the diff by keys", () => {
     expect(await step("scroll-up")).toEqual([350, at - 100]);
     expect(list.toFile).not.toHaveBeenCalled();
     expect(actions.copyMessage()).toBe("");
+  });
+
+  it("goes on from the cursor at the next step after a scroll by key only, and from what is seen after the wheel or in another file", async () => {
+    const { step, element } = tall("unified", "unstaged");
+    const wheel = (top: number) => {
+      element.scrollTop = top;
+      element.dispatchEvent(new Event("scroll"));
+    };
+    // A scroll by key at the top, two steps, and back to the top: the place that the key left is that of an earlier step.
+    await step("scroll-up");
+    await step("next-change");
+    await step("next-change");
+    element.scrollTop = 0;
+    expect((await step("next-change"))[0]).toBe(100);
+    // Away by the wheel and back to where the key left the view: the step goes on from what is seen.
+    await step("next-change");
+    await step("scroll-down");
+    const left = element.scrollTop;
+    wheel(0);
+    wheel(left);
+    expect((await step("previous-change"))[0]).toBe(210);
+  });
+
+  it("shows a passage of the rendered Markdown in the middle, and one that is taller than the view from its top", async () => {
+    const preview = makeMarkdownPreview("One.\n\nSame.\n\nTwo.\n", "First.\n\nSame.\n\nSecond.\n", [..."-+   -+"], ["One.", "First.", "", "Same.", "", "Two.", "Second."]);
+    const blocks: unknown[] = [];
+    Element.prototype.scrollIntoView ??= () => undefined;
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element, options?: boolean | ScrollIntoViewOptions) {
+      blocks.push((options as ScrollIntoViewOptions).block);
+    });
+    // The view is 300 high; the first passage fits in it, the second does not.
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(300);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return { top: 0, bottom: 0, height: this.textContent!.includes("Second") ? 900 : 100 } as DOMRect;
+    });
+    const { run, fixture } = setup(openOf(textDiff("a.md"), "commit", { markdownPreview: preview }));
+    const store = TestBed.inject(AppStore) as unknown as { setMarkdownChangeIndex: (id: string, index: number) => void; activeDiff: ReturnType<typeof signal<OpenDiff>> };
+    store.setMarkdownChangeIndex = (_, index) => store.activeDiff.update((open) => ({ ...open!, markdownChangeIndex: index }));
+    await settled(fixture);
+    blocks.length = 0;
+    await run("next-change");
+    await run("previous-change");
+    expect(blocks).toEqual(["start", "center"]);
+  });
+
+  it("writes no part of a file while a write of the whole file is not read, and still writes another file", async () => {
+    const { store, run } = setup();
+    const pending = signal(["unstaged:a.txt"]);
+    Object.assign(store, { writes: () => ({ a: { pending: pending(), message: null } }) });
+    await run("stage-change");
+    await run("stage-change");
+    await run("discard-cursor");
+    expect([store.writeLines.mock.calls.length, store.askConfirmation.mock.calls.length]).toEqual([0, 0]);
+    pending.set(["unstaged:c.txt"]);
+    await run("stage-change");
+    await run("stage-change");
+    expect(store.writeLines).toHaveBeenCalledOnce();
   });
 
   it("stages the whole file by Space and a part of it by Shift+Space, pressed in the diff", async () => {

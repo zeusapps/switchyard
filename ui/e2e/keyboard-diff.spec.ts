@@ -147,7 +147,7 @@ const offMiddle = async (page: Page, first: string, last: string) => {
 };
 const scrollTop = (page: Page) => viewport(page).evaluate((element) => element.scrollTop);
 
-test("a step shows its change in the middle, a tall one from its top, and keys scroll the diff from the list", async ({ signedIn: page }) => {
+test("a step shows its change in the middle, a tall one from its header, and keys scroll the diff from the list", async ({ signedIn: page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const repo = sandbox.create("step-middle");
   const base = Array.from({ length: 400 }, (_, index) => `line ${index}`);
@@ -192,13 +192,16 @@ test("a step shows its change in the middle, a tall one from its top, and keys s
   await expect(cursorName(page)).toHaveText("a.txt");
   await expect(list(page)).toBeFocused();
 
-  // A tall change: from its top, read by the scroll key, and the step goes to the change after it.
+  // A tall change: from its header, read by the scroll key, and the step goes to the change after it.
   await next(page);
   await expect(cursorLine(page)).toHaveText("tall 0");
   await expect(viewport(page).getByText("tall 0", { exact: true })).toBeInViewport();
   await expect(viewport(page).getByText("line 219", { exact: true })).toBeInViewport();
   const top = (await viewport(page).getByText("tall 0", { exact: true }).boundingBox())!.y - (await viewport(page).boundingBox())!.y;
-  expect(top).toBeLessThanOrEqual(3 * 20);
+  // Above the first changed line stand the header of the change and three unchanged lines.
+  expect(top).toBeGreaterThanOrEqual(4 * 20);
+  expect(top).toBeLessThan(5 * 20);
+  await expect(viewport(page).locator('[data-testid="diff-hunk"].current')).toBeInViewport();
   for (let stroke = 0; stroke < 4; stroke++) await page.keyboard.press("ControlOrMeta+Shift+ArrowDown");
   await expect(viewport(page).getByText("tall 65", { exact: true })).toBeInViewport();
   await expect(cursorName(page)).toHaveText("a.txt");
@@ -207,6 +210,25 @@ test("a step shows its change in the middle, a tall one from its top, and keys s
   await expect(cursorLine(page)).toHaveText("last");
   await expect.poll(async () => Math.abs(await offMiddle(page, "last", "last"))).toBeLessThanOrEqual(1);
   await expect(diffPath(page)).toHaveText("a.txt");
+});
+
+test("a step shows a rendered passage that is taller than the view from its top", async ({ signedIn: page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const repo = sandbox.create("step-passage");
+  const block = (word: string) => ["# Title", "", "```", ...Array.from({ length: 60 }, (_, index) => `${word} ${index}`), "```", "", "The end.", ""].join("\n");
+  repo.write("a.md", "Start.\n\n" + block("old"));
+  repo.git("add", "--all");
+  repo.git("commit", "--quiet", "--message", "Start");
+  repo.write("a.md", "Begin.\n\n" + block("new"));
+  await open(page, repo, 1);
+  await goToChanges(page);
+  const rendered = page.getByTestId("markdown-document");
+  await expect(page.getByTestId("markdown-change-count")).toHaveText("1 of 2");
+  await next(page);
+  await expect(page.getByTestId("markdown-change-count")).toHaveText("2 of 2");
+  const passage = rendered.locator('[aria-current="location"]').first();
+  expect((await passage.boundingBox())!.height).toBeGreaterThan((await rendered.boundingBox())!.height);
+  await expect.poll(async () => Math.abs((await passage.boundingBox())!.y - (await rendered.boundingBox())!.y)).toBeLessThanOrEqual(2);
 });
 
 test("each step from the changed files list marks its change, which is on the screen already", async ({ signedIn: page }) => {

@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-28 20:10
-- Stage: 2. Build 15: four small fixes of the diff view from Analysis 7 and QA 9. Gate B is not approved; nothing is pushed
-- Target: baseline=9c79b06 files=94 diff=5351d9301fb2 untracked=0/e3b0c44298fc (the change after Build 14; the head moves with record commits)
+- Updated (UTC): 2026-12-28 20:18
+- Stage: 3. QA 10 and Analysis 8 recheck Build 15. Gate B is not approved; nothing is pushed
+- Target: baseline=9c79b06 files=94 diff=194ae6a0f591 untracked=0/e3b0c44298fc (the change after Build 15; the head moves with record commits)
 - Waiting for the user: nothing now; at gate B the word on the choices made in the user's place and the approval of the push and the merge
-- Next: the handoff of Build 15; a narrow recheck by QA and the code analyzer; a new trial package with the script that makes a throwaway repository and with the key file for the layout by the left hand; gate B again. After the approval: push `change/operate-by-keyboard`, wait for Validate on the pushed commit, merge, archive, the completion note with the follow-ups, the clean-up of the branch and the trial folder
+- Next: the reports of QA 10 and Analysis 8; a new trial package with the script that makes a throwaway repository and with the key file for the layout by the left hand; gate B again. After the approval: push `change/operate-by-keyboard`, wait for Validate on the pushed commit, merge, archive, the completion note with the follow-ups, the clean-up of the branch and the trial folder
 
 ## Current orchestrator
 
@@ -126,7 +126,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Analysis 6 | code-analyzer | Claude Code / role default | none | Builds 12 and 13: the single keys of the window in the handler and the check, the keycaps, the panels' entries, the marks after a step from the list; targeted unit tests only | `9c79b06`, identity head=b67f2b1 files=94 diff=f246e4168e0b untracked=0/e3b0c44298fc | 2026-12-28 18:50 | 2026-12-28 18:58 | handed off | [analysis-006.md](analysis-006.md); model claude-opus-5-6 | ANALYSIS-101..ANALYSIS-120 (used 101-109) |
 | Build 14 | developer | Claude Code / role default | none | Tasks E.4 and E.5; the fixes of ANALYSIS-101, 102, 104 and 105 | `9c79b06`, identity files=94 diff=f246e4168e0b untracked=0/e3b0c44298fc | 2026-12-28 18:58 | 2026-12-28 19:18 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | QA 9 | qa | Claude Code / role default | none | The final review after the user's trial: tasks E.1 to E.5 in the built app, recheck of QA-141, the full suites, WebKit, screenshots | `9c79b06`, identity files=94 diff=5351d9301fb2 untracked=0/e3b0c44298fc | 2026-12-28 19:20 | 2026-12-28 20:07 | handed off | [qa-009.md](qa-009.md); model claude-sonnet-5-6 | QA-161..QA-180 (used 161, 162) |
-| Build 15 | developer | Claude Code / role default | none | Fixes of ANALYSIS-121 (with QA-161), 122, 123, 125; two sentences of the architecture text and one comment of ANALYSIS-126 | `9c79b06`, identity files=94 diff=5351d9301fb2 untracked=0/e3b0c44298fc | 2026-12-28 20:10 | | running | handoff in History | none |
+| Build 15 | developer | Claude Code / role default | none | Fixes of ANALYSIS-121 (with QA-161), 122, 123, 125; two sentences of the architecture text and one comment of ANALYSIS-126 | `9c79b06`, identity files=94 diff=5351d9301fb2 untracked=0/e3b0c44298fc | 2026-12-28 20:10 | 2026-12-28 20:18 | handed off | handoff in History; model claude-sonnet-5-6 | none |
+| QA 10 | qa | Claude Code / role default | none | Narrow recheck of Build 15: QA-161 and the behavior of ANALYSIS-122, 123, 125 in the built app; the diff view's unit tests; three browser specs in Edge, one in WebKit | `9c79b06`, identity files=94 diff=194ae6a0f591 untracked=0/e3b0c44298fc | 2026-12-28 20:18 | | running | [qa-010.md](qa-010.md) | QA-181..QA-200 |
+| Analysis 8 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-121, 122, 123, 125 and of what Build 15 changed; targeted unit tests only | `9c79b06`, identity files=94 diff=194ae6a0f591 untracked=0/e3b0c44298fc | 2026-12-28 20:18 | | running | [analysis-008.md](analysis-008.md) | ANALYSIS-141..ANALYSIS-160 |
 | Analysis 7 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-101, 102, 104, 105 and review of Build 14; targeted unit tests only | `9c79b06`, identity files=94 diff=5351d9301fb2 untracked=0/e3b0c44298fc | 2026-12-28 19:20 | 2026-12-28 19:34 | handed off | [analysis-007.md](analysis-007.md); model claude-opus-5-6 | ANALYSIS-121..ANALYSIS-140 (used 121-128) |
 | Build 12 | developer | Claude Code / role default | none | After the user's trial: the four panel keys on Windows become Alt+1 to Alt+4; TRIAL-001; reproduction and fix of TRIAL-002 | `9c79b06`, identity head=9009089 files=87 diff=74e7bb9f008a untracked=0/e3b0c44298fc (the committed change) | 2026-12-28 18:02 | 2026-12-28 18:17 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | QA 8 | qa | Claude Code / role default | none | Narrow recheck of Build 12: the panel keys, TRIAL-001, TRIAL-002 in the built app; the unit tests of the touched parts; the three keyboard specs in Edge. The full suites wait for the last target | `9c79b06`, identity head=9009089 files=87 diff=d4a3fbf8c3ba untracked=0/e3b0c44298fc | 2026-12-28 18:20 | 2026-12-28 18:26 | handed off | [qa-008.md](qa-008.md); model claude-sonnet-5-6 | QA-141..QA-160 (used 141, 142) |
@@ -140,10 +142,10 @@ Open 4 · deferred 19 · verified 36 · dismissed 2 · duplicate 1
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | QA-161 | [QA 9](qa-009.md) | E.4; See a change after a step | warning | yes | duplicate of ANALYSIS-121: QA saw in the built app what the analyzer read | Build 15 | pending |
 | QA-162 | [QA 9](qa-009.md) | E.3; Key hints | suggestion | no | deferred: with keycaps the toolbar wraps into two rows below a window of 1260 px, where it was 1170 px with text; the user judges the look in the trial | PM | none |
-| ANALYSIS-121 | [Analysis 7](analysis-007.md) | E.4; See a change after a step | warning | yes: in a rendered Markdown diff a passage taller than the view is shown at its middle, not from its top; by reading | assigned (fix round 1 of 2) | Build 15 | pending |
-| ANALYSIS-122 | [Analysis 7](analysis-007.md) | E.4 | suggestion | yes, by the PM: a step to a tall change starts two rows below its header, so the header with the button and the mark of the part is just out of view; "from its top" means with its header | assigned (fix round 1 of 2) | Build 15 | pending |
-| ANALYSIS-123 | [Analysis 7](analysis-007.md) | E.4 | suggestion | yes, by the PM: the place of an old scroll by key is not forgotten, so a later step can start from a change that is not the one seen | assigned (fix round 1 of 2) | Build 15 | pending |
-| ANALYSIS-125 | [Analysis 7](analysis-007.md) | E.5; decision 12 | suggestion | yes, by the PM: decision 12 says that these keys do nothing between a write and the next read; right after Space, Shift+Space still sends lines of the same file, which the server refuses | assigned (fix round 1 of 2) | Build 15 | pending |
+| ANALYSIS-121 | [Analysis 7](analysis-007.md) | E.4; See a change after a step | warning | yes: in a rendered Markdown diff a passage taller than the view is shown at its middle, not from its top; by reading | awaiting-verification (fix round 1 of 2) | Build 15 | pending |
+| ANALYSIS-122 | [Analysis 7](analysis-007.md) | E.4 | suggestion | yes, by the PM: a step to a tall change starts two rows below its header, so the header with the button and the mark of the part is just out of view; "from its top" means with its header | awaiting-verification (fix round 1 of 2) | Build 15 | pending |
+| ANALYSIS-123 | [Analysis 7](analysis-007.md) | E.4 | suggestion | yes, by the PM: the place of an old scroll by key is not forgotten, so a later step can start from a change that is not the one seen | awaiting-verification (fix round 1 of 2) | Build 15 | pending |
+| ANALYSIS-125 | [Analysis 7](analysis-007.md) | E.5; decision 12 | suggestion | yes, by the PM: decision 12 says that these keys do nothing between a write and the next read; right after Space, Shift+Space still sends lines of the same file, which the server refuses | awaiting-verification (fix round 1 of 2) | Build 15 | pending |
 | ANALYSIS-126 | [Analysis 7](analysis-007.md) | texts of the plan and the documents | suggestion | no | verified for the PM's part (two sentences of the spec, decision 20); the two sentences of `docs/architecture.md` and one comment go to Build 15 | PM | the PM's edit; `openspec validate --strict` passes |
 | ANALYSIS-124 | [Analysis 7](analysis-007.md) | E.4 | suggestion | no | deferred | PM | none |
 | ANALYSIS-127 | [Analysis 7](analysis-007.md) | E.2 | suggestion | no | deferred | PM | none |
@@ -561,6 +563,13 @@ Open 4 · deferred 19 · verified 36 · dismissed 2 · duplicate 1
 - Triage: QA-161 is the same fault as ANALYSIS-121, seen in the built app; the analyzer's finding is the canonical one. QA-162 is a suggestion and is deferred; the PM names it at gate B, because the user judges the look of the keycaps.
 - The PM looked at QA's pictures of the toolbar and the changed files at 1440 and 1100 px: the keycaps show as planned; at 1100 px the toolbar has two rows.
 - Build 15 takes ANALYSIS-121, 122, 123 and 125 and the texts of 126. It may write only the diff view's files, the file of the check that ANALYSIS-125 names, their tests, one keyboard spec and `docs/architecture.md`, so that the suites of QA 9 carry over.
+### 2026-12-28 20:18 · Build 15 handed off; the narrow recheck starts
+
+- Target: baseline=9c79b06 files=94 diff=194ae6a0f591 untracked=0/e3b0c44298fc, by the PM's own run, on the branch `change/operate-by-keyboard`. Changed: `docs/architecture.md`, `ui/e2e/keyboard-diff.spec.ts`, `diff-view.ts` with `diff-keys.spec.ts`, and `overlays/actions.ts`. All inside the assigned paths, so the full suites of QA 9 carry over for the rest.
+- ANALYSIS-121, 122, 123, 125: fixed, by the developer's account; its new unit tests fail against the sources before the build, for all four. One check now answers "is this file being written" for Space, and for Shift+Space and Delete in the diff. A side effect that the developer names: Shift+Space and Delete in the diff also do nothing while the list's cursor has no row, as Space did and as design decision 12 says.
+- The texts of ANALYSIS-126 in `docs/architecture.md` and one comment are corrected.
+- The developer's checks, Windows, quiet mode: 327 unit tests; the Release build; `keyboard-diff` and `markdown-diff-view` in Edge, 46 passed and 1 failed (a new expectation of an exact place in pixels, which it widened; then 8 of 8); `keyboard-diff` in WebKit 8 of 8. Not run: the full suites, the format check.
+- The rechecks: QA 10 in the built app and with the browser specs; Analysis 8 with targeted unit tests.
 ## Follow-ups
 
 | ID | What | Moved to |

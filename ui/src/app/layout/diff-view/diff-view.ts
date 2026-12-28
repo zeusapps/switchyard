@@ -25,8 +25,6 @@ import { KeyHint } from "../keyboard/key-hint";
 import { KeyMap, keyText } from "../overlays/keymap";
 
 export const DIFF_ROW_HEIGHT = 20;
-/** The lines that stay above a change that is taller than the view, when a step shows it from its top. */
-const LINES_ABOVE_TALL_CHANGE = 2;
 
 /** What a row of the source view can be: a line, a pair of lines, a fold, or the header of a hunk in a working tree diff. */
 type ViewRow = UnifiedRow | SideBySideRow | HunkRow;
@@ -193,7 +191,7 @@ export class DiffView {
   });
   /** After a line or hunk action: where it was, for the cursor to go on to the next change once the diff has been read again. */
   private focusAt: WrittenAt | null = null;
-  /** Where the last scroll by command left the view: while it is there, the next step goes on from the cursor, seen or not. */
+  /** Where the last scroll by command left the view: if it is still there at the next step, that one goes on from the cursor, seen or not. */
   private scrolledTo: number | null = null;
   /** The message of the last write that was refused, shown in the bar until the choice changes. */
   protected readonly lineError = signal<string | null>(null);
@@ -514,6 +512,8 @@ export class DiffView {
       const viewport = this.viewport();
       if (!viewport) return;
       const subscription = viewport.elementScrolled().subscribe(() => untracked(() => {
+        // Moved since the scroll by command, as by the wheel or the scroll bar: that place counts no more, also when the view comes back to it.
+        if (viewport.elementRef.nativeElement.scrollTop !== this.scrolledTo) this.scrolledTo = null;
         if (this.ignoredAnchorScrolls === 0) this.rememberTopLine();
       }));
       onCleanup(() => subscription.unsubscribe());
@@ -528,6 +528,7 @@ export class DiffView {
         this.anchorKey = fileKey;
         this.restoreGeneration++;
         this.sourceAnchor = null;
+        this.scrolledTo = null;
         this.previousDiff = diff;
         this.horizontalOffset.set(0);
         queueMicrotask(() => { if (this.horizontalRail()) this.horizontalRail()!.nativeElement.scrollLeft = 0; });
@@ -824,6 +825,9 @@ export class DiffView {
   private step(direction: 1 | -1): void {
     const open = this.open();
     if (!open) return;
+    // The place of a scroll by command counts for this step only.
+    const scrolledTo = this.scrolledTo;
+    this.scrolledTo = null;
     if (!document.activeElement?.matches(".diff-viewport")) this.stepped.set(true);
     // A stroke before the file is read is not lost: the cursor lands on its first or its last change once it is there.
     if (open.status === "loading") return this.arriving.set({ from: null, land: direction > 0 ? "first" : "last", focus: this.arriving()?.focus ?? false });
@@ -833,7 +837,7 @@ export class DiffView {
       const to = open.markdownChangeIndex + direction;
       if (!preview.reason && to >= 0 && to < preview.changes.length) return this.moveMarkdownChange(direction);
     } else {
-      const hunk = this.hunkBeside(direction);
+      const hunk = this.hunkBeside(direction, scrolledTo);
       if (hunk) return this.goTo(hunk);
     }
     if (!this.neighbor(direction)) return this.actions.say("There are no more changes.");
@@ -854,11 +858,11 @@ export class DiffView {
    * The change before or after the one at the cursor. With the cursor off the screen, unless a scroll by command took it there, the
    * one before or after what is seen.
    */
-  private hunkBeside(direction: 1 | -1): Hunk | null {
+  private hunkBeside(direction: 1 | -1, scrolledTo: number | null): Hunk | null {
     const hunks = this.stops();
     const cursor = this.cursor();
     const element = this.viewport()?.elementRef.nativeElement;
-    const kept = cursor !== null && (this.inView(cursor) || element?.scrollTop === this.scrolledTo);
+    const kept = cursor !== null && (this.inView(cursor) || element?.scrollTop === scrolledTo);
     const at = kept ? hunks.findIndex((hunk) => hunk.changed.includes(cursor!)) : -1;
     if (at >= 0) return hunks[at + direction] ?? null;
     const top = element?.scrollTop ?? 0;
@@ -866,7 +870,7 @@ export class DiffView {
     return (direction > 0 ? hunks.find((hunk) => !above(hunk)) : [...hunks].reverse().find(above)) ?? null;
   }
 
-  /** Puts the cursor on a change and shows it in the middle of the view, or from its top when it is taller than the view. */
+  /** Puts the cursor on a change and shows it in the middle of the view, or from its header when it is taller than the view. */
   private goTo(hunk: Hunk): void {
     this.lineError.set(null);
     this.selection.place(hunk.changed[0]);
@@ -884,7 +888,8 @@ export class DiffView {
     });
     const height = viewport.elementRef.nativeElement.clientHeight;
     const size = (last - first + 1) * DIFF_ROW_HEIGHT;
-    const top = size > height ? (first - LINES_ABOVE_TALL_CHANGE) * DIFF_ROW_HEIGHT : first * DIFF_ROW_HEIGHT - (height - size) / 2;
+    // The header row, where there is one, stands before the first line of the hunk.
+    const top = size > height ? (this.rowOf(hunk.start) - (this.choosing() ? 1 : 0)) * DIFF_ROW_HEIGHT : first * DIFF_ROW_HEIGHT - (height - size) / 2;
     viewport.scrollToOffset(Math.max(0, Math.round(top)));
   }
 
@@ -949,7 +954,7 @@ export class DiffView {
     content?.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
   }
 
-  /** What Space or Delete does in the diff: the reason is the one that the choice bar gives. */
+  /** What Shift+Space or Delete does in the diff: the reason is the one that the choice bar gives. */
   private keyChange(discard: boolean): DiffKeyAction {
     const open = this.open();
     const verb = discard ? "discard" : "stage";
@@ -967,8 +972,9 @@ export class DiffView {
 
   /** Acts on the chosen lines, else on the change at the cursor. What is not on the screen is shown first and not written. */
   private actAtCursor(action: FileWriteAction): void {
-    // Until the diff is read again after a write, its line numbers are old.
-    if (this.linesWorking() || this.focusAt !== null) return;
+    // Until the diff is read again after a write, its line numbers are old. A write of the whole file counts as one of its lines does.
+    const file = this.store.activeChosen();
+    if (this.linesWorking() || this.focusAt !== null || (file && this.actions.writing(file))) return;
     const chosen = [...this.chosenLines()].sort((a, b) => a - b);
     if (chosen.length > 0) {
       if (chosen.some((line) => this.inView(line))) this.act(action, chosen, true);
@@ -1469,7 +1475,9 @@ export class DiffView {
 
   private scrollToActiveMarkdownChange(): void {
     const viewport = this.markdownViewport()?.nativeElement;
-    viewport?.querySelector('[aria-current="location"]')?.scrollIntoView({ block: "center", behavior: "auto" });
+    const passage = viewport?.querySelector<HTMLElement>('[aria-current="location"]');
+    // In the middle of the view, but a passage that is taller than the view from its top, as a change of lines is.
+    if (viewport && passage) passage.scrollIntoView({ block: passage.getBoundingClientRect().height > viewport.clientHeight ? "start" : "center", behavior: "auto" });
     this.revealedTop = viewport?.scrollTop ?? null;
   }
 

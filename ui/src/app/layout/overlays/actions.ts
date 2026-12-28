@@ -681,12 +681,16 @@ export class Actions {
     if (chosen?.conflicted) return cannot("This file is in conflict. Mark it as resolved to stage it.");
     if (!chosen || !writable(chosen)) return cannot("There is nothing to stage here.");
     return can(() => {
-      // Until the list has read the write, a second stroke would repeat it.
-      if (this.store.writes()[this.store.activeId() ?? ""]?.pending.includes(`${chosen.group}:${chosen.path}`) || this.panels.list()?.waits(chosen)) return;
+      if (this.writing(chosen)) return;
       this.panels.list()?.toFile();
       this.diffControls()?.keep();
       this.writeFiles(chosen.group === "staged" ? "unstage" : "stage", [chosen]);
     });
+  }
+
+  /** Whether a write of this file is not read yet: a key that writes it, or a part of it, does nothing then, as it would repeat or miss. */
+  writing(file: ChosenFile): boolean {
+    return !!this.store.writes()[this.store.activeId() ?? ""]?.pending.includes(`${file.group}:${file.path}`) || !!this.panels.list()?.waits(file);
   }
 
   /** Stage or unstage, or discard, what the cursor of the changed files list is on (design decisions 12 and 13). */
