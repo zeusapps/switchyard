@@ -6,9 +6,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-28 21:54
-- Stage: 6. Close, held: Validate failed on the pushed branch on both systems; Build 16 fixes it. Gate B is approved, also a release after the merge
-- Target: baseline=9c79b06 files=94 diff=194ae6a0f591 untracked=0/e3b0c44298fc (the change after Build 15; the head moves with record commits)
+- Updated (UTC): 2026-12-28 22:05
+- Stage: 6. Close: Build 16 fixed the tests that failed in Validate; pushed again; waiting for Validate. Gate B is approved, also a release after the merge
+- Target: baseline=9c79b06 files=96 diff=3c474a12a780 untracked=1/b7698b1689cf (the change after Build 16)
 - Waiting for the user: nothing
 - Next: the handoff of Build 16; a narrow recheck; push; a green Validate; merge, archive, version 0.1.4, the release; the completion note; the clean-up; then shut the computer down, as the user asked
 
@@ -128,7 +128,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 9 | qa | Claude Code / role default | none | The final review after the user's trial: tasks E.1 to E.5 in the built app, recheck of QA-141, the full suites, WebKit, screenshots | `9c79b06`, identity files=94 diff=5351d9301fb2 untracked=0/e3b0c44298fc | 2026-12-28 19:20 | 2026-12-28 20:07 | handed off | [qa-009.md](qa-009.md); model claude-sonnet-5-6 | QA-161..QA-180 (used 161, 162) |
 | Build 15 | developer | Claude Code / role default | none | Fixes of ANALYSIS-121 (with QA-161), 122, 123, 125; two sentences of the architecture text and one comment of ANALYSIS-126 | `9c79b06`, identity files=94 diff=5351d9301fb2 untracked=0/e3b0c44298fc | 2026-12-28 20:10 | 2026-12-28 20:18 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | QA 10 | qa | Claude Code / role default | none | Narrow recheck of Build 15: QA-161 and the behavior of ANALYSIS-122, 123, 125 in the built app; the diff view's unit tests; three browser specs in Edge, one in WebKit | `9c79b06`, identity files=94 diff=194ae6a0f591 untracked=0/e3b0c44298fc | 2026-12-28 20:18 | 2026-12-28 20:37 | handed off | [qa-010.md](qa-010.md); model claude-sonnet-5-6 | QA-181..QA-200 (none used) |
-| Build 16 | developer | Claude Code / role default | none | The failures of Validate on the pushed branch: CI-001 (Windows, one browser test) and CI-002 (macOS, seven browser tests) | `9c79b06`, identity files=94 diff=194ae6a0f591 untracked=0/e3b0c44298fc | 2026-12-28 21:54 | | running | handoff in History | none |
+| Build 16 | developer | Claude Code / role default | none | The failures of Validate on the pushed branch: CI-001 (Windows, one browser test) and CI-002 (macOS, seven browser tests) | `9c79b06`, identity files=94 diff=194ae6a0f591 untracked=0/e3b0c44298fc | 2026-12-28 21:54 | 2026-12-28 22:05 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | Analysis 8 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-121, 122, 123, 125 and of what Build 15 changed; targeted unit tests only | `9c79b06`, identity files=94 diff=194ae6a0f591 untracked=0/e3b0c44298fc | 2026-12-28 20:18 | 2026-12-28 20:30 | handed off | [analysis-008.md](analysis-008.md); model claude-opus-5-6 | ANALYSIS-141..ANALYSIS-160 (used 141-145) |
 | Analysis 7 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-101, 102, 104, 105 and review of Build 14; targeted unit tests only | `9c79b06`, identity files=94 diff=5351d9301fb2 untracked=0/e3b0c44298fc | 2026-12-28 19:20 | 2026-12-28 19:34 | handed off | [analysis-007.md](analysis-007.md); model claude-opus-5-6 | ANALYSIS-121..ANALYSIS-140 (used 121-128) |
 | Build 12 | developer | Claude Code / role default | none | After the user's trial: the four panel keys on Windows become Alt+1 to Alt+4; TRIAL-001; reproduction and fix of TRIAL-002 | `9c79b06`, identity head=9009089 files=87 diff=74e7bb9f008a untracked=0/e3b0c44298fc (the committed change) | 2026-12-28 18:02 | 2026-12-28 18:17 | handed off | handoff in History; model claude-sonnet-5-6 | none |
@@ -141,8 +141,8 @@ Open 2 · deferred 23 · verified 41 · dismissed 2 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CI-001 | Validate on the pushed branch, Windows | Main scenario; the commit box | critical | yes | assigned (fix round 1 of 2) | Build 16 | pending |
-| CI-002 | Validate on the pushed branch, macOS | the keyboard on a Mac | critical | yes | assigned (fix round 1 of 2) | Build 16 | pending |
+| CI-001 | Validate on the pushed branch, Windows | Main scenario; the commit box | critical | yes | awaiting-verification (fix round 1 of 2) | Build 16 | the next run of Validate |
+| CI-002 | Validate on the pushed branch, macOS | the keyboard on a Mac | critical | yes | awaiting-verification (fix round 1 of 2) | Build 16 | the next run of Validate |
 | ANALYSIS-141 | [Analysis 8](analysis-008.md) | E.4 | suggestion | no | deferred: a step that ends in "There are no more changes." forgets the scroll place, so the step after it can start from the wrong change; brought in by Build 15; a one-line fix is tried | PM | none |
 | ANALYSIS-142 | [Analysis 8](analysis-008.md) | the architecture text | suggestion | no | deferred | PM | none |
 | ANALYSIS-143 | [Analysis 8](analysis-008.md) | decision 12 | suggestion | no | deferred | PM | none |
@@ -609,6 +609,15 @@ Open 2 · deferred 23 · verified 41 · dismissed 2 · duplicate 1
 - CI-001, Windows: 698 passed, 125 skipped, 1 failed: `stage-and-commit-commit.spec.ts:60`, "commits the staged files only, empties the draft and keeps the uncommitted changes row selected". After the commit the row of the new commit is in the graph but counts as hidden, for the whole 15 seconds. The same test passed on this computer in QA 9.
 - CI-002, macOS: 687 passed, 130 skipped, 7 failed: `all-files.spec.ts:296`, `commit-message-drafts.spec.ts:536`, `keyboard-diff.spec.ts` 40, 262 and 355, `keyboard-scenario.spec.ts` 97 and 214. This was the first run of the change on a Mac. All seven use keys; whether the fault is in the tests' keys for a Mac or in the product is not known yet.
 - Both are findings that hold the merge: a Mac job that ran and failed is not the case of a missing runner. Build 16 finds the cause of each and fixes it; the merge and the release wait for a green Validate.
+### 2026-12-28 22:05 · Build 16 handed off; pushed again
+
+- By the developer's account all eight causes are in the tests, and only `ui/e2e` changed: five spec files and a new `keys.ts`, which gives a spec the key of a command from the app's own key map for the system it runs on. No product file and no document changed. The PM's own check of the tree agrees: five spec files changed, one new file, nothing else.
+- CI-001: after a commit that leaves changes, the diff of the next file covers the graph, and the test looked for the row of the new commit behind it. It now expects that diff, closes it, then checks the row. Proved by the screenshot of the CI run.
+- CI-002: four tests pressed Delete where the Mac's key is Backspace; one held Control where the Mac needs Cmd; one pressed Escape before the focus had gone into the diff; one pressed End while WebKit still scrolled. Five were reproduced on this computer with the app and the specs made to believe they are on a Mac; one is proved by the trace of the CI run. No Mac was used: only the next run of Validate proves the Mac result.
+- The developer's checks, Windows, quiet mode: the Release build; the five specs in Edge 88 passed, 2 skipped; the three keyboard specs in WebKit 31 passed; the format check passed.
+- The PM read the changed lines of the specs: no test is skipped and no expectation is taken away; six expectations are added. No separate report by QA: the build changes tests only, and the run of Validate on both systems is its independent check.
+- A remark of the developer for the user, not a finding: after every commit that leaves changes, the diff of the next changed file opens and covers the graph, also when the commit was made by the mouse. Before this change the graph stayed in view. It is as design decision 14 says; the PM names it to the user in the final report.
+- Target: head=e49e122 baseline=9c79b06 files=96 diff=3c474a12a780 untracked=1/b7698b1689cf.
 ## Follow-ups
 
 | ID | What | Moved to |

@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect, keycaps } from "./app";
+import { keyOf } from "./keys";
 import { Sandbox, type Repo } from "./repository";
 
 /**
@@ -130,13 +131,13 @@ test("the same key unstages, discard asks first, and a commit leaves the focus o
 
   // Discard asks, and nothing is lost before the answer.
   await expect(list(page)).toBeFocused();
-  await page.keyboard.press("Delete");
+  await page.keyboard.press(keyOf("discard-cursor"));
   await expect(page.getByTestId("confirmation")).toContainText("Discard changes to b.txt?");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("confirmation")).toBeHidden();
   expect(readFileSync(join(repo.path, "b.txt"), "utf8")).toBe("one\nmore of b.txt\n");
   await expect(list(page)).toBeFocused();
-  await page.keyboard.press("Delete");
+  await page.keyboard.press(keyOf("discard-cursor"));
   await expect(page.getByTestId("confirmation-cancel")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByTestId("confirmation-confirm")).toBeFocused();
@@ -229,7 +230,7 @@ test("a commit is gone into with its file shown, and its files cannot be staged"
 
   await page.keyboard.press("Space");
   await expect(page.getByRole("status").filter({ hasText: "Open the uncommitted changes to stage." })).toBeVisible();
-  await page.keyboard.press("Delete");
+  await page.keyboard.press(keyOf("discard-cursor"));
   await expect(page.getByRole("status").filter({ hasText: "Open the uncommitted changes to discard." })).toBeVisible();
   await expect(page.getByTestId("confirmation")).toHaveCount(0);
   expect(status(repo)).toEqual([" M b.txt", " M c.txt"]);
@@ -336,7 +337,7 @@ test("when another program takes the cursor's file away, the diff says so, nothi
   // Scrolled away: the arrow goes on from the file's place all the same, and brings it into view.
   await list(page).evaluate((element) => element.scrollTo({ top: 0 }));
   await page.keyboard.press("Space");
-  await page.keyboard.press("Delete");
+  await page.keyboard.press(keyOf("discard-cursor"));
   await expect(page.getByTestId("confirmation")).toHaveCount(0);
   await page.keyboard.press("ArrowDown");
   await expect(cursorName(page)).toHaveText("f59.txt");

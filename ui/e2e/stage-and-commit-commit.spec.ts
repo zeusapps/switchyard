@@ -68,6 +68,9 @@ test.describe("the commit box", () => {
     await summary(page).fill("Fix the parser");
     await commitButton(page).click();
 
+    // Changes are left: the focus goes to them, and the diff of the first one lies over the graph.
+    await expect(page.getByTestId("diff-path")).toHaveText("c.txt");
+    await page.getByTestId("close-diff").click();
     await expect(graph(page).locator("app-graph-row .subject", { hasText: /^Fix the parser$/ })).toBeVisible();
     expect(repo.git("log", "-1", "--format=%s").trim()).toBe("Fix the parser");
     expect(repo.git("show", "--name-only", "--format=", "HEAD").trim().split("\n").sort()).toEqual(["a.txt", "b.txt"]);

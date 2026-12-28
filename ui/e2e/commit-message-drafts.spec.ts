@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./app";
+import { keysOf } from "./keys";
 import { Repo, Sandbox } from "./repository";
 import { commitAll, openWorkingTree } from "./writing";
 
@@ -540,9 +541,8 @@ test.describe("the message box after the user's trial", () => {
     await summary(page).fill("My own summary");
     await summary(page).focus();
 
-    await page.keyboard.down("Control");
-    await page.keyboard.down("Shift");
-    await page.keyboard.down("Enter");
+    const stroke = keysOf("draft");
+    for (const key of stroke) await page.keyboard.down(key);
     await expect(page.getByTestId("confirmation")).toBeVisible();
     for (let i = 0; i < 3; i++) await page.keyboard.down("Enter");
     // Proves that the repeated keys do not answer the question.
@@ -560,9 +560,7 @@ test.describe("the message box after the user's trial", () => {
       return { repeat: press(true), fresh: press(false) };
     });
     expect(refused).toEqual({ repeat: true, fresh: false });
-    await page.keyboard.up("Enter");
-    await page.keyboard.up("Shift");
-    await page.keyboard.up("Control");
+    for (const key of [...stroke].reverse()) await page.keyboard.up(key);
     await page.keyboard.press("Enter");
     await expect(summary(page)).toHaveValue("Add a greeting");
   });

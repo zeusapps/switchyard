@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect, keycaps, scrollSettled } from "./app";
+import { keyOf } from "./keys";
 import { Sandbox, type Repo } from "./repository";
 
 /**
@@ -107,7 +108,10 @@ test("a commit is read change by change across its files, with a picture as one 
   await expect.poll(() => viewport(page).evaluate((element) => element.scrollHeight)).toBeGreaterThan(3000);
   await page.keyboard.press("PageUp");
   await expect.poll(() => viewport(page).evaluate((element) => element.scrollTop)).toBeLessThan(2800);
+  // WebKit scrolls a page by a key over time, and a key pressed while it still scrolls can lose against that scroll.
+  await scrollSettled(viewport(page));
   await page.keyboard.press("Home");
+  await expect.poll(() => viewport(page).evaluate((element) => element.scrollTop)).toBe(0);
   await page.keyboard.press("End");
   await expect(page.getByText("line 199", { exact: true }).first()).toBeVisible();
   await page.keyboard.press("f");
@@ -326,7 +330,7 @@ test("a part of a file is staged by keys, and then the whole file with the next 
   await expect(cursorLine(page)).toHaveText("line 30");
 
   // Discard asks first; Escape leaves everything.
-  await page.keyboard.press("Delete");
+  await page.keyboard.press(keyOf("discard-cursor"));
   await expect(page.getByTestId("confirmation")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(viewport(page)).toBeFocused();
@@ -366,7 +370,7 @@ test("discarding the last change leaves the focus in the history", async ({ sign
   await expect(viewport(page)).toBeFocused();
   // The first stroke only marks a change until the diff has its cursor.
   await expect(cursorLine(page)).toHaveText("line 3");
-  await page.keyboard.press("Delete");
+  await page.keyboard.press(keyOf("discard-cursor"));
   await expect(page.getByTestId("confirmation-cancel")).toBeFocused();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
