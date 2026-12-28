@@ -188,7 +188,7 @@ Commands SHALL switch the diff between the whole file and the changes only, and 
 - **THEN** its diff is shown side by side
 
 ### Requirement: Stage and unstage by one key
-One command SHALL stage what the cursor is on, or unstage it when it is staged: a file or the marked files in the list; a change or the chosen lines in the diff. Another command SHALL do it for the whole file from inside the diff. When a file leaves its group, the cursor SHALL move to the entry that followed it there, or to the one before, or to the other group when the group is empty, and its diff SHALL show.
+One command SHALL stage what the cursor is on, or unstage it when it is staged: a file or the marked files in the list; a change or the chosen lines in the diff. Another command SHALL do it for the whole file from inside the diff. When a file leaves its group because the user ran the command that stages, unstages or discards it, the cursor SHALL move to the entry that followed it there, or to the one before, or to the other group when the group is empty, and its diff SHALL show.
 
 #### Scenario: Look, stage, look, stage
 - **GIVEN** three unstaged files, the cursor on the first
@@ -209,6 +209,19 @@ One command SHALL stage what the cursor is on, or unstage it when it is staged: 
 - **GIVEN** the diff of a commit of the history
 - **WHEN** the user presses the key for stage
 - **THEN** nothing changes
+
+### Requirement: Nothing is staged unseen
+A key SHALL NOT stage, unstage or discard a file that is not under the shown cursor. When the cursor's file leaves its group for another reason than the user's own command, such as another program that changed the repository, the cursor SHALL NOT go to another entry, and these keys SHALL do nothing until the user moves the cursor.
+
+#### Scenario: Another program takes the file
+- **GIVEN** the cursor is on an unstaged file with its diff open, and other unstaged files are listed
+- **WHEN** another program reverts that file, and the user then presses the key for stage
+- **THEN** the diff says that the file has no changes, nothing is staged, and the next press of Down puts the cursor on the file that followed
+
+#### Scenario: A second stroke at once
+- **GIVEN** the cursor is on the last unstaged file, and staged files are listed
+- **WHEN** the user presses the key for stage, and again before the list shows the result
+- **THEN** that one file is staged, and the second press stages and unstages nothing
 
 ### Requirement: Commit and push by keys
 One command SHALL put the focus into the commit message and, pressed there, SHALL commit. After a commit the focus SHALL go to the changed files list when changes are left, otherwise to the graph on the new commit. A notice that a git action leaves, with the actions that it offers, SHALL be reachable by the keys that move between the panels.
