@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-28 08:55
-- Stage: 4. Triage done; fix round 3 (the second round for ANALYSIS-021, the first for QA-061 and QA-062)
-- Target: head=d8740d2 baseline=9c79b06 files=85 diff=514d3519a77f untracked=23/0e2f4ccc3823 (the finished change after fix round 2; the head moves with record commits only)
+- Updated (UTC): 2026-12-28 09:28
+- Stage: 3. Review of fix round 3
+- Target: head=f6a925a baseline=9c79b06 files=86 diff=63d6d0856620 untracked=24/3b92142b4274 (the finished change after fix round 3; the head moves with record commits only)
 - Waiting for the user: nothing. The user is away for the night.
-- Next: when Build 9 hands off, check its identity; the code analyzer rechecks ANALYSIS-021; QA rechecks QA-061 and QA-062 and runs the full suites on the final target. ANALYSIS-021 is then at its last round: still failing, it goes to the user. Then acceptance, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
+- Next: when QA 5 and Analysis 4 hand off, check both identities and triage. ANALYSIS-021 had its last round: still failing, it goes to the user. Then acceptance, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
 
 ## Current orchestrator
 
@@ -92,7 +92,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 8 | developer | Claude Code / role default | none | Fix round 2: ANALYSIS-001 (its last round), ANALYSIS-021, ANALYSIS-023, QA-041, QA-043, QA-044, and the slow test of `diff-keys.spec.ts` | `9c79b06`, identity files=82 diff=a2bf7bb31623 untracked=23/27a300061f4d | 2026-12-28 06:16 | 2026-12-28 07:37 | handed off | handoff in History; model claude-sonnet-5-6; two corrections by the PM before the review | none |
 | QA 4 | qa | Claude Code / role default | none | Recheck of fix round 2: QA-041, QA-043, QA-044; the behavior of ANALYSIS-001, 021 and 023; the main scenario by hand; the full suites; screenshots | `9c79b06`, identity files=85 diff=514d3519a77f untracked=23/0e2f4ccc3823 | 2026-12-28 07:40 | 2026-12-28 08:46 | handed off | [qa-004.md](qa-004.md); model claude-sonnet-5-6 | QA-061..QA-080 (used 061, 062) |
 | Analysis 3 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001, ANALYSIS-021 and ANALYSIS-023 and of what fix round 2 changed; targeted tests only | `9c79b06`, identity files=85 diff=514d3519a77f untracked=23/0e2f4ccc3823 | 2026-12-28 07:40 | 2026-12-28 08:20 | handed off | [analysis-003.md](analysis-003.md); model claude-opus-5-6 | ANALYSIS-041..ANALYSIS-060 (used 041-043) |
-| Build 9 | developer | Claude Code / role default | none | Fix round 3: ANALYSIS-021 (its last round), QA-061, QA-062, and three sentences of `docs/architecture.md` | `9c79b06`, identity files=85 diff=514d3519a77f untracked=23/0e2f4ccc3823 | 2026-12-28 08:55 | | running | handoff in History | none |
+| Build 9 | developer | Claude Code / role default | none | Fix round 3: ANALYSIS-021 (its last round), QA-061, QA-062, and three sentences of `docs/architecture.md` | `9c79b06`, identity files=85 diff=514d3519a77f untracked=23/0e2f4ccc3823 | 2026-12-28 08:55 | 2026-12-28 09:23 | handed off | handoff in History; model claude-sonnet-5-6 | none |
+| QA 5 | qa | Claude Code / role default | none | Recheck of fix round 3: QA-061, QA-062; the behavior of ANALYSIS-021 with two tabs; the full suites on the final target; screenshots | `9c79b06`, identity files=86 diff=63d6d0856620 untracked=24/3b92142b4274 | 2026-12-28 09:28 | | running | [qa-005.md](qa-005.md) | QA-081..QA-100 |
+| Analysis 4 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-021 and of what fix round 3 changed; targeted tests only | `9c79b06`, identity files=86 diff=63d6d0856620 untracked=24/3b92142b4274 | 2026-12-28 09:28 | | running | [analysis-004.md](analysis-004.md) | ANALYSIS-061..ANALYSIS-080 |
 
 ## Findings
 
@@ -100,9 +102,9 @@ Open 3 · deferred 12 · verified 20 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-021 | [Analysis 2](analysis-002.md) | B.5; decision 12; Nothing is staged unseen | warning | yes: after a change of the tab and back, a file taken away by another program puts the cursor on the first row, and Space writes it | assigned (fix round 2 of 2) | Build 9 | [Analysis 3](analysis-003.md): its first case is fixed, the case after a change of the tab still fails; [QA 4](qa-004.md): the first case holds in the built app |
-| QA-061 | [QA 4](qa-004.md) | A.7; Key hints; changed-files, open by mouse | warning | yes: after keys, a click in the middle of the cursor's row stages the file | assigned | Build 9 | none |
-| QA-062 | [QA 4](qa-004.md) | B.8; the keyboard specs in WebKit | warning | yes: a test of this change failed once in ten runs in WebKit, and a real press may be lost | assigned | Build 9 | none |
+| ANALYSIS-021 | [Analysis 2](analysis-002.md) | B.5; decision 12; Nothing is staged unseen | warning | yes: after a change of the tab and back, a file taken away by another program puts the cursor on the first row, and Space writes it | awaiting-verification (fix round 2 of 2) | Build 9 | [Analysis 3](analysis-003.md): its first case is fixed, the case after a change of the tab still fails; [QA 4](qa-004.md): the first case holds in the built app |
+| QA-061 | [QA 4](qa-004.md) | A.7; Key hints; changed-files, open by mouse | warning | yes: after keys, a click in the middle of the cursor's row stages the file | awaiting-verification | Build 9 | pending |
+| QA-062 | [QA 4](qa-004.md) | B.8; the keyboard specs in WebKit | warning | yes: a test of this change failed once in ten runs in WebKit, and a real press may be lost | awaiting-verification | Build 9 | pending |
 | ANALYSIS-007 | [Analysis 1](analysis-001.md) | C.4 | suggestion | no | deferred | PM | none |
 | ANALYSIS-008 | [Analysis 1](analysis-001.md) | C.1 to C.3 | suggestion | no | deferred | PM | none |
 | ANALYSIS-009 | [Analysis 1](analysis-001.md) | A.2; decision 1 | suggestion | no | deferred | PM | none |
@@ -328,6 +330,19 @@ Open 3 · deferred 12 · verified 20 · dismissed 0 · duplicate 0
   - After a mouse press on "Stage hunk" that takes the file's last change, the focus is on the page; the keys of the list work after the focus is back in it.
   - One of QA's disturbed runs wrote the same file twice under the cursor, the limit named above.
 - Not done by QA 4: the comparison of the page crash in reload loops (no budget; no crash in the suite or the trials); the mouse press on "Discard hunk" for the last change; a full read for quotes and private context (the PM reads the new reports at acceptance).
+
+### 2026-12-28 09:28 · Fix round 3 handed off; the rechecks start
+
+- Target: head=f6a925a baseline=9c79b06 files=86 diff=63d6d0856620 untracked=24/3b92142b4274. The PM ran the identity command and it gives the developer's end line. One new file, `ui/src/app/layout/file-list/badge-room.ts`; no file outside the assigned paths changed.
+- ANALYSIS-021: the analyzer's call, so that a list that becomes a different one, or is built again, sets its cursor on the chosen file. Two unit tests and a browser test with two real tabs; all three fail without the call.
+- QA-061: each row that has badges is measured. When its buttons with the badges would reach the middle of the row, the row shows no badges and they take no room; the answer does not depend on the pointer or the focus, so a press moves nothing. The old rule by a width of 315 px is gone. A browser test clicks the middle of the cursor's row at window widths of 1100, 1440 and 1920 px and with the narrowest panel: the file is chosen and nothing is written.
+- QA-062: by the developer's account the test was at fault. It reproduced the failure in 1 of 30 runs in WebKit: after the first round the test waited only for the staged list, and the press then used a row of the old unstaged list, which the new read removed. The test now waits for both lists. A user who presses in that moment loses the press and nothing is written. The press test then passed 30 of 30 in WebKit and in Edge.
+- `docs/architecture.md`: the sentences of lines 338 and 340 are corrected, and the rule for the row's badges is added.
+- The developer's choices that the user would notice: the buttons of a file row are slimmer everywhere, also under the mouse (padding from 6 to 3 px, gap from 4 to 2 px), so that the badges fit at the default panel width; a long key of the user or a narrower panel hides the row's badges; with a visible scrollbar the fit at the default width has about 2 px to spare, by calculation.
+- Existing tests changed: only the wait of QA-062, which adds an expectation.
+- The developer's checks on the final build, Windows, quiet mode, 2 browser workers: the build, the format check, 1,226 interface unit tests of 84 files, five specs in Edge (67 passed), the three keyboard specs in WebKit (27 passed), the press test 30 of 30 in both. Not run: the full browser suite, the .NET tests, a Mac, the real window with a real scrollbar.
+- The machine: 3.8 GB of 31 GB are free with no test running; the user's browser grew. The ten entries of test browsers from QA 3's time are still listed, and the system says that none of them runs, so they cannot be stopped; they go with the next restart.
+- The rechecks: QA 5 and Analysis 4 on this target at the same time. QA alone runs the full suites, with 2 browser workers.
 ## Follow-ups
 
 | ID | What | Moved to |
