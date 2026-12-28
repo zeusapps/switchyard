@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-28 15:58
-- Stage: 2. Build 10 fixes ANALYSIS-061 and QA-081; then a narrow recheck by QA and the code analyzer
-- Target: head=c752e93 baseline=9c79b06 files=86 diff=63d6d0856620 untracked=24/3b92142b4274 (the finished change after fix round 3; the head moves with record commits only)
+- Updated (UTC): 2026-12-28 16:36
+- Stage: 2. Build 11 fixes QA-101; then QA rechecks it
+- Target: head=c2b78f2 baseline=9c79b06 files=87 diff=63d6d0856620 untracked=25/8c9889562094 (the finished change after Build 10; the head moves with record commits only)
 - Waiting for the user: nothing. The user said at 15:05 to go on with the QA recheck
-- Next: the handoff of Build 10; the narrow recheck (QA: the file list's unit tests, the three keyboard specs in Edge and WebKit, the two changed tests repeated in WebKit; the code analyzer: ANALYSIS-061); then acceptance, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
+- Next: the handoff of Build 11; QA 7 rechecks QA-101 (the click at the middle at 955 to 965 px in Edge and WebKit, the file list's unit tests, `keyboard-operation` in both browsers); then acceptance, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
 
 ## Current orchestrator
 
@@ -100,16 +100,20 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 5 | qa | Claude Code / role default | none | Recheck of fix round 3: QA-061, QA-062; the behavior of ANALYSIS-021 with two tabs; the full suites on the final target; screenshots | `9c79b06`, identity files=86 diff=63d6d0856620 untracked=24/3b92142b4274 | 2026-12-28 09:28 | 2026-12-28 09:47 | stopped by the PM for the user's break, with its suites still running; can be continued | [qa-005.md](qa-005.md), a draft with open places; model claude-sonnet-5-6 | QA-081..QA-100 (none used so far) |
 | Analysis 4 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-021 and of what fix round 3 changed; targeted tests only | `9c79b06`, identity files=86 diff=63d6d0856620 untracked=24/3b92142b4274 | 2026-12-28 09:28 | 2026-12-28 09:38 | handed off | [analysis-004.md](analysis-004.md); model claude-opus-5-6 | ANALYSIS-061..ANALYSIS-080 (used 061, 062) |
 | QA 5b | qa | Claude Code / role default | none | Finishes the draft of QA 5 with a new agent, because the first one ended with its session: the full suites on the final target, the verdict on QA-062, the table of checks, the result, the identity at the end | `9c79b06`, identity files=86 diff=63d6d0856620 untracked=24/3b92142b4274 | 2026-12-28 15:06 | 2026-12-28 15:56 | handed off | [qa-005.md](qa-005.md), complete; model claude-sonnet-5-6 | QA-081..QA-100, the range of QA 5 (used 081) |
-| Build 10 | developer | Claude Code / role default | none | Fix round 4 of the change, round 1 of each finding: ANALYSIS-061, QA-081, and the pattern of the middle-click test | `9c79b06`, identity files=86 diff=63d6d0856620 untracked=24/3b92142b4274 | 2026-12-28 15:58 | | running | handoff in History | none |
+| Build 10 | developer | Claude Code / role default | none | Fix round 4 of the change, round 1 of each finding: ANALYSIS-061, QA-081, and the pattern of the middle-click test | `9c79b06`, identity files=86 diff=63d6d0856620 untracked=24/3b92142b4274 | 2026-12-28 15:58 | 2026-12-28 16:13 | handed off | handoff in History; model claude-sonnet-5-6 | none |
+| QA 6 | qa | Claude Code / role default | none | Narrow recheck of Build 10: QA-081, the behavior of ANALYSIS-061 in the built app, the corrected test pattern; the file list's unit tests, the three keyboard specs in Edge and WebKit, the two changed tests repeated in WebKit | `9c79b06`, identity files=87 diff=63d6d0856620 untracked=25/8c9889562094 | 2026-12-28 16:15 | 2026-12-28 16:34 | handed off | [qa-006.md](qa-006.md); model claude-sonnet-5-6 | QA-101..QA-120 (used 101) |
+| Analysis 5 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-061 and of what Build 10 changed; targeted unit tests only | `9c79b06`, identity files=87 diff=63d6d0856620 untracked=25/8c9889562094 | 2026-12-28 16:15 | 2026-12-28 16:32 | handed off | [analysis-005.md](analysis-005.md); model claude-opus-5-6 | ANALYSIS-081..ANALYSIS-100 (none used) |
+| Build 11 | developer | Claude Code / role default | none | Fix of QA-101: a margin in the rule of `badge-room.ts`, with tests | `9c79b06`, identity files=87 diff=63d6d0856620 untracked=25/8c9889562094 | 2026-12-28 16:38 | | running | handoff in History | none |
 
 ## Findings
 
-Open 2 · deferred 12 · verified 23 · dismissed 1 · duplicate 0
+Open 1 · deferred 12 · verified 25 · dismissed 1 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-061 | [Analysis 4](analysis-004.md) | A.7; Key hints; the remainder of QA-061 | suggestion | no; the user asked for the fix | assigned (fix round 1 of 2) | Build 10 | pending |
-| QA-081 | [QA 5](qa-005.md) | B.8; the keyboard specs in WebKit | warning | yes: a test of this change failed once in WebKit on a lock of git's index that the test's own read likely held; a hosted run can fail on it | assigned (fix round 1 of 2) | Build 10 | pending |
+| QA-101 | [QA 6](qa-006.md) | A.7; Key hints; decision 4 | warning | yes: at a window of 959 to 962 px "Stage" of the cursor's row starts less than 2 px right of the middle, and a click at the exact middle presses it | assigned (fix round 1 of 2) | Build 11 | pending |
+| ANALYSIS-061 | [Analysis 4](analysis-004.md) | A.7; Key hints; the remainder of QA-061 | suggestion | no; the user asked for the fix | verified | Build 10 | [Analysis 5](analysis-005.md): in the code, by a probe; [QA 6](qa-006.md): in the built app, the badges follow a new width with no key |
+| QA-081 | [QA 5](qa-005.md) | B.8; the keyboard specs in WebKit | warning | was blocking: a test of this change failed once in WebKit on a lock of git's index that the test's own read likely held | verified | Build 10 | [QA 6](qa-006.md): the three keyboard specs 27 of 27 three times in WebKit, the failed test 20 of 20; every polled read has the flag |
 | QA-061 | [QA 4](qa-004.md) | A.7; Key hints; changed-files, open by mouse | warning | was blocking: after keys, a click in the middle of the cursor's row staged the file | verified | Build 9 | [QA 5](qa-005.md): 24 clicks at three widths and two panel widths in both groups |
 | QA-062 | [QA 4](qa-004.md) | B.8; the keyboard specs in WebKit | warning | was blocking: a test of this change failed once in ten runs in WebKit | verified | Build 9 | [QA 5](qa-005.md): 30 of 30 in WebKit, and the fix meets the cause by reading |
 | ANALYSIS-007 | [Analysis 1](analysis-001.md) | C.4 | suggestion | no | deferred | PM | none |
@@ -385,6 +389,32 @@ Open 2 · deferred 12 · verified 23 · dismissed 1 · duplicate 0
 - QA-061 and QA-062: verified.
 - QA-081, warning, gated because task B.8 asks for the specs in WebKit and a hosted run can fail: the `status` helper of `keyboard-scenario.spec.ts` polls `git status` while the app writes, and that read can hold the lock of git's index. The cause is by reading, not proven. The fix is clear: `--no-optional-locks` in the reads that a spec polls, as `branches.spec.ts` has it. Assigned to Build 10 with ANALYSIS-061.
 - The full suites of QA 5b carry over to the target after Build 10 for everything but the file list's badges and the changed specs: Build 10 may touch only `badge-room.ts`, its unit test and the keyboard specs. The recheck checks that by the list of changed files.
+
+### 2026-12-28 16:15 · Build 10 handed off; the narrow recheck starts
+
+- Target: head=c2b78f2 baseline=9c79b06 files=87 diff=63d6d0856620 untracked=25/8c9889562094, by the PM's own run. Files written since the start of Build 10, by the PM's check of the write times: `badge-room.ts`, the new `badge-room.spec.ts`, `keyboard-operation.spec.ts`, `keyboard-scenario.spec.ts`. All four are new files of this change, so the diff of tracked files is the same; none is outside the assigned paths. The full suites of QA 5 therefore carry over for everything but these files.
+- ANALYSIS-061: the row is found in `ngOnInit`. A new unit test and a new case of the browser test fail without the fix (the browser case in Edge; not tried without the fix in WebKit).
+- The developer's change of the assignment: the browser case narrows the window to 900 px, not 960. At 960 px "Stage" of the fixed build starts 1 px right of the middle in Edge, so the badges rightly stay.
+- The write pattern of the middle-click test now matches the write addresses.
+- QA-081: `--no-optional-locks` in the polled git reads of `keyboard-operation.spec.ts` and `keyboard-scenario.spec.ts`; `keyboard-diff.spec.ts` needed none.
+- The developer's checks, Windows, quiet mode: the format check, 72 unit tests of the file list's folder, `keyboard-operation` in Edge and WebKit (14 each), the two tests 20 of 20 in WebKit, both builds. Not run: the full suites, a Mac, the real window.
+- The rechecks: QA 6 runs the browser tests; Analysis 5 runs targeted unit tests only.
+
+### 2026-12-28 16:32 · Analysis 5 handed off
+
+- Identity before and after the same: files=87 diff=63d6d0856620 untracked=25/8c9889562094. No new finding.
+- ANALYSIS-061 holds in the code, by a probe on the real list template with 2,000 files: the row is observed, a change of the width alone measures again, all observers are released, an arrow costs at most two measurements as before. That the second observation cannot loop is by reading; no time was measured. The PM marks the finding verified after QA 6's result in a browser.
+- The new unit test tests the real directive and fails with the old code. Every polled git read that can write the index has `--no-optional-locks`. The write pattern matches the three addresses.
+- The four files reach only the badges of the file list's rows, so the full suites of QA 5 carry over.
+- Not verified by it: a real browser layout, WebKit, a Mac.
+
+### 2026-12-28 16:36 · QA 6 handed off; its triage; Build 11 starts
+
+- Identity before and after the same: files=87 diff=63d6d0856620 untracked=25/8c9889562094; the PM's own run agrees.
+- QA-081 verified. ANALYSIS-061 verified, with Analysis 5. The write pattern is confirmed. QA agrees that the full suites of QA 5 carry over. The format check passed. Hygiene passed, also over the lines of commit `c2b78f2`.
+- Numbers, Windows, quiet mode, 2 workers: the three keyboard specs in WebKit 27 of 27 three times and in Edge 27 of 27; "the same key unstages" 20 of 20 in WebKit; 72 unit tests of the file list's folder. Not run: the full suites, a Mac, the real window.
+- QA-101, new, warning, not caused by Build 10: the rule of `badge-room.ts` lets the buttons with badges stay when they end just short of the middle. At a window of 959 to 962 px "Stage" starts 0.8 to 1.3 px right of the middle, and a click at the exact middle, or half a pixel right of it, presses it. At 958 px the badges go, and from 963 px the click is on the row. Tried in headless Edge only.
+- Triage: gated, because the user's decision of 08:55 and the architecture text say that a click in the middle chooses the file. The fix is clear and in scope: a margin of a few pixels in the comparison, as QA proposes. Assigned to Build 11 with no question to the user. This is the first round of QA-101.
 ## Follow-ups
 
 | ID | What | Moved to |
