@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-28 17:30
-- Stage: 5. Accept: the change is committed on its branch; the last .NET run and the trial package wait for memory
+- Updated (UTC): 2026-12-28 18:05
+- Stage: Gate B. The change is accepted and committed; the trial package is built
 - Target: head=83308f1 baseline=9c79b06 files=87 diff=63d6d0856620 untracked=25/fdbdb994bcba (the finished change after Build 11; the head moves with record commits only)
-- Waiting for the user: whether the PM runs the full .NET suite and builds the trial package now, with about 3 GB of 31 GB free, or after the user has freed memory
-- Next: the full .NET suite once on the last target (the profile asks for it before the trial package; the client stopped the PM's first run for low memory, after the build passed); the trial package and the trial steps; then acceptance, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
+- Waiting for the user: the trial, the word on each choice made in the user's place (keep or change), and the approval of the push of the branch and, after a green Validate, the merge into `main`
+- Next, after the approval: push `change/operate-by-keyboard`, wait for Validate on the pushed commit, merge, archive, the completion note with the follow-ups, the clean-up of the branch and the trial folder, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
 
 ## Current orchestrator
 
@@ -73,6 +73,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-28 15:05 | The user told the PM to go on with the QA recheck | QA 5b starts; the unattended time ended when the user came back, so the PM asks again where two options are reasonable |
 | 2026-12-28 15:20 | The user decided ANALYSIS-061: the fix is made now, in this change, with a narrow recheck. The other option: defer it to a follow-up | Build 10 after QA 5b ends, because the fix changes the target that QA 5b reviews |
 | 2026-12-28 15:20 | The user accepted ANALYSIS-062 as a known limit: a cursor that nobody set can still go to another row when its file leaves, and the key writes the file that is drawn as the cursor. The other option: a fix in code | One sentence in the requirement "Nothing is staged unseen" and in design decision 12; no code |
+| 2026-12-28 17:40 | The user told the PM to run the full .NET suite and to build the trial package with about 3 GB of memory free | Both ran |
 | 2026-12-28 08:55 | In the user's place: the requirement "Stage and unstage by one key" and design decision 12 now say that the cursor moves on after the user's own command, and a new requirement "Nothing is staged unseen" holds the rule for a file that another program takes away and for a second stroke before the list shows the result. The other option: leave the plan's text as it was, which would contradict `repository-refresh` after the archive | The change's spec and design; `openspec validate --strict` passes |
 | 2026-12-28 08:55 | In the user's place: the buttons of the cursor's row with their key badges never reach the middle of the row, so that a click on the row chooses the file; where they would not fit, the row shows no badges. The other option: wide buttons, with a click in the middle that stages the file | Build 9 |
 | 2026-12-28 06:16 | In the user's place: in a narrow diff the hunk buttons show no key badges, so that "Discard hunk" stays whole; the keys still work and are on the shortcuts screen. The other option: a second row for the buttons | Build 8 |
@@ -434,6 +435,14 @@ Open 0 · deferred 12 · verified 26 · dismissed 1 · duplicate 0
 - Task D.4, the PM's: the README has a section "Keyboard" with the default keys, checked against `DEFAULT_KEYS` of `keymap.ts`; the roadmap row says built and reviewed, waiting at gate B. The completion note comes at the close, so D.4 stays open: 25 of 26 tasks.
 - The profile asks for the full .NET suite once more on the last target before the trial package. The PM's run: the build passed; the client stopped the test run because the system was low on memory. About 3 GB of 31 GB were free afterwards with no process of the PM left. Not run again yet. QA 5's run of the suite (1,259 passed) was on the target before Builds 10 and 11, which changed no .NET file.
 - Not verified: a Mac; the real window, with a real scrollbar and the keys that the window host or the system can take; a screen reader; a second keyboard layout.
+
+### 2026-12-28 18:05 · The last .NET run, the trial package, gate B
+
+- The change commit is `c540733`; the commit of its ledger line is `3792956`. The tree is clean.
+- The full .NET suite on the last target, by the PM, Windows, quiet mode: 1,259 passed, 0 failed, 0 skipped.
+- The memory: about 13 GB of the 31 GB are in the system's own pools (paged 8.1 GB, non-paged 4.8 GB), of which the processes account for 0.2 GB. The cause is not known; only a restart frees it. No process of the tests was left.
+- The trial package, by `scripts/package.ps1 -AllowDirty` in quiet mode: version 0.1.3 (3792956), a development build, in a folder `switchyard-trial-10a` of the user's temporary folder. It goes away with the clean-up after the merge.
+- Acceptance holds: every finding has its decision, the reviews cover the last target, and the gaps are named in the Completion section. Gate B is put to the user with the list of the choices made in the user's place.
 - The developer's checks, Windows, quiet mode: 74 unit tests of the file list's folder, `keyboard-operation` in Edge and WebKit (14 each), the Release build. Not run: the full suites, a Mac, the real window.
 ## Follow-ups
 
@@ -444,8 +453,8 @@ Open 0 · deferred 12 · verified 26 · dismissed 1 · duplicate 0
 ## Completion
 
 - Current reports: [qa-005.md](qa-005.md), [qa-006.md](qa-006.md), [qa-007.md](qa-007.md), [analysis-004.md](analysis-004.md), [analysis-005.md](analysis-005.md)
-- Acceptance: the scenarios have evidence as the History entry of 2026-12-28 17:30 says; the last .NET run and the trial package are open
+- Acceptance: the scenarios have evidence as the History entry of 2026-12-28 17:30 says; the full .NET suite passed on the last target; the trial package is built
 - Findings: 0 open, 26 verified, 12 deferred, 1 dismissed
-- Gaps not verified: a Mac; the real window; a screen reader; a second keyboard layout; the full .NET suite after Builds 10 and 11
+- Gaps not verified: a Mac; the real window; a screen reader; a second keyboard layout; the full browser suite after Builds 10 and 11, which carries over from QA 5
 - Commit: `c540733` on `change/operate-by-keyboard`, 96 files (87 of the implementation, the README, the roadmap and the change's records); not pushed, and its CI run: not run
 - OpenSpec tasks: 25 of 26; D.4 closes with the completion note
