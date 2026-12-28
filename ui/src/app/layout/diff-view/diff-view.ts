@@ -162,6 +162,11 @@ export class DiffView {
   protected readonly chosenLines = this.selection.chosen;
   /** The line that the keyboard is on. */
   protected readonly cursor = this.selection.cursor;
+  /**
+   * A step was made while the diff did not have the focus, as from the changed files list: the cursor is then marked there too,
+   * until the diff takes the focus. Without the mark a step between changes that are all on the screen shows nothing.
+   */
+  protected readonly stepped = signal(false);
   /** The hunk of the cursor, whose buttons show their keys; none while lines are chosen, as the key then acts on those. */
   protected readonly cursorHunk = computed(() => {
     const cursor = this.cursor();
@@ -810,6 +815,7 @@ export class DiffView {
   private step(direction: 1 | -1): void {
     const open = this.open();
     if (!open) return;
+    if (!document.activeElement?.matches(".diff-viewport")) this.stepped.set(true);
     // A stroke before the file is read is not lost: the cursor lands on its first or its last change once it is there.
     if (open.status === "loading") return this.arriving.set({ from: null, land: direction > 0 ? "first" : "last", focus: this.arriving()?.focus ?? false });
     if (open.status === "ready" && this.markdownPath() && open.markdownView === "rendered") {

@@ -84,6 +84,19 @@ describe("the lookup", () => {
     expect(commandsOf(strokeOf(press("P", "KeyP", { ctrlKey: true, shiftKey: true }), false), false)).toEqual([]);
   });
 
+  it("goes to a panel by Alt with a digit on Windows and Cmd with it on a Mac, by the physical key and not by the number pad", () => {
+    const press = (key: string, code: string, held: object) => ({ key, code, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...held });
+    const panels = ["panel-sidebar", "panel-main", "panel-files", "panel-message"];
+    // A layout that types another sign on the key of a digit.
+    const of = (mac: boolean, held: object) => ["&", "é", '"', "'"].map((key, at) => commandsOf(strokeOf(press(key, `Digit${at + 1}`, held), mac), mac));
+    expect(of(false, { altKey: true })).toEqual(panels.map((panel) => [panel]));
+    expect(of(true, { metaKey: true })).toEqual(panels.map((panel) => [panel]));
+    expect(of(false, { ctrlKey: true })).toEqual([[], [], [], []]);
+    // Alt with the number pad types a character by its number.
+    expect(commandsOf(strokeOf(press("1", "Numpad1", { altKey: true }), false), false)).toEqual([]);
+    expect([keyText("Alt+1", false), keyText("Mod+1", true)]).toEqual(["Alt+1", "⌘1"]);
+  });
+
   it("gives the panel's entry before the window's", () => {
     expect(lookup(DEFAULT_KEYS, "Escape", ["graph", "window"], false).map((found) => found.command)).toEqual(["end", "close-diff"]);
   });

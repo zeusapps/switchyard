@@ -13,6 +13,8 @@ test.afterAll(async () => sandbox.dispose());
 
 /** The signs that the app writes: macOS in WebKit on a Mac has its own. */
 const mac = process.platform === "darwin";
+/** The direct key of a panel: Alt with a digit, Cmd with it on a Mac. */
+const panel = (digit: number) => `${mac ? "Meta" : "Alt"}+${digit}`;
 
 const graph = (page: Page) => page.getByTestId("graph");
 const list = (page: Page) => page.getByTestId("file-list");
@@ -196,7 +198,7 @@ test("a refused push is answered from its notice by keys", async ({ signedIn: pa
   await expect(notice).toHaveAttribute("data-kind", "diverged");
   // The notice that held the focus is gone: the focus went on to the main view, not to nothing.
   await expect(graph(page)).toBeFocused();
-  await page.keyboard.press("ControlOrMeta+2");
+  await page.keyboard.press(panel(2));
   await reach("repo-notice-pull-merge");
   await page.keyboard.press("Space");
   await expect.poll(() => repo.git("log", "--format=%H", "HEAD").split("\n")).toContain(theirs);
@@ -215,7 +217,7 @@ test("a commit is gone into with its file shown, and its files cannot be staged"
   repo.git("commit", "--quiet", "--message", "Change a");
   await open(page, repo, 2);
 
-  await page.keyboard.press("ControlOrMeta+2");
+  await page.keyboard.press(panel(2));
   await expect(graph(page)).toBeFocused();
   // Down to the last commit, under the uncommitted changes.
   await page.keyboard.press("End");
@@ -233,7 +235,7 @@ test("a commit is gone into with its file shown, and its files cannot be staged"
   expect(status(repo)).toEqual([" M b.txt", " M c.txt"]);
 
   // The key of the message goes to it from here.
-  await page.keyboard.press("ControlOrMeta+4");
+  await page.keyboard.press(panel(4));
   await expect(page.getByTestId("commit-summary")).toBeFocused();
   await expect(page.getByTestId("working-tree-summary")).toBeVisible();
 });
@@ -247,7 +249,7 @@ test("every move of the cursor shows the file it ends on, and a held arrow reads
   repo.git("commit", "--quiet", "--message", "Many files");
   await open(page, repo, 2);
 
-  await page.keyboard.press("ControlOrMeta+2");
+  await page.keyboard.press(panel(2));
   // The panel key focuses after its turn: a key sent at once can come before it.
   await expect(graph(page)).toBeFocused();
   await page.keyboard.press("Home");
@@ -299,7 +301,7 @@ test("every move of the cursor shows the file it ends on, and a held arrow reads
 
   // A folder of the tree is not opened or closed by an arrow, and Shift with an arrow only marks.
   await command(page, "Tree of files");
-  await page.keyboard.press("ControlOrMeta+3");
+  await page.keyboard.press(panel(3));
   await page.keyboard.press("Home");
   const folder = page.getByTestId("file-folder");
   await expect(folder).toHaveAttribute("aria-expanded", "true");
@@ -373,7 +375,7 @@ test("after another tab and back, another program takes the chosen file away and
   repo.git("checkout", "--quiet", "--", "b.txt");
   await expect(page.getByRole("heading", { name: "This file has no changes any more." })).toBeVisible();
   await expect(cursorName(page)).toHaveCount(0);
-  await page.keyboard.press("ControlOrMeta+3");
+  await page.keyboard.press(panel(3));
   await expect(list(page)).toBeFocused();
   await page.keyboard.press("Space");
   await expect(cursorName(page)).toHaveCount(0);
@@ -397,7 +399,7 @@ test("a press on a button of the diff that takes the last change moves no cursor
   await expect(groupCount(page, "staged")).toHaveText("1 file");
   await expect(cursorName(page)).toHaveCount(0);
 
-  await page.keyboard.press("ControlOrMeta+3");
+  await page.keyboard.press(panel(3));
   await expect(list(page)).toBeFocused();
   await page.keyboard.press("Space");
   await expect(cursorName(page)).toHaveCount(0);

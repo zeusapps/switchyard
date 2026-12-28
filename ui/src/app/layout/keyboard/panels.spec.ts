@@ -107,6 +107,26 @@ describe("the walk of the panels", () => {
     expect(at()).toBe("files");
   });
 
+  it("goes to the sidebar's tree also after the raccoon or the filter had the focus in the sidebar", () => {
+    const { panels, focus, at, walk } = setup();
+    document.querySelector("app-sidebar")!.insertAdjacentHTML("afterbegin", '<input data-testid="sidebar-filter" id="filter">');
+    document.querySelector("app-sidebar")!.insertAdjacentHTML("beforeend", '<button data-testid="mascot" id="mascot">Raccoon</button>');
+    for (const other of ["mascot", "filter"]) {
+      focus(other);
+      focus("graph");
+      panels.focus("sidebar");
+      expect(at()).toBe("sidebar");
+      focus(other);
+      focus("tab");
+      expect(walk(1)).toEqual(["sidebar"]);
+    }
+    // Without a tree the filter is the entry, and never the raccoon.
+    document.querySelector('[data-testid="sidebar-tree"]')!.remove();
+    focus("mascot");
+    panels.focus("sidebar");
+    expect(at()).toBe("filter");
+  });
+
   it("gives the diff the main view while one is open", () => {
     const { panels, focus, at } = setup();
     focus("graph");

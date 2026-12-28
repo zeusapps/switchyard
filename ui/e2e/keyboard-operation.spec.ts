@@ -23,6 +23,8 @@ const command = async (page: Page, title: string) => {
 const mac = process.platform === "darwin";
 const series = (second: string) => (mac ? `⌘G ${second}` : `Ctrl+G ${second}`);
 const chord = (name: string) => (mac ? `⌘${name}` : `Ctrl+${name}`);
+/** The direct key of a panel: Alt with a digit, Cmd with it on a Mac. */
+const panel = (digit: number) => `${mac ? "Meta" : "Alt"}+${digit}`;
 
 async function open(page: Page, name: string) {
   const repo = sandbox.create(name);
@@ -281,25 +283,51 @@ test("the panel keys go around the window and come back to the same entry", asyn
   await expect(page.getByTestId("toolbar-fetch")).toBeFocused();
 
   // The sidebar's branch is kept, and the ring shows also after a click.
-  await page.keyboard.press("ControlOrMeta+1");
+  await page.keyboard.press(panel(1));
   await expect(page.getByTestId("sidebar-tree")).toBeFocused();
   await page.keyboard.press("ArrowDown");
   const branch = await page.getByTestId("sidebar-tree").getAttribute("aria-activedescendant");
   await page.getByTestId("app-name").click();
-  await page.keyboard.press("ControlOrMeta+3");
+  await page.keyboard.press(panel(3));
   await expect(page.getByTestId("file-list")).toBeFocused();
   expect(await focused(page).evaluate((element) => element.matches(":focus-visible"))).toBe(true);
-  await page.keyboard.press("ControlOrMeta+1");
+  await page.keyboard.press(panel(1));
   await expect(page.getByTestId("sidebar-tree")).toBeFocused();
   await expect(page.getByTestId("sidebar-tree")).toHaveAttribute("aria-activedescendant", branch!);
-  await page.keyboard.press("ControlOrMeta+4");
+  await page.keyboard.press(panel(4));
   await expect(page.getByTestId("commit-summary")).toBeFocused();
-  await page.keyboard.press("ControlOrMeta+2");
+  await page.keyboard.press(panel(2));
   await expect(graph(page)).toBeFocused();
 
-  // From the command panel too.
-  await command(page, "Go to the sidebar");
-  await expect(page.getByTestId("sidebar-tree")).toBeFocused();
+  // The key and the walk go to the tree and never to the raccoon at its foot, also after he or the filter had the focus.
+  const tree = page.getByTestId("sidebar-tree");
+  await page.getByTestId("sidebar-filter").focus();
+  await page.keyboard.press(panel(2));
+  await expect(graph(page)).toBeFocused();
+  await page.keyboard.press(panel(1));
+  await expect(tree).toBeFocused();
+  await page.getByTestId("mascot").focus();
+  await page.keyboard.press(panel(1));
+  await expect(tree).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(tree).not.toHaveAttribute("aria-activedescendant", branch!);
+  await page.getByTestId("mascot").focus();
+  await page.keyboard.press(panel(2));
+  // Back from the graph: the toolbar, then the sidebar.
+  await page.keyboard.press("Shift+F6");
+  await page.keyboard.press("Shift+F6");
+  await expect(tree).toBeFocused();
+  // In a text field too.
+  await page.getByTestId("sidebar-filter").focus();
+  await page.keyboard.press(panel(3));
+  await expect(page.getByTestId("file-list")).toBeFocused();
+
+  // From the command panel too, which names the key.
+  await page.keyboard.press("ControlOrMeta+p");
+  await input(page).fill("Go to the sidebar");
+  await expect(dialog(page).getByRole("option").first().locator("kbd")).toHaveText(mac ? "⌘1" : "Alt+1");
+  await input(page).press("Enter");
+  await expect(tree).toBeFocused();
 });
 
 test("the tab bar and the toolbar are one Tab stop each with arrows inside, and so is a menu's row of colors", async ({ signedIn: page }) => {

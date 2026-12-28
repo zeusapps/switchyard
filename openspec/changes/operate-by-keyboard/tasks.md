@@ -36,4 +36,9 @@
 - [x] D.1 Describe commands, the key map, the key file with an example, the series, and the panel order in `docs/architecture.md`. Verify by the recorded text.
 - [x] D.2 Take screenshots in light and dark of: the toolbar and the changed files with badges, a menu with keys, the strip of the git series, the shortcuts screen. Verify that the files are in the change's `screenshots/`.
 - [x] D.3 Run the format check and the unit tests of the touched parts after each group, and name them in the handoff. The full suites are QA's.
+## E. After the user's trial at gate B
+
+- [x] E.1 After the user's trial: the four panel keys on Windows are Alt+1 to Alt+4, the sidebar's key never lands on the mascot, and a step to the next change from the file list shows its place in a code diff. Verify with unit tests and the keyboard specs.
+- [ ] E.2 Let a command of the whole window, and the leader of a series, take a single key that runs anywhere but in a text field (decision 6). Verify with unit tests for the check of the key map, the handler in and outside a text field, a panel's own single key that wins, and a browser test with a key file.
+- [ ] E.3 Draw each key as a keycap with signs for Shift, Enter, Tab, Backspace, Delete and the arrows, by one function for badges, menus, the command panel, the strip and the shortcuts screen (decision 4). Verify with unit tests on both systems, the room of the row's badges, and screenshots in light and dark.
 - [ ] D.4 Update the status of step 10a in `docs/roadmaps/v1.md`, with its completion note, and add the list of shortcuts for a reader of the repository; verify that the row links the change.

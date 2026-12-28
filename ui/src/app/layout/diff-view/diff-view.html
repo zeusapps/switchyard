@@ -1,5 +1,5 @@
 @if (open(); as item) {
-  <section class="viewer" tabindex="-1" data-testid="diff-view" [attr.data-layout]="sideBySide() ? 'sideBySide' : 'unified'" [attr.data-status]="item.status" [attr.data-unchanged]="unchanged() ? 'true' : null" [class.unchanged-view]="unchanged()">
+  <section class="viewer" tabindex="-1" data-testid="diff-view" [attr.data-layout]="sideBySide() ? 'sideBySide' : 'unified'" [attr.data-status]="item.status" [attr.data-unchanged]="unchanged() ? 'true' : null" [class.unchanged-view]="unchanged()" [class.stepped]="stepped()">
     <header class="toolbar">
       <div class="file-heading">
         <div class="path-row">
@@ -162,6 +162,7 @@
               [attr.aria-activedescendant]="choosing() && cursor() !== null ? 'diff-line-' + cursor() : null"
               (wheel)="horizontalWheel($event)"
               (keydown)="choiceKey($event)"
+              (focus)="stepped.set(false)"
               (toggleline)="toggleLine()"
             >
               <div *cdkVirtualFor="let row of rows(); trackBy: trackRow" class="diff-row" [class.fold-row]="isFold(row)" [class.paired-row]="isPair(row)" data-testid="diff-row">

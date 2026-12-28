@@ -12,6 +12,8 @@ const sandbox = new Sandbox();
 test.afterAll(async () => sandbox.dispose());
 
 const mac = process.platform === "darwin";
+/** The direct key of a panel: Alt with a digit, Cmd with it on a Mac. */
+const panel = (digit: number) => `${mac ? "Meta" : "Alt"}+${digit}`;
 /** A picture of one pixel, which git takes for a binary file. */
 const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
@@ -48,7 +50,7 @@ test("a commit is read change by change across its files, with a picture as one 
   repo.git("commit", "--quiet", "--message", "Change three files");
   await open(page, repo, 2);
 
-  await page.keyboard.press("ControlOrMeta+2");
+  await page.keyboard.press(panel(2));
   await expect(page.getByTestId("graph")).toBeFocused();
   await page.keyboard.press("Home");
   await expect(page.getByTestId("subject")).toHaveText("Change three files");
@@ -126,7 +128,7 @@ test("a commit is read change by change across its files, with a picture as one 
   await page.keyboard.press("f");
 
   // Tree or flat list: the cursor stays on the file.
-  await page.keyboard.press("ControlOrMeta+3");
+  await page.keyboard.press(panel(3));
   await expect(cursorName(page)).toHaveText("c.txt");
   await page.keyboard.press("t");
   await expect(page.getByTestId("mode-tree")).toHaveAttribute("aria-pressed", "true");
@@ -135,6 +137,34 @@ test("a commit is read change by change across its files, with a picture as one 
   await page.keyboard.press("t");
   await expect(page.getByTestId("mode-path")).toHaveAttribute("aria-pressed", "true");
   await expect(cursorName(page)).toHaveText("c.txt");
+});
+
+test("each step from the changed files list marks its change, which is on the screen already", async ({ signedIn: page }) => {
+  const repo = sandbox.create("step-marks");
+  for (const file of ["a.ts", "b.ts"]) repo.write(file, numbered(40));
+  repo.git("add", "--all");
+  repo.git("commit", "--quiet", "--message", "Start");
+  repo.write("a.ts", numbered(40, [5, 15, 25]));
+  repo.write("b.ts", numbered(40, [8]));
+  await open(page, repo, 1);
+  await goToChanges(page);
+  await expect(diffPath(page)).toHaveText("a.ts");
+  await expect(list(page)).toBeFocused();
+
+  const marked = page.locator('[data-testid="diff-viewport"] .unified-line.cursor-line');
+  for (const line of ["line 5", "line 15", "line 25"]) {
+    await next(page);
+    await expect(cursorLine(page)).toHaveText(line);
+    await expect(marked.first()).toHaveCSS("outline-style", "solid");
+    await expect(diffPath(page)).toHaveText("a.ts");
+  }
+  // The keys of a change run in the diff only, so their badges stay hidden.
+  await expect(page.locator('[data-testid="hunk-stage"] app-key-hint').filter({ visible: true })).toHaveCount(0);
+  await expect(list(page)).toBeFocused();
+  await next(page);
+  await expect(diffPath(page)).toHaveText("b.ts");
+  await expect(cursorLine(page)).toHaveText("line 8");
+  await expect(marked.first()).toHaveCSS("outline-style", "solid");
 });
 
 test("a part of a file is staged by keys, and then the whole file with the next one shown", async ({ signedIn: page }) => {

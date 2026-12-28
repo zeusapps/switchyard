@@ -771,9 +771,10 @@ button {
   visibility: visible;
 }
 
-// Where the keyboard is, while the diff has it: a bar and a frame on the cursor's line, over the colors of the change, a filled number
+// Where the keyboard is, while the diff has it or after a step from the changed files list: a bar and a frame on the cursor's line, over the colors of the change, a filled number
 // column, and the header of the change that the keys act on. A chosen line has a thin frame and a light number column.
-.diff-viewport:focus-visible {
+.diff-viewport:focus-visible,
+.viewer.stepped .diff-viewport {
   .unified-line.cursor-line,
   .side-line.cursor-line {
     box-shadow: inset 6px 0 0 var(--accent);

@@ -135,8 +135,9 @@ export class Panels {
 
   /** Where a panel puts the focus now, or null when it is not shown. */
   entry(panel: PanelId): HTMLElement | null {
-    // The changed files list keeps its own cursor, and a notice starts at the first action that it offers.
-    const last = panel === "files" || panel === "notice" ? undefined : this.memory.get(this.key(panel));
+    // The changed files list and the sidebar's tree keep their own cursor, and a notice starts at the first action that it offers.
+    // So the sidebar never gives back another thing that had the focus in it, such as the raccoon or the filter.
+    const last = panel === "files" || panel === "notice" || panel === "sidebar" ? undefined : this.memory.get(this.key(panel));
     if (last?.isConnected && shown(last) && this.panelOf(last) === panel) return last;
     const selector = ROOTS.find(([id]) => id === panel)![1];
     const roots = Array.from(this.document.querySelectorAll<HTMLElement>(selector)).filter(shown);

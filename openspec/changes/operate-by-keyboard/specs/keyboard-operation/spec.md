@@ -69,6 +69,11 @@ A key without a modifier or a function key SHALL run only while the focus is in 
 - **WHEN** the user types letters, digits, spaces and brackets
 - **THEN** every character lands in the message and no command runs
 
+#### Scenario: A key without a modifier for the whole window
+- **GIVEN** the user's key file gives the command that goes to the changed files the key D alone
+- **WHEN** the user presses D with the focus in the graph, and then types a D into the commit message
+- **THEN** the first press goes to the changed files, and the second lands in the message and runs nothing
+
 #### Scenario: Behind a dialog
 - **GIVEN** a question is open
 - **WHEN** the user presses the keys for fetch
@@ -96,7 +101,7 @@ In the default key map no command that can lose work SHALL run without the app's
 - **THEN** the question for discarding that file opens, and nothing is discarded before the user confirms
 
 ### Requirement: Key hints
-A button whose command has a key SHALL show that key as a small badge, and every menu entry and every entry of the command panel SHALL show it beside the name, in the names that the user's system gives the keys. A button of a row or of a change SHALL show its badge only where the cursor is. A setting SHALL hide the badges of buttons; they are shown by default.
+A button whose command has a key SHALL show that key as a small badge, and every menu entry and every entry of the command panel SHALL show it beside the name, each key of a stroke drawn as a keycap, with a sign for a key that has a common one. A button of a row or of a change SHALL show its badge only where the cursor is. A setting SHALL hide the badges of buttons; they are shown by default.
 
 #### Scenario: The toolbar
 - **WHEN** a repository is open
@@ -115,6 +120,11 @@ A button whose command has a key SHALL show that key as a small badge, and every
 #### Scenario: Hidden
 - **WHEN** the user turns the key hints off
 - **THEN** no button shows a badge, and menus and the command panel still show the keys
+
+#### Scenario: Keycaps with signs
+- **GIVEN** the app runs on Windows and a command has the key Ctrl+Shift+Enter
+- **WHEN** a button, a menu entry or the shortcuts screen shows that key
+- **THEN** it shows three keycaps: Ctrl as a word, Shift and Enter by their signs
 
 #### Scenario: On a Mac
 - **WHEN** the app runs on macOS

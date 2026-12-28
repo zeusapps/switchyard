@@ -118,6 +118,20 @@ describe("the diff by keys", () => {
     expect(back).toEqual(["c.txt 1", "b.bin null", "a.txt 13", "a.txt 1"]);
   });
 
+  it("marks the change of a step from outside the diff, until the diff takes the focus", async () => {
+    const { host, view, run, viewport, fixture } = setup();
+    const marked = () => host.querySelector(".viewer")!.classList.contains("stepped");
+    expect(marked()).toBe(false);
+    await run("next-change");
+    expect([view.cursor(), marked()]).toEqual([1, true]);
+    viewport().focus();
+    fixture.detectChanges();
+    expect(marked()).toBe(false);
+    // With the focus in the diff its own marks show the cursor.
+    await run("next-change");
+    expect([view.cursor(), marked()]).toEqual([13, false]);
+  });
+
   it("keeps the focus in the diff on the next file, and puts the cursor on its first change", async () => {
     const { view, run, host, viewport, activeDiff } = setup();
     viewport().focus();
