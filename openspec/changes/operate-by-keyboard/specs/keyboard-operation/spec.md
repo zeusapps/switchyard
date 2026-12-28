@@ -20,7 +20,7 @@ Every action that a key can run SHALL be a command of the app that the command p
 - **THEN** nothing is committed, and the app says why in the same words as the unavailable command does
 
 ### Requirement: One key map
-Every key that runs a command SHALL come from one key map, which says for each command its key on Windows and on macOS and the place where the key runs: the whole window or one panel. The key that runs a command and the text that shows it SHALL always be the same. No two commands that can run in the same place SHALL have the same key.
+Every key that runs a command SHALL come from one key map, which says for each command its key on Windows and on macOS and the place where the key runs: the whole window or one panel. The key that runs a command and the text that shows it SHALL always be the same. No two commands that can run in the same place SHALL have the same key; the one exception is a key without a modifier that a panel and the whole window both have, which runs the panel's command in that panel.
 
 #### Scenario: The text and the key agree
 - **GIVEN** the command panel shows a key beside "Find commits"
@@ -62,7 +62,7 @@ A key that uses the main modifier SHALL use Ctrl on Windows and Cmd on macOS, an
 - **THEN** the command panel opens
 
 ### Requirement: Keys do not fight with typing
-A key without a modifier or a function key SHALL run only while the focus is in the panel of that key and not in a text field. While a dialog, a menu, the command panel or a key series is open, only the keys of that surface SHALL run.
+A key without a modifier SHALL run only while the focus is in the place of that key, one panel or the whole window, and not in a text field. While a dialog, a menu, the command panel or a key series is open, only the keys of that surface SHALL run.
 
 #### Scenario: Typing a message
 - **GIVEN** the focus is in the commit message
@@ -184,6 +184,24 @@ Commands for the next and the previous change SHALL move through the shown diff,
 - **WHEN** the user steps on from the last change of the file before
 - **THEN** the image is shown as one stop, and the next step goes to the file after it
 
+### Requirement: See a change after a step
+The change that a step lands on SHALL be shown in the middle of the view; a change that is taller than the view SHALL be shown from its top. Commands SHALL scroll the open diff down and up by half of its height, with the focus in the changed files list or in the diff, and SHALL move neither the list's cursor nor the place that the next step starts from.
+
+#### Scenario: A change in the middle
+- **GIVEN** a long file with a change of five lines far down, and the focus in the changed files list
+- **WHEN** the user steps to that change
+- **THEN** the five lines are in the middle of the view, with unchanged lines above and below
+
+#### Scenario: Read a tall change
+- **GIVEN** the user stepped to a change that is three times as tall as the view
+- **WHEN** the user presses the key that scrolls down four times, and then the key for the next change
+- **THEN** the rest of the tall change came into view, the list's cursor did not move, and the step went to the change after the tall one
+
+#### Scenario: More context around a small change
+- **GIVEN** the user stepped to a small change, with the focus in the changed files list
+- **WHEN** the user presses the key that scrolls up
+- **THEN** the lines above the change come into view, and the same file is still chosen
+
 ### Requirement: View switches keep the place
 Commands SHALL switch the diff between the whole file and the changes only, and between side by side and one column, and the file list between tree and flat list. After a switch of the diff the change that was in view SHALL still be in view, and the choice SHALL stay for the next files. After a switch of the list the cursor SHALL be on the same file.
 
@@ -198,7 +216,7 @@ Commands SHALL switch the diff between the whole file and the changes only, and 
 - **THEN** its diff is shown side by side
 
 ### Requirement: Stage and unstage by one key
-One command SHALL stage what the cursor is on, or unstage it when it is staged: a file or the marked files in the list; a change or the chosen lines in the diff. Another command SHALL do it for the whole file from inside the diff. When a file leaves its group because the user ran the command that stages, unstages or discards it, the cursor SHALL move to the entry that followed it there, or to the one before, or to the other group when the group is empty, and its diff SHALL show.
+One command SHALL stage or unstage files: the cursor's file or the marked files in the list, and the shown file from inside the diff. Another SHALL do it in the diff for the change under the cursor or the chosen lines. When a file leaves its group because the user ran the command that stages, unstages or discards it, the cursor SHALL move to the entry that followed it there, or to the one before, or to the other group when the group is empty, and its diff SHALL show.
 
 #### Scenario: Look, stage, look, stage
 - **GIVEN** three unstaged files, the cursor on the first
@@ -212,8 +230,13 @@ One command SHALL stage what the cursor is on, or unstage it when it is staged: 
 
 #### Scenario: Only a part
 - **GIVEN** the focus is in the diff of an unstaged file with two changes, the cursor in the first
-- **WHEN** the user presses the key for stage
+- **WHEN** the user presses the key that stages a part
 - **THEN** the first change is staged and the second is not
+
+#### Scenario: The whole file from inside the diff
+- **GIVEN** the focus is in the diff of an unstaged file with two changes
+- **WHEN** the user presses the key for stage, the same key as in the list
+- **THEN** both changes are staged, and the next unstaged file shows
 
 #### Scenario: Where staging cannot run
 - **GIVEN** the diff of a commit of the history
