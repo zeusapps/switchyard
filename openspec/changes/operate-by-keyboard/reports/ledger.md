@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-28 18:05
-- Stage: Gate B. The change is accepted and committed; the trial package is built
+- Updated (UTC): 2026-12-28 18:42
+- Stage: 2. Build 12, after the user's trial at gate B: the panel keys, TRIAL-001, TRIAL-002. Gate B is not approved; nothing is pushed
 - Target: head=83308f1 baseline=9c79b06 files=87 diff=63d6d0856620 untracked=25/fdbdb994bcba (the finished change after Build 11; the head moves with record commits only)
-- Waiting for the user: the trial, the word on each choice made in the user's place (keep or change), and the approval of the push of the branch and, after a green Validate, the merge into `main`
-- Next, after the approval: push `change/operate-by-keyboard`, wait for Validate on the pushed commit, merge, archive, the completion note with the follow-ups, the clean-up of the branch and the trial folder, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
+- Waiting for the user: for TRIAL-002, where the focus was and how many changes the code files had; later again the word on the choices made in the user's place and the approval of the push and the merge
+- Next: the handoff of Build 12; QA rechecks it; a new trial package; gate B again. After the approval: push `change/operate-by-keyboard`, wait for Validate on the pushed commit, merge, archive, the completion note with the follow-ups, the clean-up of the branch and the trial folder, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
 
 ## Current orchestrator
 
@@ -73,6 +73,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-28 15:05 | The user told the PM to go on with the QA recheck | QA 5b starts; the unattended time ended when the user came back, so the PM asks again where two options are reasonable |
 | 2026-12-28 15:20 | The user decided ANALYSIS-061: the fix is made now, in this change, with a narrow recheck. The other option: defer it to a follow-up | Build 10 after QA 5b ends, because the fix changes the target that QA 5b reviews |
 | 2026-12-28 15:20 | The user accepted ANALYSIS-062 as a known limit: a cursor that nobody set can still go to another row when its file leaves, and the key writes the file that is drawn as the cursor. The other option: a fix in code | One sentence in the requirement "Nothing is staged unseen" and in design decision 12; no code |
+| 2026-12-28 18:40 | The user's trial at gate B, in the real window on Windows: a tool on the user's computer takes Ctrl+1 to Ctrl+4 for the whole system. The user tried Alt+1 to Alt+4 by the key file and chose them as the keys of the four panels on Windows. The PM's part: a Mac keeps Cmd+1 to Cmd+4, as the PM proposed with the option | Design decision 20 and the README are changed; Build 12 changes the key map before any push |
+| 2026-12-28 18:40 | The user reported from the trial: the key of the sidebar sometimes puts the focus on the mascot, and the arrows then do not reach the branches and the rest | TRIAL-001; Build 12 |
+| 2026-12-28 18:40 | The user reported from the trial: in a code file the keys of the next and previous change switch the file, where in a Markdown file they step through the changes; the plain arrows switch the file too | TRIAL-002; Build 12 reproduces it first. The PM asked the user where the focus was and how many changes the files had |
 | 2026-12-28 17:40 | The user told the PM to run the full .NET suite and to build the trial package with about 3 GB of memory free | Both ran |
 | 2026-12-28 08:55 | In the user's place: the requirement "Stage and unstage by one key" and design decision 12 now say that the cursor moves on after the user's own command, and a new requirement "Nothing is staged unseen" holds the rule for a file that another program takes away and for a second stroke before the list shows the result. The other option: leave the plan's text as it was, which would contradict `repository-refresh` after the archive | The change's spec and design; `openspec validate --strict` passes |
 | 2026-12-28 08:55 | In the user's place: the buttons of the cursor's row with their key badges never reach the middle of the row, so that a click on the row chooses the file; where they would not fit, the row shows no badges. The other option: wide buttons, with a click in the middle that stages the file | Build 9 |
@@ -109,10 +112,12 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Findings
 
-Open 0 · deferred 12 · verified 26 · dismissed 1 · duplicate 0
+Open 2 · deferred 12 · verified 26 · dismissed 1 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| TRIAL-001 | the user's trial at gate B, real window, Windows | B.1; Move between the panels | warning | yes: the key of the sidebar sometimes lands on the mascot, and the arrows then reach no entry of the sidebar | assigned (fix round 1 of 2) | Build 12 | pending |
+| TRIAL-002 | the user's trial at gate B, real window, Windows | C.2; Step through the changes | warning | yes, if it is reproduced: in a code file the keys of the next and previous change switch the file | assigned for reproduction and fix (fix round 1 of 2) | Build 12 | pending |
 | QA-101 | [QA 6](qa-006.md) | A.7; Key hints; decision 4 | warning | was blocking: at a window of 959 to 962 px "Stage" of the cursor's row started less than 2 px right of the middle, and a click at the exact middle pressed it | verified | Build 11 | [QA 7](qa-007.md): no click within 2 px of the middle wrote anything, at 950 to 985 px in Edge and at two ranges in WebKit |
 | ANALYSIS-061 | [Analysis 4](analysis-004.md) | A.7; Key hints; the remainder of QA-061 | suggestion | no; the user asked for the fix | verified | Build 10 | [Analysis 5](analysis-005.md): in the code, by a probe; [QA 6](qa-006.md): in the built app, the badges follow a new width with no key |
 | QA-081 | [QA 5](qa-005.md) | B.8; the keyboard specs in WebKit | warning | was blocking: a test of this change failed once in WebKit on a lock of git's index that the test's own read likely held | verified | Build 10 | [QA 6](qa-006.md): the three keyboard specs 27 of 27 three times in WebKit, the failed test 20 of 20; every polled read has the flag |
@@ -443,6 +448,14 @@ Open 0 · deferred 12 · verified 26 · dismissed 1 · duplicate 0
 - The memory: about 13 GB of the 31 GB are in the system's own pools (paged 8.1 GB, non-paged 4.8 GB), of which the processes account for 0.2 GB. The cause is not known; only a restart frees it. No process of the tests was left.
 - The trial package, by `scripts/package.ps1 -AllowDirty` in quiet mode: version 0.1.3 (3792956), a development build, in a folder `switchyard-trial-10a` of the user's temporary folder. It goes away with the clean-up after the merge.
 - Acceptance holds: every finding has its decision, the reviews cover the last target, and the gaps are named in the Completion section. Gate B is put to the user with the list of the choices made in the user's place.
+
+### 2026-12-28 18:42 · The user's trial at gate B; Build 12 starts
+
+- The user tried the package in the real window on Windows. Gate B is not approved yet, and the user has not said which of the listed choices stay.
+- The panel keys: a tool on the user's computer registers Ctrl+1 to Ctrl+4 for the whole system, so the app never gets them. No headless check can see that. The user chose Alt+1 to Alt+4 on Windows; a Mac keeps Cmd+1 to Cmd+4. Design decision 20 and the README say so; the key map, the tests and `docs/architecture.md` follow in Build 12.
+- TRIAL-001: the key of the sidebar sometimes puts the focus on the mascot; the arrows then do not move to the branches. Not reproduced by an agent yet.
+- TRIAL-002: in a code file the keys of the next and previous change (Ctrl+Up, Ctrl+Down) switch the file; in a Markdown file they step through the changes. The user adds that the plain arrows switch the file too, which suggests that the focus was in the file list and not in the diff. The PM's reading, not proven: from the list, the key steps to the next change and goes on to the next file after a file's last change, so files with one change each look like a switch of the file. QA 2 walked the key across hunks and files in headless Edge and it passed. Build 12 reproduces first, with a code file of several changes, from the list and from inside the diff.
+- The trial package of 18:05 is out of date after Build 12; a new one follows.
 - The developer's checks, Windows, quiet mode: 74 unit tests of the file list's folder, `keyboard-operation` in Edge and WebKit (14 each), the Release build. Not run: the full suites, a Mac, the real window.
 ## Follow-ups
 

@@ -57,7 +57,7 @@ The user settled on 2026-12-27: the foundation (1 to 3), badges always visible (
     - Whole file or changes: F. Side by side or one column: V. Tree or flat list: T. Rendered or source: M. Single keys in the file list and the diff.
     - Commit: Mod+Enter. Draft a message: Mod+Shift+Enter, as today.
     - The git series: Mod+G, then F fetch, D pull, P push, B new branch, H stash, U unstash.
-    - Panels: Mod+1 sidebar, Mod+2 main view, Mod+3 changed files, Mod+4 commit message; F6 and Shift+F6 next and previous.
+    - Panels: sidebar, main view, changed files, commit message by Alt+1 to Alt+4 on Windows and Cmd+1 to Cmd+4 on a Mac; F6 and Shift+F6 next and previous. The user's trial at gate B: a tool on the user's Windows takes Ctrl+1 to Ctrl+4 for the whole system, so the app never gets them; the user tried Alt+1 to Alt+4 by the key file and chose them. A Mac keeps Cmd, because Option with a digit types a sign there.
     - Stage all and unstage all: Mod+Shift+S, Mod+Shift+U.
     - The shortcuts screen: Mod+/ and F1.
     - Kept: command panel Mod+P, open Mod+O, close tab Mod+W, next and previous tab Ctrl+Tab and Ctrl+Shift+Tab, move a tab Ctrl+Shift+PageUp and PageDown, find commits Mod+F.

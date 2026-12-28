@@ -57,7 +57,7 @@ The app can be used by keys alone. `Ctrl` below is `Cmd` on a Mac. These are the
 | Discard, after a question | `Delete` (on a Mac `Backspace`) |
 | Go to the commit message, and commit from there | `Ctrl+Enter` |
 | Fetch, pull, push, new branch, stash, unstash | `Ctrl+G`, then `F`, `D`, `P`, `B`, `H`, `U` |
-| Sidebar, main view, changed files, commit message | `Ctrl+1` to `Ctrl+4` |
+| Sidebar, main view, changed files, commit message | `Alt+1` to `Alt+4` (on a Mac `Cmd+1` to `Cmd+4`) |
 | Next and previous panel | `F6`, `Shift+F6` |
 | The command panel | `Ctrl+P` |
 | All shortcuts, with a filter | `F1` or `Ctrl+/` |
