@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-28 09:28
-- Stage: 3. Review of fix round 3
+- Updated (UTC): 2026-12-28 09:50
+- Stage: 3. Review of fix round 3, paused: the user asked for a break
 - Target: head=f6a925a baseline=9c79b06 files=86 diff=63d6d0856620 untracked=24/3b92142b4274 (the finished change after fix round 3; the head moves with record commits only)
-- Waiting for the user: nothing. The user is away for the night.
-- Next: when QA 5 and Analysis 4 hand off, check both identities and triage. ANALYSIS-021 had its last round: still failing, it goes to the user. Then acceptance, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
+- Waiting for the user: the word to go on. The user is back and asked for a break at 09:47; no run is active
+- Next, when the user says to go on: continue QA 5 for what its draft lacks (the suites on the final target with their numbers, the verdict on QA-062, the identity at the end); then triage of QA 5 and Analysis 4 (decide ANALYSIS-061, a two-line fix; take ANALYSIS-062 into the text of the spec and decision 12 as a known limit); then acceptance, the trial package, the commit of the change, the push of the branch for Validate, the report for gate B
 
 ## Current orchestrator
 
@@ -69,6 +69,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-28 06:16 | In the user's place: when the cursor's file leaves the list because another program committed or reverted it, the cursor goes to the file that followed it, as after the user's own stage, and never to the first row. The other option: no cursor until the user moves, with Space doing nothing | Build 8 |
 | 2026-12-28 07:12 | In the user's place, replaces the row above: when the cursor's file leaves because another program committed or reverted it, or because a mouse press in the diff took its last lines, the open diff stays and says that the file has no changes, the list draws no cursor on another row, no key writes, and the next Down or Up continues from the place where the file was. The cursor moves on by itself only after the user ran the command that writes the file: by key, the command panel, a menu or the list's own button. Why: an existing requirement of `repository-refresh` says that the diff says so and does not close, and Build 8's first version switched the diff to the next file. The other option: the cursor and the diff go to the next file, which needs the user's approval of a changed requirement | Build 8, corrected before the review |
 | 2026-12-28 06:16 | In the user's place: the keys of "Stage all" and "Unstage all" do nothing while a file of their group is being written, as their buttons are disabled then. The other option: leave the repeat, which shows an error for a stage that worked | Build 8 |
+| 2026-12-28 09:47 | The user is back and asked for a break. The PM stopped the one running review and starts nothing until the user says to go on | No run is active; the state is in Now |
 | 2026-12-28 08:55 | In the user's place: the requirement "Stage and unstage by one key" and design decision 12 now say that the cursor moves on after the user's own command, and a new requirement "Nothing is staged unseen" holds the rule for a file that another program takes away and for a second stroke before the list shows the result. The other option: leave the plan's text as it was, which would contradict `repository-refresh` after the archive | The change's spec and design; `openspec validate --strict` passes |
 | 2026-12-28 08:55 | In the user's place: the buttons of the cursor's row with their key badges never reach the middle of the row, so that a click on the row chooses the file; where they would not fit, the row shows no badges. The other option: wide buttons, with a click in the middle that stages the file | Build 9 |
 | 2026-12-28 06:16 | In the user's place: in a narrow diff the hunk buttons show no key badges, so that "Discard hunk" stays whole; the keys still work and are on the shortcuts screen. The other option: a second row for the buttons | Build 8 |
@@ -93,8 +94,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 4 | qa | Claude Code / role default | none | Recheck of fix round 2: QA-041, QA-043, QA-044; the behavior of ANALYSIS-001, 021 and 023; the main scenario by hand; the full suites; screenshots | `9c79b06`, identity files=85 diff=514d3519a77f untracked=23/0e2f4ccc3823 | 2026-12-28 07:40 | 2026-12-28 08:46 | handed off | [qa-004.md](qa-004.md); model claude-sonnet-5-6 | QA-061..QA-080 (used 061, 062) |
 | Analysis 3 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-001, ANALYSIS-021 and ANALYSIS-023 and of what fix round 2 changed; targeted tests only | `9c79b06`, identity files=85 diff=514d3519a77f untracked=23/0e2f4ccc3823 | 2026-12-28 07:40 | 2026-12-28 08:20 | handed off | [analysis-003.md](analysis-003.md); model claude-opus-5-6 | ANALYSIS-041..ANALYSIS-060 (used 041-043) |
 | Build 9 | developer | Claude Code / role default | none | Fix round 3: ANALYSIS-021 (its last round), QA-061, QA-062, and three sentences of `docs/architecture.md` | `9c79b06`, identity files=85 diff=514d3519a77f untracked=23/0e2f4ccc3823 | 2026-12-28 08:55 | 2026-12-28 09:23 | handed off | handoff in History; model claude-sonnet-5-6 | none |
-| QA 5 | qa | Claude Code / role default | none | Recheck of fix round 3: QA-061, QA-062; the behavior of ANALYSIS-021 with two tabs; the full suites on the final target; screenshots | `9c79b06`, identity files=86 diff=63d6d0856620 untracked=24/3b92142b4274 | 2026-12-28 09:28 | | running | [qa-005.md](qa-005.md) | QA-081..QA-100 |
-| Analysis 4 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-021 and of what fix round 3 changed; targeted tests only | `9c79b06`, identity files=86 diff=63d6d0856620 untracked=24/3b92142b4274 | 2026-12-28 09:28 | | running | [analysis-004.md](analysis-004.md) | ANALYSIS-061..ANALYSIS-080 |
+| QA 5 | qa | Claude Code / role default | none | Recheck of fix round 3: QA-061, QA-062; the behavior of ANALYSIS-021 with two tabs; the full suites on the final target; screenshots | `9c79b06`, identity files=86 diff=63d6d0856620 untracked=24/3b92142b4274 | 2026-12-28 09:28 | 2026-12-28 09:47 | stopped by the PM for the user's break, with its suites still running; can be continued | [qa-005.md](qa-005.md), a draft with open places; model claude-sonnet-5-6 | QA-081..QA-100 (none used so far) |
+| Analysis 4 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-021 and of what fix round 3 changed; targeted tests only | `9c79b06`, identity files=86 diff=63d6d0856620 untracked=24/3b92142b4274 | 2026-12-28 09:28 | 2026-12-28 09:38 | handed off | [analysis-004.md](analysis-004.md); model claude-opus-5-6 | ANALYSIS-061..ANALYSIS-080 (used 061, 062) |
 
 ## Findings
 
@@ -343,6 +344,20 @@ Open 3 · deferred 12 · verified 20 · dismissed 0 · duplicate 0
 - The developer's checks on the final build, Windows, quiet mode, 2 browser workers: the build, the format check, 1,226 interface unit tests of 84 files, five specs in Edge (67 passed), the three keyboard specs in WebKit (27 passed), the press test 30 of 30 in both. Not run: the full browser suite, the .NET tests, a Mac, the real window with a real scrollbar.
 - The machine: 3.8 GB of 31 GB are free with no test running; the user's browser grew. The ten entries of test browsers from QA 3's time are still listed, and the system says that none of them runs, so they cannot be stopped; they go with the next restart.
 - The rechecks: QA 5 and Analysis 4 on this target at the same time. QA alone runs the full suites, with 2 browser workers.
+
+### 2026-12-28 09:50 · Paused for the user's break
+
+- The user asked for a break at 09:47. The PM stopped QA 5, which was waiting for its suites, and found no test process of it left. Target unchanged: head=f6eda0d baseline=9c79b06 files=86 diff=63d6d0856620 untracked=24/3b92142b4274, by the PM's run of the identity command after the stop.
+- Analysis 4 handed off before the break, with the same identity before and after. **ANALYSIS-021 is verified** in the code: six kinds of a change of the tab and back, a list built again, and the user's own write with git's answer before, during and after the change; no file outside the drawn cursor is written, and the five cases of ANALYSIS-001 still hold. New, both suggestions and not yet triaged:
+  - ANALYSIS-061: `badge-room.ts` looks for its row before the badge is in the page, so the row is never observed, and the badges are not measured again when only the width changes. After the window is narrowed below about 1,000 px, a click in the middle of the cursor's row can stage the file until the next arrow. Read, not tried in a browser. The fix is a move of two lines.
+  - ANALYSIS-062: a cursor that nobody set (the focus came by Tab with nothing chosen, or the list lost its chosen file while another tab showed) still goes to the next or the first row when its file leaves. Space writes the file that is drawn as the cursor. The analyzer advises to accept it and to name it in decision 12.
+- QA 5's report is a **draft**: the places for the result, the table of checks, the verdict on QA-062 and the identity at the end are open. What it holds, all on Windows in the built app with headless Edge:
+  - QA-061 verified: 24 clicks at one third and in the middle of the cursor's row chose the file and wrote nothing, at 1100, 1440 and 1920 px, with the default and the narrowest panel, in both groups. No button moves during a press. The row's badges show at the default panel width and from a panel of 340 px.
+  - The slimmer buttons are not too tight, in light and dark.
+  - ANALYSIS-021 holds in the built app with two tabs, for a revert and a commit from outside and for the user's own Space followed by a change of the tab.
+  - The short walk of the main scenario by keys shows no difference from QA 4's.
+  - Its observations, no finding: the new middle-click test collects writes with a pattern that matches no write address, so that expectation cannot fail, though the test still catches the fault through git's index; after the user's Space and a change of the tab within about a second, no cursor is drawn and the old diff stays; a crowded row shows no badge, which "Key hints" does not name; "Stage" of the cursor's row starts 10 px right of the middle.
+- Not known yet: the results of the full suites on the final target, and the verdict on QA-062.
 ## Follow-ups
 
 | ID | What | Moved to |
