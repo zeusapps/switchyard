@@ -73,7 +73,7 @@
         } @else {
           <span class="count" data-testid="choice-count" role="status">{{ chosenLines().size }} {{ chosenLines().size === 1 ? "line" : "lines" }} chosen</span>
           @for (action of info.actions; track action) {
-            <button type="button" [attr.data-testid]="'choice-' + action" [disabled]="linesWorking()" (click)="actOnChosen(action)">{{ actionLabel(action) }} {{ chosenLines().size === 1 ? "line" : "lines" }}<app-key-hint [command]="action === 'discard' ? 'discard-cursor' : 'stage-cursor'" /></button>
+            <button type="button" [attr.data-testid]="'choice-' + action" [disabled]="linesWorking()" (click)="actOnChosen(action)">{{ actionLabel(action) }} {{ chosenLines().size === 1 ? "line" : "lines" }}<app-key-hint [command]="action === 'discard' ? 'discard-cursor' : 'stage-change'" /></button>
           }
           <button type="button" class="quiet" data-testid="choice-clear" (click)="clearChoice()">Clear</button>
         }
@@ -171,7 +171,7 @@
                     <code class="hunk-header">{{ row.hunk.header }}</code>
                     <span class="hunk-actions">
                       @for (action of choice()!.actions; track action) {
-                        <button type="button" [attr.data-testid]="'hunk-' + action" [attr.aria-label]="actionLabel(action) + ' hunk ' + row.hunk.header" [disabled]="linesWorking()" (click)="actOnHunk(action, row.hunk)">{{ actionLabel(action) }} hunk<app-key-hint [command]="action === 'discard' ? 'discard-cursor' : 'stage-cursor'" /></button>
+                        <button type="button" [attr.data-testid]="'hunk-' + action" [attr.aria-label]="actionLabel(action) + ' hunk ' + row.hunk.header" [disabled]="linesWorking()" (click)="actOnHunk(action, row.hunk)">{{ actionLabel(action) }} hunk<app-key-hint [command]="action === 'discard' ? 'discard-cursor' : 'stage-change'" /></button>
                       }
                     </span>
                   </div>

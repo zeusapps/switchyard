@@ -144,11 +144,14 @@ type Written = KeyEntry & { key: string };
 
 const written = (entry: KeyEntry, mac: boolean): Written => ({ ...entry, key: canonical(keyFor(entry, mac), mac) });
 
+/** A single key that types a character or moves: not a series, and not a function key or the menu key. */
+const plain = (key: string): boolean => kindOf(key) === "single" && (!typesNothing(key) || key.endsWith("Escape"));
+
 /** Whether two entries cannot both have their keys. */
 function clash(one: Written, other: Written): boolean {
-  // A chord of the whole window also runs in every panel. A single key that a panel has for itself wins there, so it and the
-  // window's same key do not clash.
-  const meet = other.place === one.place || ((other.place === "window" || one.place === "window") && kindOf(one.key.split(" ")[0]) === "chord");
+  // A key of the whole window also runs in every panel. A plain single key that a panel or the window has wins or yields by the
+  // place of the focus, so it and the other's same key do not clash. Escape counts as one: the panel takes it first.
+  const meet = other.place === one.place || ((other.place === "window" || one.place === "window") && !plain(one.key) && !plain(other.key));
   return meet && (other.key === one.key || other.key === one.key.split(" ")[0] || other.key.split(" ")[0] === one.key);
 }
 
@@ -253,9 +256,11 @@ export const DEFAULT_KEYS: readonly KeyEntry[] = [
   ...reading("previous-change", "Mod+Up"),
   ...reading("next-file", "Alt+Down"),
   ...reading("previous-file", "Alt+Up"),
-  both("stage-cursor", "fileList", "Space"),
-  both("stage-cursor", "diff", "Space"),
-  both("stage-diff-file", "diff", "Shift+Space"),
+  ...reading("scroll-down", "Mod+Shift+Down"),
+  ...reading("scroll-up", "Mod+Shift+Up"),
+  // One key for a file, in the list and in the diff; with Shift, a part of the file in the diff.
+  ...reading("stage-cursor", "Space"),
+  both("stage-change", "diff", "Shift+Space"),
   // macOS takes Cmd+Space for Spotlight.
   both("mark-file", "fileList", "Mod+Space", "Ctrl+Space"),
   // The Mac key labelled delete sends Backspace.
@@ -292,7 +297,7 @@ export const DEFAULT_KEYS: readonly KeyEntry[] = [
 
 /** The groups of the commands, for the shortcuts screen and the key file. A command that no group names is under Other, so that none is left out. */
 export const GROUPS: readonly [string, readonly string[]][] = [
-  ["Review and stage", ["go-uncommitted", "go-in", "go-back", "next-change", "previous-change", "next-file", "previous-file", "stage-cursor", "stage-diff-file", "discard-cursor", "mark-file", "toggle-line", "stage-all", "unstage-all"]],
+  ["Review and stage", ["go-uncommitted", "go-in", "go-back", "next-change", "previous-change", "scroll-down", "scroll-up", "next-file", "previous-file", "stage-cursor", "stage-change", "discard-cursor", "mark-file", "toggle-line", "stage-all", "unstage-all"]],
   ["View", ["whole-file", "toggle-layout", "toggle-tree", "toggle-markdown", "close-diff", "end"]],
   ["Commit and Git", ["commit", "draft", "fetch", "pull", "push", "create-branch", "stash", "pop", "continue-operation", "abort-operation"]],
   ["Move around", ["panel-sidebar", "panel-main", "panel-files", "panel-message", "panel-next", "panel-previous", "find"]],

@@ -39,8 +39,8 @@ describe("the shortcuts screen", () => {
     const { steps, map, fixture } = screen();
     expect(steps()).toHaveLength(6);
     expect(steps()[0]).toBe("Go to the uncommitted changes Go to the uncommitted changes Ctrl+`");
-    expect(steps()[3]).toBe("Stage what is right Stage or unstage Space Stage or unstage the whole file Shift+Space");
-    expect(steps()[1]).toBe("Read the changes, file by file Go in Right Enter Next change Ctrl+Down Next file Alt+Down Go back Left Esc");
+    expect(steps()[3]).toBe("Stage what is right Stage or unstage Space Stage or unstage the change or the chosen lines Shift+Space");
+    expect(steps()[1]).toBe("Read the changes, file by file Go in Right Enter Next change Ctrl+Down Scroll changes down Ctrl+Shift+Down Scroll changes up Ctrl+Shift+Up Next file Alt+Down Go back Left Esc");
     expect(steps().join(" ")).not.toContain("not available");
     expect(steps()[5]).toBe("Push Push Ctrl+G P");
     map.entries.update((entries) => entries.filter((entry) => entry.command !== "push"));

@@ -1,8 +1,10 @@
+import { CdkVirtualScrollViewport } from "@angular/cdk/scrolling";
 import { signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { AppStore } from "../../state/app.store";
 import type { OpenDiff } from "../../state/with-diff";
 import type { ChosenFile } from "../../state/with-changes";
+import { Keys } from "../keyboard/keys";
 import { keysIn } from "../keyboard/keys-in";
 import { Panels } from "../keyboard/panels";
 import { Actions } from "../overlays/actions";
@@ -145,10 +147,10 @@ describe("the diff by keys", () => {
 
   it("marks the change first and then stages it, and stages chosen lines in its place", async () => {
     const { run, view, store, viewport, fixture } = setup();
-    await run("stage-cursor");
+    await run("stage-change");
     expect(view.cursor()).toBe(1);
     expect(store.writeLines).not.toHaveBeenCalled();
-    await run("stage-cursor");
+    await run("stage-change");
     expect(store.writeLines).toHaveBeenLastCalledWith("a", "stage", { path: "a.txt", oldPath: null, hash: "hash of a.txt", lines: [1, 2] });
 
     TestBed.resetTestingModule();
@@ -156,15 +158,15 @@ describe("the diff by keys", () => {
     const second = setup();
     for (const key of ["ArrowDown", "ArrowDown"]) second.viewport().dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey: key === "ArrowDown" }));
     expect([...second.view.chosenLines()]).toEqual([1, 2]);
-    await second.run("stage-cursor");
+    await second.run("stage-change");
     expect(second.store.writeLines).toHaveBeenLastCalledWith("a", "stage", expect.objectContaining({ lines: [1, 2] }));
     expect(viewport).toBeTruthy();
   });
 
   it("unstages in a staged diff, and asks before it discards", async () => {
     const staged = setup(openOf(textDiff("a.txt"), "staged"));
-    await staged.run("stage-cursor");
-    await staged.run("stage-cursor");
+    await staged.run("stage-change");
+    await staged.run("stage-change");
     expect(staged.store.writeLines).toHaveBeenLastCalledWith("a", "unstage", expect.objectContaining({ lines: [1, 2] }));
     await staged.run("discard-cursor");
     expect(staged.actions.copyMessage()).toBe("Unstage the file to discard its changes.");
@@ -186,7 +188,7 @@ describe("the diff by keys", () => {
     ] as const) {
       TestBed.resetTestingModule();
       const { run, actions, store, fixture } = setup(open);
-      await run("stage-cursor");
+      await run("stage-change");
       expect(actions.copyMessage()).toBe(reason);
       expect(store.writeLines).not.toHaveBeenCalled();
       fixture.nativeElement.remove();
@@ -196,14 +198,14 @@ describe("the diff by keys", () => {
   it("hands the list's cursor on only when a key takes the last lines of the file", async () => {
     const one = openOf(textDiff("a.txt", { kinds: " -+ ", lines: ["a", "b", "c", "d"] }));
     const { run, list } = setup(one);
-    await run("stage-cursor");
-    await run("stage-cursor");
+    await run("stage-change");
+    await run("stage-change");
     expect(list.leaving).toHaveBeenCalledWith("stage", [expect.objectContaining({ path: "a.txt" })]);
 
     TestBed.resetTestingModule();
     const two = setup();
-    await two.run("stage-cursor");
-    await two.run("stage-cursor");
+    await two.run("stage-change");
+    await two.run("stage-change");
     expect(two.list.leaving).not.toHaveBeenCalled();
   });
 
@@ -236,6 +238,84 @@ describe("the diff by keys", () => {
     }
   });
 
+  /** Three changes far apart: five removed and five added lines, a tall one of forty lines, and one line. */
+  const FAR = [" ".repeat(100), "-----+++++", " ".repeat(100), "+".repeat(40), " ".repeat(100), "+", " ".repeat(100)].join("");
+
+  /** A view of ten rows over the three changes, which keeps the place that it is scrolled to. */
+  function tall(layout: "unified" | "sideBySide", kind = "commit") {
+    const made = setup(openOf(textDiff("a.txt", { kinds: FAR, lines: FAR.split("").map((_, index) => `line ${index}`) }), kind, { wholeFile: true }));
+    made.store.diffLayout.set(layout);
+    made.fixture.detectChanges();
+    const element = made.host.querySelector<HTMLElement>(".diff-viewport")!;
+    Object.defineProperty(element, "scrollTop", { configurable: true, writable: true, value: 0 });
+    vi.spyOn(CdkVirtualScrollViewport.prototype, "scrollToOffset").mockImplementation((offset) => void (element.scrollTop = offset));
+    const run = async (command: string) => {
+      made.actions.command(command, element).run();
+      await settled(made.fixture);
+    };
+    const step = async (command: string) => {
+      Object.defineProperty(element, "clientHeight", { configurable: true, value: 200 });
+      await run(command);
+      return [made.view.cursor(), element.scrollTop];
+    };
+    return { ...made, element, step };
+  }
+
+  // The rows of the first change are 100 to 109 in one column and 100 to 104 side by side; the tall one starts 100 rows further.
+  it.each([["unified", 2000, 4160, 6910], ["sideBySide", 1950, 4060, 6810]] as const)("shows the change of a step in the middle, a taller one from its top, in the %s view", async (layout, small, high, last) => {
+    const { step } = tall(layout);
+    expect(await step("next-change")).toEqual([100, small]);
+    expect(await step("next-change")).toEqual([210, high]);
+    expect(await step("next-change")).toEqual([350, last]);
+    expect(await step("previous-change")).toEqual([210, high]);
+    expect(await step("previous-change")).toEqual([100, small]);
+  });
+
+  it("scrolls by half of the view and moves no cursor, and the next step goes on from the change that the last one reached", async () => {
+    const { step, element, view, actions, list } = tall("unified", "unstaged");
+    await step("next-change");
+    // With the rows that head each change, the tall one starts at row 212 and is shown from two rows above it.
+    expect(await step("next-change")).toEqual([210, 4200]);
+    for (let stroke = 0; stroke < 4; stroke++) await step("scroll-down");
+    expect([view.cursor(), element.scrollTop]).toEqual([210, 4600]);
+    // The cursor is off the screen, and the step still goes from it: backwards too, to the change before the tall one.
+    expect((await step("previous-change"))[0]).toBe(100);
+    await step("next-change");
+    for (let stroke = 0; stroke < 4; stroke++) await step("scroll-down");
+    expect((await step("next-change"))[0]).toBe(350);
+    const at = element.scrollTop;
+    expect(await step("scroll-up")).toEqual([350, at - 100]);
+    expect(list.toFile).not.toHaveBeenCalled();
+    expect(actions.copyMessage()).toBe("");
+  });
+
+  it("stages the whole file by Space and a part of it by Shift+Space, pressed in the diff", async () => {
+    const { store, viewport, fixture } = setup();
+    const writeFiles = vi.fn(async () => true);
+    Object.assign(store, { writeFiles });
+    const stop = TestBed.inject(Keys).listen();
+    const press = async (shiftKey: boolean) => {
+      viewport().dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", shiftKey, bubbles: true, cancelable: true }));
+      await settled(fixture);
+    };
+    // The first stroke only puts the cursor on a change.
+    await press(true);
+    await press(true);
+    expect(store.writeLines).toHaveBeenCalledOnce();
+    expect(writeFiles).not.toHaveBeenCalled();
+    await press(false);
+    expect(writeFiles).toHaveBeenCalledWith("a", "stage", [expect.objectContaining({ path: "a.txt" })], "unstaged");
+    expect(store.writeLines).toHaveBeenCalledOnce();
+    stop();
+  });
+
+  it("says why it cannot scroll with no diff", () => {
+    const { actions, activeDiff, fixture } = setup();
+    activeDiff.set(null);
+    fixture.detectChanges();
+    for (const command of ["scroll-down", "scroll-up"]) expect(actions.command(command).unavailable).toBe("Open a diff first.");
+  });
+
   it("switches the whole file and the layout by their commands", async () => {
     const { run, store } = setup();
     await run("whole-file");
@@ -250,12 +330,12 @@ describe("the diff by keys", () => {
     const windows = setup();
     const hint = () => windows.host.querySelector('[data-testid="choice-hint"]')!;
     expect(keysIn(hint())).toBe("Shift+Up Shift+Down");
-    expect(hint().getAttribute("title")).toBe("Shift+click chooses a range and Ctrl+click adds or removes a line. Space stages the chosen lines, or the change at the cursor. Shift+Space stages the whole file. Delete discards, after a question.");
+    expect(hint().getAttribute("title")).toBe("Shift+click chooses a range and Ctrl+click adds or removes a line. Shift+Space stages the chosen lines, or the change at the cursor. Space stages the whole file. Delete discards, after a question.");
     windows.fixture.nativeElement.remove();
 
     TestBed.resetTestingModule();
     vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
     const mac = setup(openOf(textDiff("a.txt"), "staged"));
-    expect(mac.host.querySelector('[data-testid="choice-hint"]')!.getAttribute("title")).toBe("Shift+click chooses a range and Command+click adds or removes a line. Space unstages the chosen lines, or the change at the cursor. Shift+Space unstages the whole file.");
+    expect(mac.host.querySelector('[data-testid="choice-hint"]')!.getAttribute("title")).toBe("Shift+click chooses a range and Command+click adds or removes a line. Shift+Space unstages the chosen lines, or the change at the cursor. Space unstages the whole file.");
   });
 });

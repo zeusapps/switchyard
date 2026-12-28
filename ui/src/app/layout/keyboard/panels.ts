@@ -40,7 +40,6 @@ const ENTRIES: Record<PanelId, readonly string[]> = {
  * or a view switch, is not one: the arrows do nothing there (design decision 16).
  */
 const CONTENT: Partial<Record<PanelId, string>> = {
-  main: '[data-testid="graph"],.diff-viewport,[data-testid="markdown-document"],[data-testid="diff-view"] .special,[data-testid="diff-view"]',
   message: '[data-testid="commit-summary"],[data-testid="commit-description"]',
 };
 
@@ -145,8 +144,9 @@ export class Panels {
   /** Where a panel puts the focus now, or null when it is not shown. */
   entry(panel: PanelId): HTMLElement | null {
     // The changed files list and the sidebar's tree keep their own cursor, and a notice starts at the first action that it offers.
-    // So the sidebar never gives back another thing that had the focus in it, such as the raccoon or the filter.
-    const last = panel === "files" || panel === "notice" || panel === "sidebar" ? undefined : this.memory.get(this.key(panel));
+    // So the sidebar never gives back another thing that had the focus in it, such as the raccoon or the filter. The main view shows
+    // one content at a time, so it too starts at its entry, never at the frame of a diff that a click on its header focused.
+    const last = panel === "files" || panel === "notice" || panel === "sidebar" || panel === "main" ? undefined : this.memory.get(this.key(panel));
     const content = CONTENT[panel];
     if (last?.isConnected && shown(last) && this.panelOf(last) === panel && (!content || last.matches(content))) return last;
     const selector = ROOTS.find(([id]) => id === panel)![1];

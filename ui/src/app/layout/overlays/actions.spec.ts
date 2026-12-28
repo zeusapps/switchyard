@@ -691,7 +691,7 @@ describe("the key file and the key hints", () => {
 });
 
 /** The parts of the diff's controls that a test does not look at. */
-const noKeys = () => ({ step: vi.fn(), change: () => ({ reason: "" }), hasWholeFile: () => true, wholeFile: vi.fn(), keep: vi.fn() });
+const noKeys = () => ({ step: vi.fn(), scroll: vi.fn(), change: () => ({ reason: "" }), hasWholeFile: () => true, wholeFile: vi.fn(), keep: vi.fn() });
 
 describe("the commands on the list's cursor and the commit command", () => {
   const file = (path: string, group: "unstaged" | "staged" = "unstaged") => ({ path, group, oldPath: null, status: "modified", untracked: false, conflicted: false, target: { kind: group } }) as unknown as ChosenFile;
@@ -717,22 +717,24 @@ describe("the commands on the list's cursor and the commit command", () => {
   }
 
   it("stages the whole file from the diff, and says why where it cannot", () => {
-    const { store, actions, list, wip } = setup();
+    const { store, actions, panels, list, wip } = setup();
+    // The diff has the focus: there the key of a file stages the one that the diff shows.
+    panels.current.set("main");
     const chosen = signal<ChosenFile | null>(file("a.txt"));
     Object.assign(store, { activeDiff: () => ({}), activeChosen: chosen, writes: () => ({}) });
     const keep = vi.fn();
     actions.registerDiff({ ...noKeys(), keep, markdown: () => false, layout: vi.fn(), view: vi.fn(), back: vi.fn(), letGo: () => false, hasFile: () => false, file: vi.fn() });
-    actions.command("stage-diff-file").run();
+    actions.command("stage-cursor").run();
     expect(list.toFile).toHaveBeenCalled();
     expect(keep).toHaveBeenCalled();
     expect(store.writeFiles).toHaveBeenLastCalledWith("a", "stage", [file("a.txt")], "unstaged");
     chosen.set(file("a.txt", "staged"));
-    actions.command("stage-diff-file").run();
+    actions.command("stage-cursor").run();
     expect(store.writeFiles).toHaveBeenLastCalledWith("a", "unstage", [file("a.txt", "staged")], "staged");
     chosen.set({ ...file("a.txt"), conflicted: true });
-    expect(actions.command("stage-diff-file").unavailable).toBe("This file is in conflict. Mark it as resolved to stage it.");
+    expect(actions.command("stage-cursor").unavailable).toBe("This file is in conflict. Mark it as resolved to stage it.");
     wip.set(false);
-    expect(actions.command("stage-diff-file").unavailable).toBe("Open the uncommitted changes to stage.");
+    expect(actions.command("stage-cursor").unavailable).toBe("Open the uncommitted changes to stage.");
   });
 
   it("goes to the history after the last change of the working tree is discarded, and not after another one", async () => {
@@ -799,10 +801,11 @@ describe("the commands on the list's cursor and the commit command", () => {
   });
 
   it("repeats no stage of the whole file from the diff while the list waits for it", () => {
-    const { store, actions, list } = setup();
+    const { store, actions, panels, list } = setup();
+    panels.current.set("main");
     Object.assign(store, { activeDiff: () => ({}), activeChosen: () => file("a.txt"), writes: () => ({}) });
     list.waits = () => true;
-    actions.command("stage-diff-file").run();
+    actions.command("stage-cursor").run();
     expect(store.writeFiles).not.toHaveBeenCalled();
   });
 

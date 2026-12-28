@@ -159,6 +159,8 @@ const LEFT_HAND = `// Single keys for the left hand.
   "panel-message": ["C", "Alt+4"],
   "next-change": ["S", "Mod+Down"],
   "previous-change": ["W", "Mod+Up"],
+  "scroll-down": ["Shift+S", "Mod+Shift+Down"],
+  "scroll-up": ["Shift+W", "Mod+Shift+Up"],
   "next-file": ["E", "Alt+Down"],
   "previous-file": ["Q", "Alt+Up"],
   "fetch": ["G F", "Mod+G F"],

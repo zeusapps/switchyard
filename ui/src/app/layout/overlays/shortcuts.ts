@@ -7,9 +7,9 @@ import { GROUPS, KeyMap, Place, keyFor, keyParts, keyText } from "./keymap";
 /** The main scenario as its steps, each with the commands whose keys it shows (design decision 19). */
 const STEPS: readonly [string, readonly string[]][] = [
   ["Go to the uncommitted changes", ["go-uncommitted"]],
-  ["Read the changes, file by file", ["go-in", "next-change", "next-file", "go-back"]],
+  ["Read the changes, file by file", ["go-in", "next-change", "scroll-down", "scroll-up", "next-file", "go-back"]],
   ["Look at a file another way", ["whole-file", "toggle-layout"]],
-  ["Stage what is right", ["stage-cursor", "stage-diff-file"]],
+  ["Stage what is right", ["stage-cursor", "stage-change"]],
   ["Commit: write the message, then commit", ["commit"]],
   ["Push", ["push"]],
 ];

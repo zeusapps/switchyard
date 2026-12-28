@@ -245,12 +245,12 @@ describe("a series of the key file for a command of a panel", () => {
 
   it("is looked up in the places where its leader was struck, in their order, and the strip lists only those", () => {
     const { keys, map } = setup();
-    user(map, { "go-in": ["fileList", "Mod+K K"], "stage-diff-file": ["diff", "Mod+K K"], "stage-cursor": ["fileList", "Mod+G S"] });
+    user(map, { "go-in": ["fileList", "Mod+K K"], "stage-change": ["diff", "Mod+K K"], "stage-cursor": ["fileList", "Mod+G S"] });
     press("g", ctrl, focused(GRAPH));
     expect(keys.series()!.keys.map((entry) => entry.key)).toEqual(["F", "D", "P", "B", "H", "U"]);
     press("Escape");
     press("k", ctrl, focused(DIFF));
-    expect(keys.series()!.keys.map((entry) => entry.title)).toEqual([COMMANDS.find((command) => command.id === "stage-diff-file")!.title]);
+    expect(keys.series()!.keys.map((entry) => entry.title)).toEqual([COMMANDS.find((command) => command.id === "stage-change")!.title]);
     press("Escape");
     press("k", ctrl, focused(LIST));
     expect(keys.series()!.keys.map((entry) => entry.title)).toEqual([COMMANDS.find((command) => command.id === "go-in")!.title]);
@@ -412,6 +412,20 @@ describe("how a series takes its second stroke and ends", () => {
     press("g", held);
     press("o", held);
     expect(keys.series()).toBeNull();
+  });
+
+  it("takes the plain second key only after a leader that holds nothing", () => {
+    const { refs, keys, map, store } = setup();
+    map.entries.update((entries) => [...entries, { command: "push", place: "window", windows: "G P", mac: "G P" }]);
+    press("g");
+    expect(press("p", ctrl).defaultPrevented).toBe(true);
+    expect(keys.series()).toBeNull();
+    expect(refs.push).not.toHaveBeenCalled();
+    // The stroke is not its own command's either, as for any slip.
+    expect(store.showCommands).not.toHaveBeenCalled();
+    press("g");
+    press("p");
+    expect(refs.push).toHaveBeenCalledOnce();
   });
 
   it.each(["a click anywhere", "the window losing the focus"])("ends with %s, and the strip goes", (what) => {

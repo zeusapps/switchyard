@@ -29,6 +29,8 @@ interface DiffControls {
   markdown: () => boolean;
   /** To the next or the previous change, on across the files. */
   step: (direction: 1 | -1) => void;
+  /** Scrolls the diff by half of the view's height. The cursor stays, and so does the change that the next step starts from. */
+  scroll: (direction: 1 | -1) => void;
   /** Stage or unstage, or discard, the chosen lines or the change at the cursor. */
   change: (discard: boolean) => DiffKeyAction;
   /** The diff can be switched between the whole file and the changes. */
@@ -109,8 +111,10 @@ export const COMMANDS: readonly Command[] = [
   run("go-back", "Go back", READING, { quiet: true }),
   run("next-change", "Next change", READING, { repeats: true }),
   run("previous-change", "Previous change", READING, { repeats: true }),
+  run("scroll-down", "Scroll changes down", READING, { repeats: true }),
+  run("scroll-up", "Scroll changes up", READING, { repeats: true }),
   run("stage-cursor", "Stage or unstage", READING),
-  run("stage-diff-file", "Stage or unstage the whole file", ["diff"]),
+  run("stage-change", "Stage or unstage the change or the chosen lines", ["diff"]),
   run("discard-cursor", "Discard", READING),
   run("whole-file", "Whole file or changes", READING),
   run("toggle-tree", "Tree or flat list", READING),
@@ -600,15 +604,26 @@ export class Actions {
       case "panel-previous":
         return can(() => this.walk(id === "panel-next" ? 1 : -1));
       case "stage-cursor":
-      case "discard-cursor": {
-        const discard = id === "discard-cursor";
+        // Files: the list's cursor, and from inside the diff the file that it shows.
+        return this.inDiff(element) ? this.wholeFromDiff(can, cannot) : this.atCursor(false, can, cannot);
+      case "stage-change": {
         const controls = this.diffControls();
-        if (!controls || !this.inDiff(element)) return this.atCursor(discard, can, cannot);
-        const change = controls.change(discard);
+        if (!controls || !this.inDiff(element)) return cannot("Go into a diff to stage a part of it.");
+        const change = controls.change(false);
         return "reason" in change ? cannot(change.reason) : can(change.run);
       }
-      case "stage-diff-file":
-        return this.wholeFromDiff(can, cannot);
+      case "discard-cursor": {
+        const controls = this.diffControls();
+        if (!controls || !this.inDiff(element)) return this.atCursor(true, can, cannot);
+        const change = controls.change(true);
+        return "reason" in change ? cannot(change.reason) : can(change.run);
+      }
+      case "scroll-down":
+      case "scroll-up": {
+        const controls = this.diffControls();
+        if (!controls || !store.activeDiff()) return cannot("Open a diff first.");
+        return can(() => controls.scroll(id === "scroll-down" ? 1 : -1));
+      }
       case "next-change":
       case "previous-change": {
         const controls = this.diffControls();
@@ -773,7 +788,7 @@ export class Actions {
     if (store.activeWorkingTreeSelected() || store.activeSelection()) add("panel-files", () => this.toPanel("panel-files"));
     if (store.activeWorkingTreeSelected() || store.activeStatus()?.hasChanges) add("panel-message", () => this.command("panel-message").run());
     // The file under the cursor of the list, by the command of its key.
-    for (const id of ["stage-cursor", "discard-cursor", "stage-diff-file"]) {
+    for (const id of ["stage-cursor", "discard-cursor", "stage-change"]) {
       if (!this.command(id).unavailable) add(id, () => this.command(id).run());
     }
     return actions;
@@ -913,6 +928,8 @@ export class Actions {
       if (controls.hasFile(1)) add("Diff", "next-file", "Next file", () => controls.file(1));
       add("Diff", "next-change", "Next change", () => controls.step(1));
       add("Diff", "previous-change", "Previous change", () => controls.step(-1));
+      add("Diff", "scroll-down", "Scroll changes down", () => controls.scroll(1));
+      add("Diff", "scroll-up", "Scroll changes up", () => controls.scroll(-1));
       if (controls.hasWholeFile?.()) add("Diff", "whole-file", "Whole file or changes", () => controls.wholeFile());
     }
     if (controls && open?.status === "ready" && diff && (diff.kind === "text" || diff.kind === "whitespaceOnly")) {

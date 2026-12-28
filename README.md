@@ -52,8 +52,9 @@ The app can be used by keys alone. `Ctrl` below is `Cmd` on a Mac. These are the
 | Next and previous change, also across files | `Ctrl+Down`, `Ctrl+Up` |
 | Next and previous file | `Alt+Down`, `Alt+Up` |
 | Whole file or only the changes; side by side or one column | `F`; `V` |
-| Stage or unstage the file, the change or the chosen lines | `Space` |
-| Stage or unstage the whole file from inside its changes | `Shift+Space` |
+| Scroll the changes down and up, from the file list too | `Ctrl+Shift+Down`, `Ctrl+Shift+Up` |
+| Stage or unstage the file, also from inside its changes | `Space` |
+| Stage or unstage one change or the chosen lines, inside the changes | `Shift+Space` |
 | Discard, after a question | `Delete` (on a Mac `Backspace`) |
 | Go to the commit message, and commit from there | `Ctrl+Enter` |
 | Fetch, pull, push, new branch, stash, unstash | `Ctrl+G`, then `F`, `D`, `P`, `B`, `H`, `U` |

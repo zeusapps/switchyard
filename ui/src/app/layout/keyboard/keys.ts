@@ -97,8 +97,9 @@ export class Keys {
     const leader = this.leader()!;
     this.leader.set(null);
     const mac = isMac();
-    // The main modifier of the leader can still be held.
-    const stroke = strokeOf(event, mac).replace(/^Mod\+/, "");
+    // What the leader holds can still be held. A leader that holds nothing takes the plain second key only.
+    const held = leader.key.split("+").slice(0, -1);
+    const stroke = strokeOf(event, mac).split("+").filter((part) => !held.includes(part)).join("+");
     const found = seriesOf(this.map.entries(), leader.key, mac, leader.places).find((entry) => entry.second === stroke);
     if (found) this.actions.command(found.command, event.target).run();
   }

@@ -139,6 +139,76 @@ test("a commit is read change by change across its files, with a picture as one 
   await expect(cursorName(page)).toHaveText("c.txt");
 });
 
+/** How far the middle of some lines of the diff is below the middle of its view, in rows. */
+const offMiddle = async (page: Page, first: string, last: string) => {
+  const box = async (text: string) => (await page.locator('[data-testid="diff-viewport"] [data-testid="diff-line"]').getByText(text, { exact: true }).boundingBox())!;
+  const [from, to, view] = [await box(first), await box(last), (await viewport(page).boundingBox())!];
+  return ((from.y + to.y + to.height) / 2 - (view.y + view.height / 2)) / 20;
+};
+const scrollTop = (page: Page) => viewport(page).evaluate((element) => element.scrollTop);
+
+test("a step shows its change in the middle, a tall one from its top, and keys scroll the diff from the list", async ({ signedIn: page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const repo = sandbox.create("step-middle");
+  const base = Array.from({ length: 400 }, (_, index) => `line ${index}`);
+  repo.write("a.txt", base.join("\n") + "\n");
+  repo.write("b.txt", "other\n");
+  repo.git("add", "--all");
+  repo.git("commit", "--quiet", "--message", "Start");
+  const added = (word: string, count: number) => Array.from({ length: count }, (_, index) => `${word} ${index}`);
+  // A change that gives the view something above the next one, five lines far down, a change several times as tall as the view,
+  // then one line, and a last change that gives the view something below that line. Spliced from the end.
+  const changed = [...base];
+  changed.splice(390, 0, ...added("after", 20));
+  changed.splice(350, 0, "last");
+  changed.splice(220, 0, ...added("tall", 66));
+  changed.splice(100, 0, ...added("small", 5));
+  changed.splice(10, 0, ...added("early", 20));
+  repo.write("a.txt", changed.join("\n") + "\n");
+  repo.write("b.txt", "another\n");
+  await open(page, repo, 1);
+  await goToChanges(page);
+  await expect(diffPath(page)).toHaveText("a.txt");
+  await expect(list(page)).toBeFocused();
+  const height = await viewport(page).evaluate((element) => element.clientHeight);
+  // The tall change is about three times as tall as the view.
+  expect(66 * 20 / height).toBeGreaterThan(2.5);
+  expect(66 * 20 / height).toBeLessThan(3.2);
+
+  // A change in the middle, with unchanged lines above and below.
+  await next(page);
+  await expect(cursorLine(page)).toHaveText("early 0");
+  await next(page);
+  await expect(cursorLine(page)).toHaveText("small 0");
+  await expect.poll(async () => Math.abs(await offMiddle(page, "small 0", "small 4"))).toBeLessThanOrEqual(1);
+  await expect(viewport(page).getByText("line 99", { exact: true })).toBeInViewport();
+  await expect(viewport(page).getByText("line 100", { exact: true })).toBeInViewport();
+
+  // More context around a small change.
+  const centred = await scrollTop(page);
+  await page.keyboard.press("ControlOrMeta+Shift+ArrowUp");
+  await expect.poll(() => scrollTop(page)).toBe(centred - Math.floor(height / 2));
+  await expect(viewport(page).getByText("early 19", { exact: true })).toBeInViewport();
+  await expect(cursorName(page)).toHaveText("a.txt");
+  await expect(list(page)).toBeFocused();
+
+  // A tall change: from its top, read by the scroll key, and the step goes to the change after it.
+  await next(page);
+  await expect(cursorLine(page)).toHaveText("tall 0");
+  await expect(viewport(page).getByText("tall 0", { exact: true })).toBeInViewport();
+  await expect(viewport(page).getByText("line 219", { exact: true })).toBeInViewport();
+  const top = (await viewport(page).getByText("tall 0", { exact: true }).boundingBox())!.y - (await viewport(page).boundingBox())!.y;
+  expect(top).toBeLessThanOrEqual(3 * 20);
+  for (let stroke = 0; stroke < 4; stroke++) await page.keyboard.press("ControlOrMeta+Shift+ArrowDown");
+  await expect(viewport(page).getByText("tall 65", { exact: true })).toBeInViewport();
+  await expect(cursorName(page)).toHaveText("a.txt");
+  await expect(list(page)).toBeFocused();
+  await next(page);
+  await expect(cursorLine(page)).toHaveText("last");
+  await expect.poll(async () => Math.abs(await offMiddle(page, "last", "last"))).toBeLessThanOrEqual(1);
+  await expect(diffPath(page)).toHaveText("a.txt");
+});
+
 test("each step from the changed files list marks its change, which is on the screen already", async ({ signedIn: page }) => {
   const repo = sandbox.create("step-marks");
   for (const file of ["a.ts", "b.ts"]) repo.write(file, numbered(40));
@@ -187,7 +257,7 @@ test("a part of a file is staged by keys, and then the whole file with the next 
   const badge = page.locator('[data-testid="hunk-stage"] app-key-hint').filter({ visible: true });
   await expect(badge).toHaveCount(1);
   await expect(badge).toBeVisible();
-  await expect(keycaps(badge)).toHaveAttribute("aria-label", "Space");
+  await expect(keycaps(badge)).toHaveAttribute("aria-label", "Shift+Space");
   // Every hunk keeps the room of the badges, so no button moves when the cursor goes to another change or a press takes the keyboard.
   const buttons = page.getByTestId("hunk-stage");
   const places = async () => (await Promise.all((await buttons.all()).map((button) => button.boundingBox()))).map((box) => [box!.x, box!.width]);
@@ -217,7 +287,7 @@ test("a part of a file is staged by keys, and then the whole file with the next 
   await expect(viewport(page)).toBeFocused();
 
   // One change of two, by one stroke; the cursor goes on to the other.
-  await page.keyboard.press("Space");
+  await page.keyboard.press("Shift+Space");
   await expect(page.getByTestId("diff-hunk")).toHaveCount(1);
   expect(cached(repo, "a.txt")).toBe(numbered(40, [5]));
   await expect(cursorLine(page)).toHaveText("line 30");
@@ -227,7 +297,7 @@ test("a part of a file is staged by keys, and then the whole file with the next 
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Shift+ArrowDown");
   await expect(page.getByTestId("choice-count")).toHaveText("1 line chosen");
-  await page.keyboard.press("Space");
+  await page.keyboard.press("Shift+Space");
   await expect(page.getByTestId("choice-count")).toHaveCount(0);
   await expect.poll(() => cached(repo, "a.txt")).toContain("line 30\nchanged 30\n");
   // The removed line is left, with the cursor on it.
@@ -240,22 +310,22 @@ test("a part of a file is staged by keys, and then the whole file with the next 
   await expect(viewport(page)).toBeFocused();
 
   // The last change of the file is staged: the next file shows, with the focus still in the diff.
-  await page.keyboard.press("Space");
+  await page.keyboard.press("Shift+Space");
   await expect(diffPath(page)).toHaveText("b.txt");
   await expect(viewport(page)).toBeFocused();
   await expect(cursorName(page)).toHaveText("b.txt");
   await expect(cursorLine(page)).toHaveText("line 2");
   expect(cached(repo, "a.txt")).toBe(numbered(40, [5, 30]));
 
-  // The whole file from inside the diff.
-  await page.keyboard.press("Shift+Space");
+  // The whole file from inside the diff, by the key of the list.
+  await page.keyboard.press("Space");
   await expect(diffPath(page)).toHaveText("c.txt");
   await expect(viewport(page)).toBeFocused();
   await expect(cursorLine(page)).toHaveText("line 8");
   expect(cached(repo, "b.txt")).toBe(numbered(40, [2]));
 
   // In a staged diff the same key unstages.
-  await page.keyboard.press("Shift+Space");
+  await page.keyboard.press("Space");
   await expect(page.getByTestId("diff-target")).toHaveText("Index against HEAD");
   await expect.poll(() => cached(repo, "c.txt")).toBe(numbered(40, [8]));
 });
@@ -306,7 +376,7 @@ test("a Markdown file is switched between rendered and source with the focus and
   await expect.poll(() => rendered.evaluate((element) => element.scrollTop)).toBe(0);
   await next(page);
   await expect(page.getByTestId("markdown-change-count")).toHaveText("2 of 2");
-  await page.keyboard.press("Space");
+  await page.keyboard.press("Shift+Space");
   await expect(page.getByRole("status").filter({ hasText: "Lines can be chosen in the Source view." })).toBeVisible();
 
   await expect(page.getByTestId("markdown-change-count")).toHaveText("2 of 2");

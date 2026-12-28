@@ -120,7 +120,15 @@ describe("the walk of the panels", () => {
       panels.focus("main");
       expect(at()).toBe("diff");
     }
-    focus("document");
+    // A click on the header of a diff puts the focus on its frame, where the arrows do nothing.
+    const frame = document.querySelector<HTMLElement>('[data-testid="diff-view"]')!;
+    frame.focus();
+    expect(document.activeElement).toBe(frame);
+    focus("files");
+    panels.focus("main");
+    expect(at()).toBe("diff");
+    // The rendered view stands in place of the lines.
+    document.getElementById("diff")!.remove();
     focus("files");
     panels.focus("main");
     expect(at()).toBe("document");

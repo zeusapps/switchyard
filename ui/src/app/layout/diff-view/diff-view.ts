@@ -25,6 +25,8 @@ import { KeyHint } from "../keyboard/key-hint";
 import { KeyMap, keyText } from "../overlays/keymap";
 
 export const DIFF_ROW_HEIGHT = 20;
+/** The lines that stay above a change that is taller than the view, when a step shows it from its top. */
+const LINES_ABOVE_TALL_CHANGE = 2;
 
 /** What a row of the source view can be: a line, a pair of lines, a fold, or the header of a hunk in a working tree diff. */
 type ViewRow = UnifiedRow | SideBySideRow | HunkRow;
@@ -178,8 +180,8 @@ export class DiffView {
     const mac = isMac();
     const staged = this.open()?.target.kind === "staged";
     const verb = staged ? "unstages" : "stages";
-    const change = this.keys.text("stage-cursor");
-    const whole = this.keys.text("stage-diff-file");
+    const change = this.keys.text("stage-change");
+    const whole = this.keys.text("stage-cursor");
     const discard = staged ? undefined : this.keys.text("discard-cursor");
     const sentences = [
       `${keyText("Shift+click", mac)} chooses a range and ${keyText("Mod+click", mac)} adds or removes a line.`,
@@ -191,6 +193,8 @@ export class DiffView {
   });
   /** After a line or hunk action: where it was, for the cursor to go on to the next change once the diff has been read again. */
   private focusAt: WrittenAt | null = null;
+  /** Where the last scroll by command left the view: while it is there, the next step goes on from the cursor, seen or not. */
+  private scrolledTo: number | null = null;
   /** The message of the last write that was refused, shown in the bar until the choice changes. */
   protected readonly lineError = signal<string | null>(null);
   protected readonly linesWorking = computed(() => !!this.store.writes()[this.store.activeId() ?? ""]?.pending.includes("lines"));
@@ -390,6 +394,7 @@ export class DiffView {
       hasFile: (step) => !!this.neighbor(step),
       file: (step) => this.goToFile(step, "first"),
       step: (direction) => this.step(direction),
+      scroll: (direction) => this.scroll(direction),
       change: (discard) => this.keyChange(discard),
       hasWholeFile: () => this.hasWholeFile(),
       wholeFile: () => this.setWholeFile(!this.open()?.wholeFile),
@@ -766,12 +771,15 @@ export class DiffView {
     const cursor = this.cursor();
     const line = !element ? null : cursor !== null && this.inView(cursor) ? cursor : this.changedLines().find((index) => this.inView(index)) ?? this.topLine();
     const offset = line === null ? 0 : this.rowOf(line) * DIFF_ROW_HEIGHT - element!.scrollTop;
+    const scrolled = !!element && element.scrollTop === this.scrolledTo;
     change();
     if (line === null) return;
     const generation = ++this.restoreGeneration;
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const row = this.rowOf(line);
-      if (generation === this.restoreGeneration && this.currentViewKey() === key && row >= 0) this.viewport()?.scrollToOffset(Math.max(0, row * DIFF_ROW_HEIGHT - offset));
+      if (generation !== this.restoreGeneration || this.currentViewKey() !== key || row < 0) return;
+      this.viewport()?.scrollToOffset(Math.max(0, row * DIFF_ROW_HEIGHT - offset));
+      if (scrolled) this.scrolledTo = this.viewport()?.elementRef.nativeElement.scrollTop ?? null;
     }));
   }
 
@@ -832,26 +840,52 @@ export class DiffView {
     this.goToFile(direction, direction > 0 ? "first" : "last");
   }
 
-  /** The change before or after the one at the cursor; with the cursor off the screen, the one before or after what is seen. */
+  /** Half of the view up or down, whatever the diff shows. The cursor stays. */
+  private scroll(direction: 1 | -1): void {
+    const content = this.host.nativeElement.querySelector<HTMLElement>(".diff-viewport, .markdown-document, .special");
+    if (!content) return;
+    content.scrollTop += direction * Math.floor(content.clientHeight / 2);
+    // The rendered view takes this scroll for the app's own, so that the current passage stays where the last step put it.
+    if (content.classList.contains("markdown-document")) this.revealedTop = content.scrollTop;
+    this.scrolledTo = content.scrollTop;
+  }
+
+  /**
+   * The change before or after the one at the cursor. With the cursor off the screen, unless a scroll by command took it there, the
+   * one before or after what is seen.
+   */
   private hunkBeside(direction: 1 | -1): Hunk | null {
     const hunks = this.stops();
     const cursor = this.cursor();
-    const at = cursor !== null && this.inView(cursor) ? hunks.findIndex((hunk) => hunk.changed.includes(cursor)) : -1;
+    const element = this.viewport()?.elementRef.nativeElement;
+    const kept = cursor !== null && (this.inView(cursor) || element?.scrollTop === this.scrolledTo);
+    const at = kept ? hunks.findIndex((hunk) => hunk.changed.includes(cursor!)) : -1;
     if (at >= 0) return hunks[at + direction] ?? null;
-    const top = this.viewport()?.elementRef.nativeElement.scrollTop ?? 0;
+    const top = element?.scrollTop ?? 0;
     const above = (hunk: Hunk) => this.rowOf(hunk.changed[0]) * DIFF_ROW_HEIGHT < top;
     return (direction > 0 ? hunks.find((hunk) => !above(hunk)) : [...hunks].reverse().find(above)) ?? null;
   }
 
-  /** Puts the cursor on a change and brings the whole of it into view, or its start when it is higher than the view. */
+  /** Puts the cursor on a change and shows it in the middle of the view, or from its top when it is taller than the view. */
   private goTo(hunk: Hunk): void {
     this.lineError.set(null);
     this.selection.place(hunk.changed[0]);
-    if (this.inView(hunk.changed[0]) && this.inView(hunk.changed[hunk.changed.length - 1])) return;
-    const start = this.rowOf(hunk.start) - (this.choosing() ? 1 : 0);
-    this.viewport()?.scrollToOffset(Math.max(0, start * DIFF_ROW_HEIGHT));
-    const element = this.viewport()?.elementRef.nativeElement;
-    if (element && !this.inView(hunk.changed[0])) this.revealLine(hunk.changed[0]);
+    const viewport = this.viewport();
+    if (!viewport) return;
+    // Side by side a removed and an added line share a row, so the first and the last row are not those of the first and last line.
+    const from = hunk.changed[0], to = hunk.changed[hunk.changed.length - 1];
+    const within = (index: number | undefined) => index !== undefined && index >= from && index <= to;
+    let first = -1, last = -1;
+    this.rows().forEach((row, at) => {
+      if (row.type === "line" ? within(row.index) : row.type === "pair" && (within(row.left?.index) || within(row.right?.index))) {
+        if (first < 0) first = at;
+        last = at;
+      }
+    });
+    const height = viewport.elementRef.nativeElement.clientHeight;
+    const size = (last - first + 1) * DIFF_ROW_HEIGHT;
+    const top = size > height ? (first - LINES_ABOVE_TALL_CHANGE) * DIFF_ROW_HEIGHT : first * DIFF_ROW_HEIGHT - (height - size) / 2;
+    viewport.scrollToOffset(Math.max(0, Math.round(top)));
   }
 
   /** Puts the cursor on the first change in view, else the first one below, else the first. */

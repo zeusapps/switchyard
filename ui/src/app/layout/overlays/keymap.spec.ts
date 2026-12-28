@@ -61,6 +61,38 @@ describe("the check of a key map", () => {
     expect(problems(entry("fetch", "G F"), entry("pull", "G"))).toEqual(["pull (G, window): fetch has the same key."]);
   });
 
+  it("names a function key or the menu key that a panel and the window both have, and not Escape", () => {
+    for (const key of ["F6", "Shift+F10", "Menu"]) expect(problems(entry("panel-next", key), entry("next-file", key, "fileList"))).toEqual([`next-file (${key}, fileList): panel-next has the same key.`]);
+    expect(problems(entry("close-diff", "Escape"), entry("go-back", "Escape", "diff"))).toEqual([]);
+  });
+
+  it("names one second key that two series of one place have, also after a single leader", () => {
+    expect(problems(entry("fetch", "X S"), entry("stage-cursor", "X S", "fileList"))).toEqual(["stage-cursor (X S, fileList): fetch has the same key."]);
+    expect(problems(entry("fetch", "G P"), entry("toggle-tree", "G", "fileList"), entry("stage-cursor", "G S", "diff"))).toEqual([]);
+  });
+
+  it("has no clash in the defaults with the trial layout for the left hand", () => {
+    const trial = {
+      "panel-main": ["A", "Alt+2"], "panel-files": ["D", "Alt+3"], "panel-message": ["C", "Alt+4"],
+      "next-change": ["S", "Mod+Down"], "previous-change": ["W", "Mod+Up"], "scroll-down": ["Shift+S", "Mod+Shift+Down"], "scroll-up": ["Shift+W", "Mod+Shift+Up"],
+      "next-file": ["E", "Alt+Down"], "previous-file": ["Q", "Alt+Up"],
+      fetch: ["G F", "Mod+G F"], pull: ["G D", "Mod+G D"], push: ["G P", "Mod+G P"], "create-branch": ["G B", "Mod+G B"], stash: ["G H", "Mod+G H"], pop: ["G U", "Mod+G U"],
+    };
+    const commands = new Map(COMMANDS.map((command) => [command.id, command.places]));
+    for (const mac of [false, true]) {
+      expect(keyMapProblems(DEFAULT_KEYS, new Set(commands.keys()), mac)).toEqual([]);
+      expect(withUserKeys(DEFAULT_KEYS, Object.entries(trial).map(([command, keys]) => ({ command, keys })), commands, mac).faults).toEqual([]);
+    }
+  });
+
+  it("gives a file one key in the list and in the diff, a part of it the same with Shift, and scrolls by Shift with the step keys", () => {
+    const keys = (command: string) => DEFAULT_KEYS.filter((item) => item.command === command).map((item) => `${item.place} ${item.windows}`);
+    expect(keys("stage-cursor")).toEqual(["fileList Space", "diff Space"]);
+    expect(keys("stage-change")).toEqual(["diff Shift+Space"]);
+    expect(keys("scroll-down")).toEqual(["fileList Mod+Shift+Down", "diff Mod+Shift+Down"]);
+    expect(keys("scroll-up")).toEqual(["fileList Mod+Shift+Up", "diff Mod+Shift+Up"]);
+  });
+
   it("names a key of the window that moves in lists or between controls", () => {
     for (const key of ["Down", "Shift+Up", "Home", "PageDown", "Tab", "Shift+Tab", "Down P"]) {
       expect(problems(entry("fetch", key))).toEqual([`fetch (${key}, window): the key moves in lists and between controls.`]);
