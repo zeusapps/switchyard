@@ -447,5 +447,5 @@ Open 0 · deferred 12 · verified 26 · dismissed 1 · duplicate 0
 - Acceptance: the scenarios have evidence as the History entry of 2026-12-28 17:30 says; the last .NET run and the trial package are open
 - Findings: 0 open, 26 verified, 12 deferred, 1 dismissed
 - Gaps not verified: a Mac; the real window; a screen reader; a second keyboard layout; the full .NET suite after Builds 10 and 11
-- Commit: the change commit on `change/operate-by-keyboard`, named in the next History entry; not pushed, and its CI run: not run
+- Commit: `c540733` on `change/operate-by-keyboard`, 96 files (87 of the implementation, the README, the roadmap and the change's records); not pushed, and its CI run: not run
 - OpenSpec tasks: 25 of 26; D.4 closes with the completion note
