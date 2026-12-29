@@ -37,7 +37,7 @@ Open for the user at gate A are decisions 1, 2 and 5. Each has a recommendation.
 
 - A wheel over the picture could trap the scroll of the diff view -> a plain wheel moves the picture only when it is zoomed and can still move in that direction; at its edge the diff view scrolls.
 - Ctrl+wheel is the browser's own zoom in a browser; in the app's window the page zoom is off -> the developer checks both hosts (WebView2 and the Mac's WKWebView through WebKit) and prevents the default only over the picture.
-- Left moves a zoomed picture and goes back from a fitted one, so one key does two things -> the picture shows a hand and its percentage while it can move, Escape always goes back, and a picture at its left edge does not go back by a held Left: only a new press does.
+- Left moves a zoomed picture and goes back from a fitted one, so one key does two things -> the picture shows a hand and its percentage while it can move, Escape always goes back, and Left never goes back from a picture that is larger than its frame, also at its left edge.
 - Large pictures at 800% -> a transform scales the decoded picture and allocates no larger one; the developer measures one 5 MiB picture.
 
 ## Open Questions
