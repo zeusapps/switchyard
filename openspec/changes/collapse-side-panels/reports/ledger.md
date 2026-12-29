@@ -6,7 +6,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 09:39
+- Updated (UTC): 2026-12-29 09:41
 - Stage: 2. Build, group 1
 - Target: the developer's handoff of group 1, not there yet
 - Waiting for the user: nothing
@@ -32,7 +32,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | developer | Claude Code / sonnet (role default) | none | Group 1: 1.1-1.3, 2.1-2.5, 3.1-3.4 | BASE | 2026-12-29 09:39 | | running | implementation in the permitted paths; `screenshots/` | none |
+| 1 | developer | Claude Code / sonnet (role default) | none | Group 1: 1.1-1.3, 2.1-2.5, 3.1-3.4 | `3b080c9` | 2026-12-29 09:39 | 2026-12-29 09:41 | blocked: the saved flags need the backend, which the plan left out; no file changed | none | none |
+| 2 | developer | Claude Code / sonnet (role default) | none | Group 1: 1.1-1.3, 2.1-2.5, 3.1-3.4, with the backend's preferences | BASE2 | 2026-12-29 09:41 | | running | implementation in the permitted paths; `screenshots/` | none |
 
 ## Findings
 
@@ -62,6 +63,12 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 - The user approved the plan with the recommended choices. The build runs in the main checkout on `change/collapse-side-panels`.
 - Step 10c is built at the same time in its own worktree. Both changes add entries to `actions.ts`, `keymap.ts` and "The keyboard" of `docs/architecture.md`: the change that merges second is moved onto the result, and its affected checks run again.
 - One developer run for the whole change, as the brief's one group says. Reviews come at the end, by the profile's setting.
+
+### 2026-12-29 09:41 · The plan left out the backend's preferences
+
+- Run 1 stopped before any edit: the backend holds the saved preferences as fixed fields, so two new values from the interface alone would be lost at a restart. The PM checked it in `LocalServer.cs` and `Preferences.cs`.
+- The plan now names the three backend paths for the two flags, in the proposal, design decision 4, task 1.1 and the brief. No behavior changes, so the user's approval stands. The developer also runs the preferences tests of the .NET suite.
+- Run 2 continues the same developer with the wider paths.
 
 ## Follow-ups
 

@@ -26,5 +26,5 @@ None.
 ## Impact
 
 - `ui/src/app/layout/workspace/` (the grid and its sizes), `ui/src/app/shared/resize-handle/`, `ui/src/app/state/with-preferences.ts` (two saved flags), `ui/src/app/layout/overlays/actions.ts` (three commands) and `keymap.ts` (their default keys), `ui/src/app/layout/keyboard/panels.ts` (a collapsed panel), the mascot's place, their tests and a browser spec.
-- The saved preferences get two new values; an older file without them means both panels open.
+- The saved preferences get two new values; an older file without them means both panels open. The backend owns the saved preferences as fixed fields, so the two values are added there too: `src/ZeusApps.Git.Core/Preferences.cs`, the two preference records in `src/ZeusApps.Git.Server/LocalServer.cs`, and `tests/ZeusApps.Git.Tests/PreferencesTests.cs`.
 - `docs/architecture.md`: the layout's section and the keyboard's. `README.md`: the new keys in "Keyboard".

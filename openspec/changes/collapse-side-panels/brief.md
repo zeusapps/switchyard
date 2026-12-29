@@ -28,7 +28,7 @@ Collapse the sidebar and the details panel, each on its own or both at once, so 
 
 | Group | Code area | Task IDs | Permitted paths |
 | --- | --- | --- | --- |
-| 1 | Interface | 1.1-1.3, 2.1-2.5, 3.1-3.4 | `ui/src/`, `ui/e2e/`, `docs/architecture.md`, the change's `screenshots/` |
+| 1 | Interface | 1.1-1.3, 2.1-2.5, 3.1-3.4 | `ui/src/`, `ui/e2e/`, `docs/architecture.md`, the change's `screenshots/`, and for the two saved flags only: `src/ZeusApps.Git.Core/Preferences.cs`, `src/ZeusApps.Git.Server/LocalServer.cs`, `tests/ZeusApps.Git.Tests/PreferencesTests.cs` |
 
 Review identity of every run: the PM gives the command with the baseline after gate A.
 

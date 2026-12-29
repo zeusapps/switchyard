@@ -2,7 +2,7 @@
 
 ## 1. State and layout
 
-- [ ] 1.1 Add the two saved flags to the preferences and read older preferences without them as both open (design decision 4). Verify with unit tests for save, load and an older file.
+- [ ] 1.1 Add the two saved flags to the preferences, in the backend (`Preferences.cs` and the two preference records of `LocalServer.cs`) and in the interface, and read older preferences without them as both open (design decision 4). Verify with unit tests of the interface and with a test in `PreferencesTests.cs` for save, load and an older file.
 - [ ] 1.2 Give the workspace its collapsed states: the grid, the sizes of the other panel and the main view, the saved width kept (decisions 1 and 9). Verify with unit tests for each of the four combinations, also in a small window.
 - [ ] 1.3 Take a collapsed panel out of the tab order and move the focus when it was inside (decision 8). Verify with unit tests and in the browser spec of 3.1.
 
