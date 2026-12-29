@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 19:06
-- Stage: 6. Close: pushed, waiting for the CI run
+- Updated (UTC): 2026-12-29 21:30
+- Stage: closed: merged into `main` and archived on 2026-12-29
 - Target: the dirty tree on `d690996` against `6b5bc8d`: `files=32 diff=8702c738791b untracked=6/c5004109cab4`
 - Waiting for the user: nothing
-- Next: after the user's approval: push, the CI run, merge, archive, the roadmap's status, removal of the branch and the trial folder
+- Next: nothing in this change; step 10c moves onto `main`
 
 ## Current orchestrator
 
@@ -29,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-29 | Gate A: the user approved the plan with every recommended choice (design decisions 1, 3, 4 and 6), and the build of steps 10b and 10c at the same time | The build starts; the build runs in the main checkout on `change/collapse-side-panels` |
 | 2026-12-29 | The user decided: "Go to the uncommitted changes" and "Go back" from a diff open a collapsed details panel; the fix round also makes the two states of the panel buttons easier to tell apart | ANALYSIS-001 with QA-001 and QA-004 are assigned to the developer |
 | 2026-12-29 | Gate B: the user saw the trial steps, said that it looks good, and so approved the push of the branch and its merge into `main` after the CI check | Stage 6: push, CI, merge, archive |
+| 2026-12-29 | The user approved the merge into `main` and its push with no macOS run, then the archive and the removal of the branch and the trial folder; macOS is not a priority | The merge goes on; the roadmap's row says that the macOS check is open |
 
 ## Runs
 
@@ -138,21 +139,34 @@ Open 0 · deferred 9 · verified 2 · dismissed 0 · duplicate 1
 - Not verified: macOS, the real window, a real forced-colors theme, a real keyboard layout with AltGr.
 - The PM read both reports for private details; no hit.
 
+### 2026-12-29 21:05 · The CI run: Windows passed, no macOS runner in two attempts
+
+- Validate run 52602502813 on `7468824`. The Windows job passed every step, with the browser suite, the smoke tests and the release package.
+- The macOS job was cancelled after 15 minutes with no step run: the host had no Mac runner for it. The PM restarted it once; the second attempt ended the same way at 21:04. This is not a failure of the change, and the PM starts no third attempt.
+- The run counts as red, and the user's approval at gate B was for a merge after the CI check. The PM asks the user whether to merge with the note "no macOS run on this commit". No merge until the answer.
+
+### 2026-12-29 21:30 · Merged and archived
+
+- The user approved the merge with no macOS run. The branch is merged into `main` as `a887ff6`.
+- The six new requirements are added to the main specs `app-shell` (five) and `mascot` (one); `openspec validate --specs` passes. The change is archived as `2026-12-29-collapse-side-panels`.
+- The roadmap's row and the completion note of step 10b are written, with the follow-ups. The macOS checklist has a section for the step.
+- No release is made in this close; a release needs its own approval.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
-| QA-002 | A drag that collapses a panel in a narrow window saves the shown width in place of the kept one | not moved yet; known limit in the roadmap's row |
-| QA-003 | On a layout where AltGr with B types a character, the key also collapses the details panel | not moved yet; known limit in the roadmap's row |
-| QA-021 | "Go back" from the command panel leaves the focus in the diff when the details panel is open | not moved yet |
-| ANALYSIS-002 to ANALYSIS-006, ANALYSIS-021 | Suggestions on the code's structure and tests | not moved yet |
+| QA-002 | A drag that collapses a panel in a narrow window saves the shown width in place of the kept one | the completion note of step 10b in `docs/roadmaps/v1.md` |
+| QA-003 | On a layout where AltGr with B types a character, the key also collapses the details panel | the completion note of step 10b in `docs/roadmaps/v1.md` |
+| QA-021 | "Go back" from the command panel leaves the focus in the diff when the details panel is open | the completion note of step 10b in `docs/roadmaps/v1.md` |
+| ANALYSIS-002 to ANALYSIS-006, ANALYSIS-021 | Suggestions on the code's structure and tests | the completion note of step 10b in `docs/roadmaps/v1.md`, which links this ledger; no step of its own |
 
 ## Completion
 
 - Current reports: `qa-002.md`, `analysis-002.md`
-- Acceptance: accepted by the PM on 2026-12-29; gate B open
+- Acceptance: accepted by the PM on 2026-12-29; gate B passed on 2026-12-29
 - Findings: 2 verified, 1 duplicate, 9 deferred suggestions, none open
 - Gaps not verified: macOS, the real window, a real forced-colors theme, a real keyboard layout with AltGr
-- Commit: `bc99613` on `change/collapse-side-panels`, not pushed, and its CI run: not run
+- Commit: `bc99613` on `change/collapse-side-panels`, pushed with the record commits up to `7468824`. CI run 52602502813 on `7468824`: the Windows job passed; the macOS job got no hosted runner in two attempts and ran no step. Merge: `a887ff6` on `main`
 - Trial package: built from `bc99613` as a development build into a temporary folder; it is removed when the step closes
 - OpenSpec tasks: all 14 done

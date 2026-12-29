@@ -246,3 +246,15 @@ Items for [`operate-by-keyboard`](../../openspec/changes/archive/2026-12-29-oper
 - [ ] Next file and at once Space, as fast as the hand can: the file that is shown is staged, never the one before.
 - [ ] With VoiceOver on: each button and menu entry is read with its keys by words, and the panels are named when a key goes to them.
 - [ ] With a second keyboard layout chosen in the system, the keys of the key map still run their commands.
+
+## Collapse the side panels (step 10b)
+
+Items for [`collapse-side-panels`](../../openspec/changes/archive/2026-12-29-collapse-side-panels/proposal.md). No macOS run of Validate covered this step before its merge. Use a throwaway repository with several changed files.
+
+- [ ] Cmd+B collapses and opens the sidebar, Cmd+Option+B the details panel, Cmd+Shift+B both. None of these keys is taken by the system or by the window's own menu, and Cmd+Option+B types no character.
+- [ ] The two buttons at the right of the tab bar do the same, show the Mac's keys, and look clearly different for an open and a collapsed panel, in the light and the dark theme.
+- [ ] Drag a panel's border clearly past its smallest width: the panel collapses. Drag its edge inward, or double click it: it opens at its earlier width.
+- [ ] Collapse the details panel, quit and start again: it is still collapsed, and it opens at its earlier width.
+- [ ] With the details panel collapsed, Cmd+3 opens it with the focus in the changed files; F6 skips a collapsed panel.
+- [ ] With the sidebar collapsed the raccoon and his home are gone; they are back in the current state when it opens.
+- [ ] With VoiceOver on, each button says whether its panel is open.
