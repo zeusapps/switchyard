@@ -104,6 +104,12 @@ public sealed record Preferences
 
     public int DetailsWidth { get; init; } = DefaultDetailsWidth;
 
+    /// <summary>Whether the sidebar is collapsed. A file without the value means that it is open.</summary>
+    public bool SidebarCollapsed { get; init; }
+
+    /// <summary>Whether the details panel is collapsed. A file without the value means that it is open.</summary>
+    public bool DetailsCollapsed { get; init; }
+
     /// <summary>The width of the graph's labels column.</summary>
     public int LabelsWidth { get; init; } = DefaultLabelsWidth;
 

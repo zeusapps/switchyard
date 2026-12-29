@@ -70,6 +70,8 @@ export interface Preferences {
   authorPictures?: boolean;
   /** Whether buttons show the key of their command. On when the backend does not say. */
   keyHints?: boolean;
+  sidebarCollapsed?: boolean;
+  detailsCollapsed?: boolean;
 }
 
 /** A command of the user's key file with its keys; no key means that the command has none. */

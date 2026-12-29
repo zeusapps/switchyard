@@ -3,7 +3,7 @@ import { TestBed } from "@angular/core/testing";
 import { AppStore } from "../../state/app.store";
 import { tab } from "../../state/fake-repository-service";
 import { COMMANDS } from "../overlays/actions";
-import { KeyMap } from "../overlays/keymap";
+import { DEFAULT_KEYS, KeyMap, withUserKeys } from "../overlays/keymap";
 import { RefActions } from "../overlays/ref-actions";
 import { keysIn } from "./keys-in";
 import { Keys } from "./keys";
@@ -26,7 +26,11 @@ function setup() {
   const diff = signal<object | null>(null);
   const none = () => null;
   const references = { local: [], remotes: [], tags: [], stashes: [], worktrees: [], head: { hash: null, branch: null } };
+  const panels = { sidebarCollapsed: signal(false), detailsCollapsed: signal(false) };
   const store = {
+    ...panels,
+    setSidebarCollapsed: (collapsed: boolean) => panels.sidebarCollapsed.set(collapsed),
+    setDetailsCollapsed: (collapsed: boolean) => panels.detailsCollapsed.set(collapsed),
     overlay, activeId: () => "a", tabs: () => [tab("a"), tab("b")], activeSelection: none, activeChanges: none, activeDiff: diff, activeGraph: () => ({ status: "ready" }),
     activeComparison: comparison, activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: none,
     references: () => ({ a: references }), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true, activeRunKind: none, branchMenu: none,
@@ -491,5 +495,36 @@ describe("how a series takes its second stroke and ends", () => {
     press("g", ctrl, field);
     field.dispatchEvent(new FocusEvent("blur"));
     expect(keys.series()).not.toBeNull();
+  });
+});
+
+describe("the keys of the side panels", () => {
+  const collapsed = (store: ReturnType<typeof setup>["store"]) => [store.sidebarCollapsed(), store.detailsCollapsed()];
+
+  it("run their commands, also from a field, and not behind a question", () => {
+    const { store, overlay } = setup();
+    press("b", ctrl);
+    expect(collapsed(store)).toEqual([true, false]);
+    press("b", { ...ctrl, altKey: true }, focused(SUMMARY));
+    expect(collapsed(store)).toEqual([true, true]);
+    press("B", { ...ctrl, shiftKey: true });
+    expect(collapsed(store)).toEqual([false, false]);
+    press("B", { ...ctrl, shiftKey: true });
+    expect(collapsed(store)).toEqual([true, true]);
+    overlay.set({ kind: "confirmation" });
+    press("b", ctrl);
+    expect(collapsed(store)).toEqual([true, true]);
+  });
+
+  it("can be changed by the key file", () => {
+    const { store, map } = setup();
+    const places = new Map(COMMANDS.map((command) => [command.id, command.places]));
+    const { entries, faults } = withUserKeys(DEFAULT_KEYS, [{ command: "toggle-sidebar", keys: ["Mod+Shift+L"] }], places, false);
+    expect(faults).toEqual([]);
+    map.entries.set(entries);
+    press("b", ctrl);
+    expect(collapsed(store)).toEqual([false, false]);
+    press("L", { ...ctrl, shiftKey: true });
+    expect(collapsed(store)).toEqual([true, false]);
   });
 });

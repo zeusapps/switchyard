@@ -35,3 +35,26 @@
 :host(:hover:not(.dragging):not(:focus-visible)) .grip::after {
   opacity: 0.6;
 }
+
+// The edge of a collapsed area: it has room of its own at the window's side, and is seen without the pointer.
+:host(.collapsed) {
+  width: auto;
+  margin-inline: 0;
+  background: var(--surface-muted);
+  border-right: 1px solid var(--border);
+}
+
+:host(.collapsed.right) {
+  border-right: 0;
+  border-left: 1px solid var(--border);
+}
+
+:host(.collapsed) .grip::after {
+  inset-inline: 1px;
+}
+
+// Letting go now collapses the area: the line is wider and of the warning color.
+:host(.will-collapse) .grip::after {
+  inset-inline: 1px;
+  background: var(--warning);
+}

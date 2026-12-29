@@ -17,6 +17,7 @@ import { CleanupWindow } from "./cleanup-window";
 import { RemovalWindow } from "./removal-window";
 import { CreateWindow } from "./create-window";
 import { Shortcuts } from "./shortcuts";
+import { Panels } from "../keyboard/panels";
 import { Keycaps, KeyWords } from "../keyboard/keycaps";
 
 /**
@@ -91,6 +92,7 @@ function restoreCaret(element: HTMLElement | null, left: Caret | null): void {
 export class Overlays {
   protected readonly store = inject(AppStore);
   protected readonly actions = inject(Actions);
+  private readonly panels = inject(Panels);
   protected readonly tabName = tabName;
   private readonly refActions = inject(RefActions);
   private readonly trigger = viewChild.required(CdkContextMenuTrigger);
@@ -197,7 +199,9 @@ export class Overlays {
           // What had the focus can be gone, such as the tab of a removed worktree: then the active tab takes it.
           const gone = this.focusTab || (!!this.previous && !this.previous.isConnected);
           const back = gone ? document.querySelector<HTMLElement>('[data-testid="tab"].active [role="tab"]') : this.previous;
-          back?.focus({ preventScroll: true });
+          // A panel that was collapsed meanwhile takes no focus: it goes to the main view.
+          if (back?.closest("[inert]")) this.panels.focus("main");
+          else back?.focus({ preventScroll: true });
           restoreCaret(back, back === this.previous ? this.caret : null);
           this.previous = null;
           this.caret = null;

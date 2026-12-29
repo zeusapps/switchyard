@@ -295,6 +295,9 @@ export const DEFAULT_KEYS: readonly KeyEntry[] = [
   both("close-diff", "window", "Escape"),
   both("open-menu", "window", "Menu"),
   both("open-menu", "window", "Shift+F10"),
+  both("toggle-sidebar", "window", "Mod+B"),
+  both("toggle-details", "window", "Mod+Alt+B"),
+  both("toggle-panels", "window", "Mod+Shift+B"),
   // The zoom of a picture in the diff. The key that is named "=" also has the plus, so it zooms in with and without Shift.
   both("zoom-in", "diff", "="),
   both("zoom-in", "diff", "Shift+="),
@@ -311,6 +314,7 @@ export const GROUPS: readonly [string, readonly string[]][] = [
   ["Commit and Git", ["commit", "draft", "fetch", "pull", "push", "create-branch", "stash", "pop", "continue-operation", "abort-operation"]],
   ["Move around", ["panel-sidebar", "panel-main", "panel-files", "panel-message", "panel-next", "panel-previous", "find"]],
   ["App and tabs", ["command-panel", "shortcuts", "open", "close", "next", "previous", "move-tab-left", "move-tab-right", "open-menu", "reload-keys", "open-key-file", "key-hints"]],
+  ["Side panels", ["toggle-sidebar", "toggle-details", "toggle-panels"]],
   ["Pictures", ["zoom-in", "zoom-out", "zoom-fit", "zoom-actual"]],
 ];
 

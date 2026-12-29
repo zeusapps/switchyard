@@ -4,6 +4,7 @@ import { AppStore } from "../../state/app.store";
 import { ChosenFile, FileGroupId, groupsOf } from "../../state/with-changes";
 import { FileRow, listRows } from "../file-list/file-rows";
 import { PanelId, Panels, focusShown } from "./panels";
+import { SidePanels } from "./side-panels";
 
 /** How often a place that is still being read is looked for, and for how long. */
 const EVERY = 20;
@@ -17,6 +18,7 @@ const REVIEW_ORDER: readonly FileGroupId[] = ["unstaged", "staged", "conflicted"
 export class Navigation {
   private readonly store = inject(AppStore);
   private readonly panels = inject(Panels);
+  private readonly sides = inject(SidePanels);
   private readonly document = inject(DOCUMENT);
   private readonly app = inject(ApplicationRef);
   private wait = 0;
@@ -49,6 +51,7 @@ export class Navigation {
       );
       return;
     }
+    this.sides.open("details");
     this.when(
       () => {
         // The list of the commit selected before can still be there while the files of this one are read.
@@ -74,9 +77,10 @@ export class Navigation {
   goBack(from: PanelId | null, byKey = false): void {
     const id = this.store.activeId();
     if (!id) return;
-    const list = this.panels.entry("files");
+    const list = this.panels.entry("files", true);
     if (from === "main" && this.store.activeDiff() && list) {
       this.wait++;
+      this.sides.open("details");
       this.panels.list()?.toFile();
       focusShown(list);
       return;
@@ -95,6 +99,7 @@ export class Navigation {
       return;
     }
     this.store.selectWorkingTree(id);
+    this.sides.open("details");
     this.when(
       () => {
         const data = this.store.activeChanges();
@@ -123,13 +128,17 @@ export class Navigation {
       if (!this.store.activeStatus()?.hasChanges) return say("There are no changes.");
       this.store.selectWorkingTree(id);
     }
+    this.sides.open("details");
     this.when(() => (this.store.activeWorkingTreeSelected() ? this.panels.entry("message") : null), focusShown, byKey);
   }
 
-  /** After a commit: to the changes that are left, else to the history, which shows the new commit. */
+  /**
+   * After a commit: to the changes that are left, else to the history, which shows the new commit. This move is the app's own, so
+   * it opens no collapsed panel: with the details panel collapsed it goes to the history.
+   */
   afterCommit(id: string): void {
     if (this.store.activeId() !== id) return;
-    if (this.store.activeStatus()?.hasChanges) this.goUncommitted(() => undefined);
+    if (this.store.activeStatus()?.hasChanges && !this.sides.collapsed("details")) this.goUncommitted(() => undefined);
     else this.toGraph(id);
   }
 
