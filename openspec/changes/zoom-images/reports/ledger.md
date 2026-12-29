@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 14:58
-- Stage: 3. Review, the recheck of QA-031 and QA-021 with the last full checks
+- Updated (UTC): 2026-12-29 16:18
+- Stage: 3. Review, the code analyzer reads the code of the fix rounds after its last report
 - Target: the dirty tree on `75d9a0e` against `930f0ca`: `files=15 diff=a2158e62052a untracked=9/79f8c68835d6`
 - Waiting for the user: nothing
-- Next: triage of QA's fourth report. If the text of QA-021 fails again, the PM stops and asks the user, as `fixRounds` 2 says. Then acceptance
+- Next: triage of the analyzer's third report, then acceptance, the trial package and gate B
 
 ## Current orchestrator
 
@@ -41,19 +41,20 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 7 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round 2: QA-001, QA-022, the text of QA-021 | `930f0ca`, `diff=dfad680e9598` | 2026-12-29 12:15 | 2026-12-29 13:43 | done: the three fixes; its checks passed on Windows | 8 files changed again; its own pictures taken again | none |
 | 8 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-001, QA-021 and QA-022, with regression of the diff view | `930f0ca`, `diff=43a7e9f529d6` | 2026-12-29 13:45 | 2026-12-29 14:34 | done: QA-001 and QA-022 verified, the text of QA-021 still wrong, 1 new warning; identity unchanged | `reports/qa-003.md`, `screenshots/qa-003-*` | QA-031 to QA-040 |
 | 9 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round 3 of the change: QA-031, the text of QA-021, a test for the offset | `930f0ca`, `diff=43a7e9f529d6` | 2026-12-29 14:36 | 2026-12-29 14:56 | done: QA-031 and the text of QA-021 fixed, the offset removed; its checks passed on Windows | 5 files changed again | none |
-| 10 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-031 and QA-021, QA-001 once more because the offset is gone; full .NET suite, full browser suite in Edge, the diff view in WebKit | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 14:58 | | running | `reports/qa-004.md`, `screenshots/qa-004-*` | QA-041 to QA-050 |
+| 10 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-031 and QA-021, QA-001 once more because the offset is gone; full .NET suite, full browser suite in Edge, the diff view in WebKit | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 14:58 | 2026-12-29 16:18 | done: QA-031 and QA-021 verified, QA-001 and QA-022 still verified, no new finding; every check passed on Windows; identity unchanged | `reports/qa-004.md`, `screenshots/qa-004-differing-2.png` | QA-041 to QA-050, none used |
+| 11 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | The code of the fix rounds after `analysis-002`: sharp pixels, the focus ring, the pointer zoom, `move()` | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 16:18 | | running | `reports/analysis-003.md` | ANALYSIS-031 to ANALYSIS-040 |
 
 ## Findings
 
-Open 2 · deferred 10 · verified 4 · dismissed 0 · duplicate 1
+Open 0 · deferred 10 · verified 6 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | ANALYSIS-001 | analysis-001 | 1.2; design decision 1 | warning | yes: the goal of the step | verified | PM | analysis-002 |
-| QA-001 | qa-001 | 1.2; "Zoom into image previews", actual size | warning | yes: a scenario fails at the user's screen scale | verified | PM | qa-003 |
+| QA-001 | qa-001 | 1.2; "Zoom into image previews", actual size | warning | yes: a scenario fails at the user's screen scale | verified | PM | qa-003, qa-004 |
 | QA-022 | qa-002 | 1.3; "Zoom at the pointer" | warning | yes: a scenario fails | verified | PM | qa-003 |
-| QA-031 | qa-003 | 1.3; design risk on the wheel; "Move inside a zoomed preview" | warning | yes: the wheel stops scrolling the diff view | fixed, recheck running | QA | |
-| QA-021 | qa-002 | 1.2; the text on the fitted picture | warning | no | fixed (text only, round 2 of 2), recheck running | QA | |
+| QA-031 | qa-003 | 1.3; design risk on the wheel; "Move inside a zoomed preview" | warning | yes: the wheel stops scrolling the diff view | verified | PM | qa-004 |
+| QA-021 | qa-002 | 1.2; the text on the fitted picture | warning | no | verified | PM | qa-004 |
 | ANALYSIS-002 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
 | ANALYSIS-003 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
 | ANALYSIS-004 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
@@ -165,6 +166,17 @@ Open 2 · deferred 10 · verified 4 · dismissed 0 · duplicate 1
 - The developer's checks on Windows: build, 1,285 unit tests, format, `image-zoom.spec.ts` in WebKit 15 passed, the zoom, diff and keyboard specs in Edge 122 passed and 1 skipped.
 - Named by the developer, no new test: a slow drag at an edge, and Left at the left edge.
 - The PM confirmed the identity line with the script. This recheck also runs the full .NET suite, the full browser suite in Edge and the diff view in WebKit, as the last checks before acceptance.
+
+### 2026-12-29 16:18 · QA 4: every rechecked finding verified
+
+- QA-031 verified by QA's own trial on Windows: at 41 window widths and the scales 1, 1.25 and 1.5 the diff view scrolls on at both edges; inside the picture the wheel moves the picture and not the view. The new spec guards the fix through its case at scale 1; the case at 1.25 cannot fail on this code.
+- QA-001 still verified without the offset: no painted pixel differs at 1, 1.25 and 1.5; at 1.75 and 2 only the rounded corners of the frame. QA-022 still verified: at most 0.55 pixel where no edge forces the picture.
+- QA-021 verified. QA's note: the list after the rule holds for landscape pictures; the rule before it is right for every picture. The PM leaves the text.
+- Arrows, Left, Escape and a drag at the edges behave as the specs say (QA's trial, scales 1 and 1.5). No spec covers a slow drag at an edge or Left at the left edge; QA's trial covers both once.
+- Last full checks on this target, Windows: build with 0 warnings, the full .NET suite 1,259 passed, 1,285 unit tests of the interface, format, the full browser suite in Edge 716 passed and 127 skipped, the diff view specs in WebKit 83 passed and 1 skipped.
+- Not verified: a real Mac, a real screen, a real touchpad, the cost near 5 MiB.
+- The code analyzer last read the code before fix rounds 2 and 3, which changed `raster-view.ts` and `zoom.ts` again. The PM assigns it a short pass over that code, so that the final review of the `review` setting covers the last target.
+- The PM read the report for private details; no hit.
 
 ## Follow-ups
 
