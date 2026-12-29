@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 16:52
-- Stage: 2. Build, fix round 1 for ANALYSIS-031
-- Target: the dirty tree on `75d9a0e` against `930f0ca`: `files=15 diff=a2158e62052a untracked=9/79f8c68835d6`
+- Updated (UTC): 2026-12-29 17:24
+- Stage: 3. Review, the recheck of ANALYSIS-031
+- Target: the dirty tree on `1d8dafe` against `930f0ca`: `files=15 diff=888dba0ec9b2 untracked=9/9111cd7fed8d`
 - Waiting for the user: nothing
-- Next: the code analyzer and QA recheck ANALYSIS-031 with regression; then acceptance, the trial package and gate B
+- Next: after the analyzer's recheck, QA runs the regression and the last browser checks on this target; then acceptance, the trial package and gate B
 
 ## Current orchestrator
 
@@ -43,7 +43,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 9 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round 3 of the change: QA-031, the text of QA-021, a test for the offset | `930f0ca`, `diff=43a7e9f529d6` | 2026-12-29 14:36 | 2026-12-29 14:56 | done: QA-031 and the text of QA-021 fixed, the offset removed; its checks passed on Windows | 5 files changed again | none |
 | 10 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-031 and QA-021, QA-001 once more because the offset is gone; full .NET suite, full browser suite in Edge, the diff view in WebKit | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 14:58 | 2026-12-29 16:18 | done: QA-031 and QA-021 verified, QA-001 and QA-022 still verified, no new finding; every check passed on Windows; identity unchanged | `reports/qa-004.md`, `screenshots/qa-004-differing-2.png` | QA-041 to QA-050, none used |
 | 11 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | The code of the fix rounds after `analysis-002`: sharp pixels, the focus ring, the pointer zoom, `move()` | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 16:18 | 2026-12-29 16:52 | done: 1 warning, 2 suggestions; the rest of the fix rounds is clean; identity unchanged | `reports/analysis-003.md` | ANALYSIS-031 to ANALYSIS-040 |
-| 12 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round: ANALYSIS-031 | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 16:52 | | running | implementation in the permitted paths | none |
+| 12 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round: ANALYSIS-031 | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 16:52 | 2026-12-29 17:24 | done: ANALYSIS-031 fixed for Edge; its checks passed on Windows; one case in WebKit at 1.25 left out | 6 files changed again | none |
+| 13 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-031 | `930f0ca`, `diff=888dba0ec9b2` | 2026-12-29 17:24 | | running | `reports/analysis-004.md` | ANALYSIS-041 to ANALYSIS-050 |
 
 ## Findings
 
@@ -66,7 +67,7 @@ Open 1 · deferred 12 · verified 6 · dismissed 0 · duplicate 1
 | ANALYSIS-009 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
 | ANALYSIS-010 | analysis-001 | 2.2 | suggestion | no | verified | PM | analysis-002 |
 | QA-002 | qa-001 | 1.2; design decision 1 | warning | yes | duplicate of ANALYSIS-001, verified | PM | qa-002 |
-| ANALYSIS-031 | analysis-003 | 1.2; design decision 3; "Zoom into image previews" | warning | yes: the fault of QA-001 for pictures that fit their frame | assigned | developer | |
+| ANALYSIS-031 | analysis-003 | 1.2; design decision 3; "Zoom into image previews" | warning | yes: the fault of QA-001 for pictures that fit their frame | fixed, recheck running | code analyzer | |
 | ANALYSIS-032 | analysis-003 | 1.3 | suggestion | no | deferred | PM | |
 | ANALYSIS-033 | analysis-003 | 2.1 | suggestion | no | deferred | PM | |
 | QA-003 | qa-001 | 1.1; design decision 3 | suggestion | no | deferred | PM | |
@@ -190,6 +191,14 @@ Open 1 · deferred 12 · verified 6 · dismissed 0 · duplicate 1
 - While the analyzer ran, the PM marked tasks 1.1 to 2.4 and 2.6 done, added the keys to the README and one sentence to design decision 3 (sharp pixels also at exactly 100%); none of these files is in the review target. They are committed with the acceptance.
 - Not verified by the analyzer: ANALYSIS-031 in WebKit, a real Mac, a real screen.
 - The PM read the report for private details; no hit.
+
+### 2026-12-29 17:24 · The fix of ANALYSIS-031 handed off, recheck assigned
+
+- The developer draws a side that fits at its actual size by the transform with sharp pixels, each side on its own; the state stays fitted. Its comparison of painted pixels in Edge, small, mixed and large pictures at the scales 1 to 2: no pixel differs, but 16 of 19.4 million in the large states at 2. Two new cases of the painted test, a small picture with one side and two sides of which one fits, failed on the old code.
+- Changed expectations, named by the developer: the small picture of `raster-view.spec.ts` now has a transform; `fitted` of `image-zoom.spec.ts` asks for none only below 100%. The reviewers check that nothing was weakened.
+- Left open by the developer: in WebKit for Windows at 1.25 a picture whose size is not a whole number of screen pixels still differs (317 by 203: 1,220 pixels), and the spec leaves that case out. Sizing the box directly makes WebKit exact and breaks Edge. The PM accepts it, as for QA-001: a Mac's screens have the scales 1 and 2, where WebKit shows no difference, and the Windows app does not use WebKit. It goes into the known limits.
+- The developer's checks on Windows: build, 1,285 unit tests, format, `image-zoom.spec.ts` in WebKit 15 passed, the zoom, diff and keyboard specs in Edge 122 passed and 1 skipped.
+- The PM confirmed the identity line with the script.
 
 ## Follow-ups
 
