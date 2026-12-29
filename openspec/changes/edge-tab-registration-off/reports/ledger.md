@@ -86,5 +86,5 @@ Open 0 · deferred 0 · verified 3 · dismissed 0 · duplicate 0
 - Acceptance: scenarios 1 and 2 by measurement on the full Edge suite on Windows (qa-001); scenario 3 by the resolved options and by source; scenario 4 is the known limitation
 - Findings: 3 verified, none open
 - Gaps not verified: macOS (no Mac; untouched by construction); a run with a visible browser and the interactive mode (no window allowed; judged from source); the hosted Windows check with the new setup step (runs after the push)
-- Commit: not yet committed
+- Commit: a5d7fa8 on change/edge-tab-registration-off (local, not pushed) and its CI run: not run
 - OpenSpec tasks: 1.1 to 1.6 and 2.1 done; 3.1 at the close
