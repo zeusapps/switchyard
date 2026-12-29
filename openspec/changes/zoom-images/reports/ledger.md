@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 16:18
-- Stage: 3. Review, the code analyzer reads the code of the fix rounds after its last report
+- Updated (UTC): 2026-12-29 16:52
+- Stage: 2. Build, fix round 1 for ANALYSIS-031
 - Target: the dirty tree on `75d9a0e` against `930f0ca`: `files=15 diff=a2158e62052a untracked=9/79f8c68835d6`
 - Waiting for the user: nothing
-- Next: triage of the analyzer's third report, then acceptance, the trial package and gate B
+- Next: the code analyzer and QA recheck ANALYSIS-031 with regression; then acceptance, the trial package and gate B
 
 ## Current orchestrator
 
@@ -42,11 +42,12 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 8 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-001, QA-021 and QA-022, with regression of the diff view | `930f0ca`, `diff=43a7e9f529d6` | 2026-12-29 13:45 | 2026-12-29 14:34 | done: QA-001 and QA-022 verified, the text of QA-021 still wrong, 1 new warning; identity unchanged | `reports/qa-003.md`, `screenshots/qa-003-*` | QA-031 to QA-040 |
 | 9 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round 3 of the change: QA-031, the text of QA-021, a test for the offset | `930f0ca`, `diff=43a7e9f529d6` | 2026-12-29 14:36 | 2026-12-29 14:56 | done: QA-031 and the text of QA-021 fixed, the offset removed; its checks passed on Windows | 5 files changed again | none |
 | 10 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-031 and QA-021, QA-001 once more because the offset is gone; full .NET suite, full browser suite in Edge, the diff view in WebKit | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 14:58 | 2026-12-29 16:18 | done: QA-031 and QA-021 verified, QA-001 and QA-022 still verified, no new finding; every check passed on Windows; identity unchanged | `reports/qa-004.md`, `screenshots/qa-004-differing-2.png` | QA-041 to QA-050, none used |
-| 11 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | The code of the fix rounds after `analysis-002`: sharp pixels, the focus ring, the pointer zoom, `move()` | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 16:18 | | running | `reports/analysis-003.md` | ANALYSIS-031 to ANALYSIS-040 |
+| 11 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | The code of the fix rounds after `analysis-002`: sharp pixels, the focus ring, the pointer zoom, `move()` | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 16:18 | 2026-12-29 16:52 | done: 1 warning, 2 suggestions; the rest of the fix rounds is clean; identity unchanged | `reports/analysis-003.md` | ANALYSIS-031 to ANALYSIS-040 |
+| 12 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round: ANALYSIS-031 | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 16:52 | | running | implementation in the permitted paths | none |
 
 ## Findings
 
-Open 0 · deferred 10 · verified 6 · dismissed 0 · duplicate 1
+Open 1 · deferred 12 · verified 6 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -65,6 +66,9 @@ Open 0 · deferred 10 · verified 6 · dismissed 0 · duplicate 1
 | ANALYSIS-009 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
 | ANALYSIS-010 | analysis-001 | 2.2 | suggestion | no | verified | PM | analysis-002 |
 | QA-002 | qa-001 | 1.2; design decision 1 | warning | yes | duplicate of ANALYSIS-001, verified | PM | qa-002 |
+| ANALYSIS-031 | analysis-003 | 1.2; design decision 3; "Zoom into image previews" | warning | yes: the fault of QA-001 for pictures that fit their frame | assigned | developer | |
+| ANALYSIS-032 | analysis-003 | 1.3 | suggestion | no | deferred | PM | |
+| ANALYSIS-033 | analysis-003 | 2.1 | suggestion | no | deferred | PM | |
 | QA-003 | qa-001 | 1.1; design decision 3 | suggestion | no | deferred | PM | |
 | QA-004 | qa-001 | 1.4; design decision 2 | suggestion | no | deferred | PM | |
 
@@ -176,6 +180,15 @@ Open 0 · deferred 10 · verified 6 · dismissed 0 · duplicate 1
 - Last full checks on this target, Windows: build with 0 warnings, the full .NET suite 1,259 passed, 1,285 unit tests of the interface, format, the full browser suite in Edge 716 passed and 127 skipped, the diff view specs in WebKit 83 passed and 1 skipped.
 - Not verified: a real Mac, a real screen, a real touchpad, the cost near 5 MiB.
 - The code analyzer last read the code before fix rounds 2 and 3, which changed `raster-view.ts` and `zoom.ts` again. The PM assigns it a short pass over that code, so that the final review of the `review` setting covers the last target.
+- The PM read the report for private details; no hit.
+
+### 2026-12-29 16:52 · Analysis 3 triaged, a fix round assigned
+
+- The analyzer finds the code of fix rounds 2 and 3 clean: no leftover of the measuring code or of the offset, the border ring moves nothing, the paths for each event do less than before, no assertion is weaker. The rounding of the place stays: without it 2 of 52 states differ in WebKit for Windows at 1.5.
+- ANALYSIS-031, to fix: a picture that fits its frame at its actual size shows 100%, but it is drawn smooth and by the styles, so on a scaled screen 10 to 30% of its pixels differ in most states (measured in Edge at 1.25 to 1.75, four small pictures). The 100% button does not help. The PM treats it as blocking, for the reason of QA-001: the user's screen is scaled, and a cropped screenshot often has such a size. It is the first round for this finding. The fix decides for each side, as the analyzer proposes.
+- ANALYSIS-032 (the pointer zoom computes the share twice) and ANALYSIS-033 (the case at 1.25 of the wheel test cannot fail) are suggestions and deferred by the severity gate.
+- While the analyzer ran, the PM marked tasks 1.1 to 2.4 and 2.6 done, added the keys to the README and one sentence to design decision 3 (sharp pixels also at exactly 100%); none of these files is in the review target. They are committed with the acceptance.
+- Not verified by the analyzer: ANALYSIS-031 in WebKit, a real Mac, a real screen.
 - The PM read the report for private details; no hit.
 
 ## Follow-ups
