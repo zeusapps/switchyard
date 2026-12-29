@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 11:01
-- Stage: 4. Triage
+- Updated (UTC): 2026-12-29 17:28
+- Stage: 2. Build, fix round 1 for ANALYSIS-001 with QA-001, and QA-004
 - Target: the dirty tree on `6b5bc8d`: `files=32 diff=db3cf2b4a06b untracked=6/468b664e2a96`
-- Waiting for the user: ANALYSIS-001 and QA-001, whether "Go to the uncommitted changes" and "Go back" from a diff open a collapsed details panel (the PM recommends that they do); and whether the fix round also makes the two states of the buttons easier to tell apart (QA-004)
-- Next: after the user's answer, one fix round by the developer, then a recheck by QA and the code analyzer
+- Waiting for the user: nothing
+- Next: QA and the code analyzer recheck the fixes
 
 ## Current orchestrator
 
@@ -27,6 +27,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-27 | While the user is away for the night: explore steps 10a, 10b and 10c and write their plans; no build | This plan; it waits for the user at gate A and is not approved by the PM |
 | 2026-12-29 | The user asked to remove the leftover planning worktree first and then to revise the plans of steps 10b and 10c | The branch moved onto `main` with step 10a; the plan revised; gate A still open |
 | 2026-12-29 | Gate A: the user approved the plan with every recommended choice (design decisions 1, 3, 4 and 6), and the build of steps 10b and 10c at the same time | The build starts; the build runs in the main checkout on `change/collapse-side-panels` |
+| 2026-12-29 | The user decided: "Go to the uncommitted changes" and "Go back" from a diff open a collapsed details panel; the fix round also makes the two states of the panel buttons easier to tell apart | ANALYSIS-001 with QA-001 and QA-004 are assigned to the developer |
 
 ## Runs
 
@@ -36,6 +37,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2 | developer | Claude Code / sonnet (role default) | none | Group 1: 1.1-1.3, 2.1-2.5, 3.1-3.4, with the backend's preferences | `6b5bc8d` | 2026-12-29 09:41 | 2026-12-29 10:25 | done: all tasks of group 1; its checks passed on Windows | 32 changed and 6 new files; 8 pictures in `screenshots/` | none |
 | 3 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Final review of the change; full .NET suite, full browser suite in Edge, changed views in WebKit | `6b5bc8d`, `diff=db3cf2b4a06b` | 2026-12-29 10:25 | 2026-12-29 11:01 | done: 1 warning, 3 suggestions; every check passed on Windows; identity unchanged | `reports/qa-001.md`, `screenshots/qa-001-*` | QA-001 to QA-020 |
 | 4 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Final review of the change | `6b5bc8d`, `diff=db3cf2b4a06b` | 2026-12-29 10:25 | 2026-12-29 10:29 | done: 1 warning, 5 suggestions; identity unchanged | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-020 |
+| 5 | developer | Claude Code / sonnet (role default) | none | Fix round 1: ANALYSIS-001 with QA-001, QA-004, the comment of ANALYSIS-004 | `6b5bc8d`, `diff=db3cf2b4a06b` | 2026-12-29 17:28 | | running | implementation in the permitted paths | none |
 
 ## Findings
 
@@ -43,8 +45,8 @@ Open 2 · deferred 7 · verified 0 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | analysis-001 | 2.4; "A collapsed panel opens when it is needed" | warning | yes: the code and the specs disagree | awaiting-user-decision | PM | |
-| QA-004 | qa-001 | 2.1; "Collapse the side panels" | suggestion | no | awaiting-user-decision | PM | |
+| ANALYSIS-001 | analysis-001 | 2.4; "A collapsed panel opens when it is needed" | warning | yes: the code and the specs disagree | assigned | developer | |
+| QA-004 | qa-001 | 2.1; "Collapse the side panels" | suggestion | no | assigned, the user asked for it | developer | |
 | ANALYSIS-002 | analysis-001 | 1.2 | suggestion | no | deferred | PM | |
 | ANALYSIS-003 | analysis-001 | 2.1 | suggestion | no | deferred | PM | |
 | ANALYSIS-004 | analysis-001 | 2.1 | suggestion | no | deferred | PM | |
@@ -105,6 +107,12 @@ Open 2 · deferred 7 · verified 0 · dismissed 0 · duplicate 1
 - QA-003, deferred: on a keyboard layout where AltGr with B types a character, that stroke collapses the details panel. Seen with a made event only. The user's key file can change the key; a known limit.
 - QA-004: the two states of each button differ only by the filled strip of the small picture. The PM looked at QA's enlarged picture and agrees that it is faint. A suggestion, so it needs the user's word to go into the fix round; asked with ANALYSIS-001.
 - QA found the changed older test right. Not verified: macOS, the real window, a real AltGr layout.
+
+### 2026-12-29 17:28 · The user decided, fix round 1 assigned
+
+- The user chose that "Go to the uncommitted changes" and "Go back" from a diff open a collapsed details panel, as the specs say. ANALYSIS-001, with its duplicate QA-001, goes to the developer; the specs do not change.
+- The user asked for QA-004 too: the two states of each panel button become easier to tell apart. The severity gate would defer a suggestion; the user's word takes it into this round.
+- The developer also writes the one comment of ANALYSIS-004, because it touches the same lines. The other suggestions stay deferred.
 
 ## Follow-ups
 
