@@ -152,5 +152,6 @@ Open 0 · deferred 9 · verified 2 · dismissed 0 · duplicate 1
 - Acceptance: accepted by the PM on 2026-12-29; gate B open
 - Findings: 2 verified, 1 duplicate, 9 deferred suggestions, none open
 - Gaps not verified: macOS, the real window, a real forced-colors theme, a real keyboard layout with AltGr
-- Commit: on `change/collapse-side-panels`, not pushed, and its CI run: not run
+- Commit: `bc99613` on `change/collapse-side-panels`, not pushed, and its CI run: not run
+- Trial package: built from `bc99613` as a development build into a temporary folder; it is removed when the step closes
 - OpenSpec tasks: all 14 done
