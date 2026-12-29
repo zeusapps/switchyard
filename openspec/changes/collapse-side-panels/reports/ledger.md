@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 19:06
-- Stage: 6. Close: pushed, waiting for the CI run
+- Updated (UTC): 2026-12-29 21:05
+- Stage: 6. Close: pushed; the CI run has a green Windows job and no macOS job in two attempts
 - Target: the dirty tree on `d690996` against `6b5bc8d`: `files=32 diff=8702c738791b untracked=6/c5004109cab4`
-- Waiting for the user: nothing
-- Next: after the user's approval: push, the CI run, merge, archive, the roadmap's status, removal of the branch and the trial folder
+- Waiting for the user: whether to merge with no macOS run on this commit
+- Next: after the user's answer: merge, archive, the roadmap's status, removal of the branch and the trial folder
 
 ## Current orchestrator
 
@@ -138,6 +138,12 @@ Open 0 · deferred 9 · verified 2 · dismissed 0 · duplicate 1
 - Not verified: macOS, the real window, a real forced-colors theme, a real keyboard layout with AltGr.
 - The PM read both reports for private details; no hit.
 
+### 2026-12-29 21:05 · The CI run: Windows passed, no macOS runner in two attempts
+
+- Validate run 52602502813 on `7468824`. The Windows job passed every step, with the browser suite, the smoke tests and the release package.
+- The macOS job was cancelled after 15 minutes with no step run: the host had no Mac runner for it. The PM restarted it once; the second attempt ended the same way at 21:04. This is not a failure of the change, and the PM starts no third attempt.
+- The run counts as red, and the user's approval at gate B was for a merge after the CI check. The PM asks the user whether to merge with the note "no macOS run on this commit". No merge until the answer.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -150,9 +156,9 @@ Open 0 · deferred 9 · verified 2 · dismissed 0 · duplicate 1
 ## Completion
 
 - Current reports: `qa-002.md`, `analysis-002.md`
-- Acceptance: accepted by the PM on 2026-12-29; gate B open
+- Acceptance: accepted by the PM on 2026-12-29; gate B passed on 2026-12-29
 - Findings: 2 verified, 1 duplicate, 9 deferred suggestions, none open
 - Gaps not verified: macOS, the real window, a real forced-colors theme, a real keyboard layout with AltGr
-- Commit: `bc99613` on `change/collapse-side-panels`, not pushed, and its CI run: not run
+- Commit: `bc99613` on `change/collapse-side-panels`, pushed with the record commits up to `7468824`. CI run 52602502813 on `7468824`: the Windows job passed; the macOS job got no hosted runner in two attempts and ran no step
 - Trial package: built from `bc99613` as a development build into a temporary folder; it is removed when the step closes
 - OpenSpec tasks: all 14 done
