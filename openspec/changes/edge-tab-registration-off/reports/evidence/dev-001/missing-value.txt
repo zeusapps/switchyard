@@ -1,0 +1,21 @@
+Task 1.5, dev-001. Windows.
+
+1. A run without the global setup: a throwaway configuration took ui/playwright.config.ts, set globalSetup to undefined and ran
+   app.spec. Result: exit code 1, 1 failed, 2 did not run, with this message:
+
+   Error: SWITCHYARD_EDGE_DISABLE_FEATURES is not set: the global setup in e2e/edge-tab-registration.ts did not run. Without it
+   the tests would fill Explorer with objects.
+
+2. npx playwright test --list (the runner loads the configuration, no worker): lists the tests, no error.
+3. The global setup with a visible browser (headless: false in the project's use): sets the value to the empty string, so the
+   workers change nothing. Called directly; no browser was started for this case.
+
+Task 1.2, launch options compared with the configuration of HEAD (npx playwright test --list, value set by hand to
+--disable-features=X, as in a worker):
+   default (msedge)          adds globalSetup and launchOptions {ignoreDefaultArgs:[X], args:[X,msWindowTabManagerPublic]}
+   msedge-beta               the same as msedge
+   SWITCHYARD_BROWSER=webkit identical to HEAD (no globalSetup, no launchOptions)
+   channel chrome            identical to HEAD
+   macOS: not run. The condition requires process.platform === "win32".
+   Visible browser: not run with a window (not allowed). --headed sets use.headless=false in the project (Playwright's code),
+   which is the case of point 3.

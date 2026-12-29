@@ -1,0 +1,19 @@
+QA measurement, qa-001. Windows only, headless Edge 159.0.4402.78, Playwright 1.64.1, ui/playwright.config.ts, 2 workers,
+inside scripts/quiet.ps1, no window. Counts: GetGuiResources of the shell process. Window events: the read-only recorder outside
+the repository. Times are local.
+
+Full browser suite (npm run test:e2e): 842 tests, 715 passed, 127 skipped, 0 failed, 24.7 minutes, exit 0.
+  idle-start   23:41:22  GDI 2263  USER 1392
+  idle-end     23:45:22  GDI 2263  USER 1391   (240 s idle: GDI 0, USER -1)
+  run-end      00:10:07  GDI 2263  USER 1392   (run: GDI 0, USER +1)
+  run-end+30s  00:10:37  GDI 2263  USER 1391
+  142 samples of the recorder: GDI 2263 to 2267, USER 1390 to 1394.
+  Window creations recorded: 2293. Of class Windows.Internal.Shell.TabProxyWindow: 0.
+  Other worktrees: no process start from another worktree in the recording (the quiet lock made their runs wait).
+  First start of the global setup: the browser process lived 1.4 s (one value, under the lowered priority of the run).
+
+Positive control (baseline launch: channel msedge, headless, no launch options; one page, title "qa control"):
+  one TabProxyWindow with that title; GDI 2263 -> 2269 (+6), USER 1394 -> 1398 after the settle (peak 1399).
+  So the recorder sees proxies, and the leak is present without the change. This control left 6 GDI objects behind.
+
+WebKit for Windows: sticky-group-headers.spec, 8 passed (33.9 s).

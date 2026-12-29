@@ -141,7 +141,7 @@ async function pixelColumn(page: Page, x: number, y: number, height: number): Pr
 // Only the test that opens the page without an emulated viewport sees that scaling; the other tests of this file keep their emulated scale of 1.
 const scale = 1.5;
 const webkit = process.platform === "darwin" || process.env["SWITCHYARD_BROWSER"] === "webkit";
-test.use({ launchOptions: webkit ? {} : { args: [`--force-device-scale-factor=${scale}`, "--window-size=1440,900"] } });
+test.use({ launchOptions: async ({ launchOptions }, use) => use(webkit ? launchOptions : { ...launchOptions, args: [...(launchOptions.args ?? []), `--force-device-scale-factor=${scale}`, "--window-size=1440,900"] }) });
 
 for (const scheme of ["light", "dark"] as const) {
   test(`at ${scale}x scaling in the ${scheme} theme the pinned header meets the list's inner edges`, async ({ openApp, browserName }) => {

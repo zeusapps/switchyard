@@ -28,7 +28,7 @@ The user's limits: only headless Edge on Windows; keep Playwright's list; do not
 
 ### D1. Where the condition lives
 
-The setting applies when all of these hold: the system is Windows, the browser is not WebKit, the channel is an Edge channel (`msedge` and its `msedge-*` variants), and the run is headless. It is decided in `ui/playwright.config.ts`, where the browser is chosen, so that every spec gets it, also one that does not use the shared fixtures.
+The setting applies when all of these hold: the system is Windows, the browser is not WebKit, the channel is an Edge channel (`msedge` and its `msedge-*` variants), and the run is headless. It is decided in `ui/playwright.config.ts`, where the browser is chosen, so that every spec gets it, also one that does not use the shared fixtures. One exception was found in the build: a spec that sets `launchOptions` itself replaces the project's value. The one spec that does so, `sticky-group-headers.spec.ts`, now keeps the project's options and appends its own, and the development guide gives this rule for a later spec.
 
 ### D2. How Playwright's list is kept: read it from a short first start
 

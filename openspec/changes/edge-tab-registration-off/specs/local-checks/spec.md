@@ -16,3 +16,7 @@ On Windows, a run of the browser tests in headless Edge SHALL NOT leave the Wind
 #### Scenario: Another browser or system
 - **WHEN** the browser tests run in WebKit, on macOS, in a browser channel other than Edge, or with a visible browser
 - **THEN** the browser starts with the same arguments as without this change
+
+#### Scenario: A browser made visible after the run started
+- **WHEN** a run that started headless shows its browser later, as the test runner's interactive mode can
+- **THEN** the visible browser may keep the tab registration switched off, and the documentation names this limitation

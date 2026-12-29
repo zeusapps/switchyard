@@ -4,7 +4,7 @@ Roadmap step 10d, `edge-tab-registration-off`, in [the roadmap](../../../docs/ro
 
 ## Why
 
-On Windows the browser tests run in the installed Edge with no window. Edge registers each page that a test opens as a tab with the Windows shell, and the shell's process (Explorer) keeps 6 GDI objects and 3 USER objects for each page and does not release them when the page or the browser closes. A full run of the suite (729 tests) costs about 4,400 objects. After about two runs the desktop icons break and Explorer restarts: 32 such restarts in the 20 days before 2026-12-29. Measured on Windows on 2026-12-29 with an isolated reproduction that uses neither Switchyard nor git.
+On Windows the browser tests run in the installed Edge with no window. Edge registers each page that a test opens as a tab with the Windows shell, and the shell's process (Explorer) keeps 6 GDI objects and 3 USER objects for each page and does not release them when the page or the browser closes. A full run of the suite (842 tests, of which 715 run on Windows) costs more than 4,000 objects. After about two runs the desktop icons break and Explorer restarts: 32 such restarts in the 20 days before 2026-12-29. Measured on Windows on 2026-12-29 with an isolated reproduction that uses neither Switchyard nor git.
 
 ## What Changes
 
@@ -37,5 +37,6 @@ None.
 ## Impact
 
 - `ui/playwright.config.ts`, and a small helper beside it if the design needs one.
+- `ui/e2e/sticky-group-headers.spec.ts`: one line, so that the spec's own launch options keep the project's.
 - `docs/development.md`: a short note under "Tests".
 - No new dependency. Each test run may start the browser once more for a moment (see design.md).

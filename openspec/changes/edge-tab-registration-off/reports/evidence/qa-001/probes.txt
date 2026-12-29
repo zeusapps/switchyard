@@ -1,0 +1,25 @@
+QA probes, qa-001. Windows.
+
+1. Configuration of the working tree against that of 61d7a12, both evaluated with process.platform and the two environment
+   variables set by hand (the value variable set to --disable-features=X; no browser):
+   differs:   win32 with channel msedge (default or named) and msedge-beta: globalSetup added; launchOptions =
+              {ignoreDefaultArgs:[X], args:[X,msWindowTabManagerPublic]}
+   identical: win32 with webkit, chrome, chromium; darwin and linux in all six cases.
+   macOS was not run: this is a judgment by construction.
+
+2. The helper, transpiled, with a stub in place of chromium.launch (no browser):
+   one switch        -> value kept, options as above
+   no switch         -> setup error "Expected one --disable-features= switch from Playwright, but the browser has 0."
+   two switches      -> the same error with 2
+   start fails       -> the start error reaches the runner
+   headless false    -> no start, empty value, options {}
+   PWDEBUG=1, 0, console (headless) -> no start, empty value, options {} (see QA-002)
+   no setup, worker  -> throws "SWITCHYARD_EDGE_DISABLE_FEATURES is not set: ..."
+   no setup, runner  -> options {}
+
+3. Real runner:
+   configuration without the global setup, app.spec: exit 1, 1 failed, 2 did not run, with the message above.
+   SWITCHYARD_BROWSER_CHANNEL=msedge-canary (not installed): exit 1 in the global setup, "Chromium distribution
+   'msedge-canary' is not found at ...", with the helper's line shown.
+   --browser=webkit: exit 1, 'Unsupported webkit channel "msedge"'. The configuration of 61d7a12 also passes that channel, so
+   this is not from the change.

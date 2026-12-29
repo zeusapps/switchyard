@@ -1,0 +1,11 @@
+QA command lines, qa-001. Windows. Read from running processes (WMI).
+"before": a headless msedge launch with no launch options, which is what the configuration of 61d7a12 passes.
+"after": a test browser of the full suite run (project configuration), 3 such browser processes were read, one of them the
+browser of sticky-group-headers.spec (with --force-device-scale-factor).
+
+before: --disable-features switches: 1; names: 18
+after (each of the 3 test browsers): --disable-features switches: 1; names: 19; includes msWindowTabManagerPublic
+names of "before" missing in "after": none
+names added in "after": msWindowTabManagerPublic
+other arguments, compared as a set (without --user-data-dir and --disable-features): no difference
+global setup browser (first start): 1 switch, 18 names, no msWindowTabManagerPublic, has --enable-automation
