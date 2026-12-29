@@ -55,7 +55,9 @@ export function strokeOf(event: Stroke, mac = isMac()): string {
   if (event.metaKey) held.push(mac ? "Mod" : "Meta");
   if (event.altKey) held.push("Alt");
   if (event.shiftKey) held.push("Shift");
-  return canonical([...held, keyName(event)].join("+"), mac);
+  // The plus of the number pad types "+", which joins the parts of a key here, so it goes by its own name. The minus there is "-".
+  const name = event.code === "NumpadAdd" ? "NumpadAdd" : keyName(event);
+  return canonical([...held, name].join("+"), mac);
 }
 
 /** One keycap: what it shows, and the word that a screen reader and a tooltip say for it. */
@@ -67,8 +69,8 @@ export interface Keycap {
 /** The keys that have a common sign, on both systems. */
 const SIGNS = new Map(Object.entries({ Shift: "⇧", Enter: "↵", Tab: "⇥", Backspace: "⌫", Delete: "⌦", Up: "↑", Down: "↓", Left: "←", Right: "→" }));
 /** The key names that are not written as the browser names them: what a keyboard prints on the key. */
-const WINDOWS_NAMES = new Map(Object.entries({ Escape: "Esc", Mod: "Ctrl", Meta: "Win" }));
-const MAC_NAMES = new Map(Object.entries({ Escape: "Esc", Ctrl: "Control", Alt: "Option", Mod: "Command", Meta: "Command" }));
+const WINDOWS_NAMES = new Map(Object.entries({ Escape: "Esc", Mod: "Ctrl", Meta: "Win", NumpadAdd: "Num +" }));
+const MAC_NAMES = new Map(Object.entries({ Escape: "Esc", Ctrl: "Control", Alt: "Option", Mod: "Command", Meta: "Command", NumpadAdd: "Num +" }));
 /** The signs of a Mac's own modifier keys. */
 const MAC_SIGNS = new Map(Object.entries({ Ctrl: "⌃", Alt: "⌥", Mod: "⌘", Meta: "⌘" }));
 /** The order in which a Mac writes its modifier keys. */
@@ -94,7 +96,7 @@ export function keyText(key: string, mac: boolean): string {
 
 /** The names of keys that a key file can use, by their lower case form, and two short forms. */
 const KEY_NAMES = new Map<string, string>([
-  ...["Space", "Up", "Down", "Left", "Right", "Enter", "Escape", "Tab", "PageUp", "PageDown", "Home", "End", "Delete", "Backspace", "Insert", "Menu"].map((name): [string, string] => [name.toLowerCase(), name]),
+  ...["Space", "Up", "Down", "Left", "Right", "Enter", "Escape", "Tab", "PageUp", "PageDown", "Home", "End", "Delete", "Backspace", "Insert", "Menu", "NumpadAdd"].map((name): [string, string] => [name.toLowerCase(), name]),
   ["esc", "Escape"],
   ["del", "Delete"],
 ]);
@@ -293,6 +295,13 @@ export const DEFAULT_KEYS: readonly KeyEntry[] = [
   both("close-diff", "window", "Escape"),
   both("open-menu", "window", "Menu"),
   both("open-menu", "window", "Shift+F10"),
+  // The zoom of a picture in the diff. The key that is named "=" also has the plus, so it zooms in with and without Shift.
+  both("zoom-in", "diff", "="),
+  both("zoom-in", "diff", "Shift+="),
+  both("zoom-in", "diff", "NumpadAdd"),
+  both("zoom-out", "diff", "-"),
+  both("zoom-fit", "diff", "0"),
+  both("zoom-actual", "diff", "1"),
 ];
 
 /** The groups of the commands, for the shortcuts screen and the key file. A command that no group names is under Other, so that none is left out. */
@@ -302,6 +311,7 @@ export const GROUPS: readonly [string, readonly string[]][] = [
   ["Commit and Git", ["commit", "draft", "fetch", "pull", "push", "create-branch", "stash", "pop", "continue-operation", "abort-operation"]],
   ["Move around", ["panel-sidebar", "panel-main", "panel-files", "panel-message", "panel-next", "panel-previous", "find"]],
   ["App and tabs", ["command-panel", "shortcuts", "open", "close", "next", "previous", "move-tab-left", "move-tab-right", "open-menu", "reload-keys", "open-key-file", "key-hints"]],
+  ["Pictures", ["zoom-in", "zoom-out", "zoom-fit", "zoom-actual"]],
 ];
 
 /** The key map in use. */

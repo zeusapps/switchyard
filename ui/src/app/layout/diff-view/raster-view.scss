@@ -1,0 +1,163 @@
+@use "../../../styles/controls";
+
+:host {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.preview-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--control-height);
+}
+
+.binary-sizes {
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+
+  button {
+    @include controls.button-plain;
+
+    &[aria-disabled="true"] {
+      cursor: default;
+      opacity: 0.55;
+    }
+  }
+
+  .level {
+    min-width: 4.5ch;
+    color: var(--ink);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+}
+
+// In a narrow view the badges go, so that the controls keep their room.
+@container (max-width: 520px) {
+  .zoom app-key-hint {
+    display: none;
+  }
+}
+
+.raster-previews {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+  text-align: left;
+
+  &.single-preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.raster-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-height: 34px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+
+    h3 {
+      margin: 0 auto 0 0;
+      color: var(--ink);
+      font-size: var(--text-sm);
+      font-weight: 600;
+    }
+
+    span {
+      color: var(--muted);
+      font-size: var(--text-xs);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+.raster-canvas {
+  flex: 1 0 auto;
+  position: relative;
+  overflow: hidden;
+  // WebKit starts a selection by a drag without its own name of the property, and drags that selection by the next one.
+  -webkit-user-select: none;
+  user-select: none;
+  display: grid;
+  min-height: 160px;
+  place-items: center;
+  padding: 10px;
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(45deg, var(--surface-subtle) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--surface-subtle) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--surface-subtle) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--surface-subtle) 75%);
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  background-size: 16px 16px;
+
+  img {
+    display: block;
+    max-width: 100%;
+    max-height: min(42vh, 420px);
+    object-fit: contain;
+    // The frame takes the pointer and the wheel. Chromium keeps the wheel on the element under it, and loses the turns that
+    // follow when that element is a picture whose transform the first turn changed.
+    pointer-events: none;
+
+    // A zoomed picture, and one that fits at its actual size, is placed in its frame by the transform, at its own size.
+    &.zoomed {
+      position: absolute;
+      top: 0;
+      left: 0;
+      max-width: none;
+      max-height: none;
+      transform-origin: 0 0;
+    }
+  }
+
+  &.movable {
+    cursor: grab;
+    touch-action: none;
+  }
+
+  &.movable.dragging {
+    cursor: grabbing;
+  }
+
+  &.sharp img {
+    image-rendering: pixelated;
+  }
+}
+
+.preview-unavailable {
+  margin: 0;
+  padding: 12px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+@container (max-width: 640px) {
+  .raster-previews {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

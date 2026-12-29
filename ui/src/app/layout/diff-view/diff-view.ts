@@ -3,7 +3,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyR
 import { DiffLayout } from "../../core/api-client";
 import { codeColor } from "../../core/themes/color";
 import { CodeThemes, HighlightToken } from "../../core/highlighting";
-import { ChangedFile, FileDiff, FileDiffKind, FileWriteAction, RasterPreview } from "../../core/repository-types";
+import { ChangedFile, FileDiff, FileDiffKind, FileWriteAction } from "../../core/repository-types";
 import { AppStore } from "../../state/app.store";
 import type { OpenDiff } from "../../state/with-diff";
 import { ChosenFile, groupsOf, targetKey } from "../../state/with-changes";
@@ -24,6 +24,7 @@ import { mainModifier } from "../../shared/platform";
 import { Keycaps } from "../keyboard/keycaps";
 import { KeyHint } from "../keyboard/key-hint";
 import { KeyMap, keyText } from "../overlays/keymap";
+import { RasterView } from "./raster-view";
 
 export const DIFF_ROW_HEIGHT = 20;
 
@@ -67,7 +68,7 @@ interface SourceAnchor {
 @Component({
   selector: "app-diff-view",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ScrollingModule, FileStatusBadge, FileIcon, MarkdownBlockView, KeyHint, Keycaps],
+  imports: [ScrollingModule, FileStatusBadge, FileIcon, MarkdownBlockView, KeyHint, Keycaps, RasterView],
   templateUrl: "./diff-view.html",
   styleUrl: "./diff-view.scss",
   host: { "(diffenter)": "enter()" },
@@ -98,6 +99,17 @@ export class DiffView {
   protected readonly markdownOverviewMarkers = signal<readonly { id: string; top: number; height: number; kind: string }[]>([]);
   protected readonly markdownFallbackReason = computed(() => this.open()?.markdownPreview?.reason ?? null);
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
+  private readonly raster = viewChild(RasterView);
+  /** The pictures in view, which the zoom commands run on; null while none is shown. */
+  private readonly pictureControls = computed(() => {
+    const raster = this.raster();
+    return raster?.shown() ? raster : null;
+  });
+  /** What the zoom of a picture belongs to: the tab, the comparison and the file. */
+  protected readonly pictureKey = computed(() => {
+    const open = this.open();
+    return open ? `${this.store.activeId()}|${targetKey([open.target])}|${open.file.path}` : "";
+  });
   private readonly viewportWidth = signal(0);
   private readonly viewportHeight = signal(0);
   private readonly horizontalRailWidth = signal(0);
@@ -372,9 +384,6 @@ export class DiffView {
   private ignoredAnchorScrolls = 0;
   private copyTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly copied = signal(false);
-  private readonly failedImages = signal<{ before: string | null; after: string | null }>({ before: null, after: null });
-  private previousPreviewDiff: FileDiff | null = null;
-  private previousPreviewKey: string | null = null;
 
   constructor() {
     // The icon rules load when the first diff header is shown, and not before.
@@ -399,6 +408,7 @@ export class DiffView {
       hasWholeFile: () => this.hasWholeFile(),
       wholeFile: () => this.setWholeFile(!this.open()?.wholeFile),
       keep: () => this.keep(),
+      picture: () => this.pictureControls(),
     }));
     // The numbers of the chosen lines belong to one read of the diff: another file or other lines in the file make them meaningless.
     effect(() => {
@@ -422,17 +432,6 @@ export class DiffView {
         }
       });
     });
-    effect(() => {
-      const open = this.open();
-      const currentDiff = open?.diff ?? null;
-      const previewKey = open ? `${targetKey([open.target])}|${open.file.path}` : null;
-      if (previewKey !== this.previousPreviewKey || currentDiff !== this.previousPreviewDiff) {
-        this.previousPreviewKey = previewKey;
-        this.previousPreviewDiff = currentDiff;
-        this.failedImages.set({ before: null, after: null });
-      }
-    });
-
     // The overview marks follow the rendered geometry: they are measured again after a resize, a rewrap, a refresh or a new file.
     effect((onCleanup) => {
       const viewport = this.markdownViewport()?.nativeElement;
@@ -1369,16 +1368,13 @@ export class DiffView {
     return file.oldImage != null || file.newImage != null || raster(file.path) || raster(file.oldPath);
   }
 
-  protected imageSource(image: RasterPreview): string {
-    return `data:${image.mediaType};base64,${image.data}`;
+  protected binarySizes(file: FileDiff): string {
+    return this.unchanged() ? `Size: ${this.formatSize(file.newSize)}` : `Old: ${this.formatSize(file.oldSize)} · New: ${this.formatSize(file.newSize)}`;
   }
 
-  protected imageFailed(side: "before" | "after", source: string): boolean {
-    return this.failedImages()[side] === source;
-  }
-
-  protected markImageFailed(side: "before" | "after", source: string): void {
-    this.failedImages.update((failed) => ({ ...failed, [side]: source }));
+  /** Moving inside a zoomed picture by the arrows, wherever in the diff the focus is. */
+  protected pictureArrows(event: KeyboardEvent): void {
+    this.raster()?.arrows(event);
   }
 
   private rememberTopLine(): void {

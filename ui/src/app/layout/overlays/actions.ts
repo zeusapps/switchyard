@@ -16,6 +16,7 @@ import { isMac } from "../../shared/platform";
 import { DEFAULT_KEYS, GROUPS, KeyMap, Place, keyFor, withUserKeys } from "./keymap";
 import { pictureOf, sentenceOf, type Picture, effectOf } from "./integration-words";
 import { Navigation } from "../keyboard/navigation";
+import type { PictureControls } from "../diff-view/raster-view";
 import { PanelId, Panels } from "../keyboard/panels";
 
 /** How many files the question of Discard all names before it says how many more there are. */
@@ -47,6 +48,8 @@ interface DiffControls {
   /** The file before or after the open one, when there is one. */
   hasFile: (step: 1 | -1) => boolean;
   file: (step: 1 | -1) => void;
+  /** The pictures that are shown and can be zoomed, or null. */
+  picture?: () => PictureControls | null;
 }
 
 /** What the commit box gives the commit and draft commands. */
@@ -129,6 +132,11 @@ export const COMMANDS: readonly Command[] = [
   run("reload-keys", "Reload key map"),
   run("open-key-file", "Open key file"),
   run("key-hints", "Show or hide the key hints"),
+  // Only while the diff shows a picture; else the key is left to what has the focus.
+  run("zoom-in", "Zoom in", ["diff"], { quiet: true, repeats: true }),
+  run("zoom-out", "Zoom out", ["diff"], { quiet: true, repeats: true }),
+  run("zoom-fit", "Fit the picture", ["diff"], { quiet: true }),
+  run("zoom-actual", "Actual size of the picture", ["diff"], { quiet: true }),
 ];
 
 export const commandOf = (id: string): Command | undefined => COMMANDS.find((command) => command.id === id);
@@ -968,6 +976,13 @@ export class Actions {
       add("Diff", "scroll-down", "Scroll changes down", () => controls.scroll(1));
       add("Diff", "scroll-up", "Scroll changes up", () => controls.scroll(-1));
       if (controls.hasWholeFile?.()) add("Diff", "whole-file", "Whole file or changes", () => controls.wholeFile());
+    }
+    const picture = open ? controls?.picture?.() : null;
+    if (picture) {
+      add("Diff", "zoom-in", "Zoom in", () => picture.zoomIn());
+      add("Diff", "zoom-out", "Zoom out", () => picture.zoomOut());
+      add("Diff", "zoom-fit", "Fit the picture", () => picture.fit());
+      add("Diff", "zoom-actual", "Actual size of the picture", () => picture.actualSize());
     }
     if (controls && open?.status === "ready" && diff && (diff.kind === "text" || diff.kind === "whitespaceOnly")) {
       const markdown = controls.markdown();

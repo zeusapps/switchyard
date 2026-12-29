@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 18:17
-- Stage: 3. Review, the rechecks of ANALYSIS-041 and QA-004 with the last full checks
+- Updated (UTC): 2026-12-29 20:12
+- Stage: 5. Accept; the change waits for step 10b on `main`, then it is moved onto it
 - Target: the dirty tree on `d4711ae` against `930f0ca`: `files=16 diff=7595c35cd373 untracked=9/e5e8f330bc7e`
 - Waiting for the user: nothing
-- Next: triage of both recheck reports; then acceptance, the trial package and gate B
+- Next: after step 10b is merged: move the branch onto `main`, run the affected checks again, build the trial package, gate B
 
 ## Current orchestrator
 
@@ -47,12 +47,12 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 12 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round: ANALYSIS-031 | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 16:52 | 2026-12-29 17:24 | done: ANALYSIS-031 fixed for Edge; its checks passed on Windows; one case in WebKit at 1.25 left out | 6 files changed again | none |
 | 13 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-031 | `930f0ca`, `diff=888dba0ec9b2` | 2026-12-29 17:24 | 2026-12-29 18:02 | done: ANALYSIS-031 verified; 1 new warning on a test; identity unchanged | `reports/analysis-004.md` | ANALYSIS-041 to ANALYSIS-050 |
 | 14 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round: ANALYSIS-041, the wording of the WebKit limit, QA-004 | `930f0ca`, `diff=888dba0ec9b2` | 2026-12-29 18:02 | 2026-12-29 18:17 | done: the three points; its checks passed on Windows | 5 files changed | none |
-| 15 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-004, regression after the fix of ANALYSIS-031; full .NET suite, full browser suite in Edge, the diff view in WebKit | `930f0ca`, `diff=7595c35cd373` | 2026-12-29 18:17 | | running | `reports/qa-005.md`, `screenshots/qa-005-*` | QA-051 to QA-060 |
-| 16 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-041; the two new entries of the key map | `930f0ca`, `diff=7595c35cd373` | 2026-12-29 18:17 | | running | `reports/analysis-005.md` | ANALYSIS-051 to ANALYSIS-060 |
+| 15 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-004, regression after the fix of ANALYSIS-031; full .NET suite, full browser suite in Edge, the diff view in WebKit | `930f0ca`, `diff=7595c35cd373` | 2026-12-29 18:17 | 2026-12-29 20:12 | done: QA-004 verified, QA-001, QA-022 and QA-031 still verified, no new finding; every check passed on Windows; identity unchanged | `reports/qa-005.md`, `screenshots/qa-005-shortcuts-pictures.png` | QA-051 to QA-060 |
+| 16 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-041; the two new entries of the key map | `930f0ca`, `diff=7595c35cd373` | 2026-12-29 18:17 | 2026-12-29 20:00 | done: ANALYSIS-041 verified, the key map entries sound, 1 new suggestion; identity unchanged | `reports/analysis-005.md` | ANALYSIS-051 to ANALYSIS-060 |
 
 ## Findings
 
-Open 2 · deferred 11 · verified 7 · dismissed 0 · duplicate 1
+Open 0 · deferred 12 · verified 9 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -72,11 +72,12 @@ Open 2 · deferred 11 · verified 7 · dismissed 0 · duplicate 1
 | ANALYSIS-010 | analysis-001 | 2.2 | suggestion | no | verified | PM | analysis-002 |
 | QA-002 | qa-001 | 1.2; design decision 1 | warning | yes | duplicate of ANALYSIS-001, verified | PM | qa-002 |
 | ANALYSIS-031 | analysis-003 | 1.2; design decision 3; "Zoom into image previews" | warning | yes: the fault of QA-001 for pictures that fit their frame | verified | PM | analysis-004 |
-| ANALYSIS-041 | analysis-004 | 2.1; "Zoom is reset for another file" | warning | yes: a test was weakened and no longer guards the reset | fixed, recheck running | code analyzer | |
+| ANALYSIS-041 | analysis-004 | 2.1; "Zoom is reset for another file" | warning | yes: a test was weakened and no longer guards the reset | verified | PM | analysis-005 |
 | ANALYSIS-032 | analysis-003 | 1.3 | suggestion | no | deferred | PM | |
 | ANALYSIS-033 | analysis-003 | 2.1 | suggestion | no | deferred | PM | |
 | QA-003 | qa-001 | 1.1; design decision 3 | suggestion | no | deferred | PM | |
-| QA-004 | qa-001 | 1.4; design decision 2 | suggestion | no | fixed, recheck running | QA | |
+| QA-004 | qa-001 | 1.4; design decision 2 | suggestion | no | verified | PM | qa-005 |
+| ANALYSIS-051 | analysis-005 | 1.4 | suggestion | no | deferred | PM | |
 
 ## History
 
@@ -222,16 +223,31 @@ Open 2 · deferred 11 · verified 7 · dismissed 0 · duplicate 1
 - Not verified by the developer: a real number pad, a layout that types "+" on another key.
 - The PM confirmed the identity line with the script; the target has 16 files now, because `keymap.spec.ts` changed.
 
+### 2026-12-29 20:12 · Last rechecks triaged, the change accepted
+
+- ANALYSIS-041 verified by the analyzer: with the zoom kept for the next file, the test now fails at the restored check. The wording of the WebKit limit is true to its measurement.
+- The key map, by the analyzer: over 15,328 made key events on both systems no existing key resolves in another way; only the number pad's plus gets a name, and its old name matched nothing. `NumpadAdd` is an ordinary named key for parsing, keycaps, the key file, `keyMapProblems` and the shortcuts screen. ANALYSIS-051, a suggestion: the name is set by a condition in `strokeOf`, while `keyName` of `platform.ts` owns the key names. Deferred.
+- QA-004 verified by QA's own trial on Windows: the new keys zoom only while a picture is shown and the diff or a zoom button has the focus; text fields type them; text diffs ignore them; the shortcuts screen lists them; a key file changes or removes them, and a clash is reported.
+- Regression by QA: small pictures at the right place and size in 180 side checks; painted pixels exact in Edge at 1, 1.25 and 1.5; QA-001, QA-022 and QA-031 still hold. In this run WebKit did not show the known limit at any scale.
+- Last full checks on this target, Windows, by QA: build, the full .NET suite 1,259 passed, 1,290 unit tests of the interface, format, the full browser suite in Edge 716 passed and 127 skipped, the diff specs in WebKit 83 passed and 1 skipped.
+- Acceptance by the PM: every task has evidence; the PM looked at the developer's pictures of the fitted picture, the actual size and the detail. PM tasks 2.5 and 2.6 are done: the roadmap's row, and the keys in the README. Design decision 3 has one added sentence, on sharp pixels at exactly 100%; the user sees it at gate B.
+- Both changes touch `overlays/actions.ts`, `overlays/keymap.ts` and "The keyboard" of `docs/architecture.md`. Step 10b merges first; this branch is then moved onto `main`, and the unit tests, the format check and the keyboard and zoom specs run again on the result before the trial package.
+- Not verified: a real Mac, the real window, a real screen, touchpad and number pad, a layout that types "+" on another key, the cost near 5 MiB with the larger frame.
+- The PM read both reports for private details; no hit.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| QA-003 | With two sizes, a zoom step goes by one side and moves the other the wrong way | not moved yet |
+| ANALYSIS-002 to ANALYSIS-009, ANALYSIS-032, ANALYSIS-033, ANALYSIS-051 | Suggestions on the code's structure and tests | not moved yet |
+| Measurement | The cost of the largest zoom with a picture near 5 MiB in the larger frame | not moved yet |
 
 ## Completion
 
-- Current reports: none
-- Acceptance: not started
-- Findings: none
-- Gaps not verified: everything
-- Commit: plan only, not pushed, and its CI run: not run
-- OpenSpec tasks: none done
+- Current reports: `qa-005.md`, `analysis-005.md`
+- Acceptance: accepted by the PM on 2026-12-29; gate B after the move onto step 10b
+- Findings: 9 verified, 1 duplicate, 12 deferred suggestions, none open
+- Gaps not verified: a real Mac, the real window, a real screen, touchpad and number pad, the cost near 5 MiB with the larger frame
+- Commit: on `change/zoom-images`, not pushed, and its CI run: not run
+- OpenSpec tasks: all 10 done

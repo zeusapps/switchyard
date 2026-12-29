@@ -204,6 +204,12 @@ describe("the user's keys over the defaults", () => {
     expect(keysOf(entries, "fetch")).toEqual(["Mod+G F"]);
   });
 
+  it("names the plus of the number pad, which the map could not write by its character, and reads it from a key file", () => {
+    const event = { key: "+", code: "NumpadAdd", ctrlKey: false, metaKey: false, altKey: false, shiftKey: false };
+    expect([strokeOf(event, false), readKey("numpadadd", false), keyText("NumpadAdd", false)]).toEqual(["NumpadAdd", "NumpadAdd", "Num +"]);
+    expect(DEFAULT_KEYS.filter((entry) => entry.command === "zoom-in").map((entry) => entry.windows)).toEqual(["=", "Shift+=", "NumpadAdd"]);
+  });
+
   it("names a punctuation key by its place, so a key with Shift works as it is written", () => {
     const { entries, faults } = read({ find: ["Mod+Shift+,"] });
     expect(faults).toEqual([]);

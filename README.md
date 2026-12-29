@@ -52,6 +52,8 @@ The app can be used by keys alone. `Ctrl` below is `Cmd` on a Mac. These are the
 | Next and previous change, also across files | `Ctrl+Down`, `Ctrl+Up` |
 | Next and previous file | `Alt+Down`, `Alt+Up` |
 | Whole file or only the changes; side by side or one column | `F`; `V` |
+| In a picture's preview: zoom in, zoom out, fit, actual size | `=` or `+`, `-`, `0`, `1` |
+| Move inside a zoomed picture | the arrow keys |
 | Scroll the changes down and up, from the file list too | `Ctrl+Shift+Down`, `Ctrl+Shift+Up` |
 | Stage or unstage the file, also from inside its changes | `Space` |
 | Stage or unstage one change or the chosen lines, inside the changes | `Shift+Space` |

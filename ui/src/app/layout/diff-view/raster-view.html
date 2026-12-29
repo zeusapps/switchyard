@@ -1,0 +1,35 @@
+<div class="preview-bar">
+  <p class="binary-sizes" data-testid="binary-sizes">{{ summary() }}</p>
+  @if (shown()) {
+    <div class="zoom" role="group" aria-label="Zoom" data-testid="zoom-controls">
+      <button type="button" data-testid="zoom-out" aria-label="Zoom out" [attr.aria-disabled]="!canZoomOut()" (click)="zoomOut()">−<app-key-hint command="zoom-out" /></button>
+      <span class="level" role="status" data-testid="zoom-level">{{ percent() }}</span>
+      <button type="button" data-testid="zoom-in" aria-label="Zoom in" [attr.aria-disabled]="!canZoomIn()" (click)="zoomIn()">+<app-key-hint command="zoom-in" /></button>
+      <button type="button" data-testid="zoom-fit" (click)="fit()">Fit<app-key-hint command="zoom-fit" /></button>
+      <button type="button" data-testid="zoom-actual" aria-label="Actual size, 100%" (click)="actualSize()">100%<app-key-hint command="zoom-actual" /></button>
+    </div>
+  }
+</div>
+<div class="raster-previews" [class.single-preview]="sides().length < 2" data-testid="raster-previews">
+  @for (side of sides(); track side.id) {
+    <section class="raster-side" [attr.data-testid]="'preview-' + side.id" [attr.aria-label]="side.label">
+      <header><h3>{{ side.title }}</h3><span>{{ side.size }}</span></header>
+      <div #canvas class="raster-canvas" [attr.data-side]="side.id" [class.movable]="movable(side.id)" [class.dragging]="dragging()" [class.sharp]="sharp() || (!zoomed() && !!own(side.id))"
+        [style.height.px]="heightOf(side.id).fixed" [style.min-height.px]="heightOf(side.id).least"
+        (wheel)="wheel(side.id, $event)" (dblclick)="doubleClick(side.id, $event)" (pointerdown)="pointerDown(side.id, $event)" (pointermove)="pointerMove($event)"
+        (selectstart)="$event.preventDefault()" (dragstart)="$event.preventDefault()" (pointerup)="pointerEnd()" (pointercancel)="pointerEnd()" (lostpointercapture)="pointerEnd()">
+        @if (side.source && !isFailed(side)) {
+          <img [attr.data-testid]="'preview-image-' + side.id" [src]="side.source" [alt]="side.label" draggable="false"
+            [class.zoomed]="!!own(side.id)"
+            [style.max-width]="widest(side)"
+            [style.width.px]="own(side.id)?.natural?.width"
+            [style.height.px]="own(side.id)?.natural?.height"
+            [style.transform]="own(side.id) ? transform(own(side.id)!) : null"
+            (load)="loaded(side.id, side.source, $event)" (error)="fail(side)" />
+        } @else {
+          <p class="preview-unavailable" role="status">Preview unavailable</p>
+        }
+      </div>
+    </section>
+  }
+</div>
