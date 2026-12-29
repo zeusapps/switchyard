@@ -6,7 +6,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 02:35
+- Updated (UTC): 2026-12-29 03:14
 - Stage: 3. QA 13 and Analysis 11 review Build 19. Gate B is approved, also a release after the merge
 - Target: baseline=9c79b06 files=97 diff=d9b7ac1516a7 untracked=1/38d0ebe7c255 (the change after Build 18)
 - Waiting for the user: nothing
@@ -136,7 +136,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 12 | qa | Claude Code / role default | none | Recheck of Build 18 in the built app with the full suites | `9c79b06`, see History | 2026-12-29 00:38 | 2026-12-29 01:49 | handed off; the full browser suite and WebKit left out on the PM's word | [qa-012.md](qa-012.md); model claude-sonnet-5-6 | QA-221..QA-240 (used 221-223) |
 | Build 19 | developer | Claude Code / role default | none | Fixes of ANALYSIS-181, 182, QA-221, 222, 223 | `9c79b06`, identity files=97 diff=3758204a1728 untracked=0/e3b0c44298fc | 2026-12-29 01:49 | 2026-12-29 02:35 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | QA 13 | qa | Claude Code / role default | none | Recheck of Build 19 in the built app | `9c79b06`, see History | 2026-12-29 02:35 | | running | [qa-013.md](qa-013.md) | QA-241..QA-260 |
-| Analysis 11 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-181, 182 and review of Build 19 | `9c79b06`, see History | 2026-12-29 02:35 | | running | [analysis-011.md](analysis-011.md) | ANALYSIS-201..ANALYSIS-220 |
+| Analysis 11 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-181, 182 and review of Build 19 | `9c79b06`, see History | 2026-12-29 02:35 | 2026-12-29 03:14 | handed off | [analysis-011.md](analysis-011.md); model claude-opus-5-6 | ANALYSIS-201..ANALYSIS-220 (used 201-204) |
 | Analysis 10 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-161 to 164 and 166 and review of Build 18 | `9c79b06`, see History | 2026-12-29 00:38 | 2026-12-29 01:13 | handed off | [analysis-010.md](analysis-010.md); model claude-opus-5-6 | ANALYSIS-181..ANALYSIS-200 (used 181-183) |
 | Analysis 8 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-121, 122, 123, 125 and of what Build 15 changed; targeted unit tests only | `9c79b06`, identity files=94 diff=194ae6a0f591 untracked=0/e3b0c44298fc | 2026-12-28 20:18 | 2026-12-28 20:30 | handed off | [analysis-008.md](analysis-008.md); model claude-opus-5-6 | ANALYSIS-141..ANALYSIS-160 (used 141-145) |
 | Analysis 7 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-101, 102, 104, 105 and review of Build 14; targeted unit tests only | `9c79b06`, identity files=94 diff=5351d9301fb2 untracked=0/e3b0c44298fc | 2026-12-28 19:20 | 2026-12-28 19:34 | handed off | [analysis-007.md](analysis-007.md); model claude-opus-5-6 | ANALYSIS-121..ANALYSIS-140 (used 121-128) |
@@ -150,11 +150,15 @@ Open 2 · deferred 23 · verified 41 · dismissed 2 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| ANALYSIS-201 | [Analysis 11](analysis-011.md) | Keys do not fight with typing | warning | no, by the PM: it needs a second key within about 5 ms of Enter on an entry of the command panel that moves the focus, which a hand does not do; with 5 ms between them it did not happen; the build before behaved the same | deferred: a follow-up of the roadmap, with ANALYSIS-165, which removes the cause; a fix of about 11 lines is tried | PM | none |
+| ANALYSIS-202 | [Analysis 11](analysis-011.md) | outside this change: tabs and the mouse | warning | no, by the PM: older than this change and not by a key; a click on Stage in the one frame in which another tab arrives sends the old tab's path to the new tab's repository | deferred: a follow-up of the roadmap as a fault of its own; the PM names it to the user | PM | none |
+| ANALYSIS-203 | [Analysis 11](analysis-011.md) | Build 19 | suggestion | no | deferred | PM | none |
+| ANALYSIS-204 | [Analysis 11](analysis-011.md) | Build 19 | suggestion | no | deferred | PM | none |
 | QA-221 | [QA 12](qa-012.md) | Keys do not fight with typing | warning | yes: after the command panel or the shortcuts screen closes, the caret of the field is at its start; from the fix of QA-202 | awaiting-verification (fix round 1 of 2) | Build 19 | pending |
 | QA-222 | [QA 12](qa-012.md) | Keys do not fight with typing | warning | yes: a key right after Enter on an entry of the command panel or the button of a question is lost | awaiting-verification (fix round 1 of 2) | Build 19 | pending |
 | QA-223 | [QA 12](qa-012.md) | Commit message | warning | yes, to be explained first: letters typed while git commits are lost | dismissed: by design; while git commits, the box is read-only and says so, and a commit that is made empties the draft; the PM names it to the user | PM | the developer's reading in Build 19 |
-| ANALYSIS-181 | [Analysis 10](analysis-010.md) | Nothing is staged unseen | critical | yes: older than Build 18; "Next file" and then Space before the next render stages the file of the old cursor; after a tab switch the old tab's path is staged in the new tab's repository; by a probe | awaiting-verification (fix round 1 of 2) | Build 19 | pending |
-| ANALYSIS-182 | [Analysis 10](analysis-010.md) | Go to the uncommitted changes | warning | yes: the key for the changes leaves the cursor where it is when the first file is already open | awaiting-verification (fix round 1 of 2) | Build 19 | pending |
+| ANALYSIS-181 | [Analysis 10](analysis-010.md) | Nothing is staged unseen | critical | yes: older than Build 18; "Next file" and then Space before the next render stages the file of the old cursor; after a tab switch the old tab's path is staged in the new tab's repository; by a probe | verified in the code; QA 13 checks the built app | Build 19 | [Analysis 11](analysis-011.md) |
+| ANALYSIS-182 | [Analysis 10](analysis-010.md) | Go to the uncommitted changes | warning | yes: the key for the changes leaves the cursor where it is when the first file is already open | verified in the code; QA 13 checks the built app | Build 19 | [Analysis 11](analysis-011.md) |
 | ANALYSIS-183 | [Analysis 10](analysis-010.md) | Command panel | suggestion | no | deferred: a second Enter in the closing command panel runs "Open repository" | PM | none |
 | QA-201 | [QA 11](qa-011.md) | Keys do not fight with typing | warning | yes: a key pressed in the same moment as Escape from the command panel or a prompt is lost | verified | Build 18 | [QA 12](qa-012.md) |
 | QA-202 | [QA 11](qa-011.md) | Keys do not fight with typing | warning | yes: the sidebar's filter takes no typing after the command panel or the shortcuts screen was opened and closed by Escape; headless only | verified | Build 18 | [QA 12](qa-012.md) |
@@ -175,7 +179,7 @@ Open 2 · deferred 23 · verified 41 · dismissed 2 · duplicate 1
 | QA 12 | qa | Claude Code / role default | none | Recheck of Build 18 in the built app with the full suites | `9c79b06`, see History | 2026-12-29 00:38 | 2026-12-29 01:49 | handed off; the full browser suite and WebKit left out on the PM's word | [qa-012.md](qa-012.md); model claude-sonnet-5-6 | QA-221..QA-240 (used 221-223) |
 | Build 19 | developer | Claude Code / role default | none | Fixes of ANALYSIS-181, 182, QA-221, 222, 223 | `9c79b06`, identity files=97 diff=3758204a1728 untracked=0/e3b0c44298fc | 2026-12-29 01:49 | 2026-12-29 02:35 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | QA 13 | qa | Claude Code / role default | none | Recheck of Build 19 in the built app | `9c79b06`, see History | 2026-12-29 02:35 | | running | [qa-013.md](qa-013.md) | QA-241..QA-260 |
-| Analysis 11 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-181, 182 and review of Build 19 | `9c79b06`, see History | 2026-12-29 02:35 | | running | [analysis-011.md](analysis-011.md) | ANALYSIS-201..ANALYSIS-220 |
+| Analysis 11 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-181, 182 and review of Build 19 | `9c79b06`, see History | 2026-12-29 02:35 | 2026-12-29 03:14 | handed off | [analysis-011.md](analysis-011.md); model claude-opus-5-6 | ANALYSIS-201..ANALYSIS-220 (used 201-204) |
 | Analysis 10 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-161 to 164 and 166 and review of Build 18 | `9c79b06`, see History | 2026-12-29 00:38 | 2026-12-29 01:13 | handed off | [analysis-010.md](analysis-010.md); model claude-opus-5-6 | ANALYSIS-181..ANALYSIS-200 (used 181-183) |
 | CI-002 | Validate on the pushed branch, macOS | the keyboard on a Mac | critical | yes | verified | Build 16 | the rerun of the second run of Validate, macOS: the seven tests passed |
 | Build 17 | developer | Claude Code / role default | none | CI-003: one browser test of the single keys failed in the second run of Validate on Windows | `9c79b06`, identity files=96 diff=3c474a12a780 | 2026-12-28 22:43 | 2026-12-28 23:31 | handed off | handoff in History; model claude-sonnet-5-6 | none |
@@ -185,7 +189,7 @@ Open 2 · deferred 23 · verified 41 · dismissed 2 · duplicate 1
 | QA 12 | qa | Claude Code / role default | none | Recheck of Build 18 in the built app with the full suites | `9c79b06`, see History | 2026-12-29 00:38 | 2026-12-29 01:49 | handed off; the full browser suite and WebKit left out on the PM's word | [qa-012.md](qa-012.md); model claude-sonnet-5-6 | QA-221..QA-240 (used 221-223) |
 | Build 19 | developer | Claude Code / role default | none | Fixes of ANALYSIS-181, 182, QA-221, 222, 223 | `9c79b06`, identity files=97 diff=3758204a1728 untracked=0/e3b0c44298fc | 2026-12-29 01:49 | 2026-12-29 02:35 | handed off | handoff in History; model claude-sonnet-5-6 | none |
 | QA 13 | qa | Claude Code / role default | none | Recheck of Build 19 in the built app | `9c79b06`, see History | 2026-12-29 02:35 | | running | [qa-013.md](qa-013.md) | QA-241..QA-260 |
-| Analysis 11 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-181, 182 and review of Build 19 | `9c79b06`, see History | 2026-12-29 02:35 | | running | [analysis-011.md](analysis-011.md) | ANALYSIS-201..ANALYSIS-220 |
+| Analysis 11 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-181, 182 and review of Build 19 | `9c79b06`, see History | 2026-12-29 02:35 | 2026-12-29 03:14 | handed off | [analysis-011.md](analysis-011.md); model claude-opus-5-6 | ANALYSIS-201..ANALYSIS-220 (used 201-204) |
 | Analysis 10 | code-analyzer | Claude Code / role default | none | Recheck of ANALYSIS-161 to 164 and 166 and review of Build 18 | `9c79b06`, see History | 2026-12-29 00:38 | 2026-12-29 01:13 | handed off | [analysis-010.md](analysis-010.md); model claude-opus-5-6 | ANALYSIS-181..ANALYSIS-200 (used 181-183) |
 | ANALYSIS-141 | [Analysis 8](analysis-008.md) | E.4 | suggestion | no | deferred: a step that ends in "There are no more changes." forgets the scroll place, so the step after it can start from the wrong change; brought in by Build 15; a one-line fix is tried | PM | none |
 | ANALYSIS-142 | [Analysis 8](analysis-008.md) | the architecture text | suggestion | no | deferred | PM | none |
@@ -718,6 +722,11 @@ Open 2 · deferred 23 · verified 41 · dismissed 2 · duplicate 1
 - Product files: `keyboard/keys.ts`, `keyboard/navigation.ts`, `command-panel/command-panel.ts`, `overlays/overlays.ts` and `.html`; `docs/architecture.md`. The PM's own check of the tree agrees.
 - The developer's checks, Windows, quiet mode: unit tests 1,273 passed; 12 specs in Edge 272 passed, 23 skipped; the three keyboard specs five times 165 passed; WebKit 33 passed; the format check passed. The cost of the draw for a step key in a diff of 6,000 lines: median 0.5 ms, at most 13 ms; not compared with the old code.
 - Triage: QA-223 dismissed as by design. The rest of QA-222 is decided after the review.
+### 2026-12-29 03:14 · Analysis 11 handed off; its triage
+
+- Identity the same before and after: files=98 diff=da686d022f7c. ANALYSIS-181 and 182 verified in the code and by a probe with the whole app: the list, the diff, a series and a tab that arrives, each with Space at once, wrote the shown file. No key was found that still writes a file that is not shown. An error in the draw loses the key and writes nothing. The cost of the draw is within the noise with 5,000 files; a large graph was reasoned about only. The analyzer says that nothing it found must hold the merge and that ANALYSIS-165 can stay deferred.
+- New: ANALYSIS-201 to 204. 201 is what is left of QA-222; the PM defers it, because it needs two keys within about 5 ms. 202 is older than this change and by the mouse; it becomes a follow-up of its own. 203 and 204 are suggestions and are deferred. The PM names 201 and 202 to the user in the final report.
+- Open now: the report of QA 13 and the run of Validate on the commit 685eeca.
 ## Follow-ups
 
 | ID | What | Moved to |
