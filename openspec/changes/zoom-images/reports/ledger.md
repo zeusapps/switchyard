@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 20:12
-- Stage: 5. Accept; the change waits for step 10b on `main`, then it is moved onto it
-- Target: the dirty tree on `d4711ae` against `930f0ca`: `files=16 diff=7595c35cd373 untracked=9/e5e8f330bc7e`
+- Updated (UTC): 2026-12-29 23:20
+- Stage: 6. Close: pushed, waiting for the CI run
+- Target: the dirty tree on `a14978c` against `61d7a12` (`main` with step 10b): `files=16 diff=cd6c3bb3a9df untracked=0/e3b0c44298fc`
 - Waiting for the user: nothing
-- Next: after step 10b is merged: move the branch onto `main`, run the affected checks again, build the trial package, gate B
+- Next: the CI run on the pushed branch; with a green run the merge into `main`, in a temporary worktree because another session works in the main checkout, then archive, the roadmap, removal of the worktree, the branch and the trial folder. If the same test fails again: CI-001 opens again, and the hosted picture is kept
 
 ## Current orchestrator
 
@@ -50,13 +50,16 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 14 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round: ANALYSIS-041, the wording of the WebKit limit, QA-004 | `930f0ca`, `diff=888dba0ec9b2` | 2026-12-29 18:02 | 2026-12-29 18:17 | done: the three points; its checks passed on Windows | 5 files changed | none |
 | 15 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-004, regression after the fix of ANALYSIS-031; full .NET suite, full browser suite in Edge, the diff view in WebKit | `930f0ca`, `diff=7595c35cd373` | 2026-12-29 18:17 | 2026-12-29 20:12 | done: QA-004 verified, QA-001, QA-022 and QA-031 still verified, no new finding; every check passed on Windows; identity unchanged | `reports/qa-005.md`, `screenshots/qa-005-shortcuts-pictures.png` | QA-051 to QA-060 |
 | 16 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-041; the two new entries of the key map | `930f0ca`, `diff=7595c35cd373` | 2026-12-29 18:17 | 2026-12-29 20:00 | done: ANALYSIS-041 verified, the key map entries sound, 1 new suggestion; identity unchanged | `reports/analysis-005.md` | ANALYSIS-051 to ANALYSIS-060 |
+| 17 | developer | Claude Code / sonnet (role default) | none | Fix round: CI-001 | `61d7a12`, `diff=a81f502ca6e9` | 2026-12-29 21:12 | 2026-12-29 21:47 | done: the test's helper changed, no product change; its checks passed on Windows; the hosted cause is a hypothesis | `ui/e2e/pictures.ts` | none |
+| 18 | qa | Claude Code / sonnet (role default) | none | Recheck of CI-001; the affected checks after the move onto step 10b; full .NET suite | `61d7a12`, `diff=cd6c3bb3a9df` | 2026-12-29 21:48 | 2026-12-29 23:16 | done: CI-001 verified as a correction of the test, no new finding; every check passed on Windows; identity unchanged | `reports/qa-006.md`, `screenshots/qa-006-two-pixel-state.png` | QA-061 to QA-070 |
 
 ## Findings
 
-Open 0 · deferred 12 · verified 9 · dismissed 0 · duplicate 1
+Open 0 · deferred 12 · verified 10 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| CI-001 | Validate run 52606710406 | 2.1; "Zoom into image previews", actual size | warning | yes: a red CI run, and the scenario of sharp pixels | verified | PM | qa-006; the next hosted run confirms the cause |
 | ANALYSIS-001 | analysis-001 | 1.2; design decision 1 | warning | yes: the goal of the step | verified | PM | analysis-002 |
 | QA-001 | qa-001 | 1.2; "Zoom into image previews", actual size | warning | yes: a scenario fails at the user's screen scale | verified | PM | qa-003, qa-004 |
 | QA-022 | qa-002 | 1.3; "Zoom at the pointer" | warning | yes: a scenario fails | verified | PM | qa-003 |
@@ -236,19 +239,48 @@ Open 0 · deferred 12 · verified 9 · dismissed 0 · duplicate 1
 - Not verified: a real Mac, the real window, a real screen, touchpad and number pad, a layout that types "+" on another key, the cost near 5 MiB with the larger frame.
 - The PM read both reports for private details; no hit.
 
+### 2026-12-29 21:12 · Step 10b is on `main`; the branch moved onto it; CI-001 assigned
+
+- Step 10b is merged into `main` and archived (`61d7a12`). An earlier merge of its branch into this one (`9800cd5`) was pushed at 20:25. `main` is now merged into this branch as `a14978c`; the one conflict was the roadmap's table, where the row of step 10b comes from `main` and the row of step 10c from this branch. The target against `main` has the same 16 files.
+- Validate run 52606710406 on `9800cd5`: the macOS job got no runner. The Windows job failed in one browser test of 730, in Edge: `image-zoom.spec.ts`, "at a screen scale of 1.5 the actual size is painted pixel for pixel in a diff view that scrolls", at the check "after a scroll of the diff view", with 30,710 differing pixels after 15 seconds. The case at 1.25 passed. QA's last run of this test here passed, before the merge of step 10b.
+- CI-001, a warning that blocks: a red run is a finding of the change, and the test guards the scenario of sharp pixels at the actual size. Not known yet: whether the merge of step 10b changed the layout that the test stands on, whether the hosted machine paints in another way, or whether the product has a fault. Assigned to the developer as a bounded investigation with a fix. Fix round 1 of this finding.
+- The user's approval at gate B had the condition that the checks pass after the move onto step 10b. It does not hold yet, so no merge.
+
+### 2026-12-29 21:48 · The fix of CI-001 handed off, recheck assigned
+
+- The developer could not make the test fail at the usual layout here (1.25 and 1.5, five runs each). With small shifts of the layout by fractions of a pixel at 1.5 the unchanged test failed at the same check, with about 70,500 differing pixels, and with 1 pixel in two other cases.
+- Cause, by the developer's measurement: in the large failures the picture was painted exactly, two screen pixels lower than the layout said; the helper looked only one pixel around. Over 600 more states every one had an exact place within one pixel across and two up or one down. The failures of 1 pixel were at the rounded bottom corner of the side's card.
+- Change, in `ui/e2e/pictures.ts` only: the helper `painted` looks two pixels around and stops at an exact place, and compares only above the card's rounded corners. The expected count stays 0. No product change.
+- With the product broken the test still fails: a picture scaled by 1.001, and smooth painting with a shift of 0.3 px. With the old focus ring put back it passes, with the new helper and with the old one, so at today's layout the test does not guard that earlier fault.
+- Hypotheses that are not proven: that the browser rounds the scrolled layers each on its own, and that the hosted failure has this cause; its count was 30,710, and no picture of it is at hand.
+- The developer's checks on Windows: build, the two scale tests five times each 10 passed, `image-zoom.spec.ts` in Edge 15 passed and in WebKit 15 passed, format.
+- The PM confirmed the identity line with the script; one file differs from the earlier target.
+
+### 2026-12-29 23:20 · CI-001 verified by QA, the branch pushed
+
+- QA made the failure again at scale 1.5 with a shift of 0.625 px: the old helper counts 67,518 differing pixels, the new one 0; the picture is painted exactly, two screen pixels from where the layout says. QA's own breaks still fail the new helper in that state: a picture scaled by 1.001 and by 0.999, and smooth painting with a shift of 0.3 px.
+- What the user sees there, by QA's picture and measurement and by the PM's look at the picture: nothing. The whole card is painted off its rectangle together with the picture; no gap and no cut row.
+- The rows beside the rounded corners are under 2% of the compared pixels; the test compares 19,257 to 455,676 pixels, far above its floor of 3,000. A fault only in those rows would not be seen.
+- After the move onto step 10b, Windows, by QA: build, the two scale tests five times each 10 passed, the zoom, diff, keyboard and side panel specs in Edge 88 passed and 1 skipped, 1,327 unit tests of the interface, format, the full .NET suite 1,260 passed, hygiene with no hit. QA's own trial of the zoom with collapsed panels, at scales 1 and 1.5: the fit, the actual size, and both sides together behave as the specs say.
+- Not run after the move: the full browser suite here (the hosted check runs it; on the merged content it had 729 of 730) and WebKit (only a test helper changed; the developer ran the zoom spec in it, 15 passed).
+- Not proven: that the hosted failure had this cause; QA did not get its count of 30,710 either. The next hosted run is the evidence. One break of QA's, the CSS property `scale` at 1.001, was not caught, because the compared pixels were still the source's pixels one to one.
+- A weak place of the test, older than this fix: with the old focus ring put back it passes, so at today's layout it does not guard the fault of ANALYSIS-031. Goes to the follow-ups.
+- The PM read the new report and the helper's new text for private details; no hit. The condition of gate B, passing checks after the move, holds for the checks on this computer; the hosted run is still to come.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
 | QA-003 | With two sizes, a zoom step goes by one side and moves the other the wrong way | not moved yet |
 | ANALYSIS-002 to ANALYSIS-009, ANALYSIS-032, ANALYSIS-033, ANALYSIS-051 | Suggestions on the code's structure and tests | not moved yet |
+| Test | The scale tests pass with the old focus ring put back, so they do not guard the fault of ANALYSIS-031 at today's layout; a picture enlarged by the CSS property `scale` at 1.001 is not caught | not moved yet |
 | Measurement | The cost of the largest zoom with a picture near 5 MiB in the larger frame | not moved yet |
 
 ## Completion
 
-- Current reports: `qa-005.md`, `analysis-005.md`
-- Acceptance: accepted by the PM on 2026-12-29; gate B after the move onto step 10b
-- Findings: 9 verified, 1 duplicate, 12 deferred suggestions, none open
+- Current reports: `qa-006.md` for the fix of CI-001 and the checks after the move onto step 10b; `qa-005.md` and `analysis-005.md` for the rest
+- Acceptance: accepted by the PM on 2026-12-29; gate B passed on 2026-12-29, with the condition of passing checks after the move onto step 10b
+- Findings: 10 verified, 1 duplicate, 12 deferred suggestions, none open
 - Gaps not verified: a real Mac, the real window, a real screen, touchpad and number pad, the cost near 5 MiB with the larger frame
 - Commit: `476f86f` on `change/zoom-images`, not pushed, and its CI run: not run
 - Trial package: built from `476f86f` as a development build into a temporary folder; it is removed when the step closes
