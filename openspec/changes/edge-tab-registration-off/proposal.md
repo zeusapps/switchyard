@@ -1,0 +1,39 @@
+# Proposal
+
+Roadmap step 10d, `edge-tab-registration-off`, in [the roadmap](../../../docs/roadmaps/v1.md).
+
+## Why
+
+On Windows the browser tests run in the installed Edge with no window. Edge registers each page that a test opens as a tab with the Windows shell, and the shell's process (Explorer) keeps 6 GDI objects and 3 USER objects for each page and does not release them when the page or the browser closes. A full run of the suite (729 tests) costs about 4,400 objects. After about two runs the desktop icons break and Explorer restarts: 32 such restarts in the 20 days before 2026-12-29. Measured on Windows on 2026-12-29 with an isolated reproduction that uses neither Switchyard nor git.
+
+## What Changes
+
+- The browser tests start headless Edge on Windows with Edge's tab registration switched off (the Edge feature `msWindowTabManagerPublic`), so that a test run leaves the shell's object counts where they were.
+- The switch reaches Edge together with the features that the test runner switches off itself. Edge honors only the last `--disable-features` switch on its command line (measured), so a second switch would silently turn the runner's own list back on.
+- Nothing changes for WebKit, for macOS, for another browser channel, or for a run with a visible browser.
+- The reason is written next to the setting, and the development guide names it.
+
+No product code changes, and the app behaves as before.
+
+## Non-goals
+
+- A fix of the leak itself: it is in Windows and Edge. Reporting it to their makers is the user's own step.
+- A permanent automated guard that measures the shell's objects in each run. The change is verified once, by measurement.
+- The steps after 10d in the roadmap (11 `resolve-conflicts`, 12 `comment-on-changes`, 13 `package-and-update`), and step 10c `zoom-images`, which another change delivers.
+- Other programs on the computer that drive headless Edge.
+
+## Capabilities
+
+### New Capabilities
+
+None.
+
+### Modified Capabilities
+
+- `local-checks`: a new requirement that the browser tests do not make the Windows shell accumulate GUI objects.
+
+## Impact
+
+- `ui/playwright.config.ts`, and a small helper beside it if the design needs one.
+- `docs/development.md`: a short note under "Tests".
+- No new dependency. Each test run may start the browser once more for a moment (see design.md).
