@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 17:28
-- Stage: 2. Build, fix round 1 for ANALYSIS-001 with QA-001, and QA-004
-- Target: the dirty tree on `6b5bc8d`: `files=32 diff=db3cf2b4a06b untracked=6/468b664e2a96`
+- Updated (UTC): 2026-12-29 18:09
+- Stage: 3. Review, the recheck of fix round 1 with the last full checks
+- Target: the dirty tree on `d690996` against `6b5bc8d`: `files=32 diff=8702c738791b untracked=6/c5004109cab4`
 - Waiting for the user: nothing
-- Next: QA and the code analyzer recheck the fixes
+- Next: triage of both recheck reports; then acceptance, the trial package and gate B
 
 ## Current orchestrator
 
@@ -37,7 +37,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2 | developer | Claude Code / sonnet (role default) | none | Group 1: 1.1-1.3, 2.1-2.5, 3.1-3.4, with the backend's preferences | `6b5bc8d` | 2026-12-29 09:41 | 2026-12-29 10:25 | done: all tasks of group 1; its checks passed on Windows | 32 changed and 6 new files; 8 pictures in `screenshots/` | none |
 | 3 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Final review of the change; full .NET suite, full browser suite in Edge, changed views in WebKit | `6b5bc8d`, `diff=db3cf2b4a06b` | 2026-12-29 10:25 | 2026-12-29 11:01 | done: 1 warning, 3 suggestions; every check passed on Windows; identity unchanged | `reports/qa-001.md`, `screenshots/qa-001-*` | QA-001 to QA-020 |
 | 4 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Final review of the change | `6b5bc8d`, `diff=db3cf2b4a06b` | 2026-12-29 10:25 | 2026-12-29 10:29 | done: 1 warning, 5 suggestions; identity unchanged | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-020 |
-| 5 | developer | Claude Code / sonnet (role default) | none | Fix round 1: ANALYSIS-001 with QA-001, QA-004, the comment of ANALYSIS-004 | `6b5bc8d`, `diff=db3cf2b4a06b` | 2026-12-29 17:28 | | running | implementation in the permitted paths | none |
+| 5 | developer | Claude Code / sonnet (role default) | none | Fix round 1: ANALYSIS-001 with QA-001, QA-004, the comment of ANALYSIS-004 | `6b5bc8d`, `diff=db3cf2b4a06b` | 2026-12-29 17:28 | 2026-12-29 18:09 | done: the three fixes; its checks passed on Windows | 7 files changed again; 9 pictures taken again | none |
+| 6 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-001 and QA-004; full .NET suite, full browser suite in Edge, changed views in WebKit | `6b5bc8d`, `diff=8702c738791b` | 2026-12-29 18:09 | | running | `reports/qa-002.md`, `screenshots/qa-002-*` | QA-021 to QA-030 |
+| 7 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-001 and the comment of ANALYSIS-004 | `6b5bc8d`, `diff=8702c738791b` | 2026-12-29 18:09 | | running | `reports/analysis-002.md` | ANALYSIS-021 to ANALYSIS-030 |
 
 ## Findings
 
@@ -45,8 +47,8 @@ Open 2 · deferred 7 · verified 0 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | analysis-001 | 2.4; "A collapsed panel opens when it is needed" | warning | yes: the code and the specs disagree | assigned | developer | |
-| QA-004 | qa-001 | 2.1; "Collapse the side panels" | suggestion | no | assigned, the user asked for it | developer | |
+| ANALYSIS-001 | analysis-001 | 2.4; "A collapsed panel opens when it is needed" | warning | yes: the code and the specs disagree | fixed, recheck running | code analyzer, QA | |
+| QA-004 | qa-001 | 2.1; "Collapse the side panels" | suggestion | no | fixed, recheck running | QA | |
 | ANALYSIS-002 | analysis-001 | 1.2 | suggestion | no | deferred | PM | |
 | ANALYSIS-003 | analysis-001 | 2.1 | suggestion | no | deferred | PM | |
 | ANALYSIS-004 | analysis-001 | 2.1 | suggestion | no | deferred | PM | |
@@ -113,6 +115,15 @@ Open 2 · deferred 7 · verified 0 · dismissed 0 · duplicate 1
 - The user chose that "Go to the uncommitted changes" and "Go back" from a diff open a collapsed details panel, as the specs say. ANALYSIS-001, with its duplicate QA-001, goes to the developer; the specs do not change.
 - The user asked for QA-004 too: the two states of each panel button become easier to tell apart. The severity gate would defer a suggestion; the user's word takes it into this round.
 - The developer also writes the one comment of ANALYSIS-004, because it touches the same lines. The other suggestions stay deferred.
+
+### 2026-12-29 18:09 · Fix round 1 handed off, rechecks assigned
+
+- ANALYSIS-001 with QA-001: "Go back" from a diff, by Escape, Left or the command panel, and "Go to the uncommitted changes" now open a collapsed details panel. The developer checked the other commands that put the focus into a panel and found no further gap.
+- The app's own move after a commit opens nothing: with the details panel collapsed the focus goes to the history, also when changes are left, as the first way of `analysis-001` proposes. The reviewers check it against the requirement that the app itself puts the focus in the main view.
+- QA-004: a shown panel has a pressed button, with the accent's tint and ring and the panel's part of the picture filled; a collapsed panel has a plain button with an empty picture. The PM looked at `screenshots/panel-button-states.png`: the two states are clear to tell apart in both themes.
+- The comment of ANALYSIS-004 is corrected; the order of the entries stays.
+- The developer's checks on Windows: build (with the known warning on the bundle's size), 1,310 unit tests, format, `side-panels.spec.ts` 14 each in Edge and WebKit, three keyboard specs in Edge 33 passed. The two new unit tests fail on the old code; the new browser test was not run against the old code.
+- The PM confirmed the identity line with the script.
 
 ## Follow-ups
 
