@@ -184,8 +184,17 @@ export class CommitBox {
   private async finish(id: string, message: string, amend: boolean): Promise<void> {
     const committed = await this.store.commitStaged(id, message, amend);
     if (!focusIsFree(this.host.nativeElement)) return;
+    // Who has begun the next message while the commit ended stays in it: on the list the text would run commands.
+    if (committed && this.begun(id)) return;
     if (committed) this.navigation.afterCommit(id);
     else this.summary()?.nativeElement.focus({ preventScroll: true });
+  }
+
+  /** Whether the box of a tab holds text of the user. A message that git prepared, such as that of a merge, is not such text. */
+  private begun(id: string): boolean {
+    const draft = this.store.drafts()[id] ?? emptyDraft;
+    const start = draft.prepared ? splitMessage(draft.prepared) : emptyDraft;
+    return draft.summary !== start.summary || draft.description !== start.description;
   }
 
   /** Drafts a message for the staged changes. It asks first when the box holds text. */

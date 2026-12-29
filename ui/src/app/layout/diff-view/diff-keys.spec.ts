@@ -93,6 +93,24 @@ describe("the diff by keys", () => {
     fixture.nativeElement.remove();
   });
 
+  it("has the focus in the history at once when Escape closes it from outside, and takes it from no later key", async () => {
+    const { store, fixture, actions } = setup();
+    const closeDiff = vi.fn();
+    Object.assign(store, { chooseFile: vi.fn(), closeDiff });
+    const outside = document.body.appendChild(document.createElement("div"));
+    outside.innerHTML = '<app-graph-view><div class="list"><div data-testid="graph" tabindex="0"></div></div></app-graph-view><input>';
+    const [graph, field] = [outside.querySelector<HTMLElement>('[data-testid="graph"]')!, outside.querySelector("input")!];
+    actions.command("close-diff", field).run();
+    expect(closeDiff).toHaveBeenCalledWith("a");
+    expect(document.activeElement).toBe(graph);
+    // The next key has moved on: nothing that waits takes the focus back.
+    field.focus();
+    await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    expect(document.activeElement).toBe(field);
+    outside.remove();
+    fixture.nativeElement.remove();
+  });
+
   it("can take the focus where a picture or another block stands in place of the lines", () => {
     const { host, panels } = setup(openOf(binaryDiff("b.bin")));
     expect(panels.entry("main")).toBe(host.querySelector(".special"));

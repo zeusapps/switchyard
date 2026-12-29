@@ -12,6 +12,7 @@ import { LineChoice, LineChoiceState, lineChoiceOf } from "./line-choice";
 import { Span, wordMarksByLine } from "./changed-words";
 import { Actions, DiffKeyAction } from "../overlays/actions";
 import { Panels } from "../keyboard/panels";
+import { Navigation } from "../keyboard/navigation";
 import { FileRow, listRows } from "../file-list/file-rows";
 import { focusIsFree } from "../../shared/focus-free";
 import { isMac } from "../../shared/platform";
@@ -76,6 +77,7 @@ export class DiffView {
   private readonly keys = inject(KeyMap);
   protected readonly closeKey = computed(() => this.keys.text("close-diff"));
   private readonly panels = inject(Panels);
+  private readonly navigation = inject(Navigation);
   private readonly actions = inject(Actions);
   private readonly arriving = signal<Arrival | null>(null);
   private readonly injector = inject(Injector);
@@ -383,7 +385,7 @@ export class DiffView {
       markdown: this.markdownPath,
       layout: (layout) => this.setLayout(layout),
       view: (view) => this.setMarkdownView(view),
-      back: () => this.back(),
+      back: (byKey) => this.back(byKey),
       letGo: () => {
         const chosen = this.chosenLines().size > 0;
         if (chosen) this.letGoOfLines();
@@ -1079,20 +1081,19 @@ export class DiffView {
     void this.store.openChosenFile(id, file);
   }
 
-  protected close(): void {
+  /** By its button or by a key the focus is in the history before the next key; from the command panel once the panel is gone. */
+  protected close(now = true): void {
     const id = this.store.activeId();
     if (!id) return;
     this.restoreGeneration++;
-    this.store.chooseFile(id, null);
-    this.store.closeDiff(id);
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="graph"]')?.focus());
+    this.navigation.toGraph(id, now, (graph) => graph.focus());
   }
 
   /** The close command: it first lets go of the chosen lines, then closes the diff. */
-  private back(): void {
+  private back(byKey = false): void {
     if (!this.open()) return;
     if (this.chosenLines().size > 0) this.letGoOfLines();
-    else this.close();
+    else this.close(byKey);
   }
 
   private neighbor(step: 1 | -1): ChosenFile | null {

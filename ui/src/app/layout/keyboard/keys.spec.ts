@@ -272,6 +272,15 @@ describe("a command that opens a text field", () => {
     strike("p", "KeyP");
     expect(tick).toHaveBeenCalled();
   });
+
+  it("draws the closing of the command panel by its key before the next key", () => {
+    const { overlay } = setup();
+    overlay.set({ kind: "commands" });
+    const tick = vi.spyOn(TestBed.inject(ApplicationRef), "tick");
+    strike("p", "KeyP");
+    expect(overlay()).toBeNull();
+    expect(tick).toHaveBeenCalled();
+  });
 });
 
 describe("a series of the key file for a command of a panel", () => {

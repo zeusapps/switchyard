@@ -41,7 +41,7 @@ interface DiffControls {
   layout: (layout: DiffLayout) => void;
   view: (view: MarkdownView) => void;
   /** What Escape does in the view: it lets go of the chosen lines first, then closes the diff. */
-  back: () => void;
+  back: (byKey?: boolean) => void;
   /** Lets go of the chosen lines. Says whether there were any. */
   letGo: () => boolean;
   /** The file before or after the open one, when there is one. */
@@ -651,6 +651,12 @@ export class Actions {
         const controls = this.diffControls();
         if (!controls || !store.activeDiff()) return cannot("Open a diff first.");
         return controls.hasWholeFile() ? can(() => controls.wholeFile()) : cannot("This diff has no such view.");
+      }
+      case "close-diff": {
+        // By a key the focus is in the history before the next key. The entry of the command panel waits for the panel to close.
+        const controls = this.diffControls();
+        if (!element || !controls || !store.activeDiff()) break;
+        return can(() => controls.back(true));
       }
       case "toggle-tree":
         return store.activeChanges() ? can(() => this.setFileList(store.fileListMode() === "path" ? "tree" : "path")) : cannot("No changed files are shown.");

@@ -1,0 +1,63 @@
+import { NO_ERRORS_SCHEMA, signal } from "@angular/core";
+import { TestBed } from "@angular/core/testing";
+import { AppStore } from "../../state/app.store";
+import { Mascot } from "../mascot/mascot";
+import { Actions } from "./actions";
+import { Overlays } from "./overlays";
+import { RefActions } from "./ref-actions";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("a question that Escape closes", () => {
+  // The test page has no modal dialogs.
+  beforeAll(() => {
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      this.open = false;
+    };
+  });
+
+  function setup() {
+    const overlay = signal<object | null>(null);
+    const store = {
+      overlay, activeId: () => null, activeTab: () => null, tabs: () => [], preparedForcePush: () => ({}), references: () => ({}), branchMenu: () => null,
+      clearUnopened: vi.fn(), startRename: vi.fn(), agentsAt: () => [], dismissOverlay: () => overlay.set(null),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: Actions, useValue: { copyMessage: () => "" } }, { provide: RefActions, useValue: {} }] });
+    // The mascot of a question has nothing to do with the focus.
+    TestBed.overrideComponent(Overlays, { remove: { imports: [Mascot] }, add: { schemas: [NO_ERRORS_SCHEMA] } });
+    const fixture = TestBed.createComponent(Overlays);
+    document.body.append(fixture.nativeElement);
+    fixture.detectChanges();
+    const field = document.body.appendChild(document.createElement("input"));
+    field.value = "main";
+    field.focus();
+    field.setSelectionRange(2, 2);
+    overlay.set({ kind: "confirm", confirmation: { title: "Sure?", lines: [], items: [], confirm: "Yes", run: vi.fn() } });
+    fixture.detectChanges();
+    const dialog = document.querySelector("dialog")!;
+    // What showModal does in a browser: the focus goes into the dialog.
+    dialog.querySelector<HTMLElement>('[data-testid="confirmation-cancel"]')!.focus();
+    const escape = () => dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    return { field, escape };
+  }
+
+  it("has given the focus back before the next key", () => {
+    const { field, escape } = setup();
+    expect(document.activeElement).not.toBe(field);
+    escape();
+    // No render is waited for between the key and the look at the focus.
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("sets the caret of the text field that gets the focus back, without which a browser takes no typing there", () => {
+    const { field, escape } = setup();
+    const caret = vi.spyOn(field, "setSelectionRange");
+    escape();
+    expect(caret).toHaveBeenCalledWith(2, 2, expect.anything());
+  });
+});

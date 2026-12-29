@@ -1,5 +1,5 @@
 import { DOCUMENT } from "@angular/common";
-import { Directive, Injectable, computed, DestroyRef, effect, inject, signal, untracked } from "@angular/core";
+import { ApplicationRef, Directive, Injectable, computed, DestroyRef, effect, inject, signal, untracked } from "@angular/core";
 import { isMac } from "../../shared/platform";
 import { AppStore } from "../../state/app.store";
 import { Action, Actions, commandOf } from "../overlays/actions";
@@ -28,6 +28,7 @@ export class Keys {
   private readonly actions = inject(Actions);
   private readonly map = inject(KeyMap);
   private readonly document = inject(DOCUMENT);
+  private readonly app = inject(ApplicationRef);
   /** The series that waits for its second key: its leader and the places where the leader was struck, or null. */
   private readonly leader = signal<{ key: string; places: readonly Place[] } | null>(null);
 
@@ -152,7 +153,11 @@ export class Keys {
     const found = lookup(this.map.entries(), stroke, ["window"], mac);
     if (overlay.kind === "commands" && found.some((entry) => entry.command === "command-panel")) {
       event.preventDefault();
-      if (!event.repeat) this.store.dismissOverlay();
+      if (!event.repeat) {
+        this.store.dismissOverlay();
+        // Drawn at once: the next key would else meet the closing panel and be lost.
+        this.app.tick();
+      }
       return;
     }
     // The CDK normally dismisses a menu on Tab. Keep focus inside until the user chooses or dismisses it.

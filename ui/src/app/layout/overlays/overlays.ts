@@ -1,6 +1,6 @@
 import { workingLine } from "../../core/agent-sessions";
 import { CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio } from "@angular/cdk/menu";
-import { ChangeDetectionStrategy, Component, Directive, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, untracked, viewChild } from "@angular/core";
+import { ApplicationRef, ChangeDetectionStrategy, Component, Directive, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, untracked, viewChild } from "@angular/core";
 import { tabName } from "../../core/tab-name";
 import { AppStore } from "../../state/app.store";
 import { Actions, Action } from "./actions";
@@ -53,6 +53,16 @@ class FocusMenu {
   }
 }
 
+/**
+ * The browser gives the focus of a closing modal dialog back while the rest of the window is still inert: a text field then has the
+ * focus and takes no typing. Setting its selection again gives it the caret.
+ */
+function restoreCaret(element: HTMLElement | null): void {
+  if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) || element !== document.activeElement) return;
+  const { selectionStart, selectionEnd, selectionDirection } = element;
+  if (selectionStart !== null) element.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? undefined);
+}
+
 @Component({
   selector: "app-overlays",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +79,7 @@ export class Overlays {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog");
   private previous: HTMLElement | null = null;
   private focusTab = false;
+  private readonly app = inject(ApplicationRef);
   private readonly removal = viewChild(RemovalWindow);
   private readonly cleanup = viewChild(CleanupWindow);
   private readonly creation = viewChild(CreateWindow);
@@ -168,6 +179,7 @@ export class Overlays {
           const gone = this.focusTab || (!!this.previous && !this.previous.isConnected);
           const back = gone ? document.querySelector<HTMLElement>('[data-testid="tab"].active [role="tab"]') : this.previous;
           back?.focus({ preventScroll: true });
+          restoreCaret(back);
           this.previous = null;
           this.focusTab = false;
           this.store.startRename();
@@ -207,6 +219,8 @@ export class Overlays {
     // A removal or a creation that runs is not hidden: its end has to be said.
     if (this.removal()?.busy() || this.cleanup()?.busy() || this.creation()?.busy()) return;
     this.store.dismissOverlay();
+    // By Escape: the surface goes and the focus is back before the next key, which would else meet the closing surface and be lost.
+    if (event) this.app.tick();
   }
 
   /** `tabGone` says that the view that had the focus belonged to a tab that was removed, and is being replaced. */

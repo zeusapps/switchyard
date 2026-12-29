@@ -1,7 +1,8 @@
-import { signal } from "@angular/core";
+import { Component, inject, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { AppStore } from "../../state/app.store";
-import type { ChangesData, ChosenFile } from "../../state/with-changes";
+import type { ChangesData, ChosenFile, FileGroup } from "../../state/with-changes";
+import { FileList } from "../file-list/file-list";
 import { Navigation } from "./navigation";
 import { Panels } from "./panels";
 
@@ -207,5 +208,65 @@ describe("go to the commit message", () => {
     navigation.goMessage(said);
     expect(said).toHaveBeenCalledWith("There are no changes.");
     expect(store.selectWorkingTree).not.toHaveBeenCalled();
+  });
+});
+
+describe("the cursor of the list after a move into it", () => {
+  const PATHS = ["a.ts", "b.ts", "c.ts"];
+  const groups = [{ id: "unstaged", title: "Unstaged", target: { kind: "unstaged" }, files: PATHS.map(file), added: 3, removed: 0 }] as unknown as FileGroup[];
+
+  @Component({ imports: [FileList], template: '<app-file-list [groups]="groups" [chosen]="store.activeChosen()" />' })
+  class Host {
+    readonly store = inject(AppStore);
+    readonly groups = groups;
+  }
+
+  /** The real list, whose cursor stands on the third file, and the focus elsewhere. */
+  async function listed() {
+    TestBed.overrideTemplate(FileList, '<div data-testid="file-list" tabindex="0" id="files"></div>');
+    const made = setup(changes(PATHS));
+    document.querySelector("app-details-panel")!.innerHTML = "";
+    made.wip.set(true);
+    made.store.activeChosen.set({ ...file("c.ts"), group: "unstaged", target: { kind: "unstaged" } } as unknown as ChosenFile);
+    const fixture = TestBed.createComponent(Host);
+    document.querySelector("app-details-panel")!.append(fixture.nativeElement);
+    fixture.detectChanges();
+    const target = () => made.panels.list()!.cursorTarget();
+    expect(target()).toMatchObject({ files: [{ path: "c.ts" }] });
+    made.focus("graph");
+    return { ...made, target };
+  }
+
+  it("is on the chosen file before the next key, by the key for the changes", async () => {
+    const { navigation, target } = await listed();
+    navigation.goUncommitted(() => undefined, true);
+    expect(document.activeElement?.id).toBe("files");
+    expect(target()).toMatchObject({ files: [{ path: "a.ts" }] });
+  });
+
+  it("is on the chosen file as soon as the focus is there, after a commit", async () => {
+    const { navigation, target, at } = await listed();
+    let first: unknown;
+    // Right behind the task that moves the focus, before any render that waits for a task of its own.
+    document.addEventListener("focusin", () => queueMicrotask(() => (first = target())), { once: true });
+    navigation.afterCommit("a");
+    await at("files");
+    expect(first).toMatchObject({ files: [{ path: "a.ts" }] });
+  });
+});
+
+describe("the key for the changes, pressed again while git reads", () => {
+  it("goes there all the same", async () => {
+    const data = changes(["a.ts"]);
+    (data.parts[0] as { status: string }).status = "loading";
+    const { navigation, at } = setup(data);
+    // The key handler listens at the document, and since before the first move.
+    const again = () => navigation.goUncommitted(() => undefined, true);
+    document.addEventListener("keydown", again, true);
+    navigation.goUncommitted(() => undefined, true);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "`", ctrlKey: true, bubbles: true }));
+    document.removeEventListener("keydown", again, true);
+    (data.parts[0] as { status: string }).status = "ready";
+    await at("files");
   });
 });

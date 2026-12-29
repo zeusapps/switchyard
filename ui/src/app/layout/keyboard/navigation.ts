@@ -20,6 +20,8 @@ export class Navigation {
   private readonly document = inject(DOCUMENT);
   private readonly app = inject(ApplicationRef);
   private wait = 0;
+  /** Takes away the listeners of the move that waits. */
+  private stopWaiting = (): void => undefined;
 
   canGoIn(from: PanelId | null): boolean {
     if (from === "files") return !!this.panels.list()?.cursorFile();
@@ -163,23 +165,30 @@ export class Navigation {
   }
 
   /** Closes the diff, which lies over the graph, and puts the focus into the history. */
-  private toGraph(id: string, byKey = false): void {
+  toGraph(id: string, byKey = false, enter: (graph: HTMLElement) => void = focusShown): void {
     this.store.chooseFile(id, null);
     this.store.closeDiff(id);
-    this.when(() => this.document.querySelector<HTMLElement>('app-graph-view:not(.hidden) .list:not(.hidden) [data-testid="graph"]'), focusShown, byKey);
+    this.when(() => this.document.querySelector<HTMLElement>('app-graph-view:not(.hidden) .list:not(.hidden) [data-testid="graph"]'), enter, byKey);
   }
 
   /**
    * Looks for a place until it is there, and then goes to it: the files of a commit and a diff are read first. The way is given up
    * when the user presses a key or clicks, or goes to another tab. It starts after this turn, so that a command panel that closes
    * has given the focus back. By a key the window is drawn at once, and a place that needs no read is gone to before the next key.
+   * The window is drawn again after the move, so that the next key finds what the focus stands on, such as the cursor of the list.
    */
   private when(find: () => HTMLElement | null, then: (place: HTMLElement) => void, byKey = false): void {
+    // A new move ends the one that waits. The key that asked for the new one would else end it too, as the next key.
+    this.stopWaiting();
     const run = ++this.wait;
+    const go = (place: HTMLElement) => {
+      then(place);
+      this.app.tick();
+    };
     if (byKey) {
       this.app.tick();
       const place = find();
-      if (place) return then(place);
+      if (place) return go(place);
     }
     const id = this.store.activeId();
     let tries = 0;
@@ -194,6 +203,7 @@ export class Navigation {
     };
     this.document.addEventListener("keydown", user, true);
     this.document.addEventListener("mousedown", user, true);
+    this.stopWaiting = stop;
     const look = () => {
       if (run !== this.wait || this.store.activeId() !== id) return stop();
       const place = find();
@@ -203,7 +213,7 @@ export class Navigation {
         return;
       }
       stop();
-      then(place);
+      go(place);
     };
     setTimeout(look);
   }

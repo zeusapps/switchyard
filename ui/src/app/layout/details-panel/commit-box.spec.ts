@@ -205,12 +205,17 @@ describe("CommitBox drafting", () => {
 });
 
 describe("CommitBox after a commit", () => {
-  function setup(committed: boolean) {
+  function setup(committed: boolean, after_?: { summary: string; prepared: string | null }) {
     const store = {
       activeId: signal("a"), drafts: signal({ a: { ...emptyDraft, summary: "Fix" } }), commitStates: signal({}), writes: signal({}),
       activeChanges: signal({ parts: [{ target: { kind: "staged" }, list: { files: [{ path: "f" }] } }] }), activeDraftReason: signal(null), keyHints: signal(true),
       draftRuns: signal({}), draftMessages: signal({}), draftClients: signal({}), draftClientName: signal("Claude Code"),
-      loadCommitState: vi.fn(async () => undefined), loadDraftClients: vi.fn(async () => undefined), commitStaged: vi.fn(async () => committed), setDraft: vi.fn(),
+      loadCommitState: vi.fn(async () => undefined), loadDraftClients: vi.fn(async () => undefined), setDraft: vi.fn(),
+      // What the box holds when the commit and the reads after it have ended.
+      commitStaged: vi.fn(async () => {
+        if (committed) store.drafts.set({ a: { ...emptyDraft, ...after_ } });
+        return committed;
+      }),
     };
     TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
     const after = vi.spyOn(TestBed.inject(Navigation), "afterCommit").mockImplementation(() => {});
@@ -230,5 +235,14 @@ describe("CommitBox after a commit", () => {
     await vi.waitFor(() => expect(document.activeElement?.getAttribute("data-testid")).toBe("commit-summary"));
     expect(refused.after).not.toHaveBeenCalled();
     refused.host.remove();
+  });
+
+  it("stays in the message that the user has begun while the commit ended, and not for a prepared one", async () => {
+    const begun = setup(true, { summary: "N", prepared: null });
+    await new Promise((done) => setTimeout(done));
+    expect(begun.after).not.toHaveBeenCalled();
+    TestBed.resetTestingModule();
+    const prepared = setup(true, { summary: "Merge branch 'x'", prepared: "Merge branch 'x'" });
+    await vi.waitFor(() => expect(prepared.after).toHaveBeenCalledWith("a"));
   });
 });

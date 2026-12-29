@@ -59,6 +59,8 @@ test("the keys that worked before still run their commands", async ({ signedIn: 
 
 test("the git series shows its strip, takes the second key with the modifier held, and ends with a click", async ({ signedIn: page }) => {
   const repo = await open(page, "series");
+  // The git commands are offered once the repository is read.
+  await expect(page.getByTestId("toolbar-stash")).toHaveAttribute("aria-disabled", "false");
   await page.keyboard.press("ControlOrMeta+g");
   await expect(strip(page)).toContainText("Push");
   await page.getByTestId("app-name").click();
@@ -174,6 +176,8 @@ const LEFT_HAND = `// Single keys for the left hand.
 
 test("single keys and single leaders of the key file run anywhere but in a text field", async ({ signedIn: page, backend }) => {
   const repo = await openTwoFiles(page, "left-hand");
+  // The git commands are offered once the repository is read.
+  await expect(page.getByTestId("toolbar-stash")).toHaveAttribute("aria-disabled", "false");
   writeFileSync(join(backend.dataDirectory, "keymap.json"), LEFT_HAND);
   await command(page, "Reload key map");
   await expect(page.getByRole("status").filter({ hasText: "The key map was read again." })).toBeVisible();
@@ -374,7 +378,10 @@ test("the panel keys go around the window and come back to the same entry", asyn
   // The sidebar's branch is kept, and the ring shows also after a click.
   await page.keyboard.press(panel(1));
   await expect(page.getByTestId("sidebar-tree")).toBeFocused();
+  // The attribute follows the key in the next render: it is waited for before it is read.
+  const first = await page.getByTestId("sidebar-tree").getAttribute("aria-activedescendant");
   await page.keyboard.press("ArrowDown");
+  await expect(page.getByTestId("sidebar-tree")).not.toHaveAttribute("aria-activedescendant", first!);
   const branch = await page.getByTestId("sidebar-tree").getAttribute("aria-activedescendant");
   await page.getByTestId("app-name").click();
   await page.keyboard.press(panel(3));
