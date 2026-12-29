@@ -23,6 +23,7 @@ function setup(data = changes(["src/a.ts", "b.ts"], ["c.ts"]), hasChanges = true
   const chosen = signal<ChosenFile | null>(null);
   const wip = signal(false);
   const selection = signal<object | null>(null);
+  const detailsCollapsed = signal(false);
   const openDiff = () => {
     diff.set({ status: "ready" });
     document.querySelector("app-graph-view")!.classList.add("hidden");
@@ -31,6 +32,11 @@ function setup(data = changes(["src/a.ts", "b.ts"], ["c.ts"]), hasChanges = true
     }
   };
   const store = {
+    detailsCollapsed,
+    setDetailsCollapsed: (collapsed: boolean) => {
+      detailsCollapsed.set(collapsed);
+      document.querySelector("app-details-panel")!.toggleAttribute("inert", collapsed);
+    },
     activeId: () => "a",
     activeDiff: diff,
     activeChosen: chosen,
@@ -62,7 +68,7 @@ function setup(data = changes(["src/a.ts", "b.ts"], ["c.ts"]), hasChanges = true
   panels.registerList({ cursorFile: () => cursor.file, toFile, cursorTarget: () => null, hold: vi.fn(), leaving: vi.fn(), wrote: () => undefined, waits: () => false, stayed: vi.fn() });
   const at = (id: string) => vi.waitFor(() => expect(document.activeElement?.id).toBe(id));
   const focus = (id: string) => document.getElementById(id)!.focus();
-  return { store, navigation, panels, cursor, toFile, at, focus, selection, diff, wip };
+  return { store, navigation, panels, cursor, toFile, at, focus, selection, diff, wip, detailsCollapsed };
 }
 
 describe("go in and go back", () => {
@@ -279,5 +285,61 @@ describe("the key for the changes, pressed again while git reads", () => {
     document.removeEventListener("keydown", again, true);
     (data.parts[0] as { status: string }).status = "ready";
     await at("files");
+  });
+});
+
+describe("with the details panel collapsed", () => {
+  const collapsed = () => {
+    const made = setup();
+    made.store.setDetailsCollapsed(true);
+    return made;
+  };
+
+  it("opens it to go from a commit to its files", async () => {
+    const { navigation, at, focus, selection, detailsCollapsed } = collapsed();
+    selection.set({});
+    focus("graph");
+    navigation.goIn("main");
+    expect(detailsCollapsed()).toBe(false);
+    await at("files");
+  });
+
+  it("opens it to go to the uncommitted changes, onto the first file of the list", async () => {
+    const { store, navigation, at, focus, detailsCollapsed } = collapsed();
+    focus("graph");
+    navigation.goUncommitted(() => undefined);
+    expect(detailsCollapsed()).toBe(false);
+    await at("files");
+    expect(store.openChosenFile).toHaveBeenCalledOnce();
+  });
+
+  it("opens it to go back from a diff to its file", () => {
+    const { store, navigation, diff, detailsCollapsed } = collapsed();
+    diff.set({ status: "ready" });
+    navigation.goBack("main");
+    expect(detailsCollapsed()).toBe(false);
+    expect(document.activeElement?.id).toBe("files");
+    expect(store.closeDiff).not.toHaveBeenCalled();
+  });
+
+  it("leaves it collapsed after a commit, also with changes left: the focus goes to the history", async () => {
+    const { store, navigation, at, detailsCollapsed } = collapsed();
+    navigation.afterCommit("a");
+    await at("graph");
+    expect(store.selectWorkingTree).not.toHaveBeenCalled();
+    expect(detailsCollapsed()).toBe(true);
+  });
+
+  it("leaves it collapsed when there is nothing to go to", async () => {
+    const { navigation, at, detailsCollapsed } = (() => {
+      const made = setup(changes([]), false);
+      made.store.setDetailsCollapsed(true);
+      return made;
+    })();
+    const say = vi.fn();
+    navigation.goUncommitted(say);
+    await at("graph");
+    expect(say).toHaveBeenCalledWith("There are no changes.");
+    expect(detailsCollapsed()).toBe(true);
   });
 });

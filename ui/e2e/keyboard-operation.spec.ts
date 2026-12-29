@@ -437,7 +437,7 @@ test("the tab bar and the toolbar are one Tab stop each with arrows inside, and 
   await page.keyboard.press("Enter");
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("End");
-  await expect(page.getByTestId("color-themes")).toBeFocused();
+  await expect(page.getByTestId("toggle-details")).toBeFocused();
   await page.keyboard.press("Home");
   await expect(tabs.first()).toBeFocused();
   await page.keyboard.press("Tab");

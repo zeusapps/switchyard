@@ -131,9 +131,31 @@ svg {
   margin-left: -8px;
 }
 
+// One button for each side panel, with a picture of the window and its panel. While the panel is open the button is pressed, as the
+// app's other switches show it, and the panel's part of the picture is filled.
+.panel {
+  @include controls.button-icon;
+  width: auto;
+  min-width: var(--control-height);
+  padding: 0 4px;
+  margin-left: -8px;
+
+  &[aria-pressed="true"],
+  &[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--accent-bg);
+    box-shadow: inset 0 0 0 1px var(--accent);
+    color: var(--ink);
+  }
+
+  .shown {
+    fill: currentColor;
+    stroke: none;
+  }
+}
+
 @media (max-width: 950px) {
   header { gap: var(--space-2); }
-  .commands app-keys, .open app-key-hint { display: none; }
+  .commands app-keys, .open app-key-hint, .panel app-key-hint { display: none; }
 }
 
 .cdk-drag-preview {

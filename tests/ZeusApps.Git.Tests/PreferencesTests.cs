@@ -31,6 +31,24 @@ public sealed class PreferencesTests
     }
 
     [Fact]
+    public void The_side_panels_are_open_from_an_old_file_and_stay_collapsed_each_on_its_own()
+    {
+        using var folder = new TempFolder();
+        var path = folder.File("preferences.json");
+        File.WriteAllText(path, """{"theme":"dark","sidebarWidth":300}""");
+        var old = new PreferencesStore(path).Current;
+        Assert.False(old.SidebarCollapsed);
+        Assert.False(old.DetailsCollapsed);
+
+        new PreferencesStore(path).Update(p => p with { DetailsCollapsed = true });
+
+        var saved = new PreferencesStore(path).Current;
+        Assert.False(saved.SidebarCollapsed);
+        Assert.True(saved.DetailsCollapsed);
+        Assert.Equal(300, saved.SidebarWidth);
+    }
+
+    [Fact]
     public void A_new_data_folder_gives_defaults()
     {
         using var folder = new TempFolder();

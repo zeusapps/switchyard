@@ -17,6 +17,7 @@ import { DEFAULT_KEYS, GROUPS, KeyMap, Place, keyFor, withUserKeys } from "./key
 import { pictureOf, sentenceOf, type Picture, effectOf } from "./integration-words";
 import { Navigation } from "../keyboard/navigation";
 import { PanelId, Panels } from "../keyboard/panels";
+import { Side, SidePanels } from "../keyboard/side-panels";
 
 /** How many files the question of Discard all names before it says how many more there are. */
 const DISCARD_ALL_LISTED = 10;
@@ -129,6 +130,9 @@ export const COMMANDS: readonly Command[] = [
   run("reload-keys", "Reload key map"),
   run("open-key-file", "Open key file"),
   run("key-hints", "Show or hide the key hints"),
+  run("toggle-sidebar", "Collapse or show the sidebar"),
+  run("toggle-details", "Collapse or show the details panel"),
+  run("toggle-panels", "Collapse or bring back both panels"),
 ];
 
 export const commandOf = (id: string): Command | undefined => COMMANDS.find((command) => command.id === id);
@@ -139,6 +143,9 @@ const TO_PANEL: Record<string, [PanelId, string]> = {
   "panel-main": ["main", "The main view is not shown."],
   "panel-files": ["files", "No changed files are shown."],
 };
+
+/** The panels that can be collapsed, by the panel of the keys that lies in them. */
+const SIDE_OF: Partial<Record<PanelId, Side>> = { sidebar: "sidebar", files: "details" };
 
 export interface Action {
   id: string;
@@ -203,6 +210,7 @@ export class Actions {
   private readonly refs = inject(RefActions);
   private readonly keys = inject(KeyMap);
   private readonly panels = inject(Panels);
+  private readonly sides = inject(SidePanels);
   private readonly navigation = inject(Navigation);
   private readonly app = inject(ApplicationRef);
   /** A short word about something that just happened, shown as a toast. */
@@ -669,7 +677,7 @@ export class Actions {
       case "panel-sidebar":
       case "panel-main":
       case "panel-files":
-        return this.panels.entry(TO_PANEL[id][0]) ? can(() => this.toPanel(id, !!element)) : cannot(TO_PANEL[id][1]);
+        return this.panels.entry(TO_PANEL[id][0], true) ? can(() => this.toPanel(id, !!element)) : cannot(TO_PANEL[id][1]);
       case "commit": {
         const box = this.commitControls();
         // From the command panel, which has the focus, the panel that had it before counts.
@@ -752,6 +760,8 @@ export class Actions {
   private toPanel(id: string, byKey = false): void {
     const [panel, missing] = TO_PANEL[id];
     const go = () => {
+      const side = SIDE_OF[panel];
+      if (side) this.sides.open(side);
       if (!this.panels.focus(panel)) this.say(missing);
     };
     if (byKey) go();
@@ -803,10 +813,11 @@ export class Actions {
   }
 
   /**
-   * The commands of the command panel. Those of the keyboard come last: the panel shows only its first entries for an empty text,
-   * and they must not push out what is done with the repository. "keys" finds them.
+   * The commands of the command panel. The panel shows only its first entries for an empty text, so what is done with the repository
+   * comes first and must not be pushed out: then the ways around the window, the keyboard's entries ("keys" finds them), and last
+   * those of the side panels.
    */
-  readonly commands = computed((): Action[] => [...this.current(), ...this.moves(), ...this.keyboard()]);
+  readonly commands = computed((): Action[] => [...this.current(), ...this.moves(), ...this.keyboard(), ...this.sidePanels()]);
 
   /** The ways around the window, those that can be taken now. */
   private readonly moves = computed(() => {
@@ -838,6 +849,17 @@ export class Actions {
       entry("reload-keys", "Reload key map", () => void this.loadKeys(true)),
       entry("open-key-file", "Open key file", () => void this.openKeyFile()),
       entry("key-hints", "Show or hide the key hints", () => this.store.setKeyHints(!this.store.keyHints())),
+    ];
+  });
+
+  /** Collapse and show the side panels, each named by what it does now. */
+  private readonly sidePanels = computed(() => {
+    const sides = this.sides;
+    const entry = (id: string, title: string, run: () => void): Action => ({ group: "View", id, title, run, shortcut: this.keys.key(id) });
+    return [
+      entry("toggle-sidebar", sides.collapsed("sidebar") ? "Show sidebar" : "Collapse sidebar", () => sides.toggle("sidebar")),
+      entry("toggle-details", sides.collapsed("details") ? "Show details panel" : "Collapse details panel", () => sides.toggle("details")),
+      entry("toggle-panels", sides.collapsed("sidebar") && sides.collapsed("details") ? "Bring the panels back" : "Collapse both panels", () => sides.toggleBoth()),
     ];
   });
 

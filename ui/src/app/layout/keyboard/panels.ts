@@ -46,7 +46,8 @@ const CONTENT: Partial<Record<PanelId, string>> = {
 /** Focuses with the ring shown: a chord of the panel keys does not show it by itself after a click. */
 export const focusShown = (element: HTMLElement): void => element.focus({ focusVisible: true } as FocusOptions);
 
-const shown = (element: Element) => !element.closest(".hidden,[hidden]");
+/** A collapsed side panel is `inert`: it is not shown, but its content is there. */
+const shown = (element: Element, collapsedToo = false) => !element.closest(collapsedToo ? ".hidden,[hidden]" : ".hidden,[hidden],[inert]");
 
 /** What the row of the list's cursor offers the commands that write: files that can be written, or why there is nothing. */
 export type CursorTarget =
@@ -141,19 +142,19 @@ export class Panels {
     return (element && ROOTS.find(([, selector]) => element.closest(selector))?.[0]) || null;
   }
 
-  /** Where a panel puts the focus now, or null when it is not shown. */
-  entry(panel: PanelId): HTMLElement | null {
+  /** Where a panel puts the focus now, or null when it is not shown. With `collapsedToo`, a collapsed panel counts as if it were open. */
+  entry(panel: PanelId, collapsedToo = false): HTMLElement | null {
     // The changed files list and the sidebar's tree keep their own cursor, and a notice starts at the first action that it offers.
     // So the sidebar never gives back another thing that had the focus in it, such as the raccoon or the filter. The main view shows
     // one content at a time, so it too starts at its entry, never at the frame of a diff that a click on its header focused.
     const last = panel === "files" || panel === "notice" || panel === "sidebar" || panel === "main" ? undefined : this.memory.get(this.key(panel));
     const content = CONTENT[panel];
-    if (last?.isConnected && shown(last) && this.panelOf(last) === panel && (!content || last.matches(content))) return last;
+    if (last?.isConnected && shown(last, collapsedToo) && this.panelOf(last) === panel && (!content || last.matches(content))) return last;
     const selector = ROOTS.find(([id]) => id === panel)![1];
-    const roots = Array.from(this.document.querySelectorAll<HTMLElement>(selector)).filter(shown);
+    const roots = Array.from(this.document.querySelectorAll<HTMLElement>(selector)).filter((root) => shown(root, collapsedToo));
     for (const wanted of ENTRIES[panel]) {
       for (const root of roots) {
-        const found = (root.matches(wanted) ? [root] : Array.from(root.querySelectorAll<HTMLElement>(wanted))).find((element) => shown(element) && this.panelOf(element) === panel);
+        const found = (root.matches(wanted) ? [root] : Array.from(root.querySelectorAll<HTMLElement>(wanted))).find((element) => shown(element, collapsedToo) && this.panelOf(element) === panel);
         if (found) return found;
       }
     }

@@ -7,4 +7,12 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   height: 100%;
+  // A collapsed panel is wider than its column of no width, and must not give the window a scroll range.
+  overflow: clip;
+}
+
+// A collapsed panel keeps its layout, and so the place where its lists are scrolled, and is not seen.
+app-sidebar.collapsed,
+app-details-panel.collapsed {
+  visibility: hidden;
 }
