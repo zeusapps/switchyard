@@ -9,8 +9,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 - Updated (UTC): 2026-12-29 21:05
 - Stage: 6. Close: pushed; the CI run has a green Windows job and no macOS job in two attempts
 - Target: the dirty tree on `d690996` against `6b5bc8d`: `files=32 diff=8702c738791b untracked=6/c5004109cab4`
-- Waiting for the user: whether to merge with no macOS run on this commit
-- Next: after the user's answer: merge, archive, the roadmap's status, removal of the branch and the trial folder
+- Waiting for the user: nothing
+- Next: merge, archive, the roadmap's status, push of `main`, removal of the branch and the trial folder
 
 ## Current orchestrator
 
@@ -29,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-29 | Gate A: the user approved the plan with every recommended choice (design decisions 1, 3, 4 and 6), and the build of steps 10b and 10c at the same time | The build starts; the build runs in the main checkout on `change/collapse-side-panels` |
 | 2026-12-29 | The user decided: "Go to the uncommitted changes" and "Go back" from a diff open a collapsed details panel; the fix round also makes the two states of the panel buttons easier to tell apart | ANALYSIS-001 with QA-001 and QA-004 are assigned to the developer |
 | 2026-12-29 | Gate B: the user saw the trial steps, said that it looks good, and so approved the push of the branch and its merge into `main` after the CI check | Stage 6: push, CI, merge, archive |
+| 2026-12-29 | The user approved the merge into `main` and its push with no macOS run, then the archive and the removal of the branch and the trial folder; macOS is not a priority | The merge goes on; the roadmap's row says that the macOS check is open |
 
 ## Runs
 
