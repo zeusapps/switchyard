@@ -105,6 +105,9 @@ export class Navigation {
         const file = this.firstToReview();
         if (file) {
           this.open(id, file);
+          // Drawn first, then the cursor goes to the file: also when it was open already, so that nothing else would move the cursor.
+          this.app.tick();
+          this.panels.list()?.toFile();
           focusShown(list);
         }
       },

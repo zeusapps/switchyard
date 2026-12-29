@@ -53,14 +53,32 @@ class FocusMenu {
   }
 }
 
+/** Where the user was in a text field, and the text that the field held then. */
+interface Caret {
+  readonly value: string;
+  readonly start: number;
+  readonly end: number;
+  readonly direction: "forward" | "backward" | "none";
+}
+
+function isTextField(element: Element | null): element is HTMLInputElement | HTMLTextAreaElement {
+  return element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement;
+}
+
+function caretOf(element: Element | null): Caret | null {
+  if (!isTextField(element) || element.selectionStart === null) return null;
+  return { value: element.value, start: element.selectionStart, end: element.selectionEnd!, direction: element.selectionDirection ?? "none" };
+}
+
 /**
  * The browser gives the focus of a closing modal dialog back while the rest of the window is still inert: a text field then has the
- * focus and takes no typing. Setting its selection again gives it the caret.
+ * focus, takes no typing and may have lost its caret. Setting the selection again gives it the caret where the user left it, or at
+ * the end of a text that changed meanwhile.
  */
-function restoreCaret(element: HTMLElement | null): void {
-  if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) || element !== document.activeElement) return;
-  const { selectionStart, selectionEnd, selectionDirection } = element;
-  if (selectionStart !== null) element.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? undefined);
+function restoreCaret(element: HTMLElement | null, left: Caret | null): void {
+  if (!isTextField(element) || element !== document.activeElement || element.selectionStart === null) return;
+  if (left?.value === element.value) element.setSelectionRange(left.start, left.end, left.direction);
+  else element.setSelectionRange(element.value.length, element.value.length);
 }
 
 @Component({
@@ -78,6 +96,7 @@ export class Overlays {
   private readonly trigger = viewChild.required(CdkContextMenuTrigger);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog");
   private previous: HTMLElement | null = null;
+  private caret: Caret | null = null;
   private focusTab = false;
   private readonly app = inject(ApplicationRef);
   private readonly removal = viewChild(RemovalWindow);
@@ -179,13 +198,18 @@ export class Overlays {
           const gone = this.focusTab || (!!this.previous && !this.previous.isConnected);
           const back = gone ? document.querySelector<HTMLElement>('[data-testid="tab"].active [role="tab"]') : this.previous;
           back?.focus({ preventScroll: true });
-          restoreCaret(back);
+          restoreCaret(back, back === this.previous ? this.caret : null);
           this.previous = null;
+          this.caret = null;
           this.focusTab = false;
           this.store.startRename();
           return;
         }
-        this.previous ??= document.activeElement as HTMLElement;
+        // Read before the dialog opens: behind it the browser may drop the caret of the field.
+        if (!this.previous) {
+          this.previous = document.activeElement as HTMLElement;
+          this.caret = caretOf(this.previous);
+        }
         if (overlay.kind === "menu") {
           trigger.open({ x: overlay.x, y: overlay.y });
         } else {
@@ -219,7 +243,8 @@ export class Overlays {
     // A removal or a creation that runs is not hidden: its end has to be said.
     if (this.removal()?.busy() || this.cleanup()?.busy() || this.creation()?.busy()) return;
     this.store.dismissOverlay();
-    // By Escape: the surface goes and the focus is back before the next key, which would else meet the closing surface and be lost.
+    // By Escape, and by the button of a question: the surface goes and the focus is back before the next key, which would else meet
+    // the closing surface and be lost.
     if (event) this.app.tick();
   }
 
@@ -234,18 +259,21 @@ export class Overlays {
     const tab = this.tab();
     this.store.dismissOverlay();
     if (tab) void this.store.closeConfirmed(tab.id);
+    this.app.tick();
   }
 
   protected confirmAction(): void {
     const confirmation = this.confirmation();
     this.store.dismissOverlay();
     confirmation?.run();
+    this.app.tick();
   }
 
   protected confirmAlternate(): void {
     const confirmation = this.confirmation();
     this.store.dismissOverlay();
     confirmation?.alternate?.run();
+    this.app.tick();
   }
 
   protected confirmPrompt(prompt: PromptSpec, result: PromptResult): void {

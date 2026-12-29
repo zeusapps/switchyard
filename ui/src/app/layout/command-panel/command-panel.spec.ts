@@ -1,4 +1,4 @@
-import { signal } from "@angular/core";
+import { ApplicationRef, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { AppStore } from "../../state/app.store";
 import { Action, Actions } from "../overlays/actions";
@@ -42,6 +42,17 @@ describe("CommandPanel", () => {
     };
     return { fixture, type, press, titles, marked, load, commands, run };
   }
+
+  it("draws the window at once when Enter runs an entry, so that the panel is gone before the next key", () => {
+    const { fixture, commands } = setup();
+    const ran = vi.fn();
+    commands.set([{ ...action("mine", "mine"), run: ran }]);
+    fixture.detectChanges();
+    const draw = vi.spyOn(TestBed.inject(ApplicationRef), "tick");
+    const input = fixture.nativeElement.querySelector("input") as HTMLInputElement;
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(ran.mock.invocationCallOrder[0]).toBeLessThan(draw.mock.invocationCallOrder[0]);
+  });
 
   it("keeps the first entry marked while the mark is not moved, so entries that arrive later are ranked in", () => {
     const { type, titles, marked, load } = setup();

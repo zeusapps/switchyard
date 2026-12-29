@@ -11,7 +11,7 @@
         <sy-mascot class="company" place="question" />
       </div>
       <footer>
-        <button type="button" (click)="cancel()">Cancel</button>
+        <button type="button" (click)="cancel($event)">Cancel</button>
         <button autofocus type="button" class="confirm" data-testid="confirm-close" (click)="confirm()">Close tab</button>
       </footer>
     </section>
@@ -40,7 +40,7 @@
         <sy-mascot class="company" place="question" />
       </div>
       <footer>
-        <button [attr.autofocus]="question.defaultConfirm ? null : ''" type="button" data-testid="confirmation-cancel" (click)="cancel()">Cancel</button>
+        <button [attr.autofocus]="question.defaultConfirm ? null : ''" type="button" data-testid="confirmation-cancel" (click)="cancel($event)">Cancel</button>
         @if (question.alternate; as other) {
           <button type="button" class="confirm" [class.danger]="other.danger" data-testid="confirmation-alternate" [title]="other.label" [attr.aria-label]="other.label" (click)="confirmAlternate()"><span class="label">{{ other.label }}</span></button>
         }

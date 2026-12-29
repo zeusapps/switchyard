@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, input, linkedSignal, signal, untracked, viewChild } from "@angular/core";
+import { ApplicationRef, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, input, linkedSignal, signal, untracked, viewChild } from "@angular/core";
 import { ThemeKind } from "../../core/themes/theme-mapping";
 import { AppStore } from "../../state/app.store";
 import { Action, Actions, matches } from "../overlays/actions";
@@ -14,6 +14,7 @@ import { Keycaps } from "../keyboard/keycaps";
 export class CommandPanel {
   protected readonly store = inject(AppStore);
   private readonly registry = inject(Actions);
+  private readonly app = inject(ApplicationRef);
   readonly initialPage = input.required<ThemeKind | null>();
   protected readonly page = linkedSignal(() => this.initialPage());
   protected readonly query = signal("");
@@ -104,6 +105,8 @@ export class CommandPanel {
     this.query.set("");
     this.store.dismissOverlay();
     action.run();
+    // Drawn at once: the panel closes and the focus is back before the next key, which would else meet the closing panel and be lost.
+    this.app.tick();
   }
 
   protected key(event: KeyboardEvent): void {

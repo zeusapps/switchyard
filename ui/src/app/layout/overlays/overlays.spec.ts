@@ -43,7 +43,7 @@ describe("a question that Escape closes", () => {
     // What showModal does in a browser: the focus goes into the dialog.
     dialog.querySelector<HTMLElement>('[data-testid="confirmation-cancel"]')!.focus();
     const escape = () => dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-    return { field, escape };
+    return { field, escape, dialog };
   }
 
   it("has given the focus back before the next key", () => {
@@ -59,5 +59,22 @@ describe("a question that Escape closes", () => {
     const caret = vi.spyOn(field, "setSelectionRange");
     escape();
     expect(caret).toHaveBeenCalledWith(2, 2, expect.anything());
+  });
+
+  it("puts the caret back where the user left it, when the browser dropped it behind the dialog", () => {
+    const { field, escape, dialog } = setup();
+    // What a browser does with a modal dialog: the field that gets the focus back has its caret at the start.
+    dialog.close = () => {
+      dialog.open = false;
+      field.setSelectionRange(0, 0);
+    };
+    escape();
+    expect([field.selectionStart, field.selectionEnd]).toEqual([2, 2]);
+  });
+
+  it("has given the focus back before the key after the button of the question", () => {
+    const { field, dialog } = setup();
+    dialog.querySelector<HTMLElement>('[data-testid="confirmation-cancel"]')!.click();
+    expect(document.activeElement).toBe(field);
   });
 });

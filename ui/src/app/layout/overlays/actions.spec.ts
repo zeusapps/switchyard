@@ -1,11 +1,13 @@
 import { TestBed } from "@angular/core/testing";
-import { signal } from "@angular/core";
+import { Component, inject, signal } from "@angular/core";
 import { AppStore } from "../../state/app.store";
 import { tab } from "../../state/fake-repository-service";
 import { Actions, COMMANDS, matches } from "./actions";
 import { CursorTarget, Panels } from "../keyboard/panels";
 import { Navigation } from "../keyboard/navigation";
-import type { ChosenFile } from "../../state/with-changes";
+import type { ChosenFile, FileGroup } from "../../state/with-changes";
+import { FileList } from "../file-list/file-list";
+import { Keys } from "../keyboard/keys";
 import { KeyMap } from "./keymap";
 import { RefActions } from "./ref-actions";
 
@@ -715,6 +717,37 @@ describe("the commands on the list's cursor and the commit command", () => {
     const listed = (id: string) => actions.commands().find((action) => action.id === id);
     return { store, actions, panels, list, at, wip, status, listed };
   }
+
+  it("stages the file that the key before went to, also when no render stood between the two keys", () => {
+    const listed = ["a.txt", "b.txt"].map((path) => ({ ...file(path), added: 1, removed: 0 }));
+    const groups = [{ id: "unstaged", title: "Unstaged", target: { kind: "unstaged" }, files: listed, added: 2, removed: 0 }] as unknown as FileGroup[];
+    @Component({ imports: [FileList], template: '<app-file-list [groups]="groups" [chosen]="store.activeChosen()" />' })
+    class Host {
+      readonly store = inject(AppStore);
+      readonly groups = groups;
+    }
+    TestBed.overrideTemplate(FileList, '<div data-testid="file-list" tabindex="0"></div>');
+    const { store, actions } = setup();
+    const chosen = signal(file("a.txt"));
+    Object.assign(store, { activeChosen: chosen, activeDiff: () => ({ status: "ready" }), writes: () => ({}), overlay: () => null, activeToolbar: () => ({ buttons: {} }) });
+    actions.registerDiff({ ...noKeys(), markdown: () => false, layout: vi.fn(), view: vi.fn(), back: vi.fn(), letGo: () => false, hasFile: () => true, file: () => chosen.set(file("b.txt")) });
+    const fixture = TestBed.createComponent(Host);
+    document.body.append(fixture.nativeElement);
+    fixture.detectChanges();
+    const diff = document.body.appendChild(document.createElement("div"));
+    diff.dataset["testid"] = "diff-view";
+    const stop = TestBed.inject(Keys).listen();
+    const press = (target: Element, key: string, code: string, altKey = false) => target.dispatchEvent(new KeyboardEvent("keydown", { key, code, altKey, bubbles: true, cancelable: true }));
+
+    press(diff, "ArrowDown", "ArrowDown", true);
+    press(fixture.nativeElement.querySelector('[data-testid="file-list"]'), " ", "Space");
+
+    expect(store.writeFiles.mock.calls.map((call: unknown[]) => call[2])).toMatchObject([[{ path: "b.txt" }]]);
+    stop();
+    fixture.destroy();
+    fixture.nativeElement.remove();
+    diff.remove();
+  });
 
   it("stages the whole file from the diff, and says why where it cannot", () => {
     const { store, actions, panels, list, wip } = setup();

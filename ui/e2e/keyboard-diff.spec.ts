@@ -362,6 +362,45 @@ test("a part of a file is staged by keys, and then the whole file with the next 
   await expect.poll(() => cached(repo, "c.txt")).toBe(numbered(40, [8]));
 });
 
+for (const from of ["diff", "list"]) {
+  test(`from the ${from}, Next file and then Space with no wait stage the next file, which the page shows`, async ({ signedIn: page }) => {
+    const repo = sandbox.create(`next-then-stage-${from}`);
+    for (const file of ["a.txt", "b.txt"]) repo.write(file, numbered(40));
+    repo.git("add", "--all");
+    repo.git("commit", "--quiet", "--message", "Start");
+    for (const file of ["a.txt", "b.txt"]) repo.write(file, numbered(40, [5]));
+    await open(page, repo, 1);
+
+    await goToChanges(page);
+    await expect(diffPath(page)).toHaveText("a.txt");
+    await expect(list(page)).toBeFocused();
+    await expect(viewport(page).getByText("changed 5", { exact: true })).toBeVisible();
+    if (from === "diff") {
+      await page.keyboard.press("Enter");
+      await expect(viewport(page)).toBeFocused();
+      await expect(cursorLine(page)).toHaveText("line 5");
+    }
+    // What the page shows at the moment the write is sent: nothing is staged that is not shown.
+    await page.evaluate(() => {
+      const send = window.fetch;
+      window.fetch = (input, init) => {
+        if (String(input).endsWith("/stage")) document.body.dataset["shownAtStage"] = document.querySelector('[data-testid="diff-path"]')!.textContent!.trim();
+        return send(input, init);
+      };
+    });
+
+    // Both keys in one task of the page, so that it draws nothing between them. A press by the test's driver leaves it time to.
+    await page.evaluate(() => {
+      for (const [key, code, altKey] of [["ArrowDown", "ArrowDown", true], [" ", "Space", false]] as const) {
+        document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, code, altKey, bubbles: true, cancelable: true }));
+      }
+    });
+    await expect.poll(() => repo.git("diff", "--cached", "--name-only")).not.toBe("");
+    expect(repo.git("diff", "--cached", "--name-only").trim()).toBe("b.txt");
+    await expect(page.locator("body")).toHaveAttribute("data-shown-at-stage", "b.txt");
+  });
+}
+
 test("discarding the last change leaves the focus in the history", async ({ signedIn: page }) => {
   const repo = sandbox.create("discard-last");
   repo.write("a.txt", numbered(10));

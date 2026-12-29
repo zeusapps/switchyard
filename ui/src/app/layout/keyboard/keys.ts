@@ -102,7 +102,9 @@ export class Keys {
     const held = leader.key.split("+").slice(0, -1);
     const stroke = strokeOf(event, mac).split("+").filter((part) => !held.includes(part)).join("+");
     const found = seriesOf(this.map.entries(), leader.key, mac, leader.places).find((entry) => entry.second === stroke);
-    if (found) this.actions.command(found.command, event.target).run();
+    if (!found) return;
+    this.draw();
+    this.actions.command(found.command, event.target).run();
   }
 
   private handle(event: KeyboardEvent): void {
@@ -124,6 +126,7 @@ export class Keys {
     // A key that a panel has for itself is the panel's there, also while its command cannot run: the window's command of the same
     // key does not run. Escape is the one key that the panel takes first and the window after it.
     const own = stroke === "Escape" ? [] : found.filter((entry) => entry.place !== "window");
+    if (found.length) this.draw();
     for (const entry of own.length ? own : found) {
       const info = commandOf(entry.command);
       const isSeries = kindOf(mac ? entry.mac : entry.windows) === "series";
@@ -139,6 +142,14 @@ export class Keys {
       if (!event.repeat || info?.repeats) action.run();
       return;
     }
+  }
+
+  /**
+   * A command sees what the key before left. That key may have changed only the state, as "Next file" does, and what a command asks,
+   * such as the cursor of the changed files list, follows the state when the window is drawn.
+   */
+  private draw(): void {
+    this.app.tick();
   }
 
   /** While a dialog, a menu or the command panel is open, only its own keys run. */

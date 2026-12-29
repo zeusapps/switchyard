@@ -1,4 +1,4 @@
-import { Component, inject, signal } from "@angular/core";
+import { Component, WritableSignal, inject, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { AppStore } from "../../state/app.store";
 import type { ChangesData, ChosenFile, FileGroup } from "../../state/with-changes";
@@ -234,13 +234,24 @@ describe("the cursor of the list after a move into it", () => {
     const target = () => made.panels.list()!.cursorTarget();
     expect(target()).toMatchObject({ files: [{ path: "c.ts" }] });
     made.focus("graph");
-    return { ...made, target };
+    return { ...made, target, fixture };
   }
 
   it("is on the chosen file before the next key, by the key for the changes", async () => {
     const { navigation, target } = await listed();
     navigation.goUncommitted(() => undefined, true);
     expect(document.activeElement?.id).toBe("files");
+    expect(target()).toMatchObject({ files: [{ path: "a.ts" }] });
+  });
+
+  it("is on the first file by the key for the changes, also when that file is open already", async () => {
+    const { store, navigation, target, fixture } = await listed();
+    store.activeChosen.set({ ...file("a.ts"), group: "unstaged", target: { kind: "unstaged" } } as unknown as ChosenFile);
+    TestBed.tick();
+    // The cursor goes on alone, as by an arrow before the diff follows.
+    (fixture.debugElement.children[0].componentInstance as unknown as { cursorKey: WritableSignal<string> }).cursorKey.set("unstaged:file:b.ts");
+    expect(target()).toMatchObject({ files: [{ path: "b.ts" }] });
+    navigation.goUncommitted(() => undefined, true);
     expect(target()).toMatchObject({ files: [{ path: "a.ts" }] });
   });
 
