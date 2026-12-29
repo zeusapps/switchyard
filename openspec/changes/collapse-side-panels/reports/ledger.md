@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 09:41
-- Stage: 2. Build, group 1
-- Target: the developer's handoff of group 1, not there yet
-- Waiting for the user: nothing
-- Next: when the developer hands off, the final review by QA and the code analyzer; QA runs the full browser suite once, in Edge with two workers, and the changed views' specs in WebKit
+- Updated (UTC): 2026-12-29 11:01
+- Stage: 4. Triage
+- Target: the dirty tree on `6b5bc8d`: `files=32 diff=db3cf2b4a06b untracked=6/468b664e2a96`
+- Waiting for the user: ANALYSIS-001 and QA-001, whether "Go to the uncommitted changes" and "Go back" from a diff open a collapsed details panel (the PM recommends that they do); and whether the fix round also makes the two states of the buttons easier to tell apart (QA-004)
+- Next: after the user's answer, one fix round by the developer, then a recheck by QA and the code analyzer
 
 ## Current orchestrator
 
@@ -33,14 +33,26 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | developer | Claude Code / sonnet (role default) | none | Group 1: 1.1-1.3, 2.1-2.5, 3.1-3.4 | `3b080c9` | 2026-12-29 09:39 | 2026-12-29 09:41 | blocked: the saved flags need the backend, which the plan left out; no file changed | none | none |
-| 2 | developer | Claude Code / sonnet (role default) | none | Group 1: 1.1-1.3, 2.1-2.5, 3.1-3.4, with the backend's preferences | BASE2 | 2026-12-29 09:41 | | running | implementation in the permitted paths; `screenshots/` | none |
+| 2 | developer | Claude Code / sonnet (role default) | none | Group 1: 1.1-1.3, 2.1-2.5, 3.1-3.4, with the backend's preferences | `6b5bc8d` | 2026-12-29 09:41 | 2026-12-29 10:25 | done: all tasks of group 1; its checks passed on Windows | 32 changed and 6 new files; 8 pictures in `screenshots/` | none |
+| 3 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Final review of the change; full .NET suite, full browser suite in Edge, changed views in WebKit | `6b5bc8d`, `diff=db3cf2b4a06b` | 2026-12-29 10:25 | 2026-12-29 11:01 | done: 1 warning, 3 suggestions; every check passed on Windows; identity unchanged | `reports/qa-001.md`, `screenshots/qa-001-*` | QA-001 to QA-020 |
+| 4 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Final review of the change | `6b5bc8d`, `diff=db3cf2b4a06b` | 2026-12-29 10:25 | 2026-12-29 10:29 | done: 1 warning, 5 suggestions; identity unchanged | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-020 |
 
 ## Findings
 
-Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
+Open 2 · deferred 7 · verified 0 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| ANALYSIS-001 | analysis-001 | 2.4; "A collapsed panel opens when it is needed" | warning | yes: the code and the specs disagree | awaiting-user-decision | PM | |
+| QA-004 | qa-001 | 2.1; "Collapse the side panels" | suggestion | no | awaiting-user-decision | PM | |
+| ANALYSIS-002 | analysis-001 | 1.2 | suggestion | no | deferred | PM | |
+| ANALYSIS-003 | analysis-001 | 2.1 | suggestion | no | deferred | PM | |
+| ANALYSIS-004 | analysis-001 | 2.1 | suggestion | no | deferred | PM | |
+| ANALYSIS-005 | analysis-001 | 2.3 | suggestion | no | deferred | PM | |
+| ANALYSIS-006 | analysis-001 | tests | suggestion | no | deferred | PM | |
+| QA-001 | qa-001 | 2.4; "A collapsed panel opens when it is needed" | warning | yes | duplicate of ANALYSIS-001 | PM | |
+| QA-002 | qa-001 | 1.2, 2.3; design decision 9 | suggestion | no | deferred | PM | |
+| QA-003 | qa-001 | 2.2; design decision 3 | suggestion | no | deferred | PM | |
 
 ## History
 
@@ -69,6 +81,30 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 - Run 1 stopped before any edit: the backend holds the saved preferences as fixed fields, so two new values from the interface alone would be lost at a restart. The PM checked it in `LocalServer.cs` and `Preferences.cs`.
 - The plan now names the three backend paths for the two flags, in the proposal, design decision 4, task 1.1 and the brief. No behavior changes, so the user's approval stands. The developer also runs the preferences tests of the .NET suite.
 - Run 2 continues the same developer with the wider paths.
+
+### 2026-12-29 10:25 · Build handed off, final review assigned
+
+- The developer's identity line matches the PM's own run of the command.
+- The developer updated one older test: End in the tab bar now lands on the new button of the details panel.
+- The developer's reading of decision 8: only commands that put the focus into a collapsed panel open it; "Go to the uncommitted changes" and "Go back" from a diff leave it collapsed and put the focus in the main view. The reviewers judge it against the spec.
+- Noted by the developer, for the reviewers and the trial: Ctrl+Alt+B is AltGr+B on some keyboard layouts; the two states of the buttons' picture differ only faintly; the window hosts were checked by reading only.
+- No visible check applies: the window host, the startup and the packaging are not touched.
+- QA runs the full suites; the code analyzer runs targeted tests only.
+
+### 2026-12-29 10:29 · Analysis 1 triaged
+
+- ANALYSIS-001: "Go to the uncommitted changes" and "Go back" from a diff leave a collapsed details panel collapsed. The main spec says that both put the focus into the changed files, and the new requirement says that such a command opens the panel. Way A opens the panel and removes code; way B keeps the behavior and writes two exceptions into the spec. The two feel different in use, so the user decides; the PM recommends A, which is what the approved text says.
+- ANALYSIS-002 to 006 are suggestions and are deferred by the severity gate: an unneeded branch in the workspace's sizes (computed outside the repository, no measured gain in the app), titles of the buttons and commands written twice, a wrong comment on the order of the commands, safeguards in the handle for rare paths, one repeated unit test. ANALYSIS-004, the wrong comment, goes into the fix round of ANALYSIS-001 if there is one, because it costs one line.
+- The analyzer found the keys, the state, the opening by need, the backend flags and the two changes of the browser tests good.
+
+### 2026-12-29 11:01 · QA 1 triaged
+
+- QA's checks on Windows, all through the quiet runs: the build; the .NET suite, 1,260 passed; the interface unit tests, 1,308 passed; the full browser suite in Edge with two workers, 714 passed and 127 skipped; the listed specs in WebKit for Windows, 178 passed and 18 skipped; the format check. The hygiene check of the changed files and of the report has no hit; the PM searched both reports again and read the new text.
+- QA-001 is the same matter as ANALYSIS-001 and is its duplicate; the user's answer covers both.
+- QA-002, deferred: a drag that collapses a panel in a window too narrow for both saved widths saves the shown width, not the saved one. It needs wide saved panels in a narrower window; a known limit for the completion note.
+- QA-003, deferred: on a keyboard layout where AltGr with B types a character, that stroke collapses the details panel. Seen with a made event only. The user's key file can change the key; a known limit.
+- QA-004: the two states of each button differ only by the filled strip of the small picture. The PM looked at QA's enlarged picture and agrees that it is faint. A suggestion, so it needs the user's word to go into the fix round; asked with ANALYSIS-001.
+- QA found the changed older test right. Not verified: macOS, the real window, a real AltGr layout.
 
 ## Follow-ups
 
