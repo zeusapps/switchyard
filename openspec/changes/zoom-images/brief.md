@@ -6,7 +6,7 @@ Every assignment names this file. Where an assignment differs from the brief, th
 
 - Change root: `openspec/changes/zoom-images` in the repository
 - Branch: `change/zoom-images`
-- Worktree: none yet; decided at gate A, because step 10b may be built at the same time
+- Worktree: the folder `zoom-images` in `ZeusApps.Git-worktrees` beside the repository
 - Overlay: none
 - Base commit: `47f322d` (`main`, version 0.1.4 with step 10a; the branch was moved onto it on 2026-12-29)
 
@@ -40,7 +40,10 @@ Review identity of every run: the PM gives the command with the baseline after g
 
 ## Decisions every specialist needs
 
-- The plan is not approved yet. Design decisions 1, 2 and 5 are open for the user. No build starts before gate A.
+- The user approved the plan on 2026-12-29, with design decisions 1, 2 and 5 as written.
+- Step 10b (`collapse-side-panels`) is built at the same time in the main checkout and also adds entries to `actions.ts`, `keymap.ts` and "The keyboard" of `docs/architecture.md`. Add your entries and text as separate lines and paragraphs, and reorder nothing there.
+- The user works on this computer: every build and test goes through `scripts/quiet.ps1` without `-Full`, and browser specs run with two workers (`--workers=2`).
+- This worktree is new: run the restore of the profile's "Commands" first.
 - The preview opens fitted, as today; the requirement "Raster image previews" does not change.
 - No change in the backend.
 - The keyboard's rules of step 10a apply ("The keyboard" in `docs/architecture.md`, main spec `keyboard-operation`): a key is an entry of the key map and runs a command; only moving inside the picture by the arrows is the control's own.

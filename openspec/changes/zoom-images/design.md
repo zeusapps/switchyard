@@ -23,7 +23,7 @@ The user's case is a screenshot of a window, 1,200 to 2,600 pixels wide, in a di
 
 ## Decisions
 
-Open for the user at gate A are decisions 1, 2 and 5. Each has a recommendation.
+The user decided decisions 1, 2 and 5 at gate A on 2026-12-29: each as written here.
 
 1. **Zoom in place, not in an overlay.** The picture zooms inside its frame in the diff view. Why: Before and After stay side by side, the file list and the next-file buttons stay in reach, and no new kind of window is needed. Its cost: the frame is as large as the diff view, so at the actual size the user sees a part and moves. The alternative is an overlay over the whole window; it gives the most room for one picture and loses the comparison and the place in the list. Step 10b (collapse the side panels) gives the in-place zoom more room.
 2. **How it is operated.** A row of controls at the right of the preview's header: zoom out, the percentage, zoom in, Fit, 100%. Ctrl+wheel (Cmd on a Mac) zooms at the pointer. A double click switches between the fit and the actual size, at the point clicked. Keys with the focus in the diff: `+` and `-` zoom, `0` fits, `1` is the actual size. These are four commands of the diff with default keys in the key map (the plus is the key that the map names `=`, so no Shift is needed), so the controls show them as key hints, the command panel offers the commands while a picture is shown, the shortcuts screen lists them, and the user's key file can change them. None of the four keys is taken in the diff by the default key map or by the user's trial layout for the left hand. The arrows move a zoomed picture, as the control's own keys. Left is also "Go back" in every diff: while the picture is larger than its frame, the four arrows move it and Escape goes back; while it fits, Left goes back as today. The other keys of the diff do not change. A plain wheel moves a zoomed picture and scrolls the diff view otherwise. The pointer shows a hand over a picture that can be moved. The alternative of a plain click to zoom is rejected: a click is too easy to make by accident.
@@ -42,4 +42,4 @@ Open for the user at gate A are decisions 1, 2 and 5. Each has a recommendation.
 
 ## Open Questions
 
-- Decisions 1, 2 and 5, for the user at gate A.
+- None. The user approved decisions 1, 2 and 5 as written on 2026-12-29.
