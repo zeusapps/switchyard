@@ -28,6 +28,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-29 | The user asked to remove the leftover planning worktree first and then to revise the plans of steps 10b and 10c | The branch moved onto `main` with step 10a; the plan revised; gate A still open |
 | 2026-12-29 | Gate A: the user approved the plan with every recommended choice (design decisions 1, 2 and 5), and the build of steps 10b and 10c at the same time | The build starts in the change's own worktree |
 | 2026-12-29 | The user wants Shift with the key named "=" and the number pad's plus and minus to zoom too; the user has no number pad to try it | QA-004 leaves the deferred findings and is assigned to the developer |
+| 2026-12-29 | Gate B: the user tried the trial package, built from `476f86f`, and said that it looks good as well, after the same words had approved push and merge of step 10b. The PM reads it as the approval of push and merge for this change too, and told the user so; the condition is that the checks pass after the move onto step 10b | Stage 6 after step 10b is on `main` |
 
 ## Runs
 
@@ -249,5 +250,6 @@ Open 0 · deferred 12 · verified 9 · dismissed 0 · duplicate 1
 - Acceptance: accepted by the PM on 2026-12-29; gate B after the move onto step 10b
 - Findings: 9 verified, 1 duplicate, 12 deferred suggestions, none open
 - Gaps not verified: a real Mac, the real window, a real screen, touchpad and number pad, the cost near 5 MiB with the larger frame
-- Commit: on `change/zoom-images`, not pushed, and its CI run: not run
+- Commit: `476f86f` on `change/zoom-images`, not pushed, and its CI run: not run
+- Trial package: built from `476f86f` as a development build into a temporary folder; it is removed when the step closes
 - OpenSpec tasks: all 10 done
