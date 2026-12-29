@@ -52,7 +52,7 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 
 - The PM took the change over from the planning session of 2026-12-27, whose temporary worktree was clean and is removed. The branch was moved onto `main` at `47f322d` (version 0.1.4); the one conflict was the roadmap's table, where `main` had the finished row of step 10a.
 - Step 10a changed what the plan stood on: every key is an entry of one key map and runs a command, one handler reads the keys, buttons show key hints, the user's key file changes keys, and the panels have keys of their own. The plan named the old key handling in the tab bar.
-- Revised: the three collapse actions are commands with default keys in the key map (decision 3, still the user's choice); the buttons show their keys; the panel keys of a collapsed panel open it, the next and previous panel keys skip it, and a focus that the app itself would put into a collapsed panel goes to the main view (decision 8); the impact paths; a task for the README's key list; the brief's base commit. `app-shell` gets two scenarios more in each of two requirements.
+- Revised: the three collapse actions are commands with default keys in the key map (decision 3, still the user's choice); the buttons show their keys; the panel keys of a collapsed panel open it, the next and previous panel keys skip it, and a focus that the app itself would put into a collapsed panel goes to the main view (decision 8); the impact paths; a task for the README's key list; the brief's base commit. `app-shell` gets three scenarios more: the user's own key, the key of a collapsed panel, and the next panel.
 - `openspec validate --strict` passes. The four choices for the user are unchanged.
 
 ## Follow-ups
