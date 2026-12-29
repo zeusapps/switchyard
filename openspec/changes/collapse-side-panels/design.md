@@ -21,7 +21,7 @@ In a window of 1,280 pixels the two panels at their defaults (280 and 360) leave
 
 ## Decisions
 
-Open for the user at gate A are decisions 1, 3, 4 and 6. Each has a recommendation.
+The user decided decisions 1, 3, 4 and 6 at gate A on 2026-12-29: each as written here.
 
 1. **Collapsed means gone, with a thin edge.** A collapsed panel has no width. Its resize handle stays at the window's side as an edge of a few pixels: a click or a drag inward opens the panel. Why: the request is room, and the sidebar's content has no sensible small form. The alternative is a rail of about 40 pixels with icons for the sidebar's sections; it costs room and needs a second design of the sidebar.
 2. **The controls.** Two small buttons at the right end of the tab bar's row, beside the theme controls: one for each panel, each a pressed-or-not button with a picture of the window and its panel. They stay in view in every state, and each shows its key as a hint, as the buttons of step 10a do. The command panel gets "Collapse sidebar" / "Show sidebar", the same for the details panel, and "Collapse both panels" / "Bring the panels back".
@@ -44,4 +44,4 @@ Open for the user at gate A are decisions 1, 3, 4 and 6. Each has a recommendati
 
 ## Open Questions
 
-- Decisions 1, 3, 4 and 6, for the user at gate A.
+- None. The user approved decisions 1, 3, 4 and 6 as written on 2026-12-29.

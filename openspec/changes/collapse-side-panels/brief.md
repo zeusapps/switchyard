@@ -40,7 +40,9 @@ Review identity of every run: the PM gives the command with the baseline after g
 
 ## Decisions every specialist needs
 
-- The plan is not approved yet. Design decisions 1, 3, 4 and 6 are open for the user. No build starts before gate A.
+- The user approved the plan on 2026-12-29, with design decisions 1, 3, 4 and 6 as written.
+- Step 10c (`zoom-images`) is built at the same time in another worktree and also adds entries to `actions.ts`, `keymap.ts` and "The keyboard" of `docs/architecture.md`. Add your entries and text as separate lines and paragraphs, and reorder nothing there.
+- The user works on this computer: every build and test goes through `scripts/quiet.ps1` without `-Full`, and browser specs run with two workers (`--workers=2`).
 - Saved preferences of an older version must load, with both panels open.
 - The keyboard's rules of step 10a apply ("The keyboard" in `docs/architecture.md`, main spec `keyboard-operation`): a key is an entry of the key map and runs a command; no component handles a key of its own, except moving inside a control such as the resize handle.
 - The window check and the smoke test apply only if the window host is touched; this plan does not touch it.

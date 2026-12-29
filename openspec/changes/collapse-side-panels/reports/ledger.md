@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 09:33
-- Stage: 1. Plan, at gate A
-- Target: none yet
-- Waiting for the user: the approval of the plan, with design decisions 1 (gone with a thin edge, or a rail), 3 (the default keys), 4 (one state for all tabs, or one for each tab) and 6 (where the raccoon is while the sidebar is collapsed)
-- Next: after the approval, assign the build; the branch stands on `main` at `47f322d`
+- Updated (UTC): 2026-12-29 09:39
+- Stage: 2. Build, group 1
+- Target: the developer's handoff of group 1, not there yet
+- Waiting for the user: nothing
+- Next: when the developer hands off, the final review by QA and the code analyzer; QA runs the full browser suite once, in Edge with two workers, and the changed views' specs in WebKit
 
 ## Current orchestrator
 
@@ -26,11 +26,13 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-26 | The user asked for a way to collapse or minimize the panels on the left and on the right, to make room for the content under review | Roadmap step 10b |
 | 2026-12-27 | While the user is away for the night: explore steps 10a, 10b and 10c and write their plans; no build | This plan; it waits for the user at gate A and is not approved by the PM |
 | 2026-12-29 | The user asked to remove the leftover planning worktree first and then to revise the plans of steps 10b and 10c | The branch moved onto `main` with step 10a; the plan revised; gate A still open |
+| 2026-12-29 | Gate A: the user approved the plan with every recommended choice (design decisions 1, 3, 4 and 6), and the build of steps 10b and 10c at the same time | The build starts; the build runs in the main checkout on `change/collapse-side-panels` |
 
 ## Runs
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | developer | Claude Code / sonnet (role default) | none | Group 1: 1.1-1.3, 2.1-2.5, 3.1-3.4 | BASE | 2026-12-29 09:39 | | running | implementation in the permitted paths; `screenshots/` | none |
 
 ## Findings
 
@@ -54,6 +56,12 @@ Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 - Step 10a changed what the plan stood on: every key is an entry of one key map and runs a command, one handler reads the keys, buttons show key hints, the user's key file changes keys, and the panels have keys of their own. The plan named the old key handling in the tab bar.
 - Revised: the three collapse actions are commands with default keys in the key map (decision 3, still the user's choice); the buttons show their keys; the panel keys of a collapsed panel open it, the next and previous panel keys skip it, and a focus that the app itself would put into a collapsed panel goes to the main view (decision 8); the impact paths; a task for the README's key list; the brief's base commit. `app-shell` gets three scenarios more: the user's own key, the key of a collapsed panel, and the next panel.
 - `openspec validate --strict` passes. The four choices for the user are unchanged.
+
+### 2026-12-29 09:39 · Gate A passed, build assigned
+
+- The user approved the plan with the recommended choices. The build runs in the main checkout on `change/collapse-side-panels`.
+- Step 10c is built at the same time in its own worktree. Both changes add entries to `actions.ts`, `keymap.ts` and "The keyboard" of `docs/architecture.md`: the change that merges second is moved onto the result, and its affected checks run again.
+- One developer run for the whole change, as the brief's one group says. Reviews come at the end, by the profile's setting.
 
 ## Follow-ups
 
