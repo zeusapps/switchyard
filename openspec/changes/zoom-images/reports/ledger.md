@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 11:47
-- Stage: 2. Build, fix round 1 for ANALYSIS-001 and QA-001
-- Target: the dirty tree on `930f0ca`: `files=15 diff=9c74c4577091 untracked=9/f19f55a333ec`
+- Updated (UTC): 2026-12-29 12:15
+- Stage: 2. Build, fix round 2 for QA-001 (its last round) and round 1 for QA-022
+- Target: the dirty tree on `ceecb68` against `930f0ca`: `files=15 diff=dfad680e9598 untracked=9/f8809f158d2b`
 - Waiting for the user: nothing
-- Next: when the developer hands off, QA rechecks QA-001 and the code analyzer ANALYSIS-001, with the regression tests of the diff view
+- Next: QA rechecks QA-001, QA-021 and QA-022. If QA-001 fails again, the PM stops and asks the user, as `fixRounds` 2 says
 
 ## Current orchestrator
 
@@ -35,16 +35,21 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 1 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Group 1: 1.1-1.4, 2.1-2.4 | `930f0ca` | 2026-12-29 09:39 | 2026-12-29 11:11 | done: all tasks of group 1; its checks passed on Windows | 15 changed and 9 new files; 6 pictures in `screenshots/` | none |
 | 2 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Final review of the change; full .NET suite, full browser suite in Edge, the diff view in WebKit | `930f0ca`, `diff=9c74c4577091` | 2026-12-29 11:11 | 2026-12-29 11:47 | done: 2 warnings, 2 suggestions; every check passed on Windows; identity unchanged | `reports/qa-001.md`, `screenshots/qa-001-*` | QA-001 to QA-020 |
 | 3 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Final review of the change | `930f0ca`, `diff=9c74c4577091` | 2026-12-29 11:11 | 2026-12-29 11:39 | done: 1 warning, 9 suggestions; identity unchanged | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-020 |
-| 4 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round 1: ANALYSIS-001 with QA-002, QA-001, ANALYSIS-010 | `930f0ca`, `diff=9c74c4577091` | 2026-12-29 11:47 | | running | implementation in the permitted paths | none |
+| 4 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round 1: ANALYSIS-001 with QA-002, QA-001, ANALYSIS-010 | `930f0ca`, `diff=9c74c4577091` | 2026-12-29 11:47 | 2026-12-29 12:00 | done: the three fixes; its checks passed on Windows | 5 files changed again; its own pictures taken again | none |
+| 5 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-001 and QA-002, with regression of the diff view | `930f0ca`, `diff=dfad680e9598` | 2026-12-29 12:00 | 2026-12-29 12:15 | done: QA-002 verified, QA-001 still fails, 2 new warnings; identity unchanged | `reports/qa-002.md`, `screenshots/qa-002-*` | QA-021 to QA-030 |
+| 6 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-001 and ANALYSIS-010 | `930f0ca`, `diff=dfad680e9598` | 2026-12-29 12:00 | 2026-12-29 12:04 | done: ANALYSIS-001 and ANALYSIS-010 verified; no new finding; identity unchanged | `reports/analysis-002.md` | ANALYSIS-021 to ANALYSIS-030 |
+| 7 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round 2: QA-001, QA-022, the text of QA-021 | `930f0ca`, `diff=dfad680e9598` | 2026-12-29 12:15 | | running | implementation in the permitted paths | none |
 
 ## Findings
 
-Open 3 · deferred 10 · verified 0 · dismissed 0 · duplicate 1
+Open 3 · deferred 10 · verified 2 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | analysis-001 | 1.2; design decision 1 | warning | yes: the goal of the step | assigned | developer | |
-| QA-001 | qa-001 | 1.2; "Zoom into image previews", actual size | warning | yes: a scenario fails at the user's screen scale | assigned | developer | |
+| ANALYSIS-001 | analysis-001 | 1.2; design decision 1 | warning | yes: the goal of the step | verified | PM | analysis-002 |
+| QA-001 | qa-001 | 1.2; "Zoom into image previews", actual size | warning | yes: a scenario fails at the user's screen scale | assigned (round 2 of 2) | developer | |
+| QA-022 | qa-002 | 1.3; "Zoom at the pointer" | warning | yes: a scenario fails | assigned | developer | |
+| QA-021 | qa-002 | 1.2; the text on the fitted picture | warning | no | assigned (text only) | developer | |
 | ANALYSIS-002 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
 | ANALYSIS-003 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
 | ANALYSIS-004 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
@@ -53,8 +58,8 @@ Open 3 · deferred 10 · verified 0 · dismissed 0 · duplicate 1
 | ANALYSIS-007 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
 | ANALYSIS-008 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
 | ANALYSIS-009 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
-| ANALYSIS-010 | analysis-001 | 2.2 | suggestion | no | assigned | developer | |
-| QA-002 | qa-001 | 1.2; design decision 1 | warning | yes | duplicate of ANALYSIS-001 | PM | |
+| ANALYSIS-010 | analysis-001 | 2.2 | suggestion | no | verified | PM | analysis-002 |
+| QA-002 | qa-001 | 1.2; design decision 1 | warning | yes | duplicate of ANALYSIS-001, verified | PM | qa-002 |
 | QA-003 | qa-001 | 1.1; design decision 3 | suggestion | no | deferred | PM | |
 | QA-004 | qa-001 | 1.4; design decision 2 | suggestion | no | deferred | PM | |
 
@@ -102,6 +107,30 @@ Open 3 · deferred 10 · verified 0 · dismissed 0 · duplicate 1
 - QA-003, deferred: some steps of the zoom show two sizes. QA-004, deferred: the plus of the number pad and Shift with `=` do not zoom in; the PM tells the user at gate B, because two more entries of the key map would add them.
 - The PM's points 2 to 5 of the handoff need no finding. For the trial script: on a scaled screen a small picture opens smaller than before.
 - Fix round 1 goes to the developer of the build: ANALYSIS-001 by styles only, QA-001, and the sentence of ANALYSIS-010.
+
+### 2026-12-29 12:00 · Fix round 1 handed off, rechecks assigned
+
+- The developer's identity line matches the PM's own run of the command.
+- ANALYSIS-001 with QA-002: styles only. The developer's sizes of the frame at a scale of 1: at 1,440 by 900, two sides 371 by 526 each and one side 758 by 526; at 1,920 by 1,080, two sides 611 by 706 and one side 1,238 by 706.
+- QA-001 needed code: the frame's place is measured after each draw, scroll and resize. A new test at the scales 1.25 and 1.5 fails without the fix.
+- Three tests of `image-zoom.spec.ts` changed their expected steps, because the frame is larger and a side that fits stays in the middle longer. The reviewers check that nothing was weakened.
+- Named by the developer: a zoomed frame does not get lower when the window does, until Fit, which shows more now; the measurement with the 5 MiB picture was not repeated.
+- QA rechecks QA-001 and QA-002, the code analyzer ANALYSIS-001 and ANALYSIS-010. The full .NET suite and the WebKit run come once more on the last target before the trial package.
+
+### 2026-12-29 12:04 · Analysis 2: both findings verified
+
+- ANALYSIS-001 verified by the analyzer's own probe: the fix is styles only, and each frame has the size of the first probe. ANALYSIS-010 verified: the record claims only what was measured and says that the run used the smaller frame.
+- The measuring code for QA-001 is the simplest way that the analyzer found; its reads take about 0.2 ms or less for each step of a drag, an arrow or a scroll (measured, one run, Edge on Windows).
+- Seen by the analyzer, no finding: in a diff view wider than 980 pixels a fitted picture with two sides now opens larger, 591 pixels wide in place of 441 at 1,920 by 1,040. The PM accepts it: the requirement "Raster image previews" still holds, and a larger fitted picture serves the step's goal. The user sees it in the trial.
+- Not measured: the cost near 5 MiB with the larger frame.
+
+### 2026-12-29 12:15 · QA 2 triaged, fix round 2 assigned
+
+- QA-002 verified by QA's own measurement: with two sides 371 by 526 at 1,440 by 900 and 611 by 706 at 1,920 by 1,080; 9.4% and 20.8% of a picture of 1,920 by 1,080 are in view at the actual size.
+- QA-001 failed its recheck and is assigned again; this is its second and last round. In Edge at 1.25 and 1.5 the picture is still blurred when the diff view scrolls, also in a window of 1,280 by 720 at 1.5 right after the actual size is chosen. It is exact at 1 and 2 and where the view does not scroll. The developer's test read layout rectangles, which cannot show the fault; the new test compares painted pixels in a view that scrolls. In WebKit the After side is blurred at 1.25 and 1.5 too; a Mac's screens have the scales 1 and 2, so WebKit is not part of the fix's acceptance.
+- QA-022, new, caused by the first fix, to fix: Ctrl with the wheel from the fit no longer keeps the detail under the pointer (192 pixels off at 100% in QA's trial), and one assertion of the pointer's test was weakened. The scenario "Zoom at the pointer" fails.
+- QA-021, new: with two sides in a diff view wider than 980 pixels the fitted picture opens larger than before. The PM keeps the larger picture, as recorded after analysis 2; the developer corrects the comment in the styles and the text in `docs/architecture.md`, which say that the size is kept.
+- The PM searched both new reports for private details and read the new text; no hit.
 
 ## Follow-ups
 
