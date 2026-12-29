@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 03:40
-- Stage: 6. Close: merged and archived; the release of 0.1.4 follows
+- Updated (UTC): 2026-12-29 05:20
+- Stage: closed. Merged, archived and released as 0.1.4 on 2026-12-29
 - Target: baseline=9c79b06 files=98 diff=da686d022f7c untracked=0/e3b0c44298fc (the change after Build 19)
 - Waiting for the user: nothing
-- Next: push `main`, Validate, the tag `v0.1.4`, the release, its notes and its check; the clean-up; then shut the computer down
+- Next: nothing in this change; the follow-ups are in the roadmap
 
 ## Current orchestrator
 
@@ -738,6 +738,15 @@ Open 2 · deferred 23 · verified 41 · dismissed 2 · duplicate 1
 - The PM merged the branch into `main` on a detached copy, because another worktree has `main` checked out; that worktree is not touched, and its local `main` gets the merge when it next pulls. The local `main` held two commits of records of step 9d that were not pushed yet; they go to the remote with this merge.
 - Close: tasks D.4 ticked, 31 of 31; the completion note with the follow-ups is in the roadmap, the README names step 10a as done, the macOS checklist has the items of this step; the version is 0.1.4. The change is archived as `2026-12-29-operate-by-keyboard` with its specs synced: `keyboard-operation` is new with 20 requirements, `changed-files` has one changed. The main specs pass `openspec validate --specs`; with `--strict`, 14 specs have the warning of a long requirement, as before this change.
 - Next: push `main`; Validate on it; the tag `v0.1.4`; the release workflow; the release notes; a check of the published files; the clean-up of the branch and the trial folders; then the computer is shut down, as the user asked.
+### 2026-12-29 05:20 · Released as 0.1.4; the step is closed
+
+- `main` was pushed at the commit e93c722. Validate on it: the Windows job passed, with the smoke test of the package in a real window; the macOS job got no runner in two attempts, and no step of it ran.
+- The PM pushed the tag `v0.1.4` on that commit, as the user approved. The release run validated the same commit again and passed on Windows and on macOS, then signed and published the package.
+- The PM put the release notes into the release; they also cover the steps 9b, 9d and 9e, which were merged after 0.1.3. The four published files were downloaded: the hash of the ZIP, the hash file and the hash in the description agree, the signature verifies with the repository's public key, and the extracted package starts with a temporary data folder as version 0.1.4 (started with no window; the visible window was not tried).
+- Clean-up: the branch of the change is deleted here and on the remote; both trial folders and the temporary files of the builds are deleted. The local `main` of the other worktree is not touched and is behind the remote. This checkout stands on the pushed commit without a branch, because `main` is checked out in that other worktree.
+- A slip of the PM: one build check after the version change ran without the quiet-mode script.
+- Not verified: a real Mac, a screen reader, a second keyboard layout, the real window after the last five builds, and that an installed copy of 0.1.3 offers and installs the update.
+- The follow-ups are in the roadmap's completion note of step 10a.
 ## Follow-ups
 
 | ID | What | Moved to |
