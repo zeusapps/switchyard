@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 13:45
-- Stage: 3. Review, the recheck of fix round 2
+- Updated (UTC): 2026-12-29 14:36
+- Stage: 2. Build, fix round 1 for QA-031 and round 2 for the text of QA-021 (its last round)
 - Target: the dirty tree on `d4abaac` against `930f0ca`: `files=15 diff=43a7e9f529d6 untracked=9/313be7ab703a`
 - Waiting for the user: nothing
-- Next: triage of QA's third report. If QA-001 fails again, the PM stops and asks the user, as `fixRounds` 2 says
+- Next: QA rechecks QA-031 and QA-021. If the text of QA-021 fails again, the PM stops and asks the user, as `fixRounds` 2 says
 
 ## Current orchestrator
 
@@ -39,18 +39,20 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 5 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-001 and QA-002, with regression of the diff view | `930f0ca`, `diff=dfad680e9598` | 2026-12-29 12:00 | 2026-12-29 12:15 | done: QA-002 verified, QA-001 still fails, 2 new warnings; identity unchanged | `reports/qa-002.md`, `screenshots/qa-002-*` | QA-021 to QA-030 |
 | 6 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-001 and ANALYSIS-010 | `930f0ca`, `diff=dfad680e9598` | 2026-12-29 12:00 | 2026-12-29 12:04 | done: ANALYSIS-001 and ANALYSIS-010 verified; no new finding; identity unchanged | `reports/analysis-002.md` | ANALYSIS-021 to ANALYSIS-030 |
 | 7 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round 2: QA-001, QA-022, the text of QA-021 | `930f0ca`, `diff=dfad680e9598` | 2026-12-29 12:15 | 2026-12-29 13:43 | done: the three fixes; its checks passed on Windows | 8 files changed again; its own pictures taken again | none |
-| 8 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-001, QA-021 and QA-022, with regression of the diff view | `930f0ca`, `diff=43a7e9f529d6` | 2026-12-29 13:45 | | running | `reports/qa-003.md`, `screenshots/qa-003-*` | QA-031 to QA-040 |
+| 8 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-001, QA-021 and QA-022, with regression of the diff view | `930f0ca`, `diff=43a7e9f529d6` | 2026-12-29 13:45 | 2026-12-29 14:34 | done: QA-001 and QA-022 verified, the text of QA-021 still wrong, 1 new warning; identity unchanged | `reports/qa-003.md`, `screenshots/qa-003-*` | QA-031 to QA-040 |
+| 9 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round 3 of the change: QA-031, the text of QA-021, a test for the offset | `930f0ca`, `diff=43a7e9f529d6` | 2026-12-29 14:36 | | running | implementation in the permitted paths | none |
 
 ## Findings
 
-Open 3 · deferred 10 · verified 2 · dismissed 0 · duplicate 1
+Open 2 · deferred 10 · verified 4 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | ANALYSIS-001 | analysis-001 | 1.2; design decision 1 | warning | yes: the goal of the step | verified | PM | analysis-002 |
-| QA-001 | qa-001 | 1.2; "Zoom into image previews", actual size | warning | yes: a scenario fails at the user's screen scale | fixed (round 2 of 2), recheck running | QA | |
-| QA-022 | qa-002 | 1.3; "Zoom at the pointer" | warning | yes: a scenario fails | fixed, recheck running | QA | |
-| QA-021 | qa-002 | 1.2; the text on the fitted picture | warning | no | fixed (text only), recheck running | QA | |
+| QA-001 | qa-001 | 1.2; "Zoom into image previews", actual size | warning | yes: a scenario fails at the user's screen scale | verified | PM | qa-003 |
+| QA-022 | qa-002 | 1.3; "Zoom at the pointer" | warning | yes: a scenario fails | verified | PM | qa-003 |
+| QA-031 | qa-003 | 1.3; design risk on the wheel; "Move inside a zoomed preview" | warning | yes: the wheel stops scrolling the diff view | assigned | developer | |
+| QA-021 | qa-002 | 1.2; the text on the fitted picture | warning | no | assigned (text only, round 2 of 2) | developer | |
 | ANALYSIS-002 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
 | ANALYSIS-003 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
 | ANALYSIS-004 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
@@ -142,6 +144,17 @@ Open 3 · deferred 10 · verified 2 · dismissed 0 · duplicate 1
 - The developer's checks on Windows: build, 1,285 unit tests, format, `image-zoom.spec.ts` 13 each in Edge and WebKit, the diff specs in Edge 81 passed and 1 skipped. Only one sentence of the documentation changed after them.
 - For the PM before gate B: design decision 3 says sharp pixels above 200%; the code is now also sharp at exactly 100%. The planning text is corrected when the recheck passes. The measurement with the 5 MiB picture was not repeated.
 - The PM confirmed the identity line with the script.
+
+### 2026-12-29 14:36 · QA 3 triaged, a further fix round assigned
+
+- QA-001 verified by QA's own comparison of painted pixels in Edge on Windows: no pixel differs at the screen scales 1, 1.25 and 1.5 in 172 states each, also in the window that failed before. At 1.75 and 2 the 51 and 155 differing pixels are the rounded lower corners of the frame over the picture; a user does not see them as a fault. The new test fails when the sharp pixels are removed.
+- QA-022 verified: where no edge forces the picture, the detail stays within 0.68 pixel of the pointer; no assertion is weaker than before fix round 1.
+- The focus ring drawn as a border looks right in the light and dark themes and with forced colours.
+- QA-031, new, to fix: at a zoomed picture's upper or lower edge the plain wheel is often taken and nothing scrolls (at scale 1, lower edge, 30 of 41 window widths in QA's trial). QA names the cause in `move()` of `raster-view.ts`: the new place, not rounded, is compared with the drawn place, which is rounded. It comes from the rounding that the fixes of QA-001 use.
+- QA-021, text only, second and last round: the sentence that one side opens as before is wrong for a wide picture with one side. The right rule: in a diff view wider than 980 pixels a fitted picture whose size the width limits opens larger.
+- Named by QA, no finding: no test notices when only the offset of one eighth of a pixel is removed. The PM asks the developer for such a test in this round, or for a reason why the offset is not needed.
+- Not verified: a real Mac, a real screen, the cost near 5 MiB.
+- The PM read the report for private details; no hit.
 
 ## Follow-ups
 
