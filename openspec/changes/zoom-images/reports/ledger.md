@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 18:02
-- Stage: 2. Build, a fix round for ANALYSIS-041, the wording of the WebKit limit, and QA-004 by the user's wish
-- Target: the dirty tree on `1d8dafe` against `930f0ca`: `files=15 diff=888dba0ec9b2 untracked=9/9111cd7fed8d`
+- Updated (UTC): 2026-12-29 18:17
+- Stage: 3. Review, the rechecks of ANALYSIS-041 and QA-004 with the last full checks
+- Target: the dirty tree on `d4711ae` against `930f0ca`: `files=16 diff=7595c35cd373 untracked=9/e5e8f330bc7e`
 - Waiting for the user: nothing
-- Next: the code analyzer rechecks ANALYSIS-041; QA rechecks QA-004 and runs the regression and the last browser checks; then acceptance, the trial package and gate B
+- Next: triage of both recheck reports; then acceptance, the trial package and gate B
 
 ## Current orchestrator
 
@@ -46,7 +46,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 11 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | The code of the fix rounds after `analysis-002`: sharp pixels, the focus ring, the pointer zoom, `move()` | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 16:18 | 2026-12-29 16:52 | done: 1 warning, 2 suggestions; the rest of the fix rounds is clean; identity unchanged | `reports/analysis-003.md` | ANALYSIS-031 to ANALYSIS-040 |
 | 12 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round: ANALYSIS-031 | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 16:52 | 2026-12-29 17:24 | done: ANALYSIS-031 fixed for Edge; its checks passed on Windows; one case in WebKit at 1.25 left out | 6 files changed again | none |
 | 13 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-031 | `930f0ca`, `diff=888dba0ec9b2` | 2026-12-29 17:24 | 2026-12-29 18:02 | done: ANALYSIS-031 verified; 1 new warning on a test; identity unchanged | `reports/analysis-004.md` | ANALYSIS-041 to ANALYSIS-050 |
-| 14 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round: ANALYSIS-041, the wording of the WebKit limit, QA-004 | `930f0ca`, `diff=888dba0ec9b2` | 2026-12-29 18:02 | | running | implementation in the permitted paths | none |
+| 14 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round: ANALYSIS-041, the wording of the WebKit limit, QA-004 | `930f0ca`, `diff=888dba0ec9b2` | 2026-12-29 18:02 | 2026-12-29 18:17 | done: the three points; its checks passed on Windows | 5 files changed | none |
+| 15 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-004, regression after the fix of ANALYSIS-031; full .NET suite, full browser suite in Edge, the diff view in WebKit | `930f0ca`, `diff=7595c35cd373` | 2026-12-29 18:17 | | running | `reports/qa-005.md`, `screenshots/qa-005-*` | QA-051 to QA-060 |
+| 16 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-041; the two new entries of the key map | `930f0ca`, `diff=7595c35cd373` | 2026-12-29 18:17 | | running | `reports/analysis-005.md` | ANALYSIS-051 to ANALYSIS-060 |
 
 ## Findings
 
@@ -70,11 +72,11 @@ Open 2 · deferred 11 · verified 7 · dismissed 0 · duplicate 1
 | ANALYSIS-010 | analysis-001 | 2.2 | suggestion | no | verified | PM | analysis-002 |
 | QA-002 | qa-001 | 1.2; design decision 1 | warning | yes | duplicate of ANALYSIS-001, verified | PM | qa-002 |
 | ANALYSIS-031 | analysis-003 | 1.2; design decision 3; "Zoom into image previews" | warning | yes: the fault of QA-001 for pictures that fit their frame | verified | PM | analysis-004 |
-| ANALYSIS-041 | analysis-004 | 2.1; "Zoom is reset for another file" | warning | yes: a test was weakened and no longer guards the reset | assigned | developer | |
+| ANALYSIS-041 | analysis-004 | 2.1; "Zoom is reset for another file" | warning | yes: a test was weakened and no longer guards the reset | fixed, recheck running | code analyzer | |
 | ANALYSIS-032 | analysis-003 | 1.3 | suggestion | no | deferred | PM | |
 | ANALYSIS-033 | analysis-003 | 2.1 | suggestion | no | deferred | PM | |
 | QA-003 | qa-001 | 1.1; design decision 3 | suggestion | no | deferred | PM | |
-| QA-004 | qa-001 | 1.4; design decision 2 | suggestion | no | assigned, the user asked for it | developer | |
+| QA-004 | qa-001 | 1.4; design decision 2 | suggestion | no | fixed, recheck running | QA | |
 
 ## History
 
@@ -210,6 +212,15 @@ Open 2 · deferred 11 · verified 7 · dismissed 0 · duplicate 1
 - The limit in WebKit for Windows at 1.25 is wider than the developer described: it also concerns pictures of a whole size in some windows and after a resize. At 1, 1.5, 1.75 and 2 there is no such fault, so the PM's reason to accept it holds. The developer corrects the wording in `docs/architecture.md` and in the spec's comment.
 - The user answered the open question on QA-004: Shift with the key named "=" and the number pad's plus and minus zoom too. The user has no number pad, so only tests cover those two keys.
 - The PM read the report for private details; no hit.
+
+### 2026-12-29 18:17 · The fix round handed off, rechecks assigned
+
+- QA-004: the key map has two more default entries for zoom in, Shift with the key named "=" and the number pad's plus. The pad's plus types "+", which is the key map's separator, so it has the name `NumpadAdd`, shown as "Num +" and accepted in the key file; the developer says that it matched no key before, so no other command changes. The pad's minus already read as "-"; only tests were added. `keys.ts` did not change. The buttons still show "=" and "-".
+- ANALYSIS-041: `fitted` has its old form and the icon is opened by a click. The developer broke the reset so that the next file keeps the zoom: the restored check failed and the loosened one passed; the break is removed.
+- The wording of the WebKit limit is corrected in `docs/architecture.md` and in the spec's comment.
+- The developer's checks on Windows: build, 1,290 unit tests, format, `image-zoom.spec.ts` in WebKit 15 passed, the zoom, diff and keyboard specs in Edge 137 passed and 1 skipped.
+- Not verified by the developer: a real number pad, a layout that types "+" on another key.
+- The PM confirmed the identity line with the script; the target has 16 files now, because `keymap.spec.ts` changed.
 
 ## Follow-ups
 
