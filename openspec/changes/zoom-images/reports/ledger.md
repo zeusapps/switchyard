@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 17:24
-- Stage: 3. Review, the recheck of ANALYSIS-031
+- Updated (UTC): 2026-12-29 18:02
+- Stage: 2. Build, a fix round for ANALYSIS-041, the wording of the WebKit limit, and QA-004 by the user's wish
 - Target: the dirty tree on `1d8dafe` against `930f0ca`: `files=15 diff=888dba0ec9b2 untracked=9/9111cd7fed8d`
 - Waiting for the user: nothing
-- Next: after the analyzer's recheck, QA runs the regression and the last browser checks on this target; then acceptance, the trial package and gate B
+- Next: the code analyzer rechecks ANALYSIS-041; QA rechecks QA-004 and runs the regression and the last browser checks; then acceptance, the trial package and gate B
 
 ## Current orchestrator
 
@@ -27,6 +27,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-27 | While the user is away for the night: explore steps 10a, 10b and 10c and write their plans; no build | This plan; it waits for the user at gate A and is not approved by the PM |
 | 2026-12-29 | The user asked to remove the leftover planning worktree first and then to revise the plans of steps 10b and 10c | The branch moved onto `main` with step 10a; the plan revised; gate A still open |
 | 2026-12-29 | Gate A: the user approved the plan with every recommended choice (design decisions 1, 2 and 5), and the build of steps 10b and 10c at the same time | The build starts in the change's own worktree |
+| 2026-12-29 | The user wants Shift with the key named "=" and the number pad's plus and minus to zoom too; the user has no number pad to try it | QA-004 leaves the deferred findings and is assigned to the developer |
 
 ## Runs
 
@@ -44,11 +45,12 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 10 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-031 and QA-021, QA-001 once more because the offset is gone; full .NET suite, full browser suite in Edge, the diff view in WebKit | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 14:58 | 2026-12-29 16:18 | done: QA-031 and QA-021 verified, QA-001 and QA-022 still verified, no new finding; every check passed on Windows; identity unchanged | `reports/qa-004.md`, `screenshots/qa-004-differing-2.png` | QA-041 to QA-050, none used |
 | 11 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | The code of the fix rounds after `analysis-002`: sharp pixels, the focus ring, the pointer zoom, `move()` | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 16:18 | 2026-12-29 16:52 | done: 1 warning, 2 suggestions; the rest of the fix rounds is clean; identity unchanged | `reports/analysis-003.md` | ANALYSIS-031 to ANALYSIS-040 |
 | 12 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round: ANALYSIS-031 | `930f0ca`, `diff=a2158e62052a` | 2026-12-29 16:52 | 2026-12-29 17:24 | done: ANALYSIS-031 fixed for Edge; its checks passed on Windows; one case in WebKit at 1.25 left out | 6 files changed again | none |
-| 13 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-031 | `930f0ca`, `diff=888dba0ec9b2` | 2026-12-29 17:24 | | running | `reports/analysis-004.md` | ANALYSIS-041 to ANALYSIS-050 |
+| 13 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-031 | `930f0ca`, `diff=888dba0ec9b2` | 2026-12-29 17:24 | 2026-12-29 18:02 | done: ANALYSIS-031 verified; 1 new warning on a test; identity unchanged | `reports/analysis-004.md` | ANALYSIS-041 to ANALYSIS-050 |
+| 14 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round: ANALYSIS-041, the wording of the WebKit limit, QA-004 | `930f0ca`, `diff=888dba0ec9b2` | 2026-12-29 18:02 | | running | implementation in the permitted paths | none |
 
 ## Findings
 
-Open 1 · deferred 12 · verified 6 · dismissed 0 · duplicate 1
+Open 2 · deferred 11 · verified 7 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -67,11 +69,12 @@ Open 1 · deferred 12 · verified 6 · dismissed 0 · duplicate 1
 | ANALYSIS-009 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
 | ANALYSIS-010 | analysis-001 | 2.2 | suggestion | no | verified | PM | analysis-002 |
 | QA-002 | qa-001 | 1.2; design decision 1 | warning | yes | duplicate of ANALYSIS-001, verified | PM | qa-002 |
-| ANALYSIS-031 | analysis-003 | 1.2; design decision 3; "Zoom into image previews" | warning | yes: the fault of QA-001 for pictures that fit their frame | fixed, recheck running | code analyzer | |
+| ANALYSIS-031 | analysis-003 | 1.2; design decision 3; "Zoom into image previews" | warning | yes: the fault of QA-001 for pictures that fit their frame | verified | PM | analysis-004 |
+| ANALYSIS-041 | analysis-004 | 2.1; "Zoom is reset for another file" | warning | yes: a test was weakened and no longer guards the reset | assigned | developer | |
 | ANALYSIS-032 | analysis-003 | 1.3 | suggestion | no | deferred | PM | |
 | ANALYSIS-033 | analysis-003 | 2.1 | suggestion | no | deferred | PM | |
 | QA-003 | qa-001 | 1.1; design decision 3 | suggestion | no | deferred | PM | |
-| QA-004 | qa-001 | 1.4; design decision 2 | suggestion | no | deferred | PM | |
+| QA-004 | qa-001 | 1.4; design decision 2 | suggestion | no | assigned, the user asked for it | developer | |
 
 ## History
 
@@ -199,6 +202,14 @@ Open 1 · deferred 12 · verified 6 · dismissed 0 · duplicate 1
 - Left open by the developer: in WebKit for Windows at 1.25 a picture whose size is not a whole number of screen pixels still differs (317 by 203: 1,220 pixels), and the spec leaves that case out. Sizing the box directly makes WebKit exact and breaks Edge. The PM accepts it, as for QA-001: a Mac's screens have the scales 1 and 2, where WebKit shows no difference, and the Windows app does not use WebKit. It goes into the known limits.
 - The developer's checks on Windows: build, 1,285 unit tests, format, `image-zoom.spec.ts` in WebKit 15 passed, the zoom, diff and keyboard specs in Edge 122 passed and 1 skipped.
 - The PM confirmed the identity line with the script.
+
+### 2026-12-29 18:02 · Analysis 4 triaged, the user's answer on the keys, a fix round assigned
+
+- ANALYSIS-031 verified by the analyzer's own probe in Edge on Windows, scales 1 to 2: no pixel differs in 1,361 states of four small pictures; with two sides of which one fits, 22 of 476 states differ by at most 4 pixels, all on the large side at 1.75 and 2. The fix is the simple way, the frame keeps its height, and nothing changed below 100%.
+- ANALYSIS-041, new, to fix: `fitted` of `image-zoom.spec.ts` skips its check at 100%, so the test that the next file opens fitted passes also when the zoom stays; the analyzer proved it by breaking the reset. The app is right and a unit test still covers the reset. The PM fixes it, because no test is weakened by a fix.
+- The limit in WebKit for Windows at 1.25 is wider than the developer described: it also concerns pictures of a whole size in some windows and after a resize. At 1, 1.5, 1.75 and 2 there is no such fault, so the PM's reason to accept it holds. The developer corrects the wording in `docs/architecture.md` and in the spec's comment.
+- The user answered the open question on QA-004: Shift with the key named "=" and the number pad's plus and minus zoom too. The user has no number pad, so only tests cover those two keys.
+- The PM read the report for private details; no hit.
 
 ## Follow-ups
 
