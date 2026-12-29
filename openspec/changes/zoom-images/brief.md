@@ -6,9 +6,9 @@ Every assignment names this file. Where an assignment differs from the brief, th
 
 - Change root: `openspec/changes/zoom-images` in the repository
 - Branch: `change/zoom-images`
-- Worktree: none yet: the plan was written in a temporary worktree; the build runs in the main checkout after gate A
+- Worktree: none yet; decided at gate A, because step 10b may be built at the same time
 - Overlay: none
-- Base commit: `31e5b52` (`main`; the PM moves the branch onto the current `main` before the build)
+- Base commit: `47f322d` (`main`, version 0.1.4 with step 10a; the branch was moved onto it on 2026-12-29)
 
 ## Goal
 
@@ -28,14 +28,14 @@ Zoom into an image preview in the diff view, so that screenshots can be read, wi
 
 | Group | Code area | Task IDs | Permitted paths |
 | --- | --- | --- | --- |
-| 1 | Interface | 1.1-1.3, 2.1-2.4 | `ui/src/`, `ui/e2e/`, `docs/architecture.md`, the change's `screenshots/` |
+| 1 | Interface | 1.1-1.4, 2.1-2.4 | `ui/src/`, `ui/e2e/`, `docs/architecture.md`, the change's `screenshots/` |
 
 Review identity of every run: the PM gives the command with the baseline after gate A.
 
 ## Writes that no specialist makes
 
 - Planning files, task checkboxes and `reports/ledger.md`
-- `.agents/profile.md`, `docs/roadmaps/`, `README.md` (the PM's; task 2.5 is the PM's)
+- `.agents/profile.md`, `docs/roadmaps/`, `README.md` (the PM's; tasks 2.5 and 2.6 are the PM's)
 - Any push to GitHub, any contact with GitHub
 
 ## Decisions every specialist needs
@@ -43,3 +43,4 @@ Review identity of every run: the PM gives the command with the baseline after g
 - The plan is not approved yet. Design decisions 1, 2 and 5 are open for the user. No build starts before gate A.
 - The preview opens fitted, as today; the requirement "Raster image previews" does not change.
 - No change in the backend.
+- The keyboard's rules of step 10a apply ("The keyboard" in `docs/architecture.md`, main spec `keyboard-operation`): a key is an entry of the key map and runs a command; only moving inside the picture by the arrows is the control's own.

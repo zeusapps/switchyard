@@ -51,12 +51,22 @@ When the preview shows a Before and an After picture, both SHALL have the same z
 - **THEN** the Before picture shows its upper right corner at the same zoom
 
 ### Requirement: Zoom by keyboard and for a screen reader
-Every zoom action SHALL be reachable by keyboard: the controls by Tab, and with the focus in the preview the keys for zooming in, zooming out, the actual size and the fit, and the arrow keys for moving. The controls SHALL have names for a screen reader, and a change of the zoom SHALL be announced as its percentage.
+Zooming in, zooming out, the actual size and the fit SHALL each be a command with a default key in the key map, for the diff, and their controls SHALL show the keys and SHALL be reachable by Tab. The arrow keys SHALL move a picture that is larger than its frame; in a picture that fits, they SHALL do what they do in every diff. The controls SHALL have names for a screen reader, and a change of the zoom SHALL be announced as its percentage.
 
 #### Scenario: Keys
 - **GIVEN** the focus is in a preview
 - **WHEN** the user presses the key for zooming in, then an arrow key
 - **THEN** the picture grows around the middle of the frame and then moves
+
+#### Scenario: Left in a fitted and in a zoomed picture
+- **GIVEN** the focus is in the preview of a changed picture, opened from the changed files
+- **WHEN** the user zooms in until the picture is larger than its frame and presses Left, then returns to the fit and presses Left
+- **THEN** the first press moves the picture and the diff stays open, and the second goes back to the changed files
+
+#### Scenario: The other keys of the diff
+- **GIVEN** a zoomed preview of an unstaged picture
+- **WHEN** the user presses the key for stage, and then the key for the next file
+- **THEN** the picture is staged and the next file is shown, as from every diff
 
 ### Requirement: The zoom starts fresh
 The zoom SHALL belong to the picture in view. Opening another file, another comparison or a changed version of the picture SHALL show it fitted again. The app SHALL NOT store the zoom.
