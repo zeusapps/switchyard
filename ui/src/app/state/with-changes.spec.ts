@@ -511,6 +511,16 @@ describe("withChanges", () => {
       await loading;
       expect(store.changesRead()["a"]).toBe(1);
     });
+
+    it("numbers each complete read by its place among the reads that began", async () => {
+      const { store } = setup({ changes: async () => changeList([]) });
+      await store.loadChanges("a", workingTree);
+      const older = store.loadChanges("a", workingTree, true);
+      expect([store.changesBegun()["a"], store.changesRead()["a"]]).toEqual([2, 1]);
+      const newer = store.loadChanges("a", workingTree, true);
+      await Promise.all([older, newer]);
+      expect([store.changesBegun()["a"], store.changesRead()["a"]]).toEqual([3, 3]);
+    });
   });
 
   describe("writes", () => {

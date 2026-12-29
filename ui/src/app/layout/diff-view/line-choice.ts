@@ -75,12 +75,15 @@ export class LineChoiceState {
   /** The line that the keyboard is on. */
   readonly cursor = signal<number | null>(null);
   private anchor: number | null = null;
+  /** The chosen lines are a range that the arrows made: an arrow without Shift lets go of it, as in an editor. */
+  private ranged = false;
 
   constructor(private readonly changedLines: () => readonly number[]) {}
 
   /** A click on the gutter of a changed line: it chooses that line alone (and clears it when it was the only one), Shift extends, Ctrl toggles. */
   click(index: number, modifiers: ChoiceModifiers): void {
     this.cursor.set(index);
+    this.ranged = false;
     if (modifiers.shift && this.anchor !== null) {
       this.range(this.anchor, index);
     } else if (modifiers.toggle) {
@@ -97,40 +100,55 @@ export class LineChoiceState {
   space(): boolean {
     const current = this.cursor();
     if (current === null) return false;
+    this.ranged = false;
     this.toggle(current);
     this.anchor = current;
     return true;
   }
 
-  /** An arrow key moves the cursor to the next changed line in that direction (Shift extends the range). Returns the new cursor, or null when there is no such line. */
+  /**
+   * An arrow key moves the cursor to the next changed line in that direction (Shift extends the range). Returns the new cursor, or
+   * null when there is no such line. With Shift at the last line that way, that line is chosen.
+   */
   arrow(direction: "up" | "down", extend: boolean): number | null {
     const changed = this.changedLines();
     const current = this.cursor();
-    const next = direction === "down" ? changed.find((index) => current === null || index > current) : [...changed].reverse().find((index) => current === null || index < current);
-    if (next === undefined) return null;
+    const beyond = direction === "down" ? changed.find((index) => current === null || index > current) : [...changed].reverse().find((index) => current === null || index < current);
+    const next = beyond ?? (extend && current !== null ? current : undefined);
+    if (next === undefined) {
+      // At the first or the last change an arrow alone still lets go of the range.
+      if (!extend && this.ranged) {
+        this.chosen.set(new Set());
+        this.ranged = false;
+        this.anchor = current;
+      }
+      return null;
+    }
     this.cursor.set(next);
     if (extend) {
       this.anchor ??= current ?? next;
       this.range(this.anchor, next);
-    } else this.anchor = next;
+      this.ranged = true;
+    } else {
+      if (this.ranged) this.chosen.set(new Set());
+      this.ranged = false;
+      this.anchor = next;
+    }
     return next;
   }
 
-  /** Puts the cursor on the changed line nearest to the index, if there is one. */
-  moveToNearest(index: number): number | null {
-    let nearest: number | null = null;
-    for (const line of this.changedLines()) {
-      if (nearest === null || Math.abs(line - index) < Math.abs(nearest - index)) nearest = line;
-    }
-    this.cursor.set(nearest);
-    this.anchor = nearest;
-    return nearest;
+  /** Puts the cursor on a changed line, with nothing chosen. */
+  place(index: number | null): void {
+    this.clearChosen();
+    this.cursor.set(index);
+    this.anchor = index;
   }
 
   /** Lets go of the chosen lines and keeps the cursor. */
   clearChosen(): void {
     this.chosen.set(new Set());
     this.anchor = null;
+    this.ranged = false;
   }
 
   clear(): void {

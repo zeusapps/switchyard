@@ -10,7 +10,9 @@ import { ChosenFile, groupsOf, targetKey } from "../../state/with-changes";
 import { Cell, DiffLine, FoldRow, Hunk, HunkRow, SideBySideRow, UnifiedRow, hunksOf, numberLines, sideBySideRows, sidesOf, unifiedRows, withHunkRows } from "./diff-rows";
 import { LineChoice, LineChoiceState, lineChoiceOf } from "./line-choice";
 import { Span, wordMarksByLine } from "./changed-words";
-import { Actions } from "../overlays/actions";
+import { Actions, DiffKeyAction } from "../overlays/actions";
+import { Panels } from "../keyboard/panels";
+import { Navigation } from "../keyboard/navigation";
 import { FileRow, listRows } from "../file-list/file-rows";
 import { focusIsFree } from "../../shared/focus-free";
 import { isMac } from "../../shared/platform";
@@ -18,6 +20,10 @@ import { FileIcon } from "../file-icon/file-icon";
 import { CHANGE_STATUS, FileStatusBadge } from "../file-status-badge/file-status-badge";
 import { MarkdownBlockView } from "./markdown-block-view";
 import type { MarkdownPreview } from "./markdown-preview";
+import { mainModifier } from "../../shared/platform";
+import { Keycaps } from "../keyboard/keycaps";
+import { KeyHint } from "../keyboard/key-hint";
+import { KeyMap, keyText } from "../overlays/keymap";
 
 export const DIFF_ROW_HEIGHT = 20;
 
@@ -36,6 +42,22 @@ interface ColoredPart {
   marked: boolean;
 }
 
+/** A move to another file, or into the diff, that is carried out once the file is read. */
+interface Arrival {
+  /** The view that was left: the move waits for another one. Null for the view that is open. */
+  from: string | null;
+  /** Where the cursor goes: the first or the last change of the file, or the first one in view. */
+  land: "first" | "last" | "here";
+  /** The diff takes the focus. */
+  focus: boolean;
+}
+
+/** Where a line written by a key or a button was, on the side that the write does not change. */
+interface WrittenAt {
+  side: "old" | "new";
+  number: number;
+}
+
 interface SourceAnchor {
   line: number;
   side: "old" | "new";
@@ -45,13 +67,19 @@ interface SourceAnchor {
 @Component({
   selector: "app-diff-view",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ScrollingModule, FileStatusBadge, FileIcon, MarkdownBlockView],
+  imports: [ScrollingModule, FileStatusBadge, FileIcon, MarkdownBlockView, KeyHint, Keycaps],
   templateUrl: "./diff-view.html",
   styleUrl: "./diff-view.scss",
-  host: { "(document:keydown.escape)": "escape($event)" },
+  host: { "(diffenter)": "enter()" },
 })
 export class DiffView {
   protected readonly store = inject(AppStore);
+  private readonly keys = inject(KeyMap);
+  protected readonly closeKey = computed(() => this.keys.text("close-diff"));
+  private readonly panels = inject(Panels);
+  private readonly navigation = inject(Navigation);
+  private readonly actions = inject(Actions);
+  private readonly arriving = signal<Arrival | null>(null);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly markdownPath = computed(() => /\.(md|markdown)$/i.test(this.diff()?.path ?? this.open()?.file.path ?? "") && (this.diff()?.kind === "whitespaceOnly" || this.diff()?.kind === "text" && (this.diff()?.lines.length ?? 0) > 0) && !this.diff()?.conflicted);
@@ -109,7 +137,9 @@ export class DiffView {
     return lineChoiceOf({ target: open.target, diff: this.diff(), unchanged: this.unchanged(), ignoreWhitespace: this.store.ignoreWhitespace(), renderedMarkdown: rendered });
   });
   protected readonly choosing = computed(() => (this.choice()?.actions.length ?? 0) > 0);
-  protected readonly hunks = computed<Hunk[]>(() => (this.choosing() ? hunksOf(this.lines()) : []));
+  /** The changes of a text diff, which the next and previous change step through, also where nothing can be staged. */
+  private readonly stops = computed<Hunk[]>(() => (this.diff()?.kind === "text" ? hunksOf(this.lines()) : []));
+  protected readonly hunks = computed<Hunk[]>(() => (this.choosing() ? this.stops() : []));
   /** The indexes of the changed lines, in order. */
   private readonly changedLines = computed(() => {
     const indexes: number[] = [];
@@ -135,8 +165,36 @@ export class DiffView {
   protected readonly chosenLines = this.selection.chosen;
   /** The line that the keyboard is on. */
   protected readonly cursor = this.selection.cursor;
-  /** After a line or hunk action: the line the cursor goes back to, nearest to it, once the diff has been read again. */
-  private focusAt: number | null = null;
+  /**
+   * A step was made while the diff did not have the focus, as from the changed files list: the cursor is then marked there too,
+   * until the diff takes the focus. Without the mark a step between changes that are all on the screen shows nothing.
+   */
+  protected readonly stepped = signal(false);
+  /** The hunk of the cursor, whose buttons show their keys; none while lines are chosen, as the key then acts on those. */
+  protected readonly cursorHunk = computed(() => {
+    const cursor = this.cursor();
+    return cursor === null || this.chosenLines().size > 0 ? null : this.hunks().find((hunk) => hunk.changed.includes(cursor)) ?? null;
+  });
+  /** The tooltip of what the choice bar says while no line is chosen, with the keys of the key map. */
+  protected readonly hintTitle = computed(() => {
+    const mac = isMac();
+    const staged = this.open()?.target.kind === "staged";
+    const verb = staged ? "unstages" : "stages";
+    const change = this.keys.text("stage-change");
+    const whole = this.keys.text("stage-cursor");
+    const discard = staged ? undefined : this.keys.text("discard-cursor");
+    const sentences = [
+      `${keyText("Shift+click", mac)} chooses a range and ${keyText("Mod+click", mac)} adds or removes a line.`,
+      ...(change ? [`${change} ${verb} the chosen lines, or the change at the cursor.`] : []),
+      ...(whole ? [`${whole} ${verb} the whole file.`] : []),
+      ...(discard ? [`${discard} discards, after a question.`] : []),
+    ];
+    return sentences.join(" ");
+  });
+  /** After a line or hunk action: where it was, for the cursor to go on to the next change once the diff has been read again. */
+  private focusAt: WrittenAt | null = null;
+  /** Where the last scroll by command left the view: if it is still there at the next step, that one goes on from the cursor, seen or not. */
+  private scrolledTo: number | null = null;
   /** The message of the last write that was refused, shown in the bar until the choice changes. */
   protected readonly lineError = signal<string | null>(null);
   protected readonly linesWorking = computed(() => !!this.store.writes()[this.store.activeId() ?? ""]?.pending.includes("lines"));
@@ -323,10 +381,24 @@ export class DiffView {
     effect(() => {
       if (this.open()) untracked(() => this.store.loadFileIcons());
     });
-    inject(DestroyRef).onDestroy(inject(Actions).registerDiff({
+    inject(DestroyRef).onDestroy(this.actions.registerDiff({
       markdown: this.markdownPath,
       layout: (layout) => this.setLayout(layout),
       view: (view) => this.setMarkdownView(view),
+      back: (byKey) => this.back(byKey),
+      letGo: () => {
+        const chosen = this.chosenLines().size > 0;
+        if (chosen) this.letGoOfLines();
+        return chosen;
+      },
+      hasFile: (step) => !!this.neighbor(step),
+      file: (step) => this.goToFile(step, "first"),
+      step: (direction) => this.step(direction),
+      scroll: (direction) => this.scroll(direction),
+      change: (discard) => this.keyChange(discard),
+      hasWholeFile: () => this.hasWholeFile(),
+      wholeFile: () => this.setWholeFile(!this.open()?.wholeFile),
+      keep: () => this.keep(),
     }));
     // The numbers of the chosen lines belong to one read of the diff: another file or other lines in the file make them meaningless.
     effect(() => {
@@ -417,10 +489,33 @@ export class DiffView {
       onCleanup(() => observer.disconnect());
     });
 
+    // A move waits for its file to be read, and for the rendered view of a Markdown file.
+    effect(() => {
+      const wanted = this.arriving();
+      const id = this.store.activeId();
+      const open = this.open();
+      if (!wanted || !id || !open) return;
+      const key = this.viewKey(id, open);
+      if (key === wanted.from) return;
+      const rendered = this.markdownPath() && open.markdownView === "rendered";
+      const ready = open.status === "failed" || (open.status === "ready" && (!rendered || !!open.markdownPreview));
+      untracked(() => {
+        if (!ready) {
+          // The old content goes away: the view itself holds the focus until the new one is there.
+          if (wanted.focus && focusIsFree(this.host.nativeElement)) this.host.nativeElement.querySelector<HTMLElement>(".viewer")?.focus({ preventScroll: true });
+          return;
+        }
+        this.arriving.set(null);
+        requestAnimationFrame(() => requestAnimationFrame(() => this.arrive(wanted, key)));
+      });
+    });
+
     effect((onCleanup) => {
       const viewport = this.viewport();
       if (!viewport) return;
       const subscription = viewport.elementScrolled().subscribe(() => untracked(() => {
+        // Moved since the scroll by command, as by the wheel or the scroll bar: that place counts no more, also when the view comes back to it.
+        if (viewport.elementRef.nativeElement.scrollTop !== this.scrolledTo) this.scrolledTo = null;
         if (this.ignoredAnchorScrolls === 0) this.rememberTopLine();
       }));
       onCleanup(() => subscription.unsubscribe());
@@ -435,6 +530,7 @@ export class DiffView {
         this.anchorKey = fileKey;
         this.restoreGeneration++;
         this.sourceAnchor = null;
+        this.scrolledTo = null;
         this.previousDiff = diff;
         this.horizontalOffset.set(0);
         queueMicrotask(() => { if (this.horizontalRail()) this.horizontalRail()!.nativeElement.scrollLeft = 0; });
@@ -502,7 +598,7 @@ export class DiffView {
       if (anchor) requestAnimationFrame(() => this.scrollToSourceAnchor(anchor, key, generation));
       return;
     }
-    this.store.setDiffLayout(layout);
+    this.keepPlace(() => this.store.setDiffLayout(layout));
   }
 
   protected async setMarkdownView(view: "rendered" | "source"): Promise<void> {
@@ -511,17 +607,25 @@ export class DiffView {
     if (!id || !open) return;
     const key = this.viewKey(id, open);
     const generation = ++this.restoreGeneration;
+    // The rendered and the source view are different elements: the focus goes on to the one that comes.
+    const held = this.host.nativeElement.contains(document.activeElement) && !!document.activeElement?.matches(".diff-viewport, .markdown-document");
+    if (held) this.host.nativeElement.querySelector<HTMLElement>(".viewer")?.focus({ preventScroll: true });
     if (view === "source") {
       const change = open.markdownPreview?.changes[open.markdownChangeIndex];
       const side = change?.newStart !== null && change?.newStart !== undefined && change.newEnd !== change.newStart ? "new" : "old";
       const line = side === "new" ? change?.newStart : change?.oldStart;
       if (line !== null && line !== undefined) this.sourceAnchor = { line: line + 1, side };
     } else {
-      if (!this.rememberSelectedSourcePassage(open)) this.rememberTopLine();
+      if (!this.rememberCursorLine() && !this.rememberSelectedSourcePassage(open)) this.rememberTopLine();
     }
     this.store.setMarkdownView(view);
     await this.store.setOpenMarkdownView(id, view, this.store.ignoreWhitespace());
     if (this.currentViewKey() !== key) return;
+    if (held) {
+      requestAnimationFrame(() => {
+        if (this.currentViewKey() === key && focusIsFree(this.host.nativeElement)) this.focusContent();
+      });
+    }
     if (view === "rendered") {
       const current = this.open();
       const changes = current?.markdownPreview?.changes ?? [];
@@ -541,7 +645,14 @@ export class DiffView {
       });
     } else if (generation === this.restoreGeneration && this.sourceAnchor !== null) {
       this.scrollToSourceAnchor(this.sourceAnchor, key, generation);
+      this.placeAt(this.sourceAnchor);
     }
+  }
+
+  /** Puts the cursor on the change at or after a line of one side, so that the keys go on from the passage that was read. */
+  private placeAt(anchor: SourceAnchor): void {
+    const line = this.changedLines().find((index) => (anchor.side === "new" ? this.lines()[index].newNumber : this.lines()[index].oldNumber) === anchor.line);
+    if (line !== undefined) this.selection.place(line);
   }
 
   protected moveMarkdownChange(direction: -1 | 1): void {
@@ -643,8 +754,239 @@ export class DiffView {
   }
 
   protected wholeFile(event: Event): void {
+    this.setWholeFile((event.target as HTMLInputElement).checked);
+  }
+
+  private setWholeFile(whole: boolean): void {
     const id = this.store.activeId();
-    if (id) this.store.setWholeFile(id, (event.target as HTMLInputElement).checked);
+    if (id) this.keepPlace(() => this.store.setWholeFile(id, whole));
+  }
+
+  private hasWholeFile(): boolean {
+    const open = this.open();
+    return !this.unchanged() && this.diff()?.kind === "text" && this.lines().length > 0 && !(this.markdownPath() && open?.markdownView === "rendered");
+  }
+
+  /** Switches the view with the line that was being read at the same height: the cursor's line, else a change, else the top line. */
+  private keepPlace(change: () => void): void {
+    const element = this.viewport()?.elementRef.nativeElement;
+    const key = this.currentViewKey();
+    const cursor = this.cursor();
+    const line = !element ? null : cursor !== null && this.inView(cursor) ? cursor : this.changedLines().find((index) => this.inView(index)) ?? this.topLine();
+    const offset = line === null ? 0 : this.rowOf(line) * DIFF_ROW_HEIGHT - element!.scrollTop;
+    const scrolled = !!element && element.scrollTop === this.scrolledTo;
+    change();
+    if (line === null) return;
+    const generation = ++this.restoreGeneration;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const row = this.rowOf(line);
+      if (generation !== this.restoreGeneration || this.currentViewKey() !== key || row < 0) return;
+      this.viewport()?.scrollToOffset(Math.max(0, row * DIFF_ROW_HEIGHT - offset));
+      if (scrolled) this.scrolledTo = this.viewport()?.elementRef.nativeElement.scrollTop ?? null;
+    }));
+  }
+
+  /** The row that shows a line, or the fold that hides it, or -1. */
+  private rowOf(line: number): number {
+    return this.rows().findIndex((row) => {
+      if (row.type === "line") return row.index === line;
+      if (row.type === "pair") return row.left?.index === line || row.right?.index === line;
+      return row.type === "fold" && line >= row.start && line < row.end;
+    });
+  }
+
+  private topLine(): number | null {
+    const element = this.viewport()?.elementRef.nativeElement;
+    const rows = this.rows();
+    // A row that starts up to a pixel above the view counts as its first one.
+    for (let at = Math.max(0, Math.ceil(((element?.scrollTop ?? 0) - 1) / DIFF_ROW_HEIGHT)); at < rows.length; at++) {
+      const row = rows[at];
+      if (row.type === "line") return row.index;
+      if (row.type === "pair") return row.right?.index ?? row.left?.index ?? null;
+    }
+    return null;
+  }
+
+  /** Whether a line's row is on the screen. Without a viewport there is nothing to scroll, and every line counts as seen. */
+  private inView(line: number): boolean {
+    const element = this.viewport()?.elementRef.nativeElement;
+    if (!element) return true;
+    const top = this.rowOf(line) * DIFF_ROW_HEIGHT;
+    return top >= element.scrollTop - 1 && top + DIFF_ROW_HEIGHT <= element.scrollTop + element.clientHeight + 1;
+  }
+
+  private rememberCursorLine(): boolean {
+    const cursor = this.cursor();
+    const line = cursor === null || !this.inView(cursor) ? undefined : this.lines()[cursor];
+    if (!line) return false;
+    this.sourceAnchor = line.newNumber !== null ? { line: line.newNumber, side: "new" } : { line: line.oldNumber!, side: "old" };
+    return true;
+  }
+
+  /** The next or the previous change of the shown diff; past the last one, the next file (design decision 10). */
+  private step(direction: 1 | -1): void {
+    const open = this.open();
+    if (!open) return;
+    // The place of a scroll by command counts for this step only.
+    const scrolledTo = this.scrolledTo;
+    this.scrolledTo = null;
+    if (!document.activeElement?.matches(".diff-viewport")) this.stepped.set(true);
+    // A stroke before the file is read is not lost: the cursor lands on its first or its last change once it is there.
+    if (open.status === "loading") return this.arriving.set({ from: null, land: direction > 0 ? "first" : "last", focus: this.arriving()?.focus ?? false });
+    if (open.status === "ready" && this.markdownPath() && open.markdownView === "rendered") {
+      const preview = open.markdownPreview;
+      if (!preview) return;
+      const to = open.markdownChangeIndex + direction;
+      if (!preview.reason && to >= 0 && to < preview.changes.length) return this.moveMarkdownChange(direction);
+    } else {
+      const hunk = this.hunkBeside(direction, scrolledTo);
+      if (hunk) return this.goTo(hunk);
+    }
+    if (!this.neighbor(direction)) return this.actions.say("There are no more changes.");
+    this.goToFile(direction, direction > 0 ? "first" : "last");
+  }
+
+  /** Half of the view up or down, whatever the diff shows. The cursor stays. */
+  private scroll(direction: 1 | -1): void {
+    const content = this.host.nativeElement.querySelector<HTMLElement>(".diff-viewport, .markdown-document, .special");
+    if (!content) return;
+    content.scrollTop += direction * Math.floor(content.clientHeight / 2);
+    // The rendered view takes this scroll for the app's own, so that the current passage stays where the last step put it.
+    if (content.classList.contains("markdown-document")) this.revealedTop = content.scrollTop;
+    this.scrolledTo = content.scrollTop;
+  }
+
+  /**
+   * The change before or after the one at the cursor. With the cursor off the screen, unless a scroll by command took it there, the
+   * one before or after what is seen.
+   */
+  private hunkBeside(direction: 1 | -1, scrolledTo: number | null): Hunk | null {
+    const hunks = this.stops();
+    const cursor = this.cursor();
+    const element = this.viewport()?.elementRef.nativeElement;
+    const kept = cursor !== null && (this.inView(cursor) || element?.scrollTop === scrolledTo);
+    const at = kept ? hunks.findIndex((hunk) => hunk.changed.includes(cursor!)) : -1;
+    if (at >= 0) return hunks[at + direction] ?? null;
+    const top = element?.scrollTop ?? 0;
+    const above = (hunk: Hunk) => this.rowOf(hunk.changed[0]) * DIFF_ROW_HEIGHT < top;
+    return (direction > 0 ? hunks.find((hunk) => !above(hunk)) : [...hunks].reverse().find(above)) ?? null;
+  }
+
+  /** Puts the cursor on a change and shows it in the middle of the view, or from its header when it is taller than the view. */
+  private goTo(hunk: Hunk): void {
+    this.lineError.set(null);
+    this.selection.place(hunk.changed[0]);
+    const viewport = this.viewport();
+    if (!viewport) return;
+    // Side by side a removed and an added line share a row, so the first and the last row are not those of the first and last line.
+    const from = hunk.changed[0], to = hunk.changed[hunk.changed.length - 1];
+    const within = (index: number | undefined) => index !== undefined && index >= from && index <= to;
+    let first = -1, last = -1;
+    this.rows().forEach((row, at) => {
+      if (row.type === "line" ? within(row.index) : row.type === "pair" && (within(row.left?.index) || within(row.right?.index))) {
+        if (first < 0) first = at;
+        last = at;
+      }
+    });
+    const height = viewport.elementRef.nativeElement.clientHeight;
+    const size = (last - first + 1) * DIFF_ROW_HEIGHT;
+    // The header row, where there is one, stands before the first line of the hunk.
+    const top = size > height ? (this.rowOf(hunk.start) - (this.choosing() ? 1 : 0)) * DIFF_ROW_HEIGHT : first * DIFF_ROW_HEIGHT - (height - size) / 2;
+    viewport.scrollToOffset(Math.max(0, Math.round(top)));
+  }
+
+  /** Puts the cursor on the first change in view, else the first one below, else the first. */
+  private placeCursor(): void {
+    const changed = this.changedLines();
+    const top = this.viewport()?.elementRef.nativeElement.scrollTop ?? 0;
+    const line = changed.find((index) => this.inView(index)) ?? changed.find((index) => this.rowOf(index) * DIFF_ROW_HEIGHT >= top) ?? changed[0];
+    if (line === undefined) return;
+    this.selection.place(line);
+    this.revealLine(line);
+  }
+
+  /** To the file before or after, with the cursor on one of its changes. A button passes `focus`: the click asks for the diff. */
+  protected goToFile(step: 1 | -1, land: Arrival["land"], focus = this.holdsFocus()): void {
+    const file = this.neighbor(step);
+    if (!file) return;
+    this.arriving.set({ from: this.currentViewKey(), land, focus });
+    if (focus) this.host.nativeElement.querySelector<HTMLElement>(".viewer")?.focus({ preventScroll: true });
+    this.navigate(file);
+  }
+
+  /** The diff has the keyboard, also while the command panel has taken the focus from it. */
+  private holdsFocus(): boolean {
+    return this.host.nativeElement.contains(document.activeElement) || this.panels.current() === "main";
+  }
+
+  private keep(): void {
+    this.arriving.set({ from: this.currentViewKey(), land: "first", focus: this.holdsFocus() });
+  }
+
+  /** Go in: the content of the diff takes the focus, and the cursor stands on a change. */
+  protected enter(): void {
+    this.arriving.set({ from: null, land: "here", focus: true });
+  }
+
+  private arrive(wanted: Arrival, key: string): void {
+    const id = this.store.activeId();
+    const open = this.open();
+    if (!id || !open || this.currentViewKey() !== key) return;
+    if (wanted.focus && focusIsFree(this.host.nativeElement)) this.focusContent();
+    if (this.markdownPath() && open.markdownView === "rendered") {
+      const count = open.markdownPreview?.changes.length ?? 0;
+      if (wanted.land !== "last" || count === 0) return;
+      this.store.setMarkdownChangeIndex(id, count - 1);
+      requestAnimationFrame(() => this.scrollToActiveMarkdownChange());
+      return;
+    }
+    if (wanted.land === "here") {
+      if (this.cursor() === null) this.placeCursor();
+      return;
+    }
+    const hunks = this.stops();
+    const hunk = wanted.land === "first" ? hunks[0] : hunks[hunks.length - 1];
+    if (hunk) this.goTo(hunk);
+  }
+
+  /** The content of the diff: its lines, its rendered document, or what it shows in their place. */
+  private focusContent(): void {
+    const host = this.host.nativeElement;
+    const content = host.querySelector<HTMLElement>(".diff-viewport, .markdown-document, .special") ?? host.querySelector<HTMLElement>(".viewer");
+    content?.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+  }
+
+  /** What Shift+Space or Delete does in the diff: the reason is the one that the choice bar gives. */
+  private keyChange(discard: boolean): DiffKeyAction {
+    const open = this.open();
+    const verb = discard ? "discard" : "stage";
+    if (!open) return { reason: "Open a diff first." };
+    const kind = open.target.kind;
+    if (kind !== "unstaged" && kind !== "staged") return { reason: `Open the uncommitted changes to ${verb}.` };
+    // While the file is read there is nothing to act on, and nothing to say about it.
+    if (open.status === "loading" && !open.diff) return { run: () => undefined };
+    const choice = this.choice();
+    if (!choice || choice.reason) return { reason: choice?.reason ?? `There is nothing to ${verb} here.` };
+    if (discard && kind === "staged") return { reason: "Unstage the file to discard its changes." };
+    const action: FileWriteAction = discard ? "discard" : kind === "staged" ? "unstage" : "stage";
+    return { run: () => this.actAtCursor(action) };
+  }
+
+  /** Acts on the chosen lines, else on the change at the cursor. What is not on the screen is shown first and not written. */
+  private actAtCursor(action: FileWriteAction): void {
+    // Until the diff is read again after a write, its line numbers are old. A write of the whole file counts as one of its lines does.
+    const file = this.store.activeChosen();
+    if (this.linesWorking() || this.focusAt !== null || (file && this.actions.writing(file))) return;
+    const chosen = [...this.chosenLines()].sort((a, b) => a - b);
+    if (chosen.length > 0) {
+      if (chosen.some((line) => this.inView(line))) this.act(action, chosen, true);
+      else this.revealLine(chosen[0]);
+      return;
+    }
+    const cursor = this.cursor();
+    const hunk = cursor === null || !this.inView(cursor) ? undefined : this.hunks().find((candidate) => candidate.changed.includes(cursor));
+    if (hunk) this.act(action, hunk.changed, true);
+    else this.placeCursor();
   }
 
   protected expandFold(fold: FoldRow, direction: "above" | "below" | "all", button?: HTMLElement): void {
@@ -739,28 +1081,23 @@ export class DiffView {
     void this.store.openChosenFile(id, file);
   }
 
-  protected close(): void {
+  /** By its button or by a key the focus is in the history before the next key; from the command panel once the panel is gone. */
+  protected close(now = true): void {
     const id = this.store.activeId();
     if (!id) return;
     this.restoreGeneration++;
-    this.store.chooseFile(id, null);
-    this.store.closeDiff(id);
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="graph"]')?.focus());
+    this.navigation.toGraph(id, now, (graph) => graph.focus());
   }
 
-  protected escape(event: Event): void {
-    if (this.store.overlay()) return;
+  /** The close command: it first lets go of the chosen lines, then closes the diff. */
+  private back(byKey = false): void {
     if (!this.open()) return;
-    // Escape first lets go of the chosen lines, then closes the diff.
-    if (this.chosenLines().size > 0) {
-      event.preventDefault();
-      event.stopPropagation();
-      this.clearChoice();
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    this.close();
+    if (this.chosenLines().size > 0) this.letGoOfLines();
+    else this.close(byKey);
+  }
+
+  private neighbor(step: 1 | -1): ChosenFile | null {
+    return step > 0 ? this.previousAndNext().next : this.previousAndNext().previous;
   }
 
   protected async copyPath(): Promise<void> {
@@ -854,7 +1191,7 @@ export class DiffView {
     if (!line || !this.choosable(line.kind)) return;
     this.viewport()?.elementRef.nativeElement.focus({ preventScroll: true });
     this.lineError.set(null);
-    this.selection.click(index, { shift: event.shiftKey, toggle: event.ctrlKey || event.metaKey });
+    this.selection.click(index, { shift: event.shiftKey, toggle: mainModifier(event) });
   }
 
   protected clearChoice(withMessage = true): void {
@@ -862,19 +1199,25 @@ export class DiffView {
     if (withMessage) this.lineError.set(null);
   }
 
-  /** The keyboard's way to choose: arrows move between the changed lines (Shift extends), Space chooses the line the cursor is on. */
+  /** Escape: the chosen lines go, and the cursor stays where the user is. */
+  private letGoOfLines(): void {
+    this.selection.clearChosen();
+    this.lineError.set(null);
+  }
+
+  /** The command that chooses the line at the cursor. */
+  protected toggleLine(): void {
+    if (!this.choosing() || this.cursor() === null) return;
+    this.lineError.set(null);
+    this.selection.space();
+  }
+
+  /** The keyboard's way to choose: arrows move between the changed lines (Shift extends). A key of the key map chooses the line. */
   protected choiceKey(event: KeyboardEvent): void {
     // A key on a button inside the diff, such as Stage hunk or Show more, belongs to the button.
     if (event.target !== event.currentTarget) return;
     if (!this.choosing() || event.altKey || event.ctrlKey || event.metaKey) return;
     if (this.changedLines().length === 0) return;
-    if (event.key === " ") {
-      if (this.cursor() === null) return;
-      event.preventDefault();
-      this.lineError.set(null);
-      this.selection.space();
-      return;
-    }
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     event.preventDefault();
     const next = this.selection.arrow(event.key === "ArrowDown" ? "down" : "up", event.shiftKey);
@@ -909,7 +1252,7 @@ export class DiffView {
   }
 
   /** Discarding asks first and says how many lines will be lost; the other actions lose nothing. */
-  private act(action: FileWriteAction, lines: number[]): void {
+  private act(action: FileWriteAction, lines: number[], byKey = false): void {
     const open = this.open();
     const diff = this.diff();
     const id = this.store.activeId();
@@ -921,7 +1264,9 @@ export class DiffView {
     const request = { path: read.path, oldPath: read.oldPath, hash: this.choiceHash, lines };
     const file = this.fileKey(open);
     const count = `${lines.length} ${lines.length === 1 ? "line" : "lines"}`;
-    const run = () => void this.write(id, action, request, file);
+    // A key that takes the last lines of the file moves on to the next file, as staging in the list does.
+    const all = byKey && lines.length === this.changedLines().length;
+    const run = () => void this.write(id, action, request, file, all);
     if (action !== "discard") {
       run();
       return;
@@ -935,9 +1280,22 @@ export class DiffView {
     });
   }
 
-  private async write(id: string, action: FileWriteAction, request: { path: string; oldPath: string | null; hash: string; lines: number[] }, file: string): Promise<void> {
-    this.focusAt = request.lines[0] ?? null;
+  private async write(id: string, action: FileWriteAction, request: { path: string; oldPath: string | null; hash: string; lines: number[] }, file: string, all: boolean): Promise<void> {
+    this.focusAt = this.writtenAt(action, request.lines[0]);
+    const chosen = all ? this.store.activeChosen() : null;
+    const groups = all && action === "discard" ? groupsOf(this.store.activeChanges()) : [];
+    const last = groups.length === 1 && groups[0].files.length === 1;
+    if (chosen) {
+      this.panels.list()?.toFile();
+      this.keep();
+      this.panels.list()?.leaving(action, [chosen]);
+    }
     const message = await this.store.writeLines(id, action, request);
+    if (message !== null && chosen) {
+      this.arriving.set(null);
+      this.panels.list()?.stayed([chosen]);
+    } else if (chosen) this.panels.list()?.wrote([chosen]);
+    if (message === null && last) this.actions.discardedLast(id);
     // Another tab or another file may be open now: the answer is not about what the user sees then.
     if (this.store.activeId() !== id || this.fileKey(this.open()) !== file) {
       this.focusAt = null;
@@ -966,13 +1324,31 @@ export class DiffView {
     else this.focusAt = null;
   }
 
-  /** Gives the keyboard back to the diff after an action removed the button that had it, with the cursor on the changed line nearest to the one acted on. */
+  /** Where a line is on the side that a write leaves as it was: the working file for a stage, the other side for the others. */
+  private writtenAt(action: FileWriteAction, index: number): WrittenAt {
+    const side = action === "stage" ? "new" : "old";
+    return { side, number: this.position(index, side) };
+  }
+
+  /** The line's number on a side, or that of the next line that side has. */
+  private position(index: number, side: WrittenAt["side"]): number {
+    const lines = this.lines();
+    for (let at = index; at < lines.length; at++) {
+      const number = side === "new" ? lines[at].newNumber : lines[at].oldNumber;
+      if (number !== null) return number;
+    }
+    return Number.MAX_SAFE_INTEGER;
+  }
+
+  /** Gives the keyboard back to the diff after an action removed the button that had it, with the cursor on the next change that is left, or else on the last one. */
   private returnToDiff(): void {
     const at = this.focusAt;
     this.focusAt = null;
     if (at !== null) {
-      const next = this.selection.moveToNearest(at);
-      if (next !== null) this.revealLine(next);
+      const changed = this.changedLines();
+      const next = changed.find((index) => this.position(index, at.side) >= at.number) ?? changed[changed.length - 1];
+      this.selection.place(next ?? null);
+      if (next !== undefined) this.revealLine(next);
     }
     this.viewport()?.elementRef.nativeElement.focus({ preventScroll: true });
   }
@@ -1006,25 +1382,12 @@ export class DiffView {
   }
 
   private rememberTopLine(): void {
-    if (!this.diff() || this.diff()?.kind !== "text") return;
-    const element = this.viewport()?.elementRef.nativeElement;
-    if (!element) return;
-    const top = element.getBoundingClientRect().top;
-    const candidates = Array.from(element.querySelectorAll<HTMLElement>("[data-new-line], [data-old-line]"))
-      .map((line) => ({ line, top: line.getBoundingClientRect().top }))
-      .filter(({ top: lineTop }) => lineTop >= top - 1)
-      .sort((a, b) => a.top - b.top);
-    const firstTop = candidates[0]?.top;
-    const firstRow = firstTop === undefined ? [] : candidates.filter((candidate) => Math.abs(candidate.top - firstTop) < 1);
-    const visible = firstRow.find(({ line }) => line.dataset["newLine"] !== undefined)?.line ?? firstRow[0]?.line;
-    if (!visible) return;
-    const newLine = Number(visible.dataset["newLine"]);
-    if (Number.isFinite(newLine) && newLine > 0) {
-      this.sourceAnchor = { line: newLine, side: "new" };
-      return;
-    }
-    const oldLine = Number(visible.dataset["oldLine"]);
-    if (Number.isFinite(oldLine) && oldLine > 0) this.sourceAnchor = { line: oldLine, side: "old" };
+    if (!this.diff() || this.diff()?.kind !== "text" || !this.viewport()) return;
+    // From the rows and the scroll position, not from the drawn elements: after a jump the rows of the new place are not drawn yet.
+    const index = this.topLine();
+    const line = index === null ? undefined : this.lines()[index];
+    if (!line) return;
+    this.sourceAnchor = line.newNumber !== null ? { line: line.newNumber, side: "new" } : { line: line.oldNumber!, side: "old" };
   }
 
   private rememberSelectedSourcePassage(open: OpenDiff): boolean {
@@ -1113,7 +1476,9 @@ export class DiffView {
 
   private scrollToActiveMarkdownChange(): void {
     const viewport = this.markdownViewport()?.nativeElement;
-    viewport?.querySelector('[aria-current="location"]')?.scrollIntoView({ block: "center", behavior: "auto" });
+    const passage = viewport?.querySelector<HTMLElement>('[aria-current="location"]');
+    // In the middle of the view, but a passage that is taller than the view from its top, as a change of lines is.
+    if (viewport && passage) passage.scrollIntoView({ block: passage.getBoundingClientRect().height > viewport.clientHeight ? "start" : "center", behavior: "auto" });
     this.revealedTop = viewport?.scrollTop ?? null;
   }
 

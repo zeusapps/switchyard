@@ -1,18 +1,30 @@
-/** True on macOS, where the command key replaces Ctrl in shortcuts. */
+/** True on macOS, where the command key is the main modifier in place of Ctrl. */
 export function isMac(): boolean {
   return /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 }
 
-/** The text of the open shortcut for this system. */
-export function openShortcutText(): string {
-  return isMac() ? "Cmd+O" : "Ctrl+O";
+/** Whether the main modifier of the system is held: Ctrl on Windows, Cmd on a Mac. The other system's modifier does not count. */
+export function mainModifier(event: { ctrlKey: boolean; metaKey: boolean }, mac = isMac()): boolean {
+  return mac ? event.metaKey : event.ctrlKey;
 }
 
+const NAMED = new Map(Object.entries({ " ": "Space", ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", ContextMenu: "Menu" }));
+
+/** The punctuation keys by their place on the keyboard, named as a US keyboard prints them. */
+const PLACED = new Map(Object.entries({
+  Backquote: "`", Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]", Backslash: "\\", Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/",
+}));
+
 /**
- * The letter of a Ctrl/Cmd shortcut, lower case. The typed character when it is a Latin letter, so that a layout that moves letters
- * keeps the shortcuts where its labels say; otherwise the physical key, so that a layout without Latin letters still has them.
+ * The name of the pressed key as the key map writes it. A letter, a digit and a punctuation key are named by the
+ * physical key, so that the keys work with any keyboard layout; every other key by what the browser calls it. An event without a
+ * physical key, as a virtual keyboard can send, is named by its character.
  */
-export function shortcutLetter(event: Pick<KeyboardEvent, "key" | "code">): string {
-  if (/^[a-z]$/i.test(event.key)) return event.key.toLowerCase();
-  return event.code.startsWith("Key") ? event.code.slice(3).toLowerCase() : event.key.toLowerCase();
+export function keyName(event: Pick<KeyboardEvent, "key" | "code"> & { altKey?: boolean }): string {
+  const code = event.code ?? "";
+  // Alt with the digits of the number pad types a character by its number on Windows: no key of the app, so it has its own name.
+  if (event.altKey && /^Numpad[0-9]$/.test(code)) return code;
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+  return PLACED.get(code) ?? NAMED.get(event.key) ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key);
 }

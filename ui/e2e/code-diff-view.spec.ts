@@ -139,7 +139,10 @@ test.describe("the code diff view", () => {
     await page.getByTestId("previous-file").click();
     await expect(page.getByTestId("diff-path")).toHaveText("src/a.ts");
 
+    // Escape goes back to the file first, and from the file to the commit.
     await page.getByTestId("close-diff").press("Escape");
+    await expect(page.getByTestId("file-list")).toBeFocused();
+    await page.keyboard.press("Escape");
     await expect(page.getByTestId("diff-view")).toHaveCount(0);
     await expect(row(page, "Change values")).toHaveClass(/selected/);
     await expect(page.getByTestId("subject")).toHaveText("Change values");
@@ -793,11 +796,9 @@ test.describe("the code diff view", () => {
     await page.getByTestId("whole-file").check();
     await expect(overview).toBeVisible();
     expect(await tops()).toHaveLength(2);
-    // Whole file follows the same rule: a file whose rows fit has no strip. Opening a file turns Whole file off, so it is turned on here.
+    // Whole file follows the same rule: a file whose rows fit has no strip. Whole file stays on for the next file.
     await entry(page, "small.txt").click();
     await expect(page.getByTestId("diff-path")).toHaveText("small.txt");
-    await expect(page.getByTestId("whole-file")).not.toBeChecked();
-    await page.getByTestId("whole-file").check();
     await expect(page.getByTestId("whole-file")).toBeChecked();
     // Two frames, so that the view has rendered with Whole file on before the absence is read.
     await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));

@@ -68,6 +68,22 @@ export interface Preferences {
   automaticUpdateChecks?: boolean;
   /** Whether pictures of people are shown. On when the backend does not say. */
   authorPictures?: boolean;
+  /** Whether buttons show the key of their command. On when the backend does not say. */
+  keyHints?: boolean;
+}
+
+/** A command of the user's key file with its keys; no key means that the command has none. */
+export interface KeyFileEntry {
+  command: string;
+  keys: string[];
+  /** The heading under which a new file lists the command. */
+  group?: string;
+}
+
+export interface KeyFileContent {
+  entries: KeyFileEntry[];
+  /** What is wrong with the form of the file, one sentence each. */
+  faults: string[];
 }
 
 /** The backend's answer for one email: a cached picture (by key), a built-in agent picture, or nothing (also after a failed request). */
@@ -119,6 +135,20 @@ export class ApiClient {
 
   async openReleaseNotes(): Promise<void> {
     await send("/api/updates/notes", { method: "POST" });
+  }
+
+  keyFile(): Promise<KeyFileContent> {
+    return requestJson<KeyFileContent>("/api/keymap");
+  }
+
+  /** Makes the key file with these keys when there is none, and says where it is. An existing file stays as it is. */
+  createKeyFile(entries: KeyFileEntry[]): Promise<{ path: string }> {
+    return requestJson<{ path: string }>("/api/keymap", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ entries }) });
+  }
+
+  /** Opens the key file in the user's editor. Throws the backend's words when it cannot. */
+  async openKeyFile(): Promise<void> {
+    await send("/api/keymap/open", { method: "POST" }).then((response) => refusal(response, "/api/keymap/open"));
   }
 
   savePreferences(change: PreferencesChange): Promise<Preferences> {

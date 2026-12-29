@@ -140,8 +140,12 @@ button {
     @include controls.button-quiet;
   }
 
+  // Wider when its key shows beside the sign.
   &.icon {
     @include controls.button-icon;
+    width: auto;
+    min-width: var(--control-height);
+    padding: 0 5px;
   }
 }
 
@@ -159,6 +163,10 @@ button {
 
 .layout-toggle {
   @include controls.switch-group;
+}
+
+.layout-toggle + app-key-hint {
+  margin-left: calc(var(--space-2) * -1);
 }
 
 .toggle {
@@ -182,6 +190,12 @@ button {
   flex: 1;
   min-width: 0;
   min-height: 0;
+}
+
+// The diff takes the focus itself where it has no lines to show, such as an image.
+.viewer:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .diff-viewport {
@@ -674,6 +688,7 @@ button {
 }
 
 .hunk-row {
+  container: hunk / inline-size;
   justify-content: space-between;
   width: 100%;
   height: 20px;
@@ -719,5 +734,83 @@ button {
 .side-line.cursor-line {
   .number {
     text-decoration: underline;
+  }
+}
+
+// What stands in place of the lines, such as a picture, takes the focus and scrolls.
+.special {
+  box-sizing: border-box;
+  min-height: 0;
+  overflow: auto;
+}
+
+.special:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+// The keys of a change run while the diff has the keyboard, and their badges show only then. Their room is kept, so that a button does
+// not move under the pointer when the focus goes to it.
+.hunk-actions app-key-hint:not([hidden]),
+.choice-bar app-key-hint:not([hidden]) {
+  display: inline-block;
+  margin-left: var(--space-1);
+  visibility: hidden;
+}
+
+// Where the header has no room for them beside the buttons, the hunk buttons keep no room and show no badge: both buttons stay whole.
+// It depends on the width of the row alone, so a press moves nothing.
+@container hunk (max-width: 370px) {
+  .hunk-actions app-key-hint:not([hidden]) {
+    display: none;
+  }
+}
+
+// Every hunk keeps the room, so that no button moves when the cursor goes from one change to another.
+.viewer:has(.diff-viewport:focus-visible) :is(.hunk-row.current, .choice-bar) app-key-hint {
+  visibility: visible;
+}
+
+// Where the keyboard is, while the diff has it or after a step from the changed files list: a bar and a frame on the cursor's line, over the colors of the change, a filled number
+// column, and the header of the change that the keys act on. A chosen line has a thin frame and a light number column.
+.diff-viewport:focus-visible,
+.viewer.stepped .diff-viewport {
+  .unified-line.cursor-line,
+  .side-line.cursor-line {
+    box-shadow: inset 6px 0 0 var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+
+    .number {
+      background: var(--accent);
+      color: var(--surface);
+      font-weight: 700;
+    }
+
+    // The bar covers the mark of a missing final newline, so the mark moves past it.
+    .no-newline {
+      left: 7px;
+    }
+  }
+
+  .hunk-row.current {
+    box-shadow: inset 6px 0 0 var(--accent);
+    background: var(--accent-bg);
+
+    .hunk-header {
+      color: var(--accent);
+      font-weight: 700;
+    }
+  }
+}
+
+// In a narrow view the badges of the header go first, so that the file's name keeps its room.
+.viewer > .toolbar {
+  container-type: inline-size;
+}
+
+@container (max-width: 520px) {
+  .toolbar app-key-hint {
+    display: none;
   }
 }

@@ -71,6 +71,7 @@
   data-drag-scroll
   [style.--graph-columns]="columns()"
   (keydown)="keydown($event)"
+  (revealcursor)="revealCursor()"
 >
   <app-graph-row
     *cdkVirtualFor="let index of items(); trackBy: trackItem"

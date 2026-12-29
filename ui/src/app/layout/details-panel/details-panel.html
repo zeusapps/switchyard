@@ -4,7 +4,7 @@
     <section class="card comparison" data-testid="comparison-panel">
       <div class="comparison-title">
         <h3>Comparing commits</h3>
-        <button type="button" data-testid="comparison-end" (click)="endComparison()">End comparison</button>
+        <button type="button" data-testid="comparison-end" (click)="endComparison()">End comparison <app-key-hint command="end" /></button>
       </div>
       <div class="comparison-sides" data-testid="comparison-sides">
         @for (side of comparisonSides(); track side.hash; let index = $index) {
@@ -158,6 +158,7 @@
           <button type="button" data-testid="mode-tree" [attr.aria-pressed]="store.fileListMode() === 'tree'" (click)="setMode('tree')">Tree</button>
           <button type="button" data-testid="mode-all" [attr.aria-pressed]="store.fileListMode() === 'all'" (click)="setMode('all')">All files</button>
         </span>
+        <app-key-hint command="toggle-tree" />
       </div>
       @if (totals(); as total) {
         <p class="totals" data-testid="change-totals">
@@ -199,6 +200,8 @@
             [groups]="groups()"
             [mode]="store.fileListMode()"
             [listId]="store.activeId()"
+            [read]="reads()"
+            [begun]="begunReads()"
             [chosen]="store.activeChosen()"
             [collapsed]="store.activeCollapsedFolders()"
             [listing]="listing()"

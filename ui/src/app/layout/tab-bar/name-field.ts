@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterEveryRender, afterNextRender, inject, input, viewChild } from "@angular/core";
-import { isMac, shortcutLetter } from "../../shared/platform";
+import { isMac } from "../../shared/platform";
+import { KeyMap, kindOf, lookup, strokeOf } from "../overlays/keymap";
 import { AppStore } from "../../state/app.store";
 
 /**
@@ -19,6 +20,7 @@ import { AppStore } from "../../state/app.store";
 export class NameField {
   readonly label = input.required<string>();
   protected readonly store = inject(AppStore);
+  private readonly keys = inject(KeyMap);
   /** Read once: nothing that happens to the tabs changes what the user typed. */
   protected readonly text = this.store.renaming()?.text ?? "";
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>("field");
@@ -99,7 +101,6 @@ export class NameField {
     event.stopPropagation();
     // While an input method composes, Enter and Escape are its own.
     if (event.isComposing || event.keyCode === 229) return;
-    const modifier = isMac() ? event.metaKey : event.ctrlKey;
     if (event.key === "Enter" || event.key === "Escape") {
       event.preventDefault();
       const back = this.before?.isConnected ? this.before : this.tabButton();
@@ -109,7 +110,8 @@ export class NameField {
     } else if (event.key === "Tab" && !event.ctrlKey) {
       // The browser moves the focus on after this.
       void this.store.commitRename();
-    } else if ((modifier && ["f", "o", "p", "w"].includes(shortcutLetter(event))) || (event.ctrlKey && ["Tab", "PageUp", "PageDown"].includes(event.key))) {
+    } else if (kindOf(strokeOf(event)) === "chord" && lookup(this.keys.entries(), strokeOf(event), ["window"], isMac()).length > 0) {
+      // The browser does nothing of its own with a chord of the app, such as its search or its print.
       event.preventDefault();
     }
   }

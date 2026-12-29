@@ -18,7 +18,3 @@ export class MenuItem {
 export function targetOf(element: Element): MenuTarget | null {
   return items.get(element)?.() ?? null;
 }
-
-export function isMenuKey(event: KeyboardEvent): boolean {
-  return (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) && !!document.getSelection()?.isCollapsed;
-}

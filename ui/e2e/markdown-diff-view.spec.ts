@@ -601,7 +601,10 @@ test.describe("rendered Markdown diffs", () => {
     const featureParagraph = await document.locator(".markdown-changed").filter({ hasText: "Feature paragraph" }).first().textContent();
     expect(featureParagraph?.match(/Feature paragraph/g)).toHaveLength(1);
     const graphScrollTop = await graph(page).evaluate((element) => element.scrollTop);
+    // Escape goes back to the file first, and from the file to the commit.
     await page.getByTestId("close-diff").press("Escape");
+    await expect(page.getByTestId("file-list")).toBeFocused();
+    await page.keyboard.press("Escape");
     await expect(page.getByTestId("diff-view")).toHaveCount(0);
     await expect(merge).toHaveClass(/selected/);
     await expect(page.getByTestId("subject")).toHaveText("Merge feature Markdown");
@@ -784,6 +787,9 @@ test.describe("rendered Markdown diffs", () => {
     await page.getByTestId("whole-file").check();
     const viewport = page.getByTestId("diff-viewport");
     await expect(viewport).toBeVisible();
+    // The change that was in view stays in view; the start of the file is a scroll away.
+    await expect(viewport).toContainText("changed 050000");
+    await viewport.evaluate((element) => { element.scrollTop = 0; });
     await expect(viewport).toContainText("l000001");
     await page.getByRole("button", { name: "Dark" }).click();
     await expect(page.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");

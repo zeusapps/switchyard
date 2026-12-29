@@ -23,6 +23,12 @@ export const focusKeys = process.platform === "darwin" ? { next: "Alt+Tab", prev
 /** The version of the app under test, from the one place that sets it, so that a version bump does not break the specs. */
 export const buildVersion = /<Version>([^<]+)<\/Version>/.exec(readFileSync(resolve(__dirname, "../../Directory.Build.props"), "utf8"))![1];
 
+/**
+ * The keycaps that something shows. Their accessible name is the key in words, and each cap has what it shows in `data-cap`: a spec
+ * reads a key by these and not by the text of the page.
+ */
+export const keycaps = (locator: Locator): Locator => locator.locator("app-keys");
+
 /** Waits until a scroll has finished, which is four equal readings 100 ms apart, and returns where it rests. */
 export async function scrollSettled(scroller: Locator): Promise<number> {
   let last = -1;
@@ -88,7 +94,7 @@ export async function stop(running: Running): Promise<void> {
 type Session = Exclude<BrowserContextOptions["storageState"], string | undefined>;
 
 // Pictures of people are off, so that no test asks the backend for one, and the backend never reaches an outside service. author-pictures.spec.ts turns them on and answers /api/avatars/** itself.
-const defaults = { theme: "system", lightTheme: "switchyard", darkTheme: "switchyard", calmMode: false, sidebarWidth: 280, detailsWidth: 360, labelsWidth: 220, fileListMode: "path", diffLayout: "unified", ignoreWhitespace: false, markdownView: "rendered", authorPictures: false };
+const defaults = { theme: "system", lightTheme: "switchyard", darkTheme: "switchyard", calmMode: false, sidebarWidth: 280, detailsWidth: 360, labelsWidth: 220, fileListMode: "path", diffLayout: "unified", ignoreWhitespace: false, markdownView: "rendered", authorPictures: false, keyHints: true };
 
 /** Opens the interface in a new signed-in browser context. `prepare` runs before the first page load, for example to intercept requests. */
 export type OpenApp = (prepare?: (page: Page) => Promise<void>, options?: BrowserContextOptions, settings?: { withoutEditorStub?: boolean }) => Promise<Page>;
@@ -155,6 +161,7 @@ export const test = base.extend<{ signedIn: Page; openApp: OpenApp; fake: FakeCl
       // No test may reach the real editor adapter: every request to open a file is answered here. A spec that inspects the requests
       // installs its own page route (`stubEditor`), which runs before this one.
       if (!settings?.withoutEditorStub) await context.route(/\/api\/repositories\/[^/]+\/open-in-editor$/, (route) => route.fulfill({ status: 204 }));
+      if (!settings?.withoutEditorStub) await context.route(/\/api\/keymap\/open$/, (route) => route.fulfill({ status: 204 }));
       // The backend lives as long as the worker, so every test starts from the default preferences.
       await context.request.put("/api/preferences", { data: defaults });
       // Tabs are kept by the backend too, so every test starts with none.

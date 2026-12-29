@@ -312,9 +312,15 @@ test.describe("All files", () => {
 
     await expect(page.getByTestId("diff-path")).toHaveText("docs/guide.md");
     await expect(page.getByTestId("diff-kind")).toHaveText("Unchanged");
+    // Enter goes into the diff once it is read: a key pressed before that would act in the list.
+    await expect(page.getByTestId("markdown-document")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(list).toBeFocused();
+    await expect(page.getByTestId("diff-view")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("diff-view")).toHaveCount(0);
-    await page.getByTestId("file-list").focus();
+    await expect(page.getByTestId("graph")).toBeFocused();
+    await list.focus();
     // On a file the left arrow goes to its folder, and on the open folder it closes it.
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("ArrowLeft");

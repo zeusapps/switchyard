@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
 import { AppStore } from "../../state/app.store";
 import type { ToolbarButton } from "../../state/toolbar-state";
+import { KeyHint } from "../keyboard/key-hint";
 import { RefActions } from "../overlays/ref-actions";
+import { RowKeys } from "../../shared/row-keys";
 
 /**
  * The toolbar of the active repository (spec: repository-toolbar): Fetch, Pull with a menu, Push, Branch, Stash with a menu, and Pop. A button
@@ -10,6 +12,7 @@ import { RefActions } from "../overlays/ref-actions";
 @Component({
   selector: "app-repo-toolbar",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [KeyHint, RowKeys],
   templateUrl: "./repo-toolbar.html",
   styleUrl: "./repo-toolbar.scss",
 })

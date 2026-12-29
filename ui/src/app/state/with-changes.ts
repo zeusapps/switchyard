@@ -168,8 +168,10 @@ export function withChanges() {
       folders: {} as Record<string, FolderData>,
       /** The links of each tab's working folder, as they were read last. */
       links: {} as Record<string, WorkingLink[]>,
-      /** How many reads of the current changes of each tab are complete. None for a new target until its first one. */
+      /** The number of the newest complete read of the current changes of each tab. None for a new target until its first one. */
       changesRead: {} as Record<string, number>,
+      /** How many reads of the current changes of each tab have begun: each read has the number that this was when it began. */
+      changesBegun: {} as Record<string, number>,
     }),
     withMethods((store, service = inject(RepositoryService)) => {
       /** A newer request for a tab ends the older one: its answer is thrown away and its git process stopped. */
@@ -346,11 +348,14 @@ export function withChanges() {
               expandedFolders: drop(store.expandedFolders(), id),
               folders: drop(store.folders(), id),
               changesRead: drop(store.changesRead(), id),
+              changesBegun: drop(store.changesBegun(), id),
             });
           }
+          const serial = (store.changesBegun()[id] ?? 0) + 1;
+          patchState(store, { changesBegun: put(store.changesBegun(), id, serial) });
           await Promise.all(targets.map((target, index) => readPart(id, key, index, target, controller.signal)));
           if (running.get(id) === controller) running.delete(id);
-          if (!controller.signal.aborted) patchState(store, { changesRead: put(store.changesRead(), id, (store.changesRead()[id] ?? 0) + 1) });
+          if (!controller.signal.aborted) patchState(store, { changesRead: put(store.changesRead(), id, serial) });
           // A refresh reads the open folders again too, keeping their rows until the answers come.
           if (same && reread && !controller.signal.aborted) await refreshFolders(id);
         },
@@ -435,6 +440,7 @@ export function withChanges() {
             folders: drop(store.folders(), id),
             links: drop(store.links(), id),
             changesRead: drop(store.changesRead(), id),
+            changesBegun: drop(store.changesBegun(), id),
           });
         },
 

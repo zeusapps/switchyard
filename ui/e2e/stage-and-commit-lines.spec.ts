@@ -111,7 +111,7 @@ test.describe("choosing lines", () => {
     expect(repo.git("show", ":f.txt")).toBe("top\na\nb\nc\nbottom\n");
   });
 
-  test("chooses with the keyboard: arrows move between changed lines, Shift extends and Space chooses", async ({ signedIn: page }) => {
+  test("chooses with the keyboard: arrows move between changed lines and Shift with an arrow chooses", async ({ signedIn: page }) => {
     const repo = sandbox.create("lines-keys");
     repo.write("f.txt", "top\nbottom\n");
     commitAll(repo, "Start");
@@ -121,15 +121,13 @@ test.describe("choosing lines", () => {
     await page.getByTestId("diff-viewport").focus();
 
     await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Space");
     await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Space");
+    await page.keyboard.press("Shift+ArrowDown");
     await expect(page.getByTestId("choice-count")).toHaveText("2 lines chosen");
     await page.getByTestId("choice-stage").click();
 
     await expect(page.getByTestId("choice-count")).toHaveCount(0);
-    expect(repo.git("show", ":f.txt")).toBe("top\na\nc\nbottom\n");
+    expect(repo.git("show", ":f.txt")).toBe("top\nb\nc\nbottom\n");
   });
 
   test("unstages one added line of a staged diff and keeps the working tree file", async ({ signedIn: page }) => {
@@ -199,6 +197,8 @@ test.describe("choosing lines", () => {
     await page.getByTestId("whole-file").check();
     const viewport = page.getByTestId("diff-viewport");
     await expect(codeLine(page, "changed 10")).toBeVisible();
+    // The switch puts the first change back at its place two frames after the whole file is drawn, which is no longer the top.
+    await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
     await viewport.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
     await expect(codeLine(page, "line 299")).toBeInViewport();
 
@@ -324,7 +324,9 @@ test.describe("choosing lines while the file changes, and the keyboard afterward
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Space");
+    // Down and back up: the one line at the cursor is chosen.
+    await page.keyboard.press("Shift+ArrowDown");
+    await page.keyboard.press("Shift+ArrowUp");
     await page.getByTestId("choice-stage").focus();
 
     await page.keyboard.press("Enter");

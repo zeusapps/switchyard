@@ -1,6 +1,6 @@
 import { workingLine } from "../../core/agent-sessions";
 import { CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio } from "@angular/cdk/menu";
-import { ChangeDetectionStrategy, Component, Directive, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, untracked, viewChild } from "@angular/core";
+import { ApplicationRef, ChangeDetectionStrategy, Component, Directive, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, untracked, viewChild } from "@angular/core";
 import { tabName } from "../../core/tab-name";
 import { AppStore } from "../../state/app.store";
 import { Actions, Action } from "./actions";
@@ -16,16 +16,32 @@ import { HistoryPicture } from "./history-picture";
 import { CleanupWindow } from "./cleanup-window";
 import { RemovalWindow } from "./removal-window";
 import { CreateWindow } from "./create-window";
+import { Shortcuts } from "./shortcuts";
+import { Keycaps, KeyWords } from "../keyboard/keycaps";
 
 /**
  * Focus through the menu so the first arrow moves from the focused entry. The menu starts on its first entry; a drop menu on the
  * first action that can run and changes something, or else on the first entry that can be chosen. The entry is picked first and
  * focused once, so that no other one is read out on the way.
  */
-@Directive({ selector: "[appFocusMenu]" })
+@Directive({ selector: "[appFocusMenu]", host: { "(keydown)": "color($event)" } })
 class FocusMenu {
+  private readonly menu = inject(CdkMenu);
+
+  /** In a row of colors Left and Right move between the colors. */
+  protected color(event: KeyboardEvent): void {
+    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    const row = (event.target as Element).closest(".swatches");
+    if (!step || !row || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const colors = Array.from(row.querySelectorAll(".swatch"));
+    const next = colors[(colors.indexOf(event.target as Element) + step + colors.length) % colors.length];
+    const item = this.menu.items.find((candidate) => candidate._elementRef.nativeElement === next);
+    event.preventDefault();
+    if (item) this.menu.setActiveMenuItem(item);
+  }
+
   constructor() {
-    const menu = inject(CdkMenu);
+    const menu = this.menu;
     const element = inject<ElementRef<HTMLElement>>(ElementRef);
     afterNextRender(() => {
       const wanted = element.nativeElement.querySelector(".pictured:not(.unavailable):not(.idle)");
@@ -37,10 +53,38 @@ class FocusMenu {
   }
 }
 
+/** Where the user was in a text field, and the text that the field held then. */
+interface Caret {
+  readonly value: string;
+  readonly start: number;
+  readonly end: number;
+  readonly direction: "forward" | "backward" | "none";
+}
+
+function isTextField(element: Element | null): element is HTMLInputElement | HTMLTextAreaElement {
+  return element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement;
+}
+
+function caretOf(element: Element | null): Caret | null {
+  if (!isTextField(element) || element.selectionStart === null) return null;
+  return { value: element.value, start: element.selectionStart, end: element.selectionEnd!, direction: element.selectionDirection ?? "none" };
+}
+
+/**
+ * The browser gives the focus of a closing modal dialog back while the rest of the window is still inert: a text field then has the
+ * focus, takes no typing and may have lost its caret. Setting the selection again gives it the caret where the user left it, or at
+ * the end of a text that changed meanwhile.
+ */
+function restoreCaret(element: HTMLElement | null, left: Caret | null): void {
+  if (!isTextField(element) || element !== document.activeElement || element.selectionStart === null) return;
+  if (left?.value === element.value) element.setSelectionRange(left.start, left.end, left.direction);
+  else element.setSelectionRange(element.value.length, element.value.length);
+}
+
 @Component({
   selector: "app-overlays",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CleanupWindow, CreateWindow, RemovalWindow, ExplainWindow, HistoryPicture, CommandPanel, DraftSettings, UpdatePanel, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu],
+  imports: [CleanupWindow, CreateWindow, RemovalWindow, ExplainWindow, HistoryPicture, CommandPanel, DraftSettings, UpdatePanel, Shortcuts, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu, Keycaps, KeyWords],
   templateUrl: "./overlays.html",
   styleUrl: "./overlays.scss",
 })
@@ -52,7 +96,9 @@ export class Overlays {
   private readonly trigger = viewChild.required(CdkContextMenuTrigger);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog");
   private previous: HTMLElement | null = null;
+  private caret: Caret | null = null;
   private focusTab = false;
+  private readonly app = inject(ApplicationRef);
   private readonly removal = viewChild(RemovalWindow);
   private readonly cleanup = viewChild(CleanupWindow);
   private readonly creation = viewChild(CreateWindow);
@@ -152,12 +198,18 @@ export class Overlays {
           const gone = this.focusTab || (!!this.previous && !this.previous.isConnected);
           const back = gone ? document.querySelector<HTMLElement>('[data-testid="tab"].active [role="tab"]') : this.previous;
           back?.focus({ preventScroll: true });
+          restoreCaret(back, back === this.previous ? this.caret : null);
           this.previous = null;
+          this.caret = null;
           this.focusTab = false;
           this.store.startRename();
           return;
         }
-        this.previous ??= document.activeElement as HTMLElement;
+        // Read before the dialog opens: behind it the browser may drop the caret of the field.
+        if (!this.previous) {
+          this.previous = document.activeElement as HTMLElement;
+          this.caret = caretOf(this.previous);
+        }
         if (overlay.kind === "menu") {
           trigger.open({ x: overlay.x, y: overlay.y });
         } else {
@@ -191,6 +243,9 @@ export class Overlays {
     // A removal or a creation that runs is not hidden: its end has to be said.
     if (this.removal()?.busy() || this.cleanup()?.busy() || this.creation()?.busy()) return;
     this.store.dismissOverlay();
+    // By Escape, and by the button of a question: the surface goes and the focus is back before the next key, which would else meet
+    // the closing surface and be lost.
+    if (event) this.app.tick();
   }
 
   /** `tabGone` says that the view that had the focus belonged to a tab that was removed, and is being replaced. */
@@ -204,18 +259,21 @@ export class Overlays {
     const tab = this.tab();
     this.store.dismissOverlay();
     if (tab) void this.store.closeConfirmed(tab.id);
+    this.app.tick();
   }
 
   protected confirmAction(): void {
     const confirmation = this.confirmation();
     this.store.dismissOverlay();
     confirmation?.run();
+    this.app.tick();
   }
 
   protected confirmAlternate(): void {
     const confirmation = this.confirmation();
     this.store.dismissOverlay();
     confirmation?.alternate?.run();
+    this.app.tick();
   }
 
   protected confirmPrompt(prompt: PromptSpec, result: PromptResult): void {

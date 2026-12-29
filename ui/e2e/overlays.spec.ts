@@ -568,7 +568,7 @@ test("a Mac Ctrl+click opens a menu without selecting the clicked row", async ({
   await page.keyboard.press("Escape");
   await page.keyboard.press("Meta+p");
   await expect(input(page)).toBeFocused();
-  await expect(dialog(page)).toContainText("Cmd+W");
+  await expect(dialog(page).locator('app-keys[aria-label="Command+W"]').first()).toBeVisible();
 });
 
 test("review pictures of the overlays at normal and minimum sizes", async ({ signedIn: page }) => {

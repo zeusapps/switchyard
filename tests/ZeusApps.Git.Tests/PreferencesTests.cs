@@ -18,6 +18,19 @@ public sealed class PreferencesTests
     }
 
     [Fact]
+    public void Key_hints_are_on_by_default_also_from_an_old_file_and_stay_off()
+    {
+        using var folder = new TempFolder();
+        var path = folder.File("preferences.json");
+        File.WriteAllText(path, """{"theme":"dark"}""");
+        Assert.True(new PreferencesStore(path).Current.KeyHints);
+
+        new PreferencesStore(path).Update(p => p with { KeyHints = false });
+
+        Assert.False(new PreferencesStore(path).Current.KeyHints);
+    }
+
+    [Fact]
     public void A_new_data_folder_gives_defaults()
     {
         using var folder = new TempFolder();

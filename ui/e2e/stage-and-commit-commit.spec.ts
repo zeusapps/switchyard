@@ -68,6 +68,9 @@ test.describe("the commit box", () => {
     await summary(page).fill("Fix the parser");
     await commitButton(page).click();
 
+    // Changes are left: the focus goes to them, and the diff of the first one lies over the graph.
+    await expect(page.getByTestId("diff-path")).toHaveText("c.txt");
+    await page.getByTestId("close-diff").click();
     await expect(graph(page).locator("app-graph-row .subject", { hasText: /^Fix the parser$/ })).toBeVisible();
     expect(repo.git("log", "-1", "--format=%s").trim()).toBe("Fix the parser");
     expect(repo.git("show", "--name-only", "--format=", "HEAD").trim().split("\n").sort()).toEqual(["a.txt", "b.txt"]);
@@ -185,6 +188,9 @@ test.describe("amending", () => {
     await summary(page).fill("New subject");
     await commitButton(page).click();
 
+    // Changes are left: the focus goes to them, and the diff of the first one lies over the graph.
+    await expect(page.getByTestId("diff-path")).toHaveText("b.txt");
+    await page.getByTestId("close-diff").click();
     await expect(graph(page).locator("app-graph-row .subject", { hasText: /^New subject$/ })).toBeVisible();
     await expect(graph(page).locator("app-graph-row .subject", { hasText: /^Old subject$/ })).toHaveCount(0);
     expect(repo.git("log", "-1", "--format=%s").trim()).toBe("New subject");
@@ -245,7 +251,8 @@ test.describe("the commit box keeps the keyboard and its size", () => {
 
     await expect(page.getByTestId("commit-error")).toHaveCount(0);
     expect(repo.git("log", "-1", "--format=%s").trim()).toBe("Change a");
-    await expect(summary(page)).toBeFocused();
+    // A change is left: the keyboard is on it.
+    await expect(page.getByTestId("file-list")).toBeFocused();
   });
 
   test("returns the focus from the Commit button to the summary after a refusal, and Ctrl+Enter then commits", async ({ signedIn: page }) => {

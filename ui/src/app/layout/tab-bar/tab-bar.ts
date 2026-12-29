@@ -1,27 +1,31 @@
 import { CdkDrag, CdkDragDrop, CdkDropList, DragDropModule } from "@angular/cdk/drag-drop";
 import { CdkScrollable } from "@angular/cdk/scrolling";
-import { DOCUMENT } from "@angular/common";
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, inject, untracked, viewChild } from "@angular/core";
-import { isMac, openShortcutText, shortcutLetter } from "../../shared/platform";
 import { ThemePicker } from "../../shared/theme-picker/theme-picker";
 import { MenuItem } from "../../shared/menu-target";
+import { Keycaps } from "../keyboard/keycaps";
+import { KeyHint } from "../keyboard/key-hint";
 import { AppStore } from "../../state/app.store";
 import { BarItem, barItems, movedInGroup, movedItem } from "../../state/tab-order";
+import { KeyMap } from "../overlays/keymap";
 import { NameField } from "./name-field";
+import { RowKeys } from "../../shared/row-keys";
 import { TabItem } from "./tab-item";
 
-/** The top bar: the app name, the repository tabs, the open button and the theme choice. Also takes the tab shortcuts. */
+/** The top bar: the app name, the repository tabs, the open button and the theme choice. */
 @Component({
   selector: "app-tab-bar",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuItem, NameField, TabItem, ThemePicker, DragDropModule, CdkScrollable],
+  imports: [MenuItem, NameField, TabItem, ThemePicker, DragDropModule, CdkScrollable, KeyHint, Keycaps, RowKeys],
   templateUrl: "./tab-bar.html",
   styleUrl: "./tab-bar.scss",
 })
 export class TabBar {
   protected readonly store = inject(AppStore);
-  protected readonly commandsShortcut = isMac() ? "Cmd+P" : "Ctrl+P";
-  protected readonly shortcut = openShortcutText();
+  private readonly keys = inject(KeyMap);
+  protected readonly commandsShortcut = computed(() => this.keys.text("command-panel"));
+  protected readonly commandsKey = computed(() => this.keys.key("command-panel"));
+  protected readonly shortcut = computed(() => this.keys.text("open"));
   protected readonly items = computed(() => barItems(this.store.tabs()));
   private readonly list = viewChild.required<ElementRef<HTMLElement>>("list");
   /** What can move the active tab out of view: another active tab, and another order or other names of the tabs. */
@@ -30,12 +34,7 @@ export class TabBar {
   );
 
   constructor() {
-    // In the capture phase, so that no element inside the window can take the key first, wherever the focus is.
-    const root = inject(DOCUMENT);
-    const listener = (event: KeyboardEvent) => this.key(event);
-    root.addEventListener("keydown", listener, true);
     const destroyed = inject(DestroyRef);
-    destroyed.onDestroy(() => root.removeEventListener("keydown", listener, true));
 
     afterRenderEffect(() => {
       this.layout();
@@ -129,44 +128,5 @@ export class TabBar {
   protected droppedInGroup(key: string, event: CdkDragDrop<BarItem>): void {
     const ids = movedInGroup(this.store.tabs(), key, event.previousIndex, event.currentIndex);
     if (ids) void this.store.reorder(ids);
-  }
-
-  protected key(event: KeyboardEvent): void {
-    // The field in which a name is typed keeps its keys.
-    if (event.target instanceof Element && event.target.closest("app-name-field")) return;
-    const modifier = isMac() ? event.metaKey : event.ctrlKey;
-    const key = shortcutLetter(event);
-    const overlay = this.store.overlay();
-    if (modifier && !event.shiftKey && !event.altKey && key === "p") {
-      event.preventDefault();
-      if (!event.repeat) {
-        if (!overlay) this.store.showCommands();
-        else if (overlay.kind === "commands") this.store.dismissOverlay();
-      }
-      return;
-    }
-    if (overlay) {
-      // The CDK normally dismisses a menu on Tab. Keep focus inside until the user chooses or dismisses it.
-      if (overlay.kind === "menu" && event.key === "Tab") {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-      if ((modifier && ["o", "w", "f"].includes(key)) || (event.ctrlKey && ["Tab", "PageUp", "PageDown"].includes(event.key))) event.preventDefault();
-      return;
-    }
-    if (modifier && !event.shiftKey && !event.altKey && key === "o") {
-      event.preventDefault();
-      if (!event.repeat) this.open();
-    } else if (modifier && !event.shiftKey && !event.altKey && key === "w") {
-      event.preventDefault();
-      const id = this.store.activeId();
-      if (id && !event.repeat) this.close(id);
-    } else if (event.ctrlKey && !event.altKey && !event.metaKey && event.key === "Tab") {
-      event.preventDefault();
-      void this.store.activateNeighbor(event.shiftKey ? -1 : 1);
-    } else if (event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey && (event.key === "PageUp" || event.key === "PageDown")) {
-      event.preventDefault();
-      void this.store.moveActive(event.key === "PageUp" ? -1 : 1);
-    }
   }
 }

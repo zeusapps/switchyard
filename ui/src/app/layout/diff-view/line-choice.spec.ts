@@ -170,10 +170,42 @@ describe("LineChoiceState", () => {
     expect(choice.chosen().size).toBe(0);
   });
 
-  it("finds the nearest changed line and clears", () => {
+  it("lets go of a range of the arrows when an arrow moves on without Shift, and keeps lines chosen one by one", () => {
     const choice = state();
-    expect(choice.moveToNearest(7)).toBe(9);
-    expect(choice.moveToNearest(100)).toBe(12);
+    choice.arrow("down", false);
+    choice.arrow("down", true);
+    choice.arrow("down", false);
+    expect(choice.chosen().size).toBe(0);
+    choice.space();
+    choice.arrow("down", false);
+    expect(choice.chosen().size).toBe(1);
+  });
+
+  it("lets go of a range with a plain arrow also at the first and the last change", () => {
+    for (const [from, direction] of [[3, "up"], [12, "down"]] as const) {
+      const choice = state();
+      choice.click(from, { shift: false, toggle: false });
+      choice.clearChosen();
+      choice.arrow(direction, true);
+      expect(choice.chosen().size).toBe(1);
+      expect(choice.arrow(direction, false)).toBeNull();
+      expect([choice.chosen().size, choice.cursor()]).toEqual([0, from]);
+    }
+  });
+
+  it("chooses the line at the cursor with Shift and an arrow where no line follows that way", () => {
+    const choice = state();
+    choice.click(12, { shift: false, toggle: false });
+    choice.clearChosen();
+    expect(choice.arrow("down", true)).toBe(12);
+    expect([...choice.chosen()]).toEqual([12]);
+  });
+
+  it("puts the cursor on a line with nothing chosen, and clears", () => {
+    const choice = state();
+    choice.click(3, { shift: false, toggle: false });
+    choice.place(9);
+    expect([choice.cursor(), choice.chosen().size]).toEqual([9, 0]);
     choice.space();
     choice.clear();
     expect(choice.chosen().size).toBe(0);

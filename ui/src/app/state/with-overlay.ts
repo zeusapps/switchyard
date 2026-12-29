@@ -120,6 +120,8 @@ type Overlay =
   | { kind: "confirm"; confirmation: Confirmation }
   | { kind: "prompt"; prompt: Prompt }
   | { kind: "commands"; page: ThemeKind | null }
+  /** The keyboard shortcuts screen. */
+  | { kind: "shortcuts" }
   /** The client and the instructions of commit message drafts. `focus` is the part that the command asked for. */
   | { kind: "draft"; focus: "client" | "instructions" }
   /** The update panel: the offer, Install update, Restart now and the automatic-check setting. */
@@ -150,6 +152,7 @@ export function withOverlay() {
         askConfirmation: (confirmation: Confirmation) => open({ kind: "confirm", confirmation }),
         askPrompt: (prompt: Prompt) => open({ kind: "prompt", prompt }),
         showCommands: (page: ThemeKind | null = null) => open({ kind: "commands", page }),
+        showShortcuts: () => open({ kind: "shortcuts" }),
         showUpdates: () => open({ kind: "updates" }),
         showExplanation: (explanation: Explanation) => open({ kind: "explain", explanation }),
         askRemoval: (id: string, path: string) => open({ kind: "removal", id, path }),
