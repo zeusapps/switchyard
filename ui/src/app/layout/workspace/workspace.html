@@ -1,10 +1,13 @@
-<div class="grid" [style.grid-template-columns]="sidebarWidth() + 'px 0 minmax(0, 1fr) 0 ' + detailsWidth() + 'px'">
-  <app-sidebar />
+<div class="grid" [style.grid-template-columns]="columns()">
+  <app-sidebar [class.collapsed]="sidebarCollapsed()" [attr.inert]="sidebarCollapsed() ? '' : null" [style.min-width.px]="sidebarCollapsed() ? sidebarWidth() : null" />
   <app-resize-handle
     label="Resize sidebar"
     [value]="sidebarWidth()"
     [min]="sidebarLimits().min"
     [max]="sidebarUpTo()"
+    [collapsible]="true"
+    [collapsed]="sidebarCollapsed()"
+    (collapsedChange)="sides.set('sidebar', $event)"
     (valueChange)="store.setSidebarWidth($event)"
     (reset)="resetSidebar()"
   />
@@ -15,8 +18,11 @@
     [value]="detailsWidth()"
     [min]="detailsLimits().min"
     [max]="detailsUpTo()"
+    [collapsible]="true"
+    [collapsed]="detailsCollapsed()"
+    (collapsedChange)="sides.set('details', $event)"
     (valueChange)="store.setDetailsWidth($event)"
     (reset)="resetDetails()"
   />
-  <app-details-panel />
+  <app-details-panel [class.collapsed]="detailsCollapsed()" [attr.inert]="detailsCollapsed() ? '' : null" [style.min-width.px]="detailsCollapsed() ? detailsWidth() : null" />
 </div>

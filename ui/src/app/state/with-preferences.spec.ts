@@ -33,6 +33,21 @@ describe("withPreferences", () => {
     expect(failing.store.theme()).toBe("system");
   });
 
+  it("reads the collapsed panels, both open from a file without them, and saves them with the widths kept", async () => {
+    const old = setup();
+    await old.store.loadPreferences();
+    expect([old.store.sidebarCollapsed(), old.store.detailsCollapsed()]).toEqual([false, false]);
+    old.store.setDetailsCollapsed(true);
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(old.saved).toEqual([{ detailsCollapsed: true }]);
+    expect(old.store.detailsWidth()).toBe(400);
+
+    TestBed.resetTestingModule();
+    const { store } = setup({ preferences: async () => ({ theme: "dark", sidebarWidth: 300, detailsWidth: 400, sidebarCollapsed: true, detailsCollapsed: false }) });
+    await store.loadPreferences();
+    expect([store.sidebarCollapsed(), store.detailsCollapsed()]).toEqual([true, false]);
+  });
+
   it("reads and saves the color themes for light and dark", async () => {
     const { store, saved } = setup({ preferences: async () => ({ theme: "dark", sidebarWidth: 300, detailsWidth: 400, lightTheme: "switchyard", darkTheme: "nord" }) });
     await store.loadPreferences();

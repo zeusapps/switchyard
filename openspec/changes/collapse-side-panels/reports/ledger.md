@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 18:09
-- Stage: 3. Review, the recheck of fix round 1 with the last full checks
+- Updated (UTC): 2026-12-29 19:06
+- Stage: 5. Accept, done; gate B
 - Target: the dirty tree on `d690996` against `6b5bc8d`: `files=32 diff=8702c738791b untracked=6/c5004109cab4`
-- Waiting for the user: nothing
-- Next: triage of both recheck reports; then acceptance, the trial package and gate B
+- Waiting for the user: the trial, and the approval of push and merge
+- Next: after the user's approval: push, the CI run, merge, archive, the roadmap's status, removal of the branch and the trial folder
 
 ## Current orchestrator
 
@@ -38,25 +38,27 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 3 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Final review of the change; full .NET suite, full browser suite in Edge, changed views in WebKit | `6b5bc8d`, `diff=db3cf2b4a06b` | 2026-12-29 10:25 | 2026-12-29 11:01 | done: 1 warning, 3 suggestions; every check passed on Windows; identity unchanged | `reports/qa-001.md`, `screenshots/qa-001-*` | QA-001 to QA-020 |
 | 4 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Final review of the change | `6b5bc8d`, `diff=db3cf2b4a06b` | 2026-12-29 10:25 | 2026-12-29 10:29 | done: 1 warning, 5 suggestions; identity unchanged | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-020 |
 | 5 | developer | Claude Code / sonnet (role default) | none | Fix round 1: ANALYSIS-001 with QA-001, QA-004, the comment of ANALYSIS-004 | `6b5bc8d`, `diff=db3cf2b4a06b` | 2026-12-29 17:28 | 2026-12-29 18:09 | done: the three fixes; its checks passed on Windows | 7 files changed again; 9 pictures taken again | none |
-| 6 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-001 and QA-004; full .NET suite, full browser suite in Edge, changed views in WebKit | `6b5bc8d`, `diff=8702c738791b` | 2026-12-29 18:09 | | running | `reports/qa-002.md`, `screenshots/qa-002-*` | QA-021 to QA-030 |
-| 7 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-001 and the comment of ANALYSIS-004 | `6b5bc8d`, `diff=8702c738791b` | 2026-12-29 18:09 | | running | `reports/analysis-002.md` | ANALYSIS-021 to ANALYSIS-030 |
+| 6 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-001 and QA-004; full .NET suite, full browser suite in Edge, changed views in WebKit | `6b5bc8d`, `diff=8702c738791b` | 2026-12-29 18:09 | 2026-12-29 19:06 | done: QA-001 and QA-004 verified, 1 new suggestion; every check passed on Windows; identity unchanged | `reports/qa-002.md`, `screenshots/qa-002-button-states.png` | QA-021 to QA-030 |
+| 7 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-001 and the comment of ANALYSIS-004 | `6b5bc8d`, `diff=8702c738791b` | 2026-12-29 18:09 | 2026-12-29 18:22 | done: ANALYSIS-001 verified, the comment true, 1 new suggestion; identity unchanged | `reports/analysis-002.md` | ANALYSIS-021 to ANALYSIS-030 |
 
 ## Findings
 
-Open 2 · deferred 7 · verified 0 · dismissed 0 · duplicate 1
+Open 0 · deferred 9 · verified 2 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | analysis-001 | 2.4; "A collapsed panel opens when it is needed" | warning | yes: the code and the specs disagree | fixed, recheck running | code analyzer, QA | |
-| QA-004 | qa-001 | 2.1; "Collapse the side panels" | suggestion | no | fixed, recheck running | QA | |
+| ANALYSIS-001 | analysis-001 | 2.4; "A collapsed panel opens when it is needed" | warning | yes: the code and the specs disagree | verified | PM | analysis-002, qa-002 |
+| QA-004 | qa-001 | 2.1; "Collapse the side panels" | suggestion | no | verified | PM | qa-002 |
 | ANALYSIS-002 | analysis-001 | 1.2 | suggestion | no | deferred | PM | |
 | ANALYSIS-003 | analysis-001 | 2.1 | suggestion | no | deferred | PM | |
 | ANALYSIS-004 | analysis-001 | 2.1 | suggestion | no | deferred | PM | |
 | ANALYSIS-005 | analysis-001 | 2.3 | suggestion | no | deferred | PM | |
 | ANALYSIS-006 | analysis-001 | tests | suggestion | no | deferred | PM | |
-| QA-001 | qa-001 | 2.4; "A collapsed panel opens when it is needed" | warning | yes | duplicate of ANALYSIS-001 | PM | |
+| QA-001 | qa-001 | 2.4; "A collapsed panel opens when it is needed" | warning | yes | duplicate of ANALYSIS-001, verified | PM | qa-002 |
 | QA-002 | qa-001 | 1.2, 2.3; design decision 9 | suggestion | no | deferred | PM | |
 | QA-003 | qa-001 | 2.2; design decision 3 | suggestion | no | deferred | PM | |
+| QA-021 | qa-002 | main spec `keyboard-operation`, "Go in and go back" | suggestion | no: older than this change | deferred | PM | |
+| ANALYSIS-021 | analysis-002 | 2.1 | suggestion | no | deferred | PM | |
 
 ## History
 
@@ -125,16 +127,30 @@ Open 2 · deferred 7 · verified 0 · dismissed 0 · duplicate 1
 - The developer's checks on Windows: build (with the known warning on the bundle's size), 1,310 unit tests, format, `side-panels.spec.ts` 14 each in Edge and WebKit, three keyboard specs in Edge 33 passed. The two new unit tests fail on the old code; the new browser test was not run against the old code.
 - The PM confirmed the identity line with the script.
 
+### 2026-12-29 19:06 · Rechecks triaged, the change accepted
+
+- ANALYSIS-001 verified by the analyzer: `SidePanels.open` is the one place that opens a panel, and each move into a panel calls it. The analyzer put the old behavior back in a copy outside the repository; the two new unit tests and the changed test for the move after a commit fail there.
+- QA-001 and QA-004 verified by QA's own trial on Windows. The move after a commit matches the specs: with the details panel collapsed the history has the focus and the panel stays closed.
+- Last full checks on this target, Windows, by QA: build, the full .NET suite 1,260 passed, 1,310 unit tests of the interface, format, the full browser suite in Edge 715 passed and 127 skipped, the WebKit specs of the first review 179 passed and 18 skipped, hygiene with no hit.
+- QA-021, new, a suggestion, older than this change: with the details panel open, "Go back" from the command panel leaves the focus in the diff, because the closing panel gives the focus back; Escape works. ANALYSIS-021, new, a suggestion: the pressed look of the panel buttons repeats the mixin `switch-group`. Both are deferred by the severity gate.
+- Acceptance by the PM: every task has evidence in the handoffs and reports; the PM looked at the pictures of the four states in both themes and at the button states. PM tasks 3.5 and 3.6 are done: the roadmap's row, and the three keys in the README, which are the keys of the key map (`Mod+B`, `Mod+Alt+B`, `Mod+Shift+B`).
+- Not verified: macOS, the real window, a real forced-colors theme, a real keyboard layout with AltGr.
+- The PM read both reports for private details; no hit.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| QA-002 | A drag that collapses a panel in a narrow window saves the shown width in place of the kept one | not moved yet; known limit in the roadmap's row |
+| QA-003 | On a layout where AltGr with B types a character, the key also collapses the details panel | not moved yet; known limit in the roadmap's row |
+| QA-021 | "Go back" from the command panel leaves the focus in the diff when the details panel is open | not moved yet |
+| ANALYSIS-002 to ANALYSIS-006, ANALYSIS-021 | Suggestions on the code's structure and tests | not moved yet |
 
 ## Completion
 
-- Current reports: none
-- Acceptance: not started
-- Findings: none
-- Gaps not verified: everything
-- Commit: plan only, not pushed, and its CI run: not run
-- OpenSpec tasks: none done
+- Current reports: `qa-002.md`, `analysis-002.md`
+- Acceptance: accepted by the PM on 2026-12-29; gate B open
+- Findings: 2 verified, 1 duplicate, 9 deferred suggestions, none open
+- Gaps not verified: macOS, the real window, a real forced-colors theme, a real keyboard layout with AltGr
+- Commit: on `change/collapse-side-panels`, not pushed, and its CI run: not run
+- OpenSpec tasks: all 14 done

@@ -3,6 +3,7 @@ import { ResizeHandle } from "../../shared/resize-handle/resize-handle";
 import { AppStore } from "../../state/app.store";
 import { DEFAULT_DETAILS_WIDTH, DEFAULT_SIDEBAR_WIDTH } from "../../state/with-preferences";
 import { DetailsPanel } from "../details-panel/details-panel";
+import { SidePanels } from "../keyboard/side-panels";
 import { MainView } from "../main-view/main-view";
 import { Sidebar } from "../sidebar/sidebar";
 
@@ -10,9 +11,14 @@ export const SIDEBAR_LIMITS = { min: 180, max: 480 } as const;
 export const DETAILS_LIMITS = { min: 260, max: 640 } as const;
 /** The main view keeps at least this much room while the panels are resized. */
 export const MAIN_MIN_WIDTH = 360;
+/** The room of a collapsed panel: its handle, as an edge at the window's side. */
+export const EDGE_WIDTH = 6;
 const MIN_WINDOW_WIDTH = 800;
 
-/** Sidebar, main view and details panel side by side, with a handle on each border. Keeps the main view from collapsing. */
+/**
+ * Sidebar, main view and details panel side by side, with a handle on each border. Keeps the main view from collapsing. Each side
+ * panel can be collapsed: it takes no room then but its handle.
+ */
 @Component({
   selector: "app-workspace",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,6 +29,9 @@ const MIN_WINDOW_WIDTH = 800;
 })
 export class Workspace {
   protected readonly store = inject(AppStore);
+  protected readonly sides = inject(SidePanels);
+  protected readonly sidebarCollapsed = computed(() => this.sides.collapsed("sidebar"));
+  protected readonly detailsCollapsed = computed(() => this.sides.collapsed("details"));
   protected readonly viewport = signal(window.innerWidth);
 
   /**
@@ -34,15 +43,25 @@ export class Workspace {
   protected readonly detailsLimits = computed(() => scaled(DETAILS_LIMITS, this.scale()));
 
   /** What the two panels may share. The saved sizes are kept as they are; only the sizes in use shrink in a small window. */
-  private readonly room = computed(() =>
-    Math.max(this.viewport() - MAIN_MIN_WIDTH * this.scale(), this.sidebarLimits().min + this.detailsLimits().min),
-  );
+  private readonly room = computed(() => {
+    const edges = (this.sidebarCollapsed() ? EDGE_WIDTH : 0) + (this.detailsCollapsed() ? EDGE_WIDTH : 0);
+    const least = (this.sidebarCollapsed() ? 0 : this.sidebarLimits().min) + (this.detailsCollapsed() ? 0 : this.detailsLimits().min);
+    return Math.max(this.viewport() - MAIN_MIN_WIDTH * this.scale() - edges, least);
+  });
 
+  /** The width of each panel. A collapsed one has the width at which its content stays laid out, unseen. */
   private readonly sizes = computed(() => {
     const { min: sidebarMin, max: sidebarMax } = this.sidebarLimits();
     const { min: detailsMin, max: detailsMax } = this.detailsLimits();
     const sidebar = clamp(this.store.sidebarWidth(), sidebarMin, sidebarMax);
     const details = clamp(this.store.detailsWidth(), detailsMin, detailsMax);
+    if (this.sidebarCollapsed() || this.detailsCollapsed()) {
+      // One panel at most takes room, and it has all of it.
+      return {
+        sidebar: this.sidebarCollapsed() ? sidebar : Math.min(sidebar, this.room()),
+        details: this.detailsCollapsed() ? details : Math.min(details, this.room()),
+      };
+    }
     const overflow = sidebar + details - this.room();
     if (overflow <= 0) return { sidebar, details };
     // Both panels give up room in proportion to how far they are above their minimum.
@@ -54,8 +73,18 @@ export class Workspace {
 
   protected readonly sidebarWidth = computed(() => Math.round(this.sizes().sidebar));
   protected readonly detailsWidth = computed(() => Math.round(this.sizes().details));
-  protected readonly sidebarUpTo = computed(() => Math.max(this.sidebarLimits().min, Math.min(this.sidebarLimits().max, this.room() - this.detailsWidth())));
-  protected readonly detailsUpTo = computed(() => Math.max(this.detailsLimits().min, Math.min(this.detailsLimits().max, this.room() - this.sidebarWidth())));
+  protected readonly sidebarUpTo = computed(() => this.upTo(this.sidebarLimits(), this.detailsCollapsed() ? 0 : this.detailsWidth()));
+  protected readonly detailsUpTo = computed(() => this.upTo(this.detailsLimits(), this.sidebarCollapsed() ? 0 : this.sidebarWidth()));
+
+  protected readonly columns = computed(() => {
+    const sidebar = this.sidebarCollapsed() ? `0px ${EDGE_WIDTH}px` : `${this.sidebarWidth()}px 0px`;
+    const details = this.detailsCollapsed() ? `${EDGE_WIDTH}px 0px` : `0px ${this.detailsWidth()}px`;
+    return `${sidebar} minmax(0, 1fr) ${details}`;
+  });
+
+  private upTo(limits: { min: number; max: number }, other: number): number {
+    return Math.max(limits.min, Math.min(limits.max, this.room() - other));
+  }
 
   protected measure(): void {
     this.viewport.set(window.innerWidth);

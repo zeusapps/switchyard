@@ -31,7 +31,7 @@ it("offers only commands that can run with the current selection and tab", () =>
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
   const actions = TestBed.inject(Actions);
   const ids = () => actions.commands().map((action) => action.id);
-  expect(ids()).toEqual(["open", "system", "light", "dark", "theme-light", "theme-dark", "calm-mode", "check-updates", "automatic-updates", "author-pictures", "draft-client", "shortcuts", "reload-keys", "open-key-file", "key-hints"]);
+  expect(ids()).toEqual(["open", "system", "light", "dark", "theme-light", "theme-dark", "calm-mode", "check-updates", "automatic-updates", "author-pictures", "draft-client", "shortcuts", "reload-keys", "open-key-file", "key-hints", "toggle-sidebar", "toggle-details", "toggle-panels"]);
   activeId.set("tab");
   expect(ids()).toContain("close");
   expect(ids()).toContain("draft-instructions");
@@ -689,6 +689,66 @@ describe("the key file and the key hints", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     listed("open-key-file").run();
     await vi.waitFor(() => expect(map.notice()).toEqual(["Opening a file is not available here. The key file is data/keymap.json"]));
+  });
+});
+
+describe("the commands of the side panels", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  function setup(files = true) {
+    const sidebar = signal(false);
+    const details = signal(false);
+    const flag = (value: typeof sidebar, root: string) => (collapsed: boolean) => {
+      value.set(collapsed);
+      document.querySelector(root)!.toggleAttribute("inert", collapsed);
+    };
+    const none = () => null;
+    const store = {
+      activeId: () => "a", tabs: () => [tab("a")], activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none,
+      activeStatus: () => ({ hasChanges: true }), activeChosen: none, activeWorkingTreeSelected: () => true, activeDraftRunning: () => false, activeDraftReason: none,
+      references: () => ({}), operations: () => ({}), integrating: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
+      keyHints: () => true, overlay: none, sidebarCollapsed: sidebar, detailsCollapsed: details,
+      setSidebarCollapsed: flag(sidebar, "app-sidebar"), setDetailsCollapsed: flag(details, "app-details-panel"),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+    document.body.innerHTML = `<app-main-view><button id="main">m</button></app-main-view>
+<app-sidebar><div data-testid="sidebar-tree" tabindex="0" id="sidebar"></div></app-sidebar>
+<app-details-panel>${files ? '<div data-testid="file-list" tabindex="0" id="files"></div>' : ""}<div data-testid="commit-box"><input data-testid="commit-summary" id="summary"></div></app-details-panel>`;
+    const actions = TestBed.inject(Actions);
+    const titles = () => actions.commands().filter((action) => action.id.startsWith("toggle-") && action.group === "View").map((action) => action.title);
+    const collapsed = () => [sidebar(), details()];
+    const collapse = () => actions.command("toggle-panels").run();
+    return { actions, titles, collapsed, collapse };
+  }
+
+  it("are named by what they do now", () => {
+    const { actions, titles, collapse } = setup();
+    expect(titles()).toEqual(["Collapse sidebar", "Collapse details panel", "Collapse both panels"]);
+    collapse();
+    expect(titles()).toEqual(["Show sidebar", "Show details panel", "Bring the panels back"]);
+    expect(actions.command("toggle-sidebar").shortcut).toBe("Mod+B");
+  });
+
+  it.each([
+    ["panel-sidebar", "sidebar", [false, true]],
+    ["panel-files", "files", [true, false]],
+    ["panel-message", "summary", [true, false]],
+    ["commit", "summary", [true, false]],
+  ] as const)("open the panel of %s first", async (id, focused, state) => {
+    const { actions, collapsed, collapse } = setup();
+    collapse();
+    actions.command(id, document.getElementById("main")).run();
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe(focused));
+    expect(collapsed()).toEqual(state);
+  });
+
+  it("leave the panel collapsed when there is nothing in it to go to", () => {
+    const { actions, collapsed, collapse } = setup(false);
+    collapse();
+    expect(actions.command("panel-files").unavailable).toBe("No changed files are shown.");
+    expect(collapsed()).toEqual([true, true]);
   });
 });
 

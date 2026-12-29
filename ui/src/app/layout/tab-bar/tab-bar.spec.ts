@@ -8,11 +8,11 @@ import { TabBar } from "./tab-bar";
 const member = (id: string, shortName: string, overrides: Partial<RepositoryTab> = {}) =>
   tab(id, { group: "g", groupName: "Project", shortName, isMain: false, ...overrides });
 
-function setup(tabs: RepositoryTab[]) {
+function setup(tabs: RepositoryTab[], panels: object = {}) {
   // jsdom has no ResizeObserver.
   vi.stubGlobal("ResizeObserver", class { observe = () => undefined; disconnect = () => undefined; });
   const store = {
-    tabs: signal(tabs), activeId: signal(tabs[0]?.id ?? null), name: () => "Switchyard", theme: () => "system", shownKind: () => "dark", overlay: () => null, renaming: () => null, agentsAt: () => [], keyHints: () => true,
+    tabs: signal(tabs), activeId: signal(tabs[0]?.id ?? null), name: () => "Switchyard", theme: () => "system", shownKind: () => "dark", overlay: () => null, renaming: () => null, agentsAt: () => [], keyHints: () => true, ...panels,
   };
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
   const fixture = TestBed.createComponent(TabBar);
@@ -58,4 +58,17 @@ it("colors a single tab that has a color, and leaves the tabs of a group to thei
   const tabs = all(root, '[data-testid="tab"]') as HTMLElement[];
   expect(tabs.map((element) => element.getAttribute("data-color"))).toEqual([null, "5", null]);
   expect(tabs.map((element) => element.classList.contains("colored"))).toEqual([false, true, false]);
+});
+
+it("has a button for each side panel that says whether it is open and collapses it", () => {
+  const sidebarCollapsed = signal(false);
+  const setSidebarCollapsed = vi.fn((collapsed: boolean) => sidebarCollapsed.set(collapsed));
+  const root = setup([tab("one")], { sidebarCollapsed, detailsCollapsed: () => true, setSidebarCollapsed });
+  const sidebar = root.querySelector<HTMLButtonElement>('[data-testid="toggle-sidebar"]')!;
+  const details = root.querySelector('[data-testid="toggle-details"]')!;
+
+  expect([sidebar.getAttribute("aria-label"), sidebar.getAttribute("aria-pressed"), sidebar.title]).toEqual(["Sidebar", "true", "Collapse sidebar (Ctrl+B)"]);
+  expect([details.getAttribute("aria-label"), details.getAttribute("aria-pressed"), details.getAttribute("title")]).toEqual(["Details panel", "false", "Show details panel (Ctrl+Alt+B)"]);
+  sidebar.click();
+  expect(setSidebarCollapsed).toHaveBeenCalledWith(true);
 });

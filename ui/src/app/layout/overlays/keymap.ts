@@ -293,6 +293,9 @@ export const DEFAULT_KEYS: readonly KeyEntry[] = [
   both("close-diff", "window", "Escape"),
   both("open-menu", "window", "Menu"),
   both("open-menu", "window", "Shift+F10"),
+  both("toggle-sidebar", "window", "Mod+B"),
+  both("toggle-details", "window", "Mod+Alt+B"),
+  both("toggle-panels", "window", "Mod+Shift+B"),
 ];
 
 /** The groups of the commands, for the shortcuts screen and the key file. A command that no group names is under Other, so that none is left out. */
@@ -302,6 +305,7 @@ export const GROUPS: readonly [string, readonly string[]][] = [
   ["Commit and Git", ["commit", "draft", "fetch", "pull", "push", "create-branch", "stash", "pop", "continue-operation", "abort-operation"]],
   ["Move around", ["panel-sidebar", "panel-main", "panel-files", "panel-message", "panel-next", "panel-previous", "find"]],
   ["App and tabs", ["command-panel", "shortcuts", "open", "close", "next", "previous", "move-tab-left", "move-tab-right", "open-menu", "reload-keys", "open-key-file", "key-hints"]],
+  ["Side panels", ["toggle-sidebar", "toggle-details", "toggle-panels"]],
 ];
 
 /** The key map in use. */

@@ -377,10 +377,12 @@ internal sealed record PreferencesResponse(
     bool CalmMode,
     bool AutomaticUpdateChecks,
     bool AuthorPictures,
-    bool KeyHints)
+    bool KeyHints,
+    bool SidebarCollapsed,
+    bool DetailsCollapsed)
 {
     public static PreferencesResponse From(Preferences value) =>
-        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace, value.MarkdownView, value.LightTheme, value.DarkTheme, value.CalmMode, value.AutomaticUpdateChecks, value.AuthorPictures, value.KeyHints);
+        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace, value.MarkdownView, value.LightTheme, value.DarkTheme, value.CalmMode, value.AutomaticUpdateChecks, value.AuthorPictures, value.KeyHints, value.SidebarCollapsed, value.DetailsCollapsed);
 }
 
 /// <summary>The fields the interface may change. Fields that are left out keep their value, and the window's fields are never touched.</summary>
@@ -398,7 +400,9 @@ internal sealed record PreferencesChange(
     bool? CalmMode = null,
     bool? AutomaticUpdateChecks = null,
     bool? AuthorPictures = null,
-    bool? KeyHints = null)
+    bool? KeyHints = null,
+    bool? SidebarCollapsed = null,
+    bool? DetailsCollapsed = null)
 {
     private const int MinimumWidth = 100;
     private const int MaximumWidth = 4000;
@@ -431,5 +435,7 @@ internal sealed record PreferencesChange(
         AutomaticUpdateChecks = AutomaticUpdateChecks ?? current.AutomaticUpdateChecks,
         AuthorPictures = AuthorPictures ?? current.AuthorPictures,
         KeyHints = KeyHints ?? current.KeyHints,
+        SidebarCollapsed = SidebarCollapsed ?? current.SidebarCollapsed,
+        DetailsCollapsed = DetailsCollapsed ?? current.DetailsCollapsed,
     };
 }

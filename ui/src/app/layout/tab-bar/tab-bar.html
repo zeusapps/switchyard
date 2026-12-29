@@ -74,4 +74,10 @@
   <button type="button" class="palette" data-testid="color-themes" title="Choose color theme" aria-label="Choose color theme" (mousedown)="$event.preventDefault()" (click)="store.showCommands(store.shownKind())">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14c3 0-1-5 3-5h1c5 0 3-9-4-9Z"/><circle cx="4.5" cy="8" r=".6"/><circle cx="7" cy="5" r=".6"/><circle cx="11" cy="5.5" r=".6"/></svg>
   </button>
+  @for (button of panelButtons; track button.side) {
+    <button type="button" class="panel" [attr.data-testid]="button.command" [attr.aria-label]="button.name" [attr.aria-pressed]="!sides.collapsed(button.side)" [title]="panelTitle(button)" (mousedown)="$event.preventDefault()" (click)="sides.toggle(button.side)">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" /><path [attr.d]="'M' + button.edge + ' 2.5v11'" />@if (!sides.collapsed(button.side)) {<rect class="shown" [attr.x]="button.side === 'sidebar' ? 1.5 : 10" y="2.5" width="4.5" height="11" />}</svg>
+      <app-key-hint [command]="button.command" />
+    </button>
+  }
 </header>

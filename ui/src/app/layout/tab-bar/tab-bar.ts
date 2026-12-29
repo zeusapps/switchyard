@@ -5,6 +5,7 @@ import { ThemePicker } from "../../shared/theme-picker/theme-picker";
 import { MenuItem } from "../../shared/menu-target";
 import { Keycaps } from "../keyboard/keycaps";
 import { KeyHint } from "../keyboard/key-hint";
+import { Side, SidePanels } from "../keyboard/side-panels";
 import { AppStore } from "../../state/app.store";
 import { BarItem, barItems, movedInGroup, movedItem } from "../../state/tab-order";
 import { KeyMap } from "../overlays/keymap";
@@ -12,7 +13,7 @@ import { NameField } from "./name-field";
 import { RowKeys } from "../../shared/row-keys";
 import { TabItem } from "./tab-item";
 
-/** The top bar: the app name, the repository tabs, the open button and the theme choice. */
+/** The top bar: the app name, the repository tabs, the open button, the theme choice and the side panels' buttons. */
 @Component({
   selector: "app-tab-bar",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,6 +24,11 @@ import { TabItem } from "./tab-item";
 export class TabBar {
   protected readonly store = inject(AppStore);
   private readonly keys = inject(KeyMap);
+  protected readonly sides = inject(SidePanels);
+  protected readonly panelButtons: readonly { side: Side; command: string; name: string; word: string; edge: number }[] = [
+    { side: "sidebar", command: "toggle-sidebar", name: "Sidebar", word: "sidebar", edge: 6 },
+    { side: "details", command: "toggle-details", name: "Details panel", word: "details panel", edge: 10 },
+  ];
   protected readonly commandsShortcut = computed(() => this.keys.text("command-panel"));
   protected readonly commandsKey = computed(() => this.keys.key("command-panel"));
   protected readonly shortcut = computed(() => this.keys.text("open"));
@@ -104,6 +110,12 @@ export class TabBar {
 
   protected isDuplicate(name: string): boolean {
     return this.duplicates().has(name.toLowerCase());
+  }
+
+  protected panelTitle(button: { side: Side; command: string; word: string }): string {
+    const title = `${this.sides.collapsed(button.side) ? "Show" : "Collapse"} ${button.word}`;
+    const key = this.keys.text(button.command);
+    return key ? `${title} (${key})` : title;
   }
 
   protected open(): void {
