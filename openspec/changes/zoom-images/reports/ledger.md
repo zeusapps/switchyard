@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 12:15
-- Stage: 2. Build, fix round 2 for QA-001 (its last round) and round 1 for QA-022
-- Target: the dirty tree on `ceecb68` against `930f0ca`: `files=15 diff=dfad680e9598 untracked=9/f8809f158d2b`
+- Updated (UTC): 2026-12-29 13:45
+- Stage: 3. Review, the recheck of fix round 2
+- Target: the dirty tree on `d4abaac` against `930f0ca`: `files=15 diff=43a7e9f529d6 untracked=9/313be7ab703a`
 - Waiting for the user: nothing
-- Next: QA rechecks QA-001, QA-021 and QA-022. If QA-001 fails again, the PM stops and asks the user, as `fixRounds` 2 says
+- Next: triage of QA's third report. If QA-001 fails again, the PM stops and asks the user, as `fixRounds` 2 says
 
 ## Current orchestrator
 
@@ -38,7 +38,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 4 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round 1: ANALYSIS-001 with QA-002, QA-001, ANALYSIS-010 | `930f0ca`, `diff=9c74c4577091` | 2026-12-29 11:47 | 2026-12-29 12:00 | done: the three fixes; its checks passed on Windows | 5 files changed again; its own pictures taken again | none |
 | 5 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-001 and QA-002, with regression of the diff view | `930f0ca`, `diff=dfad680e9598` | 2026-12-29 12:00 | 2026-12-29 12:15 | done: QA-002 verified, QA-001 still fails, 2 new warnings; identity unchanged | `reports/qa-002.md`, `screenshots/qa-002-*` | QA-021 to QA-030 |
 | 6 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-001 and ANALYSIS-010 | `930f0ca`, `diff=dfad680e9598` | 2026-12-29 12:00 | 2026-12-29 12:04 | done: ANALYSIS-001 and ANALYSIS-010 verified; no new finding; identity unchanged | `reports/analysis-002.md` | ANALYSIS-021 to ANALYSIS-030 |
-| 7 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round 2: QA-001, QA-022, the text of QA-021 | `930f0ca`, `diff=dfad680e9598` | 2026-12-29 12:15 | | running | implementation in the permitted paths | none |
+| 7 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round 2: QA-001, QA-022, the text of QA-021 | `930f0ca`, `diff=dfad680e9598` | 2026-12-29 12:15 | 2026-12-29 13:43 | done: the three fixes; its checks passed on Windows | 8 files changed again; its own pictures taken again | none |
+| 8 | qa | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-001, QA-021 and QA-022, with regression of the diff view | `930f0ca`, `diff=43a7e9f529d6` | 2026-12-29 13:45 | | running | `reports/qa-003.md`, `screenshots/qa-003-*` | QA-031 to QA-040 |
 
 ## Findings
 
@@ -47,9 +48,9 @@ Open 3 · deferred 10 · verified 2 · dismissed 0 · duplicate 1
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | ANALYSIS-001 | analysis-001 | 1.2; design decision 1 | warning | yes: the goal of the step | verified | PM | analysis-002 |
-| QA-001 | qa-001 | 1.2; "Zoom into image previews", actual size | warning | yes: a scenario fails at the user's screen scale | assigned (round 2 of 2) | developer | |
-| QA-022 | qa-002 | 1.3; "Zoom at the pointer" | warning | yes: a scenario fails | assigned | developer | |
-| QA-021 | qa-002 | 1.2; the text on the fitted picture | warning | no | assigned (text only) | developer | |
+| QA-001 | qa-001 | 1.2; "Zoom into image previews", actual size | warning | yes: a scenario fails at the user's screen scale | fixed (round 2 of 2), recheck running | QA | |
+| QA-022 | qa-002 | 1.3; "Zoom at the pointer" | warning | yes: a scenario fails | fixed, recheck running | QA | |
+| QA-021 | qa-002 | 1.2; the text on the fitted picture | warning | no | fixed (text only), recheck running | QA | |
 | ANALYSIS-002 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
 | ANALYSIS-003 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
 | ANALYSIS-004 | analysis-001 | group 1 | suggestion | no | deferred | PM | |
@@ -131,6 +132,16 @@ Open 3 · deferred 10 · verified 2 · dismissed 0 · duplicate 1
 - QA-022, new, caused by the first fix, to fix: Ctrl with the wheel from the fit no longer keeps the detail under the pointer (192 pixels off at 100% in QA's trial), and one assertion of the pointer's test was weakened. The scenario "Zoom at the pointer" fails.
 - QA-021, new: with two sides in a diff view wider than 980 pixels the fitted picture opens larger than before. The PM keeps the larger picture, as recorded after analysis 2; the developer corrects the comment in the styles and the text in `docs/architecture.md`, which say that the size is kept.
 - The PM searched both new reports for private details and read the new text; no hit.
+
+### 2026-12-29 13:45 · Fix round 2 handed off, recheck assigned
+
+- The developer names two causes of QA-001: smooth sampling of a frame that starts between screen pixels, and the focus ring of the diff view drawn as an outline, with which Edge sampled the whole scrolled view again. The fix: sharp pixels at 100% with an offset of one eighth of a pixel, and the ring drawn as a border. The frame measuring of round 1 is removed.
+- The developer's own comparison of painted pixels in Edge, 57 states for each scale: no pixel differs at 1, 1.25 and 1.5; 2 of 41.8 million differ at 1.75 and 77 of 51.4 million at 2, which the developer did not examine. The new test of painted pixels fails on the code of round 1 and passes now, also in WebKit on Windows. These are the developer's claims; QA checks them.
+- QA-022: the developer did more than QA's proposed correction, because an edge can still move the picture off the point: further wheel turns at the same pointer keep the first share. The pointer's assertion is restored and extended.
+- QA-021: the comment in the styles and the text in `docs/architecture.md` corrected.
+- The developer's checks on Windows: build, 1,285 unit tests, format, `image-zoom.spec.ts` 13 each in Edge and WebKit, the diff specs in Edge 81 passed and 1 skipped. Only one sentence of the documentation changed after them.
+- For the PM before gate B: design decision 3 says sharp pixels above 200%; the code is now also sharp at exactly 100%. The planning text is corrected when the recheck passes. The measurement with the 5 MiB picture was not repeated.
+- The PM confirmed the identity line with the script.
 
 ## Follow-ups
 
