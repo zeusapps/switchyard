@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 03:38
-- Stage: 5. Accept: the review of Builds 17 to 19 is complete; waiting for Validate on the pushed commit of Build 19. Gate B is approved, also a release after the merge
+- Updated (UTC): 2026-12-29 03:40
+- Stage: 6. Close: merged and archived; the release of 0.1.4 follows
 - Target: baseline=9c79b06 files=98 diff=da686d022f7c untracked=0/e3b0c44298fc (the change after Build 19)
 - Waiting for the user: nothing
-- Next: the handoff of Build 18; QA and the code analyzer with the full suites; push; a green Validate on both systems; merge, archive, version 0.1.4, the release; the completion note; the clean-up; then shut the computer down, as the user asked
+- Next: push `main`, Validate, the tag `v0.1.4`, the release, its notes and its check; the clean-up; then shut the computer down
 
 ## Current orchestrator
 
@@ -732,6 +732,12 @@ Open 2 · deferred 23 · verified 41 · dismissed 2 · duplicate 1
 - QA 13, Windows, headless Edge, in the built app: identity files=98 diff=da686d022f7c; the PM's own run agrees. No new finding. In every trial git's index held the file that the key before went to: ANALYSIS-181 and 182 verified in the built app; QA-221 verified. QA-222 verified but for two cases, which the PM defers: an entry of the command panel that moves the focus, followed by a key at the speed of a machine or on a busy page (ANALYSIS-201), and Enter on Cancel of a prompt, after which the next key is lost.
 - Checks: the build; unit tests 1,273 passed; seven specs in Edge 146 passed, 18 skipped; the three keyboard specs five times 165 passed; in WebKit 33 passed. A held key costs the same as on the commit before Build 19, but for the handler of the step key, about 1.2 ms against 0.4 ms, with no effect on the frames. Not run: the full browser suite and the .NET suite (QA 12 ran the .NET suite; no .NET file changed since), a Mac.
 - No finding is open that holds the merge. The merge waits only for Validate on the commit 685eeca on both systems.
+### 2026-12-29 03:40 · Merged and archived; version 0.1.4
+
+- Validate on the commit 685eeca, the last commit of Build 19 on the pushed branch, passed on Windows and on macOS, with the full browser suite on both.
+- The PM merged the branch into `main` on a detached copy, because another worktree has `main` checked out; that worktree is not touched, and its local `main` gets the merge when it next pulls. The local `main` held two commits of records of step 9d that were not pushed yet; they go to the remote with this merge.
+- Close: tasks D.4 ticked, 31 of 31; the completion note with the follow-ups is in the roadmap, the README names step 10a as done, the macOS checklist has the items of this step; the version is 0.1.4. The change is archived as `2026-12-29-operate-by-keyboard` with its specs synced: `keyboard-operation` is new with 20 requirements, `changed-files` has one changed. The main specs pass `openspec validate --specs`; with `--strict`, 14 specs have the warning of a long requirement, as before this change.
+- Next: push `main`; Validate on it; the tag `v0.1.4`; the release workflow; the release notes; a check of the published files; the clean-up of the branch and the trial folders; then the computer is shut down, as the user asked.
 ## Follow-ups
 
 | ID | What | Moved to |

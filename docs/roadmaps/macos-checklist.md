@@ -233,3 +233,16 @@ Items for [`create-worktrees`](../../openspec/changes/archive/2026-12-25-create-
 - [ ] Type a folder below `/tmp`: the worktree opens as a tab, although macOS keeps that folder in another place.
 - [ ] A name that differs from an existing branch only in upper and lower case is refused.
 - [ ] With VoiceOver on, the window reads the name field, what the name will do, and each link with its warning.
+
+## Keyboard (step 10a)
+
+Items for [`operate-by-keyboard`](../../openspec/changes/archive/2026-12-29-operate-by-keyboard/proposal.md). The default keys are in the README, "Keyboard". Use a throwaway repository with its own bare remote and several changed files.
+
+- [ ] Cmd+0 goes to the uncommitted changes; Cmd+1 to Cmd+4 go to the sidebar, the main view, the changed files and the commit message, and F6 and Shift+F6 go around them. None of these keys is taken by the system or by the window's own menu.
+- [ ] Review, stage, commit and push by keys alone: the arrows show each file, Cmd+Down and Cmd+Up step through the changes with each change in the middle of the view, Space stages the file also from inside its diff, Shift+Space stages one change, Cmd+Enter commits, Cmd+G then P pushes.
+- [ ] Backspace discards and asks first, naming the file. Cmd+G shows the strip of the series, and the second key works with Cmd held and with Cmd let go; Cmd+G then H makes a stash and does not hide the window.
+- [ ] The keycaps on buttons, in menus, in the command panel and on the shortcuts screen (F1) show the Mac's keys with their signs, sharp on a Retina screen, in the light and the dark theme.
+- [ ] Letters typed into the commit message, the filter, the search and a prompt are typed and run nothing, also with a key file that gives commands single letters.
+- [ ] Next file and at once Space, as fast as the hand can: the file that is shown is staged, never the one before.
+- [ ] With VoiceOver on: each button and menu entry is read with its keys by words, and the panels are named when a key goes to them.
+- [ ] With a second keyboard layout chosen in the system, the keys of the key map still run their commands.
