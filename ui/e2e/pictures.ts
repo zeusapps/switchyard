@@ -51,8 +51,9 @@ export const frameOf = (page: Page, side: "before" | "after"): Locator => page.g
 
 /**
  * How many painted pixels of a side differ from the source picture, in the part of the picture that is in view. The layout's rectangles
- * can stand on whole pixels of the screen while the paint does not, so only the painted pixels show a resampled picture. The two may be
- * up to one pixel apart, which the best of the near places covers.
+ * can stand on whole pixels of the screen while the paint does not, so only the painted pixels show a resampled picture. The paint may
+ * be up to two screen pixels from where the rectangles say, because the browser rounds a scrolling view and what is in it each on its
+ * own. The best of the near places covers that: the pixels are compared as strictly at each, and a resampled picture matches none.
  */
 export async function painted(page: Page, side: "before" | "after", source: Buffer): Promise<{ compared: number; differing: number }> {
   const screen = await page.screenshot();
@@ -73,15 +74,22 @@ export async function painted(page: Page, side: "before" | "after", source: Buff
     const [box, frame, outer] = [image, image.parentElement!, view].map((element) => element.getBoundingClientRect());
     // Inside the border of the diff view, which is its focus ring.
     const inside = new DOMRect(outer!.x + view.clientLeft, outer!.y + view.clientTop, view.clientWidth, view.clientHeight);
-    const boxes = [box!, frame!, inside, new DOMRect(0, 0, window.innerWidth, window.innerHeight)];
+    // Above the rounded corners of the side's card, which clip the picture and blend its pixels.
+    const card = image.closest(".raster-side")!;
+    const corner = parseFloat(getComputedStyle(card).borderBottomLeftRadius);
+    const { x, y, width, height } = card.getBoundingClientRect();
+    const boxes = [box!, frame!, inside, new DOMRect(x, y, width, height - corner), new DOMRect(0, 0, window.innerWidth, window.innerHeight)];
     // Two screen pixels inside each edge, away from the borders of the frames.
     const left = Math.ceil(Math.max(...boxes.map((each) => each.left)) * ratio) + 2;
     const top = Math.ceil(Math.max(...boxes.map((each) => each.top)) * ratio) + 2;
     const right = Math.floor(Math.min(...boxes.map((each) => each.right)) * ratio) - 2;
     const bottom = Math.floor(Math.min(...boxes.map((each) => each.bottom)) * ratio) - 2;
     let differing = Number.POSITIVE_INFINITY;
-    for (const dx of [-1, 0, 1]) {
-      for (const dy of [-1, 0, 1]) {
+    // The nearest places first; an exact one ends the search.
+    const near = [0, -1, 1, -2, 2];
+    for (const dx of near) {
+      for (const dy of near) {
+        if (differing === 0) break;
         const [originX, originY] = [Math.round(box!.left * ratio) + dx, Math.round(box!.top * ratio) + dy];
         let count = 0;
         for (let y = top; y < bottom; y++) {
