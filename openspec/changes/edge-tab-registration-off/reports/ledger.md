@@ -30,6 +30,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dev-001 | developer | Claude Code / role default | none | 1.1 to 1.6 | 61d7a12; files=0 diff=e3b0c44298fc untracked=0/e3b0c44298fc | 2026-12-29 21:52 | | running | evidence under reports/evidence/dev-001/ | none |
 
 ## Findings
 
