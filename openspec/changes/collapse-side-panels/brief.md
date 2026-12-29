@@ -6,9 +6,9 @@ Every assignment names this file. Where an assignment differs from the brief, th
 
 - Change root: `openspec/changes/collapse-side-panels` in the repository
 - Branch: `change/collapse-side-panels`
-- Worktree: none yet: the plan was written in a temporary worktree; the build runs in the main checkout after gate A
+- Worktree: none: the build runs in the main checkout after gate A
 - Overlay: none
-- Base commit: `31e5b52` (`main`; the PM moves the branch onto the current `main` before the build)
+- Base commit: `47f322d` (`main`, version 0.1.4 with step 10a; the branch was moved onto it on 2026-12-29)
 
 ## Goal
 
@@ -35,11 +35,12 @@ Review identity of every run: the PM gives the command with the baseline after g
 ## Writes that no specialist makes
 
 - Planning files, task checkboxes and `reports/ledger.md`
-- `.agents/profile.md`, `docs/roadmaps/`, `README.md` (the PM's; task 3.5 is the PM's)
+- `.agents/profile.md`, `docs/roadmaps/`, `README.md` (the PM's; tasks 3.5 and 3.6 are the PM's)
 - Any push to GitHub, any contact with GitHub
 
 ## Decisions every specialist needs
 
 - The plan is not approved yet. Design decisions 1, 3, 4 and 6 are open for the user. No build starts before gate A.
 - Saved preferences of an older version must load, with both panels open.
+- The keyboard's rules of step 10a apply ("The keyboard" in `docs/architecture.md`, main spec `keyboard-operation`): a key is an entry of the key map and runs a command; no component handles a key of its own, except moving inside a control such as the resize handle.
 - The window check and the smoke test apply only if the window host is touched; this plan does not touch it.

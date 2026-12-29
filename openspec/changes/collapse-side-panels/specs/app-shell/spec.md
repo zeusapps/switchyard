@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Collapse the side panels
-The user SHALL be able to collapse the sidebar and the details panel, each on its own, and to open each again. A collapsed panel SHALL take no room but a thin edge at the window's side, and the main view SHALL take the room. Each panel SHALL have a control that is always in view, a command in the command panel and a shortcut, and each control SHALL say whether its panel is open.
+The user SHALL be able to collapse the sidebar and the details panel, each on its own, and to open each again. A collapsed panel SHALL take no room but a thin edge at the window's side, and the main view SHALL take the room. Each panel SHALL have a control that is always in view and a command with a default key in the key map, and each control SHALL say whether its panel is open and SHALL show the key of its command as the other buttons do.
 
 #### Scenario: Collapse the sidebar
 - **GIVEN** both panels are open
@@ -12,7 +12,7 @@ The user SHALL be able to collapse the sidebar and the details panel, each on it
 
 #### Scenario: Open it again
 - **GIVEN** the sidebar is collapsed
-- **WHEN** the user chooses its control, its command, its shortcut or its edge
+- **WHEN** the user chooses its control, its command, its key or its edge
 - **THEN** the sidebar is back at the width that it had
 
 #### Scenario: Collapse the details panel
@@ -20,12 +20,17 @@ The user SHALL be able to collapse the sidebar and the details panel, each on it
 - **WHEN** the user collapses the details panel
 - **THEN** the diff stays open and gets the room
 
+#### Scenario: The user's own key
+- **GIVEN** the user's key file gives the command of the sidebar another key
+- **WHEN** the user presses that key, and then the default key
+- **THEN** the first collapses the sidebar and the second does nothing, and the control and the shortcuts screen show the user's key
+
 #### Scenario: Both collapsed
 - **WHEN** both panels are collapsed
 - **THEN** the main view takes the whole width between the two edges
 
 ### Requirement: Collapse both for reading
-One command, with a shortcut, SHALL collapse both panels. Used again while both are collapsed, it SHALL open the panels that were open before it.
+One command, with a default key in the key map, SHALL collapse both panels. Used again while both are collapsed, it SHALL open the panels that were open before it.
 
 #### Scenario: Read a diff and come back
 - **GIVEN** the sidebar is open and the details panel is collapsed
@@ -59,7 +64,7 @@ The app SHALL remember between runs which panels are collapsed, as one state for
 - **THEN** the sidebar is collapsed there too
 
 ### Requirement: A collapsed panel opens when it is needed
-A command or a key that puts the focus into a collapsed panel SHALL open the panel first. A collapsed panel SHALL NOT take the focus, and when the focus was inside a panel that is being collapsed, the focus SHALL move to the main view. Nothing else SHALL open a collapsed panel by itself.
+A command or a key that puts the focus into a collapsed panel, such as the panel's own key, SHALL open the panel first. The keys for the next and the previous panel SHALL skip it. A collapsed panel SHALL NOT take the focus: a focus that is inside when the panel collapses, or that the app itself would put there, SHALL go to the main view. Nothing else SHALL open a collapsed panel by itself.
 
 #### Scenario: A command that needs the commit box
 - **GIVEN** the details panel is collapsed
@@ -68,8 +73,18 @@ A command or a key that puts the focus into a collapsed panel SHALL open the pan
 
 #### Scenario: The focus was in the panel
 - **GIVEN** the focus is in the sidebar's list
-- **WHEN** the user collapses the sidebar by its shortcut
+- **WHEN** the user collapses the sidebar by its key
 - **THEN** the focus is in the main view, and Tab does not reach anything of the sidebar but its control
+
+#### Scenario: The key of a collapsed panel
+- **GIVEN** the details panel is collapsed and the focus is in a diff
+- **WHEN** the user presses the key of the changed files
+- **THEN** the details panel opens and the focus is in the changed files
+
+#### Scenario: The next panel
+- **GIVEN** the sidebar is collapsed and the focus is in the tabs
+- **WHEN** the user presses the key for the next panel
+- **THEN** the focus goes to the toolbar, and the sidebar stays collapsed
 
 #### Scenario: Background events do not open a panel
 - **GIVEN** the sidebar is collapsed

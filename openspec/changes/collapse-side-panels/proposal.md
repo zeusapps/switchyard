@@ -4,11 +4,11 @@ When the user reviews a diff, the sidebar on the left and the details panel on t
 
 ## What Changes
 
-- The sidebar and the details panel can each be collapsed and opened again: by a button, by a command of the command panel with a shortcut, and by dragging the panel's border past its smallest width.
+- The sidebar and the details panel can each be collapsed and opened again: by a button, by a command with a key of its own, and by dragging the panel's border past its smallest width. The commands and their keys follow step 10a: they are in the one key map, the buttons and the command panel show the keys, the shortcuts screen lists them, and the user's key file can change them.
 - One more command collapses both panels at once and brings back what was open before, for reading a diff.
 - A collapsed panel leaves a thin edge to open it again. The main view takes the room.
 - The state is remembered between runs, one state for all tabs.
-- A command that puts the focus into a collapsed panel opens it first.
+- A command or a panel key that puts the focus into a collapsed panel opens it first. The keys for the next and the previous panel skip a collapsed panel.
 - The raccoon lives in the sidebar and goes away with it.
 - Roadmap step 10b.
 
@@ -25,6 +25,6 @@ None.
 
 ## Impact
 
-- `ui/src/app/layout/workspace/` (the grid and its sizes), `ui/src/app/shared/resize-handle/`, `ui/src/app/state/with-preferences.ts` (two saved flags), `ui/src/app/layout/overlays/actions.ts` (three commands), the document-level key handler in `ui/src/app/layout/tab-bar/tab-bar.ts`, the mascot's place, their tests and a browser spec.
+- `ui/src/app/layout/workspace/` (the grid and its sizes), `ui/src/app/shared/resize-handle/`, `ui/src/app/state/with-preferences.ts` (two saved flags), `ui/src/app/layout/overlays/actions.ts` (three commands) and `keymap.ts` (their default keys), `ui/src/app/layout/keyboard/panels.ts` (a collapsed panel), the mascot's place, their tests and a browser spec.
 - The saved preferences get two new values; an older file without them means both panels open.
-- `docs/architecture.md`: the layout's section.
+- `docs/architecture.md`: the layout's section and the keyboard's. `README.md`: the new keys in "Keyboard".

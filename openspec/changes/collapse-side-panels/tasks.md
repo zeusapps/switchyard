@@ -8,16 +8,17 @@
 
 ## 2. Ways to collapse and open
 
-- [ ] 2.1 Add the two buttons at the right of the tab bar's row and the three commands with their names for both states (decisions 2 and 5). Verify with unit tests for the states and names.
-- [ ] 2.2 Add the three shortcuts to the global key handling, off behind a dialog (decision 3), and show them on the commands. Verify with unit tests, and check by reading and by a trial that no shortcut is taken in the app; name what you checked for the two window hosts.
+- [ ] 2.1 Add the two buttons at the right of the tab bar's row, with their key hints, and the three commands in `COMMANDS` with their names for both states (decisions 2 and 5). Verify with unit tests for the states and names.
+- [ ] 2.2 Add the default keys of the three commands to the key map, for the whole window (decision 3); add no key handling outside `keys.ts`. Verify that `keyMapProblems` finds no clash, with a unit test that each key runs its command and that a key file can change one, and name what you checked for the two window hosts.
 - [ ] 2.3 Collapse and open by the border: the drag rule, the click on the edge, the keys on the handle (decision 7). Verify with unit tests of the handle and in the browser spec.
-- [ ] 2.4 Open a collapsed panel for the commands that put the focus into it (decision 8). Verify with a unit test for each such command.
+- [ ] 2.4 Open a collapsed panel for the commands and panel keys that put the focus into it, let the next and previous panel keys skip it, and send the focus to the main view where the app itself would put it into a collapsed panel (decision 8). Verify with a unit test for each such command and key.
 - [ ] 2.5 Hide the mascot's home with the sidebar and bring him back in his current state (decision 6). Verify with a unit test and in the browser spec.
 
 ## 3. Proof
 
 - [ ] 3.1 Add a browser spec in `ui/e2e`: every scenario of the two spec files, with a restart of the app for the remembered state. Verify that it passes in Edge and in WebKit.
 - [ ] 3.2 Take screenshots in light and dark of: both panels open with the new buttons, the sidebar collapsed, the details panel collapsed, and both collapsed with a diff. Verify that the files are in the change's `screenshots/`.
-- [ ] 3.3 Describe the collapsed states in `docs/architecture.md`. Verify by the recorded text.
+- [ ] 3.3 Describe the collapsed states in `docs/architecture.md`, in the layout's section and in "The keyboard" (the three commands, and the panel keys with a collapsed panel). Verify by the recorded text.
 - [ ] 3.4 Run the format check, the interface unit tests and the browser specs of the touched views in Edge; verify that all pass and name them in the handoff.
 - [ ] 3.5 Update the status of step 10b in `docs/roadmaps/v1.md`, with its completion note; verify that the row links the change.
+- [ ] 3.6 Add the three keys to "Keyboard" in `README.md`; verify that they are the keys of the key map.
