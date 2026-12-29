@@ -12,12 +12,14 @@ On Windows the browser tests run in the installed Edge with no window. Edge regi
 - The switch reaches Edge together with the features that the test runner switches off itself. Edge honors only the last `--disable-features` switch on its command line (measured), so a second switch would silently turn the runner's own list back on.
 - Nothing changes for WebKit, for macOS, for another browser channel, or for a run with a visible browser.
 - The reason is written next to the setting, and the development guide names it.
+- After the fix is verified, a report of the problem for the makers of Edge and of Windows is prepared: the report text with the verified facts and versions, and a standalone reproduction that needs neither Switchyard nor this repository. Both stay outside the repository.
 
 No product code changes, and the app behaves as before.
 
 ## Non-goals
 
-- A fix of the leak itself: it is in Windows and Edge. Reporting it to their makers is the user's own step.
+- A fix of the leak itself: it is in Windows and Edge.
+- Filing the report, and any publication of the reproduction: both stay with the user.
 - A permanent automated guard that measures the shell's objects in each run. The change is verified once, by measurement.
 - The steps after 10d in the roadmap (11 `resolve-conflicts`, 12 `comment-on-changes`, 13 `package-and-update`), and step 10c `zoom-images`, which another change delivers.
 - Other programs on the computer that drive headless Edge.

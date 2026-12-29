@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 21:49
-- Stage: Gate A; nothing is running
+- Updated (UTC): 2026-12-29 21:52
+- Stage: 2 Build; developer run dev-001 on group 1
 - Target: baseline 61d7a12; no implementation yet
-- Waiting for the user: approval of the plan
-- Next: assign group 1 to the developer
+- Waiting for the user: nothing
+- Next: review of the finished change by QA and the code analyzer
 
 ## Current orchestrator
 
@@ -24,6 +24,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Date (UTC) | Decision | Effect |
 | --- | --- | --- |
 | 2026-12-29 21:49 | Asked for a change from the investigation of the same day, and gave its limits: only headless Edge on Windows; keep the test runner's list of switched-off features and do not write it into the repository; no `ignoreDefaultArgs: true`; check the browser's command line before and after; check through the project's configuration with at least 30 browser tests and the shell's GDI and USER counts before and after; the reason in a code comment; the smallest change; keep the reproduction scripts outside the temporary folder | The plan may be written. The build waits for gate A |
+| 2026-12-29 21:50 | Gate A: approved the plan. Added to it: after the fix is verified locally, a report of the problem is prepared. Filing and publication stay with the user | The developer may start group 1. The PM prepares the report after the verification, outside the repository |
 
 ## Runs
 
@@ -43,6 +44,11 @@ No reviews have run yet.
 - The plan follows an investigation of 2026-12-29 on Windows. Measured there: one hidden tab proxy window of the shell and +6 GDI, +3 USER objects in its process for each page opened in headless Edge under Playwright (26 proxies, +156 GDI in one recording); no growth with the feature `msWindowTabManagerPublic` switched off; Edge honors only the last `--disable-features` switch.
 - The reproduction scripts and the recordings are kept outside the repository and outside the temporary folder.
 - The branch is in the main checkout. Roadmap step 10d was added.
+
+### 2026-12-29 21:52 · Gate A passed, plan revised, build started
+
+- The proposal and the tasks now hold the report (task 2.1); the close moved to group 3. Validation in strict mode passes.
+- dev-001: group 1 assigned to the developer.
 
 ## Follow-ups
 

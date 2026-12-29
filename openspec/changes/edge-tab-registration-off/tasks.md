@@ -9,9 +9,13 @@
 - [ ] 1.5 Verify that a missing value under the condition of D1 stops the run with a clear message (D2 step 3)
 - [ ] 1.6 Add a short note under "Tests" in `docs/development.md`: what the setting is for, the feature's name, and how to notice that it stopped working; verify that the note matches the code
 
-## 2. Close
+## 2. Report
 
-- [ ] 2.1 Set step 10d to done in `docs/roadmaps/v1.md` and add its completion note; verify that the note names what was checked and on which system
+- [ ] 2.1 After group 1 is verified, the PM prepares outside the repository a standalone reproduction folder (a read-me, the reproduction script, the monitor script, cleaned measurement results) and the report text for the makers of Edge and of Windows, with the verified facts, the versions and the workaround; verify that the reproduction runs from that folder alone on Windows, that it names neither Switchyard nor any private path or name, and that nothing is filed or published
+
+## 3. Close
+
+- [ ] 3.1 Set step 10d to done in `docs/roadmaps/v1.md` and add its completion note; verify that the note names what was checked and on which system
 
 ## Workflow follow-up
 
