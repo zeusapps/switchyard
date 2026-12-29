@@ -6,7 +6,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 21:30
+- Updated (UTC): 2026-12-29 22:10
 - Stage: closed: merged into `main` and archived on 2026-12-29
 - Target: the dirty tree on `d690996` against `6b5bc8d`: `files=32 diff=8702c738791b untracked=6/c5004109cab4`
 - Waiting for the user: nothing
@@ -152,6 +152,11 @@ Open 0 · deferred 9 · verified 2 · dismissed 0 · duplicate 1
 - The roadmap's row and the completion note of step 10b are written, with the follow-ups. The macOS checklist has a section for the step.
 - No release is made in this close; a release needs its own approval.
 
+### 2026-12-29 22:10 · Validate on `main` passed on both systems
+
+- Validate run 52614370690 on `61d7a12`, the closing commit in `main`: the Windows job and the macOS job passed in the first attempt, with the full browser suite on both. This is the first macOS run of the step. A real Mac is still not tried; the checklist keeps the items.
+- The branch, local and remote, and the trial folder are removed.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -167,6 +172,6 @@ Open 0 · deferred 9 · verified 2 · dismissed 0 · duplicate 1
 - Acceptance: accepted by the PM on 2026-12-29; gate B passed on 2026-12-29
 - Findings: 2 verified, 1 duplicate, 9 deferred suggestions, none open
 - Gaps not verified: macOS, the real window, a real forced-colors theme, a real keyboard layout with AltGr
-- Commit: `bc99613` on `change/collapse-side-panels`, pushed with the record commits up to `7468824`. CI run 52602502813 on `7468824`: the Windows job passed; the macOS job got no hosted runner in two attempts and ran no step. Merge: `a887ff6` on `main`
+- Commit: `bc99613` on `change/collapse-side-panels`, pushed with the record commits up to `7468824`. CI run 52602502813 on `7468824`: the Windows job passed; the macOS job got no hosted runner in two attempts and ran no step. Merge: `a887ff6` on `main`. CI run 52614370690 on the closing commit `61d7a12` in `main`: passed on Windows and on macOS
 - Trial package: built from `bc99613` as a development build into a temporary folder; it is removed when the step closes
 - OpenSpec tasks: all 14 done
