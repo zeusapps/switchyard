@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 17:24
-- Stage: 2. Build; not started: the build waits until step 10e (`keep-file-cursor-in-view`) is merged
-- Target: none yet; the base commit is `4ead4b3` (`main`)
+- Updated (UTC): 2026-12-30 20:08
+- Stage: 2. Build; Build 1 (developer) runs task group 1, the reader
+- Target: baseline `9bc82ef`; nothing is built yet
 - Waiting for the user: nothing
-- Next: when step 10e is on `main`, move the branch onto it, then one developer run for task group 1 in the change's worktree
+- Next: when Build 1 hands off, Build 2 for task group 2; the review of the `review` setting comes on the finished change
 
 ## Current orchestrator
 
@@ -35,8 +35,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-
-No run has started.
+| Build 1 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Group 1: tasks 1.1-1.5 | `9bc82ef` | 2026-12-30 20:08 | | running | handoff in History | none |
 
 ## Findings
 
@@ -60,6 +59,13 @@ No review has run, so there are no findings yet.
 ### 2026-12-30 17:24 · Gate A
 
 - Gate A: the user approved the plans of steps 10e and 10f together. No run starts here yet: step 10e is built first in the main checkout, and this change follows its merge.
+
+### 2026-12-30 20:08 · Step 10e is merged; the branch moved onto `main`; Build 1 starts
+
+- Step 10e is merged into `main`, archived and pushed. `main` is merged into this branch as `9bc82ef`, with no conflict. The plan still passes `openspec validate --strict`.
+- Step 10e ended with two requirements for the keyboard cursor of a file list, after the user's decisions in its review. The brief now says that they hold for the new list too.
+- Build 1: the developer gets task group 1 (tasks 1.1 to 1.5) in the change's worktree. The review setting has no group review, so the PM checks the handoff and assigns group 2 next.
+- The review identity command for this change: `review-identity.ps1 -Baseline 9bc82ef -Paths src tests ui/src ui/e2e docs/architecture.md`.
 
 ## Follow-ups
 

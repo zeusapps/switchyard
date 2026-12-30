@@ -8,7 +8,7 @@ Every assignment names this file. Where an assignment differs from the brief, th
 - Branch: `change/browse-openspec-changes`
 - Worktree: the folder `browse-openspec-changes` in `ZeusApps.Git-worktrees` beside the repository
 - Overlay: none
-- Base commit: `4ead4b3` (`main`, with steps 10a to 10d). The PM moves the branch onto `main` with step 10e before the build.
+- Base commit: `9bc82ef`, the merge of `main` with step 10e closed into this branch.
 
 ## Goal
 
@@ -35,7 +35,7 @@ A fourth mode of the file list, OpenSpec, that shows the OpenSpec folder of a ch
 
 The groups run one after the other: each needs the result of the one before.
 
-Review identity of every run: the PM gives the command with the baseline after gate A.
+Review identity of every run: `pwsh -NoProfile -File <kit folder>/bin/review-identity.ps1 -Baseline 9bc82ef -Paths src tests ui/src ui/e2e docs/architecture.md`, run from the top of the worktree. The assignment gives the kit folder.
 
 ## Writes that no specialist makes
 
@@ -45,7 +45,7 @@ Review identity of every run: the PM gives the command with the baseline after g
 
 ## Decisions every specialist needs
 
-- The user approved the plan on 2026-12-30. No build starts before step 10e (`keep-file-cursor-in-view`) is merged: that step changes `file-list.ts`.
+- The user approved the plan on 2026-12-30. Step 10e (`keep-file-cursor-in-view`) is merged and is in this branch. Its two requirements in the main spec `changed-files`, "The cursor stays in view" and "The list follows a change of its size", hold for the new list too: share that code with the file list, do not copy it.
 - The user's decisions of 2026-12-30: List, Tree and All files list no ignored file, as before; the change of a worktree is found by name only; the place of the folder is a setting of the repository and stays inside the checkout; the button stands between Tree and All files; a tab without the folder shows Tree and the remembered mode stays; a picture opens one at a time.
 - The reader only reads. No code of this change writes, moves or deletes a file of a repository, and no test writes through a link into a folder outside its own temporary folder.
 - Tests and documents use the placeholder ticket `DEP-123`. No real ticket number goes into a file.
