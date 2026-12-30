@@ -258,3 +258,16 @@ Items for [`collapse-side-panels`](../../openspec/changes/archive/2026-12-29-col
 - [ ] With the details panel collapsed, Cmd+3 opens it with the focus in the changed files; F6 skips a collapsed panel.
 - [ ] With the sidebar collapsed the raccoon and his home are gone; they are back in the current state when it opens.
 - [ ] With VoiceOver on, each button says whether its panel is open.
+
+## Zoom into images (step 10c)
+
+Items for [`zoom-images`](../../openspec/changes/archive/2026-12-30-zoom-images/proposal.md). Validate ran this step's tests on macOS in WebKit; that is not a trial on a real Mac. Use a throwaway repository with a changed screenshot, a new small icon and a modified picture.
+
+- [ ] A large screenshot opens fitted. `1` shows it at its actual size, the preview says 100%, and the text in it can be read; `0` returns to the fit.
+- [ ] On a Retina screen, at the actual size one pixel of the picture is one pixel of the screen, and at 400% and more the pixels are sharp squares, with no doubled or missing row while the diff view scrolls.
+- [ ] Cmd with the wheel, and a pinch or two fingers on a touchpad if they zoom, keep the detail under the pointer in place. The wheel without Cmd over a fitted picture scrolls the diff view.
+- [ ] `=`, `+` and `-` zoom, also with Shift and on a number pad. None of these keys is taken by the system or by the window's own menu.
+- [ ] A zoomed picture moves by a drag, the wheel and the arrow keys, and stops at its edges. Left in a fitted picture goes back to the changed files.
+- [ ] With Before and After, both sides show the same part at the same zoom.
+- [ ] The next file opens fitted.
+- [ ] With VoiceOver on, the zoom controls have names and a change of the zoom is said as its percentage.

@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 07:56
-- Stage: 6. Close: the user approved the merge with CI-002 and CI-003 as a follow-up
+- Updated (UTC): 2026-12-30 07:57
+- Stage: 6. Close: merged into `main` and archived; the push and the hosted check on `main` follow
 - Target: the tree of the pushed branch against `61d7a12` (`main` with step 10b): `files=16 diff=9fca9754a99e untracked=0/e3b0c44298fc`
 - Waiting for the user: nothing
-- Next: the merge into `main` in a temporary worktree, because another session works in the main checkout; then archive, the roadmap, the push of `main`, the hosted check on `main`, and removal of the worktree, the branch and the trial folder
+- Next: the push of `main`, the hosted check on `main`, then removal of the worktree, the branch and the trial folder
 
 ## Current orchestrator
 
@@ -319,23 +319,30 @@ Open 0 · deferred 16 · verified 10 · dismissed 0 · duplicate 1
 - The user answered yes to the merge with CI-002 and CI-003 recorded as a follow-up. Both are deferred; their cause is still not looked for.
 - Not approved and not asked: a release.
 
+### 2026-12-30 07:57 · Merged and archived
+
+- Merged into `main` as `d4f941a`, in a temporary worktree, because another session works in the main checkout.
+- Archived as `2026-12-30-zoom-images`. The five requirements of the change are added to the main spec `code-diff-view`.
+- The roadmap has the row and the completion note of step 10c with the follow-ups; the Mac checklist has the step's items.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
-| QA-003 | With two sizes, a zoom step goes by one side and moves the other the wrong way | not moved yet |
-| ANALYSIS-002 to ANALYSIS-009, ANALYSIS-032, ANALYSIS-033, ANALYSIS-051 | Suggestions on the code's structure and tests | not moved yet |
-| Test | The scale tests pass with the old focus ring put back, so they do not guard the fault of ANALYSIS-031 at today's layout; a picture enlarged by the CSS property `scale` at 1.001 is not caught | not moved yet |
-| QA-071 | Without a graphics card at the screen scale 1.5 some sharp steps (300% to 800%) have one block that is one screen pixel narrower | not moved yet |
-| QA-072 | The picture's own layer holds about 35 to 95 MB more graphics memory with two large pictures; a sentence for `docs/architecture.md`, and its sentence on headless Edge and the graphics processor to check | not moved yet |
-| Measurement | The cost of the largest zoom with a picture near 5 MiB in the larger frame | not moved yet |
+| QA-003 | With two sizes, a zoom step goes by one side and moves the other the wrong way | [the roadmap](../../../../../docs/roadmaps/v1.md), the completion note of step 10c |
+| ANALYSIS-002 to ANALYSIS-009, ANALYSIS-032, ANALYSIS-033, ANALYSIS-051 | Suggestions on the code's structure and tests | [the roadmap](../../../../../docs/roadmaps/v1.md), the completion note of step 10c |
+| Test | The scale tests pass with the old focus ring put back, so they do not guard the fault of ANALYSIS-031 at today's layout; a picture enlarged by the CSS property `scale` at 1.001 is not caught | [the roadmap](../../../../../docs/roadmaps/v1.md), the completion note of step 10c |
+| QA-071 | Without a graphics card at the screen scale 1.5 some sharp steps (300% to 800%) have one block that is one screen pixel narrower | [the roadmap](../../../../../docs/roadmaps/v1.md), the completion note of step 10c |
+| QA-072 | The picture's own layer holds about 35 to 95 MB more graphics memory with two large pictures; a sentence for `docs/architecture.md`, and its sentence on headless Edge and the graphics processor to check | [the roadmap](../../../../../docs/roadmaps/v1.md), the completion note of step 10c |
+| Measurement | The cost of the largest zoom with a picture near 5 MiB in the larger frame | [the roadmap](../../../../../docs/roadmaps/v1.md), the completion note of step 10c |
+| CI-002, CI-003 | Two browser tests of earlier steps that each failed once in the hosted check and passed in the rerun: find the cause and make them reliable | [the roadmap](../../../../../docs/roadmaps/v1.md), the completion note of step 10c |
 
 ## Completion
 
 - Current reports: `qa-007.md` for the fix of CI-001; `qa-006.md` for the checks after the move onto step 10b; `qa-005.md` and `analysis-005.md` for the rest
 - Acceptance: accepted by the PM on 2026-12-29; gate B passed on 2026-12-29, with the condition of passing checks after the move onto step 10b
-- Findings: 10 verified, 1 duplicate, 14 deferred suggestions, 2 open (CI-002, CI-003)
-- Gaps not verified: a real Mac, the real window, a real screen, touchpad and number pad, the cost near 5 MiB with the larger frame
-- Commit: `476f86f` on `change/zoom-images`, not pushed, and its CI run: not run
+- Findings: 10 verified, 1 duplicate, 16 deferred: 14 suggestions, and CI-002 and CI-003 by the user's decision
+- Gaps not verified: a real Mac, the real window, a real screen, touchpad and number pad, the cost near 5 MiB with the larger frame, the cause of CI-002 and CI-003
+- Commit: the merge `d4f941a` in `main`. CI run of the branch: Validate run 52662575764 on `ea95bd1`, red on the first attempt (CI-002, CI-003), green on the rerun on Windows and macOS
 - Trial package: built from `476f86f` as a development build into a temporary folder; it is removed when the step closes
 - OpenSpec tasks: all 10 done
