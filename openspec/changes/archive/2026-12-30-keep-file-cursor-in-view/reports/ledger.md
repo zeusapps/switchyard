@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 20:07
-- Stage: closed; merged, archived, pushed and cleaned up
+- Updated (UTC): 2026-12-30 20:35
+- Stage: closed; merged, archived, pushed and cleaned up. The hosted check on `main` failed once in one browser test outside this change; its second attempt runs
 - Target: merged into `main` as `cb34c77`; the closing commit is `51f62f1`
 - Waiting for the user: nothing
-- Next: the result of Validate run 52829975908 on `main`; a red run is a finding to triage
+- Next: the result of the second attempt of Validate run 52829975908. A second failure of the same test goes to a developer as a fault to find; a pass is recorded as a rare failure with a follow-up in the roadmap
 
 ## Current orchestrator
 
@@ -154,6 +154,14 @@ Open 0 · deferred 4 · verified 5 · dismissed 0 · duplicate 0
 - Removed: the change's branch, local and remote; the trial folder with the package, the trial repository and its data folder, after a check that no program ran from it; the kept copy of the files of before fix round 1; the specialists' temporary files. The change had no worktree of its own.
 - No release was asked for or made.
 
+### 2026-12-30 20:35 · The hosted check on `main` failed in one browser test; a second attempt runs
+
+- Validate run 52829975908 on `51f62f1`, first attempt. The Windows job: the build, the .NET tests and the interface unit tests passed; the browser tests ended with 735 passed, 129 skipped and 1 failed. The later steps of the job did not run.
+- The failed test is in `code-diff-view.spec.ts`: "after Show all in a later run the focus goes to the next control and Tab continues from there". The test sets the scroll of the diff view to 1200 and waits for that value; it stayed 0 for 15 seconds. The run's picture shows the diff drawn at its top in the unified layout, which is the first pass of the test's loop.
+- What the PM compared. This change touched the file list and its own spec, not the diff view or this test. The whole browser suite passed twice on Windows with this change in the final review. The previous hosted run on `main` passed. The same test has two earlier records of rare failures of other kinds, in step 6. The cause of this failure is not established: the saved trace does not show what moved the scroll back.
+- The macOS job was cancelled after 15 minutes with no step run: no runner took it. By the user's standing rule that does not hold the close.
+- Triage: an observation, not a finding of this change, until the second attempt says otherwise. The PM started one second attempt of both jobs.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -169,6 +177,6 @@ Open 0 · deferred 4 · verified 5 · dismissed 0 · duplicate 0
 - Acceptance: accepted by the PM on 2026-12-30; gate B passed on 2026-12-30
 - Findings: 5 verified, 4 deferred, none blocking
 - Gaps not verified: macOS and a real Mac; the real window; a draft that arrives from a client
-- Commit: `bc6d911`, the change with its artifacts; merged into `main` as `cb34c77`; closing commit `51f62f1`. The merge did not wait for the hosted check, by the user's decision. Validate run 52829975908 on `main`: not finished when this was written
+- Commit: `bc6d911`, the change with its artifacts; merged into `main` as `cb34c77`; closing commit `51f62f1`. The merge did not wait for the hosted check, by the user's decision. Validate run 52829975908 on `main`: the first attempt failed in one browser test of the diff view, outside this change, and its macOS job got no runner; the second attempt was running when this was written
 - Trial package: built from `bc6d911` as a development build into a temporary folder; removed at the close
 - OpenSpec tasks: 5 of 5 done
