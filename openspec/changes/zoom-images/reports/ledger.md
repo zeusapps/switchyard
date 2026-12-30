@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 03:05
-- Stage: 4. Triage: the CI run has two new failures, CI-002 and CI-003, in tests of earlier steps; one rerun as evidence is running
+- Updated (UTC): 2026-12-30 03:47
+- Stage: 4. Triage: CI-002 and CI-003, two tests of earlier steps that failed once in the hosted check and passed in the rerun; the user decides
 - Target: the tree of the pushed branch against `61d7a12` (`main` with step 10b): `files=16 diff=9fca9754a99e untracked=0/e3b0c44298fc`
-- Waiting for the user: nothing
-- Next: the rerun's result, then the user's decision on CI-002 and CI-003. After a merge is approved: the merge into `main` in a temporary worktree, because another session works in the main checkout, then archive, the roadmap, removal of the worktree, the branch and the trial folder. Round 2 was the last: if the test fails again in the hosted check, the PM stops and asks the user
+- Waiting for the user: whether to merge with CI-002 and CI-003 recorded as tests that do not hold, or to make them hold first
+- Next: the user's decision on CI-002 and CI-003. After a merge is approved: the merge into `main` in a temporary worktree, because another session works in the main checkout, then archive, the roadmap, removal of the worktree, the branch and the trial folder. Round 2 was the last: if the test fails again in the hosted check, the PM stops and asks the user
 
 ## Current orchestrator
 
@@ -62,8 +62,8 @@ Open 2 · deferred 14 · verified 10 · dismissed 0 · duplicate 1
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | CI-001 | Validate run 52606710406 | 2.1; "Zoom into image previews", actual size | warning | yes: a red CI run, and the scenario of sharp pixels | verified | PM | qa-007; Validate run 52662575764, where the test passed on Windows |
-| CI-002 | Validate run 52662575764, Windows | `code-diff-view.spec.ts:941`, a test of an earlier step | warning | open: a red CI run | reported | PM | |
-| CI-003 | Validate run 52662575764, macOS | `changed-files.spec.ts:275`, a test of an earlier step | warning | open: a red CI run | reported | PM | |
+| CI-002 | Validate run 52662575764, Windows | `code-diff-view.spec.ts:941`, a test of an earlier step | warning | open: a red CI run | awaiting-user-decision | PM | |
+| CI-003 | Validate run 52662575764, macOS | `changed-files.spec.ts:275`, a test of an earlier step | warning | open: a red CI run | awaiting-user-decision | PM | |
 | ANALYSIS-001 | analysis-001 | 1.2; design decision 1 | warning | yes: the goal of the step | verified | PM | analysis-002 |
 | QA-001 | qa-001 | 1.2; "Zoom into image previews", actual size | warning | yes: a scenario fails at the user's screen scale | verified | PM | qa-003, qa-004 |
 | QA-022 | qa-002 | 1.3; "Zoom at the pointer" | warning | yes: a scenario fails | verified | PM | qa-003 |
@@ -307,6 +307,11 @@ Open 2 · deferred 14 · verified 10 · dismissed 0 · duplicate 1
 - CI-003, macOS, WebKit: `changed-files.spec.ts:275`, "in the tree the arrow keys fold and unfold folders and move between a folder and its files". After Left on a file the folder did not get the cursor in 15 seconds. 724 passed.
 - Both tests are of earlier steps. Both passed in the two hosted runs before on this branch, on `main` with step 10b, and CI-002's spec passed here in Edge and in WebKit on this very target (`qa-007`). Between the last run and this one the branch got one style rule, for a zoomed picture, which neither test shows. So the PM reads both as tests that do not hold on a slow machine, not as faults of this change; this is a reading, not proven. The change does touch the diff view's files, so CI-002 is the less certain of the two.
 - The run's kept files are in a temporary folder outside the repository. The PM started one rerun of the failed jobs, as evidence only: a second failure of the same test would say that it is not chance. The run was red, so a green rerun does not by itself allow the merge: the user decides.
+
+### 2026-12-30 03:47 · The rerun passed on both systems
+
+- The second attempt of Validate run 52662575764 on `ea95bd1` passed on Windows and on macOS, with the full browser suite on both and the same code. So CI-002 and CI-003 each failed once and passed once: tests that do not hold on the hosted machines, by this evidence. The cause of each is not looked for yet.
+- The user's rule since step 8d: a browser test that fails once fails Validate. So the PM does not merge on the green rerun alone and asks the user, with the recommendation to merge and to give the two tests a follow-up.
 
 ## Follow-ups
 
