@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 03:47
-- Stage: 4. Triage: CI-002 and CI-003, two tests of earlier steps that failed once in the hosted check and passed in the rerun; the user decides
+- Updated (UTC): 2026-12-30 07:56
+- Stage: 6. Close: the user approved the merge with CI-002 and CI-003 as a follow-up
 - Target: the tree of the pushed branch against `61d7a12` (`main` with step 10b): `files=16 diff=9fca9754a99e untracked=0/e3b0c44298fc`
-- Waiting for the user: whether to merge with CI-002 and CI-003 recorded as tests that do not hold, or to make them hold first
-- Next: the user's decision on CI-002 and CI-003. After a merge is approved: the merge into `main` in a temporary worktree, because another session works in the main checkout, then archive, the roadmap, removal of the worktree, the branch and the trial folder. Round 2 was the last: if the test fails again in the hosted check, the PM stops and asks the user
+- Waiting for the user: nothing
+- Next: the merge into `main` in a temporary worktree, because another session works in the main checkout; then archive, the roadmap, the push of `main`, the hosted check on `main`, and removal of the worktree, the branch and the trial folder
 
 ## Current orchestrator
 
@@ -29,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-29 | Gate A: the user approved the plan with every recommended choice (design decisions 1, 2 and 5), and the build of steps 10b and 10c at the same time | The build starts in the change's own worktree |
 | 2026-12-29 | The user wants Shift with the key named "=" and the number pad's plus and minus to zoom too; the user has no number pad to try it | QA-004 leaves the deferred findings and is assigned to the developer |
 | 2026-12-29 | Gate B: the user tried the trial package, built from `476f86f`, and said that it looks good as well, after the same words had approved push and merge of step 10b. The PM reads it as the approval of push and merge for this change too, and told the user so; the condition is that the checks pass after the move onto step 10b | Stage 6 after step 10b is on `main` |
+| 2026-12-30 | The hosted check was red on its first attempt (CI-002 on Windows, CI-003 on macOS) and green on the rerun. The PM asked whether to merge with the two tests recorded as a follow-up, or to make them reliable first. The user answered yes to the merge: merge into `main`, push `main`, archive, and remove the worktree, the branch (local and remote) and the trial folder | CI-002 and CI-003 are deferred to a follow-up in the roadmap; stage 6 |
 
 ## Runs
 
@@ -57,13 +58,13 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Findings
 
-Open 2 · deferred 14 · verified 10 · dismissed 0 · duplicate 1
+Open 0 · deferred 16 · verified 10 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | CI-001 | Validate run 52606710406 | 2.1; "Zoom into image previews", actual size | warning | yes: a red CI run, and the scenario of sharp pixels | verified | PM | qa-007; Validate run 52662575764, where the test passed on Windows |
-| CI-002 | Validate run 52662575764, Windows | `code-diff-view.spec.ts:941`, a test of an earlier step | warning | open: a red CI run | awaiting-user-decision | PM | |
-| CI-003 | Validate run 52662575764, macOS | `changed-files.spec.ts:275`, a test of an earlier step | warning | open: a red CI run | awaiting-user-decision | PM | |
+| CI-002 | Validate run 52662575764, Windows | `code-diff-view.spec.ts:941`, a test of an earlier step | warning | no: the user merges with it as a follow-up | deferred | PM | |
+| CI-003 | Validate run 52662575764, macOS | `changed-files.spec.ts:275`, a test of an earlier step | warning | no: the user merges with it as a follow-up | deferred | PM | |
 | ANALYSIS-001 | analysis-001 | 1.2; design decision 1 | warning | yes: the goal of the step | verified | PM | analysis-002 |
 | QA-001 | qa-001 | 1.2; "Zoom into image previews", actual size | warning | yes: a scenario fails at the user's screen scale | verified | PM | qa-003, qa-004 |
 | QA-022 | qa-002 | 1.3; "Zoom at the pointer" | warning | yes: a scenario fails | verified | PM | qa-003 |
@@ -312,6 +313,11 @@ Open 2 · deferred 14 · verified 10 · dismissed 0 · duplicate 1
 
 - The second attempt of Validate run 52662575764 on `ea95bd1` passed on Windows and on macOS, with the full browser suite on both and the same code. So CI-002 and CI-003 each failed once and passed once: tests that do not hold on the hosted machines, by this evidence. The cause of each is not looked for yet.
 - The user's rule since step 8d: a browser test that fails once fails Validate. So the PM does not merge on the green rerun alone and asks the user, with the recommendation to merge and to give the two tests a follow-up.
+
+### 2026-12-30 07:56 · The user approved the merge
+
+- The user answered yes to the merge with CI-002 and CI-003 recorded as a follow-up. Both are deferred; their cause is still not looked for.
+- Not approved and not asked: a release.
 
 ## Follow-ups
 
