@@ -1,5 +1,5 @@
 @if (open(); as item) {
-  <section class="viewer" tabindex="-1" data-testid="diff-view" [attr.data-layout]="sideBySide() ? 'sideBySide' : 'unified'" [attr.data-status]="item.status" [attr.data-unchanged]="unchanged() ? 'true' : null" [class.unchanged-view]="unchanged()" [class.stepped]="stepped()">
+  <section class="viewer" tabindex="-1" data-testid="diff-view" [attr.data-layout]="sideBySide() ? 'sideBySide' : 'unified'" [attr.data-status]="item.status" [attr.data-unchanged]="unchanged() ? 'true' : null" [class.unchanged-view]="unchanged()" [class.stepped]="stepped()" (keydown)="pictureArrows($event)">
     <header class="toolbar">
       <div class="file-heading">
         <div class="path-row">
@@ -246,42 +246,10 @@
           <h2>{{ specialName(file.kind) }}</h2>
           @switch (file.kind) {
             @case ("binary") {
-              <p class="binary-sizes" data-testid="binary-sizes">@if (unchanged()) { Size: {{ formatSize(file.newSize) }} } @else { Old: {{ formatSize(file.oldSize) }} · New: {{ formatSize(file.newSize) }} }</p>
               @if (hasRasterCandidate(file)) {
-                <div class="raster-previews" [class.single-preview]="unchanged() || file.oldSize === null || file.newSize === null" data-testid="raster-previews">
-                  @if (file.oldSize !== null && !unchanged()) {
-                    <section class="raster-side" data-testid="preview-before" aria-label="Before image preview">
-                      <header><h3>Before</h3><span>{{ formatSize(file.oldSize) }}</span></header>
-                      <div class="raster-canvas">
-                        @if (file.oldImage; as image) {
-                          @if (imageFailed("before", imageSource(image))) {
-                            <p class="preview-unavailable" role="status">Preview unavailable</p>
-                          } @else {
-                            <img data-testid="preview-image-before" [src]="imageSource(image)" alt="Before image preview" (error)="markImageFailed('before', imageSource(image))" />
-                          }
-                        } @else {
-                          <p class="preview-unavailable" role="status">Preview unavailable</p>
-                        }
-                      </div>
-                    </section>
-                  }
-                  @if (file.newSize !== null) {
-                    <section class="raster-side" data-testid="preview-after" aria-label="After image preview">
-                      <header><h3>{{ unchanged() ? "Image" : "After" }}</h3><span>{{ formatSize(file.newSize) }}</span></header>
-                      <div class="raster-canvas">
-                        @if (file.newImage; as image) {
-                          @if (imageFailed("after", imageSource(image))) {
-                            <p class="preview-unavailable" role="status">Preview unavailable</p>
-                          } @else {
-                            <img data-testid="preview-image-after" [src]="imageSource(image)" alt="After image preview" (error)="markImageFailed('after', imageSource(image))" />
-                          }
-                        } @else {
-                          <p class="preview-unavailable" role="status">Preview unavailable</p>
-                        }
-                      </div>
-                    </section>
-                  }
-                </div>
+                <app-raster-view [file]="file" [unchanged]="unchanged()" [viewKey]="pictureKey()" [summary]="binarySizes(file)" [oldSize]="formatSize(file.oldSize)" [newSize]="formatSize(file.newSize)" />
+              } @else {
+                <p class="binary-sizes" data-testid="binary-sizes">{{ binarySizes(file) }}</p>
               }
             }
             @case ("modeOnly") { <p><code>{{ file.oldMode }}</code> → <code>{{ file.newMode }}</code></p> }
