@@ -120,15 +120,23 @@ The interface already holds the uncommitted changes of the tab. For a root that 
 
 Alternative: read again on a timer. Rejected: the app has no polling of a working folder today, and a timer would read the folder when nothing changed.
 
-### D14. The key
+### D14. The keys
 
-The command of the mode gets the key `O` where the key `T` switches tree and flat list today. `O` is free in the key map. The command that sets the place has no key; it opens a prompt for the path, as the rename of a tab does.
+Each view of the list has a key of its own. `T` switches tree and flat list, as it does today. The command of the mode gets the key `O`. The command All files, which had an entry in the command panel and no key, gets `A`. `O` and `A` are free in the key map, and both work where `T` works. The hint of each key stands at its button. The command that sets the place has no key; it opens a prompt for the path, as the rename of a tab does.
+
+Alternative: one key that walks through all the views. Rejected by the user on 2026-12-30. A view would be up to three presses away, and each stop on the way would read and draw a list that the user did not ask for. A tab without an OpenSpec folder would have three stops and a tab with one four, so the same presses would end in different views.
 
 ### D15. Tests
 
 - Core: the pure functions with the examples of the spec; the reader on real folders in a temporary repository, with a tracked folder, an ignored folder and a real link (a junction on Windows, a symbolic link elsewhere).
 - Server: the endpoints, the check of the setting, and the notice part with an injected source of file events. No test waits on the clock.
 - Interface: unit tests for the derived mode, the rows and the commands; one browser spec with the real backend for the scenarios that need a layout or the whole chain.
+
+### D16. To the uncommitted changes from the mode
+
+When the app goes to the uncommitted changes while the list shows OpenSpec, the list switches to Tree, as a click on Tree does, so the saved mode becomes Tree. The keyboard then lands on the first changed file, as the main spec `keyboard-operation` asks in "Go to the uncommitted changes". The key `O` brings the mode back. The rule holds for the command and for the app's own move after a commit that leaves changes, so that there is one rule. With a clean working tree nothing switches.
+
+Alternative: keep the mode and open the diff of the first changed file. Rejected by the user on 2026-12-30: the list would not show the file whose diff is open, the arrows would walk other rows, and the main spec would need another rule for this mode.
 
 ## Risks / Trade-offs
 

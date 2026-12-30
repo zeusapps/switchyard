@@ -12,7 +12,8 @@ OpenSpec files are a main part of the user's work with agents. The user looks fo
 - A file opens read-only in the main view as it is on the disk: Markdown rendered or as source, a picture with zoom. The mode stages and discards nothing.
 - A file with an uncommitted change that git sees carries its status badge.
 - The list follows the disk while it is shown: a task that an agent checks shows without a reload.
-- The mode and the setting are commands, with an entry in the command panel; the mode has a key in the key map.
+- The mode and the setting are commands, with an entry in the command panel; the mode has a key in the key map. All files, which had a command and no key, gets a key too, so that each view of the list is one key away.
+- When the app goes to the uncommitted changes while the list shows OpenSpec, the list switches to Tree, so that the keyboard lands on a changed file.
 - A tab without an OpenSpec folder shows Tree while OpenSpec is the remembered mode, and the remembered mode stays.
 - Roadmap step 10f in [the roadmap](../../../docs/roadmaps/v1.md).
 
@@ -31,11 +32,11 @@ OpenSpec files are a main part of the user's work with agents. The user looks fo
 
 ### New Capabilities
 
-- `openspec-changes`: browsing the OpenSpec folder of a checkout in the file list: where the mode is offered, the setting for the folder's place, the rows, the change of a worktree, task progress, the status line, opening a file, following the disk, and the keyboard.
+- `openspec-changes`: browsing the OpenSpec folder of a checkout in the file list: where the mode is offered, the setting for the folder's place, the rows, the change of a worktree, task progress, the status line, opening a file, following the disk, the keyboard, and the move to the uncommitted changes.
 
 ### Modified Capabilities
 
-- `changed-files`: the requirement "Path list and folder tree" names the fourth mode and where it stands. The requirement "All files" keeps its text.
+- `changed-files`: the requirement "Path list and folder tree" names the fourth mode and where it stands, and a new requirement gives each mode of the list a key of its own. The requirement "All files" keeps its text.
 
 The specs `keyboard-operation` and `command-panel` keep their text: their rules for commands, keys and key hints already cover a new command.
 

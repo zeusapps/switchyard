@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 20:53
-- Stage: 2. Build; Build 4 (developer) runs task group 3, following the disk
-- Target: baseline `9bc82ef`; after Build 3 `files=53 diff=f0a4e4a6170c untracked=20/7e52fb66ba11`
-- Waiting for the user: one choice, asked on 2026-12-30 20:53. In the mode OpenSpec the command "Go to the uncommitted changes" cannot put the keyboard on a changed file, because the list shows OpenSpec files. Option 1, recommended by the PM: the command switches the list to Tree, as a click on Tree does, and lands on the first changed file. Option 2, as built now: the mode stays, the diff of the first changed file opens, and the arrows still walk the OpenSpec rows. The build of group 3 does not depend on the answer
-- Next: after Build 4, one developer run for the user's choice and for the proof of group 4, then the final review by QA and the code analyzer
+- Updated (UTC): 2026-12-30 21:23
+- Stage: 2. Build; Build 5 (developer) runs tasks 2.6 and 2.7, the repair of one older browser spec, and the proof of group 4
+- Target: baseline `9bc82ef`; after Build 4 `files=61 diff=f2b465b2b1f9 untracked=22/2d28e84987f5`
+- Waiting for the user: one question, asked on 2026-12-30 21:23: whether a file that is open from the mode is read again when it changes on the disk, also where git ignores the folder or the folder lies behind a link. The PM recommends yes. Build 5 does not depend on the answer
+- Next: after Build 5, and after the user's answer, the final review by QA and the code analyzer on the finished change
 
 ## Current orchestrator
 
@@ -30,6 +30,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 | A picture opens one at a time in the first version. The button of the mode stands between Tree and All files. A tab without the folder shows Tree, and OpenSpec stays the remembered mode. The step comes right after step 10e and before steps 9g and 11 | The plan as it is written |
 | 2026-12-30 | The user asked for the plans of steps 10e and 10f at once, read the draft of both, and asked to start the plan | This plan; it waits for the user at gate A and is not approved yet |
 | 2026-12-30 17:20 | Gate A: the user approved the plan as it is written, after the PM named two choices of its own: a file that git sees as changed opens in the mode as the document and not as a diff, and the key of the mode is `O`. The build comes after step 10e is merged | The build may start once step 10e is on `main` |
+| 2026-12-30 21:07 | The PM asked where "Go to the uncommitted changes" lands in the mode OpenSpec and recommended a switch to Tree. The user chose it: the command switches the list to Tree. In the same answer the user asked whether one key should walk through all the modes of the list, because the key for tree and flat list does not reach All files | The fix goes to the developer run after Build 4, after the plan has the rule. The question about the keys is open: the PM answers with the two ways and a recommendation, and no key is changed before the user decides |
+| 2026-12-30 21:13 | The PM showed the rule for the plan and the two ways for the keys, and recommended one key for each view. The user chose that: the keys `T`, `O` and `A`. The user said nothing against the rule that was shown. The PM reads the answer as the go-ahead for both and told the user so. The part of the rule about the app's own move after a commit is the PM's choice; it is listed for the user at gate B | The plan has design decisions D14 (rewritten) and D16 (new), one new requirement in each spec delta, and tasks 2.6 and 2.7. Strict validation passes |
 
 ## Runs
 
@@ -38,7 +40,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 1 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Group 1: tasks 1.1-1.5 | `9bc82ef` | 2026-12-30 20:08 | 2026-12-30 20:16 | done: tasks 1.1 to 1.5; its checks passed on Windows | 5 changed and 6 new files; handoff in History | none |
 | Build 2 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Group 2, first part: tasks 2.1-2.3; one test value of group 1 | `9bc82ef`, `diff=52f78a40ab2b`, `untracked=6/ddd1bd9247ec` | 2026-12-30 20:16 | 2026-12-30 20:35 | done: tasks 2.1 to 2.3 and the test value of group 1; its checks passed on Windows in Edge | 15 changed and 19 new files in the interface, one test line; handoff in History | none |
 | Build 3 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Group 2, second part: tasks 2.4 and 2.5 | `9bc82ef`, `diff=7e4759eeba2f`, `untracked=19/0a261b25d4a2` | 2026-12-30 20:35 | 2026-12-30 20:53 | done: tasks 2.4 and 2.5; its checks passed on Windows in Edge; one choice returned to the PM | the commands, the key, the prompt, the new browser spec; handoff in History | none |
-| Build 4 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Group 3: tasks 3.1-3.3 | `9bc82ef`, `diff=f0a4e4a6170c`, `untracked=20/7e52fb66ba11` | 2026-12-30 20:53 | | running | handoff in History | none |
+| Build 4 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Group 3: tasks 3.1-3.3 | `9bc82ef`, `diff=f0a4e4a6170c`, `untracked=20/7e52fb66ba11` | 2026-12-30 20:53 | 2026-12-30 21:23 | done: tasks 3.1 to 3.3; its checks passed on Windows in Edge, except one older browser spec that the earlier run broke | the watch of a link's target, the notice part, reading again in the interface; handoff in History | none |
+| Build 5 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Tasks 2.6, 2.7, 4.1, 4.2 and the repair of the spec `branches` | `9bc82ef`, `diff=f2b465b2b1f9`, `untracked=22/2d28e84987f5` | 2026-12-30 21:23 | | running | handoff in History | none |
 
 ## Findings
 
@@ -99,6 +102,28 @@ No review has run, so there are no findings yet.
 - A choice returned to the PM. The main spec `keyboard-operation` says that "Go to the uncommitted changes" puts the focus into the changed files list, on the first changed file. In the mode OpenSpec that list is not shown. As built, the diff of the first changed file opens and the keyboard goes to the OpenSpec list, which does not show that file; the developer noted it in the document as a limit. The two ways out feel different to the user, so the PM asks the user and recommends the first: the command switches the list to Tree, as a click on Tree does, and lands on the first changed file, so the main spec stays true with no change of the plan. The other way keeps the mode and needs a changed requirement in the plan.
 - The PM compared the handoff with the files and the identity: they match, and no file is outside the permitted paths.
 - Build 4: task group 3, in the same worktree. It does not touch the command in question.
+
+### 2026-12-30 21:13 · Plan update: the move to the uncommitted changes, and a key for each view
+
+- The user decided both points on 2026-12-30; the User decisions table has them.
+- Written with the update skill of OpenSpec. Design: D14 is now "The keys" (`T`, `O`, and `A` for All files; one key that walks through all views is the rejected alternative), and D16 is new (the list switches from OpenSpec to Tree when the app goes to the uncommitted changes). Specs: the delta of `openspec-changes` has the new requirement "To the uncommitted changes from the mode" with four scenarios; the delta of `changed-files` has the new requirement "A key for each mode of the file list" with two scenarios. The proposal names both. Tasks: 2.6 and 2.7 are new, and 4.3 names the key of All files.
+- The PM's choice inside D16: the app's own move after a commit that leaves changes follows the same rule as the command, so that there is one rule. For gate B: the other option is that the mode stays after a commit.
+- The tasks of the handed off runs are checked: 1.1 to 1.5 and 2.1 to 2.5. The change has 19 tasks, 10 of them done.
+- `openspec validate --strict` passes. The roadmap's note of step 10f has the two decisions.
+- These files are written while Build 4 runs and are committed after its handoff. None of them is in the paths of the review identity.
+
+### 2026-12-30 21:23 · Build 4 handed off; Build 5 starts
+
+- Build 4 returned `done` for tasks 3.1 to 3.3.
+- The probe, on Windows, in a temporary repository that it removed: an edit and a new folder in an ignored folder reach the watch of the checkout; an edit and a new folder at the target of a junction reach only a watch on the target. So the extra watch is for links only. It is set up when the tab starts to watch and before each read of the overview, so a change of the setting or of the link moves it.
+- The interface reads again on the part `openspec` while OpenSpec is the chosen mode, when the mode is entered, when the tab becomes the active one, when the window comes back to the foreground, and after a reconnect. The stand-in read on the status notice is removed. The one on the sidebar notice stays: after a switch of the branch with an ignored folder no file event says that the change of the worktree is another one.
+- The developer's choices: lost file events give the part, so one assertion of an older test class now includes it; an open file of an ignored or linked folder is not read again when it changes, which the document names as a limit and which the developer asks the user about; Windows refuses to rename a folder above a watched target, named in the document.
+- The developer's checks, on Windows, through the quiet script: the build passed; 191 of 191 .NET tests of the touched code and of the tab's watcher; 1361 of 1361 interface unit tests; the format check of its files; in Edge the spec `openspec-mode`, now 15 tests, three times in a row; seven specs that follow the disk or hold the file list once: 170 passed, 22 skipped, 1 failed. Not verified: macOS, a network place, an unreadable target.
+- The one failure is an older test of the spec `branches`, "lists the actions of branches, tags and stashes", 10 of 10 times. With an empty search the command panel shows the first 50 entries and says how many more there are. The two commands of this change push "Stash changes" past the 50th place in that test's repository. The panel does what it did before; the test depends on how many commands exist. PM's triage: Build 5 makes the test type what it looks for, without making it prove less. That actions can now fall past the 50th entry before the user types is a thing for QA to look at in the final review, and for gate B.
+- For the Mac checklist, from the developer: file events for the target of a symbolic link and for its creation; event paths under a resolved path against git's top folder; a rename or a removal of a watched target or of a folder above it; how a network place is told apart.
+- The PM compared the handoff with the files and the identity: they match, and no file is outside the permitted paths. The tasks 3.1 to 3.3 are checked; the change has 13 of 19 tasks done.
+- The plan update of the entry before this one is committed with this record.
+- Build 5: tasks 2.6 and 2.7, the repair of the spec `branches`, and the proof of group 4 (tasks 4.1 and 4.2), in the same worktree.
 
 ## Follow-ups
 

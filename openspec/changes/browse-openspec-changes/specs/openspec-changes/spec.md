@@ -280,3 +280,26 @@ Switching to the mode SHALL be a command with a key in the key map and an entry 
 - **GIVEN** the mode is shown
 - **WHEN** the user presses the key that goes to the changed files
 - **THEN** the focus is in the OpenSpec list
+
+### Requirement: To the uncommitted changes from the mode
+When the app goes to the uncommitted changes while the list shows OpenSpec, the list SHALL switch to the folder tree, as a choice of that mode by the user does, and the focus SHALL be on the first changed file with its diff shown. This SHALL hold for the command and for the app's own move after a commit that leaves changes. With a clean working tree the mode SHALL stay.
+
+#### Scenario: The command
+- **GIVEN** the list shows OpenSpec and two files are changed
+- **WHEN** the user presses the key for the uncommitted changes
+- **THEN** the list shows the folder tree, the focus is on the first changed file, and its diff is shown
+
+#### Scenario: Back to the mode
+- **GIVEN** that command switched the list to the folder tree
+- **WHEN** the user presses the key of the mode
+- **THEN** the list shows OpenSpec again
+
+#### Scenario: After a commit
+- **GIVEN** the list shows OpenSpec, one file is staged and another file is changed
+- **WHEN** the user commits
+- **THEN** the list shows the folder tree, and the focus is on the changed file that is left
+
+#### Scenario: Nothing to review
+- **GIVEN** the list shows OpenSpec and the working tree is clean
+- **WHEN** the user presses the key for the uncommitted changes
+- **THEN** the app says that there are no changes, and OpenSpec is still the mode

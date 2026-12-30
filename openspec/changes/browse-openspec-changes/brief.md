@@ -29,7 +29,7 @@ A fourth mode of the file list, OpenSpec, that shows the OpenSpec folder of a ch
 | Group | Code area | Task IDs | Permitted paths |
 | --- | --- | --- | --- |
 | 1 | Backend: the reader, the setting, the endpoints | 1.1-1.5 | `src/ZeusApps.Git.Core/`, `src/ZeusApps.Git.Server/`, `tests/`, `docs/architecture.md` |
-| 2 | Interface: the mode, its list, opening a file, the commands | 2.1-2.5 | `ui/src/`, `ui/e2e/`, `docs/architecture.md` |
+| 2 | Interface: the mode, its list, opening a file, the commands, the keys | 2.1-2.7 | `ui/src/`, `ui/e2e/`, `docs/architecture.md` |
 | 3 | Following the disk | 3.1-3.3 | `src/ZeusApps.Git.Server/`, `tests/`, `ui/src/`, `ui/e2e/`, `docs/architecture.md` |
 | 4 | Proof | 4.1-4.2 | `ui/e2e/`, the change's `screenshots/` |
 
