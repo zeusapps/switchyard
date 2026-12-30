@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 19:59
-- Stage: 6. Close; the branch is pushed for the hosted check
-- Target: commit `bc6d911` with records after it, on `change/keep-file-cursor-in-view`
+- Updated (UTC): 2026-12-30 20:04
+- Stage: 6. Close; merged into `main` without waiting for the hosted check, by the user's decision
+- Target: commit `bc6d911` with records after it
 - Waiting for the user: nothing
-- Next: when Validate passes on the branch, merge into `main`, archive, write the roadmap's final row, push `main`, and clean up
+- Next: archive, the roadmap's final row, push `main`, clean up; look at the hosted check on `main` when it ends
 
 ## Current orchestrator
 
@@ -29,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 18:27 | The PM asked about the analyzer's finding ANALYSIS-001 and recommended the narrower behavior. The user chose it: the list comes back to the cursor only when the cursor's row was in view before the height of the list changed, and a list that the user scrolled away from the cursor stays where it is. The same developer round takes three small cleanups of the new code (ANALYSIS-002 to ANALYSIS-004) | One fix round after QA 1 returns. The requirement and design decision D3 get the more precise text, with a scenario for the list that was scrolled away |
 | 2026-12-30 18:41 | The PM showed the plan's new text and the user confirmed both additions: the list keeps its place when the user scrolled away from the cursor, and a key at the end of the list that cannot move the cursor still brings its row into view (QA-001) | The spec delta, design decision D3, the proposal and task 1.4 hold the new text; Fix 1 may start |
 | 2026-12-30 19:59 | Gate B: the PM asked for the approval of the push of the branch, the merge into `main` after the hosted check passes, and the archive, with the known limitations as listed, and gave the trial package with its steps. The user answered that it looks good. The PM reads this as the approval of all three and as the agreement that ANALYSIS-021 stays a known limitation, and told the user so. The user asked for no roadmap step for the follow-ups. A release was not asked and is not approved | Stage 6. ANALYSIS-021 is deferred |
+| 2026-12-30 20:04 | While the hosted check ran on the pushed branch, the user said that this change has nothing that needs it and that the close does not wait for it, about 40 minutes | The PM merges into `main` now. The hosted check on `main` runs after the push; a red run there is still a finding to triage |
 
 ## Runs
 
@@ -132,6 +133,12 @@ Open 0 · deferred 4 · verified 5 · dismissed 0 · duplicate 0
 
 - The user's answer at gate B is in User decisions. ANALYSIS-021 is deferred as a known limitation, with the three other deferred findings in the completion note of step 10e.
 - Before the push the PM compared each new commit of the branch with what it was meant to hold.
+
+### 2026-12-30 20:04 · The user decided not to wait for the hosted check
+
+- The branch was pushed at 20:00 UTC as `e578f8b`, and Validate run 52828930558 started on it. The workflow's default is a merge after that run passes. The user decided that this change does not wait for it (see User decisions).
+- The local evidence for the merged content: the full .NET suite, the interface unit tests, the full browser suite in Edge and the file list's specs in WebKit for Windows passed on the last target (QA 2). No macOS run exists at the merge.
+- The PM merges now and reports the result of the hosted runs when they end.
 
 ## Follow-ups
 
