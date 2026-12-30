@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 18:52
-- Stage: 3. Review; Analysis 2 and QA 2 recheck fix round 1
-- Target: baseline `09e6625`, identity `files=2 diff=e8d8a74e3b4f untracked=1/b713ae19ee49`
-- Waiting for the user: nothing
-- Next: when both rechecks are in, mark the findings, then accept, build the trial package and stop at gate B
+- Updated (UTC): 2026-12-30 19:45
+- Stage: Gate B; the change is accepted by the PM and committed on its branch
+- Target: baseline `09e6625`, identity before the change commit `files=2 diff=e8d8a74e3b4f untracked=1/b713ae19ee49`; both rechecks cover it
+- Waiting for the user: the trial of the package, the agreement that ANALYSIS-021 stays a known limitation, and the approval of push and merge
+- Next: after the approval, push the branch, wait for Validate, merge into `main`, archive, and update the roadmap's row
 
 ## Current orchestrator
 
@@ -37,22 +37,24 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 1 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Final review of the change; full .NET suite, full browser suite in Edge, the specs of the file list in WebKit for Windows | `09e6625`, `diff=239c3995b2b0`, `untracked=1/d67ff5c40124` | 2026-12-30 17:40 | 2026-12-30 18:36 | done: the change does what its spec says; 1 suggestion; every check passed on Windows, in Edge and in WebKit for Windows; identity unchanged | `reports/qa-001.md`, `screenshots/qa-001-*` | QA-001 to QA-020 |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6 (role default) | none | Final review of the change | `09e6625`, `diff=239c3995b2b0`, `untracked=1/d67ff5c40124` | 2026-12-30 17:40 | 2026-12-30 17:49 | done: sound as it is; 6 suggestions, one of them for a decision; identity unchanged | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-020 |
 | Fix 1 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Fix round 1, task 1.4: ANALYSIS-001, QA-001, and the small ones ANALYSIS-002 to ANALYSIS-004 | `09e6625`, `diff=239c3995b2b0`, `untracked=1/d67ff5c40124` | 2026-12-30 18:41 | 2026-12-30 18:52 | done: the five findings fixed; the two new tests failed before the fix and all six pass after it; its checks passed on Windows in Edge | 2 files changed again; handoff in History | none |
-| Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6 (role default; the report confirms the model) | none | Recheck of ANALYSIS-001 to ANALYSIS-004, and the code of the fix for QA-001 | `09e6625`, `diff=e8d8a74e3b4f`, `untracked=1/b713ae19ee49` | 2026-12-30 18:52 | | running | `reports/analysis-002.md` | ANALYSIS-021 to ANALYSIS-030 |
-| QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Recheck of QA-001 and the two new scenarios, with regression: full browser suite in Edge, the file list's specs in WebKit for Windows, full .NET suite on the last target | `09e6625`, `diff=e8d8a74e3b4f`, `untracked=1/b713ae19ee49` | 2026-12-30 18:52 | | running | `reports/qa-002.md`, `screenshots/qa-002-*` | QA-021 to QA-030 |
+| Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6 (role default) | none | Recheck of ANALYSIS-001 to ANALYSIS-004, and the code of the fix for QA-001 | `09e6625`, `diff=e8d8a74e3b4f`, `untracked=1/b713ae19ee49` | 2026-12-30 18:52 | 2026-12-30 18:57 | done: ANALYSIS-001 to ANALYSIS-004 fixed, the code for QA-001 right; 2 new suggestions from reading; identity unchanged | `reports/analysis-002.md` | ANALYSIS-021 to ANALYSIS-030 |
+| QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Recheck of QA-001 and the two new scenarios, with regression: full browser suite in Edge, the file list's specs in WebKit for Windows, full .NET suite on the last target | `09e6625`, `diff=e8d8a74e3b4f`, `untracked=1/b713ae19ee49` | 2026-12-30 18:52 | 2026-12-30 19:45 | done: QA-001 fixed, the two new scenarios hold; no new finding; every check passed on Windows, in Edge and in WebKit for Windows; identity unchanged | `reports/qa-002.md`, `screenshots/qa-002-*` | QA-021 to QA-030 |
 
 ## Findings
 
-Open 5 · deferred 2 · verified 0 · dismissed 0 · duplicate 0
+Open 1 · deferred 3 · verified 5 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | analysis-001 | 1.2; "The cursor stays in view"; D3 | suggestion | no | awaiting-verification | PM | |
-| ANALYSIS-002 | analysis-001 | 1.2 | suggestion | no | awaiting-verification | PM | |
-| ANALYSIS-003 | analysis-001 | 1.1 | suggestion | no | awaiting-verification | PM | |
-| ANALYSIS-004 | analysis-001 | 1.1 | suggestion | no | awaiting-verification | PM | |
-| QA-001 | qa-001 | 1.4; "The cursor stays in view", "An arrow at the last row"; D3 | suggestion | no | awaiting-verification | PM | |
+| ANALYSIS-021 | analysis-002 | 1.4; "The list follows a change of its size"; D3 | suggestion | no | awaiting-user-decision: the PM recommends a known limitation | PM | |
+| ANALYSIS-001 | analysis-001 | 1.2, 1.4; "The list follows a change of its size"; D3 | suggestion | no | verified | PM | analysis-002, qa-002 |
+| ANALYSIS-002 | analysis-001 | 1.2 | suggestion | no | verified | PM | analysis-002 |
+| ANALYSIS-003 | analysis-001 | 1.1 | suggestion | no | verified | PM | analysis-002 |
+| ANALYSIS-004 | analysis-001 | 1.1 | suggestion | no | verified | PM | analysis-002 |
+| QA-001 | qa-001 | 1.4; "The cursor stays in view", "An arrow at the last row"; D3 | suggestion | no | verified | PM | qa-002 |
 | ANALYSIS-005 | analysis-001 | none; the diff view is a non-goal | suggestion | no | deferred | PM | |
 | ANALYSIS-006 | analysis-001 | next to 1.2 | suggestion | no | deferred | PM | |
+| ANALYSIS-022 | analysis-002 | 1.4; D3 | suggestion | no | deferred | PM | |
 
 ## History
 
@@ -105,16 +107,33 @@ Open 5 · deferred 2 · verified 0 · dismissed 0 · duplicate 0
 - The PM read the diff: three places in `file-list.ts` and the spec, all in the permitted paths. A question for the analyzer: what the new call in `move` does when the list has no cursor row.
 - Rechecks on this target, at the same time: Analysis 2 for its four findings and the code of the fix for QA-001; QA 2 for QA-001 and the two new scenarios. The fix changed how every arrow key of the list ends, so QA runs the full browser suite in Edge again, the file list's four specs in WebKit, and the full .NET suite, as the profile asks for the last target before the trial package. The analyzer runs no suite.
 
+### 2026-12-30 19:45 · Fix round 1 rechecked; accepted by the PM
+
+- Analysis 2 (`analysis-002.md`), by inspection: ANALYSIS-001 to ANALYSIS-004 are fixed, and the code of the fix for QA-001 is right. The developer's own variable for the height of before is the right choice: the library can have measured a window resize before the observer runs. A list with no row for the cursor scrolls nowhere. The two new tests cannot pass before the app has reacted.
+- QA 2 (`qa-002.md`): QA-001 is fixed by QA's own steps and at the first row, in Edge and in WebKit for Windows. The scenarios "An arrow at the last row" and "The user scrolled away from the cursor" have a test each and QA's own trials. What held before still holds: a row in view stays in view at every step of a shrinking list, also on screens scaled to 1.25, 1.5 and 1.75; the keyboard in the message box moves no list; the arrow keys after a switch to Tree and to All files; the page keys; the files of a commit after an expand and a collapse.
+- Checks on this target, Windows, by QA: build, the full .NET suite 1260 passed, the interface unit tests 1327 passed, the full browser suite in Edge 736 passed and 129 skipped, the four specs of the file list in WebKit 62 passed, the format check, the hygiene check. Both reports record the same identity before and after as the assignment gave.
+- ANALYSIS-021, a suggestion, measured by QA at the PM's request: with a long text already in the message box and the keyboard on the list, a new text can leave the cursor's row out of view until the next key. In Edge only when the list fits whole while the box is small (the list goes to its top; the row ends 143 or 347 px below the edge). In WebKit also with 60 files. The cause is in the commit message box, which measures its text by letting go of its height for a moment; that file is outside this change, and the same measuring moves such a list while the user types, which is older than this change. In these cases the scenario "The list gets shorter under the cursor" is not met, so the PM does not defer it alone: the PM recommends a known limitation by the profile's rule for a rare path, with a follow-up in the commit message box, and asks the user at gate B.
+- ANALYSIS-022, deferred: only in Tree with the details panel at 260 px or less, a list that got too low for one row leaves the row 22 px under the group header when it gets taller. No sentence of the requirement is broken. A known limitation.
+- ANALYSIS-006, deferred as before: QA measured it again, 32 px in WebKit after a mouse click on Tree, 0 px in Edge.
+- QA noted, with no finding: on an untouched list the up arrow at the first file opens no diff; WebKit logged load errors around page reloads and test ends, and Edge logged one 404 for a diff request at the end of a trial, as in QA 1. No cause was proven.
+- Acceptance by the PM: every task has evidence, and every scenario has an automated test and QA's own trial; the collapse of a commit's details has QA's trial only. The PM looked at QA's three pictures: the cursor's row is whole at the bottom edge after the box grew and after the down arrow at the last row, and rows fill the list after the message was cleared. Tasks 1.1 to 1.4 are checked. Task 2.1 is done: the roadmap's row links the change, and the completion note names the known limitations and the follow-up; the row gets its final words at the close.
+- Not verified: macOS and a real Mac, the real window, a draft that arrives from a client, the old code in a run by a reviewer.
+- The PM read the four reports and its own new text for private details: no hit.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| ANALYSIS-005 | The diff view remembers its height and never measures again | The completion note of step 10e in the roadmap |
+| ANALYSIS-006 | In WebKit a mouse click on Tree can leave the chosen row below the edge | The completion note of step 10e, as a known limitation |
+| ANALYSIS-021 | A new text in a filled commit message box can leave the cursor's row out of view | The completion note of step 10e, as a known limitation; waits for the user's word at gate B |
+| ANALYSIS-022 | A list too low for one row, in Tree with a narrow details panel | The completion note of step 10e, as a known limitation |
 
 ## Completion
 
-- Current reports: none yet
-- Acceptance: not started
-- Findings: none yet
-- Gaps not verified: none recorded yet
-- Commit: the plan is committed on `change/keep-file-cursor-in-view`; no implementation commit yet, and no CI run
-- OpenSpec tasks: none done
+- Current reports: `qa-002.md` and `analysis-002.md` on the last target; `qa-001.md` and `analysis-001.md` on the target of before fix round 1
+- Acceptance: accepted by the PM on 2026-12-30; gate B is open
+- Findings: 5 verified, 4 deferred or waiting for the user's word, none blocking
+- Gaps not verified: macOS and a real Mac; the real window; a draft that arrives from a client
+- Commit: the change commit on `change/keep-file-cursor-in-view` holds this line; its SHA and the CI run follow at the close. Nothing is pushed
+- OpenSpec tasks: 5 of 5 done
