@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 20:35
+- Updated (UTC): 2026-12-30 20:37
 - Stage: closed; merged, archived, pushed and cleaned up. The hosted check on `main` failed once in one browser test outside this change; its second attempt runs
 - Target: merged into `main` as `cb34c77`; the closing commit is `51f62f1`
 - Waiting for the user: nothing
-- Next: the result of the second attempt of Validate run 52829975908. A second failure of the same test goes to a developer as a fault to find; a pass is recorded as a rare failure with a follow-up in the roadmap
+- Next: record the result of the second attempt of Validate run 52829975908. The failed test is marked in the roadmap for a later review, by the user's request; no developer is assigned for it now
 
 ## Current orchestrator
 
@@ -30,6 +30,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 18:41 | The PM showed the plan's new text and the user confirmed both additions: the list keeps its place when the user scrolled away from the cursor, and a key at the end of the list that cannot move the cursor still brings its row into view (QA-001) | The spec delta, design decision D3, the proposal and task 1.4 hold the new text; Fix 1 may start |
 | 2026-12-30 19:59 | Gate B: the PM asked for the approval of the push of the branch, the merge into `main` after the hosted check passes, and the archive, with the known limitations as listed, and gave the trial package with its steps. The user answered that it looks good. The PM reads this as the approval of all three and as the agreement that ANALYSIS-021 stays a known limitation, and told the user so. The user asked for no roadmap step for the follow-ups. A release was not asked and is not approved | Stage 6. ANALYSIS-021 is deferred |
 | 2026-12-30 20:04 | While the hosted check ran on the pushed branch, the user said that this change has nothing that needs it and that the close does not wait for it, about 40 minutes | The PM merges into `main` now. The hosted check on `main` runs after the push; a red run there is still a finding to triage |
+| 2026-12-30 20:37 | After the PM reported the red hosted run on `main` and its one failed test of the diff view, the user asked to mark that test for a later review | The roadmap has a note of its own for the test, with what is known and what to check. No developer is assigned now and the test is not changed: the PM reads the request as a record, and told the user so |
 
 ## Runs
 
@@ -162,6 +163,12 @@ Open 0 · deferred 4 · verified 5 · dismissed 0 · duplicate 0
 - The macOS job was cancelled after 15 minutes with no step run: no runner took it. By the user's standing rule that does not hold the close.
 - Triage: an observation, not a finding of this change, until the second attempt says otherwise. The PM started one second attempt of both jobs.
 
+### 2026-12-30 20:37 · The failed test is marked for a later review
+
+- The user asked to mark the failed test of the diff view for a later review. The roadmap has the note "A browser test to review later", after the completion note of step 10e: what failed, what is known, what is not, and what to check first.
+- This replaces the PM's earlier plan to give a second failure to a developer at once. The second attempt of the hosted run still ends on its own, and its result is recorded here.
+- The test is not skipped and not changed. A hosted run can fail on it again until the review.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -170,6 +177,7 @@ Open 0 · deferred 4 · verified 5 · dismissed 0 · duplicate 0
 | ANALYSIS-006 | In WebKit a mouse click on Tree can leave the chosen row below the edge | The completion note of step 10e, as a known limitation |
 | ANALYSIS-021 | A new text in a filled commit message box can leave the cursor's row out of view | The completion note of step 10e, as a known limitation |
 | ANALYSIS-022 | A list too low for one row, in Tree with a narrow details panel | The completion note of step 10e, as a known limitation |
+| none (hosted run) | A browser test of the diff view failed once on the hosted Windows machine: the scroll that the test set stayed 0. Outside this change; the cause is not established | The roadmap note "A browser test to review later" |
 
 ## Completion
 
