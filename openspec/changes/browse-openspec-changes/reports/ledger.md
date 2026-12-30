@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 20:35
-- Stage: 2. Build; Build 3 (developer) runs tasks 2.4 and 2.5 of task group 2: the commands, the key, the arrows of the new list, and the browser spec
-- Target: baseline `9bc82ef`; after Build 2 `files=38 diff=7e4759eeba2f untracked=19/0a261b25d4a2`
-- Waiting for the user: nothing
-- Next: Build 4 for task group 3 (following the disk), then the proof of group 4 and the final review by QA and the code analyzer
+- Updated (UTC): 2026-12-30 20:53
+- Stage: 2. Build; Build 4 (developer) runs task group 3, following the disk
+- Target: baseline `9bc82ef`; after Build 3 `files=53 diff=f0a4e4a6170c untracked=20/7e52fb66ba11`
+- Waiting for the user: one choice, asked on 2026-12-30 20:53. In the mode OpenSpec the command "Go to the uncommitted changes" cannot put the keyboard on a changed file, because the list shows OpenSpec files. Option 1, recommended by the PM: the command switches the list to Tree, as a click on Tree does, and lands on the first changed file. Option 2, as built now: the mode stays, the diff of the first changed file opens, and the arrows still walk the OpenSpec rows. The build of group 3 does not depend on the answer
+- Next: after Build 4, one developer run for the user's choice and for the proof of group 4, then the final review by QA and the code analyzer
 
 ## Current orchestrator
 
@@ -37,7 +37,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Build 1 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Group 1: tasks 1.1-1.5 | `9bc82ef` | 2026-12-30 20:08 | 2026-12-30 20:16 | done: tasks 1.1 to 1.5; its checks passed on Windows | 5 changed and 6 new files; handoff in History | none |
 | Build 2 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Group 2, first part: tasks 2.1-2.3; one test value of group 1 | `9bc82ef`, `diff=52f78a40ab2b`, `untracked=6/ddd1bd9247ec` | 2026-12-30 20:16 | 2026-12-30 20:35 | done: tasks 2.1 to 2.3 and the test value of group 1; its checks passed on Windows in Edge | 15 changed and 19 new files in the interface, one test line; handoff in History | none |
-| Build 3 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Group 2, second part: tasks 2.4 and 2.5 | `9bc82ef`, `diff=7e4759eeba2f`, `untracked=19/0a261b25d4a2` | 2026-12-30 20:35 | | running | handoff in History | none |
+| Build 3 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Group 2, second part: tasks 2.4 and 2.5 | `9bc82ef`, `diff=7e4759eeba2f`, `untracked=19/0a261b25d4a2` | 2026-12-30 20:35 | 2026-12-30 20:53 | done: tasks 2.4 and 2.5; its checks passed on Windows in Edge; one choice returned to the PM | the commands, the key, the prompt, the new browser spec; handoff in History | none |
+| Build 4 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Group 3: tasks 3.1-3.3 | `9bc82ef`, `diff=f0a4e4a6170c`, `untracked=20/7e52fb66ba11` | 2026-12-30 20:53 | | running | handoff in History | none |
 
 ## Findings
 
@@ -87,6 +88,17 @@ No review has run, so there are no findings yet.
 - The build warns that the first bundle is 1.17 MB against a budget of 1.00 MB. The warning is older than this change: step 10a recorded 1.06 MB before it and 1.09 MB after it. How much this change adds is not measured; QA measures the base and the target in the final review.
 - The PM compared the handoff with the files and the identity: they match, no file is outside the permitted paths, the files of group 1 are the same set, and the test value is now the placeholder.
 - Build 3: tasks 2.4 and 2.5, in the same worktree.
+
+### 2026-12-30 20:53 · Build 3 handed off; one choice goes to the user; Build 4 starts
+
+- Build 3 returned `done` for tasks 2.4 and 2.5. The two commands are "Show OpenSpec", with the key `O`, and "Set the OpenSpec folder", with no key. The new list takes the arrow keys and stands at the changed files' place in the order of the panels. The new browser spec `openspec-mode` has 13 tests with the real backend.
+- The words that the user sees, for gate B. The prompt: the title "OpenSpec folder", the text "A path from the top of the checkout, for every worktree of this repository. Leave it empty for the default, openspec.", the field "Path of the folder", the button "Set". In a tab without the folder the command says "This checkout has no OpenSpec folder."
+- The developer's map of scenarios to tests covers every scenario of the named requirements. One part is not asserted: that the list stays usable while the archive is read.
+- The developer's choices where the design left room: the command panel lists this one unavailable command with its reason; a refused prompt stays open; the key `O` in a tab with the folder but with no file list says "No changed files are shown."; the command of the place appears once the overview is read; `O` and `T` between the two lists keep the keyboard in the list.
+- The developer's checks, on Windows, through the quiet script: the build passed with no warning in its report; the interface unit tests, 1353 passed; in Edge six specs, 90 passed; the new spec three times in a row, 13 of 13 each time; the format check. Not run: the .NET tests (no .NET file changed in this run), WebKit, macOS, the full suites, the panel at its smallest width, a change of the new list's size.
+- A choice returned to the PM. The main spec `keyboard-operation` says that "Go to the uncommitted changes" puts the focus into the changed files list, on the first changed file. In the mode OpenSpec that list is not shown. As built, the diff of the first changed file opens and the keyboard goes to the OpenSpec list, which does not show that file; the developer noted it in the document as a limit. The two ways out feel different to the user, so the PM asks the user and recommends the first: the command switches the list to Tree, as a click on Tree does, and lands on the first changed file, so the main spec stays true with no change of the plan. The other way keeps the mode and needs a changed requirement in the plan.
+- The PM compared the handoff with the files and the identity: they match, and no file is outside the permitted paths.
+- Build 4: task group 3, in the same worktree. It does not touch the command in question.
 
 ## Follow-ups
 
