@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 19:47
-- Stage: Gate B; the change is accepted by the PM and committed on its branch
-- Target: baseline `09e6625`, identity before the change commit `files=2 diff=e8d8a74e3b4f untracked=1/b713ae19ee49`; both rechecks cover it
-- Waiting for the user: the trial of the package, the agreement that ANALYSIS-021 stays a known limitation, and the approval of push and merge
-- Next: after the approval, push the branch, wait for Validate, merge into `main`, archive, and update the roadmap's row
+- Updated (UTC): 2026-12-30 19:59
+- Stage: 6. Close; the branch is pushed for the hosted check
+- Target: commit `bc6d911` with records after it, on `change/keep-file-cursor-in-view`
+- Waiting for the user: nothing
+- Next: when Validate passes on the branch, merge into `main`, archive, write the roadmap's final row, push `main`, and clean up
 
 ## Current orchestrator
 
@@ -28,6 +28,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 17:20 | Gate A: the user approved the plan as it is written | The build of task group 1 may start in the main checkout |
 | 2026-12-30 18:27 | The PM asked about the analyzer's finding ANALYSIS-001 and recommended the narrower behavior. The user chose it: the list comes back to the cursor only when the cursor's row was in view before the height of the list changed, and a list that the user scrolled away from the cursor stays where it is. The same developer round takes three small cleanups of the new code (ANALYSIS-002 to ANALYSIS-004) | One fix round after QA 1 returns. The requirement and design decision D3 get the more precise text, with a scenario for the list that was scrolled away |
 | 2026-12-30 18:41 | The PM showed the plan's new text and the user confirmed both additions: the list keeps its place when the user scrolled away from the cursor, and a key at the end of the list that cannot move the cursor still brings its row into view (QA-001) | The spec delta, design decision D3, the proposal and task 1.4 hold the new text; Fix 1 may start |
+| 2026-12-30 19:59 | Gate B: the PM asked for the approval of the push of the branch, the merge into `main` after the hosted check passes, and the archive, with the known limitations as listed, and gave the trial package with its steps. The user answered that it looks good. The PM reads this as the approval of all three and as the agreement that ANALYSIS-021 stays a known limitation, and told the user so. The user asked for no roadmap step for the follow-ups. A release was not asked and is not approved | Stage 6. ANALYSIS-021 is deferred |
 
 ## Runs
 
@@ -42,11 +43,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Findings
 
-Open 1 · deferred 3 · verified 5 · dismissed 0 · duplicate 0
+Open 0 · deferred 4 · verified 5 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-021 | analysis-002 | 1.4; "The list follows a change of its size"; D3 | suggestion | no | awaiting-user-decision: the PM recommends a known limitation | PM | |
+| ANALYSIS-021 | analysis-002 | 1.4; "The list follows a change of its size"; D3 | suggestion | no | deferred | PM | |
 | ANALYSIS-001 | analysis-001 | 1.2, 1.4; "The list follows a change of its size"; D3 | suggestion | no | verified | PM | analysis-002, qa-002 |
 | ANALYSIS-002 | analysis-001 | 1.2 | suggestion | no | verified | PM | analysis-002 |
 | ANALYSIS-003 | analysis-001 | 1.1 | suggestion | no | verified | PM | analysis-002 |
@@ -127,20 +128,25 @@ Open 1 · deferred 3 · verified 5 · dismissed 0 · duplicate 0
 - Beside the package the PM made a trial repository: 60 changed files in four nested folders and one commit with a description of 40 lines. Its git identity is set inside that repository only.
 - Gate B: the PM reports to the user with the trial steps, names the known limitations, asks for the user's word on ANALYSIS-021, and asks for the approval of push and merge.
 
+### 2026-12-30 19:59 · Gate B passed; the branch is pushed
+
+- The user's answer at gate B is in User decisions. ANALYSIS-021 is deferred as a known limitation, with the three other deferred findings in the completion note of step 10e.
+- Before the push the PM compared each new commit of the branch with what it was meant to hold.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
 | ANALYSIS-005 | The diff view remembers its height and never measures again | The completion note of step 10e in the roadmap |
 | ANALYSIS-006 | In WebKit a mouse click on Tree can leave the chosen row below the edge | The completion note of step 10e, as a known limitation |
-| ANALYSIS-021 | A new text in a filled commit message box can leave the cursor's row out of view | The completion note of step 10e, as a known limitation; waits for the user's word at gate B |
+| ANALYSIS-021 | A new text in a filled commit message box can leave the cursor's row out of view | The completion note of step 10e, as a known limitation |
 | ANALYSIS-022 | A list too low for one row, in Tree with a narrow details panel | The completion note of step 10e, as a known limitation |
 
 ## Completion
 
 - Current reports: `qa-002.md` and `analysis-002.md` on the last target; `qa-001.md` and `analysis-001.md` on the target of before fix round 1
-- Acceptance: accepted by the PM on 2026-12-30; gate B is open
-- Findings: 5 verified, 4 deferred or waiting for the user's word, none blocking
+- Acceptance: accepted by the PM on 2026-12-30; gate B passed on 2026-12-30
+- Findings: 5 verified, 4 deferred, none blocking
 - Gaps not verified: macOS and a real Mac; the real window; a draft that arrives from a client
 - Commit: `bc6d911` on `change/keep-file-cursor-in-view`, the change with its artifacts; no CI run yet. Nothing is pushed
 - Trial package: built from `bc6d911` as a development build into a temporary folder, with a trial repository beside it; to be removed at the close
