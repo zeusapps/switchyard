@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 07:57
-- Stage: 6. Close: merged into `main` and archived; the push and the hosted check on `main` follow
+- Updated (UTC): 2026-12-30 08:40
+- Stage: closed
 - Target: the tree of the pushed branch against `61d7a12` (`main` with step 10b): `files=16 diff=9fca9754a99e untracked=0/e3b0c44298fc`
 - Waiting for the user: nothing
-- Next: the push of `main`, the hosted check on `main`, then removal of the worktree, the branch and the trial folder
+- Next: nothing; the follow-ups are in the roadmap
 
 ## Current orchestrator
 
@@ -325,6 +325,12 @@ Open 0 · deferred 16 · verified 10 · dismissed 0 · duplicate 1
 - Archived as `2026-12-30-zoom-images`. The five requirements of the change are added to the main spec `code-diff-view`.
 - The roadmap has the row and the completion note of step 10c with the follow-ups; the Mac checklist has the step's items.
 
+### 2026-12-30 08:40 · Pushed, the hosted check on `main` passed, cleaned up
+
+- `main` pushed with the closing commit `2d79a90`. Validate run 52707347841 on it passed on Windows and on macOS at the first attempt, with the full browser suite on both; CI-002 and CI-003 did not show.
+- Removed: the change's worktree, its branch local and remote, the trial folder and the kept files of the hosted runs.
+- No release was asked for or made.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -343,6 +349,6 @@ Open 0 · deferred 16 · verified 10 · dismissed 0 · duplicate 1
 - Acceptance: accepted by the PM on 2026-12-29; gate B passed on 2026-12-29, with the condition of passing checks after the move onto step 10b
 - Findings: 10 verified, 1 duplicate, 16 deferred: 14 suggestions, and CI-002 and CI-003 by the user's decision
 - Gaps not verified: a real Mac, the real window, a real screen, touchpad and number pad, the cost near 5 MiB with the larger frame, the cause of CI-002 and CI-003
-- Commit: the merge `d4f941a` in `main`. CI run of the branch: Validate run 52662575764 on `ea95bd1`, red on the first attempt (CI-002, CI-003), green on the rerun on Windows and macOS
-- Trial package: built from `476f86f` as a development build into a temporary folder; it is removed when the step closes
+- Commit: the merge `d4f941a` in `main`. CI run of the branch: Validate run 52662575764 on `ea95bd1`, red on the first attempt (CI-002, CI-003), green on the rerun on Windows and macOS. CI run on `main`: Validate run 52707347841 on `2d79a90`, passed on both systems
+- Trial package: built from `476f86f` as a development build into a temporary folder; removed at the close
 - OpenSpec tasks: all 10 done
