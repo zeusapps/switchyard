@@ -6,7 +6,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 09:35
+- Updated (UTC): 2026-12-30 10:19
 - Stage: Closed; merged into `main` and archived
 - Target: baseline 61d7a12; identity files=4 diff=4ee9d2d7592d untracked=1/cd0d74833042, then the change commit
 - Waiting for the user: nothing
@@ -81,6 +81,11 @@ Open 0 · deferred 0 · verified 3 · dismissed 0 · duplicate 0
 - Validate run 52707018425 on commit 4dcb118: the Windows job passed. The macOS job found no hosted runner in the first attempt and passed in the one rerun.
 - `main` had moved by step 10c meanwhile. The merge had one conflict, in the roadmap table: both rows were kept. The new specs of step 10c set no launch options of their own.
 - Step 10d is done in the roadmap, task 3.1 is checked, the change is archived.
+
+### 2026-12-30 10:19 · Validate on main
+
+- Run 52720799613 on commit 1516107, the close on `main`: the Windows job passed. The macOS job found no hosted runner in two attempts and did not run. The macOS job did pass on the branch, before the merge with step 10c; the change applies nothing on macOS.
+- The merged branch is removed, locally and on the remote.
 
 ## Follow-ups
 
