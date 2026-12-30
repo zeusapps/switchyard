@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 18:41
-- Stage: 2. Build; Fix 1 (developer) runs task 1.4, fix round 1
-- Target: baseline `09e6625`; before the fix `files=2 diff=239c3995b2b0 untracked=1/d67ff5c40124`; the fix makes a new target
+- Updated (UTC): 2026-12-30 18:52
+- Stage: 3. Review; Analysis 2 and QA 2 recheck fix round 1
+- Target: baseline `09e6625`, identity `files=2 diff=e8d8a74e3b4f untracked=1/b713ae19ee49`
 - Waiting for the user: nothing
-- Next: when Fix 1 hands off, the rechecks: the code analyzer for ANALYSIS-001 to ANALYSIS-004, QA for QA-001 and the two new scenarios, with the file list's specs in Edge and in WebKit and the full .NET suite on the last target
+- Next: when both rechecks are in, mark the findings, then accept, build the trial package and stop at gate B
 
 ## Current orchestrator
 
@@ -36,7 +36,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 1 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Group 1: tasks 1.1-1.3 | `09e6625` | 2026-12-30 17:22 | 2026-12-30 17:38 | done: tasks 1.1 to 1.3; the new spec failed 4 of 4 before the fix and passes after it; its checks passed on Windows in Edge | 1 changed file, 1 new browser spec; handoff in History | none |
 | QA 1 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Final review of the change; full .NET suite, full browser suite in Edge, the specs of the file list in WebKit for Windows | `09e6625`, `diff=239c3995b2b0`, `untracked=1/d67ff5c40124` | 2026-12-30 17:40 | 2026-12-30 18:36 | done: the change does what its spec says; 1 suggestion; every check passed on Windows, in Edge and in WebKit for Windows; identity unchanged | `reports/qa-001.md`, `screenshots/qa-001-*` | QA-001 to QA-020 |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6 (role default) | none | Final review of the change | `09e6625`, `diff=239c3995b2b0`, `untracked=1/d67ff5c40124` | 2026-12-30 17:40 | 2026-12-30 17:49 | done: sound as it is; 6 suggestions, one of them for a decision; identity unchanged | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-020 |
-| Fix 1 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Fix round 1, task 1.4: ANALYSIS-001, QA-001, and the small ones ANALYSIS-002 to ANALYSIS-004 | `09e6625`, `diff=239c3995b2b0`, `untracked=1/d67ff5c40124` | 2026-12-30 18:41 | | running | handoff in History | none |
+| Fix 1 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Fix round 1, task 1.4: ANALYSIS-001, QA-001, and the small ones ANALYSIS-002 to ANALYSIS-004 | `09e6625`, `diff=239c3995b2b0`, `untracked=1/d67ff5c40124` | 2026-12-30 18:41 | 2026-12-30 18:52 | done: the five findings fixed; the two new tests failed before the fix and all six pass after it; its checks passed on Windows in Edge | 2 files changed again; handoff in History | none |
+| Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6 (role default; the report confirms the model) | none | Recheck of ANALYSIS-001 to ANALYSIS-004, and the code of the fix for QA-001 | `09e6625`, `diff=e8d8a74e3b4f`, `untracked=1/b713ae19ee49` | 2026-12-30 18:52 | | running | `reports/analysis-002.md` | ANALYSIS-021 to ANALYSIS-030 |
+| QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Recheck of QA-001 and the two new scenarios, with regression: full browser suite in Edge, the file list's specs in WebKit for Windows, full .NET suite on the last target | `09e6625`, `diff=e8d8a74e3b4f`, `untracked=1/b713ae19ee49` | 2026-12-30 18:52 | | running | `reports/qa-002.md`, `screenshots/qa-002-*` | QA-021 to QA-030 |
 
 ## Findings
 
@@ -44,11 +46,11 @@ Open 5 · deferred 2 · verified 0 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | analysis-001 | 1.2; "The cursor stays in view"; D3 | suggestion | no | assigned (Fix 1) | PM | |
-| ANALYSIS-002 | analysis-001 | 1.2 | suggestion | no | assigned (Fix 1) | PM | |
-| ANALYSIS-003 | analysis-001 | 1.1 | suggestion | no | assigned (Fix 1) | PM | |
-| ANALYSIS-004 | analysis-001 | 1.1 | suggestion | no | assigned (Fix 1) | PM | |
-| QA-001 | qa-001 | 1.4; "The cursor stays in view", "An arrow at the last row"; D3 | suggestion | no | assigned (Fix 1) | PM | |
+| ANALYSIS-001 | analysis-001 | 1.2; "The cursor stays in view"; D3 | suggestion | no | awaiting-verification | PM | |
+| ANALYSIS-002 | analysis-001 | 1.2 | suggestion | no | awaiting-verification | PM | |
+| ANALYSIS-003 | analysis-001 | 1.1 | suggestion | no | awaiting-verification | PM | |
+| ANALYSIS-004 | analysis-001 | 1.1 | suggestion | no | awaiting-verification | PM | |
+| QA-001 | qa-001 | 1.4; "The cursor stays in view", "An arrow at the last row"; D3 | suggestion | no | awaiting-verification | PM | |
 | ANALYSIS-005 | analysis-001 | none; the diff view is a non-goal | suggestion | no | deferred | PM | |
 | ANALYSIS-006 | analysis-001 | next to 1.2 | suggestion | no | deferred | PM | |
 
@@ -94,6 +96,14 @@ Open 5 · deferred 2 · verified 0 · dismissed 0 · duplicate 0
 - Written: the spec delta, design decision D3, the proposal, task 1.4 and the brief. The one requirement became two, "The cursor stays in view" and "The list follows a change of its size", because the strict validation limits the length of a requirement's text. The rules are the ones that the user confirmed; the earlier reports name all four first scenarios under the first requirement. Two scenarios are new: "The user scrolled away from the cursor" and "An arrow at the last row". `openspec validate --strict` passes.
 - Fix 1, developer, task 1.4: ANALYSIS-001 and QA-001, each with a test of its new scenario that fails on the code of before the fix, and the three small findings ANALYSIS-002 to ANALYSIS-004, which the developer may hand back as wrong or not small. ANALYSIS-005 and ANALYSIS-006 stay out.
 - The review identity command is unchanged: baseline `09e6625`, paths `ui/src/app/layout/file-list` and `ui/e2e`.
+
+### 2026-12-30 18:52 · Fix 1 handed off; the rechecks start
+
+- Fix 1 returned `done`. On the code of before the fix the two new tests failed: the list that was scrolled away went from a scroll position of 400 px to 26 px, and the down arrow at the last row left the row 254 px below the edge; the four older tests passed there. After the fix all six pass in Edge with no retry.
+- ANALYSIS-001: the resize observer keeps the height of before the change itself and brings the cursor's row back only when that row was whole in view, below the pinned header, with 1 px of tolerance for a scaled screen. The developer did not take the library's remembered height, as the report proposed, because the library may have measured a window resize already. QA-001: `move` shows the current row when no row lies further that way. ANALYSIS-002: the wrapper is gone. ANALYSIS-003: the spec uses the shared helper. ANALYSIS-004: the fourth test waits for the working tree row.
+- The developer's checks, on Windows in Edge, through the quiet script: the build, the new spec (6 passed), the interface unit tests (1327 passed), the seven named specs of the file list (129 passed, 12 skipped), the format check.
+- The PM read the diff: three places in `file-list.ts` and the spec, all in the permitted paths. A question for the analyzer: what the new call in `move` does when the list has no cursor row.
+- Rechecks on this target, at the same time: Analysis 2 for its four findings and the code of the fix for QA-001; QA 2 for QA-001 and the two new scenarios. The fix changed how every arrow key of the list ends, so QA runs the full browser suite in Edge again, the file list's four specs in WebKit, and the full .NET suite, as the profile asks for the last target before the trial package. The analyzer runs no suite.
 
 ## Follow-ups
 
