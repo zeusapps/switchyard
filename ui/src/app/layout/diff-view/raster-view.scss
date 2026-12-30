@@ -147,6 +147,13 @@
   &.sharp img {
     image-rendering: pixelated;
   }
+
+  // A layer of its own for a placed picture with sharp pixels. Painted into the layer of the scrolling diff view, Edge without a
+  // graphics card can paint a row of the picture twice at the actual size, where two of the tiles that it paints in meet. Not for the
+  // smooth steps, and not "backface-visibility", with which a picture is resampled at a screen scale of 1.25.
+  &.sharp img.zoomed {
+    will-change: transform;
+  }
 }
 
 .preview-unavailable {
