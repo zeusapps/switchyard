@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 17:00
-- Stage: Gate A; the plan is written and waits for the user's approval
+- Updated (UTC): 2026-12-30 17:24
+- Stage: 2. Build; not started: the build waits until step 10e (`keep-file-cursor-in-view`) is merged
 - Target: none yet; the base commit is `4ead4b3` (`main`)
-- Waiting for the user: the approval of the plan
-- Next: after the approval and after step 10e is merged, move the branch onto `main`, then one developer run for task group 1 in the change's worktree
+- Waiting for the user: nothing
+- Next: when step 10e is on `main`, move the branch onto it, then one developer run for task group 1 in the change's worktree
 
 ## Current orchestrator
 
@@ -29,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 | A setting of the repository names the place of the OpenSpec folder, relative to the top of the checkout. This was the user's idea. In the first version it does not point outside the checkout | The requirement "The place of the OpenSpec folder" |
 | 2026-12-30 | A picture opens one at a time in the first version. The button of the mode stands between Tree and All files. A tab without the folder shows Tree, and OpenSpec stays the remembered mode. The step comes right after step 10e and before steps 9g and 11 | The plan as it is written |
 | 2026-12-30 | The user asked for the plans of steps 10e and 10f at once, read the draft of both, and asked to start the plan | This plan; it waits for the user at gate A and is not approved yet |
+| 2026-12-30 17:20 | Gate A: the user approved the plan as it is written, after the PM named two choices of its own: a file that git sees as changed opens in the mode as the document and not as a diff, and the key of the mode is `O`. The build comes after step 10e is merged | The build may start once step 10e is on `main` |
 
 ## Runs
 
@@ -55,6 +56,10 @@ No review has run, so there are no findings yet.
 - The PM's choices in the design that the user has not seen as such: the mode gets a list of its own in the interface and not a branch in the file list (D10); a file that git sees as changed opens as the document and not as a diff (D11); the key of the mode is `O` (D14); the task count is the rule of Bell Tower, copied (D5). The PM names D11 and D14 at gate A.
 - Not confirmed in the code: whether a file event from behind a link reaches the tab. Task 3.1 probes it before the watch is built.
 - The build waits for step 10e, which changes the same file of the file list.
+
+### 2026-12-30 17:24 · Gate A
+
+- Gate A: the user approved the plans of steps 10e and 10f together. No run starts here yet: step 10e is built first in the main checkout, and this change follows its merge.
 
 ## Follow-ups
 

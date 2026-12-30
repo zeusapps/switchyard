@@ -45,7 +45,7 @@ Review identity of every run: the PM gives the command with the baseline after g
 
 ## Decisions every specialist needs
 
-- The plan waits for the user at gate A. No build starts before the approval, and none before step 10e (`keep-file-cursor-in-view`) is merged: that step changes `file-list.ts`.
+- The user approved the plan on 2026-12-30. No build starts before step 10e (`keep-file-cursor-in-view`) is merged: that step changes `file-list.ts`.
 - The user's decisions of 2026-12-30: List, Tree and All files list no ignored file, as before; the change of a worktree is found by name only; the place of the folder is a setting of the repository and stays inside the checkout; the button stands between Tree and All files; a tab without the folder shows Tree and the remembered mode stays; a picture opens one at a time.
 - The reader only reads. No code of this change writes, moves or deletes a file of a repository, and no test writes through a link into a folder outside its own temporary folder.
 - Tests and documents use the placeholder ticket `DEP-123`. No real ticket number goes into a file.
