@@ -118,6 +118,8 @@ jobs:
             artifacts/smoke
             artifacts/smoke-package
   macos:
+    # Not for a version tag: a release does not wait for a hosted Mac machine. The Mac build is watched on pushes to branches.
+    if: ${{ github.ref_type != 'tag' }}
     # An Apple silicon machine (arm64).
     runs-on: macos-latest
     # Fewer cores than the Windows machine, so two workers; the same room as there for the first runs of WebKit.
