@@ -8,7 +8,8 @@ The likely cause was found by reading the code and is not reproduced yet. The fi
 
 - The changed files list measures its height again whenever its own size changes.
 - After a move by keys, the row of the cursor is fully inside the list, below the pinned group header. At the last row the list is scrolled to its end.
-- When the list gets shorter while the keyboard is on it, the row of the cursor comes back into view.
+- When the list gets shorter while the keyboard is on it, the row of the cursor stays in view when it was in view before. A list that the user scrolled away from the cursor stays where it is.
+- A key at the first or the last row that cannot move the cursor still brings its row into view.
 - When the list gets taller, its rows fill it at once.
 - Nothing looks different. No command, key or setting is added.
 - Roadmap step 10e in [the roadmap](../../../docs/roadmaps/v1.md).
@@ -28,7 +29,7 @@ None.
 
 ### Modified Capabilities
 
-- `changed-files`: a new requirement that the row of the keyboard cursor stays in view, also after the list's height changed without a window resize. The existing requirements keep their text.
+- `changed-files`: two new requirements. The row of the keyboard cursor stays in view after a move by keys, also after the list's height changed without a window resize. And the list follows a change of its size: a cursor row that was in view stays in view, and a taller list is filled with rows. The existing requirements keep their text.
 
 ## Impact
 

@@ -28,7 +28,7 @@ In the changed files list the keyboard cursor stays inside the list, and the lis
 
 | Group | Code area | Task IDs | Permitted paths |
 | --- | --- | --- | --- |
-| 1 | Interface: the file list | 1.1-1.3 | `ui/src/app/layout/file-list/`, `ui/e2e/` |
+| 1 | Interface: the file list | 1.1-1.4 | `ui/src/app/layout/file-list/`, `ui/e2e/` |
 
 Review identity of every run: `pwsh -NoProfile -File <kit folder>/bin/review-identity.ps1 -Baseline 09e6625 -Paths ui/src/app/layout/file-list ui/e2e`, run from the top of the repository. The assignment gives the kit folder.
 
@@ -41,6 +41,7 @@ Review identity of every run: `pwsh -NoProfile -File <kit folder>/bin/review-ide
 ## Decisions every specialist needs
 
 - The user approved the plan on 2026-12-30.
+- After the first review the user chose a narrower rule (design decision D3): the list brings the cursor's row back only when that row was in view before the size changed, and a key at the end of the list still brings the row into view. Task 1.4 holds the fix round.
 - The test comes first and must fail on the unchanged code (design decision D1). If it passes there, stop and report to the PM.
 - The user works on this computer: every build and test goes through `scripts/quiet.ps1` without `-Full`, and browser specs run with two workers (`--workers=2`).
 - No change in the backend, in the styles or in the key map.

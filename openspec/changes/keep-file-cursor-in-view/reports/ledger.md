@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 18:38
-- Stage: 4. Triage; both reports of the final review are in, and one fix round is decided
-- Target: baseline `09e6625`, identity `files=2 diff=239c3995b2b0 untracked=1/d67ff5c40124`; the fix round makes a new target
-- Waiting for the user: the confirmation of the plan's new text (the list that was scrolled away from the cursor, and a key at the end of the list), which the update skill asks for before a planning file is written
-- Next: write the confirmed text into the spec, the design and the tasks, then one developer run, Fix 1, then the rechecks by the code analyzer and QA
+- Updated (UTC): 2026-12-30 18:41
+- Stage: 2. Build; Fix 1 (developer) runs task 1.4, fix round 1
+- Target: baseline `09e6625`; before the fix `files=2 diff=239c3995b2b0 untracked=1/d67ff5c40124`; the fix makes a new target
+- Waiting for the user: nothing
+- Next: when Fix 1 hands off, the rechecks: the code analyzer for ANALYSIS-001 to ANALYSIS-004, QA for QA-001 and the two new scenarios, with the file list's specs in Edge and in WebKit and the full .NET suite on the last target
 
 ## Current orchestrator
 
@@ -27,6 +27,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 | The user asked for the plans of steps 10e and 10f at once, read the draft of both, and asked to start the plan | This plan; it waits for the user at gate A and is not approved yet |
 | 2026-12-30 17:20 | Gate A: the user approved the plan as it is written | The build of task group 1 may start in the main checkout |
 | 2026-12-30 18:27 | The PM asked about the analyzer's finding ANALYSIS-001 and recommended the narrower behavior. The user chose it: the list comes back to the cursor only when the cursor's row was in view before the height of the list changed, and a list that the user scrolled away from the cursor stays where it is. The same developer round takes three small cleanups of the new code (ANALYSIS-002 to ANALYSIS-004) | One fix round after QA 1 returns. The requirement and design decision D3 get the more precise text, with a scenario for the list that was scrolled away |
+| 2026-12-30 18:41 | The PM showed the plan's new text and the user confirmed both additions: the list keeps its place when the user scrolled away from the cursor, and a key at the end of the list that cannot move the cursor still brings its row into view (QA-001) | The spec delta, design decision D3, the proposal and task 1.4 hold the new text; Fix 1 may start |
 
 ## Runs
 
@@ -35,6 +36,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 1 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Group 1: tasks 1.1-1.3 | `09e6625` | 2026-12-30 17:22 | 2026-12-30 17:38 | done: tasks 1.1 to 1.3; the new spec failed 4 of 4 before the fix and passes after it; its checks passed on Windows in Edge | 1 changed file, 1 new browser spec; handoff in History | none |
 | QA 1 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Final review of the change; full .NET suite, full browser suite in Edge, the specs of the file list in WebKit for Windows | `09e6625`, `diff=239c3995b2b0`, `untracked=1/d67ff5c40124` | 2026-12-30 17:40 | 2026-12-30 18:36 | done: the change does what its spec says; 1 suggestion; every check passed on Windows, in Edge and in WebKit for Windows; identity unchanged | `reports/qa-001.md`, `screenshots/qa-001-*` | QA-001 to QA-020 |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6 (role default) | none | Final review of the change | `09e6625`, `diff=239c3995b2b0`, `untracked=1/d67ff5c40124` | 2026-12-30 17:40 | 2026-12-30 17:49 | done: sound as it is; 6 suggestions, one of them for a decision; identity unchanged | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-020 |
+| Fix 1 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Fix round 1, task 1.4: ANALYSIS-001, QA-001, and the small ones ANALYSIS-002 to ANALYSIS-004 | `09e6625`, `diff=239c3995b2b0`, `untracked=1/d67ff5c40124` | 2026-12-30 18:41 | | running | handoff in History | none |
 
 ## Findings
 
@@ -42,11 +44,11 @@ Open 5 · deferred 2 · verified 0 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | analysis-001 | 1.2; "The cursor stays in view"; D3 | suggestion | no | reported; the user decided the fix, Fix 1 takes it | PM | |
-| ANALYSIS-002 | analysis-001 | 1.2 | suggestion | no | reported; Fix 1 takes it, by the user's decision | PM | |
-| ANALYSIS-003 | analysis-001 | 1.1 | suggestion | no | reported; Fix 1 takes it, by the user's decision | PM | |
-| ANALYSIS-004 | analysis-001 | 1.1 | suggestion | no | reported; Fix 1 takes it, by the user's decision | PM | |
-| QA-001 | qa-001 | 1.2; D3 | suggestion | no | awaiting-user-decision | PM | |
+| ANALYSIS-001 | analysis-001 | 1.2; "The cursor stays in view"; D3 | suggestion | no | assigned (Fix 1) | PM | |
+| ANALYSIS-002 | analysis-001 | 1.2 | suggestion | no | assigned (Fix 1) | PM | |
+| ANALYSIS-003 | analysis-001 | 1.1 | suggestion | no | assigned (Fix 1) | PM | |
+| ANALYSIS-004 | analysis-001 | 1.1 | suggestion | no | assigned (Fix 1) | PM | |
+| QA-001 | qa-001 | 1.4; "The cursor stays in view", "An arrow at the last row"; D3 | suggestion | no | assigned (Fix 1) | PM | |
 | ANALYSIS-005 | analysis-001 | none; the diff view is a non-goal | suggestion | no | deferred | PM | |
 | ANALYSIS-006 | analysis-001 | next to 1.2 | suggestion | no | deferred | PM | |
 
@@ -85,6 +87,13 @@ Open 5 · deferred 2 · verified 0 · dismissed 0 · duplicate 0
 - ANALYSIS-006, deferred: after a mouse click on Tree the cursor's row can end below the edge until the next key. QA measured 32 px in WebKit for Windows in 12 of 12 tries, and 0 px in Edge. The requirement speaks of moves by keys, so it is not broken. The PM tells the user at gate B; it goes to the completion note of step 10e.
 - One trial of QA logged a 404 for a diff request as the test ended, once, and not again. Not a finding; the cause is not proven.
 - Before Fix 1 the PM saved a copy of the two uncommitted implementation files in a temporary folder outside the repository.
+
+### 2026-12-30 18:41 · The plan's new text; Fix 1 starts
+
+- The update skill asks for the user's confirmation before a planning file is written. The PM showed the two additions and the user confirmed them (see User decisions).
+- Written: the spec delta, design decision D3, the proposal, task 1.4 and the brief. The one requirement became two, "The cursor stays in view" and "The list follows a change of its size", because the strict validation limits the length of a requirement's text. The rules are the ones that the user confirmed; the earlier reports name all four first scenarios under the first requirement. Two scenarios are new: "The user scrolled away from the cursor" and "An arrow at the last row". `openspec validate --strict` passes.
+- Fix 1, developer, task 1.4: ANALYSIS-001 and QA-001, each with a test of its new scenario that fails on the code of before the fix, and the three small findings ANALYSIS-002 to ANALYSIS-004, which the developer may hand back as wrong or not small. ANALYSIS-005 and ANALYSIS-006 stay out.
+- The review identity command is unchanged: baseline `09e6625`, paths `ui/src/app/layout/file-list` and `ui/e2e`.
 
 ## Follow-ups
 

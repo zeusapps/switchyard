@@ -41,9 +41,13 @@ Alternative: measure before each key. Rejected: the library would still draw the
 
 Alternative: listen for the causes one by one. Rejected: each new cause would need its own line.
 
-### D3. The cursor comes back only while the keyboard is on the list
+### D3. The cursor's row is kept in view, not fetched
 
-After a new measure, the list brings the row of the cursor into view when the keyboard is on the list. When the keyboard is elsewhere, the list does not scroll: the user who types a commit message does not see the list move by itself. The next move by keys brings the row into view in any case.
+After a new measure, the list brings the row of the cursor back into view when two things hold: the keyboard is on the list, and the row was in view under the height of before the change.
+
+- When the keyboard is elsewhere, the list does not scroll: the user who types a commit message does not see the list move by itself.
+- When the user scrolled away from the cursor, by the wheel or the scrollbar, the list stays where they left it. The first version of this decision asked only for the keyboard, and the list then jumped back to the cursor on any change of its size. The user chose the narrower rule on 2026-12-30, after the first review.
+- The next key on the list brings the row into view in any case. This holds also for a key that cannot move the cursor further, at the first or the last row: it moves nothing and still shows the row.
 
 ### D4. One layer of tests
 
