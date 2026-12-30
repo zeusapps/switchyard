@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 21:23
-- Stage: 2. Build; Build 5 (developer) runs tasks 2.6 and 2.7, the repair of one older browser spec, and the proof of group 4
-- Target: baseline `9bc82ef`; after Build 4 `files=61 diff=f2b465b2b1f9 untracked=22/2d28e84987f5`
-- Waiting for the user: one question, asked on 2026-12-30 21:23: whether a file that is open from the mode is read again when it changes on the disk, also where git ignores the folder or the folder lies behind a link. The PM recommends yes. Build 5 does not depend on the answer
-- Next: after Build 5, and after the user's answer, the final review by QA and the code analyzer on the finished change
+- Updated (UTC): 2026-12-30 21:46
+- Stage: 3. Review; QA 1 and Analysis 1 review the finished change
+- Target: baseline `9bc82ef`; `files=67 diff=1341bd1c9f5c untracked=23/d90ce49e05e7`
+- Waiting for the user: one question, asked on 2026-12-30 21:23: whether a file that is open from the mode is read again when it changes on the disk, also where git ignores the folder or the folder lies behind a link. The PM recommends yes. A yes goes into the fix round after this review
+- Next: triage of both reports; then the fix round, or acceptance and gate B
 
 ## Current orchestrator
 
@@ -41,7 +41,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 2 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Group 2, first part: tasks 2.1-2.3; one test value of group 1 | `9bc82ef`, `diff=52f78a40ab2b`, `untracked=6/ddd1bd9247ec` | 2026-12-30 20:16 | 2026-12-30 20:35 | done: tasks 2.1 to 2.3 and the test value of group 1; its checks passed on Windows in Edge | 15 changed and 19 new files in the interface, one test line; handoff in History | none |
 | Build 3 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Group 2, second part: tasks 2.4 and 2.5 | `9bc82ef`, `diff=7e4759eeba2f`, `untracked=19/0a261b25d4a2` | 2026-12-30 20:35 | 2026-12-30 20:53 | done: tasks 2.4 and 2.5; its checks passed on Windows in Edge; one choice returned to the PM | the commands, the key, the prompt, the new browser spec; handoff in History | none |
 | Build 4 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Group 3: tasks 3.1-3.3 | `9bc82ef`, `diff=f0a4e4a6170c`, `untracked=20/7e52fb66ba11` | 2026-12-30 20:53 | 2026-12-30 21:23 | done: tasks 3.1 to 3.3; its checks passed on Windows in Edge, except one older browser spec that the earlier run broke | the watch of a link's target, the notice part, reading again in the interface; handoff in History | none |
-| Build 5 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Tasks 2.6, 2.7, 4.1, 4.2 and the repair of the spec `branches` | `9bc82ef`, `diff=f2b465b2b1f9`, `untracked=22/2d28e84987f5` | 2026-12-30 21:23 | | running | handoff in History | none |
+| Build 5 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Tasks 2.6, 2.7, 4.1, 4.2 and the repair of the spec `branches` | `9bc82ef`, `diff=f2b465b2b1f9`, `untracked=22/2d28e84987f5` | 2026-12-30 21:23 | 2026-12-30 21:46 | done: tasks 2.6, 2.7, 4.1 and 4.2 and the repaired test; its checks passed on Windows in Edge | the switch to Tree, the key `A`, eight screenshots; handoff in History | none |
+| QA 1 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Final review of the change; full .NET suite, full browser suite in Edge, the spec of the mode in WebKit for Windows | `9bc82ef`, `diff=1341bd1c9f5c`, `untracked=23/d90ce49e05e7` | 2026-12-30 21:46 | | running | `reports/qa-001.md`, `screenshots/qa-001-*.png` | QA-001 to QA-020 |
+| Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6 (role default; the report confirms the model) | none | Final review of the change; targeted tests only | `9bc82ef`, `diff=1341bd1c9f5c`, `untracked=23/d90ce49e05e7` | 2026-12-30 21:46 | | running | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-020 |
 
 ## Findings
 
@@ -124,6 +126,18 @@ No review has run, so there are no findings yet.
 - The PM compared the handoff with the files and the identity: they match, and no file is outside the permitted paths. The tasks 3.1 to 3.3 are checked; the change has 13 of 19 tasks done.
 - The plan update of the entry before this one is committed with this record.
 - Build 5: tasks 2.6 and 2.7, the repair of the spec `branches`, and the proof of group 4 (tasks 4.1 and 4.2), in the same worktree.
+
+### 2026-12-30 21:46 · Build 5 handed off; the final review starts
+
+- Build 5 returned `done` for tasks 2.6, 2.7, 4.1 and 4.2 and for the repair of the older test.
+- The switch to Tree is built for the command and for the app's own move after a commit. All files has the key `A`; its command has the id `show-all-files` and the title "All files". The hint `T` stands after Tree, and `O` and `A` stand in their buttons. At the smallest width of the details panel, 260 px, the button All files goes to a second line and the status line of a change is cut with an ellipsis.
+- The developer's choice: the key `A` in the list and in the diff now wins over a command of the user's own key file on the same letter, as `T` and `O` do; an example in an older browser test and one unit test use another letter for that case.
+- The older test of the spec `branches` now types the name of each action; the limit of the command panel is unchanged.
+- Eight screenshots are in the change's `screenshots/` folder, each in light and dark: the mode in a worktree with its change open, a checkout with no change of its own, a plan as a rendered document, and the panel at 260 px with the three key hints. The PM looked at three of them: made-up content with the placeholder ticket, readable, nothing cut except the status line at 260 px, and no path or name of this computer.
+- The developer's checks, on Windows, through the quiet script: the format step; the build; 71 .NET tests of the touched classes; 1368 interface unit tests; in Edge the spec of the mode three times, 60 passed; nine other specs once, 148 passed and 2 skipped; the repaired test three times; the screenshot spec. Not run: the full suites, WebKit, macOS, a real window. The build warns again about the first bundle: 1.18 MB against a budget of 1.00 MB.
+- Task 4.3 by the PM: the README has a row for the three keys in its keyboard table and a section "OpenSpec" on the view and on the setting. QA checks it against the key map. The tasks 2.6, 2.7 and 4.1 to 4.3 are checked: 18 of 19 done; 4.4, the roadmap, is done at acceptance.
+- The PM compared the handoff with the files and the identity: they match, and no file is outside the permitted paths.
+- The final review of the `review` setting starts on this target: QA 1 and Analysis 1, at the same time, on reserved reports and finding IDs. QA alone runs the full suites.
 
 ## Follow-ups
 
