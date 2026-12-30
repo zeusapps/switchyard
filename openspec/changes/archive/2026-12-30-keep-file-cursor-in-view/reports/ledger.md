@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 20:05
-- Stage: 6. Close; merged and archived, `main` is pushed with the closing commit
-- Target: merged into `main` as `cb34c77`
+- Updated (UTC): 2026-12-30 20:07
+- Stage: closed; merged, archived, pushed and cleaned up
+- Target: merged into `main` as `cb34c77`; the closing commit is `51f62f1`
 - Waiting for the user: nothing
-- Next: the result of the hosted check on `main`; a red run is a finding to triage
+- Next: the result of Validate run 52829975908 on `main`; a red run is a finding to triage
 
 ## Current orchestrator
 
@@ -147,6 +147,13 @@ Open 0 · deferred 4 · verified 5 · dismissed 0 · duplicate 0
 - The roadmap has the final row and the completion note of step 10e, with the known limitations and the follow-up. The Mac checklist has the step's items.
 - Not asked and not made: a release.
 
+### 2026-12-30 20:07 · Pushed and cleaned up
+
+- `main` is pushed with the closing commit `51f62f1`. Validate run 52829975908 started on it and is not finished; its result is added here when it ends.
+- The run on the branch, 52828930558, was cancelled by the PM after the merge: the run on `main` checks the same content, and the branch is gone.
+- Removed: the change's branch, local and remote; the trial folder with the package, the trial repository and its data folder, after a check that no program ran from it; the kept copy of the files of before fix round 1; the specialists' temporary files. The change had no worktree of its own.
+- No release was asked for or made.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -162,6 +169,6 @@ Open 0 · deferred 4 · verified 5 · dismissed 0 · duplicate 0
 - Acceptance: accepted by the PM on 2026-12-30; gate B passed on 2026-12-30
 - Findings: 5 verified, 4 deferred, none blocking
 - Gaps not verified: macOS and a real Mac; the real window; a draft that arrives from a client
-- Commit: `bc6d911`, the change with its artifacts; merged into `main` as `cb34c77`. Validate run 52828930558 started on the pushed branch at `e578f8b`; the merge did not wait for it, by the user's decision
-- Trial package: built from `bc6d911` as a development build into a temporary folder, with a trial repository beside it; to be removed at the close
+- Commit: `bc6d911`, the change with its artifacts; merged into `main` as `cb34c77`; closing commit `51f62f1`. The merge did not wait for the hosted check, by the user's decision. Validate run 52829975908 on `main`: not finished when this was written
+- Trial package: built from `bc6d911` as a development build into a temporary folder; removed at the close
 - OpenSpec tasks: 5 of 5 done
