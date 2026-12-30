@@ -6,7 +6,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 19:45
+- Updated (UTC): 2026-12-30 19:47
 - Stage: Gate B; the change is accepted by the PM and committed on its branch
 - Target: baseline `09e6625`, identity before the change commit `files=2 diff=e8d8a74e3b4f untracked=1/b713ae19ee49`; both rechecks cover it
 - Waiting for the user: the trial of the package, the agreement that ANALYSIS-021 stays a known limitation, and the approval of push and merge
@@ -120,6 +120,13 @@ Open 1 · deferred 3 · verified 5 · dismissed 0 · duplicate 0
 - Not verified: macOS and a real Mac, the real window, a draft that arrives from a client, the old code in a run by a reviewer.
 - The PM read the four reports and its own new text for private details: no hit.
 
+### 2026-12-30 19:47 · The change commit and the trial package
+
+- The change is committed on its branch as `bc6d911`: the two implementation files, the reports and pictures of the rechecks, the tasks, the roadmap's row with the completion note, and the ledger. The PM's hygiene search over all of it found nothing.
+- The trial package is built from `bc6d911` with the package script, as a development build, into a temporary folder outside the repository. The PM started the packaged app once with no window and a data folder made for that check: it gave its connect address and ended when its input closed. The check's data folder is removed.
+- Beside the package the PM made a trial repository: 60 changed files in four nested folders and one commit with a description of 40 lines. Its git identity is set inside that repository only.
+- Gate B: the PM reports to the user with the trial steps, names the known limitations, asks for the user's word on ANALYSIS-021, and asks for the approval of push and merge.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -135,5 +142,6 @@ Open 1 · deferred 3 · verified 5 · dismissed 0 · duplicate 0
 - Acceptance: accepted by the PM on 2026-12-30; gate B is open
 - Findings: 5 verified, 4 deferred or waiting for the user's word, none blocking
 - Gaps not verified: macOS and a real Mac; the real window; a draft that arrives from a client
-- Commit: the change commit on `change/keep-file-cursor-in-view` holds this line; its SHA and the CI run follow at the close. Nothing is pushed
+- Commit: `bc6d911` on `change/keep-file-cursor-in-view`, the change with its artifacts; no CI run yet. Nothing is pushed
+- Trial package: built from `bc6d911` as a development build into a temporary folder, with a trial repository beside it; to be removed at the close
 - OpenSpec tasks: 5 of 5 done
