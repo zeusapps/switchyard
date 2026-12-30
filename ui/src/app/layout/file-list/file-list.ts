@@ -223,7 +223,18 @@ export class FileList {
       };
       measure();
       const subscription = viewport.elementScrolled().subscribe(measure);
-      const observer = new ResizeObserver(measure);
+      // The library measures the height of the list at start and when the window resizes. The commit message box and the details of a
+      // commit change it without one, so the list measures again here. The height of before is kept here and not asked of the library,
+      // which may have measured a window resize already.
+      let height = 0;
+      const observer = new ResizeObserver(() => {
+        // Only a row that was in view comes back: the user can have scrolled away from it.
+        const inView = this.inView(this.cursor(), height);
+        height = element.clientHeight;
+        viewport.checkViewportSize();
+        if (this.hasKeys && inView) this.revealCursor();
+        measure();
+      });
       observer.observe(element);
       onCleanup(() => {
         subscription.unsubscribe();
@@ -501,10 +512,9 @@ export class FileList {
     const row = rows[at];
     const move = (to: number, step: 1 | -1) => {
       const next = this.selectable(rows, to, step);
-      if (next >= 0) {
-        this.cursorKey.set(rows[next].key);
-        this.reveal(next);
-      }
+      if (next >= 0) this.cursorKey.set(rows[next].key);
+      // With no row further that way the cursor stays, and its row still comes into view.
+      this.reveal(next >= 0 ? next : at);
     };
     switch (event.key) {
       case "ArrowDown":
@@ -807,12 +817,24 @@ export class FileList {
     return -1;
   }
 
+  /** The group header that stays at the top covers the first row of the view, so a row above that must scroll in below it. */
+  private cover(): number {
+    return this.hasGroups() ? FILE_ROW_HEIGHT : 0;
+  }
+
+  /** Whether a row is whole in a view of this height, below the pinned header. A scaled screen can leave a part of a pixel over. */
+  private inView(at: number, height: number): boolean {
+    const viewport = this.viewport();
+    if (!viewport || at < 0) return false;
+    const top = at * FILE_ROW_HEIGHT - viewport.measureScrollOffset();
+    return top > this.cover() - 1 && top + FILE_ROW_HEIGHT < height + 1;
+  }
+
   private reveal(at: number): void {
     const viewport = this.viewport();
     if (!viewport) return;
     const top = at * FILE_ROW_HEIGHT;
-    // The group header that stays at the top covers the first row of the view, so a row above that must scroll in below it.
-    const cover = this.hasGroups() ? FILE_ROW_HEIGHT : 0;
+    const cover = this.cover();
     const offset = viewport.measureScrollOffset();
     const size = viewport.getViewportSize();
     if (top < offset + cover) viewport.scrollToOffset(Math.max(0, top - cover));
