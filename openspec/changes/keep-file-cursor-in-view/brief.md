@@ -30,7 +30,7 @@ In the changed files list the keyboard cursor stays inside the list, and the lis
 | --- | --- | --- | --- |
 | 1 | Interface: the file list | 1.1-1.3 | `ui/src/app/layout/file-list/`, `ui/e2e/` |
 
-Review identity of every run: the PM gives the command with the baseline after gate A.
+Review identity of every run: `pwsh -NoProfile -File <kit folder>/bin/review-identity.ps1 -Baseline 09e6625 -Paths ui/src/app/layout/file-list ui/e2e`, run from the top of the repository. The assignment gives the kit folder.
 
 ## Writes that no specialist makes
 
@@ -40,7 +40,7 @@ Review identity of every run: the PM gives the command with the baseline after g
 
 ## Decisions every specialist needs
 
-- The plan waits for the user at gate A. No build starts before the approval.
+- The user approved the plan on 2026-12-30.
 - The test comes first and must fail on the unchanged code (design decision D1). If it passes there, stop and report to the PM.
 - The user works on this computer: every build and test goes through `scripts/quiet.ps1` without `-Full`, and browser specs run with two workers (`--workers=2`).
 - No change in the backend, in the styles or in the key map.
