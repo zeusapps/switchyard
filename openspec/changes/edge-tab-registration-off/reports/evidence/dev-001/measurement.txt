@@ -1,0 +1,25 @@
+Measurement, dev-001. Windows only. All runs use ui/playwright.config.ts, 2 workers, inside scripts/quiet.ps1, no window.
+Explorer's counts: GetGuiResources of the shell process. Proxies: WIN-CREATE events of class Windows.Internal.Shell.TabProxyWindow,
+recorded with the read-only recorder outside the repository. No other automated browser run started during a measured time: the
+quiet lock waited for them, and the recorder shows only the browsers of this run.
+
+A. WITHOUT the change: app.spec, layout.spec, status.spec (16 tests, 16 passed, about 15 s)
+   idle 45 s     GDI 2101 -> 2101 (0)     USER 1302 -> 1299 (-3)
+   run           GDI 2101 -> 2125 (+24)   USER 1299 -> 1313 (+14); 20 s later GDI 2125, USER 1312
+   proxies for test pages: 4 (+6 GDI each). Not every short-lived page got a proxy.
+
+B. WITH the change: app, layout, status, theme, release-status, search, sidebar specs (42 passed, 6 skipped picture tests, 1.5 min)
+   idle 60 s     GDI 2137 -> 2137 (0)     USER 1314 -> 1314 (0)
+   run           GDI 2137 -> 2137 (0)     USER 1314 -> 1313 (-1); 20 s later GDI 2137, USER 1314 (0)
+   proxies: 0, from the first start to 20 s after the run. GDI stayed at 2137 in every sample during the run.
+   The idle time is shorter than the run; the whole recording, idle and run, shows no lasting change.
+
+C. A spec that sets its own launchOptions: sticky-group-headers.spec (8 passed, 34 s), WITH the change in the tree
+   idle 10 s     GDI 2143 -> 2143 (0)     USER 1317 -> 1317 (0)
+   run           GDI 2143 -> 2197 (+54)   USER 1317 -> 1346 (+29); 20 s later GDI 2197, USER 1345
+   proxies: 9. Its browser has Playwright's own switch only (one --disable-features, without msWindowTabManagerPublic).
+   Cause: the spec's test.use({ launchOptions }) replaces the project's launchOptions for the whole file.
+   So scenario 1 of the delta spec does NOT hold for this one file.
+
+First start of the browser (global setup: start, read the command line, close), timed three times on its own:
+611 ms, 650 ms, 636 ms. It reads 18 names. In run B that browser process lived 958 ms and made no proxy.

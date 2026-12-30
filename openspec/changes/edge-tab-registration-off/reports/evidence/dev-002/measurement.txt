@@ -1,0 +1,20 @@
+Measurement, dev-002. Windows, headless Edge. sticky-group-headers.spec after its launchOptions line keeps the project's options.
+ui/playwright.config.ts, inside scripts/quiet.ps1, no window. Counts: GetGuiResources of the shell process. Proxies: WIN-CREATE
+events of class Windows.Internal.Shell.TabProxyWindow.
+
+Tests        8 passed (32 s); before the edit: 8 passed (dev-001, part C).
+idle 60 s    GDI 2227 -> 2227 (0)   USER 1377 -> 1376 (-1)
+run 34 s     GDI 2227 -> 2227 (0)   USER 1376 -> 1375 (-1); 20 s later GDI 2227, USER 1376 (0)
+proxies      0 (before the edit: 9, GDI +54, USER +29)
+overlap      no other automated browser run: the only msedge and test backend starts in the recording belong to this run.
+
+Launch options of the spec file, printed by a throwaway test that repeats the spec's lines (no browser started):
+  SWITCHYARD_BROWSER=webkit            {}  (as before)
+  SWITCHYARD_BROWSER_CHANNEL=chrome    {"args":["--force-device-scale-factor=1.5","--window-size=1440,900"]}  (as before)
+No WebKit run of the spec itself.
+
+Command line of the spec's test browser (read from the running process; only the temporary profile folder is shortened).
+One --disable-features switch; the 18 names of dev-001/command-line-before.txt plus msWindowTabManagerPublic; the spec's own
+two arguments are present.
+
+"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,AvoidCorsURLLoaderRestartOnRedirect,Translate,AutoDeElevate,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion,msWindowTabManagerPublic --force-device-scale-factor=1.5 --window-size=1440,900 --user-data-dir=%TEMP%\playwright_chromiumdev_profile-dOiQia --remote-debugging-pipe --no-startup-window
