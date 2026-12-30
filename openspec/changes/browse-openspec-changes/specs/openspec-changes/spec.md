@@ -253,8 +253,49 @@ While the mode is shown, a change of the OpenSpec folder on the disk SHALL show 
 - **WHEN** another program checks a task of that change at the place where the link points
 - **THEN** the count in the worktree's tab follows without an action of the user
 
+### Requirement: The open file follows the disk
+While a file that was opened from the mode is shown, a change of that file on the disk SHALL show in the main view without a reload and without an action of the user, and the view SHALL keep its scroll place. This SHALL hold whatever is selected in the history, and also when git ignores the folder and when the folder lies behind a link.
+
+#### Scenario: A plan is edited while it is open
+- **GIVEN** `design.md` of a change is open from the mode and scrolled to its middle
+- **WHEN** another program changes a line of that file
+- **THEN** the main view shows the new line without an action of the user, and it is still scrolled to the same place
+
+#### Scenario: A commit is selected
+- **GIVEN** git tracks the OpenSpec folder, a commit is selected in the history, and `proposal.md` of a change is open from the mode
+- **WHEN** another program changes that file
+- **THEN** the main view shows the new text without an action of the user
+
+#### Scenario: An open file behind a link
+- **GIVEN** `openspec` of a worktree is a link that git ignores, and `tasks.md` of a change behind it is open from the mode
+- **WHEN** another program checks a task of that file at the place where the link points
+- **THEN** the main view shows the checked task without an action of the user
+
+### Requirement: Icons of the mode
+In the mode, the rows of the specs, of the archive and of the other changes SHALL carry the icon that the app's icon set gives a folder of that name. Each change SHALL carry the same plain folder icon, whatever its name. The proposal, the design and the tasks of a change SHALL carry icons of their own, different from each other and from the icon of a Markdown file. The other modes of the file list SHALL keep their icons.
+
+#### Scenario: A change named like a known folder
+- **GIVEN** the open changes are `docs` and `add-search`
+- **WHEN** the mode lists them
+- **THEN** both carry the same plain folder icon
+
+#### Scenario: The sections
+- **GIVEN** the checkout has a change of its own, other open changes, specs and an archive
+- **WHEN** the user switches to OpenSpec
+- **THEN** the rows of the other changes, of the specs and of the archive each carry an icon of their own, and none of them is the icon of a change
+
+#### Scenario: The main documents
+- **GIVEN** a change holds `proposal.md`, `design.md`, `tasks.md` and `brief.md`
+- **WHEN** the user opens the change in the mode
+- **THEN** the first three carry three different icons, and `brief.md` carries the icon of a Markdown file
+
+#### Scenario: The other modes
+- **GIVEN** git tracks the OpenSpec folder
+- **WHEN** the user looks at `proposal.md` of a change in All files
+- **THEN** it carries the icon of a Markdown file
+
 ### Requirement: The mode by keyboard
-Switching to the mode SHALL be a command with a key in the key map and an entry in the command panel. In a tab without an OpenSpec folder the command SHALL be unavailable and SHALL say why. In the list the up and down arrows SHALL move between rows and show the file that they reach at once, the left and right arrows SHALL fold and unfold, and the list SHALL stand where the changed files stand in the order of the panels.
+Switching to the mode SHALL be a command with a key in the key map and an entry in the command panel. In a tab without an OpenSpec folder the command panel SHALL NOT list the command, and its key SHALL only say why. In the list the up and down arrows SHALL move between rows and show the file that they reach at once, the left and right arrows SHALL fold and unfold, and the list SHALL stand where the changed files stand in the order of the panels.
 
 #### Scenario: Switch by key
 - **GIVEN** the checkout has an OpenSpec folder and the focus is in the file list
@@ -264,7 +305,12 @@ Switching to the mode SHALL be a command with a key in the key map and an entry 
 #### Scenario: No folder
 - **GIVEN** the checkout has no OpenSpec folder
 - **WHEN** the user opens the command panel and types the name of the command
-- **THEN** the entry is shown as unavailable and says that this checkout has no OpenSpec folder
+- **THEN** the panel does not list the command
+
+#### Scenario: The key without a folder
+- **GIVEN** the checkout has no OpenSpec folder
+- **WHEN** the user presses the key of the mode
+- **THEN** the file list stays as it is, and a message says that this checkout has no OpenSpec folder
 
 #### Scenario: Read the files of a change by the arrows
 - **GIVEN** the cursor is on `proposal.md` of an open change

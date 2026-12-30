@@ -32,6 +32,7 @@ A fourth mode of the file list, OpenSpec, that shows the OpenSpec folder of a ch
 | 2 | Interface: the mode, its list, opening a file, the commands, the keys | 2.1-2.7 | `ui/src/`, `ui/e2e/`, `docs/architecture.md` |
 | 3 | Following the disk | 3.1-3.3 | `src/ZeusApps.Git.Server/`, `tests/`, `ui/src/`, `ui/e2e/`, `docs/architecture.md` |
 | 4 | Proof | 4.1-4.2 | `ui/e2e/`, the change's `screenshots/` |
+| 5 | Fix round of the final review: the backend first, then the interface | 5.1; 5.2-5.8 | `src/`, `tests/`, `ui/src/`, `ui/e2e/`, `docs/architecture.md`, the change's `screenshots/` |
 
 The groups run one after the other: each needs the result of the one before.
 
@@ -54,3 +55,4 @@ Review identity of every run: `pwsh -NoProfile -File <kit folder>/bin/review-ide
 - This worktree is new: run the restore of the profile's "Commands" first.
 - The keyboard's rules of step 10a apply ("The keyboard" in `docs/architecture.md`, main spec `keyboard-operation`): a key is an entry of the key map and runs a command.
 - No visible check applies: the window host, the startup and the packaging do not change.
+- The user's decisions of the evening of 2026-12-30, for the fix round: All files has the key `L`, not `A`; the command panel lists "Show OpenSpec" only where it can run; the rows of the mode have the icons of design decision D17; a file that is open from the mode follows the disk (D18).

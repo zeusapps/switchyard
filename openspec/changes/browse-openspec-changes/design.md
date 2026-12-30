@@ -122,9 +122,15 @@ Alternative: read again on a timer. Rejected: the app has no polling of a workin
 
 ### D14. The keys
 
-Each view of the list has a key of its own. `T` switches tree and flat list, as it does today. The command of the mode gets the key `O`. The command All files, which had an entry in the command panel and no key, gets `A`. `O` and `A` are free in the key map, and both work where `T` works. The hint of each key stands at its button. The command that sets the place has no key; it opens a prompt for the path, as the rename of a tab does.
+Each view of the list has a key of its own. `T` switches tree and flat list, as it does today. The command of the mode gets the key `O`. The command All files, which had an entry in the command panel and no key, gets `L`. `O` and `L` are free in the key map, and both work where `T` works. The hint of each key stands at its button. The command that sets the place has no key; it opens a prompt for the path, as the rename of a tab does.
+
+All files first had the key `A`. The user changed it to `L` on 2026-12-30: the left-hand layout of step 10a, which the user works with, gives `A` to a panel, and a plain key of the file list wins over the same key of a user's key file without a word.
+
+The command panel lists "Show OpenSpec" only in a tab that has the folder, as the main spec `command-panel` asks for every action. In a tab without the folder the key `O` changes nothing and says that the checkout has no OpenSpec folder. The three entries of this change stand after the older entries of the panel, so that no older entry leaves the first 50 of an empty search.
 
 Alternative: one key that walks through all the views. Rejected by the user on 2026-12-30. A view would be up to three presses away, and each stop on the way would read and draw a list that the user did not ask for. A tab without an OpenSpec folder would have three stops and a tab with one four, so the same presses would end in different views.
+
+Alternative: list "Show OpenSpec" as unavailable with its reason, which the first plan asked for. Rejected by the user on 2026-12-30: it contradicts the main spec `command-panel`, and the entry would show in every repository without OpenSpec.
 
 ### D15. Tests
 
@@ -137,6 +143,23 @@ Alternative: one key that walks through all the views. Rejected by the user on 2
 When the app goes to the uncommitted changes while the list shows OpenSpec, the list switches to Tree, as a click on Tree does, so the saved mode becomes Tree. The keyboard then lands on the first changed file, as the main spec `keyboard-operation` asks in "Go to the uncommitted changes". The key `O` brings the mode back. The rule holds for the command and for the app's own move after a commit that leaves changes, so that there is one rule. With a clean working tree nothing switches.
 
 Alternative: keep the mode and open the diff of the first changed file. Rejected by the user on 2026-12-30: the list would not show the file whose diff is open, the arrows would walk other rows, and the main spec would need another rule for this mode.
+
+### D17. Icons of the mode
+
+- The rows of the specs, of the archive and of the other changes take the icon that the app's icon set gives a folder named `specs`, `archive` and `changes`. So they look as the same folders look in Tree.
+- Each change, open or archived, takes the plain folder icon. Its name does not choose an icon: a change named like a known folder would otherwise get that folder's icon.
+- The three main documents of a change take icons of the set: `proposal.md` the document, `design.md` the architecture, `tasks.md` the to-do list. The rule looks at the name and at the place, directly in a change's folder.
+- Every other file and folder keeps the icon of the set, and List, Tree and All files do not change.
+
+Decided by the user on 2026-12-30, after the first screenshots. The exact pictures are the PM's choice, shown to the user.
+
+Alternative: change the icon rules of the whole app for these names. Rejected: every `tasks.md` and `design.md` of every repository would change its icon.
+
+### D18. The open file follows the disk
+
+A file that was opened from the mode is read again when the tab's notice has the part `openspec`, when the mode is entered and when the window comes back to the foreground. This holds whatever is selected in the history, and for a folder that git ignores or that lies behind a link. The view keeps its scroll place, and a file whose text did not change is not drawn again.
+
+Decided by the user on 2026-12-30. The first build read the open file again only with the uncommitted changes selected, so in a clean checkout the header said "On disk now" over an old text.
 
 ## Risks / Trade-offs
 

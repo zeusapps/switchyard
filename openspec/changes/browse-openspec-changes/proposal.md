@@ -12,7 +12,9 @@ OpenSpec files are a main part of the user's work with agents. The user looks fo
 - A file opens read-only in the main view as it is on the disk: Markdown rendered or as source, a picture with zoom. The mode stages and discards nothing.
 - A file with an uncommitted change that git sees carries its status badge.
 - The list follows the disk while it is shown: a task that an agent checks shows without a reload.
-- The mode and the setting are commands, with an entry in the command panel; the mode has a key in the key map. All files, which had a command and no key, gets a key too, so that each view of the list is one key away.
+- A file that is open from the mode follows the disk too, whatever is selected in the history, and keeps its scroll place.
+- In the mode the specs, the archive and the other changes carry the icons of their folders, every change carries the same plain folder icon, and the proposal, the design and the tasks of a change carry icons of their own.
+- The mode and the setting are commands, with an entry in the command panel; the mode has a key in the key map. The panel lists the command of the mode only in a tab that has the folder. All files, which had a command and no key, gets a key too, so that each view of the list is one key away.
 - When the app goes to the uncommitted changes while the list shows OpenSpec, the list switches to Tree, so that the keyboard lands on a changed file.
 - A tab without an OpenSpec folder shows Tree while OpenSpec is the remembered mode, and the remembered mode stays.
 - Roadmap step 10f in [the roadmap](../../../docs/roadmaps/v1.md).
