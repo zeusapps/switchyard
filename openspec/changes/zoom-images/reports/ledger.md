@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 02:30
-- Stage: 6. Close: pushed, waiting for the CI run
+- Updated (UTC): 2026-12-30 03:05
+- Stage: 4. Triage: the CI run has two new failures, CI-002 and CI-003, in tests of earlier steps; one rerun as evidence is running
 - Target: the tree of the pushed branch against `61d7a12` (`main` with step 10b): `files=16 diff=9fca9754a99e untracked=0/e3b0c44298fc`
 - Waiting for the user: nothing
-- Next: the CI run on the pushed branch. With a green run: the merge into `main` in a temporary worktree, because another session works in the main checkout, then archive, the roadmap, removal of the worktree, the branch and the trial folder. Round 2 was the last: if the test fails again in the hosted check, the PM stops and asks the user
+- Next: the rerun's result, then the user's decision on CI-002 and CI-003. After a merge is approved: the merge into `main` in a temporary worktree, because another session works in the main checkout, then archive, the roadmap, removal of the worktree, the branch and the trial folder. Round 2 was the last: if the test fails again in the hosted check, the PM stops and asks the user
 
 ## Current orchestrator
 
@@ -57,11 +57,13 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Findings
 
-Open 0 · deferred 14 · verified 10 · dismissed 0 · duplicate 1
+Open 2 · deferred 14 · verified 10 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CI-001 | Validate run 52606710406 | 2.1; "Zoom into image previews", actual size | warning | yes: a red CI run, and the scenario of sharp pixels | verified | PM | qa-007, on this computer without the graphics card; the hosted run is the last evidence |
+| CI-001 | Validate run 52606710406 | 2.1; "Zoom into image previews", actual size | warning | yes: a red CI run, and the scenario of sharp pixels | verified | PM | qa-007; Validate run 52662575764, where the test passed on Windows |
+| CI-002 | Validate run 52662575764, Windows | `code-diff-view.spec.ts:941`, a test of an earlier step | warning | open: a red CI run | reported | PM | |
+| CI-003 | Validate run 52662575764, macOS | `changed-files.spec.ts:275`, a test of an earlier step | warning | open: a red CI run | reported | PM | |
 | ANALYSIS-001 | analysis-001 | 1.2; design decision 1 | warning | yes: the goal of the step | verified | PM | analysis-002 |
 | QA-001 | qa-001 | 1.2; "Zoom into image previews", actual size | warning | yes: a scenario fails at the user's screen scale | verified | PM | qa-003, qa-004 |
 | QA-022 | qa-002 | 1.3; "Zoom at the pointer" | warning | yes: a scenario fails | verified | PM | qa-003 |
@@ -298,6 +300,14 @@ Open 0 · deferred 14 · verified 10 · dismissed 0 · duplicate 1
 - Not verified: the hosted run, the real window, a real screen, a real Mac, the screen scales 1.25, 1.75 and 2 without the graphics card, frames in motion at 1.5.
 - The PM looked at QA's picture of the seam and read the report and the new style comment for private details; no hit.
 
+### 2026-12-30 03:05 · The hosted check: CI-001 holds; two other tests failed, one on each system
+
+- Validate run 52662575764 on `ea95bd1`, first attempt. The zoom test of CI-001 passed on Windows, so the cause of round 2 was the hosted one. CI-001 stays verified.
+- CI-002, Windows, Edge: `code-diff-view.spec.ts:941`, "after Show all on the last run of a file the focus stays in the list and Tab does not move the view up". The wait for the view to stand at its end did not come true in 15 seconds. 729 passed.
+- CI-003, macOS, WebKit: `changed-files.spec.ts:275`, "in the tree the arrow keys fold and unfold folders and move between a folder and its files". After Left on a file the folder did not get the cursor in 15 seconds. 724 passed.
+- Both tests are of earlier steps. Both passed in the two hosted runs before on this branch, on `main` with step 10b, and CI-002's spec passed here in Edge and in WebKit on this very target (`qa-007`). Between the last run and this one the branch got one style rule, for a zoomed picture, which neither test shows. So the PM reads both as tests that do not hold on a slow machine, not as faults of this change; this is a reading, not proven. The change does touch the diff view's files, so CI-002 is the less certain of the two.
+- The run's kept files are in a temporary folder outside the repository. The PM started one rerun of the failed jobs, as evidence only: a second failure of the same test would say that it is not chance. The run was red, so a green rerun does not by itself allow the merge: the user decides.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -313,7 +323,7 @@ Open 0 · deferred 14 · verified 10 · dismissed 0 · duplicate 1
 
 - Current reports: `qa-007.md` for the fix of CI-001; `qa-006.md` for the checks after the move onto step 10b; `qa-005.md` and `analysis-005.md` for the rest
 - Acceptance: accepted by the PM on 2026-12-29; gate B passed on 2026-12-29, with the condition of passing checks after the move onto step 10b
-- Findings: 10 verified, 1 duplicate, 14 deferred suggestions, none open
+- Findings: 10 verified, 1 duplicate, 14 deferred suggestions, 2 open (CI-002, CI-003)
 - Gaps not verified: a real Mac, the real window, a real screen, touchpad and number pad, the cost near 5 MiB with the larger frame
 - Commit: `476f86f` on `change/zoom-images`, not pushed, and its CI run: not run
 - Trial package: built from `476f86f` as a development build into a temporary folder; it is removed when the step closes
