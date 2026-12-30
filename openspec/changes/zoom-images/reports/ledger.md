@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 23:20
+- Updated (UTC): 2026-12-30 02:30
 - Stage: 6. Close: pushed, waiting for the CI run
-- Target: the dirty tree on `a14978c` against `61d7a12` (`main` with step 10b): `files=16 diff=cd6c3bb3a9df untracked=0/e3b0c44298fc`
+- Target: the tree of the pushed branch against `61d7a12` (`main` with step 10b): `files=16 diff=9fca9754a99e untracked=0/e3b0c44298fc`
 - Waiting for the user: nothing
-- Next: the CI run on the pushed branch; with a green run the merge into `main`, in a temporary worktree because another session works in the main checkout, then archive, the roadmap, removal of the worktree, the branch and the trial folder. If the same test fails again: CI-001 opens again, and the hosted picture is kept
+- Next: the CI run on the pushed branch. With a green run: the merge into `main` in a temporary worktree, because another session works in the main checkout, then archive, the roadmap, removal of the worktree, the branch and the trial folder. Round 2 was the last: if the test fails again in the hosted check, the PM stops and asks the user
 
 ## Current orchestrator
 
@@ -52,14 +52,16 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 16 | code-analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-041; the two new entries of the key map | `930f0ca`, `diff=7595c35cd373` | 2026-12-29 18:17 | 2026-12-29 20:00 | done: ANALYSIS-041 verified, the key map entries sound, 1 new suggestion; identity unchanged | `reports/analysis-005.md` | ANALYSIS-051 to ANALYSIS-060 |
 | 17 | developer | Claude Code / sonnet (role default) | none | Fix round: CI-001 | `61d7a12`, `diff=a81f502ca6e9` | 2026-12-29 21:12 | 2026-12-29 21:47 | done: the test's helper changed, no product change; its checks passed on Windows; the hosted cause is a hypothesis | `ui/e2e/pictures.ts` | none |
 | 18 | qa | Claude Code / sonnet (role default) | none | Recheck of CI-001; the affected checks after the move onto step 10b; full .NET suite | `61d7a12`, `diff=cd6c3bb3a9df` | 2026-12-29 21:48 | 2026-12-29 23:16 | done: CI-001 verified as a correction of the test, no new finding; every check passed on Windows; identity unchanged | `reports/qa-006.md`, `screenshots/qa-006-two-pixel-state.png` | QA-061 to QA-070 |
+| 19 | developer | Claude Code / sonnet (role default) | none | Fix round 2: CI-001, with the files of the hosted run | `61d7a12`, `diff=cd6c3bb3a9df` | 2026-12-29 23:55 | 2026-12-30 00:31 | done: the hosted failure made again here with the same count; a correction in the product's styles; its checks passed on Windows | `ui/src/app/layout/diff-view/raster-view.scss` | none |
+| 20 | qa | Claude Code / sonnet (role default) | none | Recheck of CI-001 after round 2; the cost of the correction; the diff view in WebKit | `61d7a12`, `diff=9fca9754a99e` | 2026-12-30 00:32 | 2026-12-30 02:24 | done: CI-001 verified, 2 new suggestions; every check passed on Windows; identity unchanged | `reports/qa-007.md`, `screenshots/qa-007-400-no-graphics-card-before-above-after-below.png` | QA-071 to QA-080 |
 
 ## Findings
 
-Open 0 · deferred 12 · verified 10 · dismissed 0 · duplicate 1
+Open 0 · deferred 14 · verified 10 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CI-001 | Validate run 52606710406 | 2.1; "Zoom into image previews", actual size | warning | yes: a red CI run, and the scenario of sharp pixels | verified | PM | qa-006; the next hosted run confirms the cause |
+| CI-001 | Validate run 52606710406 | 2.1; "Zoom into image previews", actual size | warning | yes: a red CI run, and the scenario of sharp pixels | verified | PM | qa-007, on this computer without the graphics card; the hosted run is the last evidence |
 | ANALYSIS-001 | analysis-001 | 1.2; design decision 1 | warning | yes: the goal of the step | verified | PM | analysis-002 |
 | QA-001 | qa-001 | 1.2; "Zoom into image previews", actual size | warning | yes: a scenario fails at the user's screen scale | verified | PM | qa-003, qa-004 |
 | QA-022 | qa-002 | 1.3; "Zoom at the pointer" | warning | yes: a scenario fails | verified | PM | qa-003 |
@@ -82,6 +84,8 @@ Open 0 · deferred 12 · verified 10 · dismissed 0 · duplicate 1
 | QA-003 | qa-001 | 1.1; design decision 3 | suggestion | no | deferred | PM | |
 | QA-004 | qa-001 | 1.4; design decision 2 | suggestion | no | verified | PM | qa-005 |
 | ANALYSIS-051 | analysis-005 | 1.4 | suggestion | no | deferred | PM | |
+| QA-071 | qa-007 | 2.1; sharp pixels above 200% | suggestion | no: only without a graphics card | deferred | PM | |
+| QA-072 | qa-007 | 1.2; `docs/architecture.md` | suggestion | no | deferred | PM | |
 
 ## History
 
@@ -267,6 +271,33 @@ Open 0 · deferred 12 · verified 10 · dismissed 0 · duplicate 1
 - A weak place of the test, older than this fix: with the old focus ring put back it passes, so at today's layout it does not guard the fault of ANALYSIS-031. Goes to the follow-ups.
 - The PM read the new report and the helper's new text for private details; no hit. The condition of gate B, passing checks after the move, holds for the checks on this computer; the hosted run is still to come.
 
+### 2026-12-29 23:55 · The hosted check failed again; CI-001 open again, fix round 2
+
+- Validate run 52635125040 on `7c01b48`: the macOS job passed, with the full browser suite in WebKit. The Windows job failed in the same test at the same check with the same count, 30,710 differing pixels; 729 passed. The same count in two runs says that the hosted machine does this every time, and that the first correction did not meet its cause. The developer's and QA's hypothesis is disproved. The wider search of the helper stays: QA showed a real state that needs it.
+- Fix round 1 of CI-001 failed. The finding is `reported` again and assigned for round 2, the last by the profile's `fixRounds`.
+- This time the PM took the files that the run kept, into a temporary folder outside the repository: the picture at the failure, the page's state and the trace of the failed test. In the picture the After side looks sharp to the eye; the hosted machine has another git version and may paint without a graphics card and with other fonts.
+
+### 2026-12-30 00:32 · Fix round 2 of CI-001 handed off, recheck assigned
+
+- What the 30,710 pixels are, from the hosted run's files: the trace holds the hosted source pictures; every screen row of the failure picture equals a row of the source exactly, but from one screen row on the rows stand one further, so one row of the picture is painted twice. Nothing is blended. The count is the text pixels on one side of that seam.
+- Made again here: Edge started without the graphics card fails the unchanged test at 1.5 with the same 30,710 and passes at 1.25, with the same scroll place and height as in the hosted trace. With the graphics card the count is 0. So it is a fault of the product on a computer that paints without a graphics card, not a fault of the comparison.
+- Cause, by the developer's probes: without the graphics card the placed picture is painted into the layer of the scrolling diff view and gets the doubled row; a content height of 881 px failed at every scroll place and 882 px passed. Hypothesis, not confirmed: the seam is where two of the tiles that the browser paints in meet.
+- Change: `raster-view.scss` gives a placed picture with sharp pixels (100%, and above 200%) a layer of its own, by `will-change: transform`. Over five screen scales, three window sizes and several scroll places 85 of 85 states were exact with and without the graphics card; before, 3 of 85 failed without it. `backface-visibility` was tried and rejected: it failed 34 of 85. The helper's change of round 1 stays; the tests did not change.
+- The developer's checks on Windows: build, the two scale tests five times each 10 passed, the same without the graphics card 10 passed, `image-zoom.spec.ts` in Edge 15 passed with and without the graphics card and in WebKit 15 passed, `code-diff-view.spec.ts` 26 passed and 1 skipped, 1,327 unit tests, format.
+- Not verified by the developer: the hosted run, the real window, macOS, memory and speed with a very large picture at 800%. On a computer with a graphics card no test here catches this fault; only a run without one, as the hosted check, guards it.
+- The PM's concerns for the recheck: the user's computer has a graphics card, so the fault never showed there, while the correction changes how the picture is painted there too. QA measures what the layer costs with a large picture and looks at the sharp steps.
+- The PM confirmed the identity line with the script.
+
+### 2026-12-30 02:30 · CI-001 verified by QA after round 2, the branch pushed
+
+- QA, on Windows: without the graphics card the build without the correction fails the test at 1.5 in 5 of 5 runs with 30,710 pixels, and the corrected one passes 10 of 10. "Without the correction" was the corrected build with the style taken back by an injected rule, not a build of its own.
+- With the graphics card, which is how the user's computer paints: 100% and the sharp steps are exact at the screen scales 1 to 2; the one difference is a truer top row of the picture. Moves and zoom steps are clean at scale 1; at 1.5 QA could judge only still pictures. The fitted picture and the smooth steps are not reached by the rule.
+- QA-071, a suggestion: without the graphics card at 1.5, some states at 400% and 800% that were exact are now off by one screen pixel in one block (6 of 16 and 3 of 8), while 600% got better (16 of 16 before, 6 of 16 now) and 300% is as often wrong as before with less of the picture. It does not happen with the graphics card. Deferred by the severity gate, as a known limit: painting without a graphics card is a case the user does not have.
+- QA-072, a suggestion: with two pictures of 4000 by 3000 at a sharp step the graphics process holds about 35 to 95 MB more; the times of a zoom step and a move did not change. `docs/architecture.md` does not say so, and its sentence that headless Edge draws without the graphics processor differs from what QA saw. Deferred; a sentence for the architecture text goes to the follow-ups. The PM accepts the memory as routine: it is held only while a large picture is shown with sharp pixels.
+- QA's checks: build, `image-zoom.spec.ts` and `code-diff-view.spec.ts` in Edge and in WebKit for Windows, 41 passed and 1 skipped in each, 1,327 unit tests, format, hygiene with no hit. The full .NET suite is carried forward from `qa-006` (1,260 passed): since then one style file changed, which no .NET test reads. The full browser suite runs in the hosted check.
+- Not verified: the hosted run, the real window, a real screen, a real Mac, the screen scales 1.25, 1.75 and 2 without the graphics card, frames in motion at 1.5.
+- The PM looked at QA's picture of the seam and read the report and the new style comment for private details; no hit.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -274,13 +305,15 @@ Open 0 · deferred 12 · verified 10 · dismissed 0 · duplicate 1
 | QA-003 | With two sizes, a zoom step goes by one side and moves the other the wrong way | not moved yet |
 | ANALYSIS-002 to ANALYSIS-009, ANALYSIS-032, ANALYSIS-033, ANALYSIS-051 | Suggestions on the code's structure and tests | not moved yet |
 | Test | The scale tests pass with the old focus ring put back, so they do not guard the fault of ANALYSIS-031 at today's layout; a picture enlarged by the CSS property `scale` at 1.001 is not caught | not moved yet |
+| QA-071 | Without a graphics card at the screen scale 1.5 some sharp steps (300% to 800%) have one block that is one screen pixel narrower | not moved yet |
+| QA-072 | The picture's own layer holds about 35 to 95 MB more graphics memory with two large pictures; a sentence for `docs/architecture.md`, and its sentence on headless Edge and the graphics processor to check | not moved yet |
 | Measurement | The cost of the largest zoom with a picture near 5 MiB in the larger frame | not moved yet |
 
 ## Completion
 
-- Current reports: `qa-006.md` for the fix of CI-001 and the checks after the move onto step 10b; `qa-005.md` and `analysis-005.md` for the rest
+- Current reports: `qa-007.md` for the fix of CI-001; `qa-006.md` for the checks after the move onto step 10b; `qa-005.md` and `analysis-005.md` for the rest
 - Acceptance: accepted by the PM on 2026-12-29; gate B passed on 2026-12-29, with the condition of passing checks after the move onto step 10b
-- Findings: 10 verified, 1 duplicate, 12 deferred suggestions, none open
+- Findings: 10 verified, 1 duplicate, 14 deferred suggestions, none open
 - Gaps not verified: a real Mac, the real window, a real screen, touchpad and number pad, the cost near 5 MiB with the larger frame
 - Commit: `476f86f` on `change/zoom-images`, not pushed, and its CI run: not run
 - Trial package: built from `476f86f` as a development build into a temporary folder; it is removed when the step closes
