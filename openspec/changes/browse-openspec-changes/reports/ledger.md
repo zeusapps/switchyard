@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 20:08
-- Stage: 2. Build; Build 1 (developer) runs task group 1, the reader
-- Target: baseline `9bc82ef`; nothing is built yet
+- Updated (UTC): 2026-12-30 20:16
+- Stage: 2. Build; Build 2 (developer) runs tasks 2.1 to 2.3 of task group 2, the mode and its list
+- Target: baseline `9bc82ef`; after group 1 `files=11 diff=52f78a40ab2b untracked=6/ddd1bd9247ec`
 - Waiting for the user: nothing
-- Next: when Build 1 hands off, Build 2 for task group 2; the review of the `review` setting comes on the finished change
+- Next: Build 3 for tasks 2.4 and 2.5 (the commands, the key and the browser spec), then task group 3
 
 ## Current orchestrator
 
@@ -35,7 +35,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Build 1 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Group 1: tasks 1.1-1.5 | `9bc82ef` | 2026-12-30 20:08 | | running | handoff in History | none |
+| Build 1 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Group 1: tasks 1.1-1.5 | `9bc82ef` | 2026-12-30 20:08 | 2026-12-30 20:16 | done: tasks 1.1 to 1.5; its checks passed on Windows | 5 changed and 6 new files; handoff in History | none |
+| Build 2 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Group 2, first part: tasks 2.1-2.3; one test value of group 1 | `9bc82ef`, `diff=52f78a40ab2b`, `untracked=6/ddd1bd9247ec` | 2026-12-30 20:16 | | running | handoff in History | none |
 
 ## Findings
 
@@ -66,6 +67,14 @@ No review has run, so there are no findings yet.
 - Step 10e ended with two requirements for the keyboard cursor of a file list, after the user's decisions in its review. The brief now says that they hold for the new list too.
 - Build 1: the developer gets task group 1 (tasks 1.1 to 1.5) in the change's worktree. The review setting has no group review, so the PM checks the handoff and assigns group 2 next.
 - The review identity command for this change: `review-identity.ps1 -Baseline 9bc82ef -Paths src tests ui/src ui/e2e docs/architecture.md`.
+
+### 2026-12-30 20:16 · Build 1 handed off; Build 2 starts
+
+- Build 1 returned `done` for tasks 1.1 to 1.5. New in Core: the pure rules (task progress, the change of a worktree, the ledger's status, the check of a place) and the reader with its three reads. New in the server: four routes of a repository tab, for the overview, one folder, one file's content, and the place. Changed: the preferences (the place for each repository, and the mode value `openspec`), the open repository, two endpoint files, and a new section of `docs/architecture.md`. Three new test classes.
+- The developer's checks, on Windows, through the quiet script: restore, the build with no warning, the test classes of the touched code (132 passed, none skipped), the format step. Not run: the full .NET suite, the interface tests, any browser spec.
+- The developer's choices where the design left room: the reading order holds in an archived change too; a link inside `changes` is not an open change; a change with no planning file and no ledger sorts last; the counts of specs and archived changes are real folders; a root link to a network place or into a `.git` folder reads as missing; a place takes a backslash as a slash on Windows and refuses `*` and `?`; a stored place that is not valid stays in the file and is not used. Not verified: macOS; the refusal of a network or `.git` link target has no test.
+- The PM compared the handoff with the files and the identity: they match. One test value has the shape of a ticket number with four digits; it is made up, but the brief asks for the placeholder only. Build 2 replaces it with a case of the placeholder.
+- The review setting has no group review. Group 2 is large, so the PM splits it into two developer runs in the same worktree, one after the other: Build 2 for tasks 2.1 to 2.3 (the service, the state, the list, opening a file), then Build 3 for tasks 2.4 and 2.5 (the commands, the key, the browser spec).
 
 ## Follow-ups
 
