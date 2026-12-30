@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 20:37
-- Stage: closed; merged, archived, pushed and cleaned up. The hosted check on `main` failed once in one browser test outside this change; its second attempt runs
+- Updated (UTC): 2026-12-30 21:07
+- Stage: closed; merged, archived, pushed and cleaned up. The hosted check on `main` passed on Windows at its second attempt; the macOS job got no runner twice
 - Target: merged into `main` as `cb34c77`; the closing commit is `51f62f1`
 - Waiting for the user: nothing
-- Next: record the result of the second attempt of Validate run 52829975908. The failed test is marked in the roadmap for a later review, by the user's request; no developer is assigned for it now
+- Next: nothing for this change. The test that failed once is marked in the roadmap for a later review; the macOS check is open
 
 ## Current orchestrator
 
@@ -169,6 +169,12 @@ Open 0 · deferred 4 · verified 5 · dismissed 0 · duplicate 0
 - This replaces the PM's earlier plan to give a second failure to a developer at once. The second attempt of the hosted run still ends on its own, and its result is recorded here.
 - The test is not skipped and not changed. A hosted run can fail on it again until the review.
 
+### 2026-12-30 21:07 · The second attempt of the hosted check: Windows passed, macOS got no runner again
+
+- Validate run 52829975908 on `51f62f1`, second attempt. The Windows job passed in full: the build, the .NET tests, the interface unit tests, the browser tests, and the steps after them. The test that failed at the first attempt passed, so its failure is a rare one, as the earlier records of this test say. It stays marked in the roadmap for a later review.
+- The macOS job was cancelled again after 15 minutes with no step run: no runner took it. GitHub shows the run as failed for that reason alone. By the user's standing rule a Mac job that got no runner does not hold a close, and it is run again once at most; that one time is used. The macOS check of this step is open, with its items in the Mac checklist.
+- The close of this change is complete.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -185,6 +191,6 @@ Open 0 · deferred 4 · verified 5 · dismissed 0 · duplicate 0
 - Acceptance: accepted by the PM on 2026-12-30; gate B passed on 2026-12-30
 - Findings: 5 verified, 4 deferred, none blocking
 - Gaps not verified: macOS and a real Mac; the real window; a draft that arrives from a client
-- Commit: `bc6d911`, the change with its artifacts; merged into `main` as `cb34c77`; closing commit `51f62f1`. The merge did not wait for the hosted check, by the user's decision. Validate run 52829975908 on `main`: the first attempt failed in one browser test of the diff view, outside this change, and its macOS job got no runner; the second attempt was running when this was written
+- Commit: `bc6d911`, the change with its artifacts; merged into `main` as `cb34c77`; closing commit `51f62f1`. The merge did not wait for the hosted check, by the user's decision. Validate run 52829975908 on `main`: the first attempt failed in one browser test of the diff view, outside this change; the second attempt passed on Windows in full. The macOS job got no runner at both attempts, so nothing ran on macOS
 - Trial package: built from `bc6d911` as a development build into a temporary folder; removed at the close
 - OpenSpec tasks: 5 of 5 done
