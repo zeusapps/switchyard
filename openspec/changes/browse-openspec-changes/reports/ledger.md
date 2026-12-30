@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 23:37
-- Stage: 2. Build, fix round 1; Fix 1 (developer) runs task 5.1, the backend
-- Target: baseline `9bc82ef`; `files=67 diff=1341bd1c9f5c untracked=23/d90ce49e05e7` was reviewed; the fix round changes it
+- Updated (UTC): 2026-12-30 23:43
+- Stage: 2. Build, fix round 1; Fix 2 (developer) runs tasks 5.2, 5.3, 5.4 and 5.10: the key, the command panel, the icons, one test's wait
+- Target: baseline `9bc82ef`; after Fix 1 `files=69 diff=48828e38d4b7 untracked=24/39ae650d399d`
 - Waiting for the user: nothing. The user is away for the night and reviews the PM's decisions the next day
-- Next: Fix 2 and Fix 3 (the interface, tasks 5.2 to 5.8), then the rechecks by QA and the code analyzer on the last target, acceptance, the push, the merge and the release 0.1.5
+- Next: Fix 3 (tasks 5.5 to 5.8), then the rechecks by QA and the code analyzer on the last target, acceptance, the push, the merge and the release 0.1.5
 
 ## Current orchestrator
 
@@ -40,6 +40,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 22:56 | Permission for unattended work, for this change only. The user said that the PM may finish this change during the night and then release everything. The PM's reading, told to the user in the same hour: (1) the PM finishes the change without the user: the plan update for the user's decisions of this evening, the fix round, the rechecks, the acceptance; (2) the user does not try the result first, so gate B passes without a trial: the PM pushes the branch, merges into `main`, archives and cleans up; (3) the PM then releases what `main` holds as the next version, 0.1.5, by the release checklist of `docs/releases.md`; (4) where the PM would ask the user to pick between reasonable options, the PM chooses and lists each choice in the morning. Limits that the PM keeps, because the user named none: no push, merge or release while a check is red for a reason other than a known rare failure or a Mac job that got no runner; no release when a finding is still open after two fix rounds or when a step needs the user; the release workflow and its conditions are not changed; no other change is started | The loop runs to the release without a stop at gate B. A stop that the limits cause is recorded here with what is ready and what is missing |
 | 2026-12-30 23:01 | The PM told the user that the release waits for the hosted Mac job, which got no runner twice this evening, and asked whether to keep retrying. The user widened the permission for the night: the app is still at an early stage; the PM resolves issues itself and records each decision, and the user reviews them the next day; macOS does not hold a release, because no Mac package is published and a Mac runs a build from the repository, so the macOS tests can be skipped | The PM's reading, told to the user: (1) a point that would wait for the user is decided by the PM and recorded for the review; (2) the release does not wait for macOS: a small change of its own, `release-without-macos`, makes a version tag run the Windows checks only, with its spec delta for `release-publishing`, because the main spec asks for both systems today; the PM plans and approves it in the user's place, since the user named what it does; (3) a push to a branch still runs the Mac job when a runner exists; a Mac failure this night goes on the Mac checklist and holds nothing; (4) kept limits: no release while a Windows check is red, nothing that needs the user's account or money, and the safety rules of the profile |
 | 2026-12-30 23:37 | PM's choices at the triage while the user is away, for the user's review. (1) The plan update that holds the user's four decisions of this evening is written without a second confirmation: the user decided each point in the session. (2) Icons: the rows of the specs, of the archive and of the other changes take the icons that the app's icon set gives folders of those names; a change takes the plain folder; `proposal.md` takes the document icon, `design.md` the architecture icon, `tasks.md` the to-do icon; only in the OpenSpec view. The other option was to draw new icons. (3) The new entries of the command panel stand after the older ones, so that no older entry leaves the first 50 of an empty search. The other option was to leave them among the git actions. (4) Four findings of suggestion severity get a fix in this round, although the default is to defer them: a byte order mark in `tasks.md`, the order of the panel's entries, the network check of the watch, and small leftovers in files that the round opens anyway. The other option was to defer them | Design decisions D14, D17 and D18, two new requirements and two changed scenarios in the delta, tasks 5.1 to 5.9. The user can see the icons and the key in the new screenshots, and the panel in the trial |
+| 2026-12-30 23:43 | PM's choice while the user is away, for the user's review. A browser test of the keyboard, older than this change, failed once on the hosted Windows machine in the check of another branch: after the second reload of the key map the test presses the new key without waiting for the app. The PM chose to repair that wait in this change, because the fix round opens the same test file and three more hosted checks run before the release. The other option was to mark the test for later, as the diff view test of step 10e is marked | Task 5.10. The test asserts the same behavior as before; only its wait changes |
 
 ## Runs
 
@@ -52,7 +53,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 5 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Tasks 2.6, 2.7, 4.1, 4.2 and the repair of the spec `branches` | `9bc82ef`, `diff=f2b465b2b1f9`, `untracked=22/2d28e84987f5` | 2026-12-30 21:23 | 2026-12-30 21:46 | done: tasks 2.6, 2.7, 4.1 and 4.2 and the repaired test; its checks passed on Windows in Edge | the switch to Tree, the key `A`, eight screenshots; handoff in History | none |
 | QA 1 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Final review of the change; full .NET suite, full browser suite in Edge, the spec of the mode in WebKit for Windows | `9bc82ef`, `diff=1341bd1c9f5c`, `untracked=23/d90ce49e05e7` | 2026-12-30 21:46 | 2026-12-30 23:33 | done: all suites passed on Windows; no critical finding, 2 warnings, 1 suggestion | `reports/qa-001.md`, `screenshots/qa-001-*.png` | QA-001 to QA-020 |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6 (role default; the report confirms the model) | none | Final review of the change; targeted tests only | `9bc82ef`, `diff=1341bd1c9f5c`, `untracked=23/d90ce49e05e7` | 2026-12-30 21:46 | 2026-12-30 22:05 | done: sound; no critical finding, 6 warnings, 6 suggestions; ran nothing | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-020 |
-| Fix 1 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Fix round 1, backend: task 5.1 (QA-003, ANALYSIS-003 backend part, ANALYSIS-004, ANALYSIS-009; ANALYSIS-012 optional) | `9bc82ef`, `files=67 diff=1341bd1c9f5c untracked=23/d90ce49e05e7` | 2026-12-30 23:37 | | running | handoff in History | none |
+| Fix 1 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Fix round 1, backend: task 5.1 (QA-003, ANALYSIS-003 backend part, ANALYSIS-004, ANALYSIS-009; ANALYSIS-012 optional) | `9bc82ef`, `files=67 diff=1341bd1c9f5c untracked=23/d90ce49e05e7` | 2026-12-30 23:37 | 2026-12-30 23:43 | done: task 5.1; its checks passed on Windows | 7 changed files, 1 new file, 2 changed test files; handoff in History | none |
+| Fix 2 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Fix round 1, interface, first part: tasks 5.2, 5.3, 5.4, 5.10 (QA-001, ANALYSIS-007; ANALYSIS-012 optional) | `9bc82ef`, `files=69 diff=48828e38d4b7 untracked=24/39ae650d399d` | 2026-12-30 23:43 | | running | handoff in History | none |
 
 ## Findings
 
@@ -62,13 +64,13 @@ Open 10 · deferred 4 · verified 0 · dismissed 0 · duplicate 1
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | QA-001 | QA 1 | Task 2.4; "The mode by keyboard"; main spec `command-panel` | warning | yes | assigned | developer, task 5.3 | |
 | QA-002 | QA 1 | Tasks 2.3 and 3.3; "Opening a file" | warning | yes | assigned | developer, task 5.5 | |
-| QA-003 | QA 1 | Task 1.1; "Task progress" | suggestion | yes (PM's choice) | assigned | developer, task 5.1 | |
+| QA-003 | QA 1 | Task 1.1; "Task progress" | suggestion | yes (PM's choice) | awaiting-verification | developer, task 5.1 | |
 | ANALYSIS-002 | Analysis 1 | Task 3.3: folders that no row shows are read at every notice | warning | no | assigned | developer, task 5.6 | |
 | ANALYSIS-003 | Analysis 1 | Tasks 1.3 and 3.3: work for the mode while it is not shown | warning | no | assigned | developer, tasks 5.1 and 5.6 | |
-| ANALYSIS-004 | Analysis 1 | Task 1.3: the path check and the walk stand in two files | warning | no | assigned | developer, task 5.1 | |
+| ANALYSIS-004 | Analysis 1 | Task 1.3: the path check and the walk stand in two files | warning | no | awaiting-verification | developer, task 5.1 | |
 | ANALYSIS-005 | Analysis 1 | Task 2.2, design D10: the cursor keys are copied | warning | yes (D10 is binding) | assigned | developer, task 5.7 | |
 | ANALYSIS-007 | Analysis 1 | Task 2.4: new entries push older ones out of the first 50 | suggestion | no | assigned | developer, task 5.3 | |
-| ANALYSIS-009 | Analysis 1 | Task 3.2: the network check of the watch | suggestion | no | assigned | developer, task 5.1 | |
+| ANALYSIS-009 | Analysis 1 | Task 3.2: the network check of the watch | suggestion | no | awaiting-verification | developer, task 5.1 | |
 | ANALYSIS-012 | Analysis 1 | Small leftovers | suggestion | no | assigned (optional) | developer, in files that the round opens | |
 | ANALYSIS-001 | Analysis 1 | Task 2.7: a default key covers a user's own key without a word | warning | no | deferred | PM: the case at hand is gone with the key `L`; the rule goes to the roadmap | |
 | ANALYSIS-008 | Analysis 1 | Two small helpers for the preferences are copied | suggestion | no | deferred | PM | |
@@ -172,6 +174,13 @@ Open 10 · deferred 4 · verified 0 · dismissed 0 · duplicate 1
 - Plan update, through the update skill's steps, confirmed by the PM in the user's place: design D14 (the key `L`, the panel entry), new D17 (icons) and D18 (the open file follows the disk); the delta of `openspec-changes` with the changed requirement "The mode by keyboard" (two scenarios) and the new requirements "The open file follows the disk" and "Icons of the mode"; the proposal; tasks 5.1 to 5.9; the brief; the roadmap's note; the key in `README.md`. `openspec validate --strict` passes.
 - A copy of every changed and new file of before the fix round is kept in a temporary folder outside the repository, as the restore point for a fix that does not hold.
 - Fix round 1 runs as three developer runs, one after the other in this worktree: Fix 1 the backend (5.1), Fix 2 the keys, the panel and the icons (5.2 to 5.4), Fix 3 the open file, the reads, the shared cursor keys and the proof (5.5 to 5.8).
+
+### 2026-12-30 23:43 · Fix 1 handed off; one more task; Fix 2 starts
+
+- Fix 1 (developer), task 5.1. QA-003: the task progress removes a leading byte order mark; new unit test with a heading first and with a task first (1 of 2). ANALYSIS-003, backend part: the overview looks for the folder before git; a new test shows no git process without the folder. ANALYSIS-004: one internal helper holds the name check, the walk, the listing, the file read and the refusals for the reader of the mode and the reader of linked folders; no existing test changed. ANALYSIS-009: the network check of the watch is removed, and `docs/architecture.md` names the limit. ANALYSIS-012: one leftover taken in the endpoints; the rest is in the interface.
+- Its checks, on Windows through the quiet script: Release build with 0 warnings; format; 78 of 78 tests of the OpenSpec classes and of the linked folders; 20 of 20 of two neighbour classes. Not run: the full .NET suite and the browser specs, which QA runs on the last target; macOS.
+- PM's check: the changed files are those of the handoff, all in the permitted paths, none in `ui/`; the hygiene search over the new text has no hit; identity `files=69 diff=48828e38d4b7 untracked=24/39ae650d399d`. Task 5.1 is checked.
+- New task 5.10 (see User decisions): the hosted check of the branch `change/release-without-macos`, run 52860457234, failed on Windows in one browser test of the keyboard; that ledger has the details.
 
 ## Follow-ups
 
