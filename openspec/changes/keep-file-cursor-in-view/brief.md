@@ -1,0 +1,48 @@
+# Brief: keep-file-cursor-in-view
+
+Every assignment names this file. Where an assignment differs from the brief, the assignment wins.
+
+## Change
+
+- Change root: `openspec/changes/keep-file-cursor-in-view` in the repository
+- Branch: `change/keep-file-cursor-in-view`
+- Worktree: none: the main checkout
+- Overlay: none
+- Base commit: `4ead4b3` (`main`, with steps 10a to 10d)
+
+## Goal
+
+In the changed files list the keyboard cursor stays inside the list, and the list scrolls to its end, also after the list's height changed without a window resize. Roadmap step 10e.
+
+## Read first
+
+- Profile: `.agents/profile.md`
+- Skill: OpenSpec apply, `.claude/skills/openspec-apply-change/SKILL.md`
+- Planning files: `proposal.md`, `design.md`, `specs/`, `tasks.md` in the change root
+- Ledger: `reports/ledger.md` in the change root
+- Review settings: groups none; final `qa` and `code-analyzer`; `fixRounds` 2
+- Models: defaults; `overrides` ask
+- Add-ons on: none
+
+## Task groups
+
+| Group | Code area | Task IDs | Permitted paths |
+| --- | --- | --- | --- |
+| 1 | Interface: the file list | 1.1-1.3 | `ui/src/app/layout/file-list/`, `ui/e2e/` |
+
+Review identity of every run: the PM gives the command with the baseline after gate A.
+
+## Writes that no specialist makes
+
+- Planning files, task checkboxes and `reports/ledger.md`
+- `.agents/profile.md`, `docs/roadmaps/` (task 2.1 is the PM's)
+- Any push to GitHub, any contact with GitHub
+
+## Decisions every specialist needs
+
+- The plan waits for the user at gate A. No build starts before the approval.
+- The test comes first and must fail on the unchanged code (design decision D1). If it passes there, stop and report to the PM.
+- The user works on this computer: every build and test goes through `scripts/quiet.ps1` without `-Full`, and browser specs run with two workers (`--workers=2`).
+- No change in the backend, in the styles or in the key map.
+- No screenshots: no view changes its look. No visible check applies.
+- Step 10f (`browse-openspec-changes`) is planned at the same time in its own worktree. It adds a mode to the same list and is built after this change is merged.
