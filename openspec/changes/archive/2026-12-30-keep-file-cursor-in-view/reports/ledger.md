@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 20:04
-- Stage: 6. Close; merged into `main` without waiting for the hosted check, by the user's decision
-- Target: commit `bc6d911` with records after it
+- Updated (UTC): 2026-12-30 20:05
+- Stage: 6. Close; merged and archived, `main` is pushed with the closing commit
+- Target: merged into `main` as `cb34c77`
 - Waiting for the user: nothing
-- Next: archive, the roadmap's final row, push `main`, clean up; look at the hosted check on `main` when it ends
+- Next: the result of the hosted check on `main`; a red run is a finding to triage
 
 ## Current orchestrator
 
@@ -140,6 +140,13 @@ Open 0 · deferred 4 · verified 5 · dismissed 0 · duplicate 0
 - The local evidence for the merged content: the full .NET suite, the interface unit tests, the full browser suite in Edge and the file list's specs in WebKit for Windows passed on the last target (QA 2). No macOS run exists at the merge.
 - The PM merges now and reports the result of the hosted runs when they end.
 
+### 2026-12-30 20:05 · Merged and archived
+
+- Merged into `main` as `cb34c77`, in the main checkout.
+- Archived as `2026-12-30-keep-file-cursor-in-view`. The two requirements of the change, with their six scenarios, are added to the main spec `changed-files`; all 36 main specs pass validation.
+- The roadmap has the final row and the completion note of step 10e, with the known limitations and the follow-up. The Mac checklist has the step's items.
+- Not asked and not made: a release.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -155,6 +162,6 @@ Open 0 · deferred 4 · verified 5 · dismissed 0 · duplicate 0
 - Acceptance: accepted by the PM on 2026-12-30; gate B passed on 2026-12-30
 - Findings: 5 verified, 4 deferred, none blocking
 - Gaps not verified: macOS and a real Mac; the real window; a draft that arrives from a client
-- Commit: `bc6d911` on `change/keep-file-cursor-in-view`, the change with its artifacts; no CI run yet. Nothing is pushed
+- Commit: `bc6d911`, the change with its artifacts; merged into `main` as `cb34c77`. Validate run 52828930558 started on the pushed branch at `e578f8b`; the merge did not wait for it, by the user's decision
 - Trial package: built from `bc6d911` as a development build into a temporary folder, with a trial repository beside it; to be removed at the close
 - OpenSpec tasks: 5 of 5 done

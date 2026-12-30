@@ -271,3 +271,12 @@ Items for [`zoom-images`](../../openspec/changes/archive/2026-12-30-zoom-images/
 - [ ] With Before and After, both sides show the same part at the same zoom.
 - [ ] The next file opens fitted.
 - [ ] With VoiceOver on, the zoom controls have names and a change of the zoom is said as its percentage.
+
+## Keep the file list's cursor in view (step 10e)
+
+Items for [`keep-file-cursor-in-view`](../../openspec/changes/archive/2026-12-30-keep-file-cursor-in-view/proposal.md). The step's tests passed in WebKit for Windows; that is not a trial on a real Mac. Use a throwaway repository with more changed files in nested folders than the list shows.
+
+- [ ] After a switch from List to Tree, and after a commit message of several lines, the down arrow keeps the cursor's row inside the list at every step, and at the last file the list is scrolled to its end.
+- [ ] With the cursor on the last file and its row hidden after the message box grew, the down arrow brings the row into view.
+- [ ] After a key on the list and a scroll away by the touchpad, a change of the window's height leaves the list where it is; the next arrow returns to the cursor.
+- [ ] Known limit to confirm: after a mouse click on Tree the chosen row can end below the edge of the list until the next key. WebKit for Windows showed 32 px.
