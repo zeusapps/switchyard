@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-29 23:35
-- Stage: Gate B; nothing is running
+- Updated (UTC): 2026-12-30 07:56
+- Stage: Close; the Validate run of the pushed branch is running
 - Target: baseline 61d7a12; identity files=4 diff=4ee9d2d7592d untracked=1/cd0d74833042, then the change commit
-- Waiting for the user: approval of push and merge
-- Next: after the approval, push the branch, wait for Validate, merge, archive
+- Waiting for the user: nothing
+- Next: when Validate passes, merge into `main`, set step 10d to done, archive, remove the branch
 
 ## Current orchestrator
 
@@ -25,6 +25,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- |
 | 2026-12-29 21:49 | Asked for a change from the investigation of the same day, and gave its limits: only headless Edge on Windows; keep the test runner's list of switched-off features and do not write it into the repository; no `ignoreDefaultArgs: true`; check the browser's command line before and after; check through the project's configuration with at least 30 browser tests and the shell's GDI and USER counts before and after; the reason in a code comment; the smallest change; keep the reproduction scripts outside the temporary folder | The plan may be written. The build waits for gate A |
 | 2026-12-29 21:50 | Gate A: approved the plan. Added to it: after the fix is verified locally, a report of the problem is prepared. Filing and publication stay with the user | The developer may start group 1. The PM prepares the report after the verification, outside the repository |
+| 2026-12-30 07:55 | Gate B: approved the push of the branch and, after Validate passes, the merge into `main`; asked to carry on until the change is done. No trial, because no file of the app changed | The PM pushes, waits for Validate, merges, closes and archives |
 
 ## Runs
 
