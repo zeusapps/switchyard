@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 07:56
-- Stage: Close; the Validate run of the pushed branch is running
+- Updated (UTC): 2026-12-30 09:35
+- Stage: Closed; merged into `main` and archived
 - Target: baseline 61d7a12; identity files=4 diff=4ee9d2d7592d untracked=1/cd0d74833042, then the change commit
 - Waiting for the user: nothing
-- Next: when Validate passes, merge into `main`, set step 10d to done, archive, remove the branch
+- Next: nothing in this change. Filing the report stays with the user
 
 ## Current orchestrator
 
@@ -76,6 +76,12 @@ Open 0 · deferred 0 · verified 3 · dismissed 0 · duplicate 0
 - No trial package: the change touches no file of the app, so there is nothing to try in the window. The PM says so at gate B.
 - Tasks 1.1 to 1.6 and 2.1 are checked. Task 3.1 waits for the close.
 
+### 2026-12-30 09:35 · Pushed, checked, merged, closed
+
+- Validate run 52707018425 on commit 4dcb118: the Windows job passed. The macOS job found no hosted runner in the first attempt and passed in the one rerun.
+- `main` had moved by step 10c meanwhile. The merge had one conflict, in the roadmap table: both rows were kept. The new specs of step 10c set no launch options of their own.
+- Step 10d is done in the roadmap, task 3.1 is checked, the change is archived.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -86,6 +92,6 @@ Open 0 · deferred 0 · verified 3 · dismissed 0 · duplicate 0
 - Current reports: [qa-001](qa-001.md) (identity diff=3ab59bb8ad46), [qa-002](qa-002.md) and [analysis-001](analysis-001.md); qa-002 covers the last identity, diff=4ee9d2d7592d, which differs only in the guide
 - Acceptance: scenarios 1 and 2 by measurement on the full Edge suite on Windows (qa-001); scenario 3 by the resolved options and by source; scenario 4 is the known limitation
 - Findings: 3 verified, none open
-- Gaps not verified: macOS (no Mac; untouched by construction); a run with a visible browser and the interactive mode (no window allowed; judged from source); the hosted Windows check with the new setup step (runs after the push)
-- Commit: a5d7fa8 on change/edge-tab-registration-off (local, not pushed) and its CI run: not run
-- OpenSpec tasks: 1.1 to 1.6 and 2.1 done; 3.1 at the close
+- Gaps not verified: macOS (no Mac; untouched by construction); a run with a visible browser and the interactive mode (no window allowed; judged from source)
+- Commit: a5d7fa8, pushed with the branch at 4dcb118, merged into `main` as 23486fe; CI run 52707018425 passed on Windows and, in the rerun, on macOS
+- OpenSpec tasks: all done

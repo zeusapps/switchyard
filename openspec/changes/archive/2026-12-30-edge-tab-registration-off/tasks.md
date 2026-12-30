@@ -15,7 +15,7 @@
 
 ## 3. Close
 
-- [ ] 3.1 Set step 10d to done in `docs/roadmaps/v1.md` and add its completion note; verify that the note names what was checked and on which system
+- [x] 3.1 Set step 10d to done in `docs/roadmaps/v1.md` and add its completion note; verify that the note names what was checked and on which system
 
 ## Workflow follow-up
 
