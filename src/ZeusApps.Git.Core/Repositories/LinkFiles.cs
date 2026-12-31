@@ -7,8 +7,6 @@ namespace ZeusApps.Git.Repositories;
 /// </summary>
 public static class LinkFiles
 {
-    private static readonly EnumerationOptions Everything = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
-
     /// <summary>The entries of one folder behind a link. Their paths start with the link's path.</summary>
     /// <exception cref="ArgumentException">The path below the link is not a plain relative path, or names a <c>.git</c>.</exception>
     /// <exception cref="VersionFileNotFoundException">There is no such link or folder now, or it cannot be read.</exception>
@@ -26,27 +24,9 @@ public static class LinkFiles
         var shown = parts.Length == 0 ? link : $"{link}/{string.Join('/', parts)}";
         try
         {
-            var current = Path.TrimEndingDirectorySeparator(found.Target);
-            foreach (var part in parts)
-            {
-                if (Find(current, part) is not DirectoryInfo next || FolderTree.IsLink(next))
-                {
-                    throw NotThere();
-                }
-
-                current = Path.Combine(current, part);
-            }
-
-            var entries = new List<FolderEntry>();
-            foreach (var entry in new DirectoryInfo(FolderTree.Extended(current)).EnumerateFileSystemInfos("*", Everything))
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (!IsGit(entry.Name))
-                {
-                    var type = FolderTree.IsLink(entry) ? FolderEntryType.SymbolicLink : entry is DirectoryInfo ? FolderEntryType.Folder : FolderEntryType.File;
-                    entries.Add(new FolderEntry(entry.Name, $"{shown}/{entry.Name}", type));
-                }
-            }
+            var current = ContainedFolder.Walk(Path.TrimEndingDirectorySeparator(found.Target), parts) ?? throw NotThere();
+            var entries = ContainedFolder.Entries(current, cancellationToken)
+                .Select(item => new FolderEntry(item.Entry.Name, $"{shown}/{item.Entry.Name}", item.Type));
 
             return [.. entries.OrderBy(entry => entry.Type == FolderEntryType.Folder ? 0 : 1).ThenBy(entry => entry.Name, StringComparer.Ordinal)];
         }
@@ -79,37 +59,15 @@ public static class LinkFiles
 
         var shown = parts.Length == 0 ? link : $"{link}/{string.Join('/', parts)}";
         var target = Path.TrimEndingDirectorySeparator(found.Target);
-        var root = target;
-        var relative = string.Join('/', parts);
         try
         {
-            if (parts.Length == 0)
+            if (parts.Length > 0)
             {
-                root = Path.GetDirectoryName(target) ?? throw NotThere();
-                relative = Path.GetFileName(target);
-            }
-            else
-            {
-                var current = target;
-                for (var i = 0; i < parts.Length; i++)
-                {
-                    var entry = Find(current, parts[i]) ?? throw NotThere();
-                    var isLink = FolderTree.IsLink(entry);
-                    if (i == parts.Length - 1 && isLink)
-                    {
-                        return VersionFiles.LinkView(shown, entry.LinkTarget ?? string.Empty);
-                    }
-
-                    if (isLink || entry is DirectoryInfo != i < parts.Length - 1)
-                    {
-                        throw NotThere();
-                    }
-
-                    current = Path.Combine(current, parts[i]);
-                }
+                return await ContainedFolder.ReadAsync(target, parts, shown, force, cancellationToken) ?? throw NotThere();
             }
 
-            return await VersionFiles.ReadDiskFileAsync(root, relative, shown, "100644", untracked: false, force, cancellationToken);
+            var folder = Path.GetDirectoryName(target) ?? throw NotThere();
+            return await VersionFiles.ReadDiskFileAsync(folder, Path.GetFileName(target), shown, "100644", untracked: false, force, cancellationToken);
         }
         catch (Exception e) when (e is DirectoryNotFoundException or FileNotFoundException)
         {
@@ -123,21 +81,7 @@ public static class LinkFiles
 
     private static VersionFileNotFoundException NotThere() => new("This is not there any more, or it is behind another link.");
 
-    private static bool IsGit(string name) => name.Equals(".git", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>The names of a path below a link. Nothing that could leave the target, and no name that Windows would read as another.</summary>
-    private static string[] Parts(string? path)
-    {
-        if (string.IsNullOrEmpty(path))
-        {
-            return [];
-        }
-
-        var parts = path.Split('/');
-        var bad = parts.Any(part => part is "" or "." or ".." || IsGit(part) || part.Contains('\0')
-            || OperatingSystem.IsWindows() && (part.Contains('\\') || part.Contains(':') || part.EndsWith('.') || part.EndsWith(' ')));
-        return bad ? throw new ArgumentException("This path cannot be read behind a link.", nameof(path)) : parts;
-    }
+    private static string[] Parts(string? path) => ContainedFolder.Parts(path, "This path cannot be read behind a link.");
 
     /// <summary>The link of the working folder at this path, as it is now, with a target that may be read.</summary>
     private static async Task<WorktreeLink> LinkAsync(GitClient git, RepositoryLocation location, string path, CancellationToken cancellationToken)
@@ -145,7 +89,7 @@ public static class LinkFiles
         var link = await LinkReader.FindAsync(git, location.TopFolder, path, cancellationToken)
             ?? throw new VersionFileNotFoundException("There is no link at this path any more.");
         // A network target is not asked for, as when the links are read.
-        if (link.Target.StartsWith(@"\\", StringComparison.Ordinal))
+        if (ContainedFolder.IsNetwork(link.Target))
         {
             throw new VersionFileNotFoundException($"The target {link.Target} is on the network and is not read.");
         }
@@ -155,12 +99,8 @@ public static class LinkFiles
             throw new VersionFileNotFoundException($"The target {link.Target} does not exist.");
         }
 
-        return link.Target.Split('/', '\\').Any(IsGit)
+        return ContainedFolder.IsInGit(link.Target)
             ? throw new VersionFileNotFoundException("The target is inside a .git folder and is not read.")
             : link;
     }
-
-    /// <summary>The entry of a folder with exactly this name: a short name of Windows is not one.</summary>
-    private static FileSystemInfo? Find(string folder, string name) =>
-        new DirectoryInfo(FolderTree.Extended(folder)).EnumerateFileSystemInfos("*", Everything).FirstOrDefault(entry => entry.Name == name);
 }

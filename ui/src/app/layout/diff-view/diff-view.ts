@@ -108,7 +108,7 @@ export class DiffView {
   /** What the zoom of a picture belongs to: the tab, the comparison and the file. */
   protected readonly pictureKey = computed(() => {
     const open = this.open();
-    return open ? `${this.store.activeId()}|${targetKey([open.target])}|${open.file.path}` : "";
+    return open ? `${this.store.activeId()}|${open.file.openSpec !== undefined ? "disk" : targetKey([open.target])}|${open.file.path}` : "";
   });
   private readonly viewportWidth = signal(0);
   private readonly viewportHeight = signal(0);
@@ -297,7 +297,8 @@ export class DiffView {
   protected readonly previousAndNext = computed(() => {
     const open = this.open();
     const data = this.store.activeChanges();
-    if (!open || !data) return { previous: null, next: null };
+    // A file of the OpenSpec folder has no place among the changed files.
+    if (!open || !data || open.file.openSpec !== undefined) return { previous: null, next: null };
     const groups = groupsOf(data);
     const mode = this.store.fileListMode();
     const chosen = this.store.activeChosen();
@@ -331,6 +332,7 @@ export class DiffView {
   protected readonly targetDescription = computed(() => {
     const target = this.open()?.target;
     if (!target) return "";
+    if (this.open()?.file.openSpec !== undefined) return "On disk now";
     // A file behind a link is read from the working folder, also when it was opened from the list of a commit.
     const link = this.open()?.file.link;
     if (link !== undefined) return `In the working folder, behind the link ${link}`;

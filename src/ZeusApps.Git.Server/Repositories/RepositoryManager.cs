@@ -990,6 +990,8 @@ public sealed class RepositoryManager : IDisposable
         {
             ChangeSources = options.ChangeSources ?? (location => new FileSystemChangeSource(location)),
             Time = options.TimeProvider,
+            OpenSpecPlaceSetting = location => OpenSpecPlace.Setting(options.Preferences.Current, location),
+            FolderSources = options.FolderSources ?? (folder => new FileSystemChangeSource([folder])),
         };
 
     internal async Task<GitClient?> CreateClientAsync(CancellationToken cancellationToken)

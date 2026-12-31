@@ -35,6 +35,9 @@ public static class ChangeParts
 
     /// <summary>A merge or rebase began, ended or moved on (a new step, another count of conflicted files), whoever started it.</summary>
     public const string Operation = "operation";
+
+    /// <summary>A file event touched the OpenSpec folder of the checkout, also one that git does not report.</summary>
+    public const string OpenSpec = "openspec";
 }
 
 /// <summary>What a change notice says besides its parts. <c>OwnWrite</c> is true when the app's own write caused it, so the interface does not announce it as a change from outside.</summary>
@@ -57,6 +60,7 @@ internal sealed class RepositoryTab : IDisposable
     private Task<IReadOnlyList<string>>? waiting;
     private IChangeSource? source;
     private Debouncer? debouncer;
+    private OpenSpecWatch? openSpec;
     private RepositoryCheck? baseline;
     private volatile bool removing;
 
@@ -102,6 +106,24 @@ internal sealed class RepositoryTab : IDisposable
     internal Func<RepositoryLocation, IChangeSource> ChangeSources { get; set; } = location => new FileSystemChangeSource(location);
 
     internal TimeProvider Time { get; set; } = TimeProvider.System;
+
+    /// <summary>The stored place of the OpenSpec folder of a repository, or null for the default place.</summary>
+    internal Func<RepositoryLocation, string?> OpenSpecPlaceSetting { get; set; } = _ => null;
+
+    /// <summary>Watches one folder outside the checkout: the target of a linked OpenSpec folder.</summary>
+    internal Func<string, IChangeSource> FolderSources { get; set; } = folder => new FileSystemChangeSource([folder]);
+
+    /// <summary>
+    /// Watches the OpenSpec folder that holds now. Called when the tab starts watching and before each read of its overview, which
+    /// follows a change of the setting, of the place and of a link.
+    /// </summary>
+    public void FollowOpenSpec()
+    {
+        if (Repository is { } repository)
+        {
+            openSpec?.Follow(repository.Location, OpenSpecPlaceSetting(repository.Location));
+        }
+    }
 
     public void MarkReady(OpenRepository repository, TabRepository? home = null)
     {
@@ -281,21 +303,27 @@ internal sealed class RepositoryTab : IDisposable
     private void StartWatching(RepositoryLocation location)
     {
         debouncer = new Debouncer(Time, Quiet, Longest, () => _ = EnqueueAsync());
+        var watch = new OpenSpecWatch(FolderSources, () => debouncer?.Notify());
+        openSpec = watch;
         source = ChangeSources(location);
         source.Changed += path =>
         {
             if (path is null || ChangeFilter.IsRelevant(location, path))
             {
+                watch.Saw(path);
                 debouncer?.Notify();
             }
         };
+        watch.Follow(location, OpenSpecPlaceSetting(location));
     }
 
     private void StopWatching()
     {
         source?.Dispose();
+        openSpec?.Dispose();
         debouncer?.Dispose();
         source = null;
+        openSpec = null;
         debouncer = null;
     }
 
@@ -446,6 +474,11 @@ internal sealed class RepositoryTab : IDisposable
             if (check.Operation != baseline.Operation || (check.Operation.Length > 0 && (headMoved || statusChanged)))
             {
                 parts.Add(ChangeParts.Operation);
+            }
+
+            if (openSpec?.Take() == true)
+            {
+                parts.Add(ChangeParts.OpenSpec);
             }
 
             baseline = check;

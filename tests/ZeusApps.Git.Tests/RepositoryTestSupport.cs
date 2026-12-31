@@ -21,6 +21,21 @@ internal sealed class FakeChangeSource : IChangeSource
     public void Dispose() => Disposed = true;
 }
 
+/// <summary>The watches of single folders that a server asked for, the newest last.</summary>
+internal sealed class FakeFolderSources
+{
+    private readonly List<(string Folder, FakeChangeSource Source)> made = [];
+
+    public IReadOnlyList<(string Folder, FakeChangeSource Source)> Made => made;
+
+    public Func<string, IChangeSource> Factory => folder =>
+    {
+        var source = new FakeChangeSource();
+        made.Add((folder, source));
+        return source;
+    };
+}
+
 internal sealed class FakeChangeSources
 {
     private readonly Dictionary<string, FakeChangeSource> sources = new(RepositoryPath.Comparer);

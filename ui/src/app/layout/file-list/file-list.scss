@@ -1,49 +1,12 @@
-@use "../../../styles/controls";
+@use "../../../styles/list-rows";
 
 :host {
-  @include controls.list-focus-ring;
-  display: block;
-  height: 100%;
-  min-height: 0;
-  // The border belongs to the host, so the pinned header is placed against its padding box and meets it exactly at any scaling.
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: var(--page);
-  container-type: inline-size;
+  @include list-rows.frame;
 }
 
-cdk-virtual-scroll-viewport {
-  height: 100%;
-  outline: none;
-  background: var(--page);
-}
-
-:host ::ng-deep .cdk-virtual-scroll-content-wrapper {
-  width: 100%;
-}
+@include list-rows.rows;
 
 .row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding-right: 8px;
-  font-size: var(--text-sm);
-  color: var(--text);
-  white-space: nowrap;
-  cursor: default;
-  user-select: none;
-
-  &.file,
-  &.folder {
-    cursor: pointer;
-
-    &:hover {
-      background: var(--hover);
-    }
-  }
-
   &.file {
     position: relative;
   }
@@ -54,19 +17,6 @@ cdk-virtual-scroll-viewport {
 
   &.working {
     opacity: 0.6;
-  }
-
-  &.chosen {
-    background: var(--accent-bg);
-    box-shadow: inset 2px 0 0 var(--accent);
-  }
-
-  // The keyboard's place is outlined only while the list has focus.
-  &.cursor {
-    cdk-virtual-scroll-viewport:focus-visible & {
-      outline: 1px solid var(--accent);
-      outline-offset: -1px;
-    }
   }
 
   // In All files a changed file's name is the strongest text, so that the unchanged files beside it are clearly quieter.
@@ -88,32 +38,11 @@ cdk-virtual-scroll-viewport {
     }
   }
 
-  &.note {
-    color: var(--muted);
-    font-style: italic;
-  }
-
   &.group {
     background: var(--surface-muted);
     border-top: 1px solid var(--border);
     font-weight: 600;
     color: var(--ink);
-  }
-}
-
-.badge-gap {
-  flex: none;
-  width: 18px;
-}
-
-.note-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-
-  &.error {
-    color: var(--danger);
-    font-style: normal;
   }
 }
 
@@ -127,39 +56,10 @@ cdk-virtual-scroll-viewport {
   color: var(--danger);
 }
 
-.chevron {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-
-  &.open {
-    transform: rotate(90deg);
-  }
-}
-
-.folder-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--ink);
-}
-
 .folder-count {
   margin-left: auto;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-}
-
-.path {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .folder-part,
@@ -172,19 +72,10 @@ cdk-virtual-scroll-viewport {
   font-style: italic;
 }
 
-.tag {
-  flex: none;
-  padding: 0 5px;
-  border-radius: 8px;
-  font-size: var(--text-xs);
-  border: 1px solid var(--border);
-  color: var(--muted);
-
-  &.conflicted {
-    color: var(--danger);
-    border-color: var(--danger-border);
-    background: var(--danger-bg);
-  }
+.tag.conflicted {
+  color: var(--danger);
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
 }
 
 .counts {
@@ -381,7 +272,6 @@ cdk-virtual-scroll-viewport:focus-visible .row.file.cursor .actions app-key-hint
 }
 
 // A link of All files: its own icon and the target, which gives way to the name.
-.link-icon { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .folder-name:has(+ .link-target) { flex: 0 1 auto; white-space: nowrap; }
 .link-target { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: var(--text-xs); }
 // A file row of a link: the target gives way first. A narrow list drops the "link" word, which the icon says too, so that the name stays.

@@ -24,6 +24,7 @@ function setup(data = changes(["src/a.ts", "b.ts"], ["c.ts"]), hasChanges = true
   const wip = signal(false);
   const selection = signal<object | null>(null);
   const detailsCollapsed = signal(false);
+  const mode = signal("tree");
   const openDiff = () => {
     diff.set({ status: "ready" });
     document.querySelector("app-graph-view")!.classList.add("hidden");
@@ -44,7 +45,13 @@ function setup(data = changes(["src/a.ts", "b.ts"], ["c.ts"]), hasChanges = true
     activeWorkingTreeSelected: wip,
     activeStatus: () => ({ hasChanges }),
     activeChanges: () => data,
-    fileListMode: () => "tree",
+    fileListMode: () => mode(),
+    shownFileListMode: () => mode(),
+    setFileListMode: vi.fn((next: string) => {
+      mode.set(next);
+      // The list of the mode goes, and the changed files list comes in its place.
+      document.querySelector("app-openspec-list")?.replaceWith(Object.assign(document.createElement("app-file-list"), { innerHTML: '<div data-testid="file-list" tabindex="0" id="files"></div>' }));
+    }),
     activeCollapsedFolders: () => ["unstaged:src"],
     setFolderCollapsed: vi.fn(),
     selectWorkingTree: vi.fn(() => wip.set(true)),
@@ -68,7 +75,12 @@ function setup(data = changes(["src/a.ts", "b.ts"], ["c.ts"]), hasChanges = true
   panels.registerList({ cursorFile: () => cursor.file, toFile, cursorTarget: () => null, hold: vi.fn(), leaving: vi.fn(), wrote: () => undefined, waits: () => false, stayed: vi.fn() });
   const at = (id: string) => vi.waitFor(() => expect(document.activeElement?.id).toBe(id));
   const focus = (id: string) => document.getElementById(id)!.focus();
-  return { store, navigation, panels, cursor, toFile, at, focus, selection, diff, wip, detailsCollapsed };
+  /** The list shows OpenSpec, which stands where the changed files stand. */
+  const openSpec = () => {
+    mode.set("openspec");
+    document.querySelector("app-file-list")!.outerHTML = '<app-openspec-list><div data-testid="openspec-list" tabindex="0" id="openspec"></div></app-openspec-list>';
+  };
+  return { store, navigation, panels, cursor, toFile, at, focus, selection, diff, wip, detailsCollapsed, mode, openSpec };
 }
 
 describe("go in and go back", () => {
@@ -164,6 +176,38 @@ describe("after a commit", () => {
     navigation.afterCommit("a");
     await at("graph");
     expect(store.openChosenFile).not.toHaveBeenCalled();
+  });
+});
+
+describe("to the uncommitted changes from the OpenSpec list", () => {
+  it("switches to the tree and lands on the first changed file, before the next key", () => {
+    const { store, navigation, openSpec, focus, mode } = setup();
+    openSpec();
+    focus("openspec");
+    navigation.goUncommitted(() => undefined, true);
+    expect(mode()).toBe("tree");
+    expect(document.activeElement?.id).toBe("files");
+    expect(store.openChosenFile.mock.calls[0][1]).toMatchObject({ path: "src/a.ts", group: "unstaged" });
+  });
+
+  it("does the same by the app's own move after a commit that leaves changes", async () => {
+    const { store, navigation, openSpec, at, mode } = setup();
+    openSpec();
+    navigation.afterCommit("a");
+    await at("files");
+    expect(mode()).toBe("tree");
+    expect(store.openChosenFile.mock.calls[0][1]).toMatchObject({ path: "src/a.ts", group: "unstaged" });
+  });
+
+  it("keeps the mode with a clean working tree", async () => {
+    const { store, navigation, openSpec, at, mode } = setup(changes([]), false);
+    openSpec();
+    const said = vi.fn();
+    navigation.goUncommitted(said);
+    expect(said).toHaveBeenCalledWith("There are no changes.");
+    await at("graph");
+    expect(mode()).toBe("openspec");
+    expect(store.setFileListMode).not.toHaveBeenCalled();
   });
 });
 

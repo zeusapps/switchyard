@@ -1,0 +1,95 @@
+<cdk-virtual-scroll-viewport
+  [itemSize]="rowHeight"
+  minBufferPx="200"
+  maxBufferPx="400"
+  tabindex="0"
+  role="tree"
+  aria-label="OpenSpec"
+  data-testid="openspec-list"
+  [attr.aria-activedescendant]="activeId()"
+  (keydown)="keydown($event)"
+  (focus)="keyboardCame()"
+  (focusout)="hasKeys = false"
+>
+  <div
+    *cdkVirtualFor="let row of rows(); trackBy: trackRow; let at = index"
+    class="row"
+    [class.folder]="row.type === 'change' || row.type === 'others' || row.type === 'folder' || (row.type === 'section' && row.count > 0)"
+    [class.file]="row.type === 'file'"
+    [class.note]="row.type === 'note'"
+    [class.chosen]="row.type === 'file' && row.path === chosen()"
+    [class.cursor]="at === cursor()"
+    [id]="idOf(row)"
+    [attr.data-testid]="'openspec-' + row.type"
+    [attr.data-path]="row.type === 'file' || row.type === 'folder' ? row.path : row.type === 'change' || row.type === 'section' ? row.fold : null"
+    [attr.role]="row.type === 'note' || row.type === 'status' ? 'presentation' : 'treeitem'"
+    [attr.aria-level]="row.type === 'note' || row.type === 'status' ? null : row.depth + 1"
+    [attr.aria-expanded]="row.type === 'file' || row.type === 'note' || row.type === 'status' || (row.type === 'section' && row.count === 0) ? null : row.open"
+    [attr.aria-selected]="row.type === 'file' ? row.path === chosen() : null"
+    [style.padding-left.px]="10 + row.depth * 14 + (row.type === 'status' ? 40 : row.type === 'note' ? 18 : 0)"
+    (click)="pick(row)"
+  >
+    @switch (row.type) {
+      @case ("change") {
+        <svg [appRowChevron]="row.open"></svg>
+        <app-file-icon [name]="icon(row)" />
+        <span class="change-name" [title]="row.change.name">{{ row.change.name }}</span>
+        <span class="heading" data-testid="openspec-heading" [title]="row.change.nextHeading ?? ''">{{ row.change.nextHeading }}</span>
+        @if (row.change.total === 0) {
+          <span class="progress" data-testid="openspec-progress">planning</span>
+        } @else if (row.change.done === row.change.total) {
+          <span class="progress done" data-testid="openspec-progress" title="All tasks are done">&#10003; {{ row.change.done }} of {{ row.change.total }}</span>
+        } @else {
+          <span class="progress" data-testid="openspec-progress">{{ row.change.done }} of {{ row.change.total }}</span>
+        }
+      }
+      @case ("status") {
+        <span class="status-text" [title]="row.text">{{ row.text }}</span>
+      }
+      @case ("others") {
+        <svg [appRowChevron]="row.open"></svg>
+        <app-file-icon [name]="icon(row)" />
+        <span class="folder-name">{{ row.count }} other {{ row.count === 1 ? "change" : "changes" }}</span>
+      }
+      @case ("section") {
+        @if (row.count > 0) {
+          <svg [appRowChevron]="row.open"></svg>
+        } @else {
+          <span class="chevron-gap" aria-hidden="true"></span>
+        }
+        <app-file-icon [name]="icon(row)" />
+        <span class="folder-name">{{ row.title }}</span>
+        <span class="count">{{ row.count }}</span>
+      }
+      @case ("folder") {
+        <svg [appRowChevron]="row.open"></svg>
+        <app-file-icon [name]="icon(row)" />
+        <span class="folder-name" [title]="row.name">{{ row.name }}</span>
+      }
+      @case ("file") {
+        @if (badge(row.path); as status) {
+          <app-file-status-badge [status]="status" />
+        } @else {
+          <span class="badge-gap" aria-hidden="true"></span>
+        }
+        @if (row.link) {
+          <svg appLinkIcon></svg>
+        } @else {
+          <app-file-icon [name]="icon(row)" />
+        }
+        <span class="path" [title]="row.target === null ? row.path : row.path + ', link to ' + row.target">
+          <span class="name">{{ row.name }}</span>
+          @if (row.target !== null) {
+            <span class="target" data-testid="link-target">&rarr; {{ row.target }}</span>
+          }
+        </span>
+        @if (row.link) {
+          <span class="tag" data-testid="entry-type">link</span>
+        }
+      }
+      @case ("note") {
+        <span class="note-text" [class.error]="row.state === 'failed'" [attr.role]="row.state === 'failed' ? 'alert' : 'status'" [title]="row.message">{{ row.message }}</span>
+      }
+    }
+  </div>
+</cdk-virtual-scroll-viewport>

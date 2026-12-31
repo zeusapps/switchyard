@@ -137,8 +137,14 @@ public sealed class FileSystemChangeSource : IChangeSource
     private readonly List<FileSystemWatcher> watchers = [];
 
     public FileSystemChangeSource(RepositoryLocation location)
+        : this(WatchRoots.For(location))
     {
-        foreach (var root in WatchRoots.For(location))
+    }
+
+    /// <summary>Watches these folders with everything below them. One that is not there is left out.</summary>
+    public FileSystemChangeSource(IEnumerable<string> roots)
+    {
+        foreach (var root in roots)
         {
             if (!Directory.Exists(root))
             {

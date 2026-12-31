@@ -47,7 +47,7 @@ export interface UpdateState {
 
 export type Theme = "system" | "light" | "dark";
 
-export type FileListMode = "path" | "tree" | "all";
+export type FileListMode = "path" | "tree" | "all" | "openspec";
 export type DiffLayout = "unified" | "sideBySide";
 export type MarkdownView = "rendered" | "source";
 

@@ -1,6 +1,6 @@
 import { computed, effect, inject, untracked } from "@angular/core";
 import { signalStore, signalStoreFeature, type, withComputed, withHooks, withMethods } from "@ngrx/signals";
-import { Theme } from "../core/api-client";
+import { FileListMode, Theme } from "../core/api-client";
 import { applyTheme } from "../core/document-theme";
 import { RepositoryService } from "../core/repository-service";
 import { ChangeTarget, RepositoryChange, TabList, WorkingTreeStatus } from "../core/repository-types";
@@ -29,6 +29,7 @@ import { waitingText, withSync } from "./with-sync";
 import { withRepositories } from "./with-repositories";
 import { withSearch } from "./with-search";
 import { withMascot } from "./with-mascot";
+import { withOpenSpec } from "./with-openspec";
 
 const SEARCH_DELAY_MS = 250;
 const CLOSING_GRACE_MS = 1500;
@@ -36,7 +37,8 @@ const CLOSING_GRACE_MS = 1500;
 // The app info and the updates of an installed release are joined for the same reason.
 const infoAndUpdates = signalStoreFeature(withAppInfo(), withUpdates());
 // The pictures of people follow the preference that turns them off, so they are joined with the preferences.
-const preferencesAndPictures = signalStoreFeature(withPreferences(), withAuthorPictures());
+// The OpenSpec folder reads its folders only while the preference of the file list's mode shows it, so it is joined with them too.
+const preferencesAndPictures = signalStoreFeature(withPreferences(), withAuthorPictures(), withOpenSpec());
 const searchAndOverlay = signalStoreFeature(withSearch(), withOverlay());
 // The same limit is why the writes (with-writes.ts) and the commit message drafts (with-drafts.ts) are joined with the changes they follow.
 const changesAndWrites = signalStoreFeature(withChanges(), withWrites(), withDrafts());
@@ -134,6 +136,16 @@ export const AppStore = signalStore(
       activeCollapsedFolders: computed(() => store.collapsedFolders()[store.activeId() ?? ""] ?? []),
       activeExpandedFolders: computed(() => store.expandedFolders()[store.activeId() ?? ""] ?? []),
       activeFolders: computed(() => store.folders()[store.activeId() ?? ""]),
+      /** The OpenSpec folder of the active tab, or null when it has none or it was not read yet. */
+      activeOpenSpec: computed(() => store.openSpecs()[store.activeId() ?? ""]?.folder ?? null),
+      /**
+       * The mode that the file list shows: the saved one, except that OpenSpec gives Tree in a tab without an OpenSpec folder. Only
+       * a choice of the user changes the saved mode.
+       */
+      shownFileListMode: computed<FileListMode>(() => {
+        const saved = store.fileListMode();
+        return saved === "openspec" && !store.openSpecs()[store.activeId() ?? ""]?.folder ? "tree" : saved;
+      }),
       /**
        * Whether All files of the selection shows the links of the working folder: in the uncommitted changes, and, while the working
        * folder has no changes and so has no such row, in the checked-out commit.
@@ -226,6 +238,7 @@ export const AppStore = signalStore(
           store.keepWorktreeChanges(tab.path, tab.changedFiles);
           stopSearch(tab.id);
           store.clearChanges(tab.id);
+          store.forgetOpenSpec(tab.id);
           store.forgetWrites(tab.id);
           store.forgetSync(tab.id);
           store.forgetRefWrites(tab.id);
@@ -239,6 +252,7 @@ export const AppStore = signalStore(
         if (tab.state !== "ready") {
           store.dropGraph(tab.id);
           store.dropReferences(tab.id);
+          store.forgetOpenSpec(tab.id);
         }
       }
       const before = store.activeTab();
@@ -278,6 +292,23 @@ export const AppStore = signalStore(
       else waitingForSnapshot.add(id);
     }
 
+    /**
+     * Reads the OpenSpec folder of a tab again, and the file of it that the main view shows, whatever the selection and the mode
+     * of the list are then.
+     */
+    function followOpenSpec(id: string): void {
+      void store.loadOpenSpec(id);
+      followOpenSpecFile(id);
+    }
+
+    function followOpenSpecFile(id: string): void {
+      const file = store.diffs()[id]?.file;
+      if (file?.openSpec === undefined) return;
+      // After a change of the folder's place the open file belongs to the old one.
+      const folder = store.openSpecs()[id]?.folder;
+      if (!folder || file.path === `${folder.path}/${file.openSpec}`) void store.followDisk(id, store.ignoreWhitespace());
+    }
+
     /** A change notice for an open tab. Notices for repositories that are not open are ignored. */
     function applyChange(change: RepositoryChange): void {
       const tab = store.tabs().find((candidate) => candidate.id === change.id);
@@ -299,6 +330,12 @@ export const AppStore = signalStore(
         if (active) void store.loadReferences(tab.id);
         else store.dropReferences(tab.id);
       }
+      // The OpenSpec folder. A file event below it counts while OpenSpec is the chosen mode, also in a tab that shows Tree because
+      // the folder is not there yet. Another branch can change which change is the worktree's own, and a checkout can add or
+      // remove the folder, with no such event where git ignores it. A tab in the background reads it when it becomes active.
+      // An open file of the folder follows the disk in every mode of the list.
+      if (active && (parts.has("sidebar") || (parts.has("openspec") && store.fileListMode() === "openspec"))) void store.loadOpenSpec(tab.id);
+      if (active && parts.has("openspec")) followOpenSpecFile(tab.id);
       // A merge or rebase began, moved on or ended, here or in a terminal: the bar follows.
       if (parts.has("operation")) {
         if (active) void store.loadOperation(tab.id);
@@ -309,7 +346,9 @@ export const AppStore = signalStore(
     /** Reloads the working tree list and its open file after the watcher reports a status change. */
     async function refreshWorkingTree(id: string): Promise<void> {
       const wasSelected = !!store.workingTreeSelected()[id];
-      const diff = store.diffs()[id];
+      const open = store.diffs()[id];
+      // A file of the OpenSpec folder follows the disk on its own, also with another selection.
+      const diff = open?.file.openSpec === undefined ? open : undefined;
       await store.loadStatus(id);
       if (!store.workingTreeSelected()[id]) {
         if (wasSelected && !store.statuses()[id]?.hasChanges && diff && (diff.target.kind === "unstaged" || diff.target.kind === "staged")) {
@@ -341,6 +380,7 @@ export const AppStore = signalStore(
         void store.loadOperation(tab.id);
         // The end of an operation may have been sent while the connection was down.
         void store.readSync(tab.id);
+        followOpenSpec(tab.id);
       }
       // Events that arrived while the connection was down are lost, so a running draft cannot be waited for any more.
       store.endDraftsAfterLostConnection();
@@ -349,6 +389,7 @@ export const AppStore = signalStore(
 
     return {
       refresh,
+      followOpenSpec,
       selectWaitingMatch,
       applyTabList,
       applyChange,
@@ -357,6 +398,16 @@ export const AppStore = signalStore(
       async openChosenFile(id: string, file: ChosenFile): Promise<void> {
         store.chooseFile(id, file);
         await store.openDiff(id, file.target, file, store.ignoreWhitespace(), store.markdownView());
+      },
+
+      /** Opens a file of the OpenSpec folder, read-only, as it is on the disk. `path` is below that folder. */
+      async openOpenSpecFile(id: string, path: string): Promise<void> {
+        const folder = store.openSpecs()[id]?.folder;
+        if (!folder) return;
+        // It is no file of the changed files, so none of their commands has it.
+        store.chooseFile(id, null);
+        const file = { path: `${folder.path}/${path}`, oldPath: null, status: "unchanged" as const, unchanged: true, openSpec: path };
+        await store.openDiff(id, { kind: "unstaged" }, file, store.ignoreWhitespace(), store.markdownView());
       },
 
       /**
@@ -421,6 +472,8 @@ export const AppStore = signalStore(
         const id = store.activeId();
         if (!id) return;
         void store.loadWorktreeChanges(id);
+        // A change that the watch missed, or a folder that git ignores and that was made meanwhile, sends no notice.
+        if (store.activeTab()?.state === "ready") followOpenSpec(id);
         try {
           await service.check(id);
         } catch (error) {
@@ -544,6 +597,29 @@ export const AppStore = signalStore(
         store.codeThemes();
         untracked(() => store.recolorDiffs());
       });
+      // Each tab's OpenSpec folder is read when the tab becomes active: it says whether the mode is offered there.
+      const readyTab = computed(() => (store.activeTab()?.state === "ready" ? store.activeId() : null));
+      effect(() => {
+        const id = readyTab();
+        untracked(() => id && store.followOpenSpec(id));
+      });
+      // Entering the mode reads the folder again: the disk may have changed while another mode was shown.
+      const entered = computed(() => store.fileListMode() === "openspec");
+      effect(() => {
+        if (!entered()) return;
+        untracked(() => {
+          const id = readyTab();
+          if (id) store.followOpenSpec(id);
+        });
+      });
+      // The badges of the mode come from the uncommitted changes. While the selection shows something else they are read apart, again
+      // with each new status.
+      effect(() => {
+        const id = store.activeId();
+        const wanted = store.shownFileListMode() === "openspec" && store.activeOpenSpec()?.linked === false && !store.activeWorkingTreeSelected();
+        store.activeStatus();
+        untracked(() => id && wanted && void store.loadOpenSpecMarks(id));
+      });
       // All files reads the folders of the version under review: the root and the way to every change, then more when the user opens them.
       effect(() => {
         const id = store.activeId();
@@ -580,6 +656,8 @@ export const AppStore = signalStore(
         const diffs = store.diffs();
         untracked(() => {
           for (const [id, diff] of Object.entries(diffs)) {
+            // A file of the OpenSpec folder belongs to the disk and not to the selection: a commit of another program leaves it open.
+            if (diff.file.openSpec !== undefined) continue;
             let targets: ChangeTarget[] = [];
             if (workingTrees[id]) targets = [{ kind: "unstaged" }, { kind: "staged" }];
             else {

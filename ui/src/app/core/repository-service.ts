@@ -17,6 +17,8 @@ import {
   WorktreeName,
   WorktreeStart,
   FolderEntry,
+  OpenSpec,
+  OpenSpecEntry,
   GraphPage,
   IntegrateRequest,
   IntegrationOptions,
@@ -56,8 +58,12 @@ export class DialogUnavailableError extends Error {
   }
 }
 
-/** Git or the backend refused to read changes. The message is git's own text when the backend sent one. */
-export class ChangeReadError extends Error {}
+/** Git or the backend refused to read changes. The message is git's own text when the backend sent one. `status` is that of the answer. */
+export class ChangeReadError extends Error {
+  constructor(message: string, readonly status = 0) {
+    super(message);
+  }
+}
 
 /** The app or git refused a write (409), or the request was not valid (400). The message is git's own text or the app's sentence. */
 export class WriteError extends Error {}
@@ -303,6 +309,31 @@ export class RepositoryService {
     return this.readChanges<FileDiff>(`/api/repositories/${enc(id)}/links/files/content?${query}`, signal);
   }
 
+  /** The OpenSpec folder of the tab's checkout: its changes and counts, or that there is none. */
+  openSpec(id: string): Promise<OpenSpec> {
+    return this.readChanges<OpenSpec>(`/api/repositories/${enc(id)}/openspec`);
+  }
+
+  /**
+   * Sets the place of the OpenSpec folder for the tab's repository; an empty text clears it. A refusal throws with the reason. The
+   * setting is kept with the app's preferences and nothing is written into the repository.
+   */
+  async setOpenSpecPlace(id: string, place: string): Promise<void> {
+    await this.send<unknown>(`/api/repositories/${enc(id)}/openspec/place`, "PUT", { place });
+  }
+
+  /** The entries of one folder below the OpenSpec folder, one level, as it is on the disk. */
+  openSpecFolder(id: string, folder: string): Promise<OpenSpecEntry[]> {
+    return this.readChanges<OpenSpecEntry[]>(`/api/repositories/${enc(id)}/openspec/files?${new URLSearchParams({ folder })}`);
+  }
+
+  /** A file below the OpenSpec folder, read like an unchanged file. */
+  openSpecContent(id: string, path: string, options: { force: boolean }, signal?: AbortSignal): Promise<FileDiff> {
+    const query = new URLSearchParams({ path });
+    if (options.force) query.set("force", "true");
+    return this.readChanges<FileDiff>(`/api/repositories/${enc(id)}/openspec/files/content?${query}`, signal);
+  }
+
   /** Stage, unstage or discard whole files. A renamed file names both paths. */
   async writeFiles(id: string, action: FileWriteAction, paths: string[]): Promise<void> {
     await this.write(`/api/repositories/${enc(id)}/${action}`, { paths });
@@ -447,7 +478,7 @@ export class RepositoryService {
   private async readChanges<T>(path: string, signal?: AbortSignal): Promise<T> {
     const response = await send(path, { signal });
     if (response.ok) return (await response.json()) as T;
-    throw new ChangeReadError((await errorMessage(response)) ?? `GET ${path.split("?")[0]} returned ${response.status}`);
+    throw new ChangeReadError((await errorMessage(response)) ?? `GET ${path.split("?")[0]} returned ${response.status}`, response.status);
   }
 
   /** A read of a snapshot: 409 says that the snapshot changed (or that the tab is not ready). */

@@ -26,7 +26,10 @@ export class Navigation {
   private stopWaiting = (): void => undefined;
 
   canGoIn(from: PanelId | null): boolean {
-    if (from === "files") return !!this.panels.list()?.cursorFile();
+    if (from === "files") {
+      const list = this.panels.list();
+      return !!(list?.own ? list.own() : list?.cursorFile());
+    }
     if (this.store.activeDiff()) return false;
     return !!(this.store.activeSelection() || this.store.activeWorkingTreeSelected());
   }
@@ -36,9 +39,16 @@ export class Navigation {
     const id = this.store.activeId();
     if (!id) return;
     if (from === "files") {
-      const file = this.panels.list()?.cursorFile();
-      if (!file) return;
-      this.show(id, file);
+      const list = this.panels.list();
+      if (list?.own) {
+        const open = list.own();
+        if (!open) return;
+        open();
+      } else {
+        const file = list?.cursorFile();
+        if (!file) return;
+        this.show(id, file);
+      }
       // The diff is focused once it is read: before that there is nothing in it. The view then takes the focus to its content and
       // puts its cursor on a change.
       this.when(
@@ -100,6 +110,7 @@ export class Navigation {
     }
     this.store.selectWorkingTree(id);
     this.sides.open("details");
+    this.leaveOpenSpec();
     this.when(
       () => {
         const data = this.store.activeChanges();
@@ -149,6 +160,16 @@ export class Navigation {
       () => (this.store.activeStatus()?.hasChanges === false ? this.document.body : null),
       () => this.toGraph(id),
     );
+  }
+
+  /**
+   * The OpenSpec list shows no changed files, so the way to them goes to the tree, as a choice of the user does (design decision
+   * D16). The window is drawn at once: the move must meet the changed files list, never the one that goes away.
+   */
+  private leaveOpenSpec(): void {
+    if (this.store.shownFileListMode() !== "openspec") return;
+    this.store.setFileListMode("tree");
+    this.app.tick();
   }
 
   /** Shows a file's diff unless it is the one that is open. */

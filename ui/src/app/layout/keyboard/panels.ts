@@ -31,7 +31,7 @@ const ENTRIES: Record<PanelId, readonly string[]> = {
   sidebar: ['[data-testid="sidebar-tree"]', '[data-testid="sidebar-filter"]'],
   toolbar: ["button"],
   main: [".diff-viewport", '[data-testid="markdown-document"]', '[data-testid="diff-view"] .special', '[data-testid="diff-view"]', '[data-testid="graph"]', "button:not(:disabled)"],
-  files: ['[data-testid="file-list"]'],
+  files: ['[data-testid="file-list"]', '[data-testid="openspec-list"]'],
   message: ['[data-testid="commit-summary"]'],
 };
 
@@ -62,6 +62,11 @@ export interface ListControls {
   cursorFile: () => ChosenFile | null;
   /** Puts the cursor on the chosen file, or else on the file it is on, or else on the first file. */
   toFile: () => void;
+  /**
+   * For a list whose files are not changed files, as the OpenSpec list: what shows the file under its cursor, or null when the cursor
+   * is on no file. Such a list has no `cursorFile`.
+   */
+  own?: () => (() => void) | null;
   /** What a write would act on, also while the list does not have the focus; null when the cursor is on nothing. */
   cursorTarget: () => CursorTarget | null;
   /**

@@ -30,8 +30,9 @@ public static class FileListModes
     public const string Path = "path";
     public const string Tree = "tree";
     public const string All = "all";
+    public const string OpenSpec = "openspec";
 
-    public static bool IsValid(string? value) => value is Path or Tree or All;
+    public static bool IsValid(string? value) => value is Path or Tree or All or OpenSpec;
 }
 
 public static class DiffLayouts
@@ -113,7 +114,7 @@ public sealed record Preferences
     /// <summary>The width of the graph's labels column.</summary>
     public int LabelsWidth { get; init; } = DefaultLabelsWidth;
 
-    /// <summary>How file lists are shown: <c>path</c> or <c>tree</c>.</summary>
+    /// <summary>How file lists are shown: <c>path</c>, <c>tree</c>, <c>all</c> or <c>openspec</c>.</summary>
     public string FileListMode { get; init; } = FileListModes.Path;
 
     /// <summary>How diffs are shown: <c>unified</c> or <c>sideBySide</c>.</summary>
@@ -168,6 +169,13 @@ public sealed record Preferences
 
     /// <summary>The user's instructions for drafts by repository, keyed by git's common folder so that all worktrees share them.</summary>
     public Dictionary<string, string>? DraftInstructionsByRepository { get; init; }
+
+    /// <summary>
+    /// The place of the OpenSpec folder by git's common folder, where it is not <c>openspec</c>. Whether a value may be used is
+    /// decided when it is read (<see cref="Repositories.OpenSpecPlace.Setting"/>).
+    /// </summary>
+    [JsonConverter(typeof(TextMapConverter))]
+    public Dictionary<string, string>? OpenSpecPlaces { get; init; }
 
     /// <summary>Settings written by a newer build. They are kept so that an older build does not drop them.</summary>
     [JsonExtensionData]
@@ -238,6 +246,41 @@ internal sealed class GivenNamesConverter : JsonConverter<Dictionary<string, str
         foreach (var (folder, name) in value)
         {
             writer.WriteString(folder, name);
+        }
+
+        writer.WriteEndObject();
+    }
+}
+
+/// <summary>Leaves out the values that are no text, while keeping the others and every other preference.</summary>
+internal sealed class TextMapConverter : JsonConverter<Dictionary<string, string>>
+{
+    public override Dictionary<string, string>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        using var value = JsonDocument.ParseValue(ref reader);
+        if (value.RootElement.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var texts = new Dictionary<string, string>();
+        foreach (var entry in value.RootElement.EnumerateObject())
+        {
+            if (entry.Value.ValueKind == JsonValueKind.String)
+            {
+                texts[entry.Name] = entry.Value.GetString()!;
+            }
+        }
+
+        return texts;
+    }
+
+    public override void Write(Utf8JsonWriter writer, Dictionary<string, string> value, JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        foreach (var (key, text) in value)
+        {
+            writer.WriteString(key, text);
         }
 
         writer.WriteEndObject();

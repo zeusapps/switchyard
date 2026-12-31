@@ -219,7 +219,7 @@ internal static class ChangeEndpoints
         list.SinceSplitApplied);
 
     /// <summary>The patch hash is the guard for line writes, so only working tree diffs carry it.</summary>
-    private static FileDiffDto ToDto(FileDiff diff, bool withHash) => new(
+    internal static FileDiffDto ToDto(FileDiff diff, bool withHash) => new(
         diff.Kind switch
         {
             FileDiffKind.Text => "text",

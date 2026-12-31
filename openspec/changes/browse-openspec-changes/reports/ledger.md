@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-31 00:42
-- Stage: 3. Review; QA 2 and Analysis 2 recheck fix round 1 on the last target
-- Target: baseline `9bc82ef`; `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627`
-- Waiting for the user: nothing. The user is away for the night and reviews the PM's decisions the next day
-- Next: triage of the rechecks, acceptance, the change commit, the merge of `main` into the branch, the push, the hosted check, the merge and the release 0.1.5
+- Updated (UTC): 2026-12-31 01:44
+- Stage: 6. Close; accepted, gate B passed in the user's place; the change is committed and the branch goes to GitHub for its hosted check
+- Target: baseline `9bc82ef`; `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627`, committed on the change branch
+- Waiting for the user: nothing. The user reviews the PM's decisions of the night
+- Next: the hosted check of the branch, the merge into `main`, the archive, the version 0.1.5 and its release
 
 ## Current orchestrator
 
@@ -42,6 +42,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 23:37 | PM's choices at the triage while the user is away, for the user's review. (1) The plan update that holds the user's four decisions of this evening is written without a second confirmation: the user decided each point in the session. (2) Icons: the rows of the specs, of the archive and of the other changes take the icons that the app's icon set gives folders of those names; a change takes the plain folder; `proposal.md` takes the document icon, `design.md` the architecture icon, `tasks.md` the to-do icon; only in the OpenSpec view. The other option was to draw new icons. (3) The new entries of the command panel stand after the older ones, so that no older entry leaves the first 50 of an empty search. The other option was to leave them among the git actions. (4) Four findings of suggestion severity get a fix in this round, although the default is to defer them: a byte order mark in `tasks.md`, the order of the panel's entries, the network check of the watch, and small leftovers in files that the round opens anyway. The other option was to defer them | Design decisions D14, D17 and D18, two new requirements and two changed scenarios in the delta, tasks 5.1 to 5.9. The user can see the icons and the key in the new screenshots, and the panel in the trial |
 | 2026-12-30 23:43 | PM's choice while the user is away, for the user's review. A browser test of the keyboard, older than this change, failed once on the hosted Windows machine in the check of another branch: after the second reload of the key map the test presses the new key without waiting for the app. The PM chose to repair that wait in this change, because the fix round opens the same test file and three more hosted checks run before the release. The other option was to mark the test for later, as the diff view test of step 10e is marked | Task 5.10. The test asserts the same behavior as before; only its wait changes |
 | 2026-12-31 00:12 | PM's choice while the user is away, for the user's review. The developer asked whether the row Specs keeps the icon that the app's icon set gives a folder named `specs`, a folder with a flask, which the set uses for tests. The PM kept it: the same folder then looks the same in OpenSpec and in Tree, as design decision D17 says. The other option was another folder icon of the set for this row only, such as the one for contracts or for documents | The user sees the icon in the new screenshots and can swap it; the rule is one line of the row builder |
+| 2026-12-31 01:44 | Gate B, passed by the PM in the user's place under the user's permission for the night: the user did not try the result first. PM's choices in this change, for the user's review, each with the other option and where to see it. (1) After a commit that leaves changes, the app's own move to the uncommitted changes also switches the list from OpenSpec to Tree; the other option was to keep OpenSpec there. Seen after a commit from the mode. (2) `T` from OpenSpec or All files goes to List; the other option was Tree. (3) The icons: the folder icons of the app's set for Specs (a flask), Archive and the other changes, the plain folder for a change, a document, an architecture and a to-do icon for the three plan files; the other option was other pictures of the set. Seen in the screenshots. (4) The two new entries of the command panel stand last; the other option was among the view commands. (5) The words on the screen: the caption "Shows the disk as it is now.", the header "On disk now", the status line with the stage and "Waiting for you", "N other changes", "planning", "There is no open change.", and the prompt of the folder's place. (6) Four suggestions got a fix and five findings are deferred, as the Findings table shows. (7) A test of the keyboard that is older than this change got a repaired wait. (8) The first bundle grew by about 24 kB to 1.18 MB; the budget of 1.00 MB was passed before this change | The PM pushes the branch, merges after the Windows job of the hosted check, archives, and releases version 0.1.5. A choice that the user changes becomes a follow-up change, because the release is then out |
 
 ## Runs
 
@@ -57,30 +58,31 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Fix 1 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Fix round 1, backend: task 5.1 (QA-003, ANALYSIS-003 backend part, ANALYSIS-004, ANALYSIS-009; ANALYSIS-012 optional) | `9bc82ef`, `files=67 diff=1341bd1c9f5c untracked=23/d90ce49e05e7` | 2026-12-30 23:37 | 2026-12-30 23:43 | done: task 5.1; its checks passed on Windows | 7 changed files, 1 new file, 2 changed test files; handoff in History | none |
 | Fix 2 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Fix round 1, interface, first part: tasks 5.2, 5.3, 5.4, 5.10 (QA-001, ANALYSIS-007; ANALYSIS-012 optional) | `9bc82ef`, `files=69 diff=48828e38d4b7 untracked=24/39ae650d399d` | 2026-12-30 23:43 | 2026-12-31 00:12 | done: tasks 5.2, 5.3, 5.4 and 5.10; its checks passed on Windows in Edge | the key map, the actions, the list and its rows, two browser specs; handoff in History | none |
 | Fix 3 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Fix round 1, interface, second part: tasks 5.5, 5.6, 5.7, 5.8 (QA-002, ANALYSIS-002, ANALYSIS-003 interface part, ANALYSIS-005; ANALYSIS-012 optional) | `9bc82ef`, `files=66 diff=508c849f0342 untracked=24/df1cf1308873` | 2026-12-31 00:12 | 2026-12-31 00:42 | done: tasks 5.5 to 5.8; its checks passed on Windows in Edge | the store, the diff state, both lists, one new shared file, the browser spec, eight screenshots; handoff in History | none |
-| QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Recheck of QA-001 to QA-003 and review of the fix round; full .NET suite, full browser suite in Edge, the full WebKit set for Windows | `9bc82ef`, `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627` | 2026-12-31 00:42 | | running | `reports/qa-002.md`, `screenshots/qa-002-*.png` | QA-021 to QA-040 |
-| Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6 (role default; the report confirms the model) | none | Recheck of ANALYSIS-002, 003, 004, 005, 007, 009 and the taken parts of 012; targeted tests only | `9bc82ef`, `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627` | 2026-12-31 00:42 | | running | `reports/analysis-002.md` | ANALYSIS-021 to ANALYSIS-040 |
+| QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Recheck of QA-001 to QA-003 and review of the fix round; full .NET suite, full browser suite in Edge, the full WebKit set for Windows | `9bc82ef`, `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627` | 2026-12-31 00:42 | 2026-12-31 01:44 | done: QA-001, QA-002 and QA-003 fixed; no new finding; all suites passed on Windows | `reports/qa-002.md`, `screenshots/qa-002-*.png` | QA-021 to QA-040 |
+| Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6 (role default; the report confirms the model) | none | Recheck of ANALYSIS-002, 003, 004, 005, 007, 009 and the taken parts of 012; targeted tests only | `9bc82ef`, `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627` | 2026-12-31 00:42 | 2026-12-31 00:50 | done: all seven rechecked findings fixed; one new suggestion; ran nothing | `reports/analysis-002.md` | ANALYSIS-021 to ANALYSIS-040 |
 
 ## Findings
 
-Open 10 · deferred 4 · verified 0 · dismissed 0 · duplicate 1
+Open 0 · deferred 5 · verified 10 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-001 | QA 1 | Task 2.4; "The mode by keyboard"; main spec `command-panel` | warning | yes | awaiting-verification | developer, task 5.3 | |
-| QA-002 | QA 1 | Tasks 2.3 and 3.3; "Opening a file" | warning | yes | awaiting-verification | developer, task 5.5 | |
-| QA-003 | QA 1 | Task 1.1; "Task progress" | suggestion | yes (PM's choice) | awaiting-verification | developer, task 5.1 | |
-| ANALYSIS-002 | Analysis 1 | Task 3.3: folders that no row shows are read at every notice | warning | no | awaiting-verification | developer, task 5.6 | |
-| ANALYSIS-003 | Analysis 1 | Tasks 1.3 and 3.3: work for the mode while it is not shown | warning | no | awaiting-verification | developer, tasks 5.1 and 5.6 | |
-| ANALYSIS-004 | Analysis 1 | Task 1.3: the path check and the walk stand in two files | warning | no | awaiting-verification | developer, task 5.1 | |
-| ANALYSIS-005 | Analysis 1 | Task 2.2, design D10: the cursor keys are copied | warning | yes (D10 is binding) | awaiting-verification | developer, task 5.7 | |
-| ANALYSIS-007 | Analysis 1 | Task 2.4: new entries push older ones out of the first 50 | suggestion | no | awaiting-verification | developer, task 5.3 | |
-| ANALYSIS-009 | Analysis 1 | Task 3.2: the network check of the watch | suggestion | no | awaiting-verification | developer, task 5.1 | |
-| ANALYSIS-012 | Analysis 1 | Small leftovers | suggestion | no | awaiting-verification (the taken parts) | developer, in files that the round opens | |
+| QA-001 | QA 1 | Task 2.4; "The mode by keyboard"; main spec `command-panel` | warning | yes | verified | developer, task 5.3 | QA 2 (`reports/qa-002.md`) |
+| QA-002 | QA 1 | Tasks 2.3 and 3.3; "Opening a file" | warning | yes | verified | developer, task 5.5 | QA 2 (`reports/qa-002.md`) |
+| QA-003 | QA 1 | Task 1.1; "Task progress" | suggestion | yes (PM's choice) | verified | developer, task 5.1 | QA 2 (`reports/qa-002.md`) |
+| ANALYSIS-002 | Analysis 1 | Task 3.3: folders that no row shows are read at every notice | warning | no | verified | developer, task 5.6 | Analysis 2 (`reports/analysis-002.md`) |
+| ANALYSIS-003 | Analysis 1 | Tasks 1.3 and 3.3: work for the mode while it is not shown | warning | no | verified | developer, tasks 5.1 and 5.6 | Analysis 2 (`reports/analysis-002.md`) |
+| ANALYSIS-004 | Analysis 1 | Task 1.3: the path check and the walk stand in two files | warning | no | verified | developer, task 5.1 | Analysis 2 (`reports/analysis-002.md`) |
+| ANALYSIS-005 | Analysis 1 | Task 2.2, design D10: the cursor keys are copied | warning | yes (D10 is binding) | verified | developer, task 5.7 | Analysis 2 (`reports/analysis-002.md`) |
+| ANALYSIS-007 | Analysis 1 | Task 2.4: new entries push older ones out of the first 50 | suggestion | no | verified | developer, task 5.3 | Analysis 2 (`reports/analysis-002.md`); QA 2 measured the first 50 |
+| ANALYSIS-009 | Analysis 1 | Task 3.2: the network check of the watch | suggestion | no | verified | developer, task 5.1 | Analysis 2 (`reports/analysis-002.md`) |
+| ANALYSIS-012 | Analysis 1 | Small leftovers | suggestion | no | verified (the taken parts; the rest is not taken) | developer | Analysis 2 (`reports/analysis-002.md`) |
 | ANALYSIS-001 | Analysis 1 | Task 2.7: a default key covers a user's own key without a word | warning | no | deferred | PM: the case at hand is gone with the key `L`; the rule goes to the roadmap | |
 | ANALYSIS-008 | Analysis 1 | Two small helpers for the preferences are copied | suggestion | no | deferred | PM | |
 | ANALYSIS-010 | Analysis 1 | An edit behind the link starts a full git check in each tab (a hypothesis) | suggestion | no | deferred | PM | |
 | ANALYSIS-011 | Analysis 1 | Some behavior is proved twice in the same depth | suggestion | no | deferred | PM | |
-| ANALYSIS-006 | Analysis 1 | After the archive two main specs would contradict each other | warning | yes | duplicate of QA-001 | | |
+| ANALYSIS-021 | Analysis 2 | Task 5.3: the rewritten test of the command panel in the spec of the branches has no reason any more | suggestion | no | deferred | PM | |
+| ANALYSIS-006 | Analysis 1 | After the archive two main specs would contradict each other | warning | yes | duplicate of QA-001 | | QA 2, with QA-001 |
 
 ## History
 
@@ -205,16 +207,33 @@ Open 10 · deferred 4 · verified 0 · dismissed 0 · duplicate 1
 - ANALYSIS-012: one unused signal taken; the members of the read-only list that do nothing and two smaller items are left and deferred.
 - PM's check: the changed files are in the permitted paths, none in `src/` or `tests/`; the hygiene search over the whole diff and the new files has no hit; identity `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627`. The PM looked at two of the new screenshots, in light and in dark: the plain folder for each change, the icons of the other changes, the specs and the archive, the three document icons, and the hint `L` at All files show; the content is made up. The key in `README.md` is the key of the key map. Tasks 5.5 to 5.9 are checked.
 
+### 2026-12-31 01:44 · The rechecks passed; accepted; gate B in the user's place
+
+- QA 2 (`reports/qa-002.md`), all on Windows: QA-001, QA-002 and QA-003 fixed, by its own trials; no new finding. Build with 0 warnings; format; full .NET suite 1292 passed; interface unit tests 1382 passed; full browser suite in Edge 763 passed, 131 skipped, 0 failed and none passed only at a second try, in 27.4 minutes with two workers; in WebKit for Windows the specs of the touched views 175 passed and 3 skipped, and the other specs of the command panel 83 passed and 14 skipped. A WebKit run is not a trial on a Mac. The first bundle is 1.18 MB. Hygiene over every file that Git would commit: no new hit. Identity before and after `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627`.
+- The older test that the developer made wait: QA found no regression. In the mode the list shows from the kept overview before the changed files are read, so the test's key came early; the time to an enabled Commit button is the same as at the first target and at the baseline, about 130 ms. The analyzer found no path by which the fix round delays it.
+- Analysis 2 (`reports/analysis-002.md`): ANALYSIS-002, 003, 004, 005, 007, 009 and the taken parts of 012 are fixed, with no weaker check in the shared helper for the reads. The new code of the fix round is sound and reads nothing on a timer. One new suggestion, ANALYSIS-021, is deferred: the reason for the rewritten test of the command panel is gone, and its baseline text would prove again that the older entries stay in the first 50.
+- QA's observations with no finding: an arrow that comes within 20 ms of a click on a row of the OpenSpec list goes back to the clicked row, which a script can do and a person cannot; a removed open file leaves one failed request in the browser's log; design D14 says that the user works with the left-hand layout, while the User decisions row of 22:08 says that it was not in use yet. Both are true for their time: the user took the layout into use later that evening.
+- Not verified: macOS and a real Mac; the real window; a network place; an unreadable folder; the raw event probe of task 3.1.
+- PM's own look: the new screenshots in light and dark, the repaired wait and the icon rule in the code. The app runs with no window only inside the tests; QA's trials on the built app are the evidence for the rest.
+- PM's hygiene search over what was written after QA 2's report (this ledger, the tasks, the roadmap, the Mac checklist): no hit.
+- Accepted by the PM. Gate B: see User decisions. The change is committed on its branch with its artifacts; `main` with step 10g is then merged into the branch, and the roadmap gets the status and the completion note of step 10f.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| ANALYSIS-001 | A plain key of a panel covers the same plain key of a user's key file without a word: say so, or let the user's key win | The roadmap's note "Step 10f: completion" |
+| ANALYSIS-008 | Two small helpers for the preferences are copied | The roadmap's note "Step 10f: completion" |
+| ANALYSIS-010 | An edit behind a link may start a full git check in each tab; measure it first | The roadmap's note "Step 10f: completion" |
+| ANALYSIS-011 | Some behavior is proved twice in the same depth by tests | The roadmap's note "Step 10f: completion" |
+| ANALYSIS-021 | Put the test of the command panel in the spec of the branches back to its baseline text | The roadmap's note "Step 10f: completion" |
 
 ## Completion
 
-- Current reports: none yet
-- Acceptance: not started
-- Findings: none yet
-- Gaps not verified: none recorded yet
-- Commit: the plan is committed on `change/browse-openspec-changes`; no implementation commit yet, and no CI run
-- OpenSpec tasks: none done
+- Current reports: `qa-002.md` and `analysis-002.md` on the last target; `qa-001.md` and `analysis-001.md` on the target of before fix round 1
+- Acceptance: accepted by the PM on 2026-12-31; gate B passed by the PM in the user's place on 2026-12-31, for the user's review
+- Findings: 10 verified, 5 deferred, 1 duplicate, none open
+- Gaps not verified: macOS and a real Mac; the real window; a network place; an unreadable folder
+- Commit: the change with its artifacts is one commit on `change/browse-openspec-changes`; the closing record on `main` names it and the hosted check
+- Trial package: none; the user chose a release without a trial
+- OpenSpec tasks: 28 of 29 done; task 4.4, the roadmap status, follows the merge of `main` into the branch

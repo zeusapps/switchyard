@@ -50,6 +50,13 @@ describe("the walk of the panels", () => {
     expect(panels.focus("toolbar")).toBe(false);
   });
 
+  it("puts the OpenSpec list at the place of the changed files", () => {
+    const { focus, walk } = setup();
+    document.querySelector("app-file-list")!.outerHTML = '<app-openspec-list><div data-testid="openspec-list" tabindex="0" id="openspec"></div></app-openspec-list>';
+    focus("graph");
+    expect(walk(2)).toEqual(["openspec", "summary"]);
+  });
+
   it("takes a shown notice as the first panel, at its first offered action, and never goes there by itself", () => {
     const { focus, walk, at } = setup();
     focus("graph");

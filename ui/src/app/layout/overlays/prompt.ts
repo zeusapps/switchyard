@@ -57,15 +57,20 @@ export class Prompt {
   });
   /** The question that comes before a draft replaces typed text. */
   protected readonly replacing = signal(false);
+  /** Why the confirmed text was refused, until it is typed over. */
+  private readonly refusal = signal("");
+  private accepting = false;
+  private gone = false;
   /** The sentence under the field: why a name cannot be used. */
   protected readonly problem = computed(() => {
     const state = this.state();
-    return state.state === "invalid" || state.state === "unchanged" ? state.message : "";
+    return state.state === "invalid" || state.state === "unchanged" ? state.message : this.refusal();
   });
 
   constructor() {
     // A draft that is still running when the prompt goes away is cancelled, and nothing it made is kept for the next prompt.
     inject(DestroyRef).onDestroy(() => {
+      this.gone = true;
       const id = this.draftTab();
       if (id) this.store.endStashDraft(id);
     });
@@ -100,6 +105,7 @@ export class Prompt {
         this.remote.set(spec.remotes?.selected ?? null);
         this.answer.set(null);
         this.wanted.set(null);
+        this.refusal.set("");
       });
     });
     // Enter before the answer: confirm when the name proves valid, and drop the wish when it is typed over or found invalid.
@@ -139,6 +145,7 @@ export class Prompt {
   protected readonly completion = computed(() => groupCompletion(this.name(), this.groups()));
 
   protected type(event: Event): void {
+    this.refusal.set("");
     this.name.set((event.target as HTMLInputElement).value);
   }
 
@@ -202,7 +209,20 @@ export class Prompt {
       this.wanted.set(this.name());
       return;
     }
-    if (!this.canConfirm()) return;
-    this.confirmed.emit({ name: this.name(), message: this.message(), checked: this.checked(), remote: this.remote() });
+    if (!this.canConfirm() || this.accepting) return;
+    const result = { name: this.name(), message: this.message(), checked: this.checked(), remote: this.remote() };
+    const accept = this.prompt().accept;
+    if (accept) void this.accept(accept, result);
+    else this.confirmed.emit(result);
+  }
+
+  private async accept(accept: NonNullable<PromptSpec["accept"]>, result: PromptResult): Promise<void> {
+    this.accepting = true;
+    const refused = await accept(result);
+    this.accepting = false;
+    // Cancelled meanwhile: there is nothing left to close.
+    if (this.gone) return;
+    if (refused === null) this.confirmed.emit(result);
+    else this.refusal.set(refused);
   }
 }

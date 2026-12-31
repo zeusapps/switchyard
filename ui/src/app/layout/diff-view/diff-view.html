@@ -12,8 +12,8 @@
         }
         <p class="target" data-testid="diff-target">{{ targetDescription() }}</p>
       </div>
-      @if (item.file.link !== undefined) {
-        <!-- Whether a file behind a link has changes is not known, so it gets no badge. -->
+      @if (item.file.link !== undefined || item.file.openSpec !== undefined) {
+        <!-- Whether a file that is read from the disk has changes is not told here, so it gets no badge. -->
       } @else if (unchanged()) {
         <div class="file-status" data-testid="diff-status">
           <span class="kind" data-testid="diff-kind">Unchanged</span>

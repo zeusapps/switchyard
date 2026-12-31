@@ -45,6 +45,9 @@ public sealed record LocalServerOptions(PreferencesStore Preferences, GitVersion
     /// <summary>Makes the source of file change events for one repository. Tests replace it; the default watches the file system.</summary>
     public Func<RepositoryLocation, IChangeSource>? ChangeSources { get; init; }
 
+    /// <summary>Makes the source of file change events for the target of a linked OpenSpec folder. Tests replace it.</summary>
+    public Func<string, IChangeSource>? FolderSources { get; init; }
+
     /// <summary>How the AI clients for commit message drafts are found and run. Tests replace it with fake programs.</summary>
     public DraftOptions? Drafts { get; init; }
 

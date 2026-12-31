@@ -307,6 +307,42 @@ export interface FolderEntry {
   type: FolderEntryType;
 }
 
+/** One open change of the OpenSpec folder. `path` is below the folder. A `total` of 0 means planning. */
+export interface OpenSpecChange {
+  name: string;
+  path: string;
+  done: number;
+  total: number;
+  nextHeading: string | null;
+  stage: string | null;
+  waiting: string | null;
+  edited: string | null;
+}
+
+/** The OpenSpec folder of a checkout. `path` is from the top of the checkout; the changes come last edited first. */
+export interface OpenSpecFolder {
+  path: string;
+  linked: boolean;
+  changes: OpenSpecChange[];
+  worktreeChange: string | null;
+  specs: number;
+  archived: number;
+}
+
+/** `setting` is the repository's stored place; `folder` is null when the checkout has no OpenSpec folder. */
+export interface OpenSpec {
+  setting: string | null;
+  folder: OpenSpecFolder | null;
+}
+
+/** One entry of a folder of the OpenSpec folder. `path` is below that folder; a link has its target. */
+export interface OpenSpecEntry {
+  name: string;
+  path: string;
+  type: "file" | "folder" | "symbolicLink";
+  target: string | null;
+}
+
 /** Where New worktree was chosen: the default branch, a commit (`value` is its hash), a local branch or a remote branch. */
 export interface WorktreeStart {
   kind: "default" | "commit" | "branch" | "remoteBranch";
@@ -464,6 +500,8 @@ export interface DiffFile {
   unchanged?: boolean;
   /** The link of the working folder that the file is read through: its own path for a link to a file, else the folder it is behind. */
   link?: string;
+  /** The file is read from the disk, at this path below the OpenSpec folder. `path` is from the top of the checkout. */
+  openSpec?: string;
   untracked?: boolean;
   conflicted?: boolean;
 }

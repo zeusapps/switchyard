@@ -395,7 +395,7 @@ dd {
   gap: var(--space-2);
   padding: 0 var(--space-1);
 
-  // The key of "Tree or flat list" stands beside the modes; in a narrow panel the row wraps.
+  // In a narrow panel the modes stand in a row of their own, under the title.
   flex-wrap: wrap;
 
   .section-title {
@@ -423,6 +423,21 @@ dd {
 
 .modes {
   @include controls.switch-group;
+  // Four modes with their keys are wider than the narrowest panel: there the last of them goes on to a second line.
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  height: auto;
+  min-height: var(--control-height);
+
+  > button {
+    gap: var(--space-1);
+  }
+
+  // The key of "Tree or flat list" follows the two modes that it switches between, and stands apart from the next one.
+  > app-key-hint {
+    align-self: center;
+    margin-right: var(--space-2);
+  }
 }
 
 .tree-controls {

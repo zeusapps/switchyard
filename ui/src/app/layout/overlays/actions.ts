@@ -122,6 +122,9 @@ export const COMMANDS: readonly Command[] = [
   run("discard-cursor", "Discard", READING),
   run("whole-file", "Whole file or changes", READING),
   run("toggle-tree", "Tree or flat list", READING),
+  run("show-openspec", "Show OpenSpec", READING),
+  run("show-all-files", "All files", READING),
+  run("openspec-place", "Set the OpenSpec folder"),
   run("go-uncommitted", "Go to the uncommitted changes"),
   run("panel-next", "Next panel"),
   run("panel-previous", "Previous panel"),
@@ -182,6 +185,7 @@ export interface Action {
 }
 
 const ACTIONS: readonly IntegrationAction[] = ["fastForward", "merge", "rebase"];
+const NO_OPENSPEC = "This checkout has no OpenSpec folder.";
 const EXPLAIN = "What is the difference?";
 
 /** The words of an integration action between two refs (design decision 7): who changes and in which direction. */
@@ -253,10 +257,35 @@ export class Actions {
     return this.keys.key(id);
   }
 
-  /** Shows the changed files as a tree or a flat list, or All files, with the list's cursor on the file it is on. */
+  /**
+   * Shows the changed files as a tree or a flat list, All files, or the OpenSpec folder, with the list's cursor on the file it is on.
+   * OpenSpec is a list of its own: a keyboard that was in the list that goes away moves into the one that comes.
+   */
   setFileList(mode: FileListMode): void {
     this.panels.list()?.hold(true);
+    const before = this.panels.current?.() === "files" ? this.panels.entry("files") : null;
     this.store.setFileListMode(mode);
+    if (!before) return;
+    const follow = () => {
+      this.app.tick();
+      // A mode button that was clicked keeps the focus.
+      if (!before.isConnected && !document.activeElement?.closest("app-details-panel")) this.panels.focus("files");
+    };
+    follow();
+    // A command panel that closes gives the focus to the tab when what had it is gone.
+    setTimeout(follow);
+  }
+
+  /** The prompt for the place of the OpenSpec folder. A refused path keeps it open with the reason. */
+  private askOpenSpecPlace(id: string): void {
+    this.store.askPrompt({
+      title: "OpenSpec folder",
+      lines: ["A path from the top of the checkout, for every worktree of this repository. Leave it empty for the default, openspec."],
+      name: { label: "Path of the folder", value: this.store.openSpecs()[id]?.setting ?? "", optional: true },
+      confirm: "Set",
+      accept: ({ name }) => this.store.setOpenSpecPlace(id, name),
+      run: () => undefined,
+    });
   }
 
   /** Reads the user's key file and applies it over the default keys. A read that fails leaves the keys as they are. */
@@ -676,6 +705,12 @@ export class Actions {
       }
       case "toggle-tree":
         return store.activeChanges() ? can(() => this.setFileList(store.fileListMode() === "path" ? "tree" : "path")) : cannot("No changed files are shown.");
+      case "show-openspec":
+        if (!store.activeId()) return cannot("No tab is open.");
+        if (!store.activeOpenSpec()) return cannot(NO_OPENSPEC);
+        return store.activeChanges() ? can(() => this.setFileList("openspec")) : cannot("No changed files are shown.");
+      case "show-all-files":
+        return store.activeChanges() ? can(() => this.setFileList("all")) : cannot("No changed files are shown.");
       case "find":
         // By a key the box has the focus before the next key; from the command panel it gets it after the panel is gone.
         if (!element || !this.searchable()) break;
@@ -780,6 +815,8 @@ export class Actions {
   private whyNot(id: string): string {
     const store = this.store;
     switch (id) {
+      case "openspec-place":
+        return store.activeId() ? "The repository is still being read." : "No tab is open.";
       case "close":
       case "move-tab-left":
       case "move-tab-right":
@@ -825,7 +862,21 @@ export class Actions {
    * comes first and must not be pushed out: then the ways around the window, the keyboard's entries ("keys" finds them), and last
    * those of the side panels.
    */
-  readonly commands = computed((): Action[] => [...this.current(), ...this.moves(), ...this.keyboard(), ...this.sidePanels()]);
+  readonly commands = computed((): Action[] => [...this.current(), ...this.moves(), ...this.keyboard(), ...this.sidePanels(), ...this.openSpec()]);
+
+  /** The entries of the OpenSpec folder. They stand after all others, so that none of those leaves the first ones of an empty text. */
+  private readonly openSpec = computed(() => {
+    const store = this.store;
+    const id = store.activeId();
+    const actions: Action[] = [];
+    const add = (group: string, command: string, run: () => void) => actions.push({ group, id: command, title: commandOf(command)!.title, run, shortcut: this.keys.key(command) });
+    if (!id) return actions;
+    // As the other modes, it needs a file list to show.
+    if (store.activeOpenSpec?.() && store.activeChanges()) add("Files", "show-openspec", () => this.setFileList("openspec"));
+    // The overview says what the setting is now, which the prompt starts from.
+    if (store.openSpecs?.()[id]) add("Repository", "openspec-place", () => this.askOpenSpecPlace(id));
+    return actions;
+  });
 
   /** The ways around the window, those that can be taken now. */
   private readonly moves = computed(() => {
@@ -964,7 +1015,7 @@ export class Actions {
       add("Files", "tree", "Tree of files", () => this.setFileList("tree"));
       add("Files", "toggle-tree", "Tree or flat list", () => this.setFileList(store.fileListMode() === "path" ? "tree" : "path"));
     }
-    if (store.activeChanges()) add("Files", "all", "All files", () => this.setFileList("all"));
+    if (store.activeChanges()) add("Files", "show-all-files", commandOf("show-all-files")!.title, () => this.setFileList("all"));
     const open = store.activeDiff();
     const diff = open?.diff;
     const controls = this.diffControls();

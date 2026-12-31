@@ -356,6 +356,16 @@ The two lists of the uncommitted changes are read apart. From a write of the cur
 
 The badges of the cursor's row show while the list has the keyboard. The row keeps their room while the pointer or the focus is on it, so that a press of the mouse, which takes the keyboard from the list, does not move the button. The buttons with their badges never reach the middle of the row, where a click chooses the file and writes nothing: where they would not fit, the row's badges are not shown and keep no room (`layout/file-list/badge-room.ts`, which measures them, because a user's key can be long). The buttons of an entry are tight, so that the default keys fit at the default width of the panel. Every hunk of the diff keeps the room in the same way, and only the cursor's hunk shows them. Where a hunk header is too narrow for them, its buttons keep no room and show no badge.
 
+### The OpenSpec list
+
+The mode OpenSpec of the file list has two commands (`layout/overlays/actions.ts`). "Show OpenSpec" has the key `O` in the places where `T` switches between the tree and the flat list, the changed files and the diff. In a checkout without an OpenSpec folder it cannot run: its key says why, and the command panel does not list it. The entries of the OpenSpec folder stand after all others in the panel. "Set the OpenSpec folder" has no key. It opens a prompt with the repository's setting; an empty text clears it, and a refused path keeps the prompt open with the reason (`accept` of a prompt).
+
+**A key for each mode.** `T` switches between the tree and the flat list, from every mode. `O` shows OpenSpec, and `L` ("All files") shows All files; both work where `T` works. Each needs a shown file list and says so without one. A switch keeps the keyboard with the files, and the mode is saved as after a click. Each key stands at its button, the key of `T` behind the two modes that it switches between. In a narrow panel the modes go on to a second line.
+
+**To the uncommitted changes.** While the list shows OpenSpec, "Go to the uncommitted changes" first switches it to the tree, as a click on Tree does, so the saved mode becomes Tree. It then lands on the first changed file and shows its diff. The same holds for the app's own move after a commit that leaves changes (`layout/keyboard/navigation.ts`). With a clean working tree the mode stays. `O` brings the mode back.
+
+The list stands where the changed files stand: the changed-files keys and the panel keys count it as that panel, and it registers with the panels as their list. It is read only, so the commands that write, mark or discard find nothing in it. Up, Down, Home, End and the page keys move and show the file that they reach after the same pause as in the changed files; Right and Left open and close the rows that fold, and Left goes to the row that holds one. On a file, Right and Enter go into its view, and Back returns to its row. A switch from one list to the other by a command keeps the keyboard with the files.
+
 ### The diff
 
 Every view of a diff takes the focus: the lines, the rendered Markdown, and what stands in their place, such as a picture. A **change** is a hunk: changed lines that are at most two contexts apart (`hunksOf`). It is the unit that the next and previous change step through and that Shift+Space stages. While the diff has the keyboard, the cursor's line has a bar at its left edge, a frame and a filled number column, and the header of the change that Shift+Space would act on is marked; chosen lines have a thin frame and a light number column. After a step while the diff does not have the focus, as from the changed files list, the same marks show without the badges until the diff takes the focus, so that a step between changes that are all on the screen is seen. The buttons of the next and the previous file do what their commands do: the cursor lands on the first change and the diff takes the focus. In the rendered Markdown view the steps go through its changed passages.
@@ -475,6 +485,60 @@ The unchanged view is the diff view with one column of unchanged lines: no signs
 - A folder line that joins a chain of single folders (`a/b`) can show only its first part after a refresh, with the second part closed under it, until the second part is opened again.
 - A full hash of a tree or an annotated tag, sent by a hand-made request, lists that tree. The interface only sends commit hashes.
 - During a conflict, a folder whose only file is conflicted shows in the unstaged group until All files has read it, and then disappears, because it holds nothing there.
+
+## The OpenSpec folder (step 10f)
+
+The file list's mode OpenSpec. The backend reads the OpenSpec folder of a checkout from the disk as it is now, also where git ignores it, so it does not follow the rules of browsing above, which show only what git lists. It only reads: it writes, moves and deletes nothing in a repository.
+
+**The folder.** The place is the repository's setting, or `openspec` at the top of the checkout. There is a folder when the place is a folder, or a link to a folder, that holds a folder `changes` or a folder `specs`. Each part of the place is matched by the case rule of the file system. The setting is a path of plain names (no root, no drive, no empty part, no `.`, `..` or `.git`), kept in the preferences (`openSpecPlaces`) by git's common folder, so all worktrees share it. It is checked when it is set and again when it is read. A value that fails the check is not used.
+
+**What it never follows.** A link above the last part of the place makes the folder read as missing. The last part may be a link: the reader reads its target, but not a target on the network or inside a `.git`. Below the folder no link is followed, a link is an entry with its target, and no `.git` is listed or entered. A request names a path below the folder, matched exactly as a listing gave it, never a target or an absolute path.
+
+- `GET /api/repositories/{id}/openspec` gives `setting` (the stored place or null) and `folder` (null when there is none): `path` (the place from the top of the checkout), `linked`, `changes`, `worktreeChange`, `specs` and `archived` (counts of folders). The open changes are the folders in `changes` other than `archive`, the last edited first. The last edit is the newest write time of `proposal.md`, `design.md`, `tasks.md` and `reports/ledger.md`; no other file of a change is looked at. Each change has `name`, `path`, `done`, `total`, `nextHeading`, `stage`, `waiting` and `edited`.
+- `GET /api/repositories/{id}/openspec/files?folder=` lists one folder below the OpenSpec folder: `name`, `path`, `type` (`file`, `folder`, `symbolicLink`) and `target`. Folders come first, then by name. In the folder of a change, open or archived, `proposal.md`, `design.md`, `specs` and `tasks.md` lead in this order.
+- `GET /api/repositories/{id}/openspec/files/content?path=&force=` reads one file as an unchanged file of the working folder, with the same size limit, binary check and image preview. Its `path` in the answer is from the top of the checkout.
+- `PUT /api/repositories/{id}/openspec/place` with `place` sets the setting; an empty or null place clears it. A refused path is a 400 with the reason.
+
+A refused path of a read is a 400; what is not there, or a checkout without the folder, is a 404.
+
+**Task count.** Copied from Bell Tower, so both show the same numbers: a task is a line that, after its indent, starts with `- [ ]`, `- [x]`, `- [X]`, or the same with `*`; its heading is the last line before it that starts with `## `. A `tasks.md` over 1 MiB is not counted.
+
+**Change of a worktree.** By name only: the open change named like the worktree's folder, else the longest name that the branch holds as a whole part (a part ends at `/`, `-`, `_`, `.` or at an end). Both compare without case.
+
+**Status line.** Only from a `reports/ledger.md` whose first line is `Ledger format: 1`, and only from its first 4 KiB: the text after `- Stage:` and after `- Waiting for the user:` in the section `## Now`.
+
+**The mode in the interface.** The saved file list mode is one value for every tab. `shownFileListMode` is what a tab shows: the saved one, or Tree where the saved one is OpenSpec and the tab has no folder. The list is a component of its own (`openspec-list`) with its own store feature (`with-openspec`). With the changed files list it shares the look of a row, the icons, the scroll rules of the cursor (`file-list/cursor-scroll.ts`) and the keys that move it (`file-list/cursor-keys.ts`). Both lists take the keyboard by one rule: at a focus that shows the ring, or at a key. It offers no write of a file; its keys and commands are under "The keyboard". Its icons differ from the tree's in two ways (`rowIcon`): every change has the plain folder, so that its name chooses no icon, and the proposal, the design and the tasks directly in a change's folder have the set's icons `document`, `architecture` and `todo`. The specs, the archive and the other changes look as folders named `specs`, `archive` and `changes` do. A folder is read when its row opens; when the overview and the open folders are read again is under "Following the disk". A chosen file is read by the diff view as an unchanged file, with the header "On disk now"; it belongs to no selection, so it stays open when the selection changes. A badge comes from the tab's uncommitted changes, which are read apart while something else is selected, and there is none behind a link.
+
+### Following the disk
+
+A file event at or below the place of the folder, or at a folder above it in the checkout, adds the part `openspec` to the tab's next notice. No state is compared for it and nothing reads on a timer. The events pass the same gathering as those of the other parts (300 ms of quiet, at most 2 s). Lost events count as one of the folder.
+
+**What the watcher sees.** Probed on Windows 11 with git 2.51.0.windows.2 in a disposable repository, with the settings of the tab's watcher:
+
+| Change | Events for the watch of the checkout | Events for a watch of the junction's target |
+| --- | --- | --- |
+| edit of a file in an ignored folder | the file and its folder | |
+| new folder in an ignored folder | the new folder and its parent | |
+| a junction is made or removed in the checkout | the junction | |
+| edit at the target of a junction, directly or through the junction | none | the file |
+| new folder at the target of a junction | none | the new folder and its parent |
+
+So an ignored folder needs nothing more, and only a linked folder gets a second watch (`OpenSpecWatch`), on the link's target. It only listens. It is set up when the tab starts watching and moved before each read of the overview, which follows a change of the setting, of the place and of a link. It ends with the tab's own watch. It is not started for a target that is not read (see "What it never follows") or that cannot be watched; the mode then works without following the disk.
+
+**Reading again.** The interface reads the overview again on the part `openspec` while OpenSpec is the chosen mode, when the mode is entered, when a tab becomes active, when the window comes back to the foreground, after the live connection comes back, and when the references of the active tab change. The last one is for the branch, which names the change of the worktree, and for a checkout that adds or removes the folder: where git ignores the folder, neither raises an event below it. While OpenSpec is the chosen mode, each of these reads also reads the folders that a row of the list shows, each after the folder that holds it, so that a folder that went is not asked for; in another mode no folder is read. One read of a tab runs at a time, and whatever asks meanwhile gives one more read after it. A read keeps the open rows, the open file and the cursor's row; a cursor whose row is gone goes to the nearest one.
+
+**The open file.** A file of the folder that the main view shows is read again (`followDisk` in `with-diff`) on the part `openspec` in every mode of the list, when the mode is entered, when its tab becomes active, when the window comes back to the foreground and after the live connection comes back, whatever is selected in the history. No note of a read shows. The same answer changes nothing, so the view keeps its place and what is selected in it; another text replaces the old one, with the scroll place kept; a file that is gone shows why it cannot be read, and is shown again when it is back. The diff view's other reads of the working folder leave such a file alone.
+
+### Known limitations of the OpenSpec folder
+
+- Where git ignores the folder, a changed plan has no diff and no history.
+- A link in `changes` is not an open change; it shows only as a link when `changes` is listed.
+- A change with none of the four files of its last edit sorts after the others.
+- A file or a folder above it can become a link between the check and the open; the read does not guard against that short time.
+- While the tab of a linked folder is open, Windows refuses to rename a folder above the link's target. The target itself can be renamed or deleted; a rename of it shows only at the next read.
+- A folder that another program makes while another mode is chosen is offered at the next activation of the tab or of the window.
+- The target of a link on a network place (a mapped drive) is watched like any other and may not report its changes.
+- Following the disk is checked on Windows only.
 
 ## Staging and committing (step 6)
 

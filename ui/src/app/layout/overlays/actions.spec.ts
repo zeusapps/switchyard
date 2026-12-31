@@ -752,6 +752,93 @@ describe("the commands of the side panels", () => {
   });
 });
 
+describe("the commands of the OpenSpec folder", () => {
+  function setup(folder: object | null, setting: string | null = null) {
+    const none = () => null;
+    const activeOpenSpec = signal(folder);
+    const store = {
+      activeId: () => "a", tabs: () => [tab("a")], activeSelection: none, activeChanges: () => ({ parts: [] }), activeDiff: none, activeGraph: none, activeComparison: none,
+      activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: none, references: () => ({}),
+      operations: () => ({}), integrating: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
+      activeOpenSpec, openSpecs: () => ({ a: { setting, folder: activeOpenSpec() } }),
+      setFileListMode: vi.fn(), askPrompt: vi.fn(), setOpenSpecPlace: vi.fn(async () => null),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+    const actions = TestBed.inject(Actions);
+    const listed = (id: string) => actions.commands().find((action) => action.id === id)!;
+    return { store, actions, listed };
+  }
+
+  it("shows the mode by its key and from the command panel in a tab with the folder", () => {
+    const { store, actions, listed } = setup({ path: "openspec" });
+    actions.command("show-openspec").run();
+    listed("show-openspec").run();
+    expect(store.setFileListMode.mock.calls).toEqual([["openspec"], ["openspec"]]);
+    expect(listed("show-openspec").unavailable).toBeUndefined();
+  });
+
+  it("is not listed in the command panel without the folder, and its key says why", () => {
+    const { store, actions, listed } = setup(null);
+    expect(listed("show-openspec")).toBeUndefined();
+    const key = actions.command("show-openspec");
+    expect(key.unavailable).toBe("This checkout has no OpenSpec folder.");
+    key.run();
+    expect(actions.copyMessage()).toBe("This checkout has no OpenSpec folder.");
+    expect(store.setFileListMode).not.toHaveBeenCalled();
+  });
+
+  it("lists its entries after all others, with the folder and without it", () => {
+    const { actions } = setup({ path: "openspec" });
+    const ids = () => actions.commands().map((action) => action.id);
+    expect(ids().slice(-2)).toEqual(["show-openspec", "openspec-place"]);
+  });
+
+  it("lists only the place after all others in a tab without the folder", () => {
+    const { actions } = setup(null);
+    const ids = actions.commands().map((action) => action.id);
+    expect([ids.at(-1), ids.includes("show-openspec")]).toEqual(["openspec-place", false]);
+  });
+
+  it("asks for the place with the setting as it is, and hands what was typed to the store, also an empty text", async () => {
+    const { store, listed } = setup(null, "docs/openspec");
+    listed("openspec-place").run();
+    const prompt = store.askPrompt.mock.calls[0][0];
+    expect([prompt.title, prompt.name.value, prompt.name.optional]).toEqual(["OpenSpec folder", "docs/openspec", true]);
+    await prompt.accept({ name: "plans" });
+    await prompt.accept({ name: "" });
+    expect(store.setOpenSpecPlace.mock.calls).toEqual([["a", "plans"], ["a", ""]]);
+  });
+});
+
+describe("the command All files", () => {
+  function setup(listed: boolean) {
+    const none = () => null;
+    const store = {
+      activeId: () => "a", tabs: () => [tab("a")], activeSelection: none, activeChanges: () => (listed ? { parts: [] } : null), activeDiff: none, activeGraph: none, activeComparison: none,
+      activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: none, references: () => ({}),
+      operations: () => ({}), integrating: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
+      setFileListMode: vi.fn(),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+    const actions = TestBed.inject(Actions);
+    return { store, actions, entry: () => actions.commands().find((action) => action.id === "show-all-files") };
+  }
+
+  it("shows All files by its key and from the command panel, which shows the key", () => {
+    const { store, actions, entry } = setup(true);
+    actions.command("show-all-files").run();
+    entry()!.run();
+    expect(store.setFileListMode.mock.calls).toEqual([["all"], ["all"]]);
+    expect([entry()!.title, entry()!.shortcut]).toEqual(["All files", "L"]);
+  });
+
+  it("is unavailable with its reason where no file list is shown", () => {
+    const { actions, entry } = setup(false);
+    expect(actions.command("show-all-files").unavailable).toBe("No changed files are shown.");
+    expect(entry()).toBeUndefined();
+  });
+});
+
 /** The parts of the diff's controls that a test does not look at. */
 const noKeys = () => ({ step: vi.fn(), scroll: vi.fn(), change: () => ({ reason: "" }), hasWholeFile: () => true, wholeFile: vi.fn(), keep: vi.fn() });
 
