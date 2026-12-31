@@ -16,4 +16,4 @@
 
 - [x] 3.1 Take screenshots in light and dark: a tall picture fitted and by its width, and the OpenSpec view with the mark. Verify that they are in the change's `screenshots/`.
 - [x] 3.2 Update `docs/architecture.md` and "Keyboard" in `README.md`. Verify by reading them against the code.
-- [ ] 3.3 Update the status of step 10i in `docs/roadmaps/v1.md` with its completion note. Verify that the row links the change.
+- [x] 3.3 Update the status of step 10i in `docs/roadmaps/v1.md` with its completion note. Verify that the row links the change.

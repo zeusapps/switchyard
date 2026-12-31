@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-31 18:06
-- Stage: 5 Accept, gate B
+- Updated (UTC): 2026-12-31 18:30
+- Stage: 6 Close, waiting for the hosted checks
 - Target: `d58aa85`; the finished change: `head=93b433a files=23 diff=21e312c71a8b untracked=2/df59d7f70c35`
-- Waiting for the user: a try of the trial build, and the approval of push and merge; where the hand for dragging a picture was missing, if it still is
-- Next: after the approval, take `main` in, push, wait for the hosted Windows checks, merge, sync the specs, archive
+- Waiting for the user: nothing
+- Next: when the hosted Windows checks pass, merge into `main`, sync the specs, archive, clean up
 
 ## Current orchestrator
 
@@ -24,6 +24,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Date (UTC) | Decision | Effect |
 | --- | --- | --- |
 | 2026-12-31 15:21 | Gate A: the user asked to start step 10i, first after the merge of step 10h and then, after an outline of what the step brings and of the PM's choices, at once. The choices named were the key `2`, the tag "current" and the match by ticket only | The build starts from the branch of step 10h, before its merge. This change merges after that one |
+| 2026-12-31 18:30 | Gate B: the user accepted step 10i after the report with the trial build and the list of the PM's choices, and named no choice to change | The PM's choices stay. Push of the branch, the merge into `main` after the hosted Windows checks, the archive and the clean-up. No release |
 
 ## Runs
 
@@ -108,6 +109,10 @@ Open 0 · deferred 4 · verified 2 · dismissed 0 · duplicate 0
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| ANALYSIS-002 | The height of a fitted picture could come from the styles | Roadmap, completion note of step 10i |
+| ANALYSIS-003 | The ticket rule has a second copy of "a whole part" | Roadmap, completion note of step 10i |
+| ANALYSIS-004 | Two leftovers of the old limit | Roadmap, completion note of step 10i |
+| ANALYSIS-005 | The test for clashes of keys is there twice | Roadmap, completion note of step 10i |
 
 ## Completion
 
