@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, input, linkedSignal, signal, viewChildren } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, linkedSignal, signal, viewChildren } from "@angular/core";
 import { FileDiff, RasterPreview } from "../../core/repository-types";
 import { mainModifier } from "../../shared/platform";
 import { KeyHint } from "../keyboard/key-hint";
-import { Drawn, FITTED, LARGEST, Point, SHARP_ABOVE, Size, Zoom, fitScale, moved, nextScale, overflows, placed, sameScale, sizeAt, zoomAt } from "./zoom";
+import { PictureZoom } from "./picture-zoom";
+import { Drawn, FITTED, LARGEST, Point, SHARP_ABOVE, Size, Way, Zoom, centerAt, fitScale, moved, nextScale, overflows, placed, sameScale, sizeAt, widthScale, zoomAt } from "./zoom";
 
 type SideId = "before" | "after";
 
@@ -11,6 +12,7 @@ export interface PictureControls {
   zoomIn: () => void;
   zoomOut: () => void;
   fit: () => void;
+  fitWidth: () => void;
   actualSize: () => void;
 }
 
@@ -29,15 +31,15 @@ interface Picture {
   natural: Size;
   frame: Size;
   fit: number;
+  /** The scale at which it is drawn now. */
+  scale: number;
   drawn: Drawn;
   /** Drawn at its own size by a transform, on whole pixels of the screen, and not fitted by the styles. */
   own: boolean;
 }
 
-/** The padding of a frame around a fitted picture, on each side, and the most a fitted picture is high (see the styles). */
+/** The padding of a frame around a fitted picture, on each side (see the styles). */
 const PADDING = 10;
-const HIGHEST = 420;
-const HIGHEST_OF_WINDOW = 0.42;
 /** The least height of a frame, as in the styles. */
 const LOWEST = 160;
 /** How far an arrow moves a zoomed picture, and how much turning of the wheel with Ctrl or Cmd is one step of zoom. */
@@ -49,7 +51,8 @@ const ARROWS: Record<string, readonly [number, number]> = { ArrowLeft: [1, 0], A
 
 /**
  * The preview of a raster picture: one side, or Before and After, with one zoom and one place for both. The picture stays an
- * `<img>` that CSS fits into its frame; a zoom puts it in the frame by a transform (see `zoom.ts`). Nothing is stored.
+ * `<img>` that CSS fits into its frame; a zoom puts it in the frame by a transform (see `zoom.ts`). The zoom stays from picture to
+ * picture while the page lives (`picture-zoom.ts`); nothing is saved.
  */
 @Component({
   selector: "app-raster-view",
@@ -62,7 +65,7 @@ const ARROWS: Record<string, readonly [number, number]> = { ArrowLeft: [1, 0], A
 export class RasterView implements PictureControls {
   readonly file = input.required<FileDiff>();
   readonly unchanged = input(false);
-  /** The file and the comparison that the pictures belong to: another one starts fresh. */
+  /** The file and the comparison that the pictures belong to: another one starts at its top. */
   readonly viewKey = input.required<string>();
   /** The sizes of the file in words: the line above the pictures, and each side's own. */
   readonly summary = input("");
@@ -79,38 +82,40 @@ export class RasterView implements PictureControls {
     ];
   });
   private readonly failed = linkedSignal<unknown, Partial<Record<SideId, string>>>({ source: () => [this.viewKey(), this.file()], computation: () => ({}) });
-  /** The zoom of the pictures in view. Another file, comparison or content of a picture starts fitted again. */
-  private readonly zoom = linkedSignal<readonly (string | undefined)[], Zoom>({
-    // Compared part by part: the data of the pictures can be large, and is not copied into a key.
-    source: computed(() => [this.viewKey(), this.file().oldImage?.data, this.file().newImage?.data], { equal: (one, other) => one.every((part, index) => part === other[index]) }),
-    computation: () => FITTED,
-  });
+  private readonly kept = inject(PictureZoom);
+  private readonly zoom = computed(() => this.kept.of(this.viewKey()));
   private readonly natural = signal<Partial<Record<SideId, Size & { source: string }>>>({});
   private readonly frames = signal<Partial<Record<SideId, Size>>>({});
-  private readonly screen = signal({ ratio: window.devicePixelRatio || 1, height: window.innerHeight });
+  /**
+   * The height that the diff view has for a frame. It is measured on the view and from the top of the first frame, and never from a
+   * frame's height, so that a frame and its picture cannot chase each other. Frames one under the other get the same room each.
+   */
+  private readonly room = signal<number | null>(null);
+  private readonly ratio = signal(window.devicePixelRatio || 1);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly canvases = viewChildren<ElementRef<HTMLElement>>("canvas");
 
   private readonly pictures = computed<Picture[]>(() => {
-    const zoom = this.zoom();
-    const { ratio, height } = this.screen();
+    const { way, center } = this.zoom();
+    const ratio = this.ratio();
+    const room = this.room();
     return this.sides().flatMap<Picture>((side) => {
       const natural = this.natural()[side.id];
       const frame = this.frames()[side.id];
-      if (!natural || !frame || natural.source !== side.source || this.failed()[side.id] === side.source) return [];
-      const room = { width: Math.max(1, frame.width - 2 * PADDING), height: Math.min(height * HIGHEST_OF_WINDOW, HIGHEST) };
-      const fit = fitScale(natural, room, ratio);
+      if (room === null || !natural || !frame || natural.source !== side.source || this.failed()[side.id] === side.source) return [];
+      const inside = { width: Math.max(1, frame.width - 2 * PADDING), height: Math.max(1, room - 2 * PADDING) };
+      const fit = fitScale(natural, inside, ratio);
+      let scale = way === "fit" ? fit : way === "width" ? widthScale(natural, inside.width, ratio) : way;
       // A fitted picture that reads as 100% is at its actual size, and is drawn as one: the styles would leave it smooth, and
       // possibly between two pixels of the screen.
-      const scale = zoom.scale ?? (sameScale(fit, 1) ? 1 : null);
-      if (scale === null) {
-        const size = sizeAt(natural, fit, ratio);
-        return [{ id: side.id, natural, frame, fit, own: false, drawn: { ...size, left: (frame.width - size.width) / 2, top: (frame.height - size.height) / 2 } }];
-      }
+      if (typeof way !== "number" && sameScale(scale, 1)) scale = 1;
+      const own = way !== "fit" || scale === 1;
       const size = sizeAt(natural, scale, ratio);
-      const drawn = zoom.scale === null ? { ...size, left: (frame.width - size.width) / 2, top: (frame.height - size.height) / 2 } : placed(frame, size, zoom.center);
+      const middle = { ...size, left: (frame.width - size.width) / 2, top: (frame.height - size.height) / 2 };
+      const drawn = way === "fit" ? middle : placed(frame, size, centerAt(frame, size, center));
       // On whole pixels of the screen. A frame can still start between two, and sharp pixels copy the picture then too.
       const whole = (value: number) => Math.round(value * ratio) / ratio;
-      return [{ id: side.id, natural, frame, fit, own: true, drawn: { ...drawn, left: whole(drawn.left), top: whole(drawn.top) } }];
+      return [{ id: side.id, natural, frame, fit, scale, own, drawn: own ? { ...drawn, left: whole(drawn.left), top: whole(drawn.top) } : drawn }];
     });
   });
 
@@ -118,13 +123,11 @@ export class RasterView implements PictureControls {
   readonly shown = computed(() => this.pictures().length > 0);
   /** The side that the keys and the controls go by: After, else the one there is. */
   private readonly reference = computed(() => this.pictures().find((picture) => picture.id === "after") ?? this.pictures()[0] ?? null);
-  private readonly scale = computed(() => this.zoom().scale ?? this.reference()?.fit ?? 1);
+  private readonly scale = computed(() => this.reference()?.scale ?? 1);
   protected readonly percent = computed(() => `${Math.round(this.scale() * 100)}%`);
   protected readonly canZoomIn = computed(() => this.next(1) !== undefined);
   protected readonly canZoomOut = computed(() => this.next(-1) !== undefined);
-  /** Far in, and at the actual size: there one pixel of the picture is one of the screen, and smoothing could only blur it. */
-  protected readonly sharp = computed(() => this.zoom().scale === 1 || (this.zoom().scale ?? 0) > SHARP_ABOVE);
-  protected readonly zoomed = computed(() => this.zoom().scale !== null);
+  private readonly zoomed = computed(() => this.zoom().way !== "fit");
   protected readonly dragging = signal(false);
   private drag: { id: SideId; pointer: number; x: number; y: number } | null = null;
   /** Where the last press began, and whether it and the press before it dragged. */
@@ -139,9 +142,16 @@ export class RasterView implements PictureControls {
   constructor() {
     effect((onCleanup) => {
       const canvases = this.canvases().map((canvas) => canvas.nativeElement);
+      // Now, before the first layout with a picture: without the room a picture has no limit of its height (`highest`).
+      this.measureRoom();
       if (typeof ResizeObserver === "undefined") return;
-      const observer = new ResizeObserver(() => canvases.forEach((canvas) => this.measure(canvas)));
+      const observer = new ResizeObserver(() => {
+        canvases.forEach((canvas) => this.measure(canvas));
+        this.measureRoom();
+      });
       canvases.forEach((canvas) => observer.observe(canvas));
+      const view = this.view();
+      if (view) observer.observe(view);
       onCleanup(() => observer.disconnect());
     });
   }
@@ -155,7 +165,12 @@ export class RasterView implements PictureControls {
   }
 
   fit(): void {
-    this.zoom.set(FITTED);
+    this.set(FITTED);
+  }
+
+  /** The whole width of each picture, from its top. */
+  fitWidth(): void {
+    this.set({ way: "width", center: { x: 0.5, y: null } });
   }
 
   actualSize(): void {
@@ -183,6 +198,7 @@ export class RasterView implements PictureControls {
     this.natural.update((all) => ({ ...all, [id]: { width: image.naturalWidth, height: image.naturalHeight, source } }));
     const canvas = image.parentElement;
     if (canvas) this.measure(canvas);
+    this.measureRoom();
   }
 
   protected isFailed(side: Side): boolean {
@@ -194,7 +210,7 @@ export class RasterView implements PictureControls {
   }
 
   protected measureScreen(): void {
-    this.screen.set({ ratio: window.devicePixelRatio || 1, height: window.innerHeight });
+    this.ratio.set(window.devicePixelRatio || 1);
   }
 
   /** The natural size of a side's picture, once it is loaded: until then it is left to the styles. */
@@ -206,7 +222,13 @@ export class RasterView implements PictureControls {
   protected widest(side: Side): string | null {
     const natural = this.size(side);
     // A picture that fits is not larger than its actual size.
-    return natural && !this.own(side.id) ? `min(100%, ${natural.width / this.screen().ratio}px)` : null;
+    return natural && !this.own(side.id) ? `min(100%, ${natural.width / this.ratio()}px)` : null;
+  }
+
+  /** The height of a fitted picture at most. One that is drawn at its own size has no limit. */
+  protected highest(side: Side): number | null {
+    const room = this.room();
+    return room === null || this.own(side.id) ? null : room - 2 * PADDING;
   }
 
   protected picture(id: SideId): Picture | undefined {
@@ -220,13 +242,18 @@ export class RasterView implements PictureControls {
   }
 
   /**
-   * The height of a frame whose picture is out of the layout. A zoom keeps the height that the frame had. A fitted picture gives
-   * the least height that the layout would have given it, so that the frame still follows the window.
+   * The least height of a frame whose picture is out of the layout: what a fitted picture would give it, so that a frame has one
+   * height at every zoom.
    */
-  protected heightOf(id: SideId): { fixed: number | null; least: number | null } {
+  protected leastHeight(id: SideId): number | null {
     const picture = this.own(id);
-    if (!picture) return { fixed: null, least: null };
-    return this.zoomed() ? { fixed: picture.frame.height, least: null } : { fixed: null, least: Math.max(LOWEST, picture.drawn.height + 2 * PADDING) };
+    return picture ? Math.max(LOWEST, sizeAt(picture.natural, picture.fit, this.ratio()).height + 2 * PADDING) : null;
+  }
+
+  /** Far in, and at the actual size: there one pixel of the picture is one of the screen, and smoothing could only blur it. */
+  protected sharp(id: SideId): boolean {
+    const picture = this.own(id);
+    return !!picture && (picture.scale === 1 || picture.scale > SHARP_ABOVE);
   }
 
   protected transform(picture: Picture): string {
@@ -249,7 +276,7 @@ export class RasterView implements PictureControls {
       const direction = this.turned < 0 ? 1 : -1;
       this.turned = 0;
       const next = this.next(direction, picture);
-      if (next !== undefined) this.zoomByWheel(picture, sameScale(next, picture.fit) ? null : next, this.pointIn(event));
+      if (next !== undefined) this.zoomByWheel(picture, sameScale(next, picture.fit) ? "fit" : next, this.pointIn(event));
       return;
     }
     if (!overflows(picture.frame, picture.drawn)) return;
@@ -291,6 +318,27 @@ export class RasterView implements PictureControls {
     this.dragging.set(false);
   }
 
+  private set(zoom: Zoom): void {
+    this.kept.set(this.viewKey(), zoom);
+  }
+
+  /** The part of the diff view that scrolls the pictures. */
+  private view(): HTMLElement | null {
+    return this.host.nativeElement.closest<HTMLElement>(".special");
+  }
+
+  private measureRoom(): void {
+    const canvas = this.canvases()[0]?.nativeElement;
+    const view = this.view();
+    if (!canvas || !view) return;
+    const style = getComputedStyle(view);
+    const pixels = (value: string) => parseFloat(value) || 0;
+    const above = canvas.getBoundingClientRect().top - view.getBoundingClientRect().top - pixels(style.borderTopWidth) + view.scrollTop;
+    const below = pixels(style.paddingBottom) + pixels(getComputedStyle(canvas.parentElement!).borderBottomWidth);
+    // Half a pixel less, as the view's height is told in whole pixels: a picture must not make the view scroll.
+    this.room.set(Math.max(LOWEST, Math.floor(view.clientHeight - above - below - 0.5)));
+  }
+
   private measure(canvas: HTMLElement): void {
     const id = canvas.dataset["side"] as SideId;
     // The height as it is laid out, with its fraction: a zoomed picture keeps it, and the frame must not change by a part of a pixel.
@@ -307,49 +355,49 @@ export class RasterView implements PictureControls {
 
   private next(direction: 1 | -1, picture = this.reference()): number | undefined {
     if (!picture) return undefined;
-    const current = this.zoom().scale ?? picture.fit;
+    const current = picture.scale;
     return direction > 0 && current >= LARGEST ? undefined : nextScale(current, picture.fit, direction);
   }
 
   private step(direction: 1 | -1): void {
     const reference = this.reference();
     const next = this.next(direction);
-    if (reference && next !== undefined) this.apply(sameScale(next, reference.fit) ? null : next, reference);
+    if (reference && next !== undefined) this.apply(sameScale(next, reference.fit) ? "fit" : next, reference);
   }
 
-  private zoomByWheel(picture: Picture, scale: number | null, point: Point): void {
+  private zoomByWheel(picture: Picture, way: Way, point: Point): void {
     const { drawn, id } = picture;
     const held = this.held;
     const same = held && held.zoom === this.zoom() && held.id === id && Math.hypot(point.x - held.point.x, point.y - held.point.y) <= DRAG_SLACK;
     const within = (value: number) => Math.min(Math.max(value, 0), 1);
     const share = same ? held.share : { x: within((point.x - drawn.left) / drawn.width), y: within((point.y - drawn.top) / drawn.height) };
-    this.apply(scale, { ...picture, drawn: { ...drawn, left: point.x - share.x * drawn.width, top: point.y - share.y * drawn.height } }, point);
-    this.held = scale === null ? null : { zoom: this.zoom(), id, point, share };
+    this.apply(way, { ...picture, drawn: { ...drawn, left: point.x - share.x * drawn.width, top: point.y - share.y * drawn.height } }, point);
+    this.held = way === "fit" ? null : { zoom: this.zoom(), id, point, share };
   }
 
   private toActual(picture: Picture, point?: Point): void {
-    // Pictures that are all shown at their actual size are fitted.
-    this.apply(this.pictures().every((each) => sameScale(each.fit, 1)) ? null : 1, picture, point);
+    this.apply(1, picture, point);
   }
 
   /** Zooms both sides, with the point of the acting side that is under `point`, else in the middle of the frame, kept in place. */
-  private apply(scale: number | null, picture: Picture, point: Point = { x: picture.frame.width / 2, y: picture.frame.height / 2 }): void {
-    if (scale === null) return this.fit();
-    const size = sizeAt(picture.natural, scale, this.screen().ratio);
-    this.zoom.set({ scale, center: zoomAt(picture.frame, picture.drawn, point, size) });
+  private apply(way: Way, picture: Picture, point: Point = { x: picture.frame.width / 2, y: picture.frame.height / 2 }): void {
+    if (typeof way !== "number") return this.fit();
+    const size = sizeAt(picture.natural, way, this.ratio());
+    this.set({ way, center: zoomAt(picture.frame, picture.drawn, point, size) });
   }
 
   /** Moves both sides by what moves the acting one by these pixels. Says whether that one moved. */
   private move(picture: Picture, dx: number, dy: number): boolean {
     const zoom = this.zoom();
-    if (zoom.scale === null) return false;
-    const center = moved(picture.frame, picture.drawn, zoom.center, dx, dy);
+    if (zoom.way === "fit") return false;
+    const from = centerAt(picture.frame, picture.drawn, zoom.center);
+    const center = moved(picture.frame, picture.drawn, from, dx, dy);
     // Against the place before the move, not the drawn one, which is rounded to pixels of the screen: at an edge that difference
     // would read as a move, and the wheel would not reach the diff view.
-    const now = placed(picture.frame, picture.drawn, zoom.center);
+    const now = placed(picture.frame, picture.drawn, from);
     const next = placed(picture.frame, picture.drawn, center);
     if (Math.abs(next.left - now.left) < 0.01 && Math.abs(next.top - now.top) < 0.01) return false;
-    this.zoom.set({ scale: zoom.scale, center });
+    this.set({ way: zoom.way, center });
     return true;
   }
 }

@@ -22,15 +22,26 @@ export interface Drawn extends Size {
   top: number;
 }
 
+/** The place in a picture. Without a share down, the picture stands at its top. */
+export interface Place {
+  x: number;
+  y: number | null;
+}
+
+/** Each picture fitted to the room of the view, each fitted to the width of its frame, or a factor of the actual size. */
+export type Way = "fit" | "width" | number;
+
 export interface Zoom {
-  /** The factor of the actual size, or null while each picture is fitted to its frame. */
-  scale: number | null;
-  center: Point;
+  way: Way;
+  center: Place;
 }
 
 export const ZOOM_STEPS: readonly number[] = [0.25, 0.33, 0.5, 0.67, 1, 1.5, 2, 3, 4, 6, 8];
 export const LARGEST = ZOOM_STEPS[ZOOM_STEPS.length - 1];
-export const FITTED: Zoom = { scale: null, center: { x: 0.5, y: 0.5 } };
+export const FITTED: Zoom = { way: "fit", center: { x: 0.5, y: 0.5 } };
+
+/** The zoom that another file takes over: the same way and the same share across, from its top. */
+export const otherFile = (zoom: Zoom): Zoom => ({ way: zoom.way, center: { x: zoom.center.x, y: null } });
 
 /** Above this scale the picture is drawn with sharp pixels, as it is at the actual size. */
 export const SHARP_ABOVE = 2;
@@ -43,6 +54,11 @@ export const sameScale = (one: number, other: number): boolean => Math.abs(one -
 /** The scale at which the whole picture fits into the room, never larger than its actual size. */
 export function fitScale(picture: Size, room: Size, ratio: number): number {
   return Math.min(1, (room.width * ratio) / picture.width, (room.height * ratio) / picture.height);
+}
+
+/** The scale at which the picture is as wide as the room, never larger than its actual size. */
+export function widthScale(picture: Size, width: number, ratio: number): number {
+  return Math.min(1, (width * ratio) / picture.width);
 }
 
 export function sizeAt(picture: Size, scale: number, ratio: number): Size {
@@ -72,6 +88,11 @@ const within = (frame: number, size: number, place: number): number => clamp(pla
 
 /** One direction: the place in the middle of the frame, within its limits. */
 const along = (frame: number, size: number, center: number): number => within(frame, size, frame / 2 - center * size);
+
+/** The share of the picture that stands in the middle of its frame at this place. A picture that fits down is in the middle. */
+export function centerAt(frame: Size, size: Size, place: Place): Point {
+  return { x: place.x, y: place.y ?? (size.height > frame.height ? frame.height / 2 / size.height : 0.5) };
+}
 
 export function placed(frame: Size, size: Size, center: Point): Drawn {
   return { left: along(frame.width, size.width, center.x), top: along(frame.height, size.height, center.y), width: size.width, height: size.height };

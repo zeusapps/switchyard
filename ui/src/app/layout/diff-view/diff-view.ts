@@ -20,11 +20,13 @@ import { FileIcon } from "../file-icon/file-icon";
 import { CHANGE_STATUS, FileStatusBadge } from "../file-status-badge/file-status-badge";
 import { MarkdownBlockView } from "./markdown-block-view";
 import type { MarkdownPreview } from "./markdown-preview";
+import { openSpecFileBeside, openSpecRows } from "../openspec-list/openspec-rows";
 import { mainModifier } from "../../shared/platform";
 import { Keycaps } from "../keyboard/keycaps";
 import { KeyHint } from "../keyboard/key-hint";
 import { KeyMap, keyText } from "../overlays/keymap";
 import { RasterView } from "./raster-view";
+import { PictureZoom } from "./picture-zoom";
 
 export const DIFF_ROW_HEIGHT = 20;
 
@@ -42,6 +44,9 @@ interface ColoredPart {
   dark: string | null;
   marked: boolean;
 }
+
+/** The file before or after the open one: one of the changed files, or a file of the OpenSpec folder by its path below it. */
+type Neighbor = ChosenFile | { openSpecPath: string };
 
 /** A move to another file, or into the diff, that is carried out once the file is read. */
 interface Arrival {
@@ -100,6 +105,7 @@ export class DiffView {
   protected readonly markdownFallbackReason = computed(() => this.open()?.markdownPreview?.reason ?? null);
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
   private readonly raster = viewChild(RasterView);
+  private readonly pictureZoom = inject(PictureZoom);
   /** The pictures in view, which the zoom commands run on; null while none is shown. */
   private readonly pictureControls = computed(() => {
     const raster = this.raster();
@@ -330,11 +336,12 @@ export class DiffView {
   });
   /** The strip of marks shows in every mode, and only while the rows do not fit the viewport. */
   protected readonly showOverview = computed(() => this.overviewMarkers().length > 0 && this.rows().length * this.rowHeight > this.viewportHeight());
-  protected readonly previousAndNext = computed(() => {
+  protected readonly previousAndNext = computed((): { previous: Neighbor | null; next: Neighbor | null } => {
     const open = this.open();
+    // A file of the OpenSpec folder has no place among the changed files: its neighbours are in its own folder.
+    if (open?.file.openSpec !== undefined) return this.besideInFolder(open.file.openSpec);
     const data = this.store.activeChanges();
-    // A file of the OpenSpec folder has no place among the changed files.
-    if (!open || !data || open.file.openSpec !== undefined) return { previous: null, next: null };
+    if (!open || !data) return { previous: null, next: null };
     const groups = groupsOf(data);
     const mode = this.store.fileListMode();
     const chosen = this.store.activeChosen();
@@ -424,6 +431,9 @@ export class DiffView {
   protected readonly copied = signal(false);
 
   constructor() {
+    // Every opened file, also one without a picture: a picture that comes back later starts at its top again.
+    effect(() => this.pictureZoom.open(this.pictureKey()));
+    inject(DestroyRef).onDestroy(() => this.pictureZoom.open(""));
     // The icon rules load when the first diff header is shown, and not before.
     effect(() => {
       if (this.open()) untracked(() => this.store.loadFileIcons());
@@ -1123,9 +1133,26 @@ export class DiffView {
     if (id) void this.store.showAnyway(id, this.store.ignoreWhitespace());
   }
 
-  protected navigate(file: ChosenFile | null): void {
+  /** The neighbours of a file of the OpenSpec folder, from the rows that the list of the mode has. */
+  private besideInFolder(path: string): { previous: Neighbor | null; next: Neighbor | null } {
     const id = this.store.activeId();
-    if (!id || !file) return;
+    const folder = id ? this.store.openSpecs()[id]?.folder : null;
+    if (!id || !folder) return { previous: null, next: null };
+    const rows = openSpecRows(folder, this.store.openSpecReads()[id] ?? {}, this.store.openSpecFolds()[id] ?? {});
+    const beside = (step: 1 | -1) => {
+      const to = openSpecFileBeside(rows, path, step);
+      return to === null ? null : { openSpecPath: to };
+    };
+    return { previous: beside(-1), next: beside(1) };
+  }
+
+  private navigate(file: Neighbor): void {
+    const id = this.store.activeId();
+    if (!id) return;
+    if ("openSpecPath" in file) {
+      void this.store.openOpenSpecFile(id, file.openSpecPath);
+      return;
+    }
     if (this.store.fileListMode() !== "path") {
       let folder = "";
       for (const part of file.path.split("/").slice(0, -1)) {
@@ -1152,7 +1179,7 @@ export class DiffView {
     else this.close(byKey);
   }
 
-  private neighbor(step: 1 | -1): ChosenFile | null {
+  private neighbor(step: 1 | -1): Neighbor | null {
     return step > 0 ? this.previousAndNext().next : this.previousAndNext().previous;
   }
 

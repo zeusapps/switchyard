@@ -37,7 +37,22 @@ public sealed class OpenSpecRulesTests
     [InlineData("repo", "feature/DEP-123", null, "dep-12")]
     [InlineData("repo", "main", null, "dep-123")]
     [InlineData("repo", null, null, "dep-123")]
-    public void The_change_of_a_worktree_is_found_by_the_folder_and_then_by_a_whole_part_of_the_branch(
+    // By a ticket: a longer name of the change, without case, from the folder before the branch.
+    [InlineData("repo", "feature/DEP-123", "dep-123-add-support", "dep-123-add-support", "other")]
+    [InlineData("repo", "feature/dep-123", "add_DEP-123.support", "add_DEP-123.support")]
+    [InlineData("DEP-123-review", null, "dep-123-add-support", "dep-123-add-support")]
+    [InlineData("DEP-124-review", "feature/DEP-123", "dep-124-texts", "dep-123-server", "dep-124-texts")]
+    [InlineData("DEP-125", "feature/DEP-123", "dep-123-server", "dep-123-server", "dep-124-texts")]
+    // Several changes hold the ticket: none, also when the branch has a ticket of one change.
+    [InlineData("repo", "feature/DEP-123", null, "dep-123-server", "dep-123-texts")]
+    [InlineData("DEP-124", "feature/DEP-123", null, "dep-123-server", "dep-124-server", "dep-124-texts")]
+    // A ticket is a whole part: no part of a number, of a word or of a name without one.
+    [InlineData("repo", "feature/DEP-12", null, "dep-123-add-support")]
+    [InlineData("repo", "feature/DEP-123", null, "dep-1234-a", "xdep-123-b", "dep-123b")]
+    [InlineData("repo", "feature/search", null, "repo-texts", "search-box")]
+    // A name that the branch holds still counts before a ticket of the folder.
+    [InlineData("DEP-124", "change/zoom-images", "zoom-images", "dep-124-texts", "zoom-images")]
+    public void The_change_of_a_worktree_is_found_by_the_folder_and_then_by_the_branch_and_a_ticket(
         string folder, string? branch, string? expected, params string[] changes) =>
         Assert.Equal(expected, OpenSpecRules.ChangeOfWorktree(folder, branch, changes));
 

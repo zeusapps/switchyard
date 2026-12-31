@@ -307,6 +307,7 @@ export const DEFAULT_KEYS: readonly KeyEntry[] = [
   both("zoom-in", "diff", "NumpadAdd"),
   both("zoom-out", "diff", "-"),
   both("zoom-fit", "diff", "0"),
+  both("zoom-width", "diff", "2"),
   both("zoom-actual", "diff", "1"),
 ];
 
@@ -380,7 +381,7 @@ export const GROUPS: readonly [string, readonly string[]][] = [
   ["Move around", ["panel-sidebar", "panel-main", "panel-files", "panel-message", "panel-next", "panel-previous", "find"]],
   ["App and tabs", ["command-panel", "shortcuts", "open", "close", "next", "previous", "move-tab-left", "move-tab-right", "open-menu", "reload-keys", "open-key-file", "key-hints", "key-layout"]],
   ["Side panels", ["toggle-sidebar", "toggle-details", "toggle-panels"]],
-  ["Pictures", ["zoom-in", "zoom-out", "zoom-fit", "zoom-actual"]],
+  ["Pictures", ["zoom-in", "zoom-out", "zoom-fit", "zoom-width", "zoom-actual"]],
 ];
 
 /** The key map in use. */

@@ -7,7 +7,7 @@ import { FileDiff } from "../../core/repository-types";
 import { AppStore } from "../../state/app.store";
 import { fakeService, tabs } from "../../state/fake-repository-service";
 import { Actions } from "../overlays/actions";
-import { openSpecFolderOf } from "../openspec-list/openspec-fixtures";
+import { openSpecChange, openSpecEntry, openSpecFolderOf } from "../openspec-list/openspec-fixtures";
 import { DiffView } from "./diff-view";
 
 function content(path: string, overrides: Partial<FileDiff> = {}): FileDiff {
@@ -19,14 +19,14 @@ function content(path: string, overrides: Partial<FileDiff> = {}): FileDiff {
 }
 
 /** Opens a file of the OpenSpec folder as the list does, and draws the diff view. */
-async function show(path: string, answer: Partial<FileDiff> = {}, markdownView: MarkdownView = "rendered") {
+async function show(path: string, answer: Partial<FileDiff> = {}, markdownView: MarkdownView = "rendered", service: Parameters<typeof fakeService>[0] = {}) {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   const openSpecContent = vi.fn(async (_id: string, below: string, _options: { force: boolean }) => content(below, answer));
   const render = vi.fn(async () => ({ root: [], changes: [], reason: null }));
   TestBed.configureTestingModule({
     providers: [
       { provide: ApiClient, useValue: { savePreferences: async () => ({}) } },
-      { provide: RepositoryService, useValue: fakeService({ openSpec: async () => ({ setting: null, folder: openSpecFolderOf() }), openSpecContent }) },
+      { provide: RepositoryService, useValue: fakeService({ openSpec: async () => ({ setting: null, folder: openSpecFolderOf() }), openSpecContent, ...service }) },
       { provide: Highlighter, useValue: { highlight: async () => null, cancel: () => undefined } },
       { provide: MarkdownPreviewService, useValue: { render, cancel: () => undefined } },
       { provide: Actions, useValue: { registerDiff: () => () => undefined, say: () => undefined, keyOf: () => null } },
@@ -41,7 +41,7 @@ async function show(path: string, answer: Partial<FileDiff> = {}, markdownView: 
   fixture.detectChanges();
   await fixture.whenStable();
   const find = (testId: string) => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`[data-testid="${testId}"]`);
-  return { fixture, find, openSpecContent, render };
+  return { fixture, find, openSpecContent, render, store };
 }
 
 describe("DiffView for a file of the OpenSpec folder", () => {
@@ -88,5 +88,40 @@ describe("DiffView for a file of the OpenSpec folder", () => {
     find("show-anyway")!.click();
 
     expect(openSpecContent.mock.calls.at(-1)![2]).toEqual({ force: true });
+  });
+
+  it("goes to the next and the previous file of the folder by its buttons, past folders and links, and to none while the folder is folded", async () => {
+    const inChange = (name: string) => `changes/dep-123/${name}`;
+    const entries = [
+      openSpecEntry(inChange("proposal.md")), openSpecEntry(inChange("design.md")), openSpecEntry(inChange("specs"), "folder"),
+      openSpecEntry(inChange("shared"), "symbolicLink", "elsewhere"), openSpecEntry(inChange("tasks.md")),
+    ];
+    const { fixture, find, store } = await show(inChange("design.md"), {}, "source", {
+      openSpec: async () => ({ setting: null, folder: openSpecFolderOf({ changes: [openSpecChange("dep-123")] }) }),
+      openSpecFolder: async () => entries,
+    });
+    const button = (id: "previous-file" | "next-file") => find(id) as HTMLButtonElement;
+    const go = async (id: "previous-file" | "next-file") => {
+      button(id).click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    // Not read yet: the rows do not show the file.
+    expect([button("previous-file").disabled, button("next-file").disabled]).toEqual([true, true]);
+
+    store.setFileListMode("openspec");
+    await store.setOpenSpecFold("a", "changes/dep-123", true);
+    fixture.detectChanges();
+    await go("next-file");
+    expect(find("diff-path")!.textContent).toBe(`openspec/${inChange("tasks.md")}`);
+    expect([button("previous-file").disabled, button("next-file").disabled]).toEqual([false, true]);
+    await go("previous-file");
+    await go("previous-file");
+    expect(find("diff-path")!.textContent).toBe(`openspec/${inChange("proposal.md")}`);
+    expect([button("previous-file").disabled, button("next-file").disabled]).toEqual([true, false]);
+
+    await store.setOpenSpecFold("a", "changes/dep-123", false);
+    fixture.detectChanges();
+    expect([button("previous-file").disabled, button("next-file").disabled]).toEqual([true, true]);
   });
 });

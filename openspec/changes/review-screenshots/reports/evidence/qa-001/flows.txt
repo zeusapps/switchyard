@@ -1,0 +1,73 @@
+== fit at many sizes
+QA| stacked tall shown 1280x720: over=0,394 frames=329/345,724/345 viewH=483 121.9x325.0 v=636x483 s=636x877
+QA| stacked tall shown 1100x700: over=0,338 frames=365/289,704/289 viewH=427 100.9x269.0 v=456x427 s=456x765
+QA| stacked tall shown 1000x650: over=0,252 frames=401/203,654/203 viewH=364 68.6x183.0 v=356x364 s=356x616
+QA| stacked tall shown 900x560: over=0,256 frames=401/160,611/160 viewH=274 52.5x140.0 v=356x274 s=356x530
+QA| stacked tall shown 820x600: over=0,216 frames=401/160,611/160 viewH=314 52.5x140.0 v=356x314 s=356x530
+QA| stacked tall shown 760x500: over=0,316 frames=401/160,611/160 viewH=214 52.5x140.0 v=338x214 s=338x530
+QA| stacked tall shown 1200x800: over=0,438 frames=365/389,804/389 viewH=527 138.4x369.0 v=556x527 s=556x965
+QA| stacked wide shown 1280x720: over=0,91 frames=329/193,572/193 viewH=483 578.0x173.4 v=636x483 s=636x574
+QA| stacked wide shown 1100x700: over=0,80 frames=365/160,575/160 viewH=427 398.0x119.4 v=456x427 s=456x507
+QA| stacked wide shown 1000x650: over=0,166 frames=401/160,611/160 viewH=364 298.0x89.4 v=356x364 s=356x530
+QA| stacked wide shown 900x560: over=0,256 frames=401/160,611/160 viewH=274 298.0x89.4 v=356x274 s=356x530
+QA| stacked wide shown 820x600: over=0,216 frames=401/160,611/160 viewH=314 298.0x89.4 v=356x314 s=356x530
+QA| stacked wide shown 760x500: over=0,316 frames=401/160,611/160 viewH=214 280.0x84.0 v=338x214 s=338x530
+QA| stacked wide shown 1200x800: over=0,0 frames=365/170,585/170 viewH=527 498.0x149.4 v=556x527 s=556x527
+QA| stacked both shown 1280x720: over=0,394 frames=329/345,724/345 viewH=483 173.3x325.0 v=636x483 s=636x877
+QA| stacked both shown 1100x700: over=0,338 frames=365/289,704/289 viewH=427 143.5x269.0 v=456x427 s=456x765
+QA| stacked both shown 1000x650: over=0,252 frames=401/203,654/203 viewH=364 97.6x183.0 v=356x364 s=356x616
+QA| stacked both shown 900x560: over=0,256 frames=401/160,611/160 viewH=274 74.7x140.0 v=356x274 s=356x530
+QA| stacked both shown 820x600: over=0,216 frames=401/160,611/160 viewH=314 74.7x140.0 v=356x314 s=356x530
+QA| stacked both shown 760x500: over=0,316 frames=401/160,611/160 viewH=214 74.7x140.0 v=338x214 s=338x530
+QA| stacked both shown 1200x800: over=0,438 frames=365/389,804/389 viewH=527 196.8x369.0 v=556x527 s=556x965
+QA| stacked huge shown 1280x720: over=0,394 frames=329/345,724/345 viewH=483 487.5x325.0 v=636x483 s=636x877
+QA| stacked huge shown 1100x700: over=0,331 frames=365/285,700/285 viewH=427 398.0x265.3 v=456x427 s=456x758
+QA| stacked huge shown 1000x650: over=0,252 frames=401/203,654/203 viewH=364 274.5x183.0 v=356x364 s=356x616
+QA| stacked huge shown 900x560: over=0,256 frames=401/160,611/160 viewH=274 210.0x140.0 v=356x274 s=356x530
+QA| stacked huge shown 820x600: over=0,216 frames=401/160,611/160 viewH=314 210.0x140.0 v=356x314 s=356x530
+QA| stacked huge shown 760x500: over=0,316 frames=401/160,611/160 viewH=214 210.0x140.0 v=338x214 s=338x530
+QA| stacked huge shown 1200x800: over=0,364 frames=365/352,767/352 viewH=527 498.0x332.0 v=556x527 s=556x891
+QA| fit checked=80 bad=12
+QA| FIT tall shown 1440x420: distinct=1 over=0,114 bar=24 viewH=183 stacked=false frames=329/160,329/160 52.5x140.0 v=796x183 s=796x297
+QA| FIT tall collapsed 760x500: distinct=1 over=0,34 bar=24 viewH=263 stacked=false frames=329/160,329/160 52.5x140.0 v=744x263 s=744x297
+QA| FIT tall collapsed 1440x420: distinct=1 over=0,114 bar=24 viewH=183 stacked=false frames=329/160,329/160 52.5x140.0 v=1424x183 s=1424x297
+QA| FIT wide shown 1440x420: distinct=1 over=0,114 bar=24 viewH=183 stacked=false frames=329/160,329/160 351.0x105.3 v=796x183 s=796x297
+QA| FIT wide collapsed 760x500: distinct=1 over=0,34 bar=24 viewH=263 stacked=false frames=329/160,329/160 325.0x97.5 v=744x263 s=744x297
+QA| FIT wide collapsed 1440x420: distinct=1 over=0,114 bar=24 viewH=183 stacked=false frames=329/160,329/160 466.7x140.0 v=1424x183 s=1424x297
+QA| FIT both shown 1440x420: distinct=1 over=0,114 bar=24 viewH=183 stacked=false frames=329/160,329/160 74.7x140.0 v=796x183 s=796x297
+QA| FIT both collapsed 760x500: distinct=1 over=0,34 bar=24 viewH=263 stacked=false frames=329/160,329/160 74.7x140.0 v=744x263 s=744x297
+QA| FIT both collapsed 1440x420: distinct=1 over=0,114 bar=24 viewH=183 stacked=false frames=329/160,329/160 74.7x140.0 v=1424x183 s=1424x297
+QA| FIT huge shown 1440x420: distinct=1 over=0,114 bar=24 viewH=183 stacked=false frames=329/160,329/160 210.0x140.0 v=796x183 s=796x297
+QA| FIT huge collapsed 760x500: distinct=1 over=0,34 bar=24 viewH=263 stacked=false frames=329/160,329/160 210.0x140.0 v=744x263 s=744x297
+QA| FIT huge collapsed 1440x420: distinct=1 over=0,114 bar=24 viewH=183 stacked=false frames=329/160,329/160 210.0x140.0 v=1424x183 s=1424x297
+== kept zoom
+QA| set up: a.png 150% top=-2227 left=-1334 pic=2880x4500 frame=371x526 cursor=grab
+QA| back after text file: a.png 150% top=0 left=-1334 pic=2880x4500 frame=371x526 cursor=grab
+QA| moved: a.png 150% top=-160 left=-1334 pic=2880x4500 frame=371x526 cursor=grab
+QA| after close: diff count=0
+QA| reopened after close: a.png 150% top=0 left=-1334 pic=2880x4500 frame=371x526 cursor=grab
+QA| tabs=2
+QA| back from other tab: a.png 18% top=0 left=10 pic=351x548 frame=371x526 cursor=grab
+QA| before rewrite: a.png 100% top=-1496 left=-774 pic=1920x3000 frame=371x526 cursor=grab
+QA| after rewrite same size: a.png 100% top=-1496 left=-774 pic=1920x3000 frame=371x526 cursor=grab
+QA| after rewrite other size: a.png 100% top=-74 left=-314 pic=1000x600 frame=371x526 cursor=grab
+QA| after broken rewrite: the binary file notice, no preview picture
+QA| after repaired rewrite: a.png 100% top=-1496 left=-774 pic=1920x3000 frame=371x526 cursor=grab
+QA| typing in a text box: value=v2 0 1 = - zoom before=17% after=17%
+== OpenSpec view
+QA| openspec a fit: openspec/changes/series/screenshots/a.png 19% top=11 left=194 pic=369x577 frame=758x598 cursor=auto
+QA| openspec 100%: openspec/changes/series/screenshots/a.png 100% top=-1201 left=-581 pic=1920x3000 frame=758x598 cursor=grab over=grab during=grabbing moved=-60,-60
+QA| openspec width: openspec/changes/series/screenshots/a.png 38% top=0 left=10 pic=738x1153 frame=758x598 cursor=grab over=grab during=grabbing moved=0,-60
+QA| two quick next from a: openspec/changes/series/screenshots/c.png 38% top=0 left=10 pic=738x1153 frame=758x598 cursor=grab
+QA| b deleted: rows=changes/series,changes/series/proposal.md,changes/series/design.md,changes/series/screenshots,changes/series/screenshots/a.png,changes/series/screenshots/c.png,specs,changes/archive next disabled=false
+QA| next after deletion: openspec/changes/series/screenshots/c.png 38% top=0 left=10 pic=738x1153 frame=758x598 cursor=grab
+QA| open file c deleted: path=openspec/changes/series/screenshots/c.png previous disabled=true special=openspec/changes/series/screenshots/c.pngCopy pathOn disk nowThis is not there any more, or it is behind a link.
+QA| folded: next disabled=true previous disabled=true
+QA| next change from design.md: openspec/changes/series/design.md message=Connected ,Changed outside Switchyard · 3 files have uncommitted changes,There are no more changes.,
+QA| previous change: openspec/changes/series/proposal.md
+QA| list mode with openspec file: path=openspec/changes/series/design.md next disabled=true
+== All files
+QA| all files entries: a.png,b.png,c.png,design.md,proposal.md,a.png,b.png,c.png,notes.txt,readme.md
+QA| all files b.png: openspec/changes/series/screenshots/a.png 38% top=0 left=10 pic=738x1153 frame=758x598 cursor=grab
+QA| all files fit: openspec/changes/series/screenshots/a.png 19% top=11 left=194 pic=369x577 frame=758x598 cursor=auto
+QA| all files 100%: openspec/changes/series/screenshots/a.png 100% top=-1201 left=-581 pic=1920x3000 frame=758x598 cursor=grab over=grab during=grabbing moved=-60,-60

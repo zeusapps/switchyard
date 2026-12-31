@@ -34,6 +34,9 @@
         <svg [appRowChevron]="row.open"></svg>
         <app-file-icon [name]="icon(row)" />
         <span class="change-name" [title]="row.change.name">{{ row.change.name }}</span>
+        @if (row.change.name === folder().worktreeChange) {
+          <span class="tag" data-testid="openspec-current">current</span>
+        }
         <span class="heading" data-testid="openspec-heading" [title]="row.change.nextHeading ?? ''">{{ row.change.nextHeading }}</span>
         @if (row.change.total === 0) {
           <span class="progress" data-testid="openspec-progress">planning</span>

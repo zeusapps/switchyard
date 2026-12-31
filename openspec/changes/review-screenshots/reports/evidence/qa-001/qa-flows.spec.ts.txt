@@ -1,0 +1,273 @@
+import type { Page } from "@playwright/test";
+import { rmSync } from "node:fs";
+import { join } from "node:path";
+import { test, expect } from "./app";
+import { keyOf } from "./keys";
+import { drawn, screenshotPng, writeBytes } from "./pictures";
+import { Sandbox } from "./repository";
+import { graph, openRepo, selectWorkingTree } from "./writing";
+
+const sandbox = new Sandbox();
+test.afterAll(async () => sandbox.dispose());
+const say = (text: string) => console.log(`QA| ${text}`);
+const file = (page: Page, name: string) => page.getByTestId("file-entry").filter({ has: page.getByTestId("file-name").getByText(name, { exact: true }) });
+const level = (page: Page) => page.getByTestId("zoom-level");
+const list = (page: Page) => page.getByTestId("openspec-list");
+const row = (page: Page, path: string) => list(page).locator(`.row[data-path="${path}"]`);
+const wait = (page: Page, ms = 250) => page.waitForTimeout(ms);
+
+async function state(page: Page): Promise<string> {
+  const path = (await page.getByTestId("diff-path").count()) ? await page.getByTestId("diff-path").textContent() : "(no diff)";
+  if (!(await level(page).count())) return `${path} (no zoom)`;
+  const now = await drawn(page, "after");
+  const cursor = await page.getByTestId("preview-after").locator(".raster-canvas").evaluate((e) => getComputedStyle(e).cursor);
+  return `${path} ${await level(page).textContent()} top=${Math.round(now.picture.y - now.frame.y)} left=${Math.round(now.picture.x - now.frame.x)} pic=${Math.round(now.picture.width)}x${Math.round(now.picture.height)} frame=${Math.round(now.frame.width)}x${Math.round(now.frame.height)} cursor=${cursor}`;
+}
+
+async function dragTry(page: Page): Promise<string> {
+  const frame = page.getByTestId("preview-after").locator(".raster-canvas");
+  const box = (await frame.boundingBox())!;
+  const before = await drawn(page, "after");
+  const at = { x: box.x + box.width / 2, y: Math.min(box.y + box.height / 2, box.y + 200) };
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x - 60, at.y - 60, { steps: 4 });
+  const during = await frame.evaluate((e) => getComputedStyle(e).cursor);
+  await page.mouse.up();
+  await wait(page, 80);
+  const after = await drawn(page, "after");
+  const cursor = await frame.evaluate((e) => getComputedStyle(e).cursor);
+  return `over=${cursor} during=${during} moved=${Math.round(after.picture.x - before.picture.x)},${Math.round(after.picture.y - before.picture.y)}`;
+}
+
+test.skip("fit is steady and makes no scroll bar at many sizes", async ({ openApp }) => {
+  test.setTimeout(150_000);
+  const page = await openApp();
+  const repo = sandbox.create("fit");
+  for (const [n, w, h] of [["tall", 900, 2400], ["wide", 3000, 900], ["both", 1600, 3000], ["huge", 6000, 4000]] as const) writeBytes(repo, `${n}.png`, await screenshotPng(page, w, h, n));
+  repo.commitFiles("Start", { "readme.md": "x\n" });
+  writeBytes(repo, "both.png", await screenshotPng(page, 1600, 3000, "after"));
+  for (const [n, w, h] of [["tall", 900, 2400], ["wide", 3000, 900], ["huge", 6000, 4000]] as const) writeBytes(repo, `${n}.png`, await screenshotPng(page, w, h, "new"));
+  await openRepo(page, repo);
+  await selectWorkingTree(page);
+  const sizes: [number, number][] = [[1440, 900], [1280, 720], [1100, 700], [1000, 650], [900, 560], [820, 600], [760, 500], [1920, 1080], [1440, 420], [1200, 800]];
+  const bad: string[] = [];
+  let checked = 0;
+  for (const name of ["tall", "wide", "both", "huge"]) {
+    await file(page, `${name}.png`).click();
+    await expect(level(page)).toHaveText(/%$/);
+    for (const panels of ["shown", "collapsed"]) {
+      if (panels === "collapsed") await page.keyboard.press(keyOf("toggle-panels"));
+      for (const [w, h] of sizes) {
+        await page.setViewportSize({ width: w, height: h });
+        await wait(page);
+        if (!(await level(page).count())) { bad.push(`${name} ${panels} ${w}x${h}: no zoom controls`); continue; }
+        const samples: string[] = await page.evaluate(() => new Promise<string[]>((done) => {
+          const seen: string[] = [];
+          const step = () => {
+            const view = document.querySelector<HTMLElement>(".special")!;
+            const img = view.querySelector<HTMLElement>('[data-testid="preview-image-after"]')!.getBoundingClientRect();
+            seen.push(`${img.width.toFixed(1)}x${img.height.toFixed(1)} v=${view.clientWidth}x${view.clientHeight} s=${view.scrollWidth}x${view.scrollHeight}`);
+            if (seen.length < 30) requestAnimationFrame(step); else done(seen);
+          };
+          requestAnimationFrame(step);
+        }));
+        checked++;
+        const distinct = [...new Set(samples)];
+        const sides = await page.locator(".raster-canvas").evaluateAll((all) => all.map((c) => `${Math.round(c.getBoundingClientRect().y)}/${c.clientHeight}`));
+        const info = await page.evaluate(() => {
+          const view = document.querySelector<HTMLElement>(".special")!;
+          const bar = view.querySelector<HTMLElement>(".preview-bar")!.getBoundingClientRect();
+          return { sx: view.scrollWidth - view.clientWidth, sy: view.scrollHeight - view.clientHeight, bar: bar.height, vh: view.clientHeight };
+        });
+        const stacked = new Set(sides.map((s) => s.split("/")[0])).size > 1;
+        if (distinct.length > 1 || info.sx > 0 || (info.sy > 0 && !stacked)) bad.push(`${name} ${panels} ${w}x${h}: distinct=${distinct.length} over=${info.sx},${info.sy} bar=${info.bar} viewH=${info.vh} stacked=${stacked} frames=${sides} ${distinct.slice(0, 2)}`);
+        else if (stacked) say(`stacked ${name} ${panels} ${w}x${h}: over=${info.sx},${info.sy} frames=${sides} viewH=${info.vh} ${distinct[0]}`);
+      }
+      if (panels === "collapsed") await page.keyboard.press(keyOf("toggle-panels"));
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+  }
+  say(`fit checked=${checked} bad=${bad.length}`);
+  for (const line of bad) say(`FIT ${line}`);
+});
+
+test.skip("kept zoom: text file, tabs, closing the diff, rewrite, input focus", async ({ openApp }) => {
+  test.setTimeout(150_000);
+  const page = await openApp();
+  const repo = sandbox.create("keep");
+  writeBytes(repo, "a.png", await screenshotPng(page, 1920, 3000, "A"));
+  writeBytes(repo, "b.png", await screenshotPng(page, 1920, 3000, "B"));
+  repo.commitFiles("Keep start", { "note.txt": "x\n", "small.txt": "1\n" });
+  writeBytes(repo, "a.png", await screenshotPng(page, 1920, 3000, "A2"));
+  writeBytes(repo, "b.png", await screenshotPng(page, 1920, 3000, "B2"));
+  repo.write("note.txt", "y\n");
+  const other = sandbox.create("other-tab");
+  other.commitFiles("Other start", { "o.txt": "o\n" });
+  other.write("o.txt", "p\n");
+  await openRepo(page, repo);
+  await selectWorkingTree(page);
+  await file(page, "a.png").click();
+  await page.getByTestId("zoom-actual").click();
+  await page.getByTestId("zoom-in").click();
+  await page.getByTestId("diff-special").focus();
+  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  say(`set up: ${await state(page)}`);
+  await file(page, "note.txt").click();
+  await expect(page.getByTestId("diff-viewport")).toBeVisible();
+  await file(page, "a.png").click();
+  await wait(page);
+  say(`back after text file: ${await state(page)}`);
+  await page.getByTestId("diff-special").focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowDown");
+  say(`moved: ${await state(page)}`);
+  // close the diff, open again
+  await page.getByTestId("close-diff").click({ timeout: 5000 }).catch((e) => say(`no close button ${e.message.slice(0,80)}`));
+  await wait(page);
+  say(`after close: diff count=${await page.getByTestId("diff-special").count()}`);
+  if (!(await file(page, "a.png").count())) await selectWorkingTree(page);
+  await file(page, "a.png").click();
+  await wait(page);
+  say(`reopened after close: ${await state(page)}`);
+  await page.getByTestId("zoom-width").click();
+  // another tab and back
+  await openRepo(page, other);
+  await wait(page, 800);
+  say(`tabs=${await page.getByTestId("tab").count()}`);
+  await page.getByTestId("tab").filter({ hasText: "other-tab" }).click();
+  await wait(page, 500);
+  await page.getByTestId("tab").filter({ hasText: "keep" }).click();
+  await wait(page, 800);
+  say(`back from other tab: ${await state(page)}`);
+  if (!(await level(page).count())) { await selectWorkingTree(page); await file(page, "a.png").click(); await wait(page); say(`opened again after tab: ${await state(page)}`); }
+  // rewrite by another program
+  await page.getByTestId("zoom-actual").click();
+  await page.getByTestId("diff-special").focus();
+  for (let i = 0; i < 8; i++) await page.keyboard.press("ArrowDown");
+  say(`before rewrite: ${await state(page)}`);
+  const src = await page.getByTestId("preview-image-after").getAttribute("src");
+  writeBytes(repo, "a.png", await screenshotPng(page, 1920, 3000, "A3"));
+  await expect.poll(() => page.getByTestId("preview-image-after").getAttribute("src")).not.toBe(src);
+  await wait(page);
+  say(`after rewrite same size: ${await state(page)}`);
+  writeBytes(repo, "a.png", await screenshotPng(page, 1000, 600, "A4"));
+  await wait(page, 2500);
+  say(`after rewrite other size: ${await state(page)}`);
+  writeBytes(repo, "a.png", Buffer.from("broken"));
+  await wait(page, 2500);
+  say(`after broken rewrite: ${(await page.locator(".viewer").textContent())?.slice(0,160)}`);
+  writeBytes(repo, "a.png", await screenshotPng(page, 1920, 3000, "A5"));
+  await wait(page, 2500);
+  say(`after repaired rewrite: ${await state(page)}`);
+  // The key 2 while typing in the commit message does not zoom.
+  const message = page.getByRole("textbox").first();
+  await page.getByTestId("zoom-fit").click();
+  const percent = await level(page).textContent();
+  await message.click();
+  await page.keyboard.type("v2 0 1 = -");
+  say(`typing in a text box: value=${await message.inputValue()} zoom before=${percent} after=${await level(page).textContent()}`);
+});
+
+test("OpenSpec, All files and a commit: hand, drag, next file edges", async ({ openApp }) => {
+  test.setTimeout(150_000);
+  const page = await openApp();
+  const repo = sandbox.create("spec");
+  const folder = "openspec/changes/series/screenshots";
+  for (const n of ["a.png", "b.png", "c.png"]) writeBytes(repo, n, await screenshotPng(page, 10, 10, "s"));
+  repo.write(`${folder}/a.png`, "");
+  for (const n of ["a.png", "b.png", "c.png"]) writeBytes(repo, `${folder}/${n}`, await screenshotPng(page, 1920, 3000, n));
+  repo.commitFiles("Pictures start", { "openspec/changes/series/proposal.md": "# P\n\ntext\n", "openspec/changes/series/design.md": "# D\n", "readme.md": "x\n" });
+  writeBytes(repo, "a.png", await screenshotPng(page, 1920, 3000, "changed"));
+  repo.commitFiles("Changed picture", {});
+  repo.write("notes.txt", "n\n");
+  await openRepo(page, repo);
+  await selectWorkingTree(page);
+  await page.getByTestId("mode-openspec").click();
+  await row(page, "changes/series").click();
+  await row(page, "changes/series/screenshots").click();
+  await row(page, "changes/series/screenshots/a.png").click();
+  await expect(level(page)).toHaveText(/%$/);
+  await wait(page);
+  say(`openspec a fit: ${await state(page)}`);
+  for (const [name, button] of [["100%", "zoom-actual"], ["width", "zoom-width"]]) {
+    await page.getByTestId(button!).click();
+    await wait(page);
+    say(`openspec ${name}: ${await state(page)} ${await dragTry(page)}`);
+  }
+  // Two quick strokes of next.
+  await page.getByTestId("diff-special").focus();
+  await page.keyboard.press(keyOf("next-file"));
+  await page.keyboard.press(keyOf("next-file"));
+  await wait(page, 1200);
+  say(`two quick next from a: ${await state(page)}`);
+  // Deleted meanwhile: the next file.
+  await row(page, "changes/series/screenshots/a.png").click();
+  await wait(page);
+  rmSync(join(repo.path, folder, "b.png"));
+  await wait(page, 2500);
+  say(`b deleted: rows=${await list(page).locator(".row[data-path]").evaluateAll((r) => r.map((x) => x.getAttribute("data-path")))} next disabled=${await page.getByTestId("next-file").isDisabled()}`);
+  await page.getByTestId("next-file").click();
+  await wait(page, 800);
+  say(`next after deletion: ${await state(page)}`);
+  // The open file deleted.
+  rmSync(join(repo.path, folder, "c.png"));
+  await wait(page, 2500);
+  say(`open file c deleted: path=${await page.getByTestId("diff-path").textContent().catch(() => "(none)")} previous disabled=${await page.getByTestId("previous-file").isDisabled().catch(() => "n/a")} special=${(await page.locator(".viewer").textContent())?.slice(0, 200)}`);
+  // Folder folded while its file is open, then unfolded.
+  await row(page, "changes/series/screenshots/a.png").click();
+  await wait(page);
+  await row(page, "changes/series/screenshots").click();
+  await wait(page);
+  say(`folded: next disabled=${await page.getByTestId("next-file").isDisabled()} previous disabled=${await page.getByTestId("previous-file").isDisabled()}`);
+  await row(page, "changes/series/screenshots").click();
+  await wait(page);
+  // Next change on a markdown file at its start goes on.
+  await row(page, "changes/series/design.md").click();
+  await wait(page, 800);
+  await page.locator(".viewer").focus();
+  await page.keyboard.press(keyOf("next-change"));
+  await wait(page, 800);
+  say(`next change from design.md: ${await page.getByTestId("diff-path").textContent()} message=${await page.getByRole("status").allTextContents()}`);
+  await page.keyboard.press(keyOf("previous-change"));
+  await wait(page, 800);
+  say(`previous change: ${await page.getByTestId("diff-path").textContent()}`);
+  // Another file list mode while an OpenSpec file is open.
+  await row(page, "changes/series/design.md").click();
+  await wait(page);
+  await page.getByTestId("mode-path").click();
+  await wait(page);
+  say(`list mode with openspec file: path=${await page.getByTestId("diff-path").textContent()} next disabled=${await page.getByTestId("next-file").isDisabled()}`);
+  // All files.
+  await page.getByTestId("mode-all").click({ timeout: 5000 }).catch(async () => page.keyboard.press(keyOf("mode-all")));
+  await wait(page, 1500);
+  const names = await page.getByTestId("file-name").allTextContents();
+  say(`all files entries: ${names.join(",")}`);
+  const b = page.getByTestId("file-name").getByText("a.png", { exact: true }).first();
+  if (await b.count()) {
+    await b.click();
+    await wait(page, 1200);
+    say(`all files b.png: ${await state(page)}`);
+    if (await level(page).count()) {
+      await page.getByTestId("zoom-fit").click();
+      await wait(page);
+      say(`all files fit: ${await state(page)}`);
+      await page.getByTestId("zoom-actual").click();
+      await wait(page);
+      say(`all files 100%: ${await state(page)} ${await dragTry(page)}`);
+    }
+  }
+  // A commit.
+  await page.getByTestId("mode-path").click();
+  await graph(page).getByText("Changed picture", { exact: true }).click();
+  await wait(page, 800);
+  await file(page, "a.png").click();
+  await wait(page, 800);
+  await page.getByTestId("zoom-actual").click();
+  await wait(page);
+  say(`commit 100%: ${await state(page)} ${await dragTry(page)}`);
+  await page.getByTestId("zoom-width").click();
+  await wait(page);
+  say(`commit width: ${await state(page)} ${await dragTry(page)}`);
+});

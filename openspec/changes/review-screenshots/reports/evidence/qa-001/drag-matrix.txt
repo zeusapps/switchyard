@@ -1,0 +1,1119 @@
+ok | dpr1 1440x900 small-one fit as opened/Fit button | after 100% out=false cut=false cursor=auto moved=false pic=300x200@229,163 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-one + button once | after 150% out=false cut=false cursor=auto moved=false pic=450x300@154,113 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-one + button x3 | after 300% out=true cut=true cursor=grab moved=true pic=900x600@-71,-37 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-one - button from 100% | after 67% out=false cut=false cursor=auto moved=false pic=201x134@279,196 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-one = key x2 | after 200% out=false cut=false cursor=auto moved=false pic=600x400@79,63 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-one - key from 100% | after 67% out=false cut=false cursor=auto moved=false pic=201x134@279,196 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-one 1 key | after 100% out=false cut=false cursor=auto moved=false pic=300x200@229,163 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-one 2 key | after 100% out=false cut=false cursor=auto moved=false pic=300x200@229,163 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-one 0 key after 1 | after 100% out=false cut=false cursor=auto moved=false pic=300x200@229,163 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-one 100% button | after 100% out=false cut=false cursor=auto moved=false pic=300x200@229,163 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-one Width button | after 100% out=false cut=false cursor=auto moved=false pic=300x200@229,163 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-one Ctrl+wheel in x3 | after 300% out=true cut=true cursor=grab moved=true pic=900x600@-71,0 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-one double click | after 100% out=false cut=false cursor=auto moved=false pic=300x200@229,150 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 icon-one fit as opened/Fit button | after 100% out=false cut=false cursor=auto moved=false pic=24x24@367,251 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 icon-one + button once | after 150% out=false cut=false cursor=auto moved=false pic=36x36@361,245 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 icon-one + button x3 | after 300% out=false cut=false cursor=auto moved=false pic=72x72@343,227 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 icon-one - button from 100% | after 67% out=false cut=false cursor=auto moved=false pic=16x16@371,255 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 icon-one = key x2 | after 200% out=false cut=false cursor=auto moved=false pic=48x48@355,239 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 icon-one - key from 100% | after 67% out=false cut=false cursor=auto moved=false pic=16x16@371,255 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 icon-one 1 key | after 100% out=false cut=false cursor=auto moved=false pic=24x24@367,251 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 icon-one 2 key | after 100% out=false cut=false cursor=auto moved=false pic=24x24@367,251 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 icon-one 0 key after 1 | after 100% out=false cut=false cursor=auto moved=false pic=24x24@367,251 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 icon-one 100% button | after 100% out=false cut=false cursor=auto moved=false pic=24x24@367,251 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 icon-one Width button | after 100% out=false cut=false cursor=auto moved=false pic=24x24@367,251 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 icon-one Ctrl+wheel in x3 | after 300% out=false cut=false cursor=auto moved=false pic=72x72@343,150 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 icon-one double click | after 100% out=false cut=false cursor=auto moved=false pic=24x24@367,150 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-one fit as opened/Fit button | after 38% out=false cut=false cursor=auto moved=false pic=738x415@10,55 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-one + button once | after 50% out=true cut=true cursor=grab moved=true pic=960x540@-101,-7 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-one + button x3 | after 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-581,-277 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1286x724@-264,-99 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-one = key x2 | after 67% out=true cut=true cursor=grab moved=true pic=1286x724@-264,-99 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1286x724@-264,-99 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-581,-277 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-one 2 key | after 38% out=false cut=false cursor=auto moved=false pic=738x415@10,55 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-one 0 key after 1 | after 38% out=false cut=false cursor=auto moved=false pic=738x415@10,55 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-581,-277 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-one Width button | after 38% out=false cut=false cursor=auto moved=false pic=738x415@10,55 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-one Ctrl+wheel in x3 | after 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-581,-96 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-one double click | after 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-581,-96 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both fit as opened/Fit button | before 18% out=false cut=false cursor=auto moved=false pic=351x197@10,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both fit as opened/Fit button | after 18% out=false cut=false cursor=auto moved=false pic=351x197@10,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both + button once | before 25% out=true cut=false cursor=grab moved=true pic=480x270@-54,128 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both + button once | after 25% out=true cut=true cursor=grab moved=true pic=480x270@-55,128 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both + button x3 | before 50% out=true cut=false cursor=grab moved=true pic=960x540@-294,-7 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=960x540@-294,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=1286x724@-457,-89 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1286x724@-457,-89 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both = key x2 | before 33% out=true cut=false cursor=grab moved=true pic=634x356@-131,85 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=634x356@-131,85 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=1286x724@-457,-98 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1286x724@-457,-98 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-774,-277 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-775,-277 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both 2 key | before 18% out=false cut=false cursor=auto moved=false pic=351x197@10,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both 2 key | after 18% out=false cut=false cursor=auto moved=false pic=351x197@10,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both 0 key after 1 | before 18% out=false cut=false cursor=auto moved=false pic=351x197@10,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both 0 key after 1 | after 18% out=false cut=false cursor=auto moved=false pic=351x197@10,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-774,-277 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-775,-277 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both Width button | before 18% out=false cut=false cursor=auto moved=false pic=351x197@10,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both Width button | after 18% out=false cut=false cursor=auto moved=false pic=351x197@10,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both Ctrl+wheel in x3 | before 50% out=true cut=false cursor=grab moved=true pic=960x540@-294,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=960x540@-294,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both double click | before 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-772,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mid-both double click | after 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-772,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-one fit as opened/Fit button | after 12% out=false cut=false cursor=auto moved=false pic=738x492@10,17 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-one + button once | after 25% out=true cut=true cursor=grab moved=true pic=1500x1000@-371,-237 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-one + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=3000x2000@-1121,-737 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=4020x2680@-1631,-1077 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-one = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=1980x1320@-611,-397 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=4020x2680@-1631,-1077 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=6000x4000@-2621,-1737 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-one 2 key | after 12% out=false cut=false cursor=auto moved=false pic=738x492@10,17 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-one 0 key after 1 | after 12% out=false cut=false cursor=auto moved=false pic=738x492@10,17 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=6000x4000@-2621,-1737 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-one Width button | after 12% out=false cut=false cursor=auto moved=false pic=738x492@10,17 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-one Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=3000x2000@-1121,-391 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-one double click | after 100% out=true cut=true cursor=grab moved=true pic=6000x4000@-2621,-931 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both fit as opened/Fit button | before 6% out=false cut=false cursor=auto moved=false pic=351x234@10,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both fit as opened/Fit button | after 6% out=false cut=false cursor=auto moved=false pic=351x234@10,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both + button once | before 25% out=true cut=true cursor=grab moved=true pic=1500x1000@-564,-237 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both + button once | after 25% out=true cut=true cursor=grab moved=true pic=1500x1000@-565,-237 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both + button x3 | before 50% out=true cut=true cursor=grab moved=true pic=3000x2000@-1314,-737 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=3000x2000@-1314,-737 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=4020x2680@-1823,-1077 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=4020x2680@-1823,-1077 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both = key x2 | before 33% out=true cut=true cursor=grab moved=true pic=1980x1320@-804,-397 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=1980x1320@-804,-397 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=4020x2680@-1823,-1077 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=4020x2680@-1823,-1077 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=6000x4000@-2814,-1737 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=6000x4000@-2815,-1737 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both 2 key | before 6% out=false cut=false cursor=auto moved=false pic=351x234@10,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both 2 key | after 6% out=false cut=false cursor=auto moved=false pic=351x234@10,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both 0 key after 1 | before 6% out=false cut=false cursor=auto moved=false pic=351x234@10,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both 0 key after 1 | after 6% out=false cut=false cursor=auto moved=false pic=351x234@10,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=6000x4000@-2814,-1737 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=6000x4000@-2815,-1737 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both Width button | before 6% out=false cut=false cursor=auto moved=false pic=351x234@10,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both Width button | after 6% out=false cut=false cursor=auto moved=false pic=351x234@10,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both Ctrl+wheel in x3 | before 50% out=true cut=true cursor=grab moved=true pic=3000x2000@-1311,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=3000x2000@-1311,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both double click | before 100% out=true cut=true cursor=grab moved=true pic=6000x4000@-2806,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 huge-both double click | after 100% out=true cut=true cursor=grab moved=true pic=6000x4000@-2806,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-one fit as opened/Fit button | after 21% out=false cut=false cursor=auto moved=false pic=189x505@284,11 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-one + button once | after 25% out=true cut=true cursor=grab moved=true pic=225x600@267,-37 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-one + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=450x1200@155,-337 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=603x1608@79,-541 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-one = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=297x792@231,-133 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=603x1608@79,-541 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=900x2400@-71,-937 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-one 2 key | after 82% out=true cut=true cursor=grab moved=true pic=738x1968@10,0 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-one 0 key after 1 | after 21% out=false cut=false cursor=auto moved=false pic=189x505@284,11 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=900x2400@-71,-937 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-one Width button | after 82% out=true cut=true cursor=grab moved=true pic=738x1968@10,0 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-one Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=450x1200@154,-181 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-one double click | after 100% out=true cut=true cursor=grab moved=true pic=900x2400@-71,-513 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both fit as opened/Fit button | before 21% out=false cut=false cursor=auto moved=false pic=189x505@91,11 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both fit as opened/Fit button | after 21% out=false cut=false cursor=auto moved=false pic=189x505@91,11 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both + button once | before 25% out=true cut=true cursor=grab moved=true pic=225x600@73,-37 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both + button once | after 25% out=true cut=true cursor=grab moved=true pic=225x600@73,-37 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both + button x3 | before 50% out=true cut=true cursor=grab moved=true pic=450x1200@-39,-337 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=450x1200@-40,-337 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=603x1608@-116,-541 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=603x1608@-116,-541 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both = key x2 | before 33% out=true cut=true cursor=grab moved=true pic=297x792@37,-133 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=297x792@37,-133 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=603x1608@-116,-541 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=603x1608@-116,-541 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=900x2400@-264,-937 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=900x2400@-264,-937 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both 2 key | before 39% out=true cut=true cursor=grab moved=true pic=351x936@10,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both 2 key | after 39% out=true cut=true cursor=grab moved=true pic=351x936@10,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both 0 key after 1 | before 21% out=false cut=false cursor=auto moved=false pic=189x505@91,11 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both 0 key after 1 | after 21% out=false cut=false cursor=auto moved=false pic=189x505@91,11 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=900x2400@-264,-937 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=900x2400@-264,-937 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both Width button | before 39% out=true cut=true cursor=grab moved=true pic=351x936@10,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both Width button | after 39% out=true cut=true cursor=grab moved=true pic=351x936@10,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both Ctrl+wheel in x3 | before 50% out=true cut=true cursor=grab moved=true pic=450x1200@-39,-181 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=450x1200@-39,-181 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both double click | before 100% out=true cut=true cursor=grab moved=true pic=900x2400@-263,-513 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 tall-both double click | after 100% out=true cut=true cursor=grab moved=true pic=900x2400@-263,-513 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-one fit as opened/Fit button | after 25% out=false cut=false cursor=auto moved=false pic=738x221@10,152 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-one + button once | after 25% out=false cut=false cursor=auto moved=false pic=750x225@4,151 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-one + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=1500x450@-371,39 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=2010x603@-626,-37 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-one = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=990x297@-116,115 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=2010x603@-626,-37 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=3000x900@-1121,-187 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-one 2 key | after 25% out=false cut=false cursor=auto moved=false pic=738x221@10,152 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-one 0 key after 1 | after 25% out=false cut=false cursor=auto moved=false pic=738x221@10,152 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=3000x900@-1121,-187 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-one Width button | after 25% out=false cut=false cursor=auto moved=false pic=738x221@10,152 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-one Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=1500x450@-371,76 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-one double click | after 100% out=true cut=true cursor=grab moved=true pic=3000x900@-1121,0 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both fit as opened/Fit button | before 12% out=false cut=false cursor=auto moved=false pic=351x105@10,210 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both fit as opened/Fit button | after 12% out=false cut=false cursor=auto moved=false pic=351x105@10,210 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both + button once | before 25% out=true cut=false cursor=grab moved=true pic=750x225@-189,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both + button once | after 25% out=true cut=true cursor=grab moved=true pic=750x225@-189,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both + button x3 | before 50% out=true cut=true cursor=grab moved=true pic=1500x450@-564,39 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=1500x450@-564,39 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=2010x603@-818,-37 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=2010x603@-818,-37 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both = key x2 | before 33% out=true cut=false cursor=grab moved=true pic=990x297@-309,115 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=990x297@-309,115 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=2010x603@-818,-37 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=2010x603@-818,-37 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=3000x900@-1314,-187 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=3000x900@-1315,-187 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both 2 key | before 12% out=false cut=false cursor=auto moved=false pic=351x105@10,210 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both 2 key | after 12% out=false cut=false cursor=auto moved=false pic=351x105@10,210 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both 0 key after 1 | before 12% out=false cut=false cursor=auto moved=false pic=351x105@10,210 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both 0 key after 1 | after 12% out=false cut=false cursor=auto moved=false pic=351x105@10,210 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=3000x900@-1314,-187 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=3000x900@-1315,-187 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both Width button | before 12% out=false cut=false cursor=auto moved=false pic=351x105@10,210 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both Width button | after 12% out=false cut=false cursor=auto moved=false pic=351x105@10,210 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both Ctrl+wheel in x3 | before 50% out=true cut=true cursor=grab moved=true pic=1500x450@-563,76 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=1500x450@-563,76 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both double click | before 100% out=true cut=true cursor=grab moved=true pic=3000x900@-1311,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 wide-both double click | after 100% out=true cut=true cursor=grab moved=true pic=3000x900@-1311,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-one fit as opened/Fit button | after 67% out=false cut=false cursor=auto moved=false pic=738x470@10,28 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-one + button once | after 100% out=true cut=true cursor=grab moved=true pic=1100x700@-171,-87 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-one + button x3 | after 200% out=true cut=true cursor=grab moved=true pic=2200x1400@-721,-437 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-one - button from 100% | after 67% out=false cut=false cursor=auto moved=false pic=738x470@10,28 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-one = key x2 | after 150% out=true cut=true cursor=grab moved=true pic=1650x1050@-446,-262 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-one - key from 100% | after 67% out=false cut=false cursor=auto moved=false pic=738x470@10,28 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=1100x700@-171,-87 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-one 2 key | after 67% out=false cut=false cursor=auto moved=false pic=738x470@10,28 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-one 0 key after 1 | after 67% out=false cut=false cursor=auto moved=false pic=738x470@10,28 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=1100x700@-171,-87 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-one Width button | after 67% out=false cut=false cursor=auto moved=false pic=738x470@10,28 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-one Ctrl+wheel in x3 | after 200% out=true cut=true cursor=grab moved=true pic=2200x1400@-721,-213 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-one double click | after 100% out=true cut=true cursor=grab moved=true pic=1100x700@-171,-32 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both fit as opened/Fit button | before 32% out=false cut=false cursor=auto moved=false pic=351x223@10,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both fit as opened/Fit button | after 32% out=false cut=false cursor=auto moved=false pic=351x223@10,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both + button once | before 33% out=false cut=false cursor=auto moved=false pic=363x231@4,148 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both + button once | after 33% out=false cut=false cursor=auto moved=false pic=363x231@4,148 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both + button x3 | before 67% out=true cut=false cursor=grab moved=true pic=737x469@-182,30 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both + button x3 | after 67% out=true cut=true cursor=grab moved=true pic=737x469@-182,30 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both - button from 100% | before 67% out=true cut=false cursor=grab moved=true pic=737x469@-182,30 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=737x469@-182,30 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both = key x2 | before 50% out=true cut=false cursor=grab moved=true pic=550x350@-89,89 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both = key x2 | after 50% out=true cut=true cursor=grab moved=true pic=550x350@-89,89 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both - key from 100% | before 67% out=true cut=false cursor=grab moved=true pic=737x469@-182,30 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=737x469@-182,30 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=1100x700@-364,-87 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=1100x700@-364,-87 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both 2 key | before 32% out=false cut=false cursor=auto moved=false pic=351x223@10,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both 2 key | after 32% out=false cut=false cursor=auto moved=false pic=351x223@10,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both 0 key after 1 | before 32% out=false cut=false cursor=auto moved=false pic=351x223@10,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both 0 key after 1 | after 32% out=false cut=false cursor=auto moved=false pic=351x223@10,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=1100x700@-364,-87 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=1100x700@-364,-87 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both Width button | before 32% out=false cut=false cursor=auto moved=false pic=351x223@10,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both Width button | after 32% out=false cut=false cursor=auto moved=false pic=351x223@10,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both Ctrl+wheel in x3 | before 67% out=true cut=false cursor=grab moved=true pic=737x469@-182,57 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both Ctrl+wheel in x3 | after 67% out=true cut=true cursor=grab moved=true pic=737x469@-182,57 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both double click | before 100% out=true cut=true cursor=grab moved=true pic=1100x700@-363,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 near-both double click | after 100% out=true cut=true cursor=grab moved=true pic=1100x700@-363,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed fit as opened/Fit button | before 18% out=false cut=false cursor=auto moved=false pic=351x263@10,131 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed fit as opened/Fit button | after 18% out=false cut=false cursor=auto moved=false pic=351x246@10,140 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed + button once | before 25% out=false cut=false cursor=auto moved=false pic=100x75@136,226 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed + button once | after 25% out=true cut=true cursor=grab moved=true pic=500x350@-64,88 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed + button x3 | before 50% out=false cut=false cursor=auto moved=false pic=200x150@86,188 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=1000x700@-314,-87 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed - button from 100% | before 67% out=false cut=false cursor=auto moved=false pic=268x201@52,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1340x938@-483,-206 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed = key x2 | before 33% out=false cut=false cursor=auto moved=false pic=132x99@120,214 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=660x462@-144,32 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed - key from 100% | before 67% out=false cut=false cursor=auto moved=false pic=268x201@52,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1340x938@-483,-206 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed 1 key | before 100% out=true cut=false cursor=grab moved=true pic=400x300@-14,113 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed 1 key | after 100% out=true cut=true cursor=grab moved=true pic=2000x1400@-742,-437 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed 2 key | before 18% out=false cut=false cursor=auto moved=false pic=351x263@10,131 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed 2 key | after 18% out=false cut=false cursor=auto moved=false pic=351x246@10,140 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed 0 key after 1 | before 18% out=false cut=false cursor=auto moved=false pic=351x263@10,131 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed 0 key after 1 | after 18% out=false cut=false cursor=auto moved=false pic=351x246@10,140 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed 100% button | before 100% out=true cut=false cursor=grab moved=true pic=400x300@-14,113 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed 100% button | after 100% out=true cut=true cursor=grab moved=true pic=2000x1400@-742,-437 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed Width button | before 18% out=false cut=false cursor=auto moved=false pic=351x263@10,131 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed Width button | after 18% out=false cut=false cursor=auto moved=false pic=351x246@10,140 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed Ctrl+wheel in x3 | before 50% out=false cut=false cursor=auto moved=false pic=200x150@86,207 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=1000x700@-314,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed double click | before 100% out=true cut=false cursor=grab moved=true pic=400x300@-14,207 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 mixed double click | after 100% out=true cut=true cursor=grab moved=true pic=2000x1400@-742,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both fit as opened/Fit button | before 100% out=false cut=false cursor=auto moved=false pic=300x200@36,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both fit as opened/Fit button | after 100% out=false cut=false cursor=auto moved=false pic=300x200@36,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both + button once | before 150% out=true cut=false cursor=grab moved=true pic=450x300@-39,113 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both + button once | after 150% out=true cut=true cursor=grab moved=true pic=450x300@-39,113 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both + button x3 | before 300% out=true cut=true cursor=grab moved=true pic=900x600@-264,-37 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both + button x3 | after 300% out=true cut=true cursor=grab moved=true pic=900x600@-264,-37 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both - button from 100% | before 67% out=false cut=false cursor=auto moved=false pic=201x134@85,196 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both - button from 100% | after 67% out=false cut=false cursor=auto moved=false pic=201x134@85,196 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both = key x2 | before 200% out=true cut=false cursor=grab moved=true pic=600x400@-114,63 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both = key x2 | after 200% out=true cut=true cursor=grab moved=true pic=600x400@-114,63 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both - key from 100% | before 67% out=false cut=false cursor=auto moved=false pic=201x134@85,196 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both - key from 100% | after 67% out=false cut=false cursor=auto moved=false pic=201x134@85,196 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both 1 key | before 100% out=false cut=false cursor=auto moved=false pic=300x200@36,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both 1 key | after 100% out=false cut=false cursor=auto moved=false pic=300x200@36,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both 2 key | before 100% out=false cut=false cursor=auto moved=false pic=300x200@36,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both 2 key | after 100% out=false cut=false cursor=auto moved=false pic=300x200@36,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both 0 key after 1 | before 100% out=false cut=false cursor=auto moved=false pic=300x200@36,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both 0 key after 1 | after 100% out=false cut=false cursor=auto moved=false pic=300x200@36,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both 100% button | before 100% out=false cut=false cursor=auto moved=false pic=300x200@36,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both 100% button | after 100% out=false cut=false cursor=auto moved=false pic=300x200@36,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both Width button | before 100% out=false cut=false cursor=auto moved=false pic=300x200@36,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both Width button | after 100% out=false cut=false cursor=auto moved=false pic=300x200@36,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both Ctrl+wheel in x3 | before 300% out=true cut=true cursor=grab moved=true pic=900x600@-262,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both Ctrl+wheel in x3 | after 300% out=true cut=true cursor=grab moved=true pic=900x600@-262,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both double click | before 100% out=false cut=false cursor=auto moved=false pic=300x200@36,150 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1 1440x900 small-both double click | after 100% out=false cut=false cursor=auto moved=false pic=300x200@36,150 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-one fit as opened/Fit button | after 100% out=false cut=false cursor=auto moved=false pic=200x133@279,197 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-one + button once | after 150% out=false cut=false cursor=auto moved=false pic=300x200@229,163 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-one + button x3 | after 300% out=false cut=false cursor=auto moved=false pic=600x400@79,63 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-one - button from 100% | after 67% out=false cut=false cursor=auto moved=false pic=134x89@312,219 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-one = key x2 | after 200% out=false cut=false cursor=auto moved=false pic=400x267@179,130 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-one - key from 100% | after 67% out=false cut=false cursor=auto moved=false pic=134x89@312,219 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-one 1 key | after 100% out=false cut=false cursor=auto moved=false pic=200x133@279,197 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-one 2 key | after 100% out=false cut=false cursor=auto moved=false pic=200x133@279,197 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-one 0 key after 1 | after 100% out=false cut=false cursor=auto moved=false pic=200x133@279,197 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-one 100% button | after 100% out=false cut=false cursor=auto moved=false pic=200x133@279,197 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-one Width button | after 100% out=false cut=false cursor=auto moved=false pic=200x133@279,197 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-one Ctrl+wheel in x3 | after 300% out=false cut=false cursor=auto moved=false pic=600x400@80,126 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-one double click | after 100% out=false cut=false cursor=auto moved=false pic=200x133@279,150 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 icon-one fit as opened/Fit button | after 100% out=false cut=false cursor=auto moved=false pic=16x16@371,255 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 icon-one + button once | after 150% out=false cut=false cursor=auto moved=false pic=24x24@367,251 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 icon-one + button x3 | after 300% out=false cut=false cursor=auto moved=false pic=48x48@355,239 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 icon-one - button from 100% | after 67% out=false cut=false cursor=auto moved=false pic=11x11@374,258 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 icon-one = key x2 | after 200% out=false cut=false cursor=auto moved=false pic=32x32@363,247 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 icon-one - key from 100% | after 67% out=false cut=false cursor=auto moved=false pic=11x11@374,258 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 icon-one 1 key | after 100% out=false cut=false cursor=auto moved=false pic=16x16@371,255 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 icon-one 2 key | after 100% out=false cut=false cursor=auto moved=false pic=16x16@371,255 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 icon-one 0 key after 1 | after 100% out=false cut=false cursor=auto moved=false pic=16x16@371,255 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 icon-one 100% button | after 100% out=false cut=false cursor=auto moved=false pic=16x16@371,255 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 icon-one Width button | after 100% out=false cut=false cursor=auto moved=false pic=16x16@371,255 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 icon-one Ctrl+wheel in x3 | after 300% out=false cut=false cursor=auto moved=false pic=48x48@356,150 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 icon-one double click | after 100% out=false cut=false cursor=auto moved=false pic=16x16@371,150 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-one fit as opened/Fit button | after 58% out=false cut=false cursor=auto moved=false pic=738x415@10,55 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-one + button once | after 67% out=true cut=true cursor=grab moved=true pic=858x482@-50,22 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-one + button x3 | after 150% out=true cut=true cursor=grab moved=true pic=1920x1080@-581,-277 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=858x482@-50,22 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-one = key x2 | after 100% out=true cut=true cursor=grab moved=true pic=1280x720@-261,-97 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=858x482@-50,22 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=1280x720@-261,-97 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-one 2 key | after 58% out=false cut=false cursor=auto moved=false pic=738x415@10,55 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-one 0 key after 1 | after 58% out=false cut=false cursor=auto moved=false pic=738x415@10,55 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=1280x720@-261,-97 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-one Width button | after 58% out=false cut=false cursor=auto moved=false pic=738x415@10,55 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-one Ctrl+wheel in x3 | after 150% out=true cut=true cursor=grab moved=true pic=1920x1080@-581,-96 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-one double click | after 100% out=true cut=true cursor=grab moved=true pic=1280x720@-261,-14 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both fit as opened/Fit button | before 27% out=false cut=false cursor=auto moved=false pic=351x197@10,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both fit as opened/Fit button | after 27% out=false cut=false cursor=auto moved=false pic=351x197@10,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both + button once | before 33% out=true cut=false cursor=grab moved=true pic=422x238@-26,144 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both + button once | after 33% out=true cut=true cursor=grab moved=true pic=422x238@-21,144 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both + button x3 | before 67% out=true cut=false cursor=grab moved=true pic=858x482@-243,21 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both + button x3 | after 67% out=true cut=true cursor=grab moved=true pic=858x482@-243,21 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both - button from 100% | before 67% out=true cut=false cursor=grab moved=true pic=858x482@-243,21 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=858x482@-243,21 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both = key x2 | before 50% out=true cut=false cursor=grab moved=true pic=640x360@-135,83 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both = key x2 | after 50% out=true cut=true cursor=grab moved=true pic=640x360@-135,83 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both - key from 100% | before 67% out=true cut=false cursor=grab moved=true pic=858x482@-243,21 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=858x482@-243,21 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=1280x720@-455,-97 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=1280x720@-455,-97 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both 2 key | before 27% out=false cut=false cursor=auto moved=false pic=351x197@10,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both 2 key | after 27% out=false cut=false cursor=auto moved=false pic=351x197@10,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both 0 key after 1 | before 27% out=false cut=false cursor=auto moved=false pic=351x197@10,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both 0 key after 1 | after 27% out=false cut=false cursor=auto moved=false pic=351x197@10,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=1280x720@-455,-97 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=1280x720@-455,-97 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both Width button | before 27% out=false cut=false cursor=auto moved=false pic=351x197@10,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both Width button | after 27% out=false cut=false cursor=auto moved=false pic=351x197@10,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both Ctrl+wheel in x3 | before 67% out=true cut=false cursor=grab moved=true pic=858x482@-243,43 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both Ctrl+wheel in x3 | after 67% out=true cut=true cursor=grab moved=true pic=858x482@-243,43 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both double click | before 100% out=true cut=true cursor=grab moved=true pic=1280x720@-453,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mid-both double click | after 100% out=true cut=true cursor=grab moved=true pic=1280x720@-453,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-one fit as opened/Fit button | after 18% out=false cut=false cursor=auto moved=false pic=738x492@10,17 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-one + button once | after 25% out=true cut=true cursor=grab moved=true pic=1000x667@-121,-70 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-one + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=2000x1333@-621,-403 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=2680x1787@-960,-629 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-one = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=1320x880@-281,-177 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=2680x1787@-960,-629 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=4000x2667@-1621,-1070 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-one 2 key | after 18% out=false cut=false cursor=auto moved=false pic=738x492@10,17 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-one 0 key after 1 | after 18% out=false cut=false cursor=auto moved=false pic=738x492@10,17 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=4000x2667@-1621,-1070 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-one Width button | after 18% out=false cut=false cursor=auto moved=false pic=738x492@10,17 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-one Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=2000x1333@-621,-211 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-one double click | after 100% out=true cut=true cursor=grab moved=true pic=4000x2667@-1621,-571 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both fit as opened/Fit button | before 9% out=false cut=false cursor=auto moved=false pic=351x234@10,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both fit as opened/Fit button | after 9% out=false cut=false cursor=auto moved=false pic=351x234@10,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both + button once | before 25% out=true cut=true cursor=grab moved=true pic=1000x667@-315,-70 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both + button once | after 25% out=true cut=true cursor=grab moved=true pic=1000x667@-315,-70 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both + button x3 | before 50% out=true cut=true cursor=grab moved=true pic=2000x1333@-815,-403 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=2000x1333@-815,-403 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=2680x1787@-1155,-629 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=2680x1787@-1155,-629 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both = key x2 | before 33% out=true cut=true cursor=grab moved=true pic=1320x880@-475,-177 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=1320x880@-475,-177 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=2680x1787@-1155,-629 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=2680x1787@-1155,-629 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=4000x2667@-1815,-1070 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=4000x2667@-1815,-1070 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both 2 key | before 9% out=false cut=false cursor=auto moved=false pic=351x234@10,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both 2 key | after 9% out=false cut=false cursor=auto moved=false pic=351x234@10,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both 0 key after 1 | before 9% out=false cut=false cursor=auto moved=false pic=351x234@10,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both 0 key after 1 | after 9% out=false cut=false cursor=auto moved=false pic=351x234@10,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=4000x2667@-1815,-1070 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=4000x2667@-1815,-1070 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both Width button | before 9% out=false cut=false cursor=auto moved=false pic=351x234@10,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both Width button | after 9% out=false cut=false cursor=auto moved=false pic=351x234@10,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both Ctrl+wheel in x3 | before 50% out=true cut=true cursor=grab moved=true pic=2000x1333@-812,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=2000x1333@-812,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both double click | before 100% out=true cut=true cursor=grab moved=true pic=4000x2667@-1809,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 huge-both double click | after 100% out=true cut=true cursor=grab moved=true pic=4000x2667@-1809,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-one fit as opened/Fit button | after 32% out=false cut=false cursor=auto moved=false pic=189x505@284,11 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-one + button once | after 33% out=true cut=false cursor=grab moved=true pic=198x528@280,-1 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-one + button x3 | after 67% out=true cut=true cursor=grab moved=true pic=402x1072@179,-273 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=402x1072@179,-273 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-one = key x2 | after 50% out=true cut=true cursor=grab moved=true pic=300x800@229,-137 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=402x1072@179,-272 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=600x1600@79,-537 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-one 2 key | after 100% out=true cut=true cursor=grab moved=true pic=600x1600@79,0 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-one 0 key after 1 | after 32% out=false cut=false cursor=auto moved=false pic=189x505@284,11 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=600x1600@79,-537 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-one Width button | after 100% out=true cut=true cursor=grab moved=true pic=600x1600@79,0 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-one Ctrl+wheel in x3 | after 67% out=true cut=true cursor=grab moved=true pic=402x1072@178,-146 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-one double click | after 100% out=true cut=true cursor=grab moved=true pic=600x1600@79,-292 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both fit as opened/Fit button | before 32% out=false cut=false cursor=auto moved=false pic=189x505@91,11 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both fit as opened/Fit button | after 32% out=false cut=false cursor=auto moved=false pic=189x505@91,11 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both + button once | before 33% out=true cut=false cursor=grab moved=true pic=198x528@87,-1 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both + button once | after 33% out=true cut=false cursor=grab moved=true pic=198x528@87,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both + button x3 | before 67% out=true cut=true cursor=grab moved=true pic=402x1072@-15,-273 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both + button x3 | after 67% out=true cut=true cursor=grab moved=true pic=402x1072@-1,-273 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=402x1072@-1,-273 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=402x1072@-1,-273 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both = key x2 | before 50% out=true cut=true cursor=grab moved=true pic=300x800@36,-137 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both = key x2 | after 50% out=true cut=true cursor=grab moved=true pic=300x800@36,-137 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=402x1072@-15,-272 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=402x1072@-1,-272 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=600x1600@-115,-537 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=600x1600@-115,-537 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both 2 key | before 59% out=true cut=true cursor=grab moved=true pic=351x936@10,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both 2 key | after 59% out=true cut=true cursor=grab moved=true pic=351x936@10,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both 0 key after 1 | before 32% out=false cut=false cursor=auto moved=false pic=189x505@91,11 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both 0 key after 1 | after 32% out=false cut=false cursor=auto moved=false pic=189x505@91,11 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=600x1600@-115,-537 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=600x1600@-115,-537 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both Width button | before 59% out=true cut=true cursor=grab moved=true pic=351x936@10,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both Width button | after 59% out=true cut=true cursor=grab moved=true pic=351x936@10,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both Ctrl+wheel in x3 | before 67% out=true cut=true cursor=grab moved=true pic=402x1072@-15,-146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both Ctrl+wheel in x3 | after 67% out=true cut=true cursor=grab moved=true pic=402x1072@-1,-146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both double click | before 100% out=true cut=true cursor=grab moved=true pic=600x1600@-113,-292 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 tall-both double click | after 100% out=true cut=true cursor=grab moved=true pic=600x1600@-113,-292 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-one fit as opened/Fit button | after 37% out=false cut=false cursor=auto moved=false pic=738x221@10,152 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-one + button once | after 50% out=true cut=true cursor=grab moved=true pic=1000x300@-121,113 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-one + button x3 | after 100% out=true cut=true cursor=grab moved=true pic=2000x600@-621,-36 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1340x402@-291,63 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-one = key x2 | after 67% out=true cut=true cursor=grab moved=true pic=1340x402@-291,63 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1340x402@-291,63 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=2000x600@-621,-37 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-one 2 key | after 37% out=false cut=false cursor=auto moved=false pic=738x221@10,152 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-one 0 key after 1 | after 37% out=false cut=false cursor=auto moved=false pic=738x221@10,152 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=2000x600@-621,-37 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-one Width button | after 37% out=false cut=false cursor=auto moved=false pic=738x221@10,152 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-one Ctrl+wheel in x3 | after 100% out=true cut=true cursor=grab moved=true pic=2000x600@-621,0 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-one double click | after 100% out=true cut=true cursor=grab moved=true pic=2000x600@-621,0 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both fit as opened/Fit button | before 18% out=false cut=false cursor=auto moved=false pic=351x105@10,210 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both fit as opened/Fit button | after 18% out=false cut=false cursor=auto moved=false pic=351x105@10,210 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both + button once | before 25% out=true cut=false cursor=grab moved=true pic=500x150@-65,188 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both + button once | after 25% out=true cut=true cursor=grab moved=true pic=500x150@-65,188 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both + button x3 | before 50% out=true cut=false cursor=grab moved=true pic=1000x300@-315,113 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=1000x300@-315,113 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=1340x402@-485,62 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1340x402@-485,62 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both = key x2 | before 33% out=true cut=false cursor=grab moved=true pic=660x198@-145,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=660x198@-145,164 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=1340x402@-485,62 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1340x402@-485,62 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=2000x600@-815,-37 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=2000x600@-815,-37 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both 2 key | before 18% out=false cut=false cursor=auto moved=false pic=351x105@10,211 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both 2 key | after 18% out=false cut=false cursor=auto moved=false pic=351x105@10,211 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both 0 key after 1 | before 18% out=false cut=false cursor=auto moved=false pic=351x105@10,210 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both 0 key after 1 | after 18% out=false cut=false cursor=auto moved=false pic=351x105@10,210 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=2000x600@-815,-37 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=2000x600@-815,-37 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both Width button | before 18% out=false cut=false cursor=auto moved=false pic=351x105@10,211 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both Width button | after 18% out=false cut=false cursor=auto moved=false pic=351x105@10,211 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both Ctrl+wheel in x3 | before 50% out=true cut=false cursor=grab moved=true pic=1000x300@-313,150 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=1000x300@-313,150 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both double click | before 100% out=true cut=true cursor=grab moved=true pic=2000x600@-812,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 wide-both double click | after 100% out=true cut=true cursor=grab moved=true pic=2000x600@-812,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-one fit as opened/Fit button | after 100% out=false cut=false cursor=auto moved=false pic=733x467@12,29 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-one + button once | after 150% out=true cut=true cursor=grab moved=true pic=1100x700@-171,-87 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-one + button x3 | after 300% out=true cut=true cursor=grab moved=true pic=2200x1400@-721,-437 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-one - button from 100% | after 67% out=false cut=false cursor=auto moved=false pic=491x313@133,107 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-one = key x2 | after 200% out=true cut=true cursor=grab moved=true pic=1467x933@-355,-204 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-one - key from 100% | after 67% out=false cut=false cursor=auto moved=false pic=491x313@133,107 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-one 1 key | after 100% out=false cut=false cursor=auto moved=false pic=733x467@12,29 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-one 2 key | after 100% out=false cut=false cursor=auto moved=false pic=733x467@12,29 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-one 0 key after 1 | after 100% out=false cut=false cursor=auto moved=false pic=733x467@12,29 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-one 100% button | after 100% out=false cut=false cursor=auto moved=false pic=733x467@12,29 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-one Width button | after 100% out=false cut=false cursor=auto moved=false pic=733x467@12,29 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-one Ctrl+wheel in x3 | after 300% out=true cut=true cursor=grab moved=true pic=2200x1400@-722,-212 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-one double click | after 100% out=false cut=false cursor=auto moved=false pic=733x467@12,29 frame=758x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both fit as opened/Fit button | before 48% out=false cut=false cursor=auto moved=false pic=351x223@10,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both fit as opened/Fit button | after 48% out=false cut=false cursor=auto moved=false pic=351x223@10,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both + button once | before 50% out=false cut=false cursor=auto moved=false pic=367x233@2,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both + button once | after 50% out=false cut=false cursor=auto moved=false pic=367x233@2,146 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both + button x3 | before 100% out=true cut=false cursor=grab moved=true pic=733x467@-182,29 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both + button x3 | after 100% out=true cut=true cursor=grab moved=true pic=733x467@-182,29 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both - button from 100% | before 67% out=true cut=false cursor=grab moved=true pic=491x313@-61,106 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=491x313@-61,106 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both = key x2 | before 67% out=true cut=false cursor=grab moved=true pic=491x313@-61,106 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both = key x2 | after 67% out=true cut=true cursor=grab moved=true pic=491x313@-61,106 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both - key from 100% | before 67% out=true cut=false cursor=grab moved=true pic=491x313@-61,106 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=491x313@-61,106 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both 1 key | before 100% out=true cut=false cursor=grab moved=true pic=733x467@-181,29 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=733x467@-181,29 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both 2 key | before 48% out=false cut=false cursor=auto moved=false pic=351x223@10,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both 2 key | after 48% out=false cut=false cursor=auto moved=false pic=351x223@10,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both 0 key after 1 | before 48% out=false cut=false cursor=auto moved=false pic=351x223@10,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both 0 key after 1 | after 48% out=false cut=false cursor=auto moved=false pic=351x223@10,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both 100% button | before 100% out=true cut=false cursor=grab moved=true pic=733x467@-181,29 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=733x467@-181,29 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both Width button | before 48% out=false cut=false cursor=auto moved=false pic=351x223@10,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both Width button | after 48% out=false cut=false cursor=auto moved=false pic=351x223@10,151 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both Ctrl+wheel in x3 | before 100% out=true cut=false cursor=grab moved=true pic=733x467@-181,59 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both Ctrl+wheel in x3 | after 100% out=true cut=true cursor=grab moved=true pic=733x467@-181,59 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both double click | before 100% out=true cut=false cursor=grab moved=true pic=733x467@-181,59 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 near-both double click | after 100% out=true cut=true cursor=grab moved=true pic=733x467@-181,59 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed fit as opened/Fit button | before 26% out=false cut=false cursor=auto moved=false pic=267x200@52,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed fit as opened/Fit button | after 26% out=false cut=false cursor=auto moved=false pic=351x246@10,140 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed + button once | before 33% out=false cut=false cursor=auto moved=false pic=88x66@141,230 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed + button once | after 33% out=true cut=true cursor=grab moved=true pic=440x308@-35,109 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed + button x3 | before 67% out=false cut=false cursor=auto moved=false pic=179x134@96,196 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed + button x3 | after 67% out=true cut=true cursor=grab moved=true pic=893x625@-261,-49 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed - button from 100% | before 67% out=false cut=false cursor=auto moved=false pic=179x134@96,196 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=893x625@-261,-49 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed = key x2 | before 50% out=false cut=false cursor=auto moved=false pic=133x100@119,213 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed = key x2 | after 50% out=true cut=true cursor=grab moved=true pic=667x467@-148,30 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed - key from 100% | before 67% out=false cut=false cursor=auto moved=false pic=179x134@96,196 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=893x625@-261,-49 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed 1 key | before 100% out=false cut=false cursor=auto moved=false pic=267x200@52,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed 1 key | after 100% out=true cut=true cursor=grab moved=true pic=1333x933@-481,-203 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed 2 key | before 26% out=false cut=false cursor=auto moved=false pic=267x200@52,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed 2 key | after 26% out=false cut=false cursor=auto moved=false pic=351x246@10,140 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed 0 key after 1 | before 26% out=false cut=false cursor=auto moved=false pic=267x200@52,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed 0 key after 1 | after 26% out=false cut=false cursor=auto moved=false pic=351x246@10,140 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed 100% button | before 100% out=false cut=false cursor=auto moved=false pic=267x200@52,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed 100% button | after 100% out=true cut=true cursor=grab moved=true pic=1333x933@-481,-203 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed Width button | before 26% out=false cut=false cursor=auto moved=false pic=267x200@52,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed Width button | after 26% out=false cut=false cursor=auto moved=false pic=351x246@10,140 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed Ctrl+wheel in x3 | before 67% out=false cut=false cursor=auto moved=false pic=179x134@96,207 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed Ctrl+wheel in x3 | after 67% out=true cut=true cursor=grab moved=true pic=893x625@-261,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed double click | before 100% out=false cut=false cursor=auto moved=false pic=267x200@53,207 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 mixed double click | after 100% out=true cut=true cursor=grab moved=true pic=1333x933@-480,0 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both fit as opened/Fit button | before 100% out=false cut=false cursor=auto moved=false pic=200x133@85,197 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both fit as opened/Fit button | after 100% out=false cut=false cursor=auto moved=false pic=200x133@85,197 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both + button once | before 150% out=false cut=false cursor=auto moved=false pic=300x200@35,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both + button once | after 150% out=false cut=false cursor=auto moved=false pic=300x200@35,163 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both + button x3 | before 300% out=true cut=false cursor=grab moved=true pic=600x400@-115,63 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both + button x3 | after 300% out=true cut=true cursor=grab moved=true pic=600x400@-115,63 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both - button from 100% | before 67% out=false cut=false cursor=auto moved=false pic=134x89@119,219 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both - button from 100% | after 67% out=false cut=false cursor=auto moved=false pic=134x89@119,219 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both = key x2 | before 200% out=true cut=false cursor=grab moved=true pic=400x267@-15,130 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both = key x2 | after 200% out=true cut=true cursor=grab moved=true pic=400x267@0,130 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both - key from 100% | before 67% out=false cut=false cursor=auto moved=false pic=134x89@123,219 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both - key from 100% | after 67% out=false cut=false cursor=auto moved=false pic=134x89@123,219 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both 1 key | before 100% out=false cut=false cursor=auto moved=false pic=200x133@85,197 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both 1 key | after 100% out=false cut=false cursor=auto moved=false pic=200x133@85,197 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both 2 key | before 100% out=false cut=false cursor=auto moved=false pic=200x133@85,197 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both 2 key | after 100% out=false cut=false cursor=auto moved=false pic=200x133@85,197 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both 0 key after 1 | before 100% out=false cut=false cursor=auto moved=false pic=200x133@85,197 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both 0 key after 1 | after 100% out=false cut=false cursor=auto moved=false pic=200x133@85,197 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both 100% button | before 100% out=false cut=false cursor=auto moved=false pic=200x133@85,197 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both 100% button | after 100% out=false cut=false cursor=auto moved=false pic=200x133@85,197 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both Width button | before 100% out=false cut=false cursor=auto moved=false pic=200x133@85,197 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both Width button | after 100% out=false cut=false cursor=auto moved=false pic=200x133@85,197 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both Ctrl+wheel in x3 | before 300% out=true cut=false cursor=grab moved=true pic=600x400@-114,126 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both Ctrl+wheel in x3 | after 300% out=true cut=true cursor=grab moved=true pic=600x400@-114,126 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both double click | before 100% out=false cut=false cursor=auto moved=false pic=200x133@85,150 frame=371x526 view=796x663 scroll=796x663
+ok | dpr1.5 1440x900 small-both double click | after 100% out=false cut=false cursor=auto moved=false pic=200x133@85,150 frame=371x526 view=796x663 scroll=796x663
+ok | dpr2 1280x720 small-one fit as opened/Fit button | after 100% out=false cut=false cursor=auto moved=false pic=150x100@224,123 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 small-one + button once | after 150% out=false cut=false cursor=auto moved=false pic=225x150@187,98 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 small-one + button x3 | after 300% out=false cut=false cursor=auto moved=false pic=450x300@74,23 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 small-one - button from 100% | after 67% out=false cut=false cursor=auto moved=false pic=101x67@249,140 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 small-one = key x2 | after 200% out=false cut=false cursor=auto moved=false pic=300x200@149,73 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 small-one - key from 100% | after 67% out=false cut=false cursor=auto moved=false pic=101x67@249,140 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 small-one 1 key | after 100% out=false cut=false cursor=auto moved=false pic=150x100@224,123 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 small-one 2 key | after 100% out=false cut=false cursor=auto moved=false pic=150x100@224,123 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 small-one 0 key after 1 | after 100% out=false cut=false cursor=auto moved=false pic=150x100@224,123 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 small-one 100% button | after 100% out=false cut=false cursor=auto moved=false pic=150x100@224,123 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 small-one Width button | after 100% out=false cut=false cursor=auto moved=false pic=150x100@224,123 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 small-one Ctrl+wheel in x3 | after 300% out=false cut=false cursor=auto moved=false pic=450x300@74,46 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 small-one double click | after 100% out=false cut=false cursor=auto moved=false pic=150x100@224,123 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 icon-one fit as opened/Fit button | after 100% out=false cut=false cursor=auto moved=false pic=12x12@293,167 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 icon-one + button once | after 150% out=false cut=false cursor=auto moved=false pic=18x18@290,164 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 icon-one + button x3 | after 300% out=false cut=false cursor=auto moved=false pic=36x36@281,155 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 icon-one - button from 100% | after 67% out=false cut=false cursor=auto moved=false pic=8x8@295,169 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 icon-one = key x2 | after 200% out=false cut=false cursor=auto moved=false pic=24x24@287,161 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 icon-one - key from 100% | after 67% out=false cut=false cursor=auto moved=false pic=8x8@295,169 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 icon-one 1 key | after 100% out=false cut=false cursor=auto moved=false pic=12x12@293,167 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 icon-one 2 key | after 100% out=false cut=false cursor=auto moved=false pic=12x12@293,167 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 icon-one 0 key after 1 | after 100% out=false cut=false cursor=auto moved=false pic=12x12@293,167 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 icon-one 100% button | after 100% out=false cut=false cursor=auto moved=false pic=12x12@293,167 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 icon-one Width button | after 100% out=false cut=false cursor=auto moved=false pic=12x12@293,167 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 icon-one Ctrl+wheel in x3 | after 300% out=false cut=false cursor=auto moved=false pic=36x36@281,150 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 icon-one double click | after 100% out=false cut=false cursor=auto moved=false pic=12x12@293,150 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 mid-one fit as opened/Fit button | after 60% out=false cut=false cursor=auto moved=false pic=578x325@10,11 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 mid-one + button once | after 67% out=true cut=true cursor=grab moved=true pic=643x362@-22,-8 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 mid-one + button x3 | after 150% out=true cut=true cursor=grab moved=true pic=1440x810@-421,-232 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 mid-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=643x362@-22,-8 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 mid-one = key x2 | after 100% out=true cut=true cursor=grab moved=true pic=960x540@-181,-97 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 mid-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=643x362@-22,-8 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 mid-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=960x540@-181,-97 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 mid-one 2 key | after 60% out=false cut=false cursor=auto moved=false pic=578x325@10,11 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 mid-one 0 key after 1 | after 60% out=false cut=false cursor=auto moved=false pic=578x325@10,11 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 mid-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=960x540@-181,-97 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 mid-one Width button | after 60% out=false cut=false cursor=auto moved=false pic=578x325@10,11 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 mid-one Ctrl+wheel in x3 | after 150% out=true cut=true cursor=grab moved=true pic=1440x810@-421,-197 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 mid-one double click | after 100% out=true cut=true cursor=grab moved=true pic=960x540@-181,-82 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 mid-both fit as opened/Fit button | before 60% out=false cut=false cursor=auto moved=false pic=578x325@10,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both fit as opened/Fit button | after 60% out=false cut=false cursor=auto moved=false pic=578x325@10,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both + button once | before 67% out=true cut=true cursor=grab moved=true pic=643x362@-22,-8 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both + button once | after 67% out=true cut=true cursor=grab moved=true pic=643x362@-15,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both + button x3 | before 150% out=true cut=true cursor=grab moved=true pic=1440x810@-421,-232 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both + button x3 | after 150% out=true cut=true cursor=grab moved=true pic=1440x810@-421,-232 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=643x362@-22,-8 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=643x362@-15,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both = key x2 | before 100% out=true cut=true cursor=grab moved=true pic=960x540@-181,-97 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both = key x2 | after 100% out=true cut=true cursor=grab moved=true pic=960x540@-181,-97 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=643x362@-22,-8 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=643x362@-15,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=960x540@-181,-97 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=960x540@-181,-97 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both 2 key | before 60% out=false cut=false cursor=auto moved=false pic=578x325@10,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both 2 key | after 60% out=false cut=false cursor=auto moved=false pic=578x325@10,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both 0 key after 1 | before 60% out=false cut=false cursor=auto moved=false pic=578x325@10,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both 0 key after 1 | after 60% out=false cut=false cursor=auto moved=false pic=578x325@10,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=960x540@-181,-97 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=960x540@-181,-97 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both Width button | before 60% out=false cut=false cursor=auto moved=false pic=578x325@10,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both Width button | after 60% out=false cut=false cursor=auto moved=false pic=578x325@10,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both Ctrl+wheel in x3 | before 60% out=false cut=false cursor=auto moved=false pic=578x325@10,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both Ctrl+wheel in x3 | after 60% out=false cut=false cursor=auto moved=false pic=578x325@10,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both double click | before 60% out=false cut=false cursor=auto moved=false pic=578x325@10,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mid-both double click | after 60% out=false cut=false cursor=auto moved=false pic=578x325@10,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-one fit as opened/Fit button | after 16% out=false cut=false cursor=auto moved=false pic=488x325@55,11 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 huge-one + button once | after 25% out=true cut=true cursor=grab moved=true pic=750x500@-76,-77 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 huge-one + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=1500x1000@-451,-327 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 huge-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=2010x1340@-706,-497 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 huge-one = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=990x660@-196,-157 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 huge-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=2010x1340@-706,-497 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 huge-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=3000x2000@-1201,-827 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 huge-one 2 key | after 19% out=true cut=true cursor=grab moved=true pic=578x385@10,0 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 huge-one 0 key after 1 | after 16% out=false cut=false cursor=auto moved=false pic=488x325@55,11 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 huge-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=3000x2000@-1201,-827 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 huge-one Width button | after 19% out=true cut=true cursor=grab moved=true pic=578x385@10,0 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 huge-one Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=1500x1000@-451,-279 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 huge-one double click | after 100% out=true cut=true cursor=grab moved=true pic=3000x2000@-1201,-708 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 huge-both fit as opened/Fit button | before 16% out=false cut=false cursor=auto moved=false pic=488x325@55,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both fit as opened/Fit button | after 16% out=false cut=false cursor=auto moved=false pic=488x325@55,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both + button once | before 25% out=true cut=true cursor=grab moved=true pic=750x500@-76,-77 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both + button once | after 25% out=true cut=true cursor=grab moved=true pic=750x500@-76,-77 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both + button x3 | before 50% out=true cut=true cursor=grab moved=true pic=1500x1000@-451,-327 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=1500x1000@-451,-327 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=2010x1340@-706,-497 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=2010x1340@-706,-497 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both = key x2 | before 33% out=true cut=true cursor=grab moved=true pic=990x660@-196,-157 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=990x660@-196,-157 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=2010x1340@-706,-497 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=2010x1340@-706,-497 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=3000x2000@-1201,-827 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=3000x2000@-1201,-827 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both 2 key | before 19% out=true cut=true cursor=grab moved=true pic=578x385@10,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both 2 key | after 19% out=true cut=true cursor=grab moved=true pic=578x385@10,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both 0 key after 1 | before 16% out=false cut=false cursor=auto moved=false pic=488x325@55,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both 0 key after 1 | after 16% out=false cut=false cursor=auto moved=false pic=488x325@55,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=3000x2000@-1201,-827 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=3000x2000@-1201,-827 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both Width button | before 19% out=true cut=true cursor=grab moved=true pic=578x385@10,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both Width button | after 19% out=true cut=true cursor=grab moved=true pic=578x385@10,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both Ctrl+wheel in x3 | before 16% out=false cut=false cursor=auto moved=false pic=488x325@55,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both Ctrl+wheel in x3 | after 16% out=false cut=false cursor=auto moved=false pic=488x325@55,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both double click | before 16% out=false cut=false cursor=auto moved=false pic=488x325@55,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 huge-both double click | after 16% out=false cut=false cursor=auto moved=false pic=488x325@55,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-one fit as opened/Fit button | after 27% out=false cut=false cursor=auto moved=false pic=122x325@238,11 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 tall-one + button once | after 33% out=true cut=true cursor=grab moved=true pic=149x396@225,-25 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 tall-one + button x3 | after 67% out=true cut=true cursor=grab moved=true pic=302x804@149,-229 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 tall-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=302x804@149,-229 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 tall-one = key x2 | after 50% out=true cut=true cursor=grab moved=true pic=225x600@187,-127 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 tall-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=302x804@149,-229 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 tall-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=450x1200@74,-427 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 tall-one 2 key | after 100% out=true cut=true cursor=grab moved=true pic=450x1200@74,0 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 tall-one 0 key after 1 | after 27% out=false cut=false cursor=auto moved=false pic=122x325@238,11 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 tall-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=450x1200@74,-427 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 tall-one Width button | after 100% out=true cut=true cursor=grab moved=true pic=450x1200@74,0 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 tall-one Ctrl+wheel in x3 | after 67% out=true cut=true cursor=grab moved=true pic=302x804@148,-195 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 tall-one double click | after 100% out=true cut=true cursor=grab moved=true pic=450x1200@74,-365 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 tall-both fit as opened/Fit button | before 27% out=false cut=false cursor=auto moved=false pic=122x325@238,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both fit as opened/Fit button | after 27% out=false cut=false cursor=auto moved=false pic=122x325@238,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both + button once | before 33% out=true cut=true cursor=grab moved=true pic=149x396@225,-25 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both + button once | after 33% out=true cut=true cursor=grab moved=true pic=149x396@225,-21 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both + button x3 | before 67% out=true cut=true cursor=grab moved=true pic=302x804@149,-229 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both + button x3 | after 67% out=true cut=true cursor=grab moved=true pic=302x804@149,-229 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=302x804@149,-229 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=302x804@149,-229 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both = key x2 | before 50% out=true cut=true cursor=grab moved=true pic=225x600@187,-127 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both = key x2 | after 50% out=true cut=true cursor=grab moved=true pic=225x600@187,-127 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=302x804@149,-229 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=302x804@149,-229 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=450x1200@74,-427 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=450x1200@74,-427 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both 2 key | before 100% out=true cut=true cursor=grab moved=true pic=450x1200@74,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both 2 key | after 100% out=true cut=true cursor=grab moved=true pic=450x1200@74,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both 0 key after 1 | before 27% out=false cut=false cursor=auto moved=false pic=122x325@238,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both 0 key after 1 | after 27% out=false cut=false cursor=auto moved=false pic=122x325@238,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=450x1200@74,-427 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=450x1200@74,-427 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both Width button | before 100% out=true cut=true cursor=grab moved=true pic=450x1200@74,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both Width button | after 100% out=true cut=true cursor=grab moved=true pic=450x1200@74,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both Ctrl+wheel in x3 | before 27% out=false cut=false cursor=auto moved=false pic=122x325@238,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both Ctrl+wheel in x3 | after 27% out=false cut=false cursor=auto moved=false pic=122x325@238,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both double click | before 27% out=false cut=false cursor=auto moved=false pic=122x325@238,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 tall-both double click | after 27% out=false cut=false cursor=auto moved=false pic=122x325@238,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 wide-one fit as opened/Fit button | after 39% out=false cut=false cursor=auto moved=false pic=578x173@10,86 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 wide-one + button once | after 50% out=true cut=true cursor=grab moved=true pic=750x225@-76,61 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 wide-one + button x3 | after 100% out=true cut=true cursor=grab moved=true pic=1500x450@-451,-51 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 wide-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1005x302@-203,23 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 wide-one = key x2 | after 67% out=true cut=true cursor=grab moved=true pic=1005x302@-203,23 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 wide-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1005x302@-203,23 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 wide-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=1500x450@-451,-52 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 wide-one 2 key | after 39% out=false cut=false cursor=auto moved=false pic=578x173@10,87 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 wide-one 0 key after 1 | after 39% out=false cut=false cursor=auto moved=false pic=578x173@10,86 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 wide-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=1500x450@-451,-52 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 wide-one Width button | after 39% out=false cut=false cursor=auto moved=false pic=578x173@10,87 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 wide-one Ctrl+wheel in x3 | after 100% out=true cut=true cursor=grab moved=true pic=1500x450@-451,-15 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 wide-one double click | after 100% out=true cut=true cursor=grab moved=true pic=1500x450@-451,-15 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 wide-both fit as opened/Fit button | before 39% out=false cut=false cursor=auto moved=false pic=578x173@10,10 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both fit as opened/Fit button | after 39% out=false cut=false cursor=auto moved=false pic=578x173@10,10 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both + button once | before 50% out=true cut=true cursor=grab moved=true pic=750x225@-76,-16 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both + button once | after 50% out=true cut=true cursor=grab moved=true pic=750x225@-76,-1 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both + button x3 | before 100% out=true cut=true cursor=grab moved=true pic=1500x450@-451,-129 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both + button x3 | after 100% out=true cut=true cursor=grab moved=true pic=1500x450@-451,-129 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=1005x302@-203,-54 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1005x302@-203,-54 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both = key x2 | before 67% out=true cut=true cursor=grab moved=true pic=1005x302@-203,-54 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both = key x2 | after 67% out=true cut=true cursor=grab moved=true pic=1005x302@-203,-54 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=1005x302@-203,-54 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1005x302@-203,-54 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=1500x450@-451,-128 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=1500x450@-451,-128 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both 2 key | before 39% out=false cut=false cursor=auto moved=false pic=578x173@10,10 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both 2 key | after 39% out=false cut=false cursor=auto moved=false pic=578x173@10,10 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both 0 key after 1 | before 39% out=false cut=false cursor=auto moved=false pic=578x173@10,10 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both 0 key after 1 | after 39% out=false cut=false cursor=auto moved=false pic=578x173@10,10 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=1500x450@-451,-128 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=1500x450@-451,-128 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both Width button | before 39% out=false cut=false cursor=auto moved=false pic=578x173@10,10 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both Width button | after 39% out=false cut=false cursor=auto moved=false pic=578x173@10,10 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both Ctrl+wheel in x3 | before 100% out=true cut=true cursor=grab moved=true pic=1500x450@-451,-128 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both Ctrl+wheel in x3 | after 100% out=true cut=true cursor=grab moved=true pic=1500x450@-451,-128 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both double click | before 100% out=true cut=true cursor=grab moved=true pic=1500x450@-451,-128 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 wide-both double click | after 100% out=true cut=true cursor=grab moved=true pic=1500x450@-451,-128 frame=598x193 view=636x483 scroll=636x574
+ok | dpr2 1280x720 near-one fit as opened/Fit button | after 93% out=false cut=false cursor=auto moved=false pic=511x325@44,11 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 near-one + button once | after 100% out=true cut=false cursor=grab moved=true pic=550x350@24,-2 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 near-one + button x3 | after 200% out=true cut=true cursor=grab moved=true pic=1100x700@-251,-177 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 near-one - button from 100% | after 93% out=false cut=false cursor=auto moved=false pic=511x325@44,11 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 near-one = key x2 | after 150% out=true cut=true cursor=grab moved=true pic=825x525@-113,-89 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 near-one - key from 100% | after 93% out=false cut=false cursor=auto moved=false pic=511x325@44,11 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 near-one 1 key | after 100% out=true cut=false cursor=grab moved=true pic=550x350@24,-2 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 near-one 2 key | after 100% out=true cut=false cursor=grab moved=true pic=550x350@24,0 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 near-one 0 key after 1 | after 93% out=false cut=false cursor=auto moved=false pic=511x325@44,11 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 near-one 100% button | after 100% out=true cut=false cursor=grab moved=true pic=550x350@24,-2 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 near-one Width button | after 100% out=true cut=false cursor=grab moved=true pic=550x350@24,0 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 near-one Ctrl+wheel in x3 | after 200% out=true cut=true cursor=grab moved=true pic=1100x700@-251,-150 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 near-one double click | after 100% out=true cut=false cursor=grab moved=true pic=550x350@24,0 frame=598x346 view=636x483 scroll=636x483
+ok | dpr2 1280x720 near-both fit as opened/Fit button | before 93% out=false cut=false cursor=auto moved=false pic=511x325@44,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both fit as opened/Fit button | after 93% out=false cut=false cursor=auto moved=false pic=511x325@44,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both + button once | before 100% out=true cut=false cursor=grab moved=true pic=550x350@24,-2 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both + button once | after 100% out=true cut=false cursor=grab moved=true pic=550x350@24,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both + button x3 | before 200% out=true cut=true cursor=grab moved=true pic=1100x700@-251,-177 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both + button x3 | after 200% out=true cut=true cursor=grab moved=true pic=1100x700@-251,-177 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both - button from 100% | before 93% out=false cut=false cursor=auto moved=false pic=511x325@44,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both - button from 100% | after 93% out=false cut=false cursor=auto moved=false pic=511x325@44,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both = key x2 | before 150% out=true cut=true cursor=grab moved=true pic=825x525@-113,-90 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both = key x2 | after 150% out=true cut=true cursor=grab moved=true pic=825x525@-113,-90 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both - key from 100% | before 93% out=false cut=false cursor=auto moved=false pic=511x325@44,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both - key from 100% | after 93% out=false cut=false cursor=auto moved=false pic=511x325@44,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both 1 key | before 100% out=true cut=false cursor=grab moved=true pic=550x350@24,-2 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both 1 key | after 100% out=true cut=false cursor=grab moved=true pic=550x350@24,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both 2 key | before 100% out=true cut=false cursor=grab moved=true pic=550x350@24,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both 2 key | after 100% out=true cut=false cursor=grab moved=true pic=550x350@24,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both 0 key after 1 | before 93% out=false cut=false cursor=auto moved=false pic=511x325@44,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both 0 key after 1 | after 93% out=false cut=false cursor=auto moved=false pic=511x325@44,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both 100% button | before 100% out=true cut=false cursor=grab moved=true pic=550x350@24,-2 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both 100% button | after 100% out=true cut=false cursor=grab moved=true pic=550x350@24,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both Width button | before 100% out=true cut=false cursor=grab moved=true pic=550x350@24,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both Width button | after 100% out=true cut=false cursor=grab moved=true pic=550x350@24,0 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both Ctrl+wheel in x3 | before 93% out=false cut=false cursor=auto moved=false pic=511x325@44,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both Ctrl+wheel in x3 | after 93% out=false cut=false cursor=auto moved=false pic=511x325@44,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both double click | before 93% out=false cut=false cursor=auto moved=false pic=511x325@44,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 near-both double click | after 93% out=false cut=false cursor=auto moved=false pic=511x325@44,10 frame=598x345 view=636x483 scroll=636x877
+ok | dpr2 1280x720 mixed fit as opened/Fit button | before 46% out=false cut=false cursor=auto moved=false pic=200x150@199,10 frame=598x170 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed fit as opened/Fit button | after 46% out=false cut=false cursor=auto moved=false pic=464x325@67,10 frame=598x345 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed + button once | before 50% out=false cut=false cursor=auto moved=false pic=100x75@249,48 frame=598x170 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed + button once | after 50% out=true cut=false cursor=grab moved=true pic=500x350@49,-2 frame=598x345 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed + button x3 | before 100% out=false cut=false cursor=auto moved=false pic=200x150@199,10 frame=598x170 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed + button x3 | after 100% out=true cut=true cursor=grab moved=true pic=1000x700@-201,-177 frame=598x345 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed - button from 100% | before 67% out=false cut=false cursor=auto moved=false pic=134x101@232,35 frame=598x170 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=670x469@-36,-62 frame=598x345 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed = key x2 | before 67% out=false cut=false cursor=auto moved=false pic=134x101@232,35 frame=598x170 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed = key x2 | after 67% out=true cut=true cursor=grab moved=true pic=670x469@-36,-62 frame=598x345 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed - key from 100% | before 67% out=false cut=false cursor=auto moved=false pic=134x101@232,35 frame=598x170 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=670x469@-36,-62 frame=598x345 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed 1 key | before 100% out=false cut=false cursor=auto moved=false pic=200x150@199,10 frame=598x170 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed 1 key | after 100% out=true cut=true cursor=grab moved=true pic=1000x700@-201,-177 frame=598x345 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed 2 key | before 58% out=false cut=false cursor=auto moved=false pic=200x150@199,10 frame=598x170 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed 2 key | after 58% out=true cut=true cursor=grab moved=true pic=578x405@10,0 frame=598x345 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed 0 key after 1 | before 46% out=false cut=false cursor=auto moved=false pic=200x150@199,10 frame=598x170 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed 0 key after 1 | after 46% out=false cut=false cursor=auto moved=false pic=464x325@67,10 frame=598x345 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed 100% button | before 100% out=false cut=false cursor=auto moved=false pic=200x150@199,10 frame=598x170 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed 100% button | after 100% out=true cut=true cursor=grab moved=true pic=1000x700@-201,-177 frame=598x345 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed Width button | before 58% out=false cut=false cursor=auto moved=false pic=200x150@199,10 frame=598x170 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed Width button | after 58% out=true cut=true cursor=grab moved=true pic=578x405@10,0 frame=598x345 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed Ctrl+wheel in x3 | before 46% out=false cut=false cursor=auto moved=false pic=200x150@199,10 frame=598x170 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed Ctrl+wheel in x3 | after 46% out=false cut=false cursor=auto moved=false pic=464x325@67,10 frame=598x345 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed double click | before 46% out=false cut=false cursor=auto moved=false pic=200x150@199,10 frame=598x170 view=636x483 scroll=636x702
+ok | dpr2 1280x720 mixed double click | after 46% out=false cut=false cursor=auto moved=false pic=464x325@67,10 frame=598x345 view=636x483 scroll=636x702
+ok | dpr2 1280x720 small-both fit as opened/Fit button | before 100% out=false cut=false cursor=auto moved=false pic=150x100@224,30 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both fit as opened/Fit button | after 100% out=false cut=false cursor=auto moved=false pic=150x100@224,30 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both + button once | before 150% out=false cut=false cursor=auto moved=false pic=225x150@187,5 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both + button once | after 150% out=false cut=false cursor=auto moved=false pic=225x150@187,5 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both + button x3 | before 300% out=true cut=false cursor=grab moved=true pic=450x300@74,-70 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both + button x3 | after 300% out=true cut=true cursor=grab moved=true pic=450x300@74,-70 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both - button from 100% | before 67% out=false cut=false cursor=auto moved=false pic=101x67@249,47 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both - button from 100% | after 67% out=false cut=false cursor=auto moved=false pic=101x67@249,47 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both = key x2 | before 200% out=true cut=false cursor=grab moved=true pic=300x200@149,-20 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both = key x2 | after 200% out=true cut=true cursor=grab moved=true pic=300x200@149,-10 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both - key from 100% | before 67% out=false cut=false cursor=auto moved=false pic=101x67@249,50 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both - key from 100% | after 67% out=false cut=false cursor=auto moved=false pic=101x67@249,50 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both 1 key | before 100% out=false cut=false cursor=auto moved=false pic=150x100@224,30 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both 1 key | after 100% out=false cut=false cursor=auto moved=false pic=150x100@224,30 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both 2 key | before 100% out=false cut=false cursor=auto moved=false pic=150x100@224,30 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both 2 key | after 100% out=false cut=false cursor=auto moved=false pic=150x100@224,30 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both 0 key after 1 | before 100% out=false cut=false cursor=auto moved=false pic=150x100@224,30 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both 0 key after 1 | after 100% out=false cut=false cursor=auto moved=false pic=150x100@224,30 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both 100% button | before 100% out=false cut=false cursor=auto moved=false pic=150x100@224,30 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both 100% button | after 100% out=false cut=false cursor=auto moved=false pic=150x100@224,30 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both Width button | before 100% out=false cut=false cursor=auto moved=false pic=150x100@224,30 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both Width button | after 100% out=false cut=false cursor=auto moved=false pic=150x100@224,30 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both Ctrl+wheel in x3 | before 300% out=true cut=false cursor=grab moved=true pic=450x300@74,-70 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both Ctrl+wheel in x3 | after 300% out=true cut=true cursor=grab moved=true pic=450x300@74,-70 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both double click | before 100% out=false cut=false cursor=auto moved=false pic=150x100@224,30 frame=598x160 view=636x483 scroll=636x507
+ok | dpr2 1280x720 small-both double click | after 100% out=false cut=false cursor=auto moved=false pic=150x100@224,30 frame=598x160 view=636x483 scroll=636x507
+ok | dpr1 900x560 small-one fit as opened/Fit button | after 70% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 small-one + button once | after 100% out=true cut=true cursor=grab moved=true pic=300x200@9,-20 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 small-one + button x3 | after 200% out=true cut=true cursor=grab moved=true pic=600x400@-141,-120 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 small-one - button from 100% | after 70% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 small-one = key x2 | after 150% out=true cut=true cursor=grab moved=true pic=450x300@-66,-70 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 small-one - key from 100% | after 70% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 small-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=300x200@9,-20 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 small-one 2 key | after 99% out=true cut=true cursor=grab moved=true pic=298x199@10,0 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 small-one 0 key after 1 | after 70% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 small-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=300x200@9,-20 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 small-one Width button | after 99% out=true cut=true cursor=grab moved=true pic=298x199@10,0 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 small-one Ctrl+wheel in x3 | after 200% out=true cut=true cursor=grab moved=true pic=600x400@-141,-120 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 small-one double click | after 100% out=true cut=true cursor=grab moved=true pic=300x200@9,-20 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 icon-one fit as opened/Fit button | after 100% out=false cut=false cursor=auto moved=false pic=24x24@147,68 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 icon-one + button once | after 150% out=false cut=false cursor=auto moved=false pic=36x36@141,62 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 icon-one + button x3 | after 300% out=false cut=false cursor=auto moved=false pic=72x72@123,44 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 icon-one - button from 100% | after 67% out=false cut=false cursor=auto moved=false pic=16x16@151,72 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 icon-one = key x2 | after 200% out=false cut=false cursor=auto moved=false pic=48x48@135,56 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 icon-one - key from 100% | after 67% out=false cut=false cursor=auto moved=false pic=16x16@151,72 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 icon-one 1 key | after 100% out=false cut=false cursor=auto moved=false pic=24x24@147,68 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 icon-one 2 key | after 100% out=false cut=false cursor=auto moved=false pic=24x24@147,68 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 icon-one 0 key after 1 | after 100% out=false cut=false cursor=auto moved=false pic=24x24@147,68 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 icon-one 100% button | after 100% out=false cut=false cursor=auto moved=false pic=24x24@147,68 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 icon-one Width button | after 100% out=false cut=false cursor=auto moved=false pic=24x24@147,68 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 icon-one Ctrl+wheel in x3 | after 300% out=false cut=false cursor=auto moved=false pic=72x72@123,44 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 icon-one double click | after 100% out=false cut=false cursor=auto moved=false pic=24x24@147,68 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 mid-one fit as opened/Fit button | after 13% out=false cut=false cursor=auto moved=false pic=249x140@35,10 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 mid-one + button once | after 25% out=true cut=true cursor=grab moved=true pic=480x270@-81,-55 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 mid-one + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=960x540@-321,-190 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 mid-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1286x724@-484,-282 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 mid-one = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=634x356@-158,-98 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 mid-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1286x724@-485,-281 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 mid-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-801,-460 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 mid-one 2 key | after 16% out=true cut=true cursor=grab moved=true pic=298x168@10,0 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 mid-one 0 key after 1 | after 13% out=false cut=false cursor=auto moved=false pic=249x140@35,10 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 mid-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-801,-460 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 mid-one Width button | after 16% out=true cut=true cursor=grab moved=true pic=298x168@10,0 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 mid-one Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=960x540@-321,-190 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 mid-one double click | after 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-801,-460 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 mid-both fit as opened/Fit button | before 13% out=false cut=false cursor=auto moved=false pic=249x140@35,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both fit as opened/Fit button | after 13% out=false cut=false cursor=auto moved=false pic=249x140@35,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both + button once | before 25% out=true cut=true cursor=grab moved=true pic=480x270@-81,-55 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both + button once | after 25% out=true cut=true cursor=grab moved=true pic=480x270@-81,-55 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both + button x3 | before 50% out=true cut=true cursor=grab moved=true pic=960x540@-321,-190 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=960x540@-321,-190 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=1286x724@-484,-282 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1286x724@-484,-282 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both = key x2 | before 33% out=true cut=true cursor=grab moved=true pic=634x356@-158,-98 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=634x356@-158,-98 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=1286x724@-485,-281 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1286x724@-485,-281 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-801,-460 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-801,-460 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both 2 key | before 16% out=true cut=true cursor=grab moved=true pic=298x168@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both 2 key | after 16% out=true cut=false cursor=grab moved=true pic=298x168@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both 0 key after 1 | before 13% out=false cut=false cursor=auto moved=false pic=249x140@35,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both 0 key after 1 | after 13% out=false cut=false cursor=auto moved=false pic=249x140@35,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-801,-460 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=1920x1080@-801,-460 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both Width button | before 16% out=true cut=true cursor=grab moved=true pic=298x168@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both Width button | after 16% out=true cut=false cursor=grab moved=true pic=298x168@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both Ctrl+wheel in x3 | before 13% out=false cut=false cursor=auto moved=false pic=249x140@35,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both Ctrl+wheel in x3 | after 13% out=false cut=false cursor=auto moved=false pic=249x140@35,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both double click | before 13% out=false cut=false cursor=auto moved=false pic=249x140@35,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mid-both double click | after 13% out=false cut=false cursor=auto moved=false pic=249x140@35,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-one fit as opened/Fit button | after 4% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 huge-one + button once | after 25% out=true cut=true cursor=grab moved=true pic=1500x1000@-591,-420 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 huge-one + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=3000x2000@-1341,-920 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 huge-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=4020x2680@-1851,-1260 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 huge-one = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=1980x1320@-831,-580 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 huge-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=4020x2680@-1851,-1260 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 huge-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=6000x4000@-2841,-1920 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 huge-one 2 key | after 5% out=true cut=true cursor=grab moved=true pic=298x199@10,0 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 huge-one 0 key after 1 | after 4% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 huge-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=6000x4000@-2841,-1920 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 huge-one Width button | after 5% out=true cut=true cursor=grab moved=true pic=298x199@10,0 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 huge-one Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=3000x2000@-1341,-920 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 huge-one double click | after 100% out=true cut=true cursor=grab moved=true pic=6000x4000@-2841,-1920 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 huge-both fit as opened/Fit button | before 4% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both fit as opened/Fit button | after 4% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both + button once | before 25% out=true cut=true cursor=grab moved=true pic=1500x1000@-591,-420 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both + button once | after 25% out=true cut=true cursor=grab moved=true pic=1500x1000@-591,-420 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both + button x3 | before 50% out=true cut=true cursor=grab moved=true pic=3000x2000@-1341,-920 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=3000x2000@-1341,-920 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=4020x2680@-1851,-1260 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=4020x2680@-1851,-1260 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both = key x2 | before 33% out=true cut=true cursor=grab moved=true pic=1980x1320@-831,-580 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=1980x1320@-831,-580 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=4020x2680@-1851,-1260 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=4020x2680@-1851,-1260 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=6000x4000@-2841,-1920 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=6000x4000@-2841,-1920 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both 2 key | before 5% out=true cut=true cursor=grab moved=true pic=298x199@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both 2 key | after 5% out=true cut=true cursor=grab moved=true pic=298x199@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both 0 key after 1 | before 4% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both 0 key after 1 | after 4% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=6000x4000@-2841,-1920 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=6000x4000@-2841,-1920 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both Width button | before 5% out=true cut=true cursor=grab moved=true pic=298x199@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both Width button | after 5% out=true cut=true cursor=grab moved=true pic=298x199@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both Ctrl+wheel in x3 | before 4% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both Ctrl+wheel in x3 | after 4% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both double click | before 4% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 huge-both double click | after 4% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-one fit as opened/Fit button | after 6% out=false cut=false cursor=auto moved=false pic=53x140@133,10 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 tall-one + button once | after 25% out=true cut=true cursor=grab moved=true pic=225x600@47,-220 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 tall-one + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=450x1200@-65,-520 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 tall-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=603x1608@-141,-724 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 tall-one = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=297x792@11,-316 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 tall-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=603x1608@-141,-724 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 tall-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=900x2400@-291,-1120 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 tall-one 2 key | after 33% out=true cut=true cursor=grab moved=true pic=298x795@10,0 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 tall-one 0 key after 1 | after 6% out=false cut=false cursor=auto moved=false pic=53x140@133,10 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 tall-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=900x2400@-291,-1120 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 tall-one Width button | after 33% out=true cut=true cursor=grab moved=true pic=298x795@10,0 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 tall-one Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=450x1200@-66,-520 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 tall-one double click | after 100% out=true cut=true cursor=grab moved=true pic=900x2400@-291,-1120 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 tall-both fit as opened/Fit button | before 6% out=false cut=false cursor=auto moved=false pic=53x140@133,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both fit as opened/Fit button | after 6% out=false cut=false cursor=auto moved=false pic=53x140@133,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both + button once | before 25% out=true cut=true cursor=grab moved=true pic=225x600@47,-220 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both + button once | after 25% out=true cut=true cursor=grab moved=true pic=225x600@47,-220 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both + button x3 | before 50% out=true cut=true cursor=grab moved=true pic=450x1200@-65,-520 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=450x1200@-65,-520 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=603x1608@-141,-724 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=603x1608@-141,-724 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both = key x2 | before 33% out=true cut=true cursor=grab moved=true pic=297x792@11,-316 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=297x792@11,-316 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=603x1608@-141,-724 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=603x1608@-141,-724 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=900x2400@-291,-1120 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=900x2400@-291,-1120 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both 2 key | before 33% out=true cut=true cursor=grab moved=true pic=298x795@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both 2 key | after 33% out=true cut=true cursor=grab moved=true pic=298x795@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both 0 key after 1 | before 6% out=false cut=false cursor=auto moved=false pic=53x140@133,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both 0 key after 1 | after 6% out=false cut=false cursor=auto moved=false pic=53x140@133,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=900x2400@-291,-1120 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=900x2400@-291,-1120 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both Width button | before 33% out=true cut=true cursor=grab moved=true pic=298x795@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both Width button | after 33% out=true cut=true cursor=grab moved=true pic=298x795@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both Ctrl+wheel in x3 | before 6% out=false cut=false cursor=auto moved=false pic=53x140@133,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both Ctrl+wheel in x3 | after 6% out=false cut=false cursor=auto moved=false pic=53x140@133,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both double click | before 6% out=false cut=false cursor=auto moved=false pic=53x140@133,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 tall-both double click | after 6% out=false cut=false cursor=auto moved=false pic=53x140@133,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-one fit as opened/Fit button | after 10% out=false cut=false cursor=auto moved=false pic=298x89@10,35 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 wide-one + button once | after 25% out=true cut=true cursor=grab moved=true pic=750x225@-216,-32 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 wide-one + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=1500x450@-591,-144 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 wide-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=2010x603@-846,-220 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 wide-one = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=990x297@-336,-68 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 wide-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=2010x603@-846,-220 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 wide-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=3000x900@-1341,-370 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 wide-one 2 key | after 10% out=false cut=false cursor=auto moved=false pic=298x89@10,35 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 wide-one 0 key after 1 | after 10% out=false cut=false cursor=auto moved=false pic=298x89@10,35 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 wide-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=3000x900@-1341,-370 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 wide-one Width button | after 10% out=false cut=false cursor=auto moved=false pic=298x89@10,35 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 wide-one Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=1500x450@-591,-145 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 wide-one double click | after 100% out=true cut=true cursor=grab moved=true pic=3000x900@-1341,-370 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 wide-both fit as opened/Fit button | before 10% out=false cut=false cursor=auto moved=false pic=298x89@10,35 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both fit as opened/Fit button | after 10% out=false cut=false cursor=auto moved=false pic=298x89@10,35 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both + button once | before 25% out=true cut=true cursor=grab moved=true pic=750x225@-216,-32 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both + button once | after 25% out=true cut=true cursor=grab moved=true pic=750x225@-216,-32 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both + button x3 | before 50% out=true cut=true cursor=grab moved=true pic=1500x450@-591,-144 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=1500x450@-591,-144 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=2010x603@-846,-220 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=2010x603@-846,-220 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both = key x2 | before 33% out=true cut=true cursor=grab moved=true pic=990x297@-336,-68 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=990x297@-336,-68 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=2010x603@-846,-220 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=2010x603@-846,-220 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=3000x900@-1341,-370 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=3000x900@-1341,-370 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both 2 key | before 10% out=false cut=false cursor=auto moved=false pic=298x89@10,35 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both 2 key | after 10% out=false cut=false cursor=auto moved=false pic=298x89@10,35 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both 0 key after 1 | before 10% out=false cut=false cursor=auto moved=false pic=298x89@10,35 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both 0 key after 1 | after 10% out=false cut=false cursor=auto moved=false pic=298x89@10,35 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=3000x900@-1341,-370 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=3000x900@-1341,-370 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both Width button | before 10% out=false cut=false cursor=auto moved=false pic=298x89@10,35 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both Width button | after 10% out=false cut=false cursor=auto moved=false pic=298x89@10,35 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both Ctrl+wheel in x3 | before 10% out=false cut=false cursor=auto moved=false pic=298x89@10,35 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both Ctrl+wheel in x3 | after 10% out=false cut=false cursor=auto moved=false pic=298x89@10,35 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both double click | before 10% out=false cut=false cursor=auto moved=false pic=298x89@10,35 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 wide-both double click | after 10% out=false cut=false cursor=auto moved=false pic=298x89@10,35 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-one fit as opened/Fit button | after 20% out=false cut=false cursor=auto moved=false pic=220x140@49,10 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 near-one + button once | after 25% out=true cut=true cursor=grab moved=true pic=275x175@22,-7 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 near-one + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=550x350@-115,-94 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 near-one - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=737x469@-208,-153 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 near-one = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=363x231@-22,-35 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 near-one - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=737x469@-194,-153 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 near-one 1 key | after 100% out=true cut=true cursor=grab moved=true pic=1100x700@-391,-270 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 near-one 2 key | after 27% out=true cut=true cursor=grab moved=true pic=298x190@10,0 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 near-one 0 key after 1 | after 20% out=false cut=false cursor=auto moved=false pic=220x140@49,10 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 near-one 100% button | after 100% out=true cut=true cursor=grab moved=true pic=1100x700@-391,-270 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 near-one Width button | after 27% out=true cut=true cursor=grab moved=true pic=298x190@10,0 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 near-one Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=550x350@-116,-95 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 near-one double click | after 100% out=true cut=true cursor=grab moved=true pic=1100x700@-391,-270 frame=318x160 view=356x274 scroll=356x320
+ok | dpr1 900x560 near-both fit as opened/Fit button | before 20% out=false cut=false cursor=auto moved=false pic=220x140@49,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both fit as opened/Fit button | after 20% out=false cut=false cursor=auto moved=false pic=220x140@49,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both + button once | before 25% out=true cut=true cursor=grab moved=true pic=275x175@22,-7 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both + button once | after 25% out=true cut=false cursor=grab moved=true pic=275x175@22,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both + button x3 | before 50% out=true cut=true cursor=grab moved=true pic=550x350@-115,-94 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=550x350@-115,-94 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=737x469@-208,-153 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=737x469@-208,-153 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both = key x2 | before 33% out=true cut=true cursor=grab moved=true pic=363x231@-22,-35 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=363x231@-15,-35 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=737x469@-194,-153 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=737x469@-194,-153 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=1100x700@-391,-270 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=1100x700@-391,-270 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both 2 key | before 27% out=true cut=true cursor=grab moved=true pic=298x190@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both 2 key | after 27% out=true cut=true cursor=grab moved=true pic=298x190@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both 0 key after 1 | before 20% out=false cut=false cursor=auto moved=false pic=220x140@49,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both 0 key after 1 | after 20% out=false cut=false cursor=auto moved=false pic=220x140@49,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=1100x700@-391,-270 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=1100x700@-391,-270 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both Width button | before 27% out=true cut=true cursor=grab moved=true pic=298x190@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both Width button | after 27% out=true cut=true cursor=grab moved=true pic=298x190@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both Ctrl+wheel in x3 | before 20% out=false cut=false cursor=auto moved=false pic=220x140@49,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both Ctrl+wheel in x3 | after 20% out=false cut=false cursor=auto moved=false pic=220x140@49,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both double click | before 20% out=false cut=false cursor=auto moved=false pic=220x140@49,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 near-both double click | after 20% out=false cut=false cursor=auto moved=false pic=220x140@49,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed fit as opened/Fit button | before 10% out=false cut=false cursor=auto moved=false pic=187x140@66,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed fit as opened/Fit button | after 10% out=false cut=false cursor=auto moved=false pic=200x140@59,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed + button once | before 25% out=false cut=false cursor=auto moved=false pic=100x75@109,43 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed + button once | after 25% out=true cut=true cursor=grab moved=true pic=500x350@-91,-95 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed + button x3 | before 50% out=false cut=false cursor=auto moved=false pic=200x150@59,5 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=1000x700@-341,-270 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=268x201@25,-20 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1340x938@-511,-345 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed = key x2 | before 33% out=false cut=false cursor=auto moved=false pic=132x99@93,31 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=660x462@-171,-151 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=268x201@25,-20 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1340x938@-511,-345 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed 1 key | before 100% out=true cut=true cursor=grab moved=true pic=400x300@-41,-70 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed 1 key | after 100% out=true cut=true cursor=grab moved=true pic=2000x1400@-841,-620 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed 2 key | before 15% out=true cut=true cursor=grab moved=true pic=298x224@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed 2 key | after 15% out=true cut=true cursor=grab moved=true pic=298x209@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed 0 key after 1 | before 10% out=false cut=false cursor=auto moved=false pic=187x140@66,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed 0 key after 1 | after 10% out=false cut=false cursor=auto moved=false pic=200x140@59,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed 100% button | before 100% out=true cut=true cursor=grab moved=true pic=400x300@-41,-70 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed 100% button | after 100% out=true cut=true cursor=grab moved=true pic=2000x1400@-841,-620 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed Width button | before 15% out=true cut=true cursor=grab moved=true pic=298x224@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed Width button | after 15% out=true cut=true cursor=grab moved=true pic=298x209@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed Ctrl+wheel in x3 | before 10% out=false cut=false cursor=auto moved=false pic=187x140@66,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed Ctrl+wheel in x3 | after 10% out=false cut=false cursor=auto moved=false pic=200x140@59,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed double click | before 10% out=false cut=false cursor=auto moved=false pic=187x140@66,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 mixed double click | after 10% out=false cut=false cursor=auto moved=false pic=200x140@59,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both fit as opened/Fit button | before 70% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both fit as opened/Fit button | after 70% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both + button once | before 100% out=true cut=true cursor=grab moved=true pic=300x200@9,-20 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both + button once | after 100% out=true cut=true cursor=grab moved=true pic=300x200@9,-10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both + button x3 | before 200% out=true cut=true cursor=grab moved=true pic=600x400@-141,-120 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both + button x3 | after 200% out=true cut=true cursor=grab moved=true pic=600x400@-141,-120 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both - button from 100% | before 70% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both - button from 100% | after 70% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both = key x2 | before 150% out=true cut=true cursor=grab moved=true pic=450x300@-66,-70 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both = key x2 | after 150% out=true cut=true cursor=grab moved=true pic=450x300@-66,-70 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both - key from 100% | before 70% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both - key from 100% | after 70% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both 1 key | before 100% out=true cut=true cursor=grab moved=true pic=300x200@9,-20 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both 1 key | after 100% out=true cut=true cursor=grab moved=true pic=300x200@9,-10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both 2 key | before 99% out=true cut=true cursor=grab moved=true pic=298x199@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both 2 key | after 99% out=true cut=true cursor=grab moved=true pic=298x199@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both 0 key after 1 | before 70% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both 0 key after 1 | after 70% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both 100% button | before 100% out=true cut=true cursor=grab moved=true pic=300x200@9,-20 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both 100% button | after 100% out=true cut=true cursor=grab moved=true pic=300x200@9,-10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both Width button | before 99% out=true cut=true cursor=grab moved=true pic=298x199@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both Width button | after 99% out=true cut=true cursor=grab moved=true pic=298x199@10,0 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both Ctrl+wheel in x3 | before 70% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both Ctrl+wheel in x3 | after 70% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both double click | before 70% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | dpr1 900x560 small-both double click | after 70% out=false cut=false cursor=auto moved=false pic=210x140@54,10 frame=318x160 view=356x274 scroll=356x530
+ok | commit shot fit as opened/Fit button | before 18% out=false cut=false cursor=auto moved=false pic=344x537@14,11 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot fit as opened/Fit button | after 18% out=false cut=false cursor=auto moved=false pic=344x537@14,11 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot + button once | before 25% out=true cut=true cursor=grab moved=true pic=480x750@-54,-96 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot + button once | after 25% out=true cut=true cursor=grab moved=true pic=480x750@-55,-96 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot + button x3 | before 50% out=true cut=true cursor=grab moved=true pic=960x1500@-294,-471 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot + button x3 | after 50% out=true cut=true cursor=grab moved=true pic=960x1500@-294,-471 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot - button from 100% | before 67% out=true cut=true cursor=grab moved=true pic=1286x2010@-457,-726 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot - button from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1286x2010@-457,-726 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot = key x2 | before 33% out=true cut=true cursor=grab moved=true pic=634x990@-131,-216 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot = key x2 | after 33% out=true cut=true cursor=grab moved=true pic=634x990@-131,-216 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot - key from 100% | before 67% out=true cut=true cursor=grab moved=true pic=1286x2010@-457,-726 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot - key from 100% | after 67% out=true cut=true cursor=grab moved=true pic=1286x2010@-457,-726 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot 1 key | before 100% out=true cut=true cursor=grab moved=true pic=1920x3000@-774,-1221 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot 1 key | after 100% out=true cut=true cursor=grab moved=true pic=1920x3000@-775,-1221 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot 2 key | before 18% out=false cut=false cursor=auto moved=false pic=351x548@10,5 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot 2 key | after 18% out=false cut=false cursor=auto moved=false pic=351x548@10,5 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot 0 key after 1 | before 18% out=false cut=false cursor=auto moved=false pic=344x537@14,11 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot 0 key after 1 | after 18% out=false cut=false cursor=auto moved=false pic=344x537@14,11 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot 100% button | before 100% out=true cut=true cursor=grab moved=true pic=1920x3000@-774,-1221 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot 100% button | after 100% out=true cut=true cursor=grab moved=true pic=1920x3000@-775,-1221 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot Width button | before 18% out=false cut=false cursor=auto moved=false pic=351x548@10,5 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot Width button | after 18% out=false cut=false cursor=auto moved=false pic=351x548@10,5 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot Ctrl+wheel in x3 | before 50% out=true cut=true cursor=grab moved=true pic=960x1500@-294,-240 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot Ctrl+wheel in x3 | after 50% out=true cut=true cursor=grab moved=true pic=960x1500@-294,-240 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot double click | before 100% out=true cut=true cursor=grab moved=true pic=1920x3000@-772,-629 frame=371x558 view=796x695 scroll=796x695
+ok | commit shot double click | after 100% out=true cut=true cursor=grab moved=true pic=1920x3000@-772,-629 frame=371x558 view=796x695 scroll=796x695
+commit reopened: 100%

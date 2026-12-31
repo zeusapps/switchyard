@@ -688,7 +688,7 @@ button {
 }
 
 // A picture gets the room of the diff view, so that a zoomed one has a large frame. A fitted picture stays in the middle of its frame,
-// at the size that its frame and the window allow. In a diff view wider than 980px, one whose size the width limits is therefore larger
+// at the size that its frame and the height of this view allow. In a diff view wider than 980px, one whose size the width limits is therefore larger
 // than the column of the other notices would give: each side of two, and a wide picture with one side.
 .special:has(> app-raster-view) {
   display: flex;

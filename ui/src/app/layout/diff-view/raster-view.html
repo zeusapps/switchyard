@@ -6,6 +6,7 @@
       <span class="level" role="status" data-testid="zoom-level">{{ percent() }}</span>
       <button type="button" data-testid="zoom-in" aria-label="Zoom in" [attr.aria-disabled]="!canZoomIn()" (click)="zoomIn()">+<app-key-hint command="zoom-in" /></button>
       <button type="button" data-testid="zoom-fit" (click)="fit()">Fit<app-key-hint command="zoom-fit" /></button>
+      <button type="button" data-testid="zoom-width" aria-label="Fit to the width" (click)="fitWidth()">Width<app-key-hint command="zoom-width" /></button>
       <button type="button" data-testid="zoom-actual" aria-label="Actual size, 100%" (click)="actualSize()">100%<app-key-hint command="zoom-actual" /></button>
     </div>
   }
@@ -14,14 +15,15 @@
   @for (side of sides(); track side.id) {
     <section class="raster-side" [attr.data-testid]="'preview-' + side.id" [attr.aria-label]="side.label">
       <header><h3>{{ side.title }}</h3><span>{{ side.size }}</span></header>
-      <div #canvas class="raster-canvas" [attr.data-side]="side.id" [class.movable]="movable(side.id)" [class.dragging]="dragging()" [class.sharp]="sharp() || (!zoomed() && !!own(side.id))"
-        [style.height.px]="heightOf(side.id).fixed" [style.min-height.px]="heightOf(side.id).least"
+      <div #canvas class="raster-canvas" [attr.data-side]="side.id" [class.movable]="movable(side.id)" [class.dragging]="dragging()" [class.sharp]="sharp(side.id)"
+        [style.min-height.px]="leastHeight(side.id)"
         (wheel)="wheel(side.id, $event)" (dblclick)="doubleClick(side.id, $event)" (pointerdown)="pointerDown(side.id, $event)" (pointermove)="pointerMove($event)"
         (selectstart)="$event.preventDefault()" (dragstart)="$event.preventDefault()" (pointerup)="pointerEnd()" (pointercancel)="pointerEnd()" (lostpointercapture)="pointerEnd()">
         @if (side.source && !isFailed(side)) {
           <img [attr.data-testid]="'preview-image-' + side.id" [src]="side.source" [alt]="side.label" draggable="false"
             [class.zoomed]="!!own(side.id)"
             [style.max-width]="widest(side)"
+            [style.max-height.px]="highest(side)"
             [style.width.px]="own(side.id)?.natural?.width"
             [style.height.px]="own(side.id)?.natural?.height"
             [style.transform]="own(side.id) ? transform(own(side.id)!) : null"

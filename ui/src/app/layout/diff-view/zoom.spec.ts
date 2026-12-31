@@ -1,4 +1,4 @@
-import { FITTED, fitScale, moved, nextScale, overflows, placed, sizeAt, smallestScale, zoomAt } from "./zoom";
+import { FITTED, centerAt, fitScale, moved, nextScale, otherFile, overflows, placed, sizeAt, smallestScale, widthScale, zoomAt } from "./zoom";
 
 const screenshot = { width: 2000, height: 1000 };
 const icon = { width: 32, height: 32 };
@@ -27,7 +27,21 @@ describe("the zoom of a picture", () => {
     expect(nextScale(0.25, 1, -1)).toBeUndefined();
     // A fit that reads as a step is that step.
     expect(nextScale(0.2501, 0.2501, 1)).toBe(0.33);
-    expect(FITTED.scale).toBeNull();
+    expect(FITTED.way).toBe("fit");
+  });
+
+  it("fits a picture to the width, never above its actual size", () => {
+    expect(widthScale(screenshot, 400, 1)).toBeCloseTo(0.2);
+    expect(widthScale(screenshot, 400, 2)).toBeCloseTo(0.4);
+    expect(widthScale({ width: 100, height: 4000 }, 400, 1)).toBe(1);
+  });
+
+  it("gives another file the way and the share across, from its top", () => {
+    const next = otherFile({ way: 1.5, center: { x: 0.2, y: 0.9 } });
+    expect(next).toEqual({ way: 1.5, center: { x: 0.2, y: null } });
+    expect(placed(frame, screenshot, centerAt(frame, screenshot, next.center))).toMatchObject({ left: -200, top: 0 });
+    // A picture that fits down is in the middle.
+    expect(placed(frame, icon, centerAt(frame, icon, { x: 0.5, y: null }))).toMatchObject({ left: 184, top: 134 });
   });
 
   it("keeps a picture inside its frame where it fits, and never short of its edges where it does not", () => {

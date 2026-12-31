@@ -56,6 +56,17 @@ describe("OpenSpecList", () => {
     expect(all("openspec-file").map((row) => row.querySelector("app-file-status-badge") !== null)).toEqual([false, false]);
   });
 
+  it("marks the change of the worktree as the current one, and no other row", async () => {
+    const { fixture, all } = await setup({ folder: { ...folder, worktreeChange: "planned" }, folds: { others: true } });
+
+    const marked = () => all("openspec-change").filter((row) => row.querySelector('[data-testid="openspec-current"]')).map((row) => row.dataset["path"]);
+    expect(marked()).toEqual(["changes/planned"]);
+    expect(all("openspec-current")[0].textContent!.trim()).toBe("current");
+    fixture.componentRef.setInput("folder", folder);
+    fixture.detectChanges();
+    expect(all("openspec-current")).toEqual([]);
+  });
+
   it("moves by the arrows, asks for the file that the cursor reaches, and folds and unfolds by the right and left arrows", async () => {
     const reads = { "changes/dep-123": { status: "ready", entries: [openSpecEntry("changes/dep-123/proposal.md"), openSpecEntry("changes/dep-123/design.md")], error: null } };
     const { fixture, element } = await setup({ reads, folds: { "changes/dep-123": true } });

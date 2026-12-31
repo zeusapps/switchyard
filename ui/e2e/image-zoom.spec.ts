@@ -365,11 +365,12 @@ test("zooms by the keys of the key map, which the controls, the command panel an
   const view = page.getByTestId("diff-special");
   await view.focus();
   const fit = (await level(page).textContent())!;
-  for (const [button, key] of [["zoom-out", "-"], ["zoom-in", "="], ["zoom-fit", "0"], ["zoom-actual", "1"]]) {
+  for (const [button, key] of [["zoom-out", "-"], ["zoom-in", "="], ["zoom-fit", "0"], ["zoom-width", "2"], ["zoom-actual", "1"]]) {
     await expect(keycaps(page.getByTestId(button))).toHaveAttribute("aria-label", key);
   }
   await expect(page.getByRole("button", { name: "Zoom in" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Actual size, 100%" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Fit to the width" })).toHaveText(/^Width/);
   // The controls are reached by Tab.
   await page.getByTestId("zoom-out").focus();
   await page.keyboard.press(focusKeys.next);
@@ -411,6 +412,7 @@ test("zooms by the keys of the key map, which the controls, the command panel an
   await expect(level(page)).toHaveText("100%");
   await page.keyboard.press(keyOf("shortcuts"));
   await expect(page.getByRole("dialog")).toContainText("Fit the picture");
+  await expect(page.getByRole("dialog")).toContainText("Fit the picture to the width");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
 
@@ -450,36 +452,255 @@ test("Left moves a zoomed picture and goes back from a fitted one, and Escape al
   await expect(page.getByTestId("file-list")).toBeFocused();
 });
 
-test("the other keys of the diff work in a zoomed picture, and the next file opens fitted", async ({ signedIn: page }) => {
+/** How far the picture's top is below the top of its frame. */
+const fromTop = async (page: Page) => {
+  const now = await drawn(page, "after");
+  return Math.round(now.picture.y - now.frame.y);
+};
+
+test("the next picture is shown at the same scale from its top, also after the other keys of the diff", async ({ signedIn: page }) => {
   const repo = await pictures(page, "others");
   await open(page, repo, "next.png");
   const view = page.getByTestId("diff-special");
   await view.focus();
   await page.keyboard.press(keyOf("zoom-actual"));
   await expect(level(page)).toHaveText("100%");
+  // Down to its end.
+  for (let press = 0; press < 30; press++) await page.keyboard.press("ArrowDown");
+  await expect.poll(() => fromTop(page)).toBeLessThan(-300);
+  const end = await drawn(page, "after");
 
   await page.keyboard.press(keyOf("next-file"));
   await expect(page.getByTestId("diff-path")).toHaveText("shot.png");
-  await fitted(page);
+  await expect(level(page)).toHaveText("100%");
+  await expect.poll(() => fromTop(page)).toBe(0);
+  // The share across stays.
+  expect((await drawn(page, "after")).center.x).toBeCloseTo(end.center.x, 2);
 
   await view.focus();
-  await page.keyboard.press(keyOf("zoom-actual"));
+  await page.keyboard.press("ArrowDown");
   await page.keyboard.press(keyOf("stage-cursor"));
   await expect.poll(() => repo.git("diff", "--cached", "--name-only").trim()).toBe("shot.png");
   await expect(page.getByTestId("diff-path")).toHaveText("sizes.png");
-  await fitted(page);
-  await page.keyboard.press(keyOf("zoom-actual"));
+  await expect(level(page)).toHaveText("100%");
+  await expect.poll(() => fromTop(page)).toBe(0);
   await page.keyboard.press(keyOf("previous-file"));
   await expect(page.getByTestId("diff-path")).toHaveText("next.png");
-  await fitted(page);
+  await expect(level(page)).toHaveText("100%");
+  await expect.poll(() => fromTop(page)).toBe(0);
 });
 
-test("a changed version of the picture shows fitted again", async ({ signedIn: page }) => {
+test("the fit stays the fit for a picture of another size, and a scale stays past a text file", async ({ signedIn: page }) => {
+  const repo = await pictures(page, "stays");
+  writeBytes(repo, "note.txt", Buffer.from("A note.\n"));
+  writeBytes(repo, "big.png", await screenshotPng(page, 3200, 1800, "Big"));
+  await open(page, repo);
+  const percentOfFit = async () => {
+    const now = await drawn(page, "after");
+    return `${Math.round((now.picture.width / now.natural.width) * 100)}%`;
+  };
+  await expect(level(page)).toHaveText(await percentOfFit());
+  const other = (await level(page).textContent())!;
+  await file(page, "big.png").click();
+  await expect(page.getByTestId("diff-path")).toHaveText("big.png");
+  await fitted(page);
+  await expect(level(page)).not.toHaveText(other);
+  await expect(level(page)).toHaveText(await percentOfFit());
+
+  await page.getByTestId("zoom-actual").click();
+  await page.getByTestId("zoom-in").click();
+  await expect(level(page)).toHaveText("150%");
+  await file(page, "note.txt").click();
+  await expect(page.getByTestId("diff-viewport")).toBeVisible();
+  await file(page, "next.png").click();
+  await expect(page.getByTestId("diff-path")).toHaveText("next.png");
+  await expect(level(page)).toHaveText("150%");
+  await expect.poll(() => fromTop(page)).toBe(0);
+});
+
+test("a picture that is taken again keeps the zoom and the place", async ({ signedIn: page }) => {
   const repo = await pictures(page, "changed");
   await open(page, repo);
   await page.getByTestId("zoom-actual").click();
-  await expect(level(page)).toHaveText("100%");
+  await page.getByTestId("zoom-in").click();
+  await expect(level(page)).toHaveText("150%");
+  await page.getByTestId("diff-special").focus();
+  for (let press = 0; press < 3; press++) await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowRight");
+  const detail = await drawn(page, "after");
+  const image = page.getByTestId("preview-image-after");
+  const source = await image.getAttribute("src");
   writeBytes(repo, "shot.png", await screenshotPng(page, 1920, 1080, "Later"));
-  await expect(level(page)).not.toHaveText("100%");
+  await expect.poll(() => image.getAttribute("src")).not.toBe(source);
+  await expect(level(page)).toHaveText("150%");
+  await expect.poll(async () => (await drawn(page, "after")).picture).toEqual(detail.picture);
+});
+
+/** A repository with new and changed pictures of other shapes: tall ones and a wide one. */
+async function shapes(page: Page, name: string): Promise<Repo> {
+  const repo = sandbox.create(name);
+  writeBytes(repo, "both.png", await screenshotPng(page, 900, 2400, "Before"));
+  repo.git("add", "--all");
+  repo.git("commit", "--quiet", "--message", "Screens");
+  writeBytes(repo, "both.png", await screenshotPng(page, 900, 2400, "After"));
+  writeBytes(repo, "tall.png", await screenshotPng(page, 1600, 3000, "Tall"));
+  writeBytes(repo, "wide.png", await screenshotPng(page, 3000, 900, "Wide"));
+  return repo;
+}
+
+/** Whether the pictures are in view as a whole: the diff view has nothing to scroll. */
+const still = (page: Page) => page.getByTestId("diff-special").evaluate((view) => view.scrollHeight <= view.clientHeight);
+
+test("a fitted picture takes the room of the view, and follows a collapsed panel and a resized window", async ({ signedIn: page }) => {
+  const repo = await shapes(page, "room");
+  await open(page, repo, "tall.png");
+  const gap = async () => {
+    const now = await drawn(page, "after");
+    return Math.abs(now.frame.height - 20 - now.picture.height);
+  };
+  // As high as the frame allows, which reaches the bottom of the view, and more than the old limit of 420 pixels.
+  await expect.poll(gap).toBeLessThan(3);
+  const tall = await drawn(page, "after");
+  expect(tall.picture.height).toBeGreaterThan(480);
+  const below = await page.getByTestId("preview-after").evaluate((side) => {
+    const view = side.closest(".special")!;
+    return view.getBoundingClientRect().bottom - side.getBoundingClientRect().bottom - parseFloat(getComputedStyle(view).paddingBottom) - parseFloat(getComputedStyle(view).borderBottomWidth);
+  });
+  expect(Math.abs(below)).toBeLessThan(2);
+  expect(await still(page)).toBe(true);
+
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await expect.poll(async () => (await drawn(page, "after")).picture.height).toBeGreaterThan(tall.picture.height + 180);
+  await expect.poll(gap).toBeLessThan(3);
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await expect.poll(async () => (await drawn(page, "after")).picture.height).toBeLessThan(tall.picture.height - 180);
+  await expect.poll(gap).toBeLessThan(3);
+  expect(await still(page)).toBe(true);
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  // Before and After have the same room.
+  await file(page, "both.png").click();
+  await expect(page.locator(".raster-canvas img")).toHaveCount(2);
+  await expect.poll(gap).toBeLessThan(3);
+  const [before, after] = [await drawn(page, "before"), await drawn(page, "after")];
+  expect([before.frame.height, before.picture.height]).toEqual([after.frame.height, after.picture.height]);
+  expect(before.picture.height).toBeGreaterThan(480);
+  expect(await still(page)).toBe(true);
+
+  await file(page, "wide.png").click();
+  await expect(page.getByTestId("diff-path")).toHaveText("wide.png");
+  const narrow = async () => {
+    const now = await drawn(page, "after");
+    return Math.abs(now.frame.width - 20 - now.picture.width);
+  };
+  await expect.poll(narrow).toBeLessThan(3);
+  const wide = await drawn(page, "after");
+  await page.keyboard.press(keyOf("toggle-sidebar"));
+  await expect.poll(async () => (await drawn(page, "after")).picture.width).toBeGreaterThan(wide.picture.width + 100);
+  await expect.poll(narrow).toBeLessThan(3);
+});
+
+test("no frame on the way to another tall picture has it higher than the room of the view", async ({ signedIn: page }) => {
+  const repo = await shapes(page, "frames");
+  await open(page, repo, "tall.png");
+  // A resize observer is told after the layout of a frame and before its paint, so it reads what is painted. A probe that changes its
+  // width in every frame makes it run in every frame.
+  await page.evaluate(() => {
+    const seen = { frames: 0, high: [] as string[] };
+    Object.assign(window, { painted: seen });
+    const probe = document.body.appendChild(document.createElement("div"));
+    probe.style.cssText = "position: fixed; top: 0; left: 0; width: 1px; height: 1px; visibility: hidden";
+    new ResizeObserver(() => {
+      const view = document.querySelector('[data-testid="diff-special"]');
+      for (const picture of view?.querySelectorAll<HTMLImageElement>(".raster-canvas img") ?? []) {
+        const height = picture.getBoundingClientRect().height;
+        if (height === 0) continue;
+        seen.frames++;
+        if (height > view!.clientHeight) seen.high.push(`${picture.alt}: ${height} in a view of ${view!.clientHeight}`);
+      }
+    }).observe(probe);
+    const frame = () => {
+      probe.style.width = probe.style.width === "1px" ? "2px" : "1px";
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+  // Each step makes the pictures anew.
+  for (let step = 0; step < 6; step++) {
+    for (const [name, sides] of [["both.png", 2], ["tall.png", 1]] as const) {
+      await file(page, name).click();
+      await expect(page.getByTestId("diff-path")).toHaveText(name);
+      await expect(page.locator(".raster-canvas img")).toHaveCount(sides);
+      await fitted(page);
+    }
+  }
+  const seen = await page.evaluate(() => (window as unknown as { painted: { frames: number; high: string[] } }).painted);
+  expect(seen.frames).toBeGreaterThan(12);
+  expect(seen.high).toEqual([]);
+});
+
+test("the fit to the width reads a tall picture from top to bottom, by the key 2 and by its button", async ({ signedIn: page }) => {
+  const repo = await shapes(page, "width");
+  await open(page, repo, "tall.png");
+  const fit = (await level(page).textContent())!;
+  const view = page.getByTestId("diff-special");
+  await view.focus();
+  await page.keyboard.press(keyOf("zoom-width"));
+  await expect(level(page)).not.toHaveText(fit);
+  const start = await drawn(page, "after");
+  expect(Math.abs(start.frame.width - 20 - start.picture.width)).toBeLessThan(3);
+  expect(start.picture.height).toBeGreaterThan(start.frame.height);
+  expect(Math.abs(start.picture.y - start.frame.y)).toBeLessThan(2);
+  await expect(level(page)).toHaveText(`${Math.round((start.picture.width / start.natural.width) * 100)}%`);
+
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => fromTop(page)).toBe(-40);
+  await wheel(page, { x: start.frame.x + start.frame.width / 2, y: start.frame.y + start.frame.height / 2 }, 100, false);
+  await expect.poll(() => fromTop(page)).toBe(-140);
+
+  // Another tall picture opens by its width too, from its top; the fit is one key away.
+  await file(page, "both.png").click();
+  await expect(page.locator(".raster-canvas img")).toHaveCount(2);
+  await expect.poll(async () => {
+    const now = await drawn(page, "after");
+    return Math.abs(now.frame.width - 20 - now.picture.width) < 3 && Math.abs(now.picture.y - now.frame.y) < 2;
+  }).toBe(true);
+  await page.getByTestId("zoom-fit").click();
   await fitted(page);
+  await page.getByTestId("zoom-width").click();
+  await expect.poll(async () => {
+    const now = await drawn(page, "after");
+    return Math.abs(now.frame.width - 20 - now.picture.width);
+  }).toBeLessThan(3);
+
+  // A small picture is not enlarged.
+  writeBytes(repo, "tall.png", await screenshotPng(page, 300, 200, "s"));
+  await file(page, "tall.png").click();
+  await expect(level(page)).toHaveText("100%");
+  await expect.poll(async () => (await drawn(page, "after")).picture.width).toBe(300);
+});
+
+test("a picture by its width that is taller than its frame has the open hand, and the closed one while it is dragged down", async ({ signedIn: page }) => {
+  const repo = await shapes(page, "hand");
+  await open(page, repo, "both.png");
+  await page.getByTestId("zoom-width").click();
+  for (const side of ["before", "after"] as const) {
+    const frame = frameOf(page, side);
+    await expect(frame).toHaveCSS("cursor", "grab");
+    const start = await drawn(page, side);
+    expect(start.picture.height).toBeGreaterThan(start.frame.height);
+    const at = { x: start.frame.x + start.frame.width / 2, y: start.frame.y + start.frame.height / 2 };
+    // Nothing lies over the frame there: the pointer is on the frame itself, so it shows the frame's cursor.
+    const cursorAt = () => page.evaluate(({ x, y }) => getComputedStyle(document.elementFromPoint(x, y)!).cursor, at);
+    expect(await cursorAt()).toBe("grab");
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x, at.y - 100, { steps: 4 });
+    await expect(frame).toHaveCSS("cursor", "grabbing");
+    expect(await cursorAt()).toBe("grabbing");
+    await page.mouse.up();
+    await expect(frame).toHaveCSS("cursor", "grab");
+    // The lower part of the picture came into view.
+    await expect.poll(async () => Math.round((await drawn(page, side)).picture.y - start.picture.y)).toBe(-100);
+  }
 });
