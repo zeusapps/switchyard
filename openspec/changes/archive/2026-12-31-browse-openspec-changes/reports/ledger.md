@@ -313,6 +313,18 @@ Open 0 · deferred 5 · verified 13 · dismissed 1 · duplicate 1
 - Merged into `main` with a merge commit, then archived with the specs synced: the new capability `openspec-changes` with 16 requirements, and in `changed-files` one requirement changed and one added.
 - After the merge: the worktree and the branch are removed, here and on GitHub, by the user's standing rule for finished work.
 
+### 2026-12-31 06:24 · `main` pushed; version 0.1.5 released
+
+- On `main`: the merge `521d2f1`, the archive commit `6fa7882` and the version commit `9eda399`. Validate run 52908103758 on `9eda399` passed on Windows and on macOS. The last run of the branch, 52902707499, passed on macOS too. The branch is removed here and on GitHub, and the worktree is removed.
+- The release, by the maintainer's checklist, all on Windows:
+  1. Version 0.1.5 had no tag and no release; `Directory.Build.props` names it.
+  2. The suites: QA 2 on the last target of the app, and the hosted Windows job on the head of the branch and on `main`.
+  3. On this computer the package script made the package of 0.1.5 as a development build, and its smoke test through the launcher passed.
+  4. The tag `v0.1.5` on `9eda399`, pushed after the Windows job on `main` passed. Release run 52912012694: the macOS job skipped, the Windows job passed, `publish` succeeded.
+  5. The real release notes stand in the release.
+  6. The four files were downloaded. The hash of the ZIP equals its hash file and the hash in the description; the signature of the description verifies with the repository's public key, whose fingerprint is the documented one; the description names version 0.1.5 and commit `9eda399`. The extracted ZIP started through its launcher in a disposable folder with a disposable data folder, as a release build of 0.1.5. A disposable copy of release 0.1.4, started with no window, answered "up to date" before the release and "Switchyard 0.1.5 is available" after it.
+- Not verified: the update of a real installed copy from 0.1.4 to 0.1.5 by Install update and Restart now; anything on a Mac.
+
 ## Follow-ups
 
 | ID | What | Moved to |

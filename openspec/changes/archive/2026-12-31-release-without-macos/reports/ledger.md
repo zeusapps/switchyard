@@ -10,7 +10,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 - Stage: closed
 - Target: the change commit `66e13c7`, merged into `main`
 - Waiting for the user: nothing. The user reviews the PM's decisions of the night
-- Next: the first version tag shows whether a tag run skips the macOS job and publishes
+- Next: nothing. The tag `v0.1.5` showed on 2026-12-31 that a tag run skips the macOS job and publishes
 
 ## Current orchestrator
 
@@ -120,6 +120,11 @@ Open 0 · deferred 0 · verified 3 · dismissed 1 · duplicate 0
 - `main` is pushed with the merge `b52d59e` and the archive commit `b2dd69e`. The branch is removed on GitHub too.
 - Validate run 52871697058 on `b2dd69e`: Windows passed in full, with the package and its smoke test. The macOS job got no machine and was cancelled with no step run; it had passed for the same content on the change's branch. By the user's standing rule a Mac job without a machine holds nothing, and it was not started again.
 
+### 2026-12-31 06:24 · The first version tag: the change does what it says
+
+- The tag `v0.1.5` on `9eda399` started the release run 52912012694. The macOS job of the called Validate was skipped, the Windows job passed, the call reported a success, and `publish` started and published version 0.1.5 with its four files. The release took 26 minutes from the tag.
+- This closes the gap that was left open at the close of the change.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -130,6 +135,6 @@ Open 0 · deferred 0 · verified 3 · dismissed 1 · duplicate 0
 - Current reports: `qa-002.md` and `analysis-002.md` on the last target; `qa-001.md` and `analysis-001.md` on the target of before the fixes
 - Acceptance: accepted by the PM on 2026-12-30; gate B passed by the PM in the user's place on 2026-12-30, for the user's review
 - Findings: 3 verified, 1 dismissed, none open
-- Gaps not verified: on GitHub, that a tag run skips the macOS job, that the call then reports a success, and that `publish` starts. The first version tag after this change shows it. A failed release run publishes nothing
+- Gaps not verified: none. The release run 52912012694 for the tag `v0.1.5` skipped the macOS job, reported a success and published
 - Commit: `66e13c7`, the change with its artifacts; merged into `main` as `b52d59e`; archive commit `b2dd69e`. Validate run 52871697058 on `main`: Windows passed, the macOS job got no machine. Validate run 52860457234 on that commit: the first attempt failed on Windows in one browser test outside this change and passed on macOS; the second attempt passed on Windows. Merged into `main` after that
 - OpenSpec tasks: 5 of 5 done
