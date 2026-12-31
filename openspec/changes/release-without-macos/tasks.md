@@ -9,4 +9,4 @@
 
 ## 2. Records
 
-- [ ] 2.1 Update the status of step 10g in `docs/roadmaps/v1.md`, with its completion note; verify that the row links the change.
+- [x] 2.1 Update the status of step 10g in `docs/roadmaps/v1.md`, with its completion note; verify that the row links the change.

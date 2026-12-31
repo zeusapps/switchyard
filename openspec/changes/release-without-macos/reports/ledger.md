@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 23:16
-- Stage: 6. Close; accepted, gate B passed in the user's place, the branch is pushed and its hosted check runs
-- Target: baseline `3a953b5`, `files=5 diff=184e7081e21a untracked=0/e3b0c44298fc`, committed on the change branch
-- Waiting for the user: nothing. The user reviews the PM's decisions the next day
-- Next: when the Windows job of the hosted check passes, the merge into `main`, the archive, the roadmap status, the clean-up
+- Updated (UTC): 2026-12-31 00:34
+- Stage: closed
+- Target: the change commit `66e13c7`, merged into `main`
+- Waiting for the user: nothing. The user reviews the PM's decisions of the night
+- Next: the first version tag shows whether a tag run skips the macOS job and publishes
 
 ## Current orchestrator
 
@@ -26,6 +26,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 23:01 | Before an unattended night the user allowed the PM to finish step 10f and to release everything, said that the app is at an early stage, that the PM resolves issues itself and records each decision for a review the next day, and that macOS does not hold a release (no Mac package is published, and a Mac runs a build from the repository), so the macOS tests can be skipped | This change. The PM told the user its reading, a small change that makes a version tag run the Windows checks only, and the user answered with a go-ahead. The PM approves this plan at gate A in the user's place, because the user named what the change does, and passes gate B the same way. Both are listed for the user's review |
 | 2026-12-30 23:08 | PM's choice while the user is away, for the user's review. The developer returned a choice: GitHub's documentation does not say whether the skipped macOS job would also skip the `publish` job, and a report of a user says that it would. The PM chose to give `publish` a condition of its own (it starts when the run is not cancelled and the called Validate succeeded). The other option was to leave `release.yml` unchanged and find out at the next version tag | The plan has the reason in design decision D1 and the new task 1.3. The condition does not let a release start after a failed Validate. The user can see the line in `.github/workflows/release.yml` under `publish` |
 | 2026-12-30 23:16 | Gate B, passed by the PM in the user's place under the permission of the first row. The user did not try the result: nothing of it can be tried before a version tag | The PM pushes the branch, merges after the Windows job of the hosted check, archives and cleans up. PM's choices for the user's review: (1) the macOS job is skipped only for a version tag, and a push to a branch keeps it; the other option was to take the macOS job out of Validate altogether. (2) The `publish` job got a condition of its own; the other option was to leave `release.yml` unchanged. (3) Two document sentences outside the first plan were corrected in this change; the other option was to leave them for later. The user can see all three in the two workflow files and in `docs/releases.md` |
+| 2026-12-30 23:43 | PM's choice while the user is away, for the user's review. The hosted check of the branch failed on Windows in one browser test of the keyboard, in a change that holds no product code. The PM chose to run the failed job once more and to have the test's wait repaired in step 10f, whose fix round opens that test file. The other option was to stop the night's work until the user is back | The merge waits for a green Windows job. The repair of the test is recorded in the ledger of `browse-openspec-changes` |
 
 ## Runs
 
@@ -100,6 +101,20 @@ Open 0 · deferred 0 · verified 3 · dismissed 1 · duplicate 0
 - Accepted by the PM. No scenario can run before a version tag; QA covered the five scenarios of "Publishing from a tag" by reading the workflows. The PM read the diff of the two workflows.
 - Gate B: passed in the user's place (see User decisions). The branch is pushed under the user's permission for the night.
 
+### 2026-12-30 23:43 · The hosted check of the branch failed in one browser test; second attempt planned
+
+- Validate run 52860457234 on the change commit, first attempt. Windows: every step passed but the browser tests, with 735 passed, 129 skipped and 1 failed. The failed test is "Open key file makes a file that changes no key until a line is taken in, and leaves an existing one alone" in `ui/e2e/keyboard-operation.spec.ts`: after the second "Reload key map" the new key did not open the search within 15 seconds. The macOS job got a machine this time and was still running when this was written.
+- Cause, as the PM reads the test: after the second reload the test waits only for a notice to be hidden, which is true at once, so the key can be pressed before the app has taken in the new key map. After the first reload the test waits for the app's message. This is a fault of the test's timing. The change holds two workflow conditions and document sentences and cannot cause it.
+- This is the second test that failed once on the hosted Windows machine within a day; the first is the diff view test that the roadmap marks for a later review. Browser tests have no retry in Validate.
+- Decision: see User decisions.
+
+### 2026-12-31 00:34 · The hosted check passed at its second attempt; merged, archived, closed
+
+- Validate run 52860457234 on `66e13c7`. First attempt: Windows failed in the one browser test named above; macOS passed in full, so a push to a branch still runs the macOS job with the new condition. Second attempt, the failed job only: Windows passed in full.
+- Merged into `main` without fast-forward. The delta is synced into the main spec `release-publishing`: "Publishing from a tag" and "Browser specs run once". The change is archived, the roadmap has step 10g as done with its completion note, and task 2.1 is checked.
+- The worktree and the local branch are removed. The branch on GitHub goes after the push of `main`.
+- The repair of the failed test's wait is task 5.10 of `browse-openspec-changes`.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -110,6 +125,6 @@ Open 0 · deferred 0 · verified 3 · dismissed 1 · duplicate 0
 - Current reports: `qa-002.md` and `analysis-002.md` on the last target; `qa-001.md` and `analysis-001.md` on the target of before the fixes
 - Acceptance: accepted by the PM on 2026-12-30; gate B passed by the PM in the user's place on 2026-12-30, for the user's review
 - Findings: 3 verified, 1 dismissed, none open
-- Gaps not verified: on GitHub, that a tag run skips the macOS job, that the call then reports a success, and that `publish` starts. The next version tag shows it. A failed release run publishes nothing
-- Commit: the change with its artifacts is one commit on `change/release-without-macos`; the closing record on `main` names it and the hosted check
-- OpenSpec tasks: 4 of 5 done; task 2.1, the roadmap status, is done at the close
+- Gaps not verified: on GitHub, that a tag run skips the macOS job, that the call then reports a success, and that `publish` starts. The first version tag after this change shows it. A failed release run publishes nothing
+- Commit: `66e13c7`, the change with its artifacts. Validate run 52860457234 on that commit: the first attempt failed on Windows in one browser test outside this change and passed on macOS; the second attempt passed on Windows. Merged into `main` after that
+- OpenSpec tasks: 5 of 5 done
