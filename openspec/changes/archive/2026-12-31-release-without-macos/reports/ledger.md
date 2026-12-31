@@ -115,6 +115,11 @@ Open 0 · deferred 0 · verified 3 · dismissed 1 · duplicate 0
 - The worktree and the local branch are removed. The branch on GitHub goes after the push of `main`.
 - The repair of the failed test's wait is task 5.10 of `browse-openspec-changes`.
 
+### 2026-12-31 01:06 · Pushed; the hosted check on `main`
+
+- `main` is pushed with the merge `b52d59e` and the archive commit `b2dd69e`. The branch is removed on GitHub too.
+- Validate run 52871697058 on `b2dd69e`: Windows passed in full, with the package and its smoke test. The macOS job got no machine and was cancelled with no step run; it had passed for the same content on the change's branch. By the user's standing rule a Mac job without a machine holds nothing, and it was not started again.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -126,5 +131,5 @@ Open 0 · deferred 0 · verified 3 · dismissed 1 · duplicate 0
 - Acceptance: accepted by the PM on 2026-12-30; gate B passed by the PM in the user's place on 2026-12-30, for the user's review
 - Findings: 3 verified, 1 dismissed, none open
 - Gaps not verified: on GitHub, that a tag run skips the macOS job, that the call then reports a success, and that `publish` starts. The first version tag after this change shows it. A failed release run publishes nothing
-- Commit: `66e13c7`, the change with its artifacts. Validate run 52860457234 on that commit: the first attempt failed on Windows in one browser test outside this change and passed on macOS; the second attempt passed on Windows. Merged into `main` after that
+- Commit: `66e13c7`, the change with its artifacts; merged into `main` as `b52d59e`; archive commit `b2dd69e`. Validate run 52871697058 on `main`: Windows passed, the macOS job got no machine. Validate run 52860457234 on that commit: the first attempt failed on Windows in one browser test outside this change and passed on macOS; the second attempt passed on Windows. Merged into `main` after that
 - OpenSpec tasks: 5 of 5 done
