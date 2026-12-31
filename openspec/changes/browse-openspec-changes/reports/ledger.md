@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-31 04:04
-- Stage: 3. Review, QA's recheck of the fix for CI-002, while the hosted check runs on the pushed fix
-- Target: the branch with the fix commit `559e586`; since the final review two browser specs changed
+- Updated (UTC): 2026-12-31 04:15
+- Stage: 6. Close; the three test fixes are verified by QA, and the hosted check runs on the branch at `d2726fd`
+- Target: the branch at `d2726fd`; since the final review two browser specs changed, by added waits
 - Waiting for the user: nothing. The user reviews the PM's decisions of the night
-- Next: with QA's recheck and a green Windows job, the merge, the archive and the release 0.1.5
+- Next: with a green Windows job, the merge into `main`, the archive, the version 0.1.5 and its release
 
 ## Current orchestrator
 
@@ -66,7 +66,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Fix 5 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Fix round 1 of QA-041, and one pass over the same spec for other places where the test acts before the app is ready | the branch at `27bca84` | 2026-12-31 02:53 | 2026-12-31 03:10 | done: QA-041 and seven more waits in the same spec; its checks passed on Windows in WebKit and in Edge | `ui/e2e/openspec-mode.spec.ts`; handoff in History | none |
 | QA 4 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Recheck of QA-041 and a light review of the seven other waits | the branch at `b417b18`, one spec changed since QA 3 | 2026-12-31 03:10 | 2026-12-31 03:19 | done: QA-041 verified; the eight waits are sound; no new finding | `reports/qa-004.md` | QA-051 to QA-060 |
 | Fix 6 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Fix round 1 of CI-002: two browser tests of the diff view wait for the drawn layout before they set the scroll | the branch at `4cd0812` | 2026-12-31 03:38 | 2026-12-31 04:04 | done: eight tests of the diff view wait until the view has put its scroll back; its checks passed on Windows in Edge and in WebKit | `ui/e2e/code-diff-view.spec.ts`; handoff in History | none |
-| QA 5 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Recheck of CI-002: the cause in the app's code, the waits, the changed tests repeated, the spec in Edge and in WebKit for Windows | the branch at `559e586`, one spec changed since QA 4 | 2026-12-31 04:04 | | running | `reports/qa-005.md` | QA-061 to QA-070 |
+| QA 5 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Recheck of CI-002: the cause in the app's code, the waits, the changed tests repeated, the spec in Edge and in WebKit for Windows | the branch at `559e586`, one spec changed since QA 4 | 2026-12-31 04:04 | 2026-12-31 04:15 | done: CI-002 verified on Windows; no new finding | `reports/qa-005.md` | QA-061 to QA-070 |
 
 ## Findings
 
@@ -86,7 +86,7 @@ Open 1 · deferred 5 · verified 12 · dismissed 0 · duplicate 1
 | ANALYSIS-012 | Analysis 1 | Small leftovers | suggestion | no | verified (the taken parts; the rest is not taken) | developer | Analysis 2 (`reports/analysis-002.md`) |
 | CI-001 | Validate run 52881325454, Windows job | Scenario "Another place"; the browser test "another place holds for every worktree, and it and the mode OpenSpec are there after a restart" | warning | yes: a required check is red | verified | developer, Fix 4 | QA 3 (`reports/qa-003.md`); the hosted runs 52888296446 on macOS and 52891834079 on Windows passed the test |
 | QA-041 | QA 3 | Scenarios of "The change of a worktree"; the browser test "the change of the worktree is found by the folder's name or by the branch" | warning | yes (PM: a test of this change that can turn a required check red) | verified | developer, Fix 5 | QA 4 (`reports/qa-004.md`) |
-| CI-002 | Validate run 52891834079, Windows job; also the macOS job of run 52888296446 | The browser test "after Show all in a later run the focus goes to the next control and Tab continues from there" in `ui/e2e/code-diff-view.spec.ts`, older than this change and marked by the user on 2026-12-30 for a later review | warning | yes: a required check is red | awaiting-verification | developer, Fix 6 | |
+| CI-002 | Validate run 52891834079, Windows job; also the macOS job of run 52888296446 | The browser test "after Show all in a later run the focus goes to the next control and Tab continues from there" in `ui/e2e/code-diff-view.spec.ts`, older than this change and marked by the user on 2026-12-30 for a later review | warning | yes: a required check is red | awaiting-verification: verified by QA 5 on Windows; the hosted run on the fix is still to pass | developer, Fix 6 | QA 5 (`reports/qa-005.md`) |
 | ANALYSIS-001 | Analysis 1 | Task 2.7: a default key covers a user's own key without a word | warning | no | deferred | PM: the case at hand is gone with the key `L`; the rule goes to the roadmap | |
 | ANALYSIS-008 | Analysis 1 | Two small helpers for the preferences are copied | suggestion | no | deferred | PM | |
 | ANALYSIS-010 | Analysis 1 | An edit behind the link starts a full git check in each tab (a hypothesis) | suggestion | no | deferred | PM | |
@@ -289,6 +289,12 @@ Open 1 · deferred 5 · verified 12 · dismissed 0 · duplicate 1
 - Its checks, on Windows through the quiet script: the test of CI-002 twenty times in Edge, 20 passed, and ten times in WebKit for Windows, 10 passed; the seven other changed tests ten times each in Edge, 70 passed; the whole spec in Edge and in WebKit for Windows, 26 passed and 1 skipped each. No second try. The format script covers the .NET solution only.
 - PM's check: one file, added waits only, no trial file left. Fix commit `559e586`, pushed while QA rechecks.
 - Validate run 52891834079 on `4cd0812`: its macOS job passed in full. With it every test of this change has passed in WebKit on the hosted Mac.
+
+### 2026-12-31 04:15 · QA 5: CI-002 verified on Windows
+
+- QA 5 (`reports/qa-005.md`), on Windows. The cause is as the developer says, by QA's own reading of the code: the click makes the view put the old place back two frames later, also for the chosen layout. A fault of the test; the app is not at fault. The wait is sound wherever the helper starts, by the order of frames, in WebKit too, and it uses no clock. For the case of a new read the wait rests on the reading of the code, not on a forced trial. No check is weakened, and the shared scroll helper in the test for the last run proves the same or more.
+- Runs, with no failure and no second try: the test of CI-002 twenty times in Edge and ten times in WebKit for Windows; the whole spec in Edge and in WebKit for Windows, 26 passed and 1 skipped each. Hygiene: no hit. Identity before and after `head=d2726fd baseline=4cd0812 files=1 diff=ac91d3a059bb`.
+- Not verified: macOS and a real Mac. CI-002 stays open until the hosted run on this head passes on Windows.
 
 ## Follow-ups
 
