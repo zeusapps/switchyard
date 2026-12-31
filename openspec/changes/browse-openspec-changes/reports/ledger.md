@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-31 03:38
-- Stage: 2. Build, a fix for CI-002: the hosted check of the branch is red on Windows in one browser test of the diff view, older than this change
-- Target: the branch at `4cd0812`, with the local record commit `4ff430a`; the fix changes one browser spec of the diff view
+- Updated (UTC): 2026-12-31 04:04
+- Stage: 3. Review, QA's recheck of the fix for CI-002, while the hosted check runs on the pushed fix
+- Target: the branch with the fix commit `559e586`; since the final review two browser specs changed
 - Waiting for the user: nothing. The user reviews the PM's decisions of the night
-- Next: QA's recheck, the fix commit, the push, the hosted check of the branch; then the merge, the archive and the release 0.1.5
+- Next: with QA's recheck and a green Windows job, the merge, the archive and the release 0.1.5
 
 ## Current orchestrator
 
@@ -65,7 +65,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 3 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Light recheck of CI-001: the cause, the wait, the test repeated, the spec in Edge and in WebKit for Windows | the branch at `a21bb26`, one spec changed since QA 2 | 2026-12-31 02:42 | 2026-12-31 02:53 | done: CI-001 verified on Windows; one new finding, QA-041 | `reports/qa-003.md` | QA-041 to QA-050 |
 | Fix 5 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Fix round 1 of QA-041, and one pass over the same spec for other places where the test acts before the app is ready | the branch at `27bca84` | 2026-12-31 02:53 | 2026-12-31 03:10 | done: QA-041 and seven more waits in the same spec; its checks passed on Windows in WebKit and in Edge | `ui/e2e/openspec-mode.spec.ts`; handoff in History | none |
 | QA 4 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Recheck of QA-041 and a light review of the seven other waits | the branch at `b417b18`, one spec changed since QA 3 | 2026-12-31 03:10 | 2026-12-31 03:19 | done: QA-041 verified; the eight waits are sound; no new finding | `reports/qa-004.md` | QA-051 to QA-060 |
-| Fix 6 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Fix round 1 of CI-002: two browser tests of the diff view wait for the drawn layout before they set the scroll | the branch at `4cd0812` | 2026-12-31 03:38 | | running | `ui/e2e/code-diff-view.spec.ts`; handoff in History | none |
+| Fix 6 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Fix round 1 of CI-002: two browser tests of the diff view wait for the drawn layout before they set the scroll | the branch at `4cd0812` | 2026-12-31 03:38 | 2026-12-31 04:04 | done: eight tests of the diff view wait until the view has put its scroll back; its checks passed on Windows in Edge and in WebKit | `ui/e2e/code-diff-view.spec.ts`; handoff in History | none |
+| QA 5 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Recheck of CI-002: the cause in the app's code, the waits, the changed tests repeated, the spec in Edge and in WebKit for Windows | the branch at `559e586`, one spec changed since QA 4 | 2026-12-31 04:04 | | running | `reports/qa-005.md` | QA-061 to QA-070 |
 
 ## Findings
 
@@ -85,7 +86,7 @@ Open 1 · deferred 5 · verified 12 · dismissed 0 · duplicate 1
 | ANALYSIS-012 | Analysis 1 | Small leftovers | suggestion | no | verified (the taken parts; the rest is not taken) | developer | Analysis 2 (`reports/analysis-002.md`) |
 | CI-001 | Validate run 52881325454, Windows job | Scenario "Another place"; the browser test "another place holds for every worktree, and it and the mode OpenSpec are there after a restart" | warning | yes: a required check is red | verified | developer, Fix 4 | QA 3 (`reports/qa-003.md`); the hosted runs 52888296446 on macOS and 52891834079 on Windows passed the test |
 | QA-041 | QA 3 | Scenarios of "The change of a worktree"; the browser test "the change of the worktree is found by the folder's name or by the branch" | warning | yes (PM: a test of this change that can turn a required check red) | verified | developer, Fix 5 | QA 4 (`reports/qa-004.md`) |
-| CI-002 | Validate run 52891834079, Windows job; also the macOS job of run 52888296446 | The browser test "after Show all in a later run the focus goes to the next control and Tab continues from there" in `ui/e2e/code-diff-view.spec.ts`, older than this change and marked by the user on 2026-12-30 for a later review | warning | yes: a required check is red | assigned | developer, Fix 6 | |
+| CI-002 | Validate run 52891834079, Windows job; also the macOS job of run 52888296446 | The browser test "after Show all in a later run the focus goes to the next control and Tab continues from there" in `ui/e2e/code-diff-view.spec.ts`, older than this change and marked by the user on 2026-12-30 for a later review | warning | yes: a required check is red | awaiting-verification | developer, Fix 6 | |
 | ANALYSIS-001 | Analysis 1 | Task 2.7: a default key covers a user's own key without a word | warning | no | deferred | PM: the case at hand is gone with the key `L`; the rule goes to the roadmap | |
 | ANALYSIS-008 | Analysis 1 | Two small helpers for the preferences are copied | suggestion | no | deferred | PM | |
 | ANALYSIS-010 | Analysis 1 | An edit behind the link starts a full git check in each tab (a hypothesis) | suggestion | no | deferred | PM | |
@@ -278,6 +279,16 @@ Open 1 · deferred 5 · verified 12 · dismissed 0 · duplicate 1
 - Cause, from the saved trace. The test clicks the button of the layout and sets the scroll 40 ms later, once; then it only reads the value for 15 seconds. The page made no request for the diff after the click: the only later request saves the chosen layout. So no second load puts the scroll back. The scroll is set before the app has drawn the diff in the new layout, and it does not hold. This is the second of the two causes that the roadmap's note names for the later review, and it is a fault of the test: the app is not asked to keep a scroll that is set in the middle of a layout switch.
 - Whether this change made the failure more frequent is not known. It changes ten lines of the diff view. Before tonight the test had failed once in many hosted runs; tonight twice in three jobs.
 - Triage: CI-002, a warning that blocks. PM's choice: see User decisions. Assigned to the developer as Fix 6, for this test and for the next test of the file, which sets the scroll in the same way.
+
+### 2026-12-31 04:04 · Fix 6 handed off; the cause of CI-002 is in how the diff view keeps its place
+
+- The developer read the cause from the app's code and corrected the PM's reading. A click on a layout button makes the diff view read the place that is shown, save the layout, and put that place back two frames later. It does this also when the clicked layout is the chosen one, which is the first pass of the failed test. A scroll that is set between the click and those frames is overwritten with the old place, 0 in the test. No second load and no missing height are involved. "Whole file" keeps the place in the same way, and a new read of the diff scrolls one frame or more later.
+- Judgment of the developer, which the PM shares: a fault of the test. A person cannot scroll within two frames of the own click, and the app keeps the place on purpose.
+- The fix, `ui/e2e/code-diff-view.spec.ts` only, 19 lines added and 2 changed, no check changed or weakened: a helper waits the two frames after the app has asked for its own, so that the app has put the scroll back; the test of CI-002, the test for the last run of a file and the four tests of the arrow and page keys wait for the layout that the view shows and then for those frames; two more tests, after a new read and after "Whole file" in a very long file, get the same wait from the reading of the code. The test for the last run of a file now scrolls with the helper that waits until the end of the file is drawn.
+- The developer's throwaway trial in Edge, removed afterwards: with every frame of the page 200 ms late, the committed test of CI-002 failed with 0 where 1200 was expected, as on the hosted machines; the committed test for the last run and the four key tests failed too; all eight new versions passed. The two tests that got their wait from the reading alone did not fail in the trial before the fix.
+- Its checks, on Windows through the quiet script: the test of CI-002 twenty times in Edge, 20 passed, and ten times in WebKit for Windows, 10 passed; the seven other changed tests ten times each in Edge, 70 passed; the whole spec in Edge and in WebKit for Windows, 26 passed and 1 skipped each. No second try. The format script covers the .NET solution only.
+- PM's check: one file, added waits only, no trial file left. Fix commit `559e586`, pushed while QA rechecks.
+- Validate run 52891834079 on `4cd0812`: its macOS job passed in full. With it every test of this change has passed in WebKit on the hosted Mac.
 
 ## Follow-ups
 
