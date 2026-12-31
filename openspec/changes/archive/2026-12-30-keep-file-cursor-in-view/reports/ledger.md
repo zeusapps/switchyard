@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 20:07
-- Stage: closed; merged, archived, pushed and cleaned up
+- Updated (UTC): 2026-12-30 21:07
+- Stage: closed; merged, archived, pushed and cleaned up. The hosted check on `main` passed on Windows at its second attempt; the macOS job got no runner twice
 - Target: merged into `main` as `cb34c77`; the closing commit is `51f62f1`
 - Waiting for the user: nothing
-- Next: the result of Validate run 52829975908 on `main`; a red run is a finding to triage
+- Next: nothing for this change. The test that failed once is marked in the roadmap for a later review; the macOS check is open
 
 ## Current orchestrator
 
@@ -30,6 +30,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 18:41 | The PM showed the plan's new text and the user confirmed both additions: the list keeps its place when the user scrolled away from the cursor, and a key at the end of the list that cannot move the cursor still brings its row into view (QA-001) | The spec delta, design decision D3, the proposal and task 1.4 hold the new text; Fix 1 may start |
 | 2026-12-30 19:59 | Gate B: the PM asked for the approval of the push of the branch, the merge into `main` after the hosted check passes, and the archive, with the known limitations as listed, and gave the trial package with its steps. The user answered that it looks good. The PM reads this as the approval of all three and as the agreement that ANALYSIS-021 stays a known limitation, and told the user so. The user asked for no roadmap step for the follow-ups. A release was not asked and is not approved | Stage 6. ANALYSIS-021 is deferred |
 | 2026-12-30 20:04 | While the hosted check ran on the pushed branch, the user said that this change has nothing that needs it and that the close does not wait for it, about 40 minutes | The PM merges into `main` now. The hosted check on `main` runs after the push; a red run there is still a finding to triage |
+| 2026-12-30 20:37 | After the PM reported the red hosted run on `main` and its one failed test of the diff view, the user asked to mark that test for a later review | The roadmap has a note of its own for the test, with what is known and what to check. No developer is assigned now and the test is not changed: the PM reads the request as a record, and told the user so |
 
 ## Runs
 
@@ -154,6 +155,26 @@ Open 0 · deferred 4 · verified 5 · dismissed 0 · duplicate 0
 - Removed: the change's branch, local and remote; the trial folder with the package, the trial repository and its data folder, after a check that no program ran from it; the kept copy of the files of before fix round 1; the specialists' temporary files. The change had no worktree of its own.
 - No release was asked for or made.
 
+### 2026-12-30 20:35 · The hosted check on `main` failed in one browser test; a second attempt runs
+
+- Validate run 52829975908 on `51f62f1`, first attempt. The Windows job: the build, the .NET tests and the interface unit tests passed; the browser tests ended with 735 passed, 129 skipped and 1 failed. The later steps of the job did not run.
+- The failed test is in `code-diff-view.spec.ts`: "after Show all in a later run the focus goes to the next control and Tab continues from there". The test sets the scroll of the diff view to 1200 and waits for that value; it stayed 0 for 15 seconds. The run's picture shows the diff drawn at its top in the unified layout, which is the first pass of the test's loop.
+- What the PM compared. This change touched the file list and its own spec, not the diff view or this test. The whole browser suite passed twice on Windows with this change in the final review. The previous hosted run on `main` passed. The same test has two earlier records of rare failures of other kinds, in step 6. The cause of this failure is not established: the saved trace does not show what moved the scroll back.
+- The macOS job was cancelled after 15 minutes with no step run: no runner took it. By the user's standing rule that does not hold the close.
+- Triage: an observation, not a finding of this change, until the second attempt says otherwise. The PM started one second attempt of both jobs.
+
+### 2026-12-30 20:37 · The failed test is marked for a later review
+
+- The user asked to mark the failed test of the diff view for a later review. The roadmap has the note "A browser test to review later", after the completion note of step 10e: what failed, what is known, what is not, and what to check first.
+- This replaces the PM's earlier plan to give a second failure to a developer at once. The second attempt of the hosted run still ends on its own, and its result is recorded here.
+- The test is not skipped and not changed. A hosted run can fail on it again until the review.
+
+### 2026-12-30 21:07 · The second attempt of the hosted check: Windows passed, macOS got no runner again
+
+- Validate run 52829975908 on `51f62f1`, second attempt. The Windows job passed in full: the build, the .NET tests, the interface unit tests, the browser tests, and the steps after them. The test that failed at the first attempt passed, so its failure is a rare one, as the earlier records of this test say. It stays marked in the roadmap for a later review.
+- The macOS job was cancelled again after 15 minutes with no step run: no runner took it. GitHub shows the run as failed for that reason alone. By the user's standing rule a Mac job that got no runner does not hold a close, and it is run again once at most; that one time is used. The macOS check of this step is open, with its items in the Mac checklist.
+- The close of this change is complete.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -162,6 +183,7 @@ Open 0 · deferred 4 · verified 5 · dismissed 0 · duplicate 0
 | ANALYSIS-006 | In WebKit a mouse click on Tree can leave the chosen row below the edge | The completion note of step 10e, as a known limitation |
 | ANALYSIS-021 | A new text in a filled commit message box can leave the cursor's row out of view | The completion note of step 10e, as a known limitation |
 | ANALYSIS-022 | A list too low for one row, in Tree with a narrow details panel | The completion note of step 10e, as a known limitation |
+| none (hosted run) | A browser test of the diff view failed once on the hosted Windows machine: the scroll that the test set stayed 0. Outside this change; the cause is not established | The roadmap note "A browser test to review later" |
 
 ## Completion
 
@@ -169,6 +191,6 @@ Open 0 · deferred 4 · verified 5 · dismissed 0 · duplicate 0
 - Acceptance: accepted by the PM on 2026-12-30; gate B passed on 2026-12-30
 - Findings: 5 verified, 4 deferred, none blocking
 - Gaps not verified: macOS and a real Mac; the real window; a draft that arrives from a client
-- Commit: `bc6d911`, the change with its artifacts; merged into `main` as `cb34c77`; closing commit `51f62f1`. The merge did not wait for the hosted check, by the user's decision. Validate run 52829975908 on `main`: not finished when this was written
+- Commit: `bc6d911`, the change with its artifacts; merged into `main` as `cb34c77`; closing commit `51f62f1`. The merge did not wait for the hosted check, by the user's decision. Validate run 52829975908 on `main`: the first attempt failed in one browser test of the diff view, outside this change; the second attempt passed on Windows in full. The macOS job got no runner at both attempts, so nothing ran on macOS
 - Trial package: built from `bc6d911` as a development build into a temporary folder; removed at the close
 - OpenSpec tasks: 5 of 5 done

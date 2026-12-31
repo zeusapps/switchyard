@@ -1,6 +1,6 @@
 # Releases and updates
 
-Switchyard is distributed from [zeusapps/switchyard](https://github.com/zeusapps/switchyard). A tag `vMAJOR.MINOR.PATCH` runs the same validation as every push, then publishes the exact package that validation checked: a ZIP, its SHA-256 file, the release description (`switchyard-VERSION-win-x64.release.json`) and the description's detached signature (`.release.json.sig`). The app updates itself from these four files. How to install and use updates is in [installation.md](installation.md); this page is for the maintainer.
+Switchyard is distributed from [zeusapps/switchyard](https://github.com/zeusapps/switchyard). A tag `vMAJOR.MINOR.PATCH` runs the Windows checks of Validate, then publishes the exact package that validation checked: a ZIP, its SHA-256 file, the release description (`switchyard-VERSION-win-x64.release.json`) and the description's detached signature (`.release.json.sig`). The app updates itself from these four files. How to install and use updates is in [installation.md](installation.md); this page is for the maintainer.
 
 ## The package
 
@@ -73,7 +73,7 @@ A copy of Switchyard that skips the bridging release rejects a later release sig
 1. The version is unpublished and `Version` in `Directory.Build.props` is it. Never reuse or move a tag.
 2. Locked restore, Release build, the .NET and interface tests, the browser tests and `./scripts/format.ps1 -Verify` pass.
 3. `./scripts/package.ps1 -AllowDirty -OutputDirectory <a temporary folder>` and `./scripts/smoke-package.ps1 -Package <that zip> -ExpectedKind development` work locally.
-4. Commit and push `main`, wait for Validate to pass on Windows and macOS, then push the tag `vVERSION`. The release workflow calls Validate for the tag and publishes the validated package; its `publish` job alone gets write permission. The release waits for Validate as a whole, the macOS browser tests included: they block the job like every other step.
+4. Commit and push `main`, wait for the Windows job of Validate to pass, then push the tag `vVERSION`. The release workflow calls Validate for the tag and publishes the validated package; its `publish` job alone gets write permission. A version tag runs the Windows checks only, so the release does not wait for a hosted Mac machine. A push to a branch still runs Validate on Windows and on macOS.
 5. The workflow only generates notes with `--generate-notes`: paste the real release notes into the release.
 6. Download all four files, check the hash, the description's hash and the signature with the commands above, extract the ZIP into a temporary folder and start it with `--data-dir` set to a temporary folder, and check that an older installed copy offers the update (the first update needs a second release; publish a version that changes only the notes to prove the path).
 
