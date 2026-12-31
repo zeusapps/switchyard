@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-31 03:19
-- Stage: 6. Close; both fixes are verified by QA, and the hosted check runs on the branch at `4cd0812`
-- Target: the branch at `4cd0812`; since the final review only one browser spec changed
+- Updated (UTC): 2026-12-31 03:38
+- Stage: 2. Build, a fix for CI-002: the hosted check of the branch is red on Windows in one browser test of the diff view, older than this change
+- Target: the branch at `4cd0812`, with the local record commit `4ff430a`; the fix changes one browser spec of the diff view
 - Waiting for the user: nothing. The user reviews the PM's decisions of the night
-- Next: with a green Windows job, the merge into `main`, the archive, the version 0.1.5 and its release
+- Next: QA's recheck, the fix commit, the push, the hosted check of the branch; then the merge, the archive and the release 0.1.5
 
 ## Current orchestrator
 
@@ -43,6 +43,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 23:43 | PM's choice while the user is away, for the user's review. A browser test of the keyboard, older than this change, failed once on the hosted Windows machine in the check of another branch: after the second reload of the key map the test presses the new key without waiting for the app. The PM chose to repair that wait in this change, because the fix round opens the same test file and three more hosted checks run before the release. The other option was to mark the test for later, as the diff view test of step 10e is marked | Task 5.10. The test asserts the same behavior as before; only its wait changes |
 | 2026-12-31 00:12 | PM's choice while the user is away, for the user's review. The developer asked whether the row Specs keeps the icon that the app's icon set gives a folder named `specs`, a folder with a flask, which the set uses for tests. The PM kept it: the same folder then looks the same in OpenSpec and in Tree, as design decision D17 says. The other option was another folder icon of the set for this row only, such as the one for contracts or for documents | The user sees the icon in the new screenshots and can swap it; the rule is one line of the row builder |
 | 2026-12-31 01:44 | Gate B, passed by the PM in the user's place under the user's permission for the night: the user did not try the result first. PM's choices in this change, for the user's review, each with the other option and where to see it. (1) After a commit that leaves changes, the app's own move to the uncommitted changes also switches the list from OpenSpec to Tree; the other option was to keep OpenSpec there. Seen after a commit from the mode. (2) `T` from OpenSpec or All files goes to List; the other option was Tree. (3) The icons: the folder icons of the app's set for Specs (a flask), Archive and the other changes, the plain folder for a change, a document, an architecture and a to-do icon for the three plan files; the other option was other pictures of the set. Seen in the screenshots. (4) The two new entries of the command panel stand last; the other option was among the view commands. (5) The words on the screen: the caption "Shows the disk as it is now.", the header "On disk now", the status line with the stage and "Waiting for you", "N other changes", "planning", "There is no open change.", and the prompt of the folder's place. (6) Four suggestions got a fix and five findings are deferred, as the Findings table shows. (7) A test of the keyboard that is older than this change got a repaired wait. (8) The first bundle grew by about 24 kB to 1.18 MB; the budget of 1.00 MB was passed before this change | The PM pushes the branch, merges after the Windows job of the hosted check, archives, and releases version 0.1.5. A choice that the user changes becomes a follow-up change, because the release is then out |
+| 2026-12-31 03:38 | PM's choice under the user's permission for the night, for the user's review. The hosted check of the branch failed on Windows in the browser test of the diff view that the user marked on 2026-12-30 for a later review, and that test had failed on the hosted Mac in the run before: two of the last three hosted jobs. The PM has the test's wait repaired now, inside this change, and does not start the job again in the hope of a pass. The other option was to leave the test as it is, as the user had decided, and to start the failed job again; with this rate of failure the three hosted runs that a release still needs would probably not all pass. The roadmap's note about the test gets what was found | The developer repairs the wait in `ui/e2e/code-diff-view.spec.ts`; QA rechecks it; the app is not changed |
 
 ## Runs
 
@@ -64,10 +65,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 3 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Light recheck of CI-001: the cause, the wait, the test repeated, the spec in Edge and in WebKit for Windows | the branch at `a21bb26`, one spec changed since QA 2 | 2026-12-31 02:42 | 2026-12-31 02:53 | done: CI-001 verified on Windows; one new finding, QA-041 | `reports/qa-003.md` | QA-041 to QA-050 |
 | Fix 5 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Fix round 1 of QA-041, and one pass over the same spec for other places where the test acts before the app is ready | the branch at `27bca84` | 2026-12-31 02:53 | 2026-12-31 03:10 | done: QA-041 and seven more waits in the same spec; its checks passed on Windows in WebKit and in Edge | `ui/e2e/openspec-mode.spec.ts`; handoff in History | none |
 | QA 4 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Recheck of QA-041 and a light review of the seven other waits | the branch at `b417b18`, one spec changed since QA 3 | 2026-12-31 03:10 | 2026-12-31 03:19 | done: QA-041 verified; the eight waits are sound; no new finding | `reports/qa-004.md` | QA-051 to QA-060 |
+| Fix 6 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Fix round 1 of CI-002: two browser tests of the diff view wait for the drawn layout before they set the scroll | the branch at `4cd0812` | 2026-12-31 03:38 | | running | `ui/e2e/code-diff-view.spec.ts`; handoff in History | none |
 
 ## Findings
 
-Open 1 · deferred 5 · verified 11 · dismissed 0 · duplicate 1
+Open 1 · deferred 5 · verified 12 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -81,8 +83,9 @@ Open 1 · deferred 5 · verified 11 · dismissed 0 · duplicate 1
 | ANALYSIS-007 | Analysis 1 | Task 2.4: new entries push older ones out of the first 50 | suggestion | no | verified | developer, task 5.3 | Analysis 2 (`reports/analysis-002.md`); QA 2 measured the first 50 |
 | ANALYSIS-009 | Analysis 1 | Task 3.2: the network check of the watch | suggestion | no | verified | developer, task 5.1 | Analysis 2 (`reports/analysis-002.md`) |
 | ANALYSIS-012 | Analysis 1 | Small leftovers | suggestion | no | verified (the taken parts; the rest is not taken) | developer | Analysis 2 (`reports/analysis-002.md`) |
-| CI-001 | Validate run 52881325454, Windows job | Scenario "Another place"; the browser test "another place holds for every worktree, and it and the mode OpenSpec are there after a restart" | warning | yes: a required check is red | awaiting-verification: verified by QA 3 on Windows; the hosted run on the fix is still to pass | developer, Fix 4 | QA 3 (`reports/qa-003.md`) |
+| CI-001 | Validate run 52881325454, Windows job | Scenario "Another place"; the browser test "another place holds for every worktree, and it and the mode OpenSpec are there after a restart" | warning | yes: a required check is red | verified | developer, Fix 4 | QA 3 (`reports/qa-003.md`); the hosted runs 52888296446 on macOS and 52891834079 on Windows passed the test |
 | QA-041 | QA 3 | Scenarios of "The change of a worktree"; the browser test "the change of the worktree is found by the folder's name or by the branch" | warning | yes (PM: a test of this change that can turn a required check red) | verified | developer, Fix 5 | QA 4 (`reports/qa-004.md`) |
+| CI-002 | Validate run 52891834079, Windows job; also the macOS job of run 52888296446 | The browser test "after Show all in a later run the focus goes to the next control and Tab continues from there" in `ui/e2e/code-diff-view.spec.ts`, older than this change and marked by the user on 2026-12-30 for a later review | warning | yes: a required check is red | assigned | developer, Fix 6 | |
 | ANALYSIS-001 | Analysis 1 | Task 2.7: a default key covers a user's own key without a word | warning | no | deferred | PM: the case at hand is gone with the key `L`; the rule goes to the roadmap | |
 | ANALYSIS-008 | Analysis 1 | Two small helpers for the preferences are copied | suggestion | no | deferred | PM | |
 | ANALYSIS-010 | Analysis 1 | An edit behind the link starts a full git check in each tab (a hypothesis) | suggestion | no | deferred | PM | |
@@ -267,6 +270,14 @@ Open 1 · deferred 5 · verified 11 · dismissed 0 · duplicate 1
 - QA 4 (`reports/qa-004.md`), on Windows: the test of QA-041 passed twenty times of twenty in WebKit for Windows, where it had failed 2 of 11. Each of the eight waits is sound: it waits for a state that the app reaches, uses no fixed time and weakens no check, and none can hang on a correct app. The whole spec passed once in WebKit for Windows and once in Edge, 27 passed each, with no second try. Hygiene of the commits: no hit. Identity before and after `head=4cd0812 baseline=27bca84 files=1 diff=b1af9bfe45a9`.
 - Coverage of the final review: since the target of QA 2 and Analysis 2 only `ui/e2e/openspec-mode.spec.ts` changed, by added waits. Their reports cover the app and its other tests as they are; QA 3 and QA 4 cover the changed spec.
 - CI-001 stays open until the hosted run on this head passes on Windows.
+
+### 2026-12-31 03:38 · The hosted check on the second fix failed in the marked test of the diff view; CI-002
+
+- Validate run 52891834079 on `4cd0812`: on Windows 762 passed, 131 skipped and 1 failed. Every test of this change passed, the tests of CI-001 and QA-041 among them, so CI-001 is verified on the hosted machine too. The macOS job was still running when this was written.
+- The failed test is `ui/e2e/code-diff-view.spec.ts`, "after Show all in a later run the focus goes to the next control and Tab continues from there": the scroll of the diff view stayed 0 where the test waits for 1200. It is the test that the user marked on 2026-12-30, with the same picture, and the one that failed on the hosted Mac in run 52888296446 half an hour earlier.
+- Cause, from the saved trace. The test clicks the button of the layout and sets the scroll 40 ms later, once; then it only reads the value for 15 seconds. The page made no request for the diff after the click: the only later request saves the chosen layout. So no second load puts the scroll back. The scroll is set before the app has drawn the diff in the new layout, and it does not hold. This is the second of the two causes that the roadmap's note names for the later review, and it is a fault of the test: the app is not asked to keep a scroll that is set in the middle of a layout switch.
+- Whether this change made the failure more frequent is not known. It changes ten lines of the diff view. Before tonight the test had failed once in many hosted runs; tonight twice in three jobs.
+- Triage: CI-002, a warning that blocks. PM's choice: see User decisions. Assigned to the developer as Fix 6, for this test and for the next test of the file, which sets the scroll in the same way.
 
 ## Follow-ups
 
