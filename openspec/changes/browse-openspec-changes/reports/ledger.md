@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-31 01:44
-- Stage: 6. Close; accepted, gate B passed in the user's place; the change is committed and the branch goes to GitHub for its hosted check
-- Target: baseline `9bc82ef`; `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627`, committed on the change branch
+- Updated (UTC): 2026-12-31 02:30
+- Stage: 2. Build, a fix for CI-001: the hosted check of the branch failed on Windows in one browser test of this change
+- Target: the branch at `f8766f5`; the fix changes one browser spec
 - Waiting for the user: nothing. The user reviews the PM's decisions of the night
-- Next: the hosted check of the branch, the merge into `main`, the archive, the version 0.1.5 and its release
+- Next: QA's recheck of the fix, the fix commit, the push, the hosted check again; then the merge, the archive and the release 0.1.5
 
 ## Current orchestrator
 
@@ -60,10 +60,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Fix 3 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Fix round 1, interface, second part: tasks 5.5, 5.6, 5.7, 5.8 (QA-002, ANALYSIS-002, ANALYSIS-003 interface part, ANALYSIS-005; ANALYSIS-012 optional) | `9bc82ef`, `files=66 diff=508c849f0342 untracked=24/df1cf1308873` | 2026-12-31 00:12 | 2026-12-31 00:42 | done: tasks 5.5 to 5.8; its checks passed on Windows in Edge | the store, the diff state, both lists, one new shared file, the browser spec, eight screenshots; handoff in History | none |
 | QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Recheck of QA-001 to QA-003 and review of the fix round; full .NET suite, full browser suite in Edge, the full WebKit set for Windows | `9bc82ef`, `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627` | 2026-12-31 00:42 | 2026-12-31 01:44 | done: QA-001, QA-002 and QA-003 fixed; no new finding; all suites passed on Windows | `reports/qa-002.md`, `screenshots/qa-002-*.png` | QA-021 to QA-040 |
 | Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6 (role default; the report confirms the model) | none | Recheck of ANALYSIS-002, 003, 004, 005, 007, 009 and the taken parts of 012; targeted tests only | `9bc82ef`, `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627` | 2026-12-31 00:42 | 2026-12-31 00:50 | done: all seven rechecked findings fixed; one new suggestion; ran nothing | `reports/analysis-002.md` | ANALYSIS-021 to ANALYSIS-040 |
+| Fix 4 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Fix round 1 of CI-001: the helper of one browser test waits for the tab before it clicks in the graph | the branch at `f8766f5` | 2026-12-31 02:30 | | running | `ui/e2e/openspec-mode.spec.ts`; handoff in History | none |
 
 ## Findings
 
-Open 0 · deferred 5 · verified 10 · dismissed 0 · duplicate 1
+Open 1 · deferred 5 · verified 10 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -77,6 +78,7 @@ Open 0 · deferred 5 · verified 10 · dismissed 0 · duplicate 1
 | ANALYSIS-007 | Analysis 1 | Task 2.4: new entries push older ones out of the first 50 | suggestion | no | verified | developer, task 5.3 | Analysis 2 (`reports/analysis-002.md`); QA 2 measured the first 50 |
 | ANALYSIS-009 | Analysis 1 | Task 3.2: the network check of the watch | suggestion | no | verified | developer, task 5.1 | Analysis 2 (`reports/analysis-002.md`) |
 | ANALYSIS-012 | Analysis 1 | Small leftovers | suggestion | no | verified (the taken parts; the rest is not taken) | developer | Analysis 2 (`reports/analysis-002.md`) |
+| CI-001 | Validate run 52881325454, Windows job | Scenario "Another place"; the browser test "another place holds for every worktree, and it and the mode OpenSpec are there after a restart" | warning | yes: a required check is red | assigned | developer, Fix 4 | |
 | ANALYSIS-001 | Analysis 1 | Task 2.7: a default key covers a user's own key without a word | warning | no | deferred | PM: the case at hand is gone with the key `L`; the rule goes to the roadmap | |
 | ANALYSIS-008 | Analysis 1 | Two small helpers for the preferences are copied | suggestion | no | deferred | PM | |
 | ANALYSIS-010 | Analysis 1 | An edit behind the link starts a full git check in each tab (a hypothesis) | suggestion | no | deferred | PM | |
@@ -224,6 +226,14 @@ Open 0 · deferred 5 · verified 10 · dismissed 0 · duplicate 1
 - `main` with step 10g and its records is merged into the branch as `3213453`, with no conflict. The merge changed no file of the reviewed paths, so both final reports cover the merged content.
 - Task 4.4: the roadmap's row of step 10f is done and links the change, and the note "Step 10f: completion" holds what works, the user's decisions of the build, what was checked, the PM's choices, the known limits and the follow-ups. The Mac checklist has a section for the step, from the lists of the developer and of QA. 29 of 29 tasks are done.
 - Next: the push of the branch and its hosted check.
+
+### 2026-12-31 02:30 · The hosted check of the branch failed in one test; CI-001
+
+- Pushed: `change/browse-openspec-changes` at `f8766f5`. Validate run 52881325454: on Windows 762 passed, 131 skipped and 1 failed, so the job is red; the macOS job was still running when this was written.
+- The failed test is one that this change adds, in `ui/e2e/openspec-mode.spec.ts`: "another place holds for every worktree, and it and the mode OpenSpec are there after a restart". After the restart the button of the mode was not found for 15 seconds.
+- Cause, from the saved trace and its list of requests. The test's helper clicks a tab and then a commit row whose text stands in the graph of both tabs. After the restart the app asked the backend to activate the second tab, and that answer took 221 ms on the hosted machine. The click on the row came 120 ms after the request, while the first tab was still shown, so the request for the commit went to the first tab. The second tab then showed with nothing selected, and a tab with nothing selected has no file list and no mode buttons. The backend answered every request with success. The app did what it was asked; the test acted before the app had switched the tab.
+- Triage: CI-001, a warning that blocks, because a required check is red. It is not rerun to green. The fix is clear and stays in the test: the helper waits until the clicked tab is the selected one before it clicks in the graph. Assigned to the developer as Fix 4; QA rechecks it before the push.
+- An observation for the roadmap, older than this step: a click in the graph inside the fraction of a second that the activation of a tab takes lands in the tab that is still shown.
 
 ## Follow-ups
 
