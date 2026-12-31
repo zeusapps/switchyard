@@ -25,4 +25,4 @@ The user agreed to these on 2026-12-31; the lines marked so are the PM's choices
 
 - [A small icon after a screenshot at 100% or more] -> it is shown at the same scale, which is right for its size.
 - [A frame that follows the view and a picture that sets the height of the frame can chase each other] -> the room is measured on the view and never on the frame.
-- [Step 10h changes the same key map and diff view] -> this change starts from `main` after 10h is merged.
+- [Step 10h changes the same key map and diff view] -> this change starts from the finished branch of 10h, and merges after it.
