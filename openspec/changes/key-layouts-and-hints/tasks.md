@@ -20,4 +20,4 @@
 
 - [x] 4.1 Take screenshots in light and dark, on a repository that the test created: the choice of the layout, the shortcuts screen with its controls, a dialog with its hints, hints that are lit, and a code diff with the buttons, also at a narrow width. Verify that they are in the change's `screenshots/`.
 - [x] 4.2 Update "The keyboard" in `docs/architecture.md` and "Keyboard" in `README.md` (the layouts, the three keys, the clash of decision 7). Verify by reading them against the key map.
-- [ ] 4.3 Update the status of step 10h in `docs/roadmaps/v1.md` with its completion note. Verify that the row links the change.
+- [x] 4.3 Update the status of step 10h in `docs/roadmaps/v1.md` with its completion note. Verify that the row links the change.

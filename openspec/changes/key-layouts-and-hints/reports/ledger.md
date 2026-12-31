@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-31 14:23
-- Stage: 5 Accept, before gate B; the reviews are done and every gated finding is verified
+- Updated (UTC): 2026-12-31 15:18
+- Stage: 6 Close; approved at gate B, the push and the hosted checks run
 - Target: `9e80b90`; after fix round 1: `head=96b1c52 files=59 diff=91cd80a19791 untracked=7/a299c1055e1c`
-- Waiting for the user: gate B, the trial and the approval of push and merge
-- Next: after the approval: task 4.3, push, the hosted checks, merge, archive
+- Waiting for the user: nothing
+- Next: merge into main after the hosted Windows checks pass, archive, clean up
 
 ## Current orchestrator
 
@@ -24,6 +24,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Date (UTC) | Decision | Effect |
 | --- | --- | --- |
 | 2026-12-31 10:59 | Gate A: after reading the points, their split into four steps and the order in the chat, the user asked the PM to update the roadmap, to create the changes and to start the implementation. The PM reads this as the approval of this change's plan as it was described. The written files were not shown before the build; the PM names its own choices to the user | The build of this change may start. The plans of steps 10i to 10k are written and wait. Push, merge and release still wait for the user |
+| 2026-12-31 15:18 | Gate B: the user approved the push of the branch and the merge into main, and asked to start step 10i after it. The question had named the archive and the removal of the branch, the worktree and the trial folder. The user did not say whether they had tried the package, and changed none of the choices named to them | Push, merge after the hosted Windows checks, archive, clean up. No release |
 
 ## Runs
 
@@ -112,6 +113,11 @@ Open 0 · deferred 5 · verified 3 · dismissed 0 · duplicate 0
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| ANALYSIS-003 | The chosen layout is copied into a second signal | Roadmap, completion note of step 10h |
+| ANALYSIS-004 | Style rules could replace the code that moves the hint of Enter | Roadmap, completion note of step 10h |
+| ANALYSIS-005 | The buttons for the changes stand twice in one template; those of rendered Markdown keep the focus after a click | Roadmap, completion note of step 10h |
+| ANALYSIS-006 | Two behaviors of the layouts are tested more than once | Roadmap, completion note of step 10h |
+| ANALYSIS-031 | A change button can be unavailable for a moment after "Whole file" or a change of the layout | Roadmap, completion note of step 10h |
 
 ## Completion
 
