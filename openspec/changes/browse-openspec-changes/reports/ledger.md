@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-31 00:12
-- Stage: 2. Build, fix round 1; Fix 3 (developer) runs tasks 5.5 to 5.8: the open file follows the disk, the reads, the shared cursor keys, the screenshots and the checks
-- Target: baseline `9bc82ef`; after Fix 2 `files=66 diff=508c849f0342 untracked=24/df1cf1308873`
+- Updated (UTC): 2026-12-31 00:42
+- Stage: 3. Review; QA 2 and Analysis 2 recheck fix round 1 on the last target
+- Target: baseline `9bc82ef`; `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627`
 - Waiting for the user: nothing. The user is away for the night and reviews the PM's decisions the next day
-- Next: the rechecks by QA and the code analyzer on the last target, acceptance, the push, the merge and the release 0.1.5
+- Next: triage of the rechecks, acceptance, the change commit, the merge of `main` into the branch, the push, the hosted check, the merge and the release 0.1.5
 
 ## Current orchestrator
 
@@ -56,7 +56,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6 (role default; the report confirms the model) | none | Final review of the change; targeted tests only | `9bc82ef`, `diff=1341bd1c9f5c`, `untracked=23/d90ce49e05e7` | 2026-12-30 21:46 | 2026-12-30 22:05 | done: sound; no critical finding, 6 warnings, 6 suggestions; ran nothing | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-020 |
 | Fix 1 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Fix round 1, backend: task 5.1 (QA-003, ANALYSIS-003 backend part, ANALYSIS-004, ANALYSIS-009; ANALYSIS-012 optional) | `9bc82ef`, `files=67 diff=1341bd1c9f5c untracked=23/d90ce49e05e7` | 2026-12-30 23:37 | 2026-12-30 23:43 | done: task 5.1; its checks passed on Windows | 7 changed files, 1 new file, 2 changed test files; handoff in History | none |
 | Fix 2 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Fix round 1, interface, first part: tasks 5.2, 5.3, 5.4, 5.10 (QA-001, ANALYSIS-007; ANALYSIS-012 optional) | `9bc82ef`, `files=69 diff=48828e38d4b7 untracked=24/39ae650d399d` | 2026-12-30 23:43 | 2026-12-31 00:12 | done: tasks 5.2, 5.3, 5.4 and 5.10; its checks passed on Windows in Edge | the key map, the actions, the list and its rows, two browser specs; handoff in History | none |
-| Fix 3 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Fix round 1, interface, second part: tasks 5.5, 5.6, 5.7, 5.8 (QA-002, ANALYSIS-002, ANALYSIS-003 interface part, ANALYSIS-005; ANALYSIS-012 optional) | `9bc82ef`, `files=66 diff=508c849f0342 untracked=24/df1cf1308873` | 2026-12-31 00:12 | | running | handoff in History; new screenshots | none |
+| Fix 3 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default) | none | Fix round 1, interface, second part: tasks 5.5, 5.6, 5.7, 5.8 (QA-002, ANALYSIS-002, ANALYSIS-003 interface part, ANALYSIS-005; ANALYSIS-012 optional) | `9bc82ef`, `files=66 diff=508c849f0342 untracked=24/df1cf1308873` | 2026-12-31 00:12 | 2026-12-31 00:42 | done: tasks 5.5 to 5.8; its checks passed on Windows in Edge | the store, the diff state, both lists, one new shared file, the browser spec, eight screenshots; handoff in History | none |
+| QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Recheck of QA-001 to QA-003 and review of the fix round; full .NET suite, full browser suite in Edge, the full WebKit set for Windows | `9bc82ef`, `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627` | 2026-12-31 00:42 | | running | `reports/qa-002.md`, `screenshots/qa-002-*.png` | QA-021 to QA-040 |
+| Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6 (role default; the report confirms the model) | none | Recheck of ANALYSIS-002, 003, 004, 005, 007, 009 and the taken parts of 012; targeted tests only | `9bc82ef`, `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627` | 2026-12-31 00:42 | | running | `reports/analysis-002.md` | ANALYSIS-021 to ANALYSIS-040 |
 
 ## Findings
 
@@ -65,15 +67,15 @@ Open 10 · deferred 4 · verified 0 · dismissed 0 · duplicate 1
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | QA-001 | QA 1 | Task 2.4; "The mode by keyboard"; main spec `command-panel` | warning | yes | awaiting-verification | developer, task 5.3 | |
-| QA-002 | QA 1 | Tasks 2.3 and 3.3; "Opening a file" | warning | yes | assigned | developer, task 5.5 | |
+| QA-002 | QA 1 | Tasks 2.3 and 3.3; "Opening a file" | warning | yes | awaiting-verification | developer, task 5.5 | |
 | QA-003 | QA 1 | Task 1.1; "Task progress" | suggestion | yes (PM's choice) | awaiting-verification | developer, task 5.1 | |
-| ANALYSIS-002 | Analysis 1 | Task 3.3: folders that no row shows are read at every notice | warning | no | assigned | developer, task 5.6 | |
-| ANALYSIS-003 | Analysis 1 | Tasks 1.3 and 3.3: work for the mode while it is not shown | warning | no | assigned | developer, tasks 5.1 and 5.6 | |
+| ANALYSIS-002 | Analysis 1 | Task 3.3: folders that no row shows are read at every notice | warning | no | awaiting-verification | developer, task 5.6 | |
+| ANALYSIS-003 | Analysis 1 | Tasks 1.3 and 3.3: work for the mode while it is not shown | warning | no | awaiting-verification | developer, tasks 5.1 and 5.6 | |
 | ANALYSIS-004 | Analysis 1 | Task 1.3: the path check and the walk stand in two files | warning | no | awaiting-verification | developer, task 5.1 | |
-| ANALYSIS-005 | Analysis 1 | Task 2.2, design D10: the cursor keys are copied | warning | yes (D10 is binding) | assigned | developer, task 5.7 | |
+| ANALYSIS-005 | Analysis 1 | Task 2.2, design D10: the cursor keys are copied | warning | yes (D10 is binding) | awaiting-verification | developer, task 5.7 | |
 | ANALYSIS-007 | Analysis 1 | Task 2.4: new entries push older ones out of the first 50 | suggestion | no | awaiting-verification | developer, task 5.3 | |
 | ANALYSIS-009 | Analysis 1 | Task 3.2: the network check of the watch | suggestion | no | awaiting-verification | developer, task 5.1 | |
-| ANALYSIS-012 | Analysis 1 | Small leftovers | suggestion | no | assigned (optional) | developer, in files that the round opens | |
+| ANALYSIS-012 | Analysis 1 | Small leftovers | suggestion | no | awaiting-verification (the taken parts) | developer, in files that the round opens | |
 | ANALYSIS-001 | Analysis 1 | Task 2.7: a default key covers a user's own key without a word | warning | no | deferred | PM: the case at hand is gone with the key `L`; the rule goes to the roadmap | |
 | ANALYSIS-008 | Analysis 1 | Two small helpers for the preferences are copied | suggestion | no | deferred | PM | |
 | ANALYSIS-010 | Analysis 1 | An edit behind the link starts a full git check in each tab (a hypothesis) | suggestion | no | deferred | PM | |
@@ -192,6 +194,16 @@ Open 10 · deferred 4 · verified 0 · dismissed 0 · duplicate 1
 - ANALYSIS-012: taken the special entry only; the read-only members of the list, one unused signal and one line of the endpoints are left for Fix 3 or deferred.
 - PM's check: the changed files are those of the handoff, all in the permitted paths; the hygiene search over the interface diff and the new files has no hit; the PM read the repaired wait and the icon rule. Identity `files=66 diff=508c849f0342 untracked=24/df1cf1308873`: three files of the command panel are equal to the baseline again. Tasks 5.2, 5.3, 5.4 and 5.10 are checked.
 - Not checked by eye yet: the new icons. Fix 3 takes the screenshots again, and the PM looks at them.
+
+### 2026-12-31 00:42 · Fix 3 handed off; the rechecks start
+
+- Fix 3 (developer), interface only, no change in `src/` or `tests/`, no new route. Task 5.5 (QA-002): a file opened from the mode is read again on the part `openspec` in every list mode, on mode entry, tab activation, foreground and reconnect, also with a commit selected; the same answer changes nothing; a gone file shows the view's read error. Task 5.6 (ANALYSIS-002, ANALYSIS-003): only the folders that a row shows are read again, parent before child, and only in the mode; a missing folder writes no error of the app. Task 5.7 (ANALYSIS-005): one shared file holds the cursor keys, the pause before a file is shown and the rule for the focus ring; the OpenSpec list takes the keys at a ringed focus or a key, as the file list does. Task 5.8: the eight screenshots were taken again. `docs/architecture.md` lost the limit about ignored and linked folders.
+- Tests: new unit cases for the shown folders, a gone folder, no reads in another mode and the open file; three new browser scenarios for the open file and one for the size change of the OpenSpec list.
+- One older test of the mode's browser spec, "after a commit that leaves changes", failed at each run in this build: the commit key came before the staged file was read. The developer made the test wait for the Commit button. QA 2 is asked whether the app got slower there or only the test was early.
+- Its checks, on Windows through the quiet script: format passed; Release build with 0 warnings and the older budget warning of the bundle; interface unit tests 1382 passed; in Edge the spec of the mode 27 passed and its three open-file scenarios three times each 9 passed; the specs of the file list, the keyboard and the diff views 169 passed and 3 skipped; the screenshot spec 2 passed. Not run: the .NET tests, the full browser suite, WebKit, macOS.
+- Limits that the developer names for the open file: the browser itself may log a failed request for a gone file; in Source view the same line stays at the top, so the view can move by less than a row; a file of the old place is not followed after the setting changes; with no answer from the backend the old text stays; a link target that reports no events updates only on the other triggers.
+- ANALYSIS-012: one unused signal taken; the members of the read-only list that do nothing and two smaller items are left and deferred.
+- PM's check: the changed files are in the permitted paths, none in `src/` or `tests/`; the hygiene search over the whole diff and the new files has no hit; identity `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627`. The PM looked at two of the new screenshots, in light and in dark: the plain folder for each change, the icons of the other changes, the specs and the archive, the three document icons, and the hint `L` at All files show; the content is made up. The key in `README.md` is the key of the key map. Tasks 5.5 to 5.9 are checked.
 
 ## Follow-ups
 
