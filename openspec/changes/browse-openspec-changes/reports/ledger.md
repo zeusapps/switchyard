@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-31 02:42
-- Stage: 3. Review, a light recheck of the fix for CI-001 by QA, while the hosted check runs again on the pushed fix
-- Target: the branch with the fix commit `a21bb26`; the fix changes one browser spec
+- Updated (UTC): 2026-12-31 02:53
+- Stage: 2. Build, a fix for QA-041: a second test of the same browser spec acts before the app is ready, seen in WebKit for Windows
+- Target: the branch at `27bca84`; the fix changes the same browser spec
 - Waiting for the user: nothing. The user reviews the PM's decisions of the night
-- Next: with QA's recheck and a green Windows job, the merge, the archive and the release 0.1.5
+- Next: QA's recheck of QA-041, the fix commit, the push, the hosted check of the branch; then the merge, the archive and the release 0.1.5
 
 ## Current orchestrator
 
@@ -61,11 +61,12 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Recheck of QA-001 to QA-003 and review of the fix round; full .NET suite, full browser suite in Edge, the full WebKit set for Windows | `9bc82ef`, `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627` | 2026-12-31 00:42 | 2026-12-31 01:44 | done: QA-001, QA-002 and QA-003 fixed; no new finding; all suites passed on Windows | `reports/qa-002.md`, `screenshots/qa-002-*.png` | QA-021 to QA-040 |
 | Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6 (role default; the report confirms the model) | none | Recheck of ANALYSIS-002, 003, 004, 005, 007, 009 and the taken parts of 012; targeted tests only | `9bc82ef`, `files=67 diff=0fba8ec8f81c untracked=25/538f2d8b4627` | 2026-12-31 00:42 | 2026-12-31 00:50 | done: all seven rechecked findings fixed; one new suggestion; ran nothing | `reports/analysis-002.md` | ANALYSIS-021 to ANALYSIS-040 |
 | Fix 4 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Fix round 1 of CI-001: the helper of one browser test waits for the tab before it clicks in the graph | the branch at `f8766f5` | 2026-12-31 02:30 | 2026-12-31 02:42 | done: the helper waits for the selected tab; its checks passed on Windows in Edge | `ui/e2e/openspec-mode.spec.ts`; handoff in History | none |
-| QA 3 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Light recheck of CI-001: the cause, the wait, the test repeated, the spec in Edge and in WebKit for Windows | the branch at `a21bb26`, one spec changed since QA 2 | 2026-12-31 02:42 | | running | `reports/qa-003.md` | QA-041 to QA-050 |
+| QA 3 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Light recheck of CI-001: the cause, the wait, the test repeated, the spec in Edge and in WebKit for Windows | the branch at `a21bb26`, one spec changed since QA 2 | 2026-12-31 02:42 | 2026-12-31 02:53 | done: CI-001 verified on Windows; one new finding, QA-041 | `reports/qa-003.md` | QA-041 to QA-050 |
+| Fix 5 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Fix round 1 of QA-041, and one pass over the same spec for other places where the test acts before the app is ready | the branch at `27bca84` | 2026-12-31 02:53 | | running | `ui/e2e/openspec-mode.spec.ts`; handoff in History | none |
 
 ## Findings
 
-Open 1 · deferred 5 · verified 10 · dismissed 0 · duplicate 1
+Open 2 · deferred 5 · verified 10 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -79,7 +80,8 @@ Open 1 · deferred 5 · verified 10 · dismissed 0 · duplicate 1
 | ANALYSIS-007 | Analysis 1 | Task 2.4: new entries push older ones out of the first 50 | suggestion | no | verified | developer, task 5.3 | Analysis 2 (`reports/analysis-002.md`); QA 2 measured the first 50 |
 | ANALYSIS-009 | Analysis 1 | Task 3.2: the network check of the watch | suggestion | no | verified | developer, task 5.1 | Analysis 2 (`reports/analysis-002.md`) |
 | ANALYSIS-012 | Analysis 1 | Small leftovers | suggestion | no | verified (the taken parts; the rest is not taken) | developer | Analysis 2 (`reports/analysis-002.md`) |
-| CI-001 | Validate run 52881325454, Windows job | Scenario "Another place"; the browser test "another place holds for every worktree, and it and the mode OpenSpec are there after a restart" | warning | yes: a required check is red | awaiting-verification | developer, Fix 4 | |
+| CI-001 | Validate run 52881325454, Windows job | Scenario "Another place"; the browser test "another place holds for every worktree, and it and the mode OpenSpec are there after a restart" | warning | yes: a required check is red | awaiting-verification: verified by QA 3 on Windows; the hosted run on the fix is still to pass | developer, Fix 4 | QA 3 (`reports/qa-003.md`) |
+| QA-041 | QA 3 | Scenarios of "The change of a worktree"; the browser test "the change of the worktree is found by the folder's name or by the branch" | warning | yes (PM: a test of this change that can turn a required check red) | assigned | developer, Fix 5 | |
 | ANALYSIS-001 | Analysis 1 | Task 2.7: a default key covers a user's own key without a word | warning | no | deferred | PM: the case at hand is gone with the key `L`; the rule goes to the roadmap | |
 | ANALYSIS-008 | Analysis 1 | Two small helpers for the preferences are copied | suggestion | no | deferred | PM | |
 | ANALYSIS-010 | Analysis 1 | An edit behind the link starts a full git check in each tab (a hypothesis) | suggestion | no | deferred | PM | |
@@ -243,6 +245,13 @@ Open 1 · deferred 5 · verified 10 · dismissed 0 · duplicate 1
 - Its checks, on Windows in Edge through the quiet script: the build with 0 warnings; the test ten times, 10 passed; the whole spec, 27 passed. The format script covers the .NET solution only. Not run: the .NET suite, the full browser suite, WebKit.
 - PM's check: one file changed, four lines, no trial code left; the app sets `aria-selected` on the tab from the active tab. Fix commit `a21bb26`.
 - The fix is pushed before QA's recheck ends, to save the wait: the hosted run is the recheck by the reporter of the finding, QA's light review is the independent one, and the merge waits for both.
+
+### 2026-12-31 02:53 · QA 3: CI-001 verified on Windows; QA-041
+
+- QA 3 (`reports/qa-003.md`), on Windows. The cause of CI-001 is confirmed from the trace by QA's own reading: the request for the commit went to the first tab 132 ms after the request to activate the second, before its answer. The wait is sound: the selected mark of a tab and the shown graph follow one signal, and the wait uses no fixed time. No other tab click of the spec is exposed. The failed test passed ten times of ten in Edge, and the spec passed in Edge, 27 passed. Hygiene of the three commits: no hit.
+- New, QA-041, a warning: in WebKit for Windows another test of the spec, "the change of the worktree is found by the folder's name or by the branch", failed 2 of 11 runs. It presses Enter 7 ms after the click that asks to close a tab, before the question has the focus, so the tab stays open. A fault of the test, in lines that Fix 4 did not touch; the app focuses the button after its next render.
+- Triage: QA-041 blocks and gets a fix now. It is the third test of this spec tonight that acted before the app was ready, and each red hosted run costs most of an hour. So the developer also reads the whole spec once for the same kind of fault, inside that one file.
+- The hosted run 52888296446 on `27bca84` was still running when this was written. The push of the next fix starts a new run in its place.
 
 ## Follow-ups
 
