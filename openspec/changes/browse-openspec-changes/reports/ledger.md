@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-31 03:10
-- Stage: 3. Review, QA's recheck of QA-041 and of the other waits, while the hosted check runs on the pushed fix
-- Target: the branch with the fix commit `b417b18`; the two fixes change one browser spec
+- Updated (UTC): 2026-12-31 03:19
+- Stage: 6. Close; both fixes are verified by QA, and the hosted check runs on the branch at `4cd0812`
+- Target: the branch at `4cd0812`; since the final review only one browser spec changed
 - Waiting for the user: nothing. The user reviews the PM's decisions of the night
-- Next: with QA's recheck and a green Windows job, the merge, the archive and the release 0.1.5
+- Next: with a green Windows job, the merge into `main`, the archive, the version 0.1.5 and its release
 
 ## Current orchestrator
 
@@ -63,11 +63,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Fix 4 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Fix round 1 of CI-001: the helper of one browser test waits for the tab before it clicks in the graph | the branch at `f8766f5` | 2026-12-31 02:30 | 2026-12-31 02:42 | done: the helper waits for the selected tab; its checks passed on Windows in Edge | `ui/e2e/openspec-mode.spec.ts`; handoff in History | none |
 | QA 3 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Light recheck of CI-001: the cause, the wait, the test repeated, the spec in Edge and in WebKit for Windows | the branch at `a21bb26`, one spec changed since QA 2 | 2026-12-31 02:42 | 2026-12-31 02:53 | done: CI-001 verified on Windows; one new finding, QA-041 | `reports/qa-003.md` | QA-041 to QA-050 |
 | Fix 5 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the handoff confirms the model) | none | Fix round 1 of QA-041, and one pass over the same spec for other places where the test acts before the app is ready | the branch at `27bca84` | 2026-12-31 02:53 | 2026-12-31 03:10 | done: QA-041 and seven more waits in the same spec; its checks passed on Windows in WebKit and in Edge | `ui/e2e/openspec-mode.spec.ts`; handoff in History | none |
-| QA 4 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Recheck of QA-041 and a light review of the seven other waits | the branch at `b417b18`, one spec changed since QA 3 | 2026-12-31 03:10 | | running | `reports/qa-004.md` | QA-051 to QA-060 |
+| QA 4 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 (role default; the report confirms the model) | none | Recheck of QA-041 and a light review of the seven other waits | the branch at `b417b18`, one spec changed since QA 3 | 2026-12-31 03:10 | 2026-12-31 03:19 | done: QA-041 verified; the eight waits are sound; no new finding | `reports/qa-004.md` | QA-051 to QA-060 |
 
 ## Findings
 
-Open 2 · deferred 5 · verified 10 · dismissed 0 · duplicate 1
+Open 1 · deferred 5 · verified 11 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -82,7 +82,7 @@ Open 2 · deferred 5 · verified 10 · dismissed 0 · duplicate 1
 | ANALYSIS-009 | Analysis 1 | Task 3.2: the network check of the watch | suggestion | no | verified | developer, task 5.1 | Analysis 2 (`reports/analysis-002.md`) |
 | ANALYSIS-012 | Analysis 1 | Small leftovers | suggestion | no | verified (the taken parts; the rest is not taken) | developer | Analysis 2 (`reports/analysis-002.md`) |
 | CI-001 | Validate run 52881325454, Windows job | Scenario "Another place"; the browser test "another place holds for every worktree, and it and the mode OpenSpec are there after a restart" | warning | yes: a required check is red | awaiting-verification: verified by QA 3 on Windows; the hosted run on the fix is still to pass | developer, Fix 4 | QA 3 (`reports/qa-003.md`) |
-| QA-041 | QA 3 | Scenarios of "The change of a worktree"; the browser test "the change of the worktree is found by the folder's name or by the branch" | warning | yes (PM: a test of this change that can turn a required check red) | awaiting-verification | developer, Fix 5 | |
+| QA-041 | QA 3 | Scenarios of "The change of a worktree"; the browser test "the change of the worktree is found by the folder's name or by the branch" | warning | yes (PM: a test of this change that can turn a required check red) | verified | developer, Fix 5 | QA 4 (`reports/qa-004.md`) |
 | ANALYSIS-001 | Analysis 1 | Task 2.7: a default key covers a user's own key without a word | warning | no | deferred | PM: the case at hand is gone with the key `L`; the rule goes to the roadmap | |
 | ANALYSIS-008 | Analysis 1 | Two small helpers for the preferences are copied | suggestion | no | deferred | PM | |
 | ANALYSIS-010 | Analysis 1 | An edit behind the link starts a full git check in each tab (a hypothesis) | suggestion | no | deferred | PM | |
@@ -261,6 +261,12 @@ Open 2 · deferred 5 · verified 10 · dismissed 0 · duplicate 1
 - Its checks, on Windows through the quiet script: the build with 0 warnings; in WebKit for Windows the test of QA-041 twenty times, 20 passed, and the whole spec three times, 81 passed; in Edge the whole spec three times, 81 passed; the format check passed. No test failed or needed a second try.
 - PM's check: one file, only added waits, no check weakened. Fix commit `b417b18`, pushed while QA rechecks, as with Fix 4.
 - Validate run 52888296446 on `27bca84`: its macOS job ended red, 757 passed, 136 skipped, 1 failed. The failed test is not of this change: `ui/e2e/code-diff-view.spec.ts`, "after Show all in a later run the focus goes to the next control and Tab continues from there", the test that the user marked on 2026-12-30 for a later review, with the same picture as then: the scroll stayed 0. All tests of this change passed in WebKit on the hosted Mac, the test of CI-001 among them. By the user's standing rule a Mac failure holds nothing; it goes into the roadmap's note about that test. The Windows job of that run was still running when the push of Fix 5 replaced the run.
+
+### 2026-12-31 03:19 · QA 4: QA-041 verified
+
+- QA 4 (`reports/qa-004.md`), on Windows: the test of QA-041 passed twenty times of twenty in WebKit for Windows, where it had failed 2 of 11. Each of the eight waits is sound: it waits for a state that the app reaches, uses no fixed time and weakens no check, and none can hang on a correct app. The whole spec passed once in WebKit for Windows and once in Edge, 27 passed each, with no second try. Hygiene of the commits: no hit. Identity before and after `head=4cd0812 baseline=27bca84 files=1 diff=b1af9bfe45a9`.
+- Coverage of the final review: since the target of QA 2 and Analysis 2 only `ui/e2e/openspec-mode.spec.ts` changed, by added waits. Their reports cover the app and its other tests as they are; QA 3 and QA 4 cover the changed spec.
+- CI-001 stays open until the hosted run on this head passes on Windows.
 
 ## Follow-ups
 
