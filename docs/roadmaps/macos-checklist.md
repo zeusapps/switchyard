@@ -283,7 +283,7 @@ Items for [`keep-file-cursor-in-view`](../../openspec/changes/archive/2026-12-30
 
 ## OpenSpec view (step 10f)
 
-Items for [`browse-openspec-changes`](../../openspec/changes/browse-openspec-changes/proposal.md). The step's tests passed in WebKit for Windows; that is not a trial on a real Mac. Use a throwaway repository with an `openspec` folder that holds two changes with tasks, and a second one where git ignores the folder and a worktree holds a symbolic link to it.
+Items for [`browse-openspec-changes`](../../openspec/changes/archive/2026-12-31-browse-openspec-changes/proposal.md). The step's tests passed in WebKit for Windows; that is not a trial on a real Mac. Use a throwaway repository with an `openspec` folder that holds two changes with tasks, and a second one where git ignores the folder and a worktree holds a symbolic link to it.
 
 - [ ] The button OpenSpec stands between Tree and All files only where the checkout has the folder. `O` shows the view, `L` shows All files and `T` switches the flat list and the tree; the buttons show these keys.
 - [ ] The change of the worktree stands first and open, with its task progress. Check a task in `tasks.md` in an editor: the count changes without a reload, in the committed folder and in the ignored one.
