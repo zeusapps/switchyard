@@ -1,6 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import { AppStore } from "../../state/app.store";
 import { tab } from "../../state/fake-repository-service";
+import { dialogKeysOf } from "../keyboard/keys-in";
 import { Actions } from "./actions";
 import { question, result } from "./removal-fixtures";
 import { RemovalWindow } from "./removal-window";
@@ -17,6 +18,7 @@ async function setup(first = question(PATH), results: ReturnType<typeof result>[
     deleteLeftover: vi.fn(),
     loadAgents: vi.fn(),
     agentsAt: () => [],
+    keyHints: () => true,
   };
   const actions = { say: vi.fn() };
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: Actions, useValue: actions }] });
@@ -65,6 +67,21 @@ it("names what is lost in order, says so on the button, keeps the focus on Cance
   expect(element.textContent).toContain("Not available");
   expect(element.textContent).toContain("git does not find 1 commit of it in main.");
   expect(store.removeWorktrees).not.toHaveBeenCalled();
+});
+
+it("shows Enter on the focused button, and never on the button that would lose work", async () => {
+  const { at, element, fixture } = await setup(lost);
+  expect(dialogKeysOf(element)).toEqual(["Cancel: Esc Enter"]);
+  at("removal-confirm").focus();
+  await fixture.whenStable();
+  expect(dialogKeysOf(element)).toEqual(["Cancel: Esc"]);
+});
+
+it("shows Enter on the removal of a clean worktree once that button has the focus", async () => {
+  const { at, element, fixture } = await setup();
+  at("removal-confirm").focus();
+  await fixture.whenStable();
+  expect(dialogKeysOf(element)).toEqual(["Cancel: Esc", "Remove worktree: Enter"]);
 });
 
 it("removes a clean worktree with the branch only when chosen, sent through a tab that stays, and says what happened", async () => {

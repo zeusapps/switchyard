@@ -1,10 +1,16 @@
+import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import { AppStore } from "../../state/app.store";
 import { DEFAULT_KEYS, KeyMap } from "./keymap";
 import { Shortcuts } from "./shortcuts";
 
 afterEach(() => vi.restoreAllMocks());
 
 function screen() {
+  const layout = signal("default");
+  const hints = signal(true);
+  const store = { keyLayout: layout, setKeyLayout: (id: string) => layout.set(id), keyHints: hints, setKeyHints: (on: boolean) => hints.set(on) };
+  TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
   const fixture = TestBed.createComponent(Shortcuts);
   const element = fixture.nativeElement as HTMLElement;
   fixture.detectChanges();
@@ -13,12 +19,12 @@ function screen() {
   const keys = (command: string) => all(`[data-testid="shortcut"][data-command="${command}"] app-keys`).map((key) => key.getAttribute("aria-label"));
   const steps = () => all('[data-testid="shortcut-step"]').map((step) => Array.from(step.querySelectorAll(".step, .title, .missing, app-keys")).map((part) => part.getAttribute("aria-label") ?? part.textContent!.trim()).join(" "));
   const filter = (text: string) => {
-    const field = element.querySelector("input")!;
+    const field = element.querySelector<HTMLInputElement>('input[type="text"]')!;
     field.value = text;
     field.dispatchEvent(new Event("input"));
     fixture.detectChanges();
   };
-  return { fixture, element, listed, keys, steps, filter, map: TestBed.inject(KeyMap) };
+  return { fixture, element, listed, keys, steps, filter, hints, map: TestBed.inject(KeyMap) };
 }
 
 describe("the shortcuts screen", () => {
@@ -56,6 +62,20 @@ describe("the shortcuts screen", () => {
     expect(listed()).toEqual(["find"]);
     filter("zzz");
     expect(element.textContent).toContain("No matches");
+  });
+
+  it("changes the layout and the key hints by its controls, and lists the keys of the new layout at once", () => {
+    const { element, keys, hints, fixture } = screen();
+    const layouts = () => Array.from(element.querySelectorAll<HTMLButtonElement>('[aria-label="Key layout"] button'));
+    expect(layouts().map((button) => [button.textContent!.trim(), button.getAttribute("aria-pressed")])).toEqual([["Default", "true"], ["Left hand (WASD)", "false"]]);
+    layouts()[1].click();
+    fixture.detectChanges();
+    expect(layouts()[1].getAttribute("aria-pressed")).toBe("true");
+    expect(keys("next-change")).toEqual(["S", "Ctrl+Down"]);
+    const box = element.querySelector<HTMLInputElement>('[role="switch"]')!;
+    expect(box.checked).toBe(true);
+    box.click();
+    expect(hints()).toBe(false);
   });
 
   it("writes a Mac's signs on a Mac", () => {

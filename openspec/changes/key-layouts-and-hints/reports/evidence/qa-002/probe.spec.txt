@@ -1,0 +1,155 @@
+import type { Page } from "@playwright/test";
+import { test, expect } from "./app";
+import { Sandbox } from "./repository";
+import { commitAll, openWorkingTree } from "./writing";
+
+// QA probe of run qa-002: the change buttons with real pointer, key and wheel input against the built app with no window.
+const sandbox = new Sandbox();
+test.afterAll(async () => sandbox.dispose());
+const log = (...parts: unknown[]) => console.log("OBS", ...parts.map((part) => (typeof part === "string" ? part : JSON.stringify(part))));
+const CHANGED = [10, 40, 70, 100, 130, 160, 190];
+const numbered = (changed: number[] = []) => Array.from({ length: 200 }, (_, i) => (changed.includes(i) ? `changed ${i}` : `line ${i}`)).join("\n") + "\n";
+const focus = (page: Page) => page.evaluate(() => (document.activeElement as HTMLElement)?.getAttribute("data-testid") ?? document.activeElement?.tagName ?? "none");
+const state = async (page: Page) => {
+  await page.waitForTimeout(600);
+  const prev = await page.getByTestId("code-previous-change").isEnabled();
+  const next = await page.getByTestId("code-next-change").isEnabled();
+  return `"${await page.getByTestId("code-change-count").innerText()}" prev=${prev ? "on" : "off"} next=${next ? "on" : "off"} focus=${await focus(page)} file=${await page.getByTestId("diff-path").innerText()}`;
+};
+/** A press and a release of the real pointer at the middle of the button. */
+async function pointer(page: Page, which: "next" | "previous") {
+  const box = (await page.getByTestId(`code-${which}-change`).boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(400);
+}
+async function tabTo(page: Page, testid: string) {
+  for (let i = 0; i < 40 && (await focus(page)) !== testid; i++) await page.keyboard.press("Tab");
+  return (await focus(page)) === testid;
+}
+
+for (const layout of ["unified", "sideBySide"] as const) {
+  test(`probe ${layout}`, async ({ openApp }) => {
+    test.setTimeout(180_000);
+    const page = await openApp(async (p) => {
+      await p.context().request.put("/api/preferences", { data: { diffLayout: layout } });
+    });
+    const repo = sandbox.create(`probe-${layout}`);
+    repo.write("a.txt", numbered());
+    repo.write("b.txt", numbered());
+    commitAll(repo, "Start");
+    repo.write("a.txt", numbered(CHANGED));
+    repo.write("b.txt", numbered(CHANGED));
+    await openWorkingTree(page, repo);
+    const staged = () => repo.git("diff", "--cached", "--numstat").trim().replace(/\s+/g, " ") || "(nothing)";
+    const fresh = async (file = "a.txt") => {
+      repo.git("reset", "--quiet");
+      await expect(page.getByTestId("unstage-file")).toHaveCount(0);
+      await page.getByTestId("file-list").getByText(file === "a.txt" ? "b.txt" : "a.txt").first().click();
+      await page.getByTestId("file-list").getByText(file).first().click();
+      await expect(page.getByTestId("diff-path")).toHaveText(file);
+      await page.getByTestId("whole-file").check();
+      await expect(page.getByTestId("code-change-count")).toHaveText("7 changes");
+    };
+
+    for (const key of ["Shift+Space", "Space", "Enter"]) {
+      await fresh();
+      await pointer(page, "next");
+      await pointer(page, "next");
+      log(layout, "two clicks", await state(page));
+      await page.keyboard.press(key);
+      await page.waitForTimeout(800);
+      log(layout, "after clicks,", key, await state(page), "index", staged());
+    }
+
+    await fresh();
+    await page.getByTestId("whole-file").focus();
+    log(layout, "Tab reaches Next", await tabTo(page, "code-next-change"));
+    for (const key of ["Enter", "Space", "Enter", "Space"]) {
+      await page.keyboard.press(key);
+      log(layout, "on Next,", key, await state(page), "index", staged());
+    }
+    log(layout, "Shift+Tab reaches Previous", await (async () => {
+      for (let i = 0; i < 5 && (await focus(page)) !== "code-previous-change"; i++) await page.keyboard.press("Shift+Tab");
+      return (await focus(page)) === "code-previous-change";
+    })());
+    for (const key of ["Enter", "Space", "Enter"]) {
+      await page.keyboard.press(key);
+      log(layout, "on Previous,", key, await state(page), "index", staged());
+    }
+
+    // The last and the first change, by key.
+    await fresh();
+    await page.getByTestId("whole-file").focus();
+    await tabTo(page, "code-next-change");
+    for (let i = 0; i < 7; i++) await page.keyboard.press("Enter");
+    log(layout, "seven Enter on Next", await state(page), "index", staged());
+    await page.getByTestId("whole-file").focus();
+    await tabTo(page, "code-previous-change");
+    for (let i = 0; i < 6; i++) await page.keyboard.press("Space");
+    log(layout, "six Space on Previous", await state(page), "index", staged());
+    // By pointer.
+    await fresh();
+    for (let i = 0; i < 7; i++) await pointer(page, "next");
+    log(layout, "seven clicks Next", await state(page));
+    for (let i = 0; i < 6; i++) await pointer(page, "previous");
+    log(layout, "six clicks Previous", await state(page));
+    await page.keyboard.press("Shift+Space");
+    await page.waitForTimeout(800);
+    log(layout, "at first, Shift+Space", await state(page), "index", staged());
+    await fresh();
+    await page.getByTestId("code-next-change").dblclick();
+    log(layout, "double click Next", await state(page));
+
+    // A switch of the file, then the wheel: the same delta in both files.
+    await fresh();
+    const view = page.getByTestId("diff-viewport");
+    const wheel = async (delta: number) => {
+      const box = (await view.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.wheel(0, delta);
+      await page.waitForTimeout(600);
+      return view.evaluate((e) => e.scrollTop);
+    };
+    for (const delta of [400, 2000, 10000]) {
+      await page.getByTestId("file-list").getByText("a.txt").first().click();
+      await expect(page.getByTestId("diff-path")).toHaveText("a.txt");
+      await page.getByTestId("whole-file").check();
+      await view.evaluate((e) => { e.scrollTop = 0; });
+      await page.waitForTimeout(400);
+      const atA = await wheel(delta);
+      log(layout, "A wheel", delta, "top", atA, await state(page));
+      await page.getByTestId("file-list").getByText("b.txt").first().click();
+      await expect(page.getByTestId("diff-path")).toHaveText("b.txt");
+      await page.getByTestId("whole-file").check();
+      await page.waitForTimeout(500);
+      log(layout, "B before wheel top", await view.evaluate((e) => e.scrollTop), await state(page));
+      const atB = await wheel(delta);
+      log(layout, "B wheel", delta, "top", atB, await state(page));
+      await wheel(-10000);
+      log(layout, "B back to top", await state(page));
+    }
+  });
+}
+
+test("probe: the new test without the fix", async ({ openApp }) => {
+  let changed = 0;
+  const page = await openApp(async (p) => {
+    await p.route(/\.js$/, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(/\b([\w$]+)\.detail>0\|\|/g, () => { changed++; return ""; });
+      await route.fulfill({ response, body });
+    });
+  });
+  const repo = sandbox.create("without-the-fix");
+  repo.write("a.txt", numbered());
+  commitAll(repo, "Start");
+  repo.write("a.txt", numbered(CHANGED));
+  await openWorkingTree(page, repo);
+  await page.getByTestId("file-list").getByText("a.txt").click();
+  await expect(page.getByTestId("code-change-count")).toHaveText("7 changes");
+  log("condition removed from the served code", changed, "times");
+  await pointer(page, "next");
+  log("without fix, after click", await state(page));
+  await page.keyboard.press("Shift+Space");
+  log("without fix, Shift+Space", await state(page), "index", repo.git("diff", "--cached", "--numstat").trim() || "(nothing)");
+});

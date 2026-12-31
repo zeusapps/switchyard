@@ -11,15 +11,17 @@ describe("CommandPanel", () => {
     Element.prototype.scrollIntoView = () => {};
   });
 
-  function setup(page: "light" | "dark" | null = null) {
+  function setup(page: "light" | "dark" | "keys" | null = null) {
     const commands = signal<Action[]>([action("open", "Open repository", "Repository")]);
     const run = vi.fn();
     const find = (text = ""): Action => ({ id: "find-query", group: "Search", title: `Find commits for “${text}”`, run: () => run(text) });
     const store = {
       darkTheme: () => "switchyard", lightTheme: () => "switchyard", shownKind: () => "dark",
-      previewColorTheme: () => {}, clearColorThemePreview: () => {}, dismissOverlay: () => {},
+      previewColorTheme: vi.fn(), clearColorThemePreview: () => {}, dismissOverlay: () => {},
     };
-    const registry = { commands, themes: () => [action("switchyard", "Switchyard", "Theme"), action("nord", "Nord", "Theme"), action("zenburn", "Zenburn", "Theme")], searchable: () => true, find };
+    const registry = { commands, themes: () => [action("switchyard", "Switchyard", "Theme"), action("nord", "Nord", "Theme"), action("zenburn", "Zenburn", "Theme")], searchable: () => true, find,
+      layouts: () => [{ ...action("default", "Default", "Keys"), run: () => run("default") }, action("left-hand", "Left hand (WASD)", "Keys")], currentLayout: () => "left-hand",
+    };
     TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: Actions, useValue: registry }] });
     const fixture = TestBed.createComponent(CommandPanel);
     fixture.componentRef.setInput("initialPage", page);
@@ -40,7 +42,7 @@ describe("CommandPanel", () => {
       commands.update((list) => [...list, ...more]);
       fixture.detectChanges();
     };
-    return { fixture, type, press, titles, marked, load, commands, run };
+    return { fixture, type, press, titles, marked, load, commands, run, store };
   }
 
   it("draws the window at once when Enter runs an entry, so that the panel is gone before the next key", () => {
@@ -145,5 +147,16 @@ describe("CommandPanel", () => {
 
     press("ArrowDown");
     expect(marked()).toBe("Nord");
+  });
+  it("lists the key layouts with the one in use marked, without a preview, and runs the chosen one", () => {
+    const { fixture, titles, marked, press, run, store } = setup("keys");
+    expect(fixture.nativeElement.querySelector("h2").textContent).toBe("Key layout");
+    expect(titles()).toEqual(["Default", "Left hand (WASD)"]);
+    expect(marked()).toBe("Left hand (WASD)");
+    expect(fixture.nativeElement.querySelector("[aria-selected=true] strong").textContent).toBe("Current");
+    press("ArrowUp");
+    press("Enter");
+    expect(run).toHaveBeenCalledWith("default");
+    expect(store.previewColorTheme).not.toHaveBeenCalled();
   });
 });

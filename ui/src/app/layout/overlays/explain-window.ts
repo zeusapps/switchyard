@@ -5,6 +5,7 @@ import { integrationTitle } from "./actions";
 import { HistoryPicture } from "./history-picture";
 import { COMPARISONS, SQUASH, changesOf, pictureOf, sentenceOf, type Picture } from "./integration-words";
 import { RefActions } from "./ref-actions";
+import { DialogKeys } from "../keyboard/dialog-keys";
 
 interface Choice {
   action: IntegrationAction;
@@ -26,7 +27,7 @@ const HEADINGS = { merge: "Merge", rebase: "Rebase" };
 @Component({
   selector: "app-explain-window",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HistoryPicture],
+  imports: [HistoryPicture, DialogKeys],
   templateUrl: "./explain-window.html",
   styleUrl: "./explain-window.scss",
 })

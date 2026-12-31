@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/c
 import { AppStore } from "../../state/app.store";
 import { tabName } from "../../core/tab-name";
 import { restartBlock, tabsWithTypedMessage } from "../../state/update-restart";
+import { DialogKeys } from "../keyboard/dialog-keys";
 
 /**
  * The update panel: the running version, the answer to the last check, and for an offer its release notes, Install update with progress
@@ -11,6 +12,7 @@ import { restartBlock, tabsWithTypedMessage } from "../../state/update-restart";
 @Component({
   selector: "app-update-panel",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DialogKeys],
   templateUrl: "./update-panel.html",
   styleUrl: "./update-panel.scss",
 })

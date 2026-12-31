@@ -173,6 +173,21 @@ button {
   @include controls.checkbox-label;
 }
 
+// The buttons and the counter for the changes, which wrap onto a row of their own where there is no room.
+.change-steps {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+
+  // Room for "10 changes", so that the buttons do not move when the counter goes from the number of changes to the current one.
+  > span {
+    min-width: 10ch;
+    text-align: center;
+  }
+}
+
 .diff-scroll {
   position: relative;
   display: flex;

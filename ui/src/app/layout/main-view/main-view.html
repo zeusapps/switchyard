@@ -125,7 +125,7 @@
         <h1>No repository open</h1>
         <p>Choose a folder that is a git working tree.</p>
         <button type="button" class="primary" data-testid="open-repository" (click)="open()">Open repository</button>
-        <p class="hint">@if (store.keyHints() && shortcut(); as key) {<app-keys [key]="key" />}</p>
+        <p class="hint">@if (store.keyHints() && shortcut(); as key) {<app-keys hint [key]="key" />}</p>
       </section>
     }
   }

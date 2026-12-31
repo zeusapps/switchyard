@@ -11,8 +11,8 @@
         <sy-mascot class="company" place="question" />
       </div>
       <footer>
-        <button type="button" (click)="cancel($event)">Cancel</button>
-        <button autofocus type="button" class="confirm" data-testid="confirm-close" (click)="confirm()">Close tab</button>
+        <button type="button" (click)="cancel($event)">Cancel<app-dialog-keys escape /></button>
+        <button autofocus type="button" class="confirm" data-testid="confirm-close" (click)="confirm()">Close tab<app-dialog-keys /></button>
       </footer>
     </section>
   } @else if (confirmation(); as question) {
@@ -40,11 +40,11 @@
         <sy-mascot class="company" place="question" />
       </div>
       <footer>
-        <button [attr.autofocus]="question.defaultConfirm ? null : ''" type="button" data-testid="confirmation-cancel" (click)="cancel($event)">Cancel</button>
+        <button [attr.autofocus]="question.defaultConfirm ? null : ''" type="button" data-testid="confirmation-cancel" (click)="cancel($event)">Cancel<app-dialog-keys escape /></button>
         @if (question.alternate; as other) {
-          <button type="button" class="confirm" [class.danger]="other.danger" data-testid="confirmation-alternate" [title]="other.label" [attr.aria-label]="other.label" (click)="confirmAlternate()"><span class="label">{{ other.label }}</span></button>
+          <button type="button" class="confirm" [class.danger]="other.danger" data-testid="confirmation-alternate" [title]="other.label" [attr.aria-label]="other.label" (click)="confirmAlternate()"><span class="label">{{ other.label }}</span><app-dialog-keys /></button>
         }
-        <button [attr.autofocus]="question.defaultConfirm ? '' : null" type="button" class="confirm" [class.primary]="question.defaultConfirm || question.primaryConfirm" data-testid="confirmation-confirm" [title]="question.confirm" [attr.aria-label]="question.confirm" (click)="confirmAction()"><span class="label">{{ question.confirm }}</span></button>
+        <button [attr.autofocus]="question.defaultConfirm ? '' : null" type="button" class="confirm" [class.primary]="question.defaultConfirm || question.primaryConfirm" data-testid="confirmation-confirm" [title]="question.confirm" [attr.aria-label]="question.confirm" (click)="confirmAction()"><span class="label">{{ question.confirm }}</span><app-dialog-keys /></button>
       </footer>
     </section>
   } @else if (overlay && overlay.kind === "prompt") {

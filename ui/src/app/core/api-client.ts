@@ -70,6 +70,8 @@ export interface Preferences {
   authorPictures?: boolean;
   /** Whether buttons show the key of their command. On when the backend does not say. */
   keyHints?: boolean;
+  /** The key layout in use. An ID that this build does not know means the default one. */
+  keyLayout?: string;
   sidebarCollapsed?: boolean;
   detailsCollapsed?: boolean;
 }

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from "@angular/core";
 import { DraftService } from "../../core/draft-service";
 import { AppStore } from "../../state/app.store";
+import { DialogKeys } from "../keyboard/dialog-keys";
 
 /** The longest instructions that the backend takes. */
 const MAXIMUM_LENGTH = 4000;
@@ -12,6 +13,7 @@ const MAXIMUM_LENGTH = 4000;
 @Component({
   selector: "app-draft-settings",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DialogKeys],
   templateUrl: "./draft-settings.html",
   styleUrl: "./draft-settings.scss",
 })

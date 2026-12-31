@@ -1,13 +1,15 @@
 import { ApplicationRef, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, input, linkedSignal, signal, untracked, viewChild } from "@angular/core";
 import { ThemeKind } from "../../core/themes/theme-mapping";
 import { AppStore } from "../../state/app.store";
+import type { CommandPage } from "../../state/with-overlay";
 import { Action, Actions, matches } from "../overlays/actions";
 import { Keycaps } from "../keyboard/keycaps";
+import { DialogKeys } from "../keyboard/dialog-keys";
 
 @Component({
   selector: "app-command-panel",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Keycaps],
+  imports: [Keycaps, DialogKeys],
   templateUrl: "./command-panel.html",
   styleUrl: "./command-panel.scss",
 })
@@ -15,18 +17,32 @@ export class CommandPanel {
   protected readonly store = inject(AppStore);
   private readonly registry = inject(Actions);
   private readonly app = inject(ApplicationRef);
-  readonly initialPage = input.required<ThemeKind | null>();
+  readonly initialPage = input.required<CommandPage | null>();
   protected readonly page = linkedSignal(() => this.initialPage());
+  /** The kind of the color themes that are listed, or null on another page. */
+  protected readonly themes = computed((): ThemeKind | null => {
+    const page = this.page();
+    return page === "keys" ? null : page;
+  });
+  protected readonly words = computed(() => {
+    const page = this.page();
+    if (page === "keys") return { title: "Key layout", filter: "Filter key layouts", placeholder: "Filter key layouts", choose: "Choose" };
+    if (page) return { title: "Color theme", filter: "Filter color themes", placeholder: "Filter color themes", choose: "Keep theme" };
+    return { title: "Commands", filter: "Find an action or place", placeholder: "Find an action, branch, tab or commit", choose: "Choose" };
+  });
   protected readonly query = signal("");
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>("field");
   private readonly list = viewChild.required<ElementRef<HTMLElement>>("list");
   private readonly choices = computed(() => {
     const page = this.page();
+    if (page === "keys") return this.registry.layouts();
     return page ? this.registry.themes(page) : this.registry.commands();
   });
   protected readonly current = computed(() => {
-    if (!this.page()) return null;
-    const saved = this.page() === "dark" ? this.store.darkTheme() : this.store.lightTheme();
+    if (this.page() === "keys") return this.registry.currentLayout();
+    const kind = this.themes();
+    if (!kind) return null;
+    const saved = kind === "dark" ? this.store.darkTheme() : this.store.lightTheme();
     return this.choices().some((action) => action.id === saved) ? saved : "switchyard";
   });
   private readonly results = computed(() => {
@@ -46,7 +62,7 @@ export class CommandPanel {
     this.page();
     return false;
   });
-  protected readonly marked = linkedSignal<{ query: string; page: ThemeKind | null; entries: Action[] }, number>({
+  protected readonly marked = linkedSignal<{ query: string; page: CommandPage | null; entries: Action[] }, number>({
     source: () => ({ query: this.query(), page: this.page(), entries: this.entries() }),
     computation: ({ entries }, previous) => {
       // A repository refresh can insert or remove commands while the user is choosing one. A mark the user has not moved stays on the
@@ -64,7 +80,7 @@ export class CommandPanel {
     // Every way of closing the panel ends the preview.
     inject(DestroyRef).onDestroy(() => this.store.clearColorThemePreview());
     effect(() => {
-      const page = this.page();
+      const page = this.themes();
       const choice = this.entries()[this.marked()];
       if (page && choice && (page !== this.store.shownKind() || choice.id !== this.current())) this.store.previewColorTheme(page, choice.id);
       else this.store.clearColorThemePreview();

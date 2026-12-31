@@ -33,7 +33,7 @@
             <div class="groups" role="group" aria-label="Branch name groups of this repository">
               <span class="groups-label" aria-hidden="true">Groups:</span>
               @for (group of groups(); track group) {
-                <button type="button" class="group" data-testid="create-group" [attr.aria-label]="'Start the name with ' + group" (click)="insertGroup(group)">{{ group }}</button>
+                <button type="button" class="group" data-testid="create-group" [attr.aria-label]="'Start the name with ' + group" (click)="insertGroup(group)">{{ group }}<app-dialog-keys floating /></button>
               }
             </div>
           }
@@ -48,7 +48,7 @@
           </p>
           @if (said?.action === "held" && said?.holder; as holder) {
             @if (!holder.missing) {
-              <button type="button" class="go holder" data-testid="create-open-holder" (click)="openHolder(holder)">Open that worktree</button>
+              <button type="button" class="go holder" data-testid="create-open-holder" (click)="openHolder(holder)">Open that worktree<app-dialog-keys /></button>
             }
           } @else if (found.start.subject && (!said || said.action === "new")) {
             <p class="subject">{{ found.start.subject }}</p>
@@ -57,13 +57,13 @@
           @switch (fetching().kind) {
             @case ("running") {
               <p class="note" role="status" data-testid="create-fetching">Fetching {{ found.start.fetchRemote }}…{{ waiting() ? " The worktree is created when it ends." : "" }}</p>
-              <button type="button" class="go-on" data-testid="create-fetch-old" (click)="goOnOld()">Go on with the last known state</button>
+              <button type="button" class="go-on" data-testid="create-fetch-old" (click)="goOnOld()">Go on with the last known state<app-dialog-keys /></button>
             }
             @case ("failed") {
               <div class="fetch-failed" role="alert" data-testid="create-fetch-failed">
                 <p>{{ found.start.fetchRemote }} could not be fetched. {{ $any(fetching()).message }}</p>
-                <button type="button" data-testid="create-fetch-again" (click)="fetchStart()">Try again</button>
-                <button type="button" data-testid="create-fetch-old" (click)="goOnOld()">Go on with the last known state</button>
+                <button type="button" data-testid="create-fetch-again" (click)="fetchStart()">Try again<app-dialog-keys /></button>
+                <button type="button" data-testid="create-fetch-old" (click)="goOnOld()">Go on with the last known state<app-dialog-keys /></button>
               </div>
             }
             @case ("old") {
@@ -113,8 +113,8 @@
           }
         </div>
         <footer>
-          <button type="button" data-testid="create-cancel" (click)="close()">Cancel</button>
-          <button type="submit" class="go" data-testid="create-confirm" [disabled]="blocked()">Create</button>
+          <button type="button" data-testid="create-cancel" (click)="close()">Cancel<app-dialog-keys escape /></button>
+          <button type="submit" class="go" data-testid="create-confirm" [disabled]="blocked()">Create<app-dialog-keys /></button>
         </footer>
       </form>
     }
@@ -143,9 +143,9 @@
         }
       </div>
       <footer>
-        <button autofocus type="button" data-testid="create-cancel" (click)="close()">Close</button>
+        <button autofocus type="button" data-testid="create-cancel" (click)="close()">Close<app-dialog-keys escape /></button>
         @if (now.result.outcome === "failed") {
-          <button type="button" class="go" data-testid="create-back" (click)="back()">Back</button>
+          <button type="button" class="go" data-testid="create-back" (click)="back()">Back<app-dialog-keys /></button>
         }
       </footer>
     }
@@ -153,9 +153,9 @@
       <h2 id="overlay-title">{{ now.title }}</h2>
       <p role="alert">{{ now.message }}</p>
       <footer>
-        <button autofocus type="button" data-testid="create-cancel" (click)="close()">Close</button>
+        <button autofocus type="button" data-testid="create-cancel" (click)="close()">Close<app-dialog-keys escape /></button>
         @if (now.retry) {
-          <button type="button" class="go" data-testid="create-retry" (click)="open()">Try again</button>
+          <button type="button" class="go" data-testid="create-retry" (click)="open()">Try again<app-dialog-keys /></button>
         }
       </footer>
     }
@@ -163,7 +163,7 @@
       <h2 id="overlay-title">New worktree</h2>
       <p role="status">Reading the repository…</p>
       <footer>
-        <button autofocus type="button" data-testid="create-cancel" (click)="close()">Cancel</button>
+        <button autofocus type="button" data-testid="create-cancel" (click)="close()">Cancel<app-dialog-keys escape /></button>
       </footer>
     }
     @default {

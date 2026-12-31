@@ -212,7 +212,8 @@ test("a step shows its change in the middle, a tall one from its header, and key
   expect(top).toBeGreaterThanOrEqual(4 * 20);
   expect(top).toBeLessThan(5 * 20);
   await expect(viewport(page).locator('[data-testid="diff-hunk"].current')).toBeInViewport();
-  for (let stroke = 0; stroke < 4; stroke++) await page.keyboard.press("ControlOrMeta+Shift+ArrowDown");
+  // Five half views reach the end also where the row of the diff's options wraps and leaves the view one row less.
+  for (let stroke = 0; stroke < 5; stroke++) await page.keyboard.press("ControlOrMeta+Shift+ArrowDown");
   await expect(viewport(page).getByText("tall 65", { exact: true })).toBeInViewport();
   await expect(cursorName(page)).toHaveText("a.txt");
   await expect(list(page)).toBeFocused();

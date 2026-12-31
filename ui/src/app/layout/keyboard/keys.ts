@@ -4,6 +4,7 @@ import { isMac } from "../../shared/platform";
 import { AppStore } from "../../state/app.store";
 import { Action, Actions, commandOf } from "../overlays/actions";
 import { KeyMap, Place, kindOf, lookup, seriesOf, strokeOf, typesNothing } from "../overlays/keymap";
+import { HeldModifiers } from "./held";
 import { Panels } from "./panels";
 
 /** The panels by what holds them. The first that holds the focus is the place of the key. */
@@ -29,6 +30,7 @@ export class Keys {
   private readonly map = inject(KeyMap);
   private readonly document = inject(DOCUMENT);
   private readonly app = inject(ApplicationRef);
+  private readonly held = inject(HeldModifiers);
   /** The series that waits for its second key: its leader and the places where the leader was struck, or null. */
   private readonly leader = signal<{ key: string; places: readonly Place[] } | null>(null);
 
@@ -64,7 +66,18 @@ export class Keys {
     this.document.addEventListener("mousedown", end, true);
     const window = this.document.defaultView;
     window?.addEventListener("blur", end);
+    // Which modifiers are held, for the hints of buttons: every key event says it anew. A key that is released in another program
+    // is not heard, so it ends when the window loses the focus.
+    const holding = (event: KeyboardEvent) => this.held.read(event);
+    const released = () => this.held.clear();
+    this.document.addEventListener("keydown", holding, true);
+    this.document.addEventListener("keyup", holding, true);
+    window?.addEventListener("blur", released);
     return () => {
+      this.document.removeEventListener("keydown", holding, true);
+      this.document.removeEventListener("keyup", holding, true);
+      window?.removeEventListener("blur", released);
+      this.held.clear();
       this.document.removeEventListener("mousedown", end, true);
       window?.removeEventListener("blur", end);
       this.document.removeEventListener("keydown", first, true);

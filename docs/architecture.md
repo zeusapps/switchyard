@@ -305,9 +305,27 @@ Every action that a key can run is a command in `layout/overlays/actions.ts` (`C
 
 A leader can also be a single key (`G P`). `keyMapProblems` checks the table: no two commands have one key in places that meet, no command of the commit message has a single key other than a function key, Escape or the menu key, no panel gets a key that it moves by (Up, Down, Home, End and the page keys, alone or with Shift, in the changed files, the diff, the history and the sidebar), no single key of the window is one of these or Tab, and every entry names a command. A chord, a series, a function key or the menu key of the window meets every panel, also a series with a single leader. A single key that types or moves, and Escape, which a panel takes first, do not meet between a panel and the window: the panel's wins there. Two commands of one place with one key, or one with a single key and one with a series that starts with it, are a clash, and so are two series of one place with the same two strokes.
 
+### Key layouts
+
+A layout is a set of keys over the default ones (`KEY_LAYOUTS` in `keymap.ts`). There are two: "Default", which adds nothing, and "Left hand (WASD)". The keys in use are built in this order: the default table, then the layout, then the user's key file. A layout puts its key before the default keys of its command, so the default keys keep working and the hints show the layout's key.
+
+| Left hand | Key |
+|---|---|
+| Main view, changed files, commit message | `A`, `D`, `C` |
+| Next and previous change | `S`, `W` |
+| Scroll the changes down and up | `Shift+S`, `Shift+W` |
+| Next and previous file | `E`, `Q` |
+| Fetch, pull, push, new branch, stash, unstash | `G`, then `F`, `D`, `P`, `B`, `H`, `U` |
+
+The choice is the saved preference `keyLayout` (`default` or `left-hand`). The backend checks only the form of the text, so that a value of a newer build survives; the interface shows the default layout for an ID that it does not know. The command "Choose the key layout" opens a page of the command panel, with the layout in use marked. The shortcuts screen has the same choice above its filter, and beside it the check box "Show keys on buttons" (the preference `keyHints`). A new choice applies at once, with the key file laid over it again.
+
 ### How a key is shown
 
 `keyParts` in `keymap.ts` turns a key into keycaps, one list for each stroke, each cap with what it shows and its word. Shift, Enter, Tab, Backspace, Delete and the arrows show signs; a Mac shows its own signs for its modifiers; every other key shows its word. `keyText` joins the words ("Ctrl+Shift+Enter") for sentences and tooltips. `app-keys` (`layout/keyboard/keycaps.ts`) is the one drawing of the caps: its accessible name is the words, and the caps are drawn from attributes, so the text of a button or a menu entry stays its name. Badges on buttons (`app-key-hint`, which the preference `keyHints` hides), menus, the command panel, the strip of a series, the hints and the shortcuts screen all use it and take their keys from the map. The key file and its notices keep the words.
+
+**Held modifiers.** While Ctrl, Alt or Cmd is held, each hint of a button whose first stroke uses exactly the held modifiers lights up, by color only (`layout/keyboard/held.ts`). `Keys` reads the held modifiers from every key event of the window, and they end when the window loses the focus, because a release in another program is not heard. Shift alone and AltGr light nothing: both are held while the user types. A menu and a list of keys do not light up.
+
+**Keys of dialogs.** Escape and Enter in a dialog are the dialog's own keys and not entries of the map, so their hints are drawn from what the keys do (`layout/keyboard/dialog-keys.ts`). Escape stands on the button that cancels or closes. Enter stands on the button that it would press now: the focused one, or the submit button while the focus is in a field of its form. A button that keeps Enter from itself shows none. A button keeps the room of its Enter hint, so that its size does not change with the focus; a small button, such as the chip of a branch group, shows the hint over its corner. The preference `keyHints` hides these hints too.
 
 ### The one key handler
 
@@ -336,7 +354,7 @@ Moving inside a list, a tree, the history, a diff or a text field (arrows, Home,
 }
 ```
 
-An entry replaces every default key of its command, in the places the command has them; an empty text removes them. An entry with an unknown command, a key that cannot be read, a single key for a command of the commit message, a movement key in a panel that moves by it or as a single key of the window, or a key that another command of the same place has, is left out and named in one notice. A sign that Shift gives, such as `<` or `?`, cannot be read: the key is written by its place. The other entries apply, and its command keeps its default keys.
+The file applies over the chosen layout: an entry replaces every key that the layout gives its command, default keys included, in the places the command has them; an empty text removes them. An entry with an unknown command, a key that cannot be read, a single key for a command of the commit message, a movement key in a panel that moves by it or as a single key of the window, or a key that another command of the same place has, is left out and named in one notice. A sign that Shift gives, such as `<` or `?`, cannot be read: the key is written by its place. The other entries apply, and its command keeps the keys of the layout. `T`, `O` and `L` are keys of the whole window, so a file that gives one of these letters to another command of the whole window gets that notice. A command of one panel can have them: in its panel the panel's key counts.
 
 ### Panels, go in and go back
 
@@ -346,7 +364,7 @@ The next and previous panel keys walk: a shown notice, the tabs, the sidebar, th
 
 Three commands of the whole window collapse and open the side panels, with their keys in the key map: `Mod+B` the sidebar, `Mod+Alt+B` the details panel, `Mod+Shift+B` both, and both back.
 
-A collapsed panel is not shown for the panel keys: the next and previous panel keys skip it, and nothing remembered in it takes the focus. A command that goes into it opens it first: the keys of the sidebar, the changed files and the commit message, "Commit" from outside the message, "Go in" from a commit to its files, "Go back" from a diff to its file, and "Go to the uncommitted changes". Where the app itself would go there, the main view takes the focus and the panel stays collapsed: after a commit the history is shown, also when changes are left, and a command panel that closes gives the focus back to the main view when it had it from a panel that is collapsed now. The keys that act on the shown file from inside the diff work as before.
+A collapsed panel is not shown for the panel keys: the next and previous panel keys skip it, and nothing remembered in it takes the focus. A command that goes into it opens it first: the keys of the sidebar, the changed files and the commit message, the keys of the file list's modes (`T`, `O`, `L`), "Commit" from outside the message, "Go in" from a commit to its files, "Go back" from a diff to its file, and "Go to the uncommitted changes". Where the app itself would go there, the main view takes the focus and the panel stays collapsed: after a commit the history is shown, also when changes are left, and a command panel that closes gives the focus back to the main view when it had it from a panel that is collapsed now. The keys that act on the shown file from inside the diff work as before.
 
 ### The changed files list
 
@@ -358,9 +376,9 @@ The badges of the cursor's row show while the list has the keyboard. The row kee
 
 ### The OpenSpec list
 
-The mode OpenSpec of the file list has two commands (`layout/overlays/actions.ts`). "Show OpenSpec" has the key `O` in the places where `T` switches between the tree and the flat list, the changed files and the diff. In a checkout without an OpenSpec folder it cannot run: its key says why, and the command panel does not list it. The entries of the OpenSpec folder stand after all others in the panel. "Set the OpenSpec folder" has no key. It opens a prompt with the repository's setting; an empty text clears it, and a refused path keeps the prompt open with the reason (`accept` of a prompt).
+The mode OpenSpec of the file list has two commands (`layout/overlays/actions.ts`). "Show OpenSpec" has the key `O`. In a checkout without an OpenSpec folder it cannot run: its key says why, and the command panel does not list it. The entries of the OpenSpec folder stand after all others in the panel. "Set the OpenSpec folder" has no key. It opens a prompt with the repository's setting; an empty text clears it, and a refused path keeps the prompt open with the reason (`accept` of a prompt).
 
-**A key for each mode.** `T` switches between the tree and the flat list, from every mode. `O` shows OpenSpec, and `L` ("All files") shows All files; both work where `T` works. Each needs a shown file list and says so without one. A switch keeps the keyboard with the files, and the mode is saved as after a click. Each key stands at its button, the key of `T` behind the two modes that it switches between. In a narrow panel the modes go on to a second line.
+**A key for each mode.** `T` switches between the tree and the flat list, from every mode. `O` shows OpenSpec, and `L` ("All files") shows All files. All three are keys of the whole window: they work in every panel and never in a text field. Each needs a file list and says so without one. With the details panel collapsed the key opens it. From outside the list the focus stays where it is; from inside it, a switch keeps the keyboard with the files, and the mode is saved as after a click. Each key stands at its button, the key of `T` behind the two modes that it switches between. In a narrow panel the modes go on to a second line.
 
 **To the uncommitted changes.** While the list shows OpenSpec, "Go to the uncommitted changes" first switches it to the tree, as a click on Tree does, so the saved mode becomes Tree. It then lands on the first changed file and shows its diff. The same holds for the app's own move after a commit that leaves changes (`layout/keyboard/navigation.ts`). With a clean working tree the mode stays. `O` brings the mode back.
 
@@ -369,6 +387,8 @@ The list stands where the changed files stand: the changed-files keys and the pa
 ### The diff
 
 Every view of a diff takes the focus: the lines, the rendered Markdown, and what stands in their place, such as a picture. A **change** is a hunk: changed lines that are at most two contexts apart (`hunksOf`). It is the unit that the next and previous change step through and that Shift+Space stages. While the diff has the keyboard, the cursor's line has a bar at its left edge, a frame and a filled number column, and the header of the change that Shift+Space would act on is marked; chosen lines have a thin frame and a light number column. After a step while the diff does not have the focus, as from the changed files list, the same marks show without the badges until the diff takes the focus, so that a step between changes that are all on the screen is seen. The buttons of the next and the previous file do what their commands do: the cursor lands on the first change and the diff takes the focus. In the rendered Markdown view the steps go through its changed passages.
+
+- **Buttons of the changes.** A code diff has "Previous change" and "Next change" in the row of its options, with a counter, as the rendered Markdown view has them. A button moves as its key does inside the file, and it is unavailable where the file has no change in that direction; the key goes on to the next file. A click with the pointer gives the keyboard to the diff, so that the next key acts there and does not press the button again. A press with a key leaves the keyboard on the button for the next press, unless the button becomes unavailable; then the diff takes it. The counter names the change of the cursor ("2 of 7"), and only the number of changes while there is no cursor. A file without changes has none of them.
 
 - **Stepping** (`Mod+Down`, `Mod+Up`, from the list or the diff) puts the cursor on the next change. The change that it lands on is shown in the middle of the view, one that is taller than the view from its top, so that the header of the change shows (in the rendered Markdown, the top of the passage); in the changes-only view the folds can leave too little above the first change for the middle. With the cursor scrolled off the screen by the wheel or the scroll bar, the step goes on from what is seen. Past the last change it opens the next file of the list; a file with no lines to step through is one stop.
 - **Scrolling** (`Mod+Shift+Down`, `Mod+Shift+Up`, from the list or the diff) moves the open diff by half of the view's height, also the rendered Markdown, and moves neither the list's cursor nor the diff's. The next step after such a key goes on from the cursor, also when it is off the screen, unless the wheel or the scroll bar moved the view since. In the rendered view the current passage stays.

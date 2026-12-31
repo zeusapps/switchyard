@@ -37,7 +37,7 @@
       <div class="groups" role="group" aria-label="Branch name groups of this repository" data-testid="prompt-groups">
         <span class="groups-label" aria-hidden="true">Groups:</span>
         @for (group of groups(); track group) {
-          <button type="button" class="group" data-testid="prompt-group" [attr.aria-label]="'Start the name with ' + group" (click)="insertGroup(group)">{{ group }}</button>
+          <button type="button" class="group" data-testid="prompt-group" [attr.aria-label]="'Start the name with ' + group" (click)="insertGroup(group)">{{ group }}<app-dialog-keys floating /></button>
         }
       </div>
     }
@@ -46,14 +46,14 @@
   @if (spec.draft) {
     <div class="draft" data-testid="stash-draft">
       @if (drafting()) {
-        <button type="button" class="draft-button cancel" data-testid="stash-draft-cancel" [disabled]="cancelling()" (click)="cancelDraft()">Cancel draft</button>
+        <button type="button" class="draft-button cancel" data-testid="stash-draft-cancel" [disabled]="cancelling()" (click)="cancelDraft()">Cancel draft<app-dialog-keys /></button>
         <p class="hint" role="status" data-testid="stash-draft-working">{{ clientName() }} is drafting a message.</p>
       } @else if (replacing()) {
         <p class="hint ask" role="alert" data-testid="stash-draft-replace">Replace the message you typed with a draft?</p>
-        <button type="button" class="draft-button" data-testid="stash-draft-keep" (click)="replacing.set(false)">Keep mine</button>
-        <button type="button" class="draft-button" data-testid="stash-draft-replace-confirm" (click)="replace()">Replace</button>
+        <button type="button" class="draft-button" data-testid="stash-draft-keep" (click)="replacing.set(false)">Keep mine<app-dialog-keys /></button>
+        <button type="button" class="draft-button" data-testid="stash-draft-replace-confirm" (click)="replace()">Replace<app-dialog-keys /></button>
       } @else {
-        <button type="button" class="draft-button" data-testid="stash-draft-button" aria-describedby="stash-draft-reason" [attr.title]="draftReason()" [disabled]="!!draftReason()" (click)="draft()">Draft</button>
+        <button type="button" class="draft-button" data-testid="stash-draft-button" aria-describedby="stash-draft-reason" [attr.title]="draftReason()" [disabled]="!!draftReason()" (click)="draft()">Draft<app-dialog-keys /></button>
         <p class="hint" id="stash-draft-reason" data-testid="stash-draft-reason">{{ draftReason() }}</p>
       }
     </div>
@@ -84,7 +84,7 @@
     </label>
   }
   <footer>
-    <button type="button" data-testid="prompt-cancel" (click)="cancelled.emit()">Cancel</button>
-    <button type="submit" class="confirm" data-testid="prompt-confirm" [disabled]="!canConfirm()">{{ spec.confirm }}</button>
+    <button type="button" data-testid="prompt-cancel" (click)="cancelled.emit()">Cancel<app-dialog-keys escape /></button>
+    <button type="submit" class="confirm" data-testid="prompt-confirm" [disabled]="!canConfirm()">{{ spec.confirm }}<app-dialog-keys /></button>
   </footer>
 </form>

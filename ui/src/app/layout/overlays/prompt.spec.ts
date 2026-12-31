@@ -2,6 +2,7 @@ import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { AppStore } from "../../state/app.store";
 import type { Prompt as PromptSpec } from "../../state/with-overlay";
+import { dialogKeysOf } from "../keyboard/keys-in";
 import { Prompt } from "./prompt";
 
 interface Inside {
@@ -44,6 +45,28 @@ function setup(reason: string | null = null) {
   fixture.detectChanges();
   return { store, runs, drafts, message, fixture, inside: fixture.componentInstance as unknown as Inside };
 }
+
+describe("the key hints of a prompt", () => {
+  afterEach(() => document.body.replaceChildren());
+
+  it("show Enter on the button that confirms while the focus is in the name field, and not while that button is off", async () => {
+    const store = { activeStashDraftReason: signal(null), draftClientName: signal("Claude Code"), keyHints: () => true };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+    const fixture = TestBed.createComponent(Prompt);
+    fixture.componentRef.setInput("prompt", { title: "OpenSpec folder", name: { label: "Path", value: "openspec" }, confirm: "Set", run: () => undefined } satisfies PromptSpec);
+    const element = fixture.nativeElement as HTMLElement;
+    document.body.append(element);
+    await fixture.whenStable();
+    const input = element.querySelector("input")!;
+    input.focus();
+    await fixture.whenStable();
+    expect(dialogKeysOf(element)).toEqual(["Cancel: Esc", "Set: Enter"]);
+    input.value = "";
+    input.dispatchEvent(new Event("input"));
+    await fixture.whenStable();
+    expect(dialogKeysOf(element)).toEqual(["Cancel: Esc"]);
+  });
+});
 
 describe("a prompt whose text can be refused", () => {
   it("stays open with the reason until the typing changes, and closes once the text is accepted", async () => {

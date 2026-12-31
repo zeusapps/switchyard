@@ -1,4 +1,4 @@
-import { ApplicationRef, Injectable, computed, inject, signal } from "@angular/core";
+import { ApplicationRef, Injectable, computed, effect, inject, signal } from "@angular/core";
 import { bundledThemesInfo } from "shiki/themes";
 import type { DiffLayout, FileListMode, KeyFileContent, MarkdownView } from "../../core/api-client";
 import type { FileWriteAction, IntegrationAction, IntegrationOptions, LocalBranch, References, RepositoryTab, Stash } from "../../core/repository-types";
@@ -13,7 +13,7 @@ import { MenuTarget } from "../../state/with-overlay";
 import { ChosenFile, FileGroupId, groupsOf, writable } from "../../state/with-changes";
 import { RefActions, stashIndex } from "./ref-actions";
 import { isMac } from "../../shared/platform";
-import { DEFAULT_KEYS, GROUPS, KeyMap, Place, keyFor, withUserKeys } from "./keymap";
+import { GROUPS, KEY_LAYOUTS, KeyMap, Place, keyFor, layoutOf } from "./keymap";
 import { pictureOf, sentenceOf, type Picture, effectOf } from "./integration-words";
 import { Navigation } from "../keyboard/navigation";
 import type { PictureControls } from "../diff-view/raster-view";
@@ -121,9 +121,9 @@ export const COMMANDS: readonly Command[] = [
   run("stage-change", "Stage or unstage the change or the chosen lines", ["diff"]),
   run("discard-cursor", "Discard", READING),
   run("whole-file", "Whole file or changes", READING),
-  run("toggle-tree", "Tree or flat list", READING),
-  run("show-openspec", "Show OpenSpec", READING),
-  run("show-all-files", "All files", READING),
+  run("toggle-tree", "Tree or flat list"),
+  run("show-openspec", "Show OpenSpec"),
+  run("show-all-files", "All files"),
   run("openspec-place", "Set the OpenSpec folder"),
   run("go-uncommitted", "Go to the uncommitted changes"),
   run("panel-next", "Next panel"),
@@ -136,6 +136,7 @@ export const COMMANDS: readonly Command[] = [
   run("reload-keys", "Reload key map"),
   run("open-key-file", "Open key file"),
   run("key-hints", "Show or hide the key hints"),
+  run("key-layout", "Choose the key layout"),
   run("toggle-sidebar", "Collapse or show the sidebar"),
   run("toggle-details", "Collapse or show the details panel"),
   run("toggle-panels", "Collapse or bring back both panels"),
@@ -225,6 +226,26 @@ export class Actions {
   private readonly sides = inject(SidePanels);
   private readonly navigation = inject(Navigation);
   private readonly app = inject(ApplicationRef);
+
+  constructor() {
+    // The saved choice of the layout, which arrives with the preferences, and every later one.
+    effect(() => this.keys.layout.set(this.store.keyLayout?.() ?? KEY_LAYOUTS[0].id));
+  }
+
+  /** The choices of the key layout, for the command panel and the shortcuts screen. */
+  layouts(): Action[] {
+    return KEY_LAYOUTS.map(({ id, title }) => ({ id, title, group: "Keys", run: () => this.store.setKeyLayout(id) }));
+  }
+
+  /** The layout in use: the default one for a saved choice that this build does not know. */
+  currentLayout(): string {
+    return layoutOf(this.store.keyLayout()).id;
+  }
+
+  toggleKeyHints(): void {
+    this.store.setKeyHints(!this.store.keyHints());
+  }
+
   /** A short word about something that just happened, shown as a toast. */
   readonly copyMessage = signal("");
 
@@ -259,9 +280,11 @@ export class Actions {
 
   /**
    * Shows the changed files as a tree or a flat list, All files, or the OpenSpec folder, with the list's cursor on the file it is on.
-   * OpenSpec is a list of its own: a keyboard that was in the list that goes away moves into the one that comes.
+   * OpenSpec is a list of its own: a keyboard that was in the list that goes away moves into the one that comes. A collapsed details
+   * panel opens, or the switch would not be seen.
    */
   setFileList(mode: FileListMode): void {
+    this.sides.open("details");
     this.panels.list()?.hold(true);
     const before = this.panels.current?.() === "files" ? this.panels.entry("files") : null;
     this.store.setFileListMode(mode);
@@ -288,20 +311,18 @@ export class Actions {
     });
   }
 
-  /** Reads the user's key file and applies it over the default keys. A read that fails leaves the keys as they are. */
+  /** Reads the user's key file, which the key map lays over the keys of the layout. A read that fails leaves the keys as they are. */
   async loadKeys(announce = false): Promise<void> {
     let file: KeyFileContent;
     try {
       file = await this.store.readKeyFile();
     } catch (error) {
       console.error(error);
-      this.keys.notice.set([`The key file could not be read. ${errorText(error)}`]);
+      this.keys.user.update((read) => ({ ...read, readFault: `The key file could not be read. ${errorText(error)}` }));
       return;
     }
     const commands = new Map(COMMANDS.map((command) => [command.id, command.places]));
-    const { entries, faults } = withUserKeys(DEFAULT_KEYS, file.entries, commands, isMac());
-    this.keys.entries.set(entries);
-    this.keys.notice.set([...file.faults, ...faults].map((fault) => `keymap.json: ${fault}`));
+    this.keys.user.set({ entries: file.entries, faults: file.faults, commands });
     if (announce && this.keys.notice().length === 0) this.say("The key map was read again.");
   }
 
@@ -907,7 +928,8 @@ export class Actions {
       entry("shortcuts", "Keyboard shortcuts", () => this.store.showShortcuts()),
       entry("reload-keys", "Reload key map", () => void this.loadKeys(true)),
       entry("open-key-file", "Open key file", () => void this.openKeyFile()),
-      entry("key-hints", "Show or hide the key hints", () => this.store.setKeyHints(!this.store.keyHints())),
+      entry("key-hints", "Show or hide the key hints", () => this.toggleKeyHints()),
+      entry("key-layout", "Choose the key layout", () => this.store.showCommands("keys")),
     ];
   });
 

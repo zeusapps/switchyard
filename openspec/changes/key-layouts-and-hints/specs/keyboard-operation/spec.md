@@ -69,7 +69,7 @@ The shortcuts screen SHALL offer the choice of the key layout and a switch that 
 While Ctrl, Alt or Cmd is held, every shown key hint whose first stroke uses exactly the held modifiers SHALL be highlighted, without a change of any size or place. Shift SHALL count only together with one of them, and AltGr SHALL NOT count. Releasing the key, or leaving the window, SHALL end the highlight.
 
 #### Scenario: Hold Ctrl
-- **GIVEN** the toolbar shows the hints of the series that begin with Ctrl+G, and another button shows Alt+3
+- **GIVEN** the toolbar shows the hints of the series that begin with Ctrl+G, and a button of the open diff shows a key with Alt
 - **WHEN** the user holds Ctrl
 - **THEN** the hints of the toolbar are highlighted, the hint with Alt is not, and nothing moves
 

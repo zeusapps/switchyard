@@ -12,7 +12,7 @@ import { Keycaps } from "./keycaps";
   selector: "app-key-hint",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Keycaps],
-  template: `@if (key(); as key) {<app-keys [key]="key" />}`,
+  template: `@if (key(); as key) {<app-keys hint [key]="key" />}`,
   host: { "aria-hidden": "true", "[attr.data-command]": "command()", "[hidden]": "!key()" },
   styles: `
     :host {

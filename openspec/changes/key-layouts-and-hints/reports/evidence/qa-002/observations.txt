@@ -1,0 +1,143 @@
+# Probe observations of run qa-002, Windows
+## Edge
+OBS unified two clicks "2 of 7" prev=on next=on focus=diff-viewport file=a.txt
+OBS unified after clicks, Shift+Space "2 of 6" prev=on next=on focus=diff-viewport file=a.txt index 1 1 a.txt
+OBS unified two clicks "2 of 7" prev=on next=on focus=diff-viewport file=a.txt
+OBS unified after clicks, Space "1 of 7" prev=off next=on focus=diff-viewport file=b.txt index 7 7 a.txt
+OBS unified two clicks "2 of 7" prev=on next=on focus=diff-viewport file=a.txt
+OBS unified after clicks, Enter "2 of 7" prev=on next=on focus=diff-viewport file=a.txt index (nothing)
+OBS unified Tab reaches Next true
+OBS unified on Next, Enter "1 of 7" prev=off next=on focus=code-next-change file=a.txt index (nothing)
+OBS unified on Next, Space "2 of 7" prev=on next=on focus=code-next-change file=a.txt index (nothing)
+OBS unified on Next, Enter "3 of 7" prev=on next=on focus=code-next-change file=a.txt index (nothing)
+OBS unified on Next, Space "4 of 7" prev=on next=on focus=code-next-change file=a.txt index (nothing)
+OBS unified Shift+Tab reaches Previous true
+OBS unified on Previous, Enter "3 of 7" prev=on next=on focus=code-previous-change file=a.txt index (nothing)
+OBS unified on Previous, Space "2 of 7" prev=on next=on focus=code-previous-change file=a.txt index (nothing)
+OBS unified on Previous, Enter "1 of 7" prev=off next=on focus=diff-viewport file=a.txt index (nothing)
+OBS unified seven Enter on Next "7 of 7" prev=on next=off focus=diff-viewport file=a.txt index (nothing)
+OBS unified six Space on Previous "1 of 7" prev=off next=on focus=diff-viewport file=a.txt index (nothing)
+OBS unified seven clicks Next "7 of 7" prev=on next=off focus=diff-viewport file=a.txt
+OBS unified six clicks Previous "1 of 7" prev=off next=on focus=diff-viewport file=a.txt
+OBS unified at first, Shift+Space "1 of 6" prev=off next=on focus=diff-viewport file=a.txt index 1 1 a.txt
+OBS unified double click Next "2 of 7" prev=on next=on focus=diff-viewport file=a.txt
+OBS unified A wheel 400 top 400 "7 changes" prev=on next=on focus=file-list file=a.txt
+OBS unified B before wheel top 0 "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS unified B wheel 400 top 400 "7 changes" prev=on next=on focus=file-list file=b.txt
+OBS unified B back to top "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS unified A wheel 2000 top 2000 "7 changes" prev=on next=on focus=file-list file=a.txt
+OBS unified B before wheel top 0 "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS unified B wheel 2000 top 2000 "7 changes" prev=on next=on focus=file-list file=b.txt
+OBS unified B back to top "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS unified A wheel 10000 top 3627 "7 changes" prev=on next=on focus=file-list file=a.txt
+OBS unified B before wheel top 0 "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS unified B wheel 10000 top 3627 "7 changes" prev=on next=on focus=file-list file=b.txt
+OBS unified B back to top "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS sideBySide two clicks "2 of 7" prev=on next=on focus=diff-viewport file=a.txt
+OBS sideBySide after clicks, Shift+Space "2 of 6" prev=on next=on focus=diff-viewport file=a.txt index 1 1 a.txt
+OBS sideBySide two clicks "2 of 7" prev=on next=on focus=diff-viewport file=a.txt
+OBS sideBySide after clicks, Space "1 of 7" prev=off next=on focus=diff-viewport file=b.txt index 7 7 a.txt
+OBS sideBySide two clicks "2 of 7" prev=on next=on focus=diff-viewport file=a.txt
+OBS sideBySide after clicks, Enter "2 of 7" prev=on next=on focus=diff-viewport file=a.txt index (nothing)
+OBS sideBySide Tab reaches Next true
+OBS sideBySide on Next, Enter "1 of 7" prev=off next=on focus=code-next-change file=a.txt index (nothing)
+OBS sideBySide on Next, Space "2 of 7" prev=on next=on focus=code-next-change file=a.txt index (nothing)
+OBS sideBySide on Next, Enter "3 of 7" prev=on next=on focus=code-next-change file=a.txt index (nothing)
+OBS sideBySide on Next, Space "4 of 7" prev=on next=on focus=code-next-change file=a.txt index (nothing)
+OBS sideBySide Shift+Tab reaches Previous true
+OBS sideBySide on Previous, Enter "3 of 7" prev=on next=on focus=code-previous-change file=a.txt index (nothing)
+OBS sideBySide on Previous, Space "2 of 7" prev=on next=on focus=code-previous-change file=a.txt index (nothing)
+OBS sideBySide on Previous, Enter "1 of 7" prev=off next=on focus=diff-viewport file=a.txt index (nothing)
+OBS sideBySide seven Enter on Next "7 of 7" prev=on next=off focus=diff-viewport file=a.txt index (nothing)
+OBS sideBySide six Space on Previous "1 of 7" prev=off next=on focus=diff-viewport file=a.txt index (nothing)
+OBS sideBySide seven clicks Next "7 of 7" prev=on next=off focus=diff-viewport file=a.txt
+OBS sideBySide six clicks Previous "1 of 7" prev=off next=on focus=diff-viewport file=a.txt
+OBS sideBySide at first, Shift+Space "1 of 6" prev=off next=on focus=diff-viewport file=a.txt index 1 1 a.txt
+OBS sideBySide double click Next "2 of 7" prev=on next=on focus=diff-viewport file=a.txt
+OBS sideBySide A wheel 400 top 400 "7 changes" prev=on next=on focus=file-list file=a.txt
+OBS sideBySide B before wheel top 0 "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS sideBySide B wheel 400 top 400 "7 changes" prev=on next=on focus=file-list file=b.txt
+OBS sideBySide B back to top "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS sideBySide A wheel 2000 top 2000 "7 changes" prev=on next=on focus=file-list file=a.txt
+OBS sideBySide B before wheel top 0 "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS sideBySide B wheel 2000 top 2000 "7 changes" prev=on next=on focus=file-list file=b.txt
+OBS sideBySide B back to top "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS sideBySide A wheel 10000 top 3487 "7 changes" prev=on next=on focus=file-list file=a.txt
+OBS sideBySide B before wheel top 0 "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS sideBySide B wheel 10000 top 3487 "7 changes" prev=on next=on focus=file-list file=b.txt
+OBS sideBySide B back to top "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS condition removed from the served code 1 times
+OBS without fix, after click "1 of 7" prev=off next=on focus=code-next-change file=a.txt
+OBS without fix, Shift+Space "2 of 7" prev=on next=on focus=code-next-change file=a.txt index (nothing)
+  3 passed (2.2m)
+## WebKit for Windows
+OBS unified two clicks "2 of 7" prev=on next=on focus=diff-viewport file=a.txt
+OBS unified after clicks, Shift+Space "2 of 6" prev=on next=on focus=diff-viewport file=a.txt index 1 1 a.txt
+OBS unified two clicks "2 of 7" prev=on next=on focus=diff-viewport file=a.txt
+OBS unified after clicks, Space "1 of 7" prev=off next=on focus=diff-viewport file=b.txt index 7 7 a.txt
+OBS unified two clicks "2 of 7" prev=on next=on focus=diff-viewport file=a.txt
+OBS unified after clicks, Enter "2 of 7" prev=on next=on focus=diff-viewport file=a.txt index (nothing)
+OBS unified Tab reaches Next true
+OBS unified on Next, Enter "1 of 7" prev=off next=on focus=code-next-change file=a.txt index (nothing)
+OBS unified on Next, Space "2 of 7" prev=on next=on focus=code-next-change file=a.txt index (nothing)
+OBS unified on Next, Enter "3 of 7" prev=on next=on focus=code-next-change file=a.txt index (nothing)
+OBS unified on Next, Space "4 of 7" prev=on next=on focus=code-next-change file=a.txt index (nothing)
+OBS unified Shift+Tab reaches Previous true
+OBS unified on Previous, Enter "3 of 7" prev=on next=on focus=code-previous-change file=a.txt index (nothing)
+OBS unified on Previous, Space "2 of 7" prev=on next=on focus=code-previous-change file=a.txt index (nothing)
+OBS unified on Previous, Enter "1 of 7" prev=off next=on focus=diff-viewport file=a.txt index (nothing)
+OBS unified seven Enter on Next "7 of 7" prev=on next=off focus=diff-viewport file=a.txt index (nothing)
+OBS unified six Space on Previous "1 of 7" prev=off next=on focus=diff-viewport file=a.txt index (nothing)
+OBS unified seven clicks Next "7 of 7" prev=on next=off focus=diff-viewport file=a.txt
+OBS unified six clicks Previous "1 of 7" prev=off next=on focus=diff-viewport file=a.txt
+OBS unified at first, Shift+Space "1 of 6" prev=off next=on focus=diff-viewport file=a.txt index 1 1 a.txt
+OBS unified double click Next "2 of 7" prev=on next=on focus=diff-viewport file=a.txt
+OBS unified A wheel 400 top 400 "7 changes" prev=on next=on focus=file-list file=a.txt
+OBS unified B before wheel top 0 "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS unified B wheel 400 top 400 "7 changes" prev=on next=on focus=file-list file=b.txt
+OBS unified B back to top "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS unified A wheel 2000 top 2000 "7 changes" prev=on next=on focus=file-list file=a.txt
+OBS unified B before wheel top 0 "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS unified B wheel 2000 top 2000 "7 changes" prev=on next=on focus=file-list file=b.txt
+OBS unified B back to top "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS unified A wheel 10000 top 3627 "7 changes" prev=on next=on focus=file-list file=a.txt
+OBS unified B before wheel top 0 "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS unified B wheel 10000 top 3627 "7 changes" prev=on next=on focus=file-list file=b.txt
+OBS unified B back to top "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS sideBySide two clicks "2 of 7" prev=on next=on focus=diff-viewport file=a.txt
+OBS sideBySide after clicks, Shift+Space "2 of 6" prev=on next=on focus=diff-viewport file=a.txt index 1 1 a.txt
+OBS sideBySide two clicks "2 of 7" prev=on next=on focus=diff-viewport file=a.txt
+OBS sideBySide after clicks, Space "1 of 7" prev=off next=on focus=diff-viewport file=b.txt index 7 7 a.txt
+OBS sideBySide two clicks "2 of 7" prev=on next=on focus=diff-viewport file=a.txt
+OBS sideBySide after clicks, Enter "2 of 7" prev=on next=on focus=diff-viewport file=a.txt index (nothing)
+OBS sideBySide Tab reaches Next true
+OBS sideBySide on Next, Enter "1 of 7" prev=off next=on focus=code-next-change file=a.txt index (nothing)
+OBS sideBySide on Next, Space "2 of 7" prev=on next=on focus=code-next-change file=a.txt index (nothing)
+OBS sideBySide on Next, Enter "3 of 7" prev=on next=on focus=code-next-change file=a.txt index (nothing)
+OBS sideBySide on Next, Space "4 of 7" prev=on next=on focus=code-next-change file=a.txt index (nothing)
+OBS sideBySide Shift+Tab reaches Previous true
+OBS sideBySide on Previous, Enter "3 of 7" prev=on next=on focus=code-previous-change file=a.txt index (nothing)
+OBS sideBySide on Previous, Space "2 of 7" prev=on next=on focus=code-previous-change file=a.txt index (nothing)
+OBS sideBySide on Previous, Enter "1 of 7" prev=off next=on focus=diff-viewport file=a.txt index (nothing)
+OBS sideBySide seven Enter on Next "7 of 7" prev=on next=off focus=diff-viewport file=a.txt index (nothing)
+OBS sideBySide six Space on Previous "1 of 7" prev=off next=on focus=diff-viewport file=a.txt index (nothing)
+OBS sideBySide seven clicks Next "7 of 7" prev=on next=off focus=diff-viewport file=a.txt
+OBS sideBySide six clicks Previous "1 of 7" prev=off next=on focus=diff-viewport file=a.txt
+OBS sideBySide at first, Shift+Space "1 of 6" prev=off next=on focus=diff-viewport file=a.txt index 1 1 a.txt
+OBS sideBySide double click Next "2 of 7" prev=on next=on focus=diff-viewport file=a.txt
+OBS sideBySide A wheel 400 top 400 "7 changes" prev=on next=on focus=file-list file=a.txt
+OBS sideBySide B before wheel top 0 "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS sideBySide B wheel 400 top 400 "7 changes" prev=on next=on focus=file-list file=b.txt
+OBS sideBySide B back to top "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS sideBySide A wheel 2000 top 2000 "7 changes" prev=on next=on focus=file-list file=a.txt
+OBS sideBySide B before wheel top 0 "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS sideBySide B wheel 2000 top 2000 "7 changes" prev=on next=on focus=file-list file=b.txt
+OBS sideBySide B back to top "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS sideBySide A wheel 10000 top 3487 "7 changes" prev=on next=on focus=file-list file=a.txt
+OBS sideBySide B before wheel top 0 "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS sideBySide B wheel 10000 top 3487 "7 changes" prev=on next=on focus=file-list file=b.txt
+OBS sideBySide B back to top "7 changes" prev=off next=on focus=file-list file=b.txt
+OBS condition removed from the served code 1 times
+OBS without fix, after click "1 of 7" prev=off next=on focus=diff-view file=a.txt
+OBS without fix, Shift+Space "1 of 7" prev=off next=on focus=diff-view file=a.txt index 1	1	a.txt
+  3 passed (2.3m)

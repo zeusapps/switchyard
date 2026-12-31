@@ -8,7 +8,7 @@
         <p class="path">{{ asked.path }}</p>
         <p data-testid="removal-refusal">{{ refusal.message }}</p>
         <footer>
-          <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Close</button>
+          <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Close<app-dialog-keys escape /></button>
         </footer>
       } @else {
         <h2 id="overlay-title">{{ asked.folderGone ? "Forget" : "Remove" }} worktree {{ name() }}?</h2>
@@ -37,8 +37,8 @@
           <p data-testid="agent-line">{{ line }}</p>
         }
         <footer>
-          <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Cancel</button>
-          <button type="button" [class.danger]="asked.losesWork" [class.go]="!asked.losesWork" data-testid="removal-confirm" (keydown.enter)="keepFromEnter($event, asked)" (click)="confirm(asked)">{{ confirmWords(asked) }}</button>
+          <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Cancel<app-dialog-keys escape /></button>
+          <button type="button" [class.danger]="asked.losesWork" [class.go]="!asked.losesWork" data-testid="removal-confirm" (keydown.enter)="keepFromEnter($event, asked)" (click)="confirm(asked)">{{ confirmWords(asked) }}<app-dialog-keys [refuses]="asked.losesWork" /></button>
         </footer>
       }
     }
@@ -57,9 +57,9 @@
         }
       </div>
       <footer>
-        <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Close</button>
+        <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Close<app-dialog-keys escape /></button>
         @if ((now.result.outcome === "inUse" && reachable()) || now.result.left) {
-          <button type="button" class="go" data-testid="removal-retry" (click)="retry(now.result)">Try again</button>
+          <button type="button" class="go" data-testid="removal-retry" (click)="retry(now.result)">Try again<app-dialog-keys /></button>
         }
       </footer>
     }
@@ -68,9 +68,9 @@
       <p class="path">{{ path() }}</p>
       <p role="alert">{{ now.message }}</p>
       <footer>
-        <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Close</button>
+        <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Close<app-dialog-keys escape /></button>
         @if (now.retry && reachable()) {
-          <button type="button" class="go" data-testid="removal-retry" (click)="read()">Try again</button>
+          <button type="button" class="go" data-testid="removal-retry" (click)="read()">Try again<app-dialog-keys /></button>
         }
       </footer>
     }
@@ -79,7 +79,7 @@
       <p class="path">{{ path() }}</p>
       <p role="status">Reading what would be lost…</p>
       <footer>
-        <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Cancel</button>
+        <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Cancel<app-dialog-keys escape /></button>
       </footer>
     }
     @default {
