@@ -246,7 +246,7 @@ Opening an unchanged file from the All files list SHALL show its content read-on
 - **THEN** the view states its size and offers to show it
 
 ### Requirement: Zoom into image previews
-A raster image preview SHALL open fitted to its frame, and the user SHALL be able to zoom in, to zoom out, to show the picture at its actual size and to return to the fit. The preview SHALL show the current zoom as a percentage of the actual size. Zooming SHALL keep the point under the pointer, or the middle of the frame when the keys or the controls are used, in place. A picture that is zoomed far in SHALL show its pixels sharp, not blurred.
+The first raster image preview of a run SHALL open fitted to its frame, and the user SHALL be able to zoom in, to zoom out, to show the picture at its actual size and to return to the fit. The preview SHALL show the current zoom as a percentage of the actual size. Zooming SHALL keep the point under the pointer, or the middle of the frame when the keys or the controls are used, in place. A picture that is zoomed far in SHALL show its pixels sharp, not blurred.
 
 #### Scenario: Actual size of a large screenshot
 - **GIVEN** the preview of a screenshot that is wider than its frame
@@ -261,14 +261,14 @@ A raster image preview SHALL open fitted to its frame, and the user SHALL be abl
 #### Scenario: Back to the fit
 - **GIVEN** a zoomed preview
 - **WHEN** the user chooses the fit
-- **THEN** the whole picture is in view again, as when the preview opened
+- **THEN** the whole picture is in view again
 
 #### Scenario: Limits
 - **WHEN** the user zooms in or out as far as the app allows
 - **THEN** the zoom stops at the largest and the smallest value, and the control for that direction is shown as unavailable
 
 #### Scenario: A small picture
-- **GIVEN** the preview of an icon that is smaller than its frame
+- **GIVEN** the preview of an icon that is smaller than its frame, and the fit is in use
 - **WHEN** the preview opens
 - **THEN** the picture is shown at its actual size, not enlarged, and the user can still zoom in
 
@@ -311,14 +311,6 @@ Zooming in, zooming out, the actual size and the fit SHALL each be a command wit
 - **WHEN** the user presses the key for stage, and then the key for the next file
 - **THEN** the picture is staged and the next file is shown, as from every diff
 
-### Requirement: The zoom starts fresh
-The zoom SHALL belong to the picture in view. Opening another file, another comparison or a changed version of the picture SHALL show it fitted again. The app SHALL NOT store the zoom.
-
-#### Scenario: Next file
-- **GIVEN** a zoomed preview
-- **WHEN** the user moves to the next file, which is also an image
-- **THEN** that image opens fitted
-
 ### Requirement: Buttons for the changes of a diff
 A diff that is shown as code SHALL offer buttons for the previous and the next change, with their key hints, and SHALL say which change the last step landed on and how many there are. A button SHALL move as the key of its command does inside the file, and SHALL be unavailable where the file has no change in its direction. A file without changes SHALL NOT offer them.
 
@@ -340,3 +332,47 @@ A diff that is shown as code SHALL offer buttons for the previous and the next c
 #### Scenario: An unchanged file
 - **WHEN** the user opens an unchanged file
 - **THEN** the view shows no buttons for changes
+
+### Requirement: The zoom stays between pictures
+The way of the zoom SHALL stay when another picture opens: the fit, the fit to the width, or the scale. The picture SHALL start at its top. A new version of the picture in view SHALL keep the zoom and the place. The zoom SHALL last until the app closes and SHALL NOT be saved.
+
+#### Scenario: Next page at the same scale
+- **GIVEN** a screenshot is shown at 100% and moved down to its end
+- **WHEN** the user goes to the next file, which is also a picture
+- **THEN** that picture is shown at 100% from its top
+
+#### Scenario: The fit stays the fit
+- **GIVEN** a fitted picture
+- **WHEN** the user goes to a picture of another size
+- **THEN** that picture is fitted, at its own percentage
+
+#### Scenario: A text file between two pictures
+- **GIVEN** a picture is shown at 150%
+- **WHEN** the user opens a text file and then another picture
+- **THEN** that picture is shown at 150%
+
+#### Scenario: The picture is taken again
+- **GIVEN** a zoomed picture of the working tree, moved to a detail
+- **WHEN** another program writes a new version of the same size
+- **THEN** the new version shows the same detail at the same zoom
+
+### Requirement: The fit uses the room of the view
+A fitted picture SHALL be as large as the room of the diff view allows, up to its actual size, and SHALL follow a change of that room.
+
+#### Scenario: A tall screenshot
+- **GIVEN** a screenshot that is taller than the view
+- **WHEN** it is fitted
+- **THEN** it is in view as a whole and takes the height that the view has left for it
+
+#### Scenario: More room
+- **GIVEN** a fitted screenshot that is limited by the width
+- **WHEN** the user collapses a side panel
+- **THEN** the screenshot grows with the view
+
+### Requirement: Fit to the width
+A command with a default key and a button SHALL fit a picture to the width of its frame, up to its actual size, so that a tall picture is read from top to bottom.
+
+#### Scenario: Read a tall page
+- **GIVEN** a screenshot that is wider and much taller than its frame
+- **WHEN** the user chooses the fit to the width
+- **THEN** the whole width is in view from the top of the picture, and the arrows and the wheel move it down

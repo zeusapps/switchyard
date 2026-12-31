@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-31 18:30
-- Stage: 6 Close, waiting for the hosted checks
+- Updated (UTC): 2026-12-31 19:06
+- Stage: closed
 - Target: `d58aa85`; the finished change: `head=93b433a files=23 diff=21e312c71a8b untracked=2/df59d7f70c35`
 - Waiting for the user: nothing
-- Next: when the hosted Windows checks pass, merge into `main`, sync the specs, archive, clean up
+- Next: nothing
 
 ## Current orchestrator
 
@@ -116,4 +116,11 @@ Open 0 · deferred 4 · verified 2 · dismissed 0 · duplicate 0
 
 ## Completion
 
-- Not complete.
+- Current reports: `qa-002.md` and `analysis-002.md` on the last target; `qa-001.md` and `analysis-001.md` on the target before fix round 1, whose fix is one line in the picture view
+- Acceptance: accepted by the PM on 2026-12-31; gate B passed by the user on 2026-12-31
+- Findings: 2 verified, 4 deferred, none open
+- Gaps not verified: macOS and a real Mac (the hosted Mac job had no result at the merge); the pointer in the real window was not seen by the reviewers
+- Commits on `change/review-screenshots`: `dcf8e43`, the change; `6a1859a`, `main` taken in, records only; `6856717`, the records; merged into `main` with `211340e`
+- Hosted check: Validate run 53017411700 on `6856717`, Windows passed
+- Trial package: a development build of `dcf8e43`
+- OpenSpec tasks: 9 of 9 done
