@@ -56,24 +56,24 @@
     @if (current?.installed) {
       @switch (current?.phase) {
         @case ("downloading") {
-          <button type="button" data-testid="update-cancel" (click)="store.cancelUpdate()">Cancel</button>
+          <button type="button" data-testid="update-cancel" (click)="store.cancelUpdate()">Cancel<app-dialog-keys /></button>
         }
         @case ("installing") {
-          <button type="button" data-testid="update-cancel" (click)="store.cancelUpdate()">Cancel</button>
+          <button type="button" data-testid="update-cancel" (click)="store.cancelUpdate()">Cancel<app-dialog-keys /></button>
         }
         @case ("ready") {
-          <button type="button" data-testid="update-later" (click)="later()">At next start</button>
-          <button type="button" class="confirm" data-testid="update-restart" [disabled]="!!restartBlock()" (click)="restart()">Restart now</button>
+          <button type="button" data-testid="update-later" (click)="later()">At next start<app-dialog-keys escape /></button>
+          <button type="button" class="confirm" data-testid="update-restart" [disabled]="!!restartBlock()" (click)="restart()">Restart now<app-dialog-keys /></button>
         }
         @default {
-          <button type="button" data-testid="update-check" [disabled]="store.updateChecking()" (click)="store.checkForUpdates()">Check for updates</button>
+          <button type="button" data-testid="update-check" [disabled]="store.updateChecking()" (click)="store.checkForUpdates()">Check for updates<app-dialog-keys /></button>
           @if (current?.offer) {
-            <button type="button" class="confirm" data-testid="update-install" (click)="store.installUpdate()">Install update</button>
+            <button type="button" class="confirm" data-testid="update-install" (click)="store.installUpdate()">Install update<app-dialog-keys /></button>
           }
         }
       }
     } @else {
-      <button type="button" data-testid="update-close" (click)="later()">Close</button>
+      <button type="button" data-testid="update-close" (click)="later()">Close<app-dialog-keys escape /></button>
     }
   </footer>
 </section>

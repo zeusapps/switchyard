@@ -1,0 +1,421 @@
+import type { Page } from "@playwright/test";
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { test, expect, start, stop, focusKeys } from "./app";
+import { Sandbox, removeFolder } from "./repository";
+import { commitAll, openWorkingTree } from "./writing";
+
+const sandbox = new Sandbox();
+test.afterAll(async () => sandbox.dispose());
+test.afterEach(({ backend }) => rmSync(join(backend.dataDirectory, "keymap.json"), { force: true }));
+
+const trial = resolve(__dirname, "../../openspec/changes/archive/2026-12-29-operate-by-keyboard/trial-keymap.json");
+const shots = process.env["QA_SHOTS"]!;
+const log = (...parts: unknown[]) => console.log("OBS", ...parts.map((part) => (typeof part === "string" ? part : JSON.stringify(part))));
+const dialog = (page: Page) => page.getByRole("dialog");
+const notice = (page: Page) => page.getByTestId("key-file-notice");
+const noticeText = async (page: Page) => (await notice(page).count()) ? (await notice(page).innerText()).replace(/\s+/g, " ") : "(none)";
+const label = async (page: Page, testid: string) => page.getByTestId(testid).locator("app-keys").first().getAttribute("aria-label");
+const mode = async (page: Page) => page.locator('[data-testid^="mode-"][aria-pressed="true"]').evaluateAll((all) => all.map((one) => one.getAttribute("data-testid")).join(","));
+const focus = (page: Page) => page.evaluate(() => {
+  const at = document.activeElement as HTMLElement | null;
+  return at ? `${at.tagName.toLowerCase()} ${at.getAttribute("data-testid") ?? at.className ?? ""} ${(at.textContent ?? "").trim().slice(0, 30)}` : "none";
+});
+const lit = async (page: Page) => page.locator("app-keys.lit").evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")).join(" | "));
+const path = async (page: Page) => (await page.getByTestId("diff-path").count()) ? page.getByTestId("diff-path").innerText() : "(no diff)";
+const cursor = async (page: Page) => (await page.locator('[data-testid="diff-viewport"] .cursor-line').count()) ? (await page.locator('[data-testid="diff-viewport"] .cursor-line').first().innerText()).replace(/\s+/g, " ") : "(none)";
+
+async function open(page: Page, name: string) {
+  const repo = sandbox.create(name);
+  repo.write("openspec/changes/add-search/proposal.md", "# Add search\n");
+  repo.write("src/start.txt", "start\n");
+  commitAll(repo, "Start parser");
+  repo.withRemote(`${name}-origin.git`, "main");
+  repo.write("first.txt", "first\n");
+  repo.write("second.txt", "second\n");
+  await page.request.post("/api/repositories", { data: { path: repo.path } });
+  await expect(page.getByTestId("graph").locator("app-graph-row")).toHaveCount(2);
+  await expect(page.getByTestId("toolbar-stash")).toHaveAttribute("aria-disabled", "false");
+  return repo;
+}
+async function chooseLayout(page: Page, title: string) {
+  await page.keyboard.press("Control+p");
+  const input = page.getByRole("combobox");
+  await input.fill("Choose the key layout");
+  await input.press("Enter");
+  await expect(dialog(page).getByRole("heading", { name: "Key layout" })).toBeVisible();
+  await dialog(page).getByRole("option", { name: title }).click();
+  await expect(dialog(page)).toBeHidden();
+}
+async function stepBoth(page: Page, what: string) {
+  await page.keyboard.press("Control+Backquote");
+  await page.getByTestId("file-list").getByText("first.txt").click();
+  await expect(page.getByTestId("diff-path")).toHaveText("first.txt");
+  await page.keyboard.press("e");
+  await page.waitForTimeout(700);
+  const e = await path(page);
+  await page.keyboard.press("q");
+  await page.waitForTimeout(700);
+  const q = await path(page);
+  await page.keyboard.press("s");
+  await page.waitForTimeout(700);
+  const s = await path(page);
+  await page.keyboard.press("w");
+  await page.waitForTimeout(700);
+  log(what, { afterE: e, afterQ: q, afterS: s, afterW: await path(page), fetch: await label(page, "toolbar-fetch"), notice: await noticeText(page) });
+}
+
+for (const file of ["none", "trial", "faulty"] as const) {
+  test(`switch and back, keymap ${file}`, async ({ openApp, backend }) => {
+    const target = join(backend.dataDirectory, "keymap.json");
+    if (file === "trial") copyFileSync(trial, target);
+    if (file === "faulty") writeFileSync(target, '{ "next-change": "X", "no-such-command": "Mod+J", "find": "A" }');
+    const page = await openApp();
+    await open(page, `layout-${file}`);
+    await page.waitForTimeout(300);
+    log(file, "start", { notice: await noticeText(page) });
+    await stepBoth(page, `${file} default`);
+    await chooseLayout(page, "Left hand");
+    await stepBoth(page, `${file} left-hand`);
+    if (file === "faulty") {
+      await page.keyboard.press("x");
+      await page.waitForTimeout(150);
+      log("faulty x", await path(page), await cursor(page));
+      await notice(page).getByRole("button").first().click();
+      log("faulty dismissed", await noticeText(page));
+    }
+    await chooseLayout(page, "Default");
+    await stepBoth(page, `${file} back to default`);
+  });
+}
+
+test("trial file, restart, open key file absent", async ({ browser }) => {
+  const data = mkdtempSync(join(tmpdir(), "switchyard-e2e-qa-"));
+  try {
+    copyFileSync(trial, join(data, "keymap.json"));
+    for (const run of [1, 2, 3]) {
+      if (run === 3) rmSync(join(data, "keymap.json"));
+      const running = await start(data);
+      const context = await browser.newContext();
+      try {
+        const page = await context.newPage();
+        await page.goto(running.connectUrl);
+        await page.getByTestId("commands").waitFor();
+        await page.waitForTimeout(500);
+        if (run === 1) await chooseLayout(page, "Left hand");
+        await page.waitForTimeout(1500);
+        await page.keyboard.press("F1");
+        const keys = await page.locator('[data-testid="shortcut"][data-command="next-change"] app-keys').evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+        log("restart run", run, keys, await dialog(page).getByRole("button", { name: "Left hand (WASD)" }).getAttribute("aria-pressed"), await noticeText(page));
+      } finally {
+        await context.close();
+        await stop(running);
+      }
+    }
+  } finally {
+    await removeFolder(data);
+  }
+});
+
+test("T O L from everywhere", async ({ signedIn: page }) => {
+  await open(page, "modes");
+  const cycle = async (where: string) => {
+    const before = await focus(page);
+    const seen: string[] = [];
+    for (const key of ["l", "o", "t", "t"]) {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(150);
+      seen.push(`${key}->${await mode(page)}`);
+    }
+    log("TOL", where, { before, after: await focus(page), seen });
+  };
+  await page.getByTestId("graph").locator("app-graph-row").last().click();
+  await cycle("graph");
+  await page.locator("app-sidebar [role=treeitem]").first().click();
+  await cycle("sidebar");
+  await page.getByTestId("toolbar-fetch").focus();
+  await cycle("toolbar button");
+  await page.keyboard.press("Control+Backquote");
+  await cycle("changes (list or diff)");
+  log("diff open", await path(page));
+  await page.getByTestId("commit-summary").click();
+  await cycle("commit summary");
+  log("summary value", await page.getByTestId("commit-summary").inputValue());
+  await page.getByTestId("commit-summary").fill("");
+  await expect(page.getByTestId("graph")).toBeVisible();
+  await page.getByTestId("graph").locator("app-graph-row").last().click();
+  await page.keyboard.press("Control+w");
+  await expect(dialog(page)).toBeVisible();
+  await cycle("behind close question");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+p");
+  await cycle("command panel field");
+  log("panel value", await page.getByRole("combobox").inputValue());
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("F1");
+  await cycle("shortcuts field");
+  await dialog(page).getByRole("switch").focus();
+  await cycle("shortcuts switch (checkbox)");
+  await page.keyboard.press("Escape");
+  await page.locator("app-sidebar").getByText("main", { exact: true }).first().click({ button: "right" });
+  await cycle("context menu");
+  await page.keyboard.press("Escape");
+  // With modifiers: nothing.
+  await page.getByTestId("graph").locator("app-graph-row").last().click();
+  const start0 = await mode(page);
+  for (const chord of ["Shift+L", "Alt+L", "Control+Alt+L", "Control+Shift+L"]) {
+    await page.keyboard.press(chord);
+    await page.waitForTimeout(100);
+    log("modified", chord, start0, await mode(page), await focus(page));
+  }
+});
+
+test("held modifiers", async ({ signedIn: page }) => {
+  await open(page, "held");
+  await page.keyboard.press("Control+Backquote");
+  await page.getByTestId("file-list").getByText("first.txt").click();
+  await expect(page.getByTestId("diff-path")).toHaveText("first.txt");
+  const hold = async (keys: string[]) => {
+    for (const key of keys) await page.keyboard.down(key);
+    log("held", keys.join("+"), await lit(page));
+    for (const key of [...keys].reverse()) await page.keyboard.up(key);
+    log("released", keys.join("+"), await lit(page));
+  };
+  for (const keys of [["Control"], ["Alt"], ["Shift"], ["Control", "Shift"], ["Control", "Alt"], ["AltGraph"], ["Control", "AltGraph"], ["Meta"]]) await hold(keys);
+  await page.keyboard.down("Control");
+  await page.keyboard.press("p");
+  await page.keyboard.up("Control");
+  log("after ctrl+p and release", await lit(page));
+  await page.keyboard.press("Escape");
+  await page.keyboard.down("Control");
+  await page.screenshot({ path: join(shots, "qa-001-held-ctrl.png") });
+  await page.keyboard.up("Control");
+});
+
+test("dialog keys and questions that lose work", async ({ signedIn: page }) => {
+  const repo = await open(page, "dialogs");
+  await page.keyboard.press("Control+Backquote");
+  await page.getByTestId("file-list").getByText("first.txt").click();
+  await expect(page.getByTestId("file-list")).toBeFocused();
+  await page.keyboard.press("Delete");
+  await expect(dialog(page)).toBeVisible();
+  log("discard open", await focus(page));
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(500);
+  log("discard: Enter once -> dialog visible", await dialog(page).isVisible(), "file still there", (await page.getByTestId("file-list").getByText("first.txt").count()));
+  await page.getByTestId("file-list").getByText("first.txt").click();
+  await page.keyboard.press("Delete");
+  await page.keyboard.press(focusKeys.next);
+  log("discard tab", await focus(page));
+  await page.keyboard.press("Escape");
+  log("after escape, file there", await page.getByTestId("file-list").getByText("first.txt").count());
+
+  // Stash prompt and create branch prompt: which fields submit, and what the hint says.
+  const shown = async () => dialog(page).locator("button").evaluateAll((all) => all.flatMap((button) => {
+    const keys = [...button.querySelectorAll("app-dialog-keys app-keys")].filter((one) => (one as HTMLElement).checkVisibility({ visibilityProperty: true } as never)).map((one) => one.getAttribute("aria-label"));
+    return keys.length ? [`${button.textContent!.trim()}: ${keys.join(" ")}`] : [];
+  }));
+  const walk = async (what: string, count: number) => {
+    for (let at = 0; at < count; at++) {
+      log(what, await focus(page), await shown());
+      await page.keyboard.press("Tab");
+    }
+  };
+  await page.getByTestId("toolbar-stash-menu").click();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(500);
+  log("stash prompt open", await dialog(page).innerText().catch(() => "no dialog"));
+  if (await dialog(page).count()) {
+    await walk("stash", 7);
+    await page.keyboard.press("Escape");
+  }
+  await page.getByTestId("toolbar-branch").click();
+  await page.waitForTimeout(500);
+  await page.keyboard.type("topic/one");
+  await page.waitForTimeout(600);
+  await walk("branch", 6);
+  await page.keyboard.press("Escape");
+  await page.getByTestId("toolbar-branch").click();
+  await page.keyboard.type("from-checkbox");
+  await page.waitForTimeout(700);
+  await page.getByTestId("prompt-check").focus();
+  log("checkbox focused", await focus(page), await shown());
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(1500);
+  log("after Enter on checkbox: dialog", await dialog(page).count(), repo.git("branch", "--list", "from-checkbox"));
+  await page.keyboard.press("Control+w");
+  await walk("close", 3);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+p");
+  await page.getByRole("combobox").fill("New worktree");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(1500);
+  if (await dialog(page).count()) {
+    log("worktree dialog", (await dialog(page).innerText()).replace(/\s+/g, " "));
+    await page.keyboard.type("topic-two");
+    await page.waitForTimeout(800);
+    await walk("worktree", 6);
+    await page.keyboard.press("Escape");
+  }
+  repo.git("status");
+});
+
+const CHANGED = [10, 40, 70, 100];
+const numbered = (changed: number[] = []) => Array.from({ length: 200 }, (_, index) => (changed.includes(index) ? `changed ${index}` : `line ${index}`)).join("\n") + "\n";
+
+test("change buttons: wheel, stage, disk change, focus after a click, 1280 wide", async ({ openApp }) => {
+  const page = await openApp();
+  const repo = sandbox.create("buttons");
+  repo.write("a.txt", numbered());
+  commitAll(repo, "Start");
+  repo.write("a.txt", numbered(CHANGED));
+  repo.write("b.txt", "other\n");
+  await openWorkingTree(page, repo);
+  await page.getByTestId("file-list").getByText("a.txt").click();
+  const count = page.getByTestId("code-change-count");
+  const next = page.getByTestId("code-next-change");
+  const previous = page.getByTestId("code-previous-change");
+  const state = async (what: string) => log("buttons", what, { count: await count.textContent().catch(() => "-"), previous: await previous.isEnabled(), next: await next.isEnabled(), cursor: await cursor(page), focus: await focus(page), path: await path(page) });
+  await expect(count).toBeVisible();
+  await state("opened");
+  const view = page.getByTestId("diff-viewport");
+  await view.hover();
+  await page.mouse.wheel(0, 100000);
+  await page.waitForTimeout(300);
+  await state("wheel to end");
+  await previous.click();
+  await page.waitForTimeout(300);
+  await state("previous after wheel");
+  await view.hover();
+  await page.mouse.wheel(0, -100000);
+  await page.waitForTimeout(300);
+  await state("wheel to top");
+  await next.click();
+  await page.waitForTimeout(300);
+  await state("next after wheel to top");
+  await next.click();
+  await page.waitForTimeout(200);
+  await state("next again");
+  await page.locator('[data-testid="diff-hunk"].current').getByRole("button", { name: /^Stage/ }).click();
+  await page.waitForTimeout(1500);
+  await state("after stage hunk by mouse");
+  repo.write("a.txt", numbered([...CHANGED, 130, 160]));
+  await page.waitForTimeout(2500);
+  await state("after disk change");
+  repo.write("a.txt", numbered());
+  await page.waitForTimeout(2500);
+  log("after revert on disk", await path(page), await count.count());
+  repo.write("a.txt", numbered(CHANGED));
+  await page.getByTestId("file-list").getByText("a.txt").first().click();
+  await expect(count).toBeVisible();
+  // Space after a click on a change button that stays available: what does it act on?
+  repo.git("reset", "--quiet");
+  await page.waitForTimeout(2500);
+  await page.getByTestId("file-list").getByText("a.txt").first().click();
+  await expect(count).toHaveText("4 changes");
+  await next.click();
+  await page.waitForTimeout(400);
+  await state("clicked next (1)");
+  await page.keyboard.press("Shift+Space");
+  await page.waitForTimeout(1500);
+  await state("after Shift+Space");
+  log("index after click + Shift+Space:", repo.git("diff", "--cached", "--stat") || "(empty)");
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(1500);
+  await state("after Space");
+  log("index after click + Space:", repo.git("diff", "--cached", "--stat") || "(empty)");
+  await page.keyboard.press("Control+ArrowDown");
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Shift+Space");
+  await page.waitForTimeout(1500);
+  log("index after key step and Shift+Space:", repo.git("diff", "--cached", "--stat") || "(empty)", await focus(page));
+  for (const width of [1440, 1280, 1100]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForTimeout(400);
+    const bar = await page.getByTestId("diff-view").locator("nav").first().boundingBox();
+    log("width", width, "options bar height", bar?.height, "button right", (await next.boundingBox())!.x + (await next.boundingBox())!.width);
+    await page.screenshot({ path: join(shots, `qa-001-diff-${width}.png`) });
+  }
+});
+
+test("space after a click on a change button", async ({ signedIn: page }) => {
+  const repo = sandbox.create("space-after-click");
+  repo.write("a.txt", numbered());
+  commitAll(repo, "Start");
+  repo.write("a.txt", numbered(CHANGED));
+  await openWorkingTree(page, repo);
+  await page.getByTestId("file-list").getByText("a.txt").click();
+  const count = page.getByTestId("code-change-count");
+  await page.getByTestId("code-next-change").click();
+  await expect(count).toHaveText("1 of 4");
+  for (const key of ["Shift+Space", "Space", "Enter"]) {
+    const before = await count.textContent();
+    await page.keyboard.press(key);
+    await page.waitForTimeout(1500);
+    log("after click,", key, { before, after: await count.textContent(), focus: await focus(page), index: repo.git("diff", "--cached", "--stat").trim() || "(empty)" });
+  }
+});
+
+test("space after: invalid layout ids at the backend", async ({ signedIn: page }) => {
+  for (const keyLayout of ["", "Not Valid!", "x".repeat(200), 5]) {
+    const answer = await page.request.put("/api/preferences", { data: { keyLayout } });
+    log("PUT keyLayout", String(keyLayout).slice(0, 20), answer.status(), (await answer.text()).slice(0, 160));
+  }
+  log("saved after", ((await (await page.request.get("/api/preferences")).json()) as { keyLayout: string }).keyLayout);
+});
+
+test("space after: change buttons in the left-hand layout, and a wheel scroll", async ({ openApp }) => {
+  const page = await openApp(async (p) => {
+    await p.context().request.put("/api/preferences", { data: { keyLayout: "left-hand" } });
+  });
+  const repo = sandbox.create("left-buttons");
+  repo.write("a.txt", numbered());
+  commitAll(repo, "Start");
+  repo.write("a.txt", numbered(CHANGED));
+  await openWorkingTree(page, repo);
+  await page.getByTestId("file-list").getByText("a.txt").click();
+  const count = page.getByTestId("code-change-count");
+  log("left-hand hints", await page.getByTestId("code-previous-change").locator("app-keys").getAttribute("aria-label"), await page.getByTestId("code-next-change").locator("app-keys").getAttribute("aria-label"));
+  for (const key of ["s", "s", "w"]) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(400);
+    log("left-hand", key, await count.textContent(), await cursor(page));
+  }
+});
+
+test("diff focus probe", async ({ signedIn: page }) => {
+  await open(page, "difffocus");
+  await page.getByTestId("toolbar-fetch").focus();
+  await page.keyboard.press("Control+Backquote");
+  await page.waitForTimeout(1500);
+  log("ctrl+backquote from toolbar", await focus(page), await path(page));
+  for (const where of ["file list", "diff"]) {
+    if (where === "diff") {
+      await page.getByTestId("file-list").getByText("first.txt").click();
+      await page.getByTestId("diff-viewport").focus();
+    } else await page.getByTestId("file-list").focus();
+    const seen: string[] = [];
+    for (const key of ["t", "t", "l", "o", "t"]) {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(500);
+      seen.push(`${key}->${await mode(page)} ${(await focus(page)).slice(0, 40)} ${await path(page)}`);
+    }
+    log("TOL from", where, seen);
+  }
+});
+
+test("hidden hints probe", async ({ openApp }) => {
+  const page = await openApp(async (p) => {
+    await p.context().request.put("/api/preferences", { data: { keyHints: false } });
+  });
+  await open(page, "nohints");
+  for (const [name, keys] of [["close", "Control+w"], ["branch", "Control+g"]] as const) {
+    await page.keyboard.press(keys);
+    if (name === "branch") await page.keyboard.press("b");
+    await expect(dialog(page)).toBeVisible();
+    log("hints off", name, await dialog(page).locator("footer app-keys:visible").count(), await dialog(page).locator("footer button").allInnerTexts());
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toBeHidden();
+  }
+});

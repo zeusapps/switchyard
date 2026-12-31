@@ -25,6 +25,17 @@ public static class ColorThemes
         value is { Length: > 0 and <= MaximumLength } && value.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-');
 }
 
+/// <summary>
+/// The choice of a key layout. The interface owns the list of layouts, so only the form of an ID is checked here, as for a color theme:
+/// an ID that this build does not know is kept, and the interface shows the default layout until the user chooses another.
+/// </summary>
+public static class KeyLayouts
+{
+    public const string Default = "default";
+
+    public static bool IsValidId(string? value) => ColorThemes.IsValidId(value);
+}
+
 public static class FileListModes
 {
     public const string Path = "path";
@@ -100,6 +111,9 @@ public sealed record Preferences
 
     /// <summary>Whether buttons show the key of their command. On by default.</summary>
     public bool KeyHints { get; init; } = true;
+
+    /// <summary>The key layout in use: an ID from the interface's list. A file without the value means <c>default</c>.</summary>
+    public string KeyLayout { get; init; } = KeyLayouts.Default;
 
     public int SidebarWidth { get; init; } = DefaultSidebarWidth;
 

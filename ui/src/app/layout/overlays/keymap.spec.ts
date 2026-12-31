@@ -1,5 +1,5 @@
 import { COMMANDS } from "./actions";
-import { DEFAULT_KEYS, KeyEntry, keyFor, keyMapProblems, keyParts, keyText, kindOf, lookup, readKey, seriesOf, strokeOf, withUserKeys } from "./keymap";
+import { DEFAULT_KEYS, KEY_LAYOUTS, KeyEntry, keyFor, keyMapProblems, keyParts, keyText, kindOf, layoutKeys, lookup, readKey, seriesOf, strokeOf, withUserKeys } from "./keymap";
 
 const ids = new Set(COMMANDS.map((command) => command.id));
 const press = (key: string, code: string, held: Partial<Record<"ctrlKey" | "metaKey" | "altKey" | "shiftKey", boolean>> = {}) => ({
@@ -24,15 +24,17 @@ describe("the default key map", () => {
     expect(DEFAULT_KEYS.filter((found) => !found.windows || !found.mac)).toEqual([]);
   });
 
-  it.each([["Windows", false], ["macOS", true]])("gives the mode OpenSpec the key O on %s, in the places where T switches tree and flat list", (_, mac) => {
+  it.each([["Windows", false], ["macOS", true]])("gives the three modes of the file list T, O and L in the whole window on %s, beside the left-hand layout without a clash", (_, mac) => {
     const places = (stroke: string, command: string) => DEFAULT_KEYS.filter((found) => found.command === command && keyFor(found, mac) === stroke).map((found) => found.place);
-    expect(places("O", "show-openspec")).toEqual(places("T", "toggle-tree"));
-    expect(places("O", "show-openspec")).toEqual(["fileList", "diff"]);
+    expect([places("T", "toggle-tree"), places("O", "show-openspec"), places("L", "show-all-files")]).toEqual([["window"], ["window"], ["window"]]);
+    expect(keyMapProblems(layoutKeys("left-hand"), new Set(COMMANDS.map((command) => command.id)), mac)).toEqual([]);
   });
 
-  it.each([["Windows", false], ["macOS", true]])("gives All files the key L on %s, in the places where T switches tree and flat list", (_, mac) => {
-    const places = (stroke: string, command: string) => DEFAULT_KEYS.filter((found) => found.command === command && keyFor(found, mac) === stroke).map((found) => found.place);
-    expect(places("L", "show-all-files")).toEqual(places("T", "toggle-tree"));
+  it("leaves out an entry of the key file that gives one of these letters to another command of the whole window", () => {
+    const commands = new Map(COMMANDS.map((command) => [command.id, command.places]));
+    const { entries, faults } = withUserKeys(DEFAULT_KEYS, [{ command: "fetch", keys: ["T"] }], commands, false);
+    expect(faults).toEqual(["fetch: T is already the key of toggle-tree."]);
+    expect(entries.find((found) => found.command === "fetch")?.windows).toBe("Mod+G F");
   });
 
   it("sends nothing to a remote on a single stroke", () => {
@@ -80,20 +82,6 @@ describe("the check of a key map", () => {
   it("names one second key that two series of one place have, also after a single leader", () => {
     expect(problems(entry("fetch", "X S"), entry("stage-cursor", "X S", "fileList"))).toEqual(["stage-cursor (X S, fileList): fetch has the same key."]);
     expect(problems(entry("fetch", "G P"), entry("toggle-tree", "G", "fileList"), entry("stage-cursor", "G S", "diff"))).toEqual([]);
-  });
-
-  it("has no clash in the defaults with the trial layout for the left hand", () => {
-    const trial = {
-      "panel-main": ["A", "Alt+2"], "panel-files": ["D", "Alt+3"], "panel-message": ["C", "Alt+4"],
-      "next-change": ["S", "Mod+Down"], "previous-change": ["W", "Mod+Up"], "scroll-down": ["Shift+S", "Mod+Shift+Down"], "scroll-up": ["Shift+W", "Mod+Shift+Up"],
-      "next-file": ["E", "Alt+Down"], "previous-file": ["Q", "Alt+Up"],
-      fetch: ["G F", "Mod+G F"], pull: ["G D", "Mod+G D"], push: ["G P", "Mod+G P"], "create-branch": ["G B", "Mod+G B"], stash: ["G H", "Mod+G H"], pop: ["G U", "Mod+G U"],
-    };
-    const commands = new Map(COMMANDS.map((command) => [command.id, command.places]));
-    for (const mac of [false, true]) {
-      expect(keyMapProblems(DEFAULT_KEYS, new Set(commands.keys()), mac)).toEqual([]);
-      expect(withUserKeys(DEFAULT_KEYS, Object.entries(trial).map(([command, keys]) => ({ command, keys })), commands, mac).faults).toEqual([]);
-    }
   });
 
   it("gives a file one key in the list and in the diff, a part of it the same with Shift, and scrolls by Shift with the step keys", () => {
@@ -274,5 +262,36 @@ describe("the user's keys over the defaults", () => {
     expect(signs("Mod+Shift+S", true)).toEqual([["⇧", "⌘", "S"]]);
     expect(signs("Ctrl+Alt+Shift+Tab", true)).toEqual([["⌃", "⌥", "⇧", "⇥"]]);
     expect([keyText("Mod+Shift+S", true), keyText("Ctrl+Shift+Tab", true), keyText("Shift+Escape", false)]).toEqual(["Shift+Command+S", "Control+Shift+Tab", "Shift+Esc"]);
+  });
+});
+
+describe("the built-in layouts", () => {
+  const commands = new Map(COMMANDS.map((command) => [command.id, command.places]));
+  const keysOf = (entries: readonly KeyEntry[], command: string, mac: boolean) => [...new Set(entries.filter((found) => found.command === command).map((found) => keyFor(found, mac)))];
+
+  it.each([["Windows", false], ["macOS", true]])("have no fault on %s, and name only commands that have a default key", (_, mac) => {
+    for (const layout of KEY_LAYOUTS) {
+      expect([layout.id, keyMapProblems(layoutKeys(layout.id), ids, mac)]).toEqual([layout.id, []]);
+      for (const command of Object.keys(layout.keys)) expect(keysOf(DEFAULT_KEYS, command, mac)).not.toEqual([]);
+    }
+  });
+
+  it.each([["Windows", false], ["macOS", true]])("puts the key of the left hand before the default keys of the command on %s", (_, mac) => {
+    const entries = layoutKeys("left-hand");
+    expect(keysOf(entries, "next-change", mac)).toEqual(["S", "Mod+Down"]);
+    expect(keysOf(entries, "panel-main", mac)).toEqual(["A", mac ? "Mod+2" : "Alt+2"]);
+    expect(entries.filter((found) => found.command === "previous-change").map((found) => `${found.place} ${found.windows}`)).toEqual(["fileList W", "fileList Mod+Up", "diff W", "diff Mod+Up"]);
+  });
+
+  it.each([["Windows", false], ["macOS", true]])("takes the user's key file over a layout on %s, and leaves out a key that the layout gave another command", (_, mac) => {
+    const { entries, faults } = withUserKeys(layoutKeys("left-hand"), [{ command: "next-change", keys: ["X"] }, { command: "find", keys: ["A"] }], commands, mac);
+    expect(keysOf(entries, "next-change", mac)).toEqual(["X"]);
+    expect(keysOf(entries, "previous-change", mac)).toEqual(["W", "Mod+Up"]);
+    expect(keysOf(entries, "find", mac)).toEqual(["Mod+F"]);
+    expect(faults).toEqual(["find: A is already the key of panel-main."]);
+  });
+
+  it("gives the default keys for a layout that this build does not know", () => {
+    expect(layoutKeys("from-a-newer-build")).toEqual(DEFAULT_KEYS);
   });
 });

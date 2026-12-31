@@ -44,6 +44,8 @@ Windows is the daily platform. macOS was tried by hand on a real Mac (Apple sili
 
 The app can be used by keys alone. `Ctrl` below is `Cmd` on a Mac. These are the default keys, and they are a first draft.
 
+There are two key layouts. To switch, run "Choose the key layout" from the command panel (`Ctrl+P`), or choose one on the shortcuts screen (`F1`). "Default" is the table below. "Left hand (WASD)" adds these keys and keeps the default ones: `W` and `S` for the previous and the next change, `Q` and `E` for the previous and the next file, `Shift+W` and `Shift+S` to scroll, `A`, `D` and `C` for the main view, the changed files and the commit message, and `G` without `Ctrl` for the Git series.
+
 | What | Key |
 | --- | --- |
 | Go to the uncommitted changes | `Ctrl` with the key left of `1` (on a Mac `Cmd+0`) |
@@ -52,7 +54,7 @@ The app can be used by keys alone. `Ctrl` below is `Cmd` on a Mac. These are the
 | Next and previous change, also across files | `Ctrl+Down`, `Ctrl+Up` |
 | Next and previous file | `Alt+Down`, `Alt+Up` |
 | Whole file or only the changes; side by side or one column | `F`; `V` |
-| The file list as a tree or a flat list; OpenSpec; All files | `T`; `O`; `L` |
+| The file list as a tree or a flat list; OpenSpec; All files (from anywhere but a text field) | `T`; `O`; `L` |
 | In a picture's preview: zoom in, zoom out, fit, actual size | `=` or `+`, `-`, `0`, `1` |
 | Move inside a zoomed picture | the arrow keys |
 | Scroll the changes down and up, from the file list too | `Ctrl+Shift+Down`, `Ctrl+Shift+Up` |
@@ -68,7 +70,7 @@ The app can be used by keys alone. `Ctrl` below is `Cmd` on a Mac. These are the
 | The command panel | `Ctrl+P` |
 | All shortcuts, with a filter | `F1` or `Ctrl+/` |
 
-Buttons and menu entries show their keys. To change a key, run "Open key file" from the command panel, edit `keymap.json`, and run "Reload key map"; no new build is needed. The details are in ["The keyboard" of the architecture notes](docs/architecture.md).
+Buttons and menu entries show their keys, and the buttons whose key starts with `Ctrl` or `Alt` light up while you hold it. The buttons of dialogs show `Esc` and `Enter` where these keys press them. To change a key, run "Open key file" from the command panel, edit `keymap.json`, and run "Reload key map"; no new build is needed. The file applies over the chosen layout. If it gives `T`, `O` or `L` to another command of the whole window, the app shows a notice and leaves that entry out. The details are in ["The keyboard" of the architecture notes](docs/architecture.md).
 
 ## OpenSpec
 

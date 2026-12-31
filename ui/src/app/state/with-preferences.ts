@@ -35,6 +35,8 @@ export function withPreferences() {
       authorPictures: false,
       /** Buttons show the key of their command. */
       keyHints: true,
+      /** The chosen key layout, also one that only a newer build knows. */
+      keyLayout: "default",
       /** The last save failed. The values in use stay as they are and are saved again with the next change or when the connection returns. */
       saveFailed: false,
     }),
@@ -101,6 +103,7 @@ export function withPreferences() {
               automaticUpdateChecks: saved.automaticUpdateChecks ?? true,
               authorPictures: saved.authorPictures ?? true,
               keyHints: saved.keyHints ?? true,
+              keyLayout: saved.keyLayout ?? "default",
             });
           } catch (error) {
             console.error(error);
@@ -122,6 +125,7 @@ export function withPreferences() {
         setAutomaticUpdateChecks: (automaticUpdateChecks: boolean) => change({ automaticUpdateChecks }),
         setAuthorPictures: (authorPictures: boolean) => change({ authorPictures }),
         setKeyHints: (keyHints: boolean) => change({ keyHints }),
+        setKeyLayout: (keyLayout: string) => change({ keyLayout }),
         /** The user's key file, which the key map lays over its defaults. */
         readKeyFile: () => api.keyFile(),
         createKeyFile: (entries: KeyFileEntry[]) => api.createKeyFile(entries),

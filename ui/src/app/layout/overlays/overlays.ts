@@ -19,6 +19,7 @@ import { CreateWindow } from "./create-window";
 import { Shortcuts } from "./shortcuts";
 import { Panels } from "../keyboard/panels";
 import { Keycaps, KeyWords } from "../keyboard/keycaps";
+import { DialogKeys } from "../keyboard/dialog-keys";
 
 /**
  * Focus through the menu so the first arrow moves from the focused entry. The menu starts on its first entry; a drop menu on the
@@ -85,7 +86,7 @@ function restoreCaret(element: HTMLElement | null, left: Caret | null): void {
 @Component({
   selector: "app-overlays",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CleanupWindow, CreateWindow, RemovalWindow, ExplainWindow, HistoryPicture, CommandPanel, DraftSettings, UpdatePanel, Shortcuts, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu, Keycaps, KeyWords],
+  imports: [CleanupWindow, CreateWindow, RemovalWindow, ExplainWindow, HistoryPicture, CommandPanel, DraftSettings, UpdatePanel, Shortcuts, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu, Keycaps, KeyWords, DialogKeys],
   templateUrl: "./overlays.html",
   styleUrl: "./overlays.scss",
 })

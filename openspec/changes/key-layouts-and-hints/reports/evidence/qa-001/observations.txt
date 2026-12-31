@@ -1,0 +1,102 @@
+OBS restart run 1 ["S","Ctrl+Down"] true (none)
+OBS restart run 2 ["S","Ctrl+Down"] true (none)
+OBS restart run 3 ["S","Ctrl+Down"] true (none)
+OBS held Control Ctrl+O | Ctrl+P | Ctrl+B | Ctrl+G F | Ctrl+G D | Ctrl+G P | Ctrl+G B | Ctrl+G H | Ctrl+G U | Ctrl+Enter
+OBS released Control 
+OBS held Alt Alt+Up | Alt+Down
+OBS released Alt 
+OBS held Shift 
+OBS released Shift 
+OBS held Control+Shift Ctrl+Shift+S | Ctrl+Shift+Enter
+OBS released Control+Shift 
+OBS held Control+Alt Ctrl+Alt+B
+OBS released Control+Alt 
+OBS held AltGraph 
+OBS released AltGraph 
+OBS held Control+AltGraph 
+OBS released Control+AltGraph 
+OBS held Meta 
+OBS released Meta 
+OBS after ctrl+p and release 
+OBS none start {"notice":"(none)"}
+OBS none default {"afterE":"first.txt","afterQ":"first.txt","afterS":"first.txt","afterW":"first.txt","fetch":"Ctrl+G F","notice":"(none)"}
+OBS none left-hand {"afterE":"second.txt","afterQ":"first.txt","afterS":"second.txt","afterW":"first.txt","fetch":"G F","notice":"(none)"}
+OBS none back to default {"afterE":"first.txt","afterQ":"first.txt","afterS":"first.txt","afterW":"first.txt","fetch":"Ctrl+G F","notice":"(none)"}
+OBS trial start {"notice":"(none)"}
+OBS trial default {"afterE":"second.txt","afterQ":"first.txt","afterS":"second.txt","afterW":"first.txt","fetch":"G F","notice":"(none)"}
+OBS trial left-hand {"afterE":"second.txt","afterQ":"first.txt","afterS":"second.txt","afterW":"first.txt","fetch":"G F","notice":"(none)"}
+OBS trial back to default {"afterE":"second.txt","afterQ":"first.txt","afterS":"second.txt","afterW":"first.txt","fetch":"G F","notice":"(none)"}
+OBS faulty start {"notice":"keymap.json: no-such-command: there is no such command. Dismiss"}
+OBS faulty default {"afterE":"first.txt","afterQ":"first.txt","afterS":"first.txt","afterW":"first.txt","fetch":"Ctrl+G F","notice":"keymap.json: no-such-command: there is no such command. Dismiss"}
+OBS faulty left-hand {"afterE":"second.txt","afterQ":"first.txt","afterS":"first.txt","afterW":"first.txt","fetch":"G F","notice":"keymap.json: no-such-command: there is no such command. keymap.json: find: A is already the key of panel-main. Dismiss"}
+OBS faulty x second.txt (none)
+OBS faulty dismissed (none)
+OBS faulty back to default {"afterE":"first.txt","afterQ":"first.txt","afterS":"first.txt","afterW":"first.txt","fetch":"Ctrl+G F","notice":"keymap.json: no-such-command: there is no such command. Dismiss"}
+OBS discard open button confirmation-cancel Cancel
+OBS discard: Enter once -> dialog visible false file still there 1
+OBS discard tab button confirmation-confirm Discard
+OBS after escape, file there 1
+OBS stash prompt open Stash with a message
+OBS stash input prompt-name  ["Cancel: Esc","Stash: Enter"]
+OBS stash button stash-draft-button Draft ["Draft: Enter","Cancel: Esc"]
+OBS stash button prompt-cancel Cancel ["Cancel: Esc Enter"]
+OBS stash button prompt-confirm Stash ["Cancel: Esc","Stash: Enter"]
+OBS branch input prompt-name  ["Cancel: Esc","Create branch: Enter"]
+OBS branch input prompt-check  ["Cancel: Esc","Create branch: Enter"]
+OBS branch button prompt-cancel Cancel ["Cancel: Esc Enter"]
+OBS branch button prompt-confirm Create branch ["Cancel: Esc","Create branch: Enter"]
+OBS checkbox focused input prompt-check  ["Cancel: Esc","Create branch: Enter"]
+OBS after Enter on checkbox: dialog 0 * from-checkbox
+OBS close button confirm-close Close tab ["Cancel: Esc","Close tab: Enter"]
+OBS close button  Cancel ["Cancel: Esc Enter"]
+OBS worktree dialog New worktree of dialogs Name Starts from origin/main at 574fd84 Start parser Fetching origin… Go on with the last known state Folder Cancel Create
+OBS worktree input create-name  ["Cancel: Esc","Create: Enter"]
+OBS worktree input create-folder  ["Cancel: Esc","Create: Enter"]
+OBS worktree button create-cancel Cancel ["Cancel: Esc Enter"]
+OBS worktree button create-confirm Create ["Cancel: Esc","Create: Enter"]
+OBS buttons opened {"count":"4 changes","previous":false,"next":true,"cursor":"(none)","focus":"cdk-virtual-scroll-viewport file-list Unstaged2 files+5−4Discard all","path":"a.txt"}
+OBS buttons wheel to end {"count":"4 changes","previous":true,"next":true,"cursor":"(none)","focus":"cdk-virtual-scroll-viewport file-list Unstaged2 files+5−4Discard all","path":"a.txt"}
+OBS buttons previous after wheel {"count":"1 of 4","previous":false,"next":true,"cursor":"11 − line 10","focus":"cdk-virtual-scroll-viewport diff-viewport 7 unchanged lines hiddenShow m","path":"a.txt"}
+OBS buttons wheel to top {"count":"1 of 4","previous":false,"next":true,"cursor":"11 − line 10","focus":"cdk-virtual-scroll-viewport diff-viewport 7 unchanged lines hiddenShow m","path":"a.txt"}
+OBS buttons next after wheel to top {"count":"2 of 4","previous":true,"next":true,"cursor":"41 − line 40","focus":"button code-next-change Next change","path":"a.txt"}
+OBS buttons next again {"count":"3 of 4","previous":true,"next":true,"cursor":"71 − line 70","focus":"button code-next-change Next change","path":"a.txt"}
+OBS buttons after stage hunk by mouse {"count":"3 of 3","previous":true,"next":false,"cursor":"101 − line 100","focus":"cdk-virtual-scroll-viewport diff-viewport 7 unchanged lines hiddenShow m","path":"a.txt"}
+OBS buttons after disk change {"count":"5 changes","previous":false,"next":true,"cursor":"(none)","focus":"cdk-virtual-scroll-viewport diff-viewport 7 unchanged lines hiddenShow m","path":"a.txt"}
+OBS after revert on disk a.txt 1
+OBS buttons clicked next (1) {"count":"3 of 4","previous":true,"next":true,"cursor":"71 − line 70","focus":"button code-next-change Next change","path":"a.txt"}
+OBS buttons after Shift+Space {"count":"4 of 4","previous":true,"next":false,"cursor":"101 − line 100","focus":"cdk-virtual-scroll-viewport diff-viewport 7 unchanged lines hiddenShow m","path":"a.txt"}
+OBS buttons after Space {"count":"1 of 1","previous":false,"next":false,"cursor":"1 + other","focus":"cdk-virtual-scroll-viewport diff-viewport 1+other","path":"b.txt"}
+OBS diff open (no diff)
+OBS summary value lott
+OBS after click, Shift+Space {"before":"1 of 4","after":"2 of 4","focus":"button code-next-change Next change","index":"(empty)"}
+OBS after click, Space {"before":"2 of 4","after":"3 of 4","focus":"button code-next-change Next change","index":"(empty)"}
+OBS after click, Enter {"before":"3 of 4","after":"4 of 4","focus":"cdk-virtual-scroll-viewport diff-viewport 7 unchanged lines hiddenShow m","index":"(empty)"}
+OBS PUT keyLayout  400 {"error":"Invalid key layout."}
+OBS PUT keyLayout Not Valid! 400 {"error":"Invalid key layout."}
+OBS PUT keyLayout xxxxxxxxxxxxxxxxxxxx 400 {"error":"Invalid key layout."}
+OBS PUT keyLayout 5 400 
+OBS saved after default
+OBS left-hand hints W S
+OBS left-hand s 1 of 4 11 − line 10
+OBS left-hand s 2 of 4 41 − line 40
+OBS left-hand w 1 of 4 11 − line 10
+OBS TOL graph {"before":"cdk-virtual-scroll-viewport graph WIPUncommitted changes2 mainAd","after":"cdk-virtual-scroll-viewport graph WIPUncommitted changes2 mainAd","seen":["l->mode-all","o->mode-openspec","t->mode-path","t->mode-tree"]}
+OBS TOL sidebar {"before":"div sidebar-tree Local branches1Remotes1originm","after":"div sidebar-tree Local branches1Remotes1originm","seen":["l->mode-all","o->mode-openspec","t->mode-path","t->mode-tree"]}
+OBS TOL toolbar button {"before":"button toolbar-fetch Fetch","after":"button toolbar-fetch Fetch","seen":["l->mode-all","o->mode-openspec","t->mode-path","t->mode-tree"]}
+OBS TOL changes (list or diff) {"before":"button toolbar-fetch Fetch","after":"button toolbar-fetch Fetch","seen":["l->mode-all","o->mode-openspec","t->mode-path","t->mode-tree"]}
+OBS TOL commit summary {"before":"input commit-summary ","after":"input commit-summary ","seen":["l->mode-tree","o->mode-tree","t->mode-tree","t->mode-tree"]}
+OBS TOL behind close question {"before":"button confirm-close Close tab","after":"button confirm-close Close tab","seen":["l->mode-tree","o->mode-tree","t->mode-tree","t->mode-tree"]}
+OBS TOL command panel field {"before":"input  ","after":"input  ","seen":["l->mode-tree","o->mode-tree","t->mode-tree","t->mode-tree"]}
+OBS panel value lott
+OBS TOL shortcuts field {"before":"input  ","after":"input  ","seen":["l->mode-tree","o->mode-tree","t->mode-tree","t->mode-tree"]}
+OBS TOL shortcuts switch (checkbox) {"before":"input  ","after":"input  ","seen":["l->mode-tree","o->mode-tree","t->mode-tree","t->mode-tree"]}
+OBS TOL context menu {"before":"button cdk-menu-item Show in graph","after":"button cdk-menu-item Show in graph","seen":["l->mode-tree","o->mode-tree","t->mode-tree","t->mode-tree"]}
+OBS modified Shift+L mode-tree mode-tree cdk-virtual-scroll-viewport graph WIPUncommitted changes2 mainAd
+OBS modified Alt+L mode-tree mode-tree cdk-virtual-scroll-viewport graph WIPUncommitted changes2 mainAd
+OBS modified Control+Alt+L mode-tree mode-tree cdk-virtual-scroll-viewport graph WIPUncommitted changes2 mainAd
+OBS modified Control+Shift+L mode-tree mode-tree cdk-virtual-scroll-viewport graph WIPUncommitted changes2 mainAd
+OBS ctrl+backquote from toolbar cdk-virtual-scroll-viewport file-list Unstaged2 files+2−0Discard all first.txt
+OBS TOL from file list ["t->mode-tree cdk-virtual-scroll-viewport file-list Un first.txt","t->mode-path cdk-virtual-scroll-viewport file-list Un first.txt","l->mode-all cdk-virtual-scroll-viewport file-list Un first.txt","o->mode-openspec cdk-virtual-scroll-viewport openspec-lis first.txt","t->mode-path cdk-virtual-scroll-viewport file-list Un first.txt"]
+OBS TOL from diff ["t->mode-tree cdk-virtual-scroll-viewport diff-viewpor first.txt","t->mode-path cdk-virtual-scroll-viewport diff-viewpor first.txt","l->mode-all cdk-virtual-scroll-viewport diff-viewpor first.txt","o->mode-openspec cdk-virtual-scroll-viewport diff-viewpor first.txt","t->mode-path cdk-virtual-scroll-viewport diff-viewpor first.txt"]
+OBS hints off close 0 ["Cancel","Close tab"]
+OBS hints off branch 0 ["Cancel","Create branch"]

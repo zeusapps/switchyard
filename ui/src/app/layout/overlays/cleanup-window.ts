@@ -8,6 +8,7 @@ import { RemovalLoss } from "./removal-loss";
 import { RemovalResultLines } from "./removal-results";
 import { FINISHED_MARKS, FINISHED_REASONS, branchPlan, cleanupWords, folderName } from "./removal-words";
 import { hasRepositoryTab, repositoryTab } from "./repository-tab";
+import { DialogKeys } from "../keyboard/dialog-keys";
 
 type Phase =
   | { kind: "reading" }
@@ -24,7 +25,7 @@ type Phase =
 @Component({
   selector: "app-cleanup-window",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RemovalLoss, RemovalResultLines],
+  imports: [RemovalLoss, RemovalResultLines, DialogKeys],
   templateUrl: "./cleanup-window.html",
   styleUrl: "./removal.scss",
 })

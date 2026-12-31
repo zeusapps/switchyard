@@ -60,6 +60,13 @@
       <app-key-hint command="toggle-layout" />
       <label class="toggle"><input type="checkbox" data-testid="ignore-whitespace" [checked]="store.ignoreWhitespace()" (change)="setIgnoreWhitespace($event)" /> Ignore whitespace</label>
       <label class="toggle"><input type="checkbox" data-testid="whole-file" [checked]="item.wholeFile" (change)="wholeFile($event)" /> Whole file <app-key-hint command="whole-file" /></label>
+      @if (changeSteps(); as steps) {
+        <span class="change-steps" role="group" aria-label="Changes">
+          <button type="button" data-testid="code-previous-change" aria-label="Previous change" [disabled]="!steps.previous" (click)="moveChange(-1, $event)">Previous change<app-key-hint command="previous-change" /></button>
+          <span data-testid="code-change-count" aria-live="polite">{{ steps.position }}</span>
+          <button type="button" data-testid="code-next-change" aria-label="Next change" [disabled]="!steps.next" (click)="moveChange(1, $event)">Next change<app-key-hint command="next-change" /></button>
+        </span>
+      }
       }
     </nav>
     }

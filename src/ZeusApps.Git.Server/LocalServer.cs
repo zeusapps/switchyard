@@ -381,11 +381,12 @@ internal sealed record PreferencesResponse(
     bool AutomaticUpdateChecks,
     bool AuthorPictures,
     bool KeyHints,
+    string KeyLayout,
     bool SidebarCollapsed,
     bool DetailsCollapsed)
 {
     public static PreferencesResponse From(Preferences value) =>
-        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace, value.MarkdownView, value.LightTheme, value.DarkTheme, value.CalmMode, value.AutomaticUpdateChecks, value.AuthorPictures, value.KeyHints, value.SidebarCollapsed, value.DetailsCollapsed);
+        new(value.Theme, value.SidebarWidth, value.DetailsWidth, value.LabelsWidth, value.FileListMode, value.DiffLayout, value.IgnoreWhitespace, value.MarkdownView, value.LightTheme, value.DarkTheme, value.CalmMode, value.AutomaticUpdateChecks, value.AuthorPictures, value.KeyHints, value.KeyLayout, value.SidebarCollapsed, value.DetailsCollapsed);
 }
 
 /// <summary>The fields the interface may change. Fields that are left out keep their value, and the window's fields are never touched.</summary>
@@ -404,6 +405,7 @@ internal sealed record PreferencesChange(
     bool? AutomaticUpdateChecks = null,
     bool? AuthorPictures = null,
     bool? KeyHints = null,
+    string? KeyLayout = null,
     bool? SidebarCollapsed = null,
     bool? DetailsCollapsed = null)
 {
@@ -420,6 +422,7 @@ internal sealed record PreferencesChange(
         : MarkdownView is not null && !MarkdownViews.IsValid(MarkdownView) ? "Unknown Markdown view."
         : LightTheme is not null && !ColorThemes.IsValidId(LightTheme) ? "Invalid color theme for light."
         : DarkTheme is not null && !ColorThemes.IsValidId(DarkTheme) ? "Invalid color theme for dark."
+        : KeyLayout is not null && !KeyLayouts.IsValidId(KeyLayout) ? "Invalid key layout."
         : null;
 
     public Preferences ApplyTo(Preferences current) => current with
@@ -438,6 +441,7 @@ internal sealed record PreferencesChange(
         AutomaticUpdateChecks = AutomaticUpdateChecks ?? current.AutomaticUpdateChecks,
         AuthorPictures = AuthorPictures ?? current.AuthorPictures,
         KeyHints = KeyHints ?? current.KeyHints,
+        KeyLayout = KeyLayout ?? current.KeyLayout,
         SidebarCollapsed = SidebarCollapsed ?? current.SidebarCollapsed,
         DetailsCollapsed = DetailsCollapsed ?? current.DetailsCollapsed,
     };

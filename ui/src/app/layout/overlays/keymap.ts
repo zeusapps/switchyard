@@ -1,4 +1,4 @@
-import { Injectable, signal } from "@angular/core";
+import { Injectable, computed, linkedSignal, signal } from "@angular/core";
 import { isMac, keyName } from "../../shared/platform";
 
 /**
@@ -269,9 +269,10 @@ export const DEFAULT_KEYS: readonly KeyEntry[] = [
   ...reading("discard-cursor", "Delete", "Backspace"),
   ...reading("whole-file", "F"),
   ...reading("toggle-layout", "V"),
-  ...reading("toggle-tree", "T"),
-  ...reading("show-openspec", "O"),
-  ...reading("show-all-files", "L"),
+  // The modes of the file list, from anywhere but a text field.
+  both("toggle-tree", "window", "T"),
+  both("show-openspec", "window", "O"),
+  both("show-all-files", "window", "L"),
   ...reading("toggle-markdown", "M"),
   // From anywhere it goes to the message; in the message it commits.
   both("commit", "window", "Mod+Enter"),
@@ -309,13 +310,75 @@ export const DEFAULT_KEYS: readonly KeyEntry[] = [
   both("zoom-actual", "diff", "1"),
 ];
 
+/** A built-in layout: the keys that it adds to the defaults, by command. */
+export interface KeyLayout {
+  id: string;
+  title: string;
+  keys: Readonly<Record<string, string>>;
+}
+
+/**
+ * The built-in layouts, the default one first. A layout puts its key beside the default keys of the command, so that the keys of each
+ * system stay, and before them, so that buttons and menus show it.
+ */
+export const KEY_LAYOUTS: readonly KeyLayout[] = [
+  { id: "default", title: "Default", keys: {} },
+  {
+    id: "left-hand",
+    title: "Left hand (WASD)",
+    keys: {
+      "panel-main": "A",
+      "panel-files": "D",
+      "panel-message": "C",
+      "next-change": "S",
+      "previous-change": "W",
+      "scroll-down": "Shift+S",
+      "scroll-up": "Shift+W",
+      "next-file": "E",
+      "previous-file": "Q",
+      fetch: "G F",
+      pull: "G D",
+      push: "G P",
+      "create-branch": "G B",
+      stash: "G H",
+      pop: "G U",
+    },
+  },
+];
+
+/** The layout of an ID. One that this build does not know, saved by a newer build, gives the default layout. */
+export const layoutOf = (id: string): KeyLayout => KEY_LAYOUTS.find((layout) => layout.id === id) ?? KEY_LAYOUTS[0];
+
+/** The default keys with those of a layout. */
+export function layoutKeys(id: string): readonly KeyEntry[] {
+  const { keys } = layoutOf(id);
+  const added = new Set<string>();
+  return DEFAULT_KEYS.flatMap((entry) => {
+    const key = keys[entry.command];
+    const at = `${entry.command} ${entry.place}`;
+    if (!key || added.has(at)) return [entry];
+    added.add(at);
+    return [both(entry.command, entry.place, key), entry];
+  });
+}
+
+/** What was last read of the user's key file, with the commands that its entries can name. */
+export interface UserKeys {
+  entries: readonly { command: string; keys: readonly string[] }[];
+  /** What the backend found wrong with the file. */
+  faults: readonly string[];
+  commands: ReadonlyMap<string, readonly Place[]>;
+  /** Why the last read failed. The entries are then those of the read before. */
+  readFault?: string;
+}
+
 /** The groups of the commands, for the shortcuts screen and the key file. A command that no group names is under Other, so that none is left out. */
 export const GROUPS: readonly [string, readonly string[]][] = [
   ["Review and stage", ["go-uncommitted", "go-in", "go-back", "next-change", "previous-change", "scroll-down", "scroll-up", "next-file", "previous-file", "stage-cursor", "stage-change", "discard-cursor", "mark-file", "toggle-line", "stage-all", "unstage-all"]],
   ["View", ["whole-file", "toggle-layout", "toggle-tree", "show-openspec", "show-all-files", "openspec-place", "toggle-markdown", "close-diff", "end"]],
   ["Commit and Git", ["commit", "draft", "fetch", "pull", "push", "create-branch", "stash", "pop", "continue-operation", "abort-operation"]],
   ["Move around", ["panel-sidebar", "panel-main", "panel-files", "panel-message", "panel-next", "panel-previous", "find"]],
-  ["App and tabs", ["command-panel", "shortcuts", "open", "close", "next", "previous", "move-tab-left", "move-tab-right", "open-menu", "reload-keys", "open-key-file", "key-hints"]],
+  ["App and tabs", ["command-panel", "shortcuts", "open", "close", "next", "previous", "move-tab-left", "move-tab-right", "open-menu", "reload-keys", "open-key-file", "key-hints", "key-layout"]],
   ["Side panels", ["toggle-sidebar", "toggle-details", "toggle-panels"]],
   ["Pictures", ["zoom-in", "zoom-out", "zoom-fit", "zoom-actual"]],
 ];
@@ -323,9 +386,17 @@ export const GROUPS: readonly [string, readonly string[]][] = [
 /** The key map in use. */
 @Injectable({ providedIn: "root" })
 export class KeyMap {
-  readonly entries = signal<readonly KeyEntry[]>(DEFAULT_KEYS);
+  /** The chosen layout and the key file. The keys in use follow both: the defaults, then the layout, then the file. */
+  readonly layout = signal(KEY_LAYOUTS[0].id);
+  readonly user = signal<UserKeys>({ entries: [], faults: [], commands: new Map() });
+  private readonly merged = computed(() => {
+    const { entries, faults, commands, readFault } = this.user();
+    const merged = withUserKeys(layoutKeys(this.layout()), entries, commands, isMac());
+    return { entries: merged.entries, notice: readFault ? [readFault] : [...faults, ...merged.faults].map((fault) => `keymap.json: ${fault}`) };
+  });
+  readonly entries = linkedSignal<readonly KeyEntry[]>(() => this.merged().entries);
   /** What the user should know about the key file, one sentence each, until it is dismissed. */
-  readonly notice = signal<readonly string[]>([]);
+  readonly notice = linkedSignal<readonly string[]>(() => this.merged().notice);
 
   /** A command's first key in words, or undefined when it has none. */
   text(command: string): string | undefined {

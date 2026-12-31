@@ -31,6 +31,26 @@ public sealed class PreferencesTests
     }
 
     [Fact]
+    public void The_key_layout_is_the_default_from_an_old_file_is_kept_also_when_unknown_and_replaces_an_invalid_one()
+    {
+        using var folder = new TempFolder();
+        var path = folder.File("preferences.json");
+        File.WriteAllText(path, """{"theme":"dark"}""");
+        Assert.Equal(KeyLayouts.Default, new PreferencesStore(path).Current.KeyLayout);
+
+        new PreferencesStore(path).Update(p => p with { KeyLayout = "left-hand" });
+        Assert.Equal("left-hand", new PreferencesStore(path).Current.KeyLayout);
+
+        File.WriteAllText(path, """{"keyLayout":"a-layout-from-a-newer-build"}""");
+        var next = new PreferencesStore(path);
+        next.Update(value => value with { SidebarWidth = 301 });
+        Assert.Equal("a-layout-from-a-newer-build", new PreferencesStore(path).Current.KeyLayout);
+
+        File.WriteAllText(path, """{"keyLayout":"Not Valid!"}""");
+        Assert.Equal(KeyLayouts.Default, new PreferencesStore(path).Current.KeyLayout);
+    }
+
+    [Fact]
     public void The_side_panels_are_open_from_an_old_file_and_stay_collapsed_each_on_its_own()
     {
         using var folder = new TempFolder();

@@ -122,6 +122,20 @@ describe("withPreferences", () => {
     expect(store.calmMode()).toBe(false);
   });
 
+  it("has the default key layout from an older answer, and keeps and saves a chosen one, also an unknown one", async () => {
+    const old = setup();
+    await old.store.loadPreferences();
+    expect(old.store.keyLayout()).toBe("default");
+    old.store.setKeyLayout("left-hand");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(old.saved).toEqual([{ keyLayout: "left-hand" }]);
+
+    TestBed.resetTestingModule();
+    const { store } = setup({ preferences: async () => ({ keyLayout: "from-a-newer-build" }) });
+    await store.loadPreferences();
+    expect(store.keyLayout()).toBe("from-a-newer-build");
+  });
+
   it("applies a saved calm preference and persists an explicit toggle", async () => {
     const { store, saved } = setup({ preferences: async () => ({ calmMode: true }) });
     await store.loadPreferences();

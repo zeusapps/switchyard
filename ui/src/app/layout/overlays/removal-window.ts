@@ -9,6 +9,7 @@ import { RemovalLoss } from "./removal-loss";
 import { RemovalResultLines } from "./removal-results";
 import { confirmWords, folderName } from "./removal-words";
 import { hasRepositoryTab, repositoryTab } from "./repository-tab";
+import { DialogKeys } from "../keyboard/dialog-keys";
 
 /** How long the window waits for the tab of a removed worktree to leave the list before it closes all the same. */
 const TAB_GRACE_MS = 1500;
@@ -30,7 +31,7 @@ type Phase =
 @Component({
   selector: "app-removal-window",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RemovalLoss, RemovalResultLines],
+  imports: [RemovalLoss, RemovalResultLines, DialogKeys],
   templateUrl: "./removal-window.html",
   styleUrl: "./removal.scss",
 })

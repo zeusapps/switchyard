@@ -55,9 +55,9 @@
         }
       }
       <footer>
-        <button autofocus type="button" data-testid="cleanup-cancel" (click)="close()">{{ now.worktrees.length === 0 ? "Close" : "Cancel" }}</button>
+        <button autofocus type="button" data-testid="cleanup-cancel" (click)="close()">{{ now.worktrees.length === 0 ? "Close" : "Cancel" }}<app-dialog-keys escape /></button>
         @if (now.worktrees.length > 0) {
-          <button type="button" [class.danger]="losesWork()" [class.go]="!losesWork()" data-testid="cleanup-confirm" [disabled]="count() === 0" (keydown.enter)="keepFromEnter($event)" (click)="remove()">{{ confirmWords() }}</button>
+          <button type="button" [class.danger]="losesWork()" [class.go]="!losesWork()" data-testid="cleanup-confirm" [disabled]="count() === 0" (keydown.enter)="keepFromEnter($event)" (click)="remove()">{{ confirmWords() }}<app-dialog-keys [refuses]="losesWork()" /></button>
         }
       </footer>
     }
@@ -81,7 +81,7 @@
             <h3>{{ name(result.path) }}: {{ words(result) }}</h3>
             <app-removal-result [result]="result" [branch]="branchOf(result.path)" />
             @if ((result.outcome === "inUse" && reachable()) || result.left) {
-              <p><button type="button" [attr.aria-label]="'Try again with ' + name(result.path)" [disabled]="working()" (click)="retry(result)">Try again</button></p>
+              <p><button type="button" [attr.aria-label]="'Try again with ' + name(result.path)" [disabled]="working()" (click)="retry(result)">Try again<app-dialog-keys /></button></p>
             }
           </div>
         }
@@ -91,24 +91,24 @@
       </div>
       <footer>
         @if (somethingAdded(now.results) && reachable()) {
-          <button type="button" data-testid="cleanup-again" (click)="read()">Look again</button>
+          <button type="button" data-testid="cleanup-again" (click)="read()">Look again<app-dialog-keys /></button>
         }
-        <button autofocus type="button" data-testid="cleanup-cancel" (click)="close()">Close</button>
+        <button autofocus type="button" data-testid="cleanup-cancel" (click)="close()">Close<app-dialog-keys escape /></button>
       </footer>
     }
     @case ("error") {
       <p role="alert">{{ now.message }}</p>
       <footer>
-        <button autofocus type="button" data-testid="cleanup-cancel" (click)="close()">Close</button>
+        <button autofocus type="button" data-testid="cleanup-cancel" (click)="close()">Close<app-dialog-keys escape /></button>
         @if (reachable()) {
-          <button type="button" class="go" (click)="read()">Look again</button>
+          <button type="button" class="go" (click)="read()">Look again<app-dialog-keys /></button>
         }
       </footer>
     }
     @case ("reading") {
       <p role="status">Reading the finished worktrees…</p>
       <footer>
-        <button autofocus type="button" data-testid="cleanup-cancel" (click)="close()">Cancel</button>
+        <button autofocus type="button" data-testid="cleanup-cancel" (click)="close()">Cancel<app-dialog-keys escape /></button>
       </footer>
     }
     @default {

@@ -1,17 +1,17 @@
 <header>
-  <h2 id="overlay-title">{{ page() ? "Color theme" : "Commands" }}</h2>
-  @if (page()) {
+  <h2 id="overlay-title">{{ words().title }}</h2>
+  @if (themes()) {
     <span class="modes" role="group" aria-label="Choose themes for">
-      <button type="button" [attr.aria-pressed]="page() === 'light'" (click)="switchPage('light')">Light</button>
-      <button type="button" [attr.aria-pressed]="page() === 'dark'" (click)="switchPage('dark')">Dark</button>
+      <button type="button" [attr.aria-pressed]="page() === 'light'" (click)="switchPage('light')">Light<app-dialog-keys floating /></button>
+      <button type="button" [attr.aria-pressed]="page() === 'dark'" (click)="switchPage('dark')">Dark<app-dialog-keys floating /></button>
     </span>
   }
   <app-keys key="Escape" />
 </header>
 <input autofocus #field role="combobox" aria-expanded="true" aria-controls="choices" aria-autocomplete="list"
   [attr.aria-activedescendant]="entries().length ? 'choice-' + marked() : null"
-  [attr.aria-label]="page() ? 'Filter color themes' : 'Find an action or place'"
-  [placeholder]="page() ? 'Filter color themes' : 'Find an action, branch, tab or commit'"
+  [attr.aria-label]="words().filter"
+  [placeholder]="words().placeholder"
   autocomplete="off" spellcheck="false" [value]="query()" (input)="query.set(field.value)" (keydown)="key($event)" />
 <div #list id="choices" role="listbox" aria-labelledby="overlay-title">
   @for (entry of entries(); track entry.id; let i = $index) {
@@ -28,5 +28,5 @@
 </div>
 <footer>
   <span>@if (more()) {{{ more() }} more matches} @else {<app-keys key="Up Down" /> Move}</span>
-  <span><app-keys key="Enter" /> {{ page() ? "Keep theme" : "Choose" }}</span>
+  <span><app-keys key="Enter" /> {{ words().choose }}</span>
 </footer>

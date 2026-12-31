@@ -140,6 +140,69 @@ describe("the diff by keys", () => {
     expect(back).toEqual(["c.txt 1", "b.bin null", "a.txt 13", "a.txt 1"]);
   });
 
+  it.each(["unified", "sideBySide"])("has buttons and a counter for the changes, which move as the keys do inside the file, %s", async (layout) => {
+    const { host, fixture, store, run, view, viewport, activeDiff } = setup();
+    store.diffLayout.set(layout);
+    fixture.detectChanges();
+    viewport();
+    const button = (name: string) => host.querySelector<HTMLButtonElement>(`[data-testid="code-${name}-change"]`)!;
+    const shown = () => [host.querySelector('[data-testid="code-change-count"]')!.textContent, !button("previous").disabled, !button("next").disabled];
+    const click = async (name: string) => {
+      button(name).click();
+      await settled(fixture);
+    };
+    expect(shown()).toEqual(["2 changes", false, true]);
+    await click("next");
+    expect([view.cursor(), ...shown()]).toEqual([1, "1 of 2", false, true]);
+    await run("next-change");
+    expect(shown()).toEqual(["2 of 2", true, false]);
+    await click("previous");
+    expect([view.cursor(), ...shown()]).toEqual([1, "1 of 2", false, true]);
+    // A button that has no change left gives the keyboard to the diff.
+    expect(document.activeElement).toBe(host.querySelector(".diff-viewport"));
+    // The arrows move the cursor, and the counter goes with it.
+    viewport().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+    viewport().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+    fixture.detectChanges();
+    expect(shown()[0]).toBe("2 of 2");
+    // A new read of the file starts over.
+    activeDiff.set(openOf(textDiff("a.txt", { hash: "a new hash" })));
+    await settled(fixture);
+    expect(shown()).toEqual(["2 changes", false, true]);
+    fixture.destroy();
+    fixture.nativeElement.remove();
+  });
+
+  it("knows where the view of the next file stands, also after a scroll to the same place as in the file before", async () => {
+    const { host, fixture, viewport, activeDiff } = setup();
+    const previous = () => host.querySelector<HTMLButtonElement>('[data-testid="code-previous-change"]')!;
+    const scrollTo = async (element: HTMLElement, top: number) => {
+      Object.defineProperty(element, "scrollTop", { configurable: true, value: top });
+      element.dispatchEvent(new Event("scroll"));
+      await settled(fixture);
+    };
+    await scrollTo(viewport(), 3000);
+    expect(previous().disabled).toBe(false);
+    // While the next file is read its view is gone, and the one that comes starts at the top.
+    activeDiff.set({ ...openOf(textDiff("c.txt")), status: "loading", diff: null });
+    await settled(fixture);
+    activeDiff.set(openOf(textDiff("c.txt")));
+    await settled(fixture);
+    expect(previous().disabled).toBe(true);
+    await scrollTo(viewport(), 3000);
+    expect(previous().disabled).toBe(false);
+    fixture.destroy();
+    fixture.nativeElement.remove();
+  });
+
+  it("offers no buttons for changes in a file without them", () => {
+    const { host, fixture } = setup(openOf(textDiff("a.txt", { kinds: " ".repeat(LINES.length) }), "commit"));
+    expect(host.querySelector('[data-testid="whole-file"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="code-change-count"]')).toBeNull();
+    fixture.destroy();
+    fixture.nativeElement.remove();
+  });
+
   it("marks the change of a step from outside the diff, until the diff takes the focus", async () => {
     const { host, view, run, viewport, fixture } = setup();
     const marked = () => host.querySelector(".viewer")!.classList.contains("stepped");

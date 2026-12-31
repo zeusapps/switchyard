@@ -2,6 +2,7 @@ import { NO_ERRORS_SCHEMA, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { AppStore } from "../../state/app.store";
 import { Mascot } from "../mascot/mascot";
+import { dialogKeysOf } from "../keyboard/keys-in";
 import { Actions } from "./actions";
 import { Overlays } from "./overlays";
 import { RefActions } from "./ref-actions";
@@ -10,17 +11,56 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-describe("a question that Escape closes", () => {
-  // The test page has no modal dialogs.
-  beforeAll(() => {
-    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-      this.open = true;
+// The test page has no modal dialogs.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    this.open = false;
+  };
+});
+
+describe("the key hints of a question", () => {
+  function setup() {
+    const overlay = signal<object | null>(null);
+    const hints = signal(true);
+    const store = {
+      overlay, activeId: () => null, activeTab: () => null, tabs: () => [{ id: "a", name: "app", path: "/work/app" }], preparedForcePush: () => ({}), references: () => ({}), branchMenu: () => null,
+      clearUnopened: vi.fn(), startRename: vi.fn(), agentsAt: () => [], dismissOverlay: () => overlay.set(null), keyHints: hints,
     };
-    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-      this.open = false;
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: Actions, useValue: { copyMessage: () => "" } }, { provide: RefActions, useValue: {} }] });
+    TestBed.overrideComponent(Overlays, { remove: { imports: [Mascot] }, add: { schemas: [NO_ERRORS_SCHEMA] } });
+    const fixture = TestBed.createComponent(Overlays);
+    document.body.append(fixture.nativeElement);
+    const show = async (next: object) => {
+      overlay.set(next);
+      await fixture.whenStable();
     };
+    const shown = () => dialogKeysOf(document.querySelector("dialog")!);
+    return { fixture, show, shown, hints };
+  }
+
+  it("show Escape on Cancel and Enter on the focused button of the question to close a tab", async () => {
+    const { show, shown, hints, fixture } = setup();
+    await show({ kind: "question", id: "a" });
+    expect(shown()).toEqual(["Cancel: Esc", "Close tab: Enter"]);
+    hints.set(false);
+    await fixture.whenStable();
+    expect(shown()).toEqual([]);
   });
 
+  it("follow the focus in a question that loses work, and leave the button's name alone", async () => {
+    const { show, shown, fixture } = setup();
+    await show({ kind: "confirm", confirmation: { title: "Discard?", lines: [], items: [], confirm: "Discard", run: vi.fn() } });
+    expect(shown()).toEqual(["Cancel: Esc Enter"]);
+    document.querySelector<HTMLElement>('[data-testid="confirmation-confirm"]')!.focus();
+    await fixture.whenStable();
+    expect(shown()).toEqual(["Cancel: Esc", "Discard: Enter"]);
+  });
+});
+
+describe("a question that Escape closes", () => {
   function setup() {
     const overlay = signal<object | null>(null);
     const store = {

@@ -7,6 +7,7 @@ import { branchGroups, groupCompletion, withGroup } from "./branch-groups";
 import { NAME_CHECK_DELAY_MS } from "./prompt";
 import { folderName } from "./removal-words";
 import { hasRepositoryTab, repositoryTab } from "./repository-tab";
+import { DialogKeys } from "../keyboard/dialog-keys";
 
 type Phase =
   | { kind: "reading" }
@@ -26,6 +27,7 @@ type Fetch = { kind: "none" } | { kind: "running" } | { kind: "failed"; message:
 @Component({
   selector: "app-create-window",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DialogKeys],
   templateUrl: "./create-window.html",
   styleUrls: ["./removal.scss", "./create-window.scss"],
 })

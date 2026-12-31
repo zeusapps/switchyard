@@ -31,7 +31,7 @@ it("offers only commands that can run with the current selection and tab", () =>
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
   const actions = TestBed.inject(Actions);
   const ids = () => actions.commands().map((action) => action.id);
-  expect(ids()).toEqual(["open", "system", "light", "dark", "theme-light", "theme-dark", "calm-mode", "check-updates", "automatic-updates", "author-pictures", "draft-client", "shortcuts", "reload-keys", "open-key-file", "key-hints", "toggle-sidebar", "toggle-details", "toggle-panels"]);
+  expect(ids()).toEqual(["open", "system", "light", "dark", "theme-light", "theme-dark", "calm-mode", "check-updates", "automatic-updates", "author-pictures", "draft-client", "shortcuts", "reload-keys", "open-key-file", "key-hints", "key-layout", "toggle-sidebar", "toggle-details", "toggle-panels"]);
   activeId.set("tab");
   expect(ids()).toContain("close");
   expect(ids()).toContain("draft-instructions");
@@ -635,7 +635,9 @@ describe("the key file and the key hints", () => {
   function setup(file: { entries: { command: string; keys: string[] }[]; faults: string[] }) {
     const none = () => null;
     const hints = signal(true);
+    const layout = signal("default");
     const store = {
+      keyLayout: layout, setKeyLayout: (id: string) => layout.set(id), showCommands: vi.fn(),
       activeId: () => "a", tabs: () => [tab("a")], activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none,
       activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: none, references: () => ({}),
       operations: () => ({}), integrating: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
@@ -656,6 +658,35 @@ describe("the key file and the key hints", () => {
     expect(listed("close").shortcut).toBe("Mod+Shift+W");
     expect(actions.menu({ kind: "tab", tab: tab("a") }).find((action) => action.id === "close")!.shortcut).toBe("Mod+Shift+W");
     expect(listed("command-panel")).toBeUndefined();
+  });
+
+  it("lays the chosen layout under the key file, and keeps the notice of a faulty file when the layout changes", async () => {
+    const { actions, map, store, listed } = setup({ entries: [{ command: "next-change", keys: ["X"] }, { command: "nothing", keys: ["Mod+K"] }], faults: [] });
+    await actions.loadKeys();
+    TestBed.tick();
+    expect([map.key("next-change"), map.key("previous-change")]).toEqual(["X", "Mod+Up"]);
+    map.notice.set([]);
+    listed("key-layout").run();
+    expect(store.showCommands).toHaveBeenCalledWith("keys");
+    actions.layouts().find((layout) => layout.id === "left-hand")!.run();
+    TestBed.tick();
+    expect([map.key("next-change"), map.key("previous-change")]).toEqual(["X", "W"]);
+    expect(map.notice()).toEqual(["keymap.json: nothing: there is no such command."]);
+    expect(store.readKeyFile).toHaveBeenCalledOnce();
+    store.setKeyLayout("from-a-newer-build");
+    TestBed.tick();
+    expect([map.key("previous-change"), actions.currentLayout()]).toEqual(["Mod+Up", "default"]);
+  });
+
+  it("keeps the keys and says why when the key file cannot be read, also after a change of the layout", async () => {
+    const { actions, map, store } = setup({ entries: [], faults: [] });
+    store.readKeyFile.mockRejectedValue(new Error("No answer."));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await actions.loadKeys();
+    store.setKeyLayout("left-hand");
+    TestBed.tick();
+    expect(map.key("next-change")).toBe("S");
+    expect(map.notice()).toEqual(["The key file could not be read. No answer."]);
   });
 
   it("keeps the keys of the menu with the badges turned off", () => {
@@ -930,6 +961,14 @@ describe("the commands on the list's cursor and the commit command", () => {
     actions.writeFiles("discard", [file("a.txt"), file("b.txt")]);
     store.askConfirmation.mock.calls[1][0].run();
     await vi.waitFor(() => expect(after).toHaveBeenCalledWith("a"));
+  });
+
+  it("opens a collapsed details panel when a key switches the mode of its list", () => {
+    const { store, actions } = setup();
+    const collapsed = signal(true);
+    Object.assign(store, { activeChanges: () => ({ parts: [] }), setFileListMode: vi.fn(), detailsCollapsed: collapsed, setDetailsCollapsed: (next: boolean) => collapsed.set(next) });
+    actions.command("show-all-files").run();
+    expect([collapsed(), (store as unknown as { setFileListMode: ReturnType<typeof vi.fn> }).setFileListMode.mock.calls]).toEqual([false, [["all"]]]);
   });
 
   it("switches between the tree and the flat list with the cursor held", () => {

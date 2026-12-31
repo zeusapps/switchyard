@@ -120,11 +120,14 @@ export interface Explanation {
   pull: boolean;
 }
 
+/** A page of choices in the command panel: the color themes of light or of dark, or the key layouts. */
+export type CommandPage = ThemeKind | "keys";
+
 type Overlay =
   | { kind: "question"; id: string }
   | { kind: "confirm"; confirmation: Confirmation }
   | { kind: "prompt"; prompt: Prompt }
-  | { kind: "commands"; page: ThemeKind | null }
+  | { kind: "commands"; page: CommandPage | null }
   /** The keyboard shortcuts screen. */
   | { kind: "shortcuts" }
   /** The client and the instructions of commit message drafts. `focus` is the part that the command asked for. */
@@ -156,7 +159,7 @@ export function withOverlay() {
         askClose: (id: string) => open({ kind: "question", id }),
         askConfirmation: (confirmation: Confirmation) => open({ kind: "confirm", confirmation }),
         askPrompt: (prompt: Prompt) => open({ kind: "prompt", prompt }),
-        showCommands: (page: ThemeKind | null = null) => open({ kind: "commands", page }),
+        showCommands: (page: CommandPage | null = null) => open({ kind: "commands", page }),
         showShortcuts: () => open({ kind: "shortcuts" }),
         showUpdates: () => open({ kind: "updates" }),
         showExplanation: (explanation: Explanation) => open({ kind: "explain", explanation }),

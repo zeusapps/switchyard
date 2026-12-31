@@ -16,7 +16,7 @@
         <p [id]="'explain-text-' + choice.action">{{ choice.sentence }}</p>
         <p class="note">{{ choice.changes }}</p>
         <p class="comparison">{{ choice.comparison }}</p>
-        <button type="button" [attr.aria-describedby]="'explain-text-' + choice.action" (click)="run(choice.action)">{{ choice.button }}</button>
+        <button type="button" [attr.aria-describedby]="'explain-text-' + choice.action" (click)="run(choice.action)">{{ choice.button }}<app-dialog-keys /></button>
       </section>
     }
   </div>
@@ -26,6 +26,6 @@
     <p class="note">{{ squash }}</p>
   </div>
   <footer>
-    <button type="button" data-testid="explain-close" (click)="closed.emit()">Close</button>
+    <button type="button" data-testid="explain-close" (click)="closed.emit()">Close<app-dialog-keys escape /></button>
   </footer>
 </section>

@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { isMac } from "../../shared/platform";
+import { AppStore } from "../../state/app.store";
 import { Keycaps } from "../keyboard/keycaps";
-import { commandOf } from "./actions";
+import { DialogKeys } from "../keyboard/dialog-keys";
+import { Actions, commandOf } from "./actions";
 import { GROUPS, KeyMap, Place, keyFor, keyParts, keyText } from "./keymap";
 
 /** The main scenario as its steps, each with the commands whose keys it shows (design decision 19). */
@@ -41,12 +43,21 @@ interface Row {
 @Component({
   selector: "app-shortcuts",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Keycaps],
+  imports: [Keycaps, DialogKeys],
   template: `
     <header>
       <h2 id="overlay-title">Keyboard shortcuts</h2>
       <app-keys key="Escape" />
     </header>
+    <div class="settings">
+      <span>Key layout</span>
+      <span class="layouts" role="group" aria-label="Key layout">
+        @for (layout of layouts; track layout.id) {
+          <button type="button" [attr.aria-pressed]="actions.currentLayout() === layout.id" (click)="layout.run()">{{ layout.title }}<app-dialog-keys floating /></button>
+        }
+      </span>
+      <label><input type="checkbox" role="switch" [checked]="store.keyHints()" (change)="actions.toggleKeyHints()" />Show keys on buttons</label>
+    </div>
     <input #field autofocus type="text" aria-label="Filter shortcuts" placeholder="Filter by command or key" autocomplete="off" spellcheck="false" [value]="query()" (input)="query.set(field.value)" />
     <div class="body" tabindex="0" role="region" aria-label="Shortcuts">
       @if (steps().length) {
@@ -114,11 +125,15 @@ interface Row {
     </div>
   `,
   styles: `
+    @use "../../../styles/controls";
     :host { display: flex; flex-direction: column; box-sizing: border-box; width: min(620px, 90vw); max-height: 84vh; padding: var(--space-3); gap: var(--space-2); }
     header { display: flex; align-items: center; justify-content: space-between; }
     h2 { margin: 0; font-size: var(--text-lg); color: var(--ink); }
     h3 { margin: var(--space-3) 0 var(--space-1); color: var(--muted); font-size: var(--text-xs); letter-spacing: 0.06em; text-transform: uppercase; }
-    input { height: var(--control-height); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; }
+    .settings, label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+    .layouts { @include controls.switch-group; }
+    label { margin-left: auto; }
+    input[type="text"] { height: var(--control-height); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; }
     .body { min-height: 0; overflow: auto; }
     ol, ul { margin: 0; padding: 0; list-style: none; }
     ol { counter-reset: step; }
@@ -137,6 +152,9 @@ interface Row {
 })
 export class Shortcuts {
   private readonly map = inject(KeyMap);
+  protected readonly store = inject(AppStore);
+  protected readonly actions = inject(Actions);
+  protected readonly layouts = this.actions.layouts();
   protected readonly query = signal("");
 
   /** One row for each command of the key map: its keys and the panels in which they run. */

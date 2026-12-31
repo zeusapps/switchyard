@@ -68,7 +68,7 @@
   </button>
   <button type="button" class="commands" data-testid="commands" [title]="commandsShortcut() ? 'Commands (' + commandsShortcut() + ')' : 'Commands'" (mousedown)="$event.preventDefault()" (click)="store.showCommands()">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4l4 4-4 4M8 12h5" /></svg>
-    Commands @if (store.keyHints() && commandsKey(); as key) { <app-keys [key]="key" /> }
+    Commands @if (store.keyHints() && commandsKey(); as key) { <app-keys hint [key]="key" /> }
   </button>
   <app-theme-picker [theme]="store.theme()" (themeChange)="store.setTheme($event)" />
   <button type="button" class="palette" data-testid="color-themes" title="Choose color theme" aria-label="Choose color theme" (mousedown)="$event.preventDefault()" (click)="store.showCommands(store.shownKind())">
