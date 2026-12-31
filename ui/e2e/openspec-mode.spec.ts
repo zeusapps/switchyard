@@ -78,6 +78,8 @@ async function showMode(page: Page): Promise<void> {
 }
 
 const offered = async (page: Page, names: string[]) => expect(modes(page)).toHaveText(names);
+/** The mode that the app has saved. It saves a choice after a short pause, so a test that restarts the app waits for it. */
+const saved = (page: Page, value: string) => expect.poll(async () => (await (await page.request.get("/api/preferences")).json()).fileListMode).toBe(value);
 const WITH = ["List", "Tree", "OpenSpec", "All files"];
 const WITHOUT = ["List", "Tree", "All files"];
 
@@ -232,6 +234,7 @@ test("another place holds for every worktree, and it and the mode OpenSpec are t
     await look(page, "restarted");
     await expect(row(page, "changes/dep-123")).toBeVisible();
 
+    await saved(page, "openspec");
     await context.close();
     await stop(running);
     running = await start(dataDirectory);
@@ -313,6 +316,7 @@ test("a change lists its planning files in reading order, a folder its pictures 
 
   link(sandbox.folder("reading-elsewhere"), join(repo.path, "openspec", "changes", "reading", "shared"));
   await row(page, "changes/reading").click();
+  await expect(row(page, "changes/reading")).toHaveAttribute("aria-expanded", "false");
   await row(page, "changes/reading").click();
   const linked = row(page, inChange("shared"));
   await expect(linked.getByTestId("link-target")).toContainText("reading-elsewhere");
@@ -352,6 +356,7 @@ test("the change of the worktree is found by the folder's name or by the branch"
       await expect(page.getByTestId("openspec-others")).toContainText("1 other change");
     }
     await page.getByTestId("tab").getByRole("button", { name: /close/i }).click();
+    await expect(page.getByTestId("confirm-close")).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("tab")).toHaveCount(0);
   }
@@ -463,6 +468,8 @@ test("the mode, its rows and its files are used by the keys alone", async ({ sig
     "openspec/changes/archive/done/proposal.md": "# Done\n",
   });
   await open(page, repo, "Plans of by-keys");
+  // The key of the mode finds the folder only once it is read.
+  await offered(page, WITH);
   await page.getByTestId("file-entry").click();
   await expect(files(page)).toBeFocused();
 
@@ -634,6 +641,8 @@ test("with a clean working tree the key for the uncommitted changes leaves the m
   const repo = project("nothing-to-review", { "openspec/changes/dep-123/proposal.md": "# Proposal\n" }, false);
   await openRepo(page, repo);
   await graph(page).getByText("Plans of nothing-to-review", { exact: true }).click();
+  // The status is read: before that the key says that the repository is still being read.
+  await expect(page.getByTestId("toolbar-stash")).toHaveAttribute("title", "There are no changes to stash.");
   await showMode(page);
   await list(page).focus();
 
@@ -672,12 +681,14 @@ test("All files is shown by its key, keeps the keyboard in the list, and is ther
     await all(page);
     await expect(files(page)).toBeFocused();
 
+    await offered(page, WITH);
     await page.keyboard.press(keyOf("show-openspec"));
     await expect(list(page)).toBeFocused();
     await page.keyboard.press(keyOf("show-all-files"));
     await all(page);
     await expect(files(page)).toBeFocused();
 
+    await saved(page, "all");
     await context.close();
     await stop(running);
     running = await start(dataDirectory);
@@ -698,6 +709,8 @@ test("every mode's button shows its key, also at the smallest width of the detai
   const repo = project("hints", { "openspec/changes/dep-123/proposal.md": "# Proposal\n" });
   await open(page, repo, "Plans of hints");
   await offered(page, WITH);
+  // The saved width is in use; the default is wider.
+  await expect.poll(async () => (await page.getByTestId("changes").boundingBox())!.width).toBeLessThanOrEqual(260);
 
   await expect(keycaps(mode(page, "all"))).toHaveAttribute("aria-label", "L");
   await expect(keycaps(mode(page, "openspec"))).toHaveAttribute("aria-label", "O");
