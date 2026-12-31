@@ -102,6 +102,21 @@ export function openSpecRows(folder: OpenSpecFolder, reads: Readonly<Record<stri
   return rows;
 }
 
+/**
+ * The file before or after a file among the rows of its folder, by its path below the OpenSpec folder. Folders and links are passed
+ * over. Null at the ends, and when the rows do not show the file, as while its folder is folded or not read.
+ */
+export function openSpecFileBeside(rows: readonly OpenSpecRow[], path: string, step: 1 | -1): string | null {
+  const folderOf = (file: string) => file.slice(0, Math.max(0, file.lastIndexOf("/")));
+  const files = rows.flatMap((row) => (row.type === "file" && folderOf(row.path) === folderOf(path) ? [row] : []));
+  const at = files.findIndex((row) => row.path === path);
+  if (at < 0) return null;
+  for (let index = at + step; index >= 0 && index < files.length; index += step) {
+    if (!files[index].link) return files[index].path;
+  }
+  return null;
+}
+
 /** The folders whose contents a row shows now, by the paths that they are folded by. */
 export function shownFolders(rows: readonly OpenSpecRow[]): string[] {
   return rows.flatMap((row) => ((row.type === "change" || row.type === "section" || row.type === "folder") && row.open ? [row.fold] : []));

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text.RegularExpressions;
 
 namespace ZeusApps.Git.Repositories;
 
@@ -12,7 +13,7 @@ public sealed record TaskProgress(int Done, int Total, string? NextHeading)
 public sealed record LedgerStatus(string? Stage, string? Waiting);
 
 /// <summary>The rules of the OpenSpec mode that have a right and a wrong answer, each a function of its input only.</summary>
-public static class OpenSpecRules
+public static partial class OpenSpecRules
 {
     private const string LedgerFirstLine = "Ledger format: 1";
     private const string Stage = "- Stage:";
@@ -60,13 +61,26 @@ public static class OpenSpecRules
 
     /// <summary>
     /// The open change of a worktree: the one named like the worktree's folder, else the longest name that the branch holds as a
-    /// whole part. Both compare without case. Null when none fits.
+    /// whole part, else the one that shares a ticket with the folder's name, or else with the branch. All compare without case.
+    /// Null when none fits, and when several changes hold the ticket.
     /// </summary>
     public static string? ChangeOfWorktree(string folderName, string? branch, IEnumerable<string> changes)
     {
         var names = changes.OrderBy(name => name, StringComparer.Ordinal).ToList();
         var folder = names.FirstOrDefault(name => name == folderName) ?? names.FirstOrDefault(name => name.Equals(folderName, StringComparison.OrdinalIgnoreCase));
-        return folder ?? (branch is null ? null : names.Where(name => HoldsPart(branch, name)).MaxBy(name => name.Length));
+        var named = folder ?? (branch is null ? null : names.Where(name => HoldsPart(branch, name)).MaxBy(name => name.Length));
+        if (named is not null)
+        {
+            return named;
+        }
+
+        var shared = OfTicket(folderName, names);
+        if (shared.Count == 0 && branch is not null)
+        {
+            shared = OfTicket(branch, names);
+        }
+
+        return shared.Count == 1 ? shared[0] : null;
     }
 
     /// <summary>The status of a ledger from the start of its file, or null when it is of another format or has neither entry.</summary>
@@ -108,9 +122,23 @@ public static class OpenSpecRules
 
     private static IEnumerable<string> Lines(string text) => text.Split('\n').Select(line => line.TrimEnd('\r'));
 
+    /// <summary>The changes whose names hold a ticket of this text.</summary>
+    private static List<string> OfTicket(string text, List<string> names)
+    {
+        var tickets = Tickets(text).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return tickets.Count == 0 ? [] : names.Where(name => Tickets(name).Any(tickets.Contains)).ToList();
+    }
+
+    private static IEnumerable<string> Tickets(string text) => Ticket().Matches(text).Select(match => match.Value);
+
+    /// <summary>A ticket, such as <c>DEP-123</c>, that stands as a whole part, with the ends that <see cref="Ends"/> knows.</summary>
+    [GeneratedRegex(@"(?<![^/\-_.])[A-Za-z]+-[0-9]+(?![^/\-_.])")]
+    private static partial Regex Ticket();
+
+    private static bool Ends(char c) => c is '/' or '-' or '_' or '.';
+
     private static bool HoldsPart(string branch, string name)
     {
-        static bool Ends(char c) => c is '/' or '-' or '_' or '.';
         for (var at = branch.IndexOf(name, StringComparison.OrdinalIgnoreCase); at >= 0; at = branch.IndexOf(name, at + 1, StringComparison.OrdinalIgnoreCase))
         {
             var end = at + name.Length;

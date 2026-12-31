@@ -144,6 +144,7 @@ export const COMMANDS: readonly Command[] = [
   run("zoom-in", "Zoom in", ["diff"], { quiet: true, repeats: true }),
   run("zoom-out", "Zoom out", ["diff"], { quiet: true, repeats: true }),
   run("zoom-fit", "Fit the picture", ["diff"], { quiet: true }),
+  run("zoom-width", "Fit the picture to the width", ["diff"], { quiet: true }),
   run("zoom-actual", "Actual size of the picture", ["diff"], { quiet: true }),
 ];
 
@@ -1077,6 +1078,7 @@ export class Actions {
       add("Diff", "zoom-in", "Zoom in", () => picture.zoomIn());
       add("Diff", "zoom-out", "Zoom out", () => picture.zoomOut());
       add("Diff", "zoom-fit", "Fit the picture", () => picture.fit());
+      add("Diff", "zoom-width", "Fit the picture to the width", () => picture.fitWidth());
       add("Diff", "zoom-actual", "Actual size of the picture", () => picture.actualSize());
     }
     if (controls && open?.status === "ready" && diff && (diff.kind === "text" || diff.kind === "whitespaceOnly")) {

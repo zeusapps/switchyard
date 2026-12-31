@@ -1,0 +1,153 @@
+import type { Page } from "@playwright/test";
+import { test, expect } from "./app";
+import { keyOf } from "./keys";
+import { screenshotPng, writeBytes } from "./pictures";
+import { Sandbox, type Repo } from "./repository";
+import { graph, openRepo, selectWorkingTree } from "./writing";
+
+const sandbox = new Sandbox();
+test.afterAll(async () => sandbox.dispose());
+
+const report: string[] = [];
+test.afterAll(() => console.log(report.join("\n")));
+
+const file = (page: Page, name: string) => page.getByTestId("file-entry").filter({ has: page.getByTestId("file-name").getByText(name, { exact: true }) });
+const level = (page: Page) => page.getByTestId("zoom-level");
+
+const settle = async (page: Page) => {
+  await expect(level(page)).toHaveText(/^\d+%$/);
+  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 80)))));
+};
+
+interface Look { side: string; out: boolean; cut: boolean; cursor: string; moved: boolean; sh: number; ch: number; sw: number; cw: number; pic: string; frame: string }
+
+/** For each side: whether part of the picture is out of its frame or of the view, the cursor on it and whether a drag moves it. */
+async function look(page: Page): Promise<Look[]> {
+  const result: Look[] = [];
+  for (const side of ["before", "after"]) {
+    const image = page.getByTestId(`preview-image-${side}`);
+    if ((await image.count()) === 0) continue;
+    const read = () => image.evaluate((img) => {
+      const view = img.closest<HTMLElement>(".special")!;
+      const p = img.getBoundingClientRect(), f = img.parentElement!.getBoundingClientRect(), v = view.getBoundingClientRect();
+      const out = p.width > f.width + 0.5 || p.height > f.height + 0.5;
+      const bottom = Math.min(v.bottom, window.innerHeight);
+      const cut = p.bottom > bottom + 1 || p.right > v.right + 1 || p.top < v.top - 1;
+      // The middle of the part of the frame that is on the screen.
+      const x = (Math.max(f.left, v.left) + Math.min(f.right, v.right)) / 2;
+      const y = (Math.max(f.top, v.top) + Math.min(f.bottom, bottom)) / 2;
+      const hit = document.elementFromPoint(x, y);
+      return { out, cut, x, y, onScreen: Math.min(f.bottom, bottom) > Math.max(f.top, v.top), cursor: hit ? getComputedStyle(hit).cursor : "none", px: p.x, py: p.y,
+        sh: view.scrollHeight, ch: view.clientHeight, sw: view.scrollWidth, cw: view.clientWidth,
+        pic: `${Math.round(p.width)}x${Math.round(p.height)}@${Math.round(p.x - f.x)},${Math.round(p.y - f.y)}`, frame: `${Math.round(f.width)}x${Math.round(f.height)}` };
+    });
+    await image.scrollIntoViewIfNeeded().catch(() => undefined);
+    const before = await read();
+    let moved = false;
+    if (before.out && before.onScreen) {
+      for (const [dx, dy] of [[-30, -30], [30, 30]]) {
+        const was = await read();
+        await page.mouse.move(was.x, was.y);
+        await page.mouse.down();
+        await page.mouse.move(was.x + dx!, was.y + dy!, { steps: 3 });
+        await page.mouse.up();
+        const now = await read();
+        if (Math.abs(now.px - was.px) > 1 || Math.abs(now.py - was.py) > 1) moved = true;
+      }
+    }
+    result.push({ side, out: before.out, cut: before.cut, cursor: before.cursor, moved, sh: before.sh, ch: before.ch, sw: before.sw, cw: before.cw, pic: before.pic, frame: before.frame });
+    await page.getByTestId("diff-special").evaluate((view) => (view.scrollTop = 0));
+  }
+  return result;
+}
+
+async function check(page: Page, where: string): Promise<void> {
+  await settle(page);
+  const percent = await level(page).textContent();
+  for (const l of await look(page)) {
+    const bad = l.out ? l.cursor !== "grab" || !l.moved : l.cursor === "grab";
+    const note = bad ? "HAND-WRONG" : !l.out && l.cut ? "CUT-NO-HAND" : "ok";
+    report.push(`${note} | ${where} | ${l.side} ${percent} out=${l.out} cut=${l.cut} cursor=${l.cursor} moved=${l.moved} pic=${l.pic} frame=${l.frame} view=${l.cw}x${l.ch} scroll=${l.sw}x${l.sh}`);
+  }
+}
+
+const centre = async (page: Page) => {
+  const box = (await page.getByTestId("preview-after").locator(".raster-canvas").boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + Math.min(box.height, 300) / 2 };
+};
+
+const ways: [string, (page: Page) => Promise<void>][] = [
+  ["fit as opened/Fit button", async (p) => p.getByTestId("zoom-fit").click()],
+  ["+ button once", async (p) => { await p.getByTestId("zoom-fit").click(); await p.getByTestId("zoom-in").click(); }],
+  ["+ button x3", async (p) => { await p.getByTestId("zoom-fit").click(); for (let i = 0; i < 3; i++) await p.getByTestId("zoom-in").click(); }],
+  ["- button from 100%", async (p) => { await p.getByTestId("zoom-actual").click(); await p.getByTestId("zoom-out").click(); }],
+  ["= key x2", async (p) => { await p.getByTestId("zoom-fit").click(); await p.getByTestId("diff-special").focus(); await p.keyboard.press("="); await p.keyboard.press("="); }],
+  ["- key from 100%", async (p) => { await p.getByTestId("zoom-actual").click(); await p.getByTestId("diff-special").focus(); await p.keyboard.press("-"); }],
+  ["1 key", async (p) => { await p.getByTestId("zoom-fit").click(); await p.getByTestId("diff-special").focus(); await p.keyboard.press("1"); }],
+  ["2 key", async (p) => { await p.getByTestId("zoom-fit").click(); await p.getByTestId("diff-special").focus(); await p.keyboard.press("2"); }],
+  ["0 key after 1", async (p) => { await p.getByTestId("zoom-actual").click(); await p.getByTestId("diff-special").focus(); await p.keyboard.press("0"); }],
+  ["100% button", async (p) => p.getByTestId("zoom-actual").click()],
+  ["Width button", async (p) => p.getByTestId("zoom-width").click()],
+  ["Ctrl+wheel in x3", async (p) => { await p.getByTestId("zoom-fit").click(); await settle(p); const at = await centre(p); await p.mouse.move(at.x, at.y); await p.keyboard.down("Control"); for (let i = 0; i < 3; i++) await p.mouse.wheel(0, -100); await p.keyboard.up("Control"); }],
+  ["double click", async (p) => { await p.getByTestId("zoom-fit").click(); await settle(p); const at = await centre(p); await p.mouse.dblclick(at.x, at.y); }],
+];
+
+async function pictures(page: Page, name: string): Promise<Repo> {
+  const repo = sandbox.create(name);
+  const shapes: [string, number, number][] = [["small", 300, 200], ["icon", 24, 24], ["mid", 1920, 1080], ["huge", 6000, 4000], ["tall", 900, 2400], ["wide", 3000, 900], ["near", 1100, 700]];
+  for (const [n, w, h] of shapes) writeBytes(repo, `${n}-both.png`, await screenshotPng(page, w, h, "Before"));
+  repo.commitFiles("Start", { "readme.md": "x\n" });
+  for (const [n, w, h] of shapes) {
+    writeBytes(repo, `${n}-both.png`, await screenshotPng(page, w, h, "After"));
+    writeBytes(repo, `${n}-one.png`, await screenshotPng(page, w, h, "One"));
+  }
+  // Before and After of different sizes.
+  writeBytes(repo, "mixed.png", await screenshotPng(page, 400, 300, "Before"));
+  repo.git("add", "mixed.png");
+  repo.git("commit", "--quiet", "--message", "Mixed");
+  writeBytes(repo, "mixed.png", await screenshotPng(page, 2000, 1400, "After"));
+  return repo;
+}
+
+for (const [dpr, width, height] of [[1, 1440, 900], [1.5, 1440, 900], [2, 1280, 720], [1, 900, 560]] as const) {
+  test(`hand matrix at dpr ${dpr} ${width}x${height}`, async ({ openApp }) => {
+    test.setTimeout(900_000);
+    const plain = await openApp();
+    const repo = await pictures(plain, `m-${dpr * 100}-${width}`);
+    await plain.close();
+    const page = await openApp(undefined, { deviceScaleFactor: dpr, viewport: { width, height } });
+    await openRepo(page, repo);
+    await selectWorkingTree(page);
+    const names = ["small-one", "icon-one", "mid-one", "mid-both", "huge-one", "huge-both", "tall-one", "tall-both", "wide-one", "wide-both", "near-one", "near-both", "mixed", "small-both"];
+    for (const name of names) {
+      await file(page, `${name}.png`).click();
+      await expect(page.getByTestId("diff-path")).toHaveText(`${name}.png`);
+      for (const [way, apply] of ways) {
+        await apply(page);
+        await check(page, `dpr${dpr} ${width}x${height} ${name} ${way}`);
+      }
+    }
+  });
+}
+
+test("hand from a commit", async ({ openApp }) => {
+  test.setTimeout(200_000);
+  const page = await openApp();
+  const repo = sandbox.create("commit-hand");
+  writeBytes(repo, "shot.png", await screenshotPng(page, 1920, 3000, "Before"));
+  repo.commitFiles("First picture", { "readme.md": "x\n" });
+  writeBytes(repo, "shot.png", await screenshotPng(page, 1920, 3000, "After"));
+  repo.commitFiles("Changed picture", {});
+  await openRepo(page, repo);
+  await graph(page).getByText("Changed picture", { exact: true }).click();
+  await file(page, "shot.png").click();
+  for (const [way, apply] of ways) {
+    await apply(page);
+    await check(page, `commit shot ${way}`);
+  }
+  await page.getByTestId("close-diff").click();
+  await graph(page).getByText("First picture", { exact: true }).click();
+  await file(page, "shot.png").click();
+  await expect(level(page)).toHaveText(/%$/);
+  report.push(`commit reopened: ${await level(page).textContent()}`);
+});

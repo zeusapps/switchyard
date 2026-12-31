@@ -118,7 +118,6 @@
   img {
     display: block;
     max-width: 100%;
-    max-height: min(42vh, 420px);
     object-fit: contain;
     // The frame takes the pointer and the wheel. Chromium keeps the wheel on the element under it, and loses the turns that
     // follow when that element is a picture whose transform the first turn changed.

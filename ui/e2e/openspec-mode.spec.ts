@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, keycaps, start, stop, test } from "./app";
 import { keyOf } from "./keys";
-import { screenshotPng, writeBytes } from "./pictures";
+import { drawn, screenshotPng, writeBytes } from "./pictures";
 import { addWorktree, createProject } from "./removal";
 import { Repo, Sandbox, removeFolder } from "./repository";
 import { graph, openRepo, selectWorkingTree } from "./writing";
@@ -865,4 +865,133 @@ test("the row of the cursor stays in view when the commit message box takes room
   await expect.poll(height).toBeLessThan(before);
   // By how many whole pixels the row reaches below the list: a height that is no whole number can leave a part of one.
   await expect.poll(() => list(page).evaluate((element) => Math.round(element.querySelector(".row.cursor")?.getBoundingClientRect().bottom! - element.getBoundingClientRect().top - element.clientHeight))).toBeLessThanOrEqual(0);
+});
+
+const fileButton = (page: Page, which: "previous" | "next") => page.getByTestId(`${which}-file`);
+const chosen = (page: Page) => list(page).locator('.row[aria-selected="true"]');
+
+/** The row of this file is marked and has the cursor, and the header names it. */
+async function expectShown(page: Page, path: string): Promise<void> {
+  await expect(header(page)).toHaveText(`openspec/${path}`);
+  await expect(chosen(page)).toHaveAttribute("data-path", path);
+  await expect(cursor(page)).toHaveAttribute("data-path", path);
+}
+
+test("the next and the previous file go through the pictures of a folder, by key and by button, at one zoom", async ({ signedIn: page }) => {
+  // Scenario "A series of screenshots" of "The next file in the OpenSpec view", with "The zoom stays between pictures".
+  const names = ["a.png", "b.png", "c.png"];
+  const inFolder = (name: string) => `changes/series/screenshots/${name}`;
+  const repo = project("series", { "openspec/changes/series/proposal.md": "# Proposal\n", ...Object.fromEntries(names.map((name) => [`openspec/${inFolder(name)}`, ""])) });
+  for (const name of names) writeBytes(repo, `openspec/${inFolder(name)}`, await screenshotPng(page, 1920, 3000, name));
+  repo.git("add", "openspec");
+  repo.git("commit", "--quiet", "--message", "Pictures");
+
+  await open(page, repo, "Pictures");
+  await showMode(page);
+  await row(page, "changes/series/screenshots").click();
+  await row(page, inFolder("a.png")).click();
+  const level = page.getByTestId("zoom-level");
+  const fromTop = async () => {
+    const now = await drawn(page, "after");
+    return Math.round(now.picture.y - now.frame.y);
+  };
+  await expectShown(page, inFolder("a.png"));
+  await expect(fileButton(page, "previous")).toBeDisabled();
+  await page.getByTestId("zoom-actual").click();
+  await expect(level).toHaveText("100%");
+  // Down to the end of the picture, so that the next one has a place to leave.
+  await page.getByTestId("diff-special").focus();
+  for (let press = 0; press < 30; press++) await page.keyboard.press("ArrowDown");
+  await expect.poll(fromTop).toBeLessThan(-300);
+
+  // By the key, twice: the third picture, and there is no further one.
+  for (const name of ["b.png", "c.png"]) {
+    await page.keyboard.press(keyOf("next-file"));
+    await expectShown(page, inFolder(name));
+    await expect(level).toHaveText("100%");
+    await expect.poll(fromTop).toBe(0);
+  }
+  await expect(fileButton(page, "next")).toBeDisabled();
+  await page.keyboard.press(keyOf("next-file"));
+  await expect(header(page)).toHaveText(`openspec/${inFolder("c.png")}`);
+
+  // By the button, and the keyboard goes back to the list, where the keys work as well.
+  await fileButton(page, "previous").click();
+  await expectShown(page, inFolder("b.png"));
+  await expect(level).toHaveText("100%");
+  await list(page).focus();
+  await page.keyboard.press(keyOf("previous-file"));
+  await expectShown(page, inFolder("a.png"));
+  await expect(list(page)).toBeFocused();
+  await expect(level).toHaveText("100%");
+  await expect(fileButton(page, "previous")).toBeDisabled();
+  await fileButton(page, "next").click();
+  await expectShown(page, inFolder("b.png"));
+
+  // The fit to the width stays as well, and the step to the next change goes on to the next picture.
+  await page.getByTestId("zoom-width").click();
+  const width = await level.textContent();
+  await page.keyboard.press(keyOf("next-change"));
+  await expectShown(page, inFolder("c.png"));
+  await expect(level).toHaveText(width!);
+  await expect.poll(fromTop).toBe(0);
+});
+
+test("the next file passes over folders and links, and there is none while the folder is folded", async ({ signedIn: page }) => {
+  // Scenario "A folder beside the files" of "The next file in the OpenSpec view".
+  const content: Record<string, string> = {};
+  for (const name of ["proposal.md", "design.md", "specs/search/spec.md", "tasks.md"]) content[`openspec/changes/beside/${name}`] = `# ${name}\n`;
+  const repo = project("beside", content);
+  link(sandbox.folder("beside-elsewhere"), join(repo.path, "openspec", "changes", "beside", "shared"));
+  const inChange = (name: string) => `changes/beside/${name}`;
+
+  await open(page, repo, "Plans of beside");
+  await showMode(page);
+  await row(page, inChange("design.md")).click();
+  await expectShown(page, inChange("design.md"));
+  await page.keyboard.press(keyOf("next-file"));
+  await expectShown(page, inChange("tasks.md"));
+  await expect(fileButton(page, "next")).toBeDisabled();
+  await page.keyboard.press(keyOf("previous-file"));
+  await expectShown(page, inChange("design.md"));
+  await page.keyboard.press(keyOf("previous-file"));
+  await expectShown(page, inChange("proposal.md"));
+  await expect(fileButton(page, "previous")).toBeDisabled();
+
+  await row(page, "changes/beside").click();
+  await expect(row(page, inChange("proposal.md"))).toHaveCount(0);
+  await expect(header(page)).toHaveText(`openspec/${inChange("proposal.md")}`);
+  for (const which of ["previous", "next"] as const) await expect(fileButton(page, which)).toBeDisabled();
+});
+
+test("the change of the worktree is marked as current, also when a ticket finds it, and no other row is", async ({ signedIn: page }) => {
+  // The scenarios of "The current change is marked" and "A longer name of the change".
+  const names = ["dep-123-add-support-for-the-openspec-folders-of-a-checkout", "alpha", "beta", "gamma"];
+  const content = Object.fromEntries(names.map((name) => [`openspec/changes/${name}/tasks.md`, tasks(1, 1, "1. A long heading of the next task")]));
+  await page.request.put("/api/preferences", { data: { detailsWidth: 260 } });
+  await page.reload();
+  const repo = project("marked", content);
+  repo.git("switch", "--quiet", "-c", "feature/DEP-123");
+  const none = project("unmarked", content);
+
+  await open(page, repo, "Plans of marked");
+  await showMode(page);
+  const marks = page.getByTestId("openspec-current");
+  const own = row(page, `changes/${names[0]}`);
+  await page.getByTestId("openspec-others").click();
+  await expect(row(page, "changes/gamma")).toBeVisible();
+  await expect(marks).toHaveText(["current"]);
+  await expect(own.getByTestId("openspec-current")).toBeVisible();
+  await expect(own).toHaveAccessibleName(/\bcurrent\b/);
+  await expect(row(page, "changes/alpha")).not.toHaveAccessibleName(/\bcurrent\b/);
+  // In the narrow panel the name gives way and the tag stays whole, inside the list.
+  const tag = (await marks.boundingBox())!;
+  const box = (await list(page).boundingBox())!;
+  expect(tag.x + tag.width).toBeLessThanOrEqual(box.x + box.width);
+  expect(await marks.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  expect(await own.locator(".change-name").evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+
+  await open(page, none, "Plans of unmarked");
+  await expect(row(page, "changes/alpha")).toBeVisible();
+  await expect(marks).toHaveCount(0);
 });

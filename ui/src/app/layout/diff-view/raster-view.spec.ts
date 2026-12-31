@@ -7,8 +7,9 @@ import { keysIn } from "../keyboard/keys-in";
 import { Actions } from "../overlays/actions";
 import { DiffView } from "./diff-view";
 
-/** The frames of the test page have no size of their own: each is this wide and high. */
+/** The frames of the test page have no size of their own: each is this wide and high, in a diff view of the height of ROOM. */
 const FRAME = { width: 420, height: 320 };
+const ROOM = 600;
 
 const image = (data: string) => ({ mediaType: "image/png", data });
 const openOf = (path: string, extra: object = {}) =>
@@ -43,10 +44,12 @@ describe("the zoom of an image preview", () => {
     const actions = TestBed.inject(Actions);
     const stop = TestBed.inject(Keys).listen();
     const element = <T extends Element = HTMLElement>(id: string) => host.querySelector<T & HTMLElement>(`[data-testid="${id}"]`)!;
+    const room = { height: ROOM };
     /** Lets a side's picture arrive with this natural size. */
     const load = (side: "before" | "after", width: number, height: number) => {
       const picture = element<HTMLImageElement>(`preview-image-${side}`);
       const canvas = picture.parentElement!;
+      Object.defineProperty(element("diff-special"), "clientHeight", { configurable: true, get: () => room.height });
       Object.defineProperty(canvas, "clientWidth", { configurable: true, value: FRAME.width });
       Object.defineProperty(canvas, "clientHeight", { configurable: true, value: FRAME.height });
       Object.defineProperty(picture, "naturalWidth", { configurable: true, value: width });
@@ -71,7 +74,7 @@ describe("the zoom of an image preview", () => {
       fixture.destroy();
       host.remove();
     };
-    return { store, fixture, host, actions, element, load, level, click, press, transform, activeDiff, done };
+    return { store, fixture, host, actions, element, load, level, click, press, transform, activeDiff, room, done };
   }
 
   const both = (view: ReturnType<typeof setup>, width = 2000, height = 1000) => {
@@ -87,8 +90,8 @@ describe("the zoom of an image preview", () => {
     expect(view.level()).toBe("20%");
     expect(view.transform("after")).toBe("");
     expect(view.host.querySelector('[data-testid="zoom-level"]')!.getAttribute("role")).toBe("status");
-    const names = ["zoom-out", "zoom-in", "zoom-fit", "zoom-actual"].map((id) => [view.element(id).getAttribute("aria-label") ?? view.element(id).textContent!.trim(), keysIn(view.element(id))]);
-    expect(names).toEqual([["Zoom out", "-"], ["Zoom in", "="], ["Fit", "0"], ["Actual size, 100%", "1"]]);
+    const names = ["zoom-out", "zoom-in", "zoom-fit", "zoom-width", "zoom-actual"].map((id) => [view.element(id).getAttribute("aria-label") ?? view.element(id).textContent!.trim(), keysIn(view.element(id))]);
+    expect(names).toEqual([["Zoom out", "-"], ["Zoom in", "="], ["Fit", "0"], ["Fit to the width", "2"], ["Actual size, 100%", "1"]]);
     view.done();
   });
 
@@ -129,11 +132,11 @@ describe("the zoom of an image preview", () => {
     expect([view.press("=", "Equal").defaultPrevented, view.press("1", "Digit1").defaultPrevented]).toEqual([false, false]);
     expect(view.actions.command("zoom-in").unavailable).toBeTruthy();
     both(view);
-    for (const [key, code, level] of [["=", "Equal", "25%"], ["-", "Minus", "20%"], ["1", "Digit1", "100%"], ["0", "Digit0", "20%"]]) {
+    for (const [key, code, level] of [["=", "Equal", "25%"], ["-", "Minus", "20%"], ["1", "Digit1", "100%"], ["0", "Digit0", "20%"], ["2", "Digit2", "20%"]]) {
       expect(view.press(key, code).defaultPrevented).toBe(true);
       expect(view.level()).toBe(level);
     }
-    expect(view.actions.commands().filter((action) => action.id.startsWith("zoom-")).map((action) => action.shortcut)).toEqual(["=", "-", "0", "1"]);
+    expect(view.actions.commands().filter((action) => action.id.startsWith("zoom-")).map((action) => action.shortcut)).toEqual(["=", "-", "0", "2", "1"]);
     Object.assign(view.store, { readKeyFile: async () => ({ entries: [{ command: "zoom-actual", keys: ["Z"] }], faults: [] }) });
     await view.actions.loadKeys();
     view.press("z", "KeyZ");
@@ -191,22 +194,54 @@ describe("the zoom of an image preview", () => {
     view.done();
   });
 
-  it("starts fitted again for another file and for another content of the picture, not for the same content read again", () => {
+  it("fits to the height of the view, and to the width with the picture at its top", () => {
+    const view = setup();
+    // Taller than the view: the height limits the fit, and the width fit is larger.
+    both(view, 800, 3000);
+    const fit = Math.round(((parseFloat(view.element("preview-image-after").style.maxHeight)) / 3000) * 100);
+    expect(parseFloat(view.element("preview-image-after").style.maxHeight)).toBeGreaterThan(420);
+    expect(view.level()).toBe(`${fit}%`);
+    view.click("zoom-width");
+    expect([view.level(), view.transform("after")]).toEqual(["50%", "translate(10px, 0px) scale(0.5, 0.5)"]);
+    // Down to the end, by the arrows.
+    for (let step = 0; step < 40; step++) view.press("ArrowDown");
+    expect(view.transform("after")).toBe("translate(10px, -1180px) scale(0.5, 0.5)");
+    view.click("zoom-fit");
+    expect(view.level()).toBe(`${fit}%`);
+    view.done();
+  });
+
+  it("keeps the way for another file, from its top, and the place for a new content of the same file", () => {
     const view = setup();
     both(view);
     view.click("zoom-actual");
-    view.activeDiff.set(openOf("shot.png"));
-    view.fixture.detectChanges();
-    expect(view.level()).toBe("100%");
+    view.press("ArrowDown");
+    view.press("ArrowRight");
+    const moved = "translate(-830px, -380px) scale(1, 1)";
+    expect(view.transform("after")).toBe(moved);
     view.activeDiff.set(openOf("shot.png", { newImage: image("b3RoZXI=") }));
     view.fixture.detectChanges();
     view.load("after", 2000, 1000);
-    expect(view.level()).toBe("20%");
-    view.click("zoom-actual");
+    expect([view.level(), view.transform("after")]).toEqual(["100%", moved]);
     view.activeDiff.set(openOf("other.png"));
     view.fixture.detectChanges();
     both(view);
-    expect(view.level()).toBe("20%");
+    expect([view.level(), view.transform("after")]).toEqual(["100%", "translate(-830px, 0px) scale(1, 1)"]);
+    view.done();
+  });
+
+  it("starts at the top again after a file without a picture, and keeps the way", () => {
+    const view = setup();
+    both(view);
+    view.click("zoom-actual");
+    view.press("ArrowDown");
+    view.activeDiff.set(openOf("note.txt", { kind: "modeOnly", oldImage: null, newImage: null, oldSize: 1, newSize: 1 }));
+    view.fixture.detectChanges();
+    expect(view.level()).toBeNull();
+    view.activeDiff.set(openOf("shot.png"));
+    view.fixture.detectChanges();
+    both(view);
+    expect([view.level(), view.transform("after")]).toEqual(["100%", "translate(-790px, 0px) scale(1, 1)"]);
     view.done();
   });
 });

@@ -30,6 +30,14 @@ describe("the default key map", () => {
     expect(keyMapProblems(layoutKeys("left-hand"), new Set(COMMANDS.map((command) => command.id)), mac)).toEqual([]);
   });
 
+  it.each([["Windows", false], ["macOS", true]])("fits a picture to the width by 2 in the diff on %s, in both layouts without a clash", (_, mac) => {
+    for (const layout of KEY_LAYOUTS) {
+      const keys = layoutKeys(layout.id);
+      expect(keys.filter((found) => found.command === "zoom-width").map((found) => [keyFor(found, mac), found.place])).toEqual([["2", "diff"]]);
+      expect(keyMapProblems(keys, new Set(COMMANDS.map((command) => command.id)), mac)).toEqual([]);
+    }
+  });
+
   it("leaves out an entry of the key file that gives one of these letters to another command of the whole window", () => {
     const commands = new Map(COMMANDS.map((command) => [command.id, command.places]));
     const { entries, faults } = withUserKeys(DEFAULT_KEYS, [{ command: "fetch", keys: ["T"] }], commands, false);
