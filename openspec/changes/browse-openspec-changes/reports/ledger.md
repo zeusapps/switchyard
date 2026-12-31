@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-31 04:38
-- Stage: 6. Close; the hosted check runs once more on the branch, after a failure of the hosted machine's network in the run before
-- Target: the branch head with this record; since the final review two browser specs changed, by added waits
-- Waiting for the user: nothing. The user reviews the PM's decisions of the night
-- Next: with a green Windows job, the merge into `main`, the archive, the version 0.1.5 and its release
+- Updated (UTC): 2026-12-31 05:20
+- Stage: closed
+- Target: the branch at `dfde296`, merged into `main`
+- Waiting for the user: the review of the PM's choices of the night, listed in User decisions and in the roadmap's note "Step 10f: completion"
+- Next: nothing in this change. The release of version 0.1.5 follows on `main`
 
 ## Current orchestrator
 
@@ -306,6 +306,13 @@ Open 0 · deferred 5 · verified 13 · dismissed 1 · duplicate 1
 - Triage: CI-003, dismissed. It is not a fault of the app, of this change or of the test. PM's choice: see User decisions. The check runs once more; a return of the same error would be a finding, with the question whether the suite leaves too many connections open on a small machine.
 - The macOS job of that run was still running when this record was pushed; the push starts a new run in its place.
 
+### 2026-12-31 05:20 · The hosted check passed on Windows; merge and archive
+
+- Validate run 52902707499 on `dfde296`, the head of the branch with every fix and record: the Windows job passed in full, with the browser suite, the package and its smoke test. The macOS job was still running at the merge; a Mac job holds nothing by the user's standing rule, and its result is in the closing record of the release on `main`.
+- The hosted runs of this change, for the record: 52881325454 on `f8766f5`, Windows red in a test of this change (CI-001); 52888296446 on `27bca84`, replaced by the next push, its macOS job red in the marked test of the diff view; 52891834079 on `4cd0812`, Windows red in that test (CI-002), macOS passed; 52898447828 on `d2726fd`, Windows red by a failure of the hosted machine's network (CI-003), replaced by the next push; 52902707499 on `dfde296`, Windows passed.
+- Merged into `main` with a merge commit, then archived with the specs synced: the new capability `openspec-changes` with 16 requirements, and in `changed-files` one requirement changed and one added.
+- After the merge: the worktree and the branch are removed, here and on GitHub, by the user's standing rule for finished work.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -318,10 +325,11 @@ Open 0 · deferred 5 · verified 13 · dismissed 1 · duplicate 1
 
 ## Completion
 
-- Current reports: `qa-002.md` and `analysis-002.md` on the last target; `qa-001.md` and `analysis-001.md` on the target of before fix round 1
+- Current reports: `qa-002.md` and `analysis-002.md` on the last target of the app; `qa-003.md`, `qa-004.md` and `qa-005.md` on the three test fixes that followed; `qa-001.md` and `analysis-001.md` on the target of before fix round 1
 - Acceptance: accepted by the PM on 2026-12-31; gate B passed by the PM in the user's place on 2026-12-31, for the user's review
-- Findings: 10 verified, 5 deferred, 1 duplicate, none open
+- Findings: 13 verified, 5 deferred, 1 dismissed, 1 duplicate, none open
 - Gaps not verified: macOS and a real Mac; the real window; a network place; an unreadable folder
-- Commit: `769ee9f` on `change/browse-openspec-changes`, the change with its artifacts; `main` merged into the branch as `3213453`
+- Commits on `change/browse-openspec-changes`: `769ee9f`, the change with its artifacts; `3213453`, `main` merged in; `a21bb26`, `b417b18` and `559e586`, the three test fixes
+- Hosted check: Validate run 52902707499 on `dfde296`, Windows passed
 - Trial package: none; the user chose a release without a trial
 - OpenSpec tasks: 29 of 29 done
