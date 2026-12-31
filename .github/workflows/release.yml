@@ -9,6 +9,8 @@ jobs:
     uses: ./.github/workflows/validate.yml
   publish:
     needs: validate
+    # Validate skips its macOS job for a tag, and that skip could otherwise skip this job too. Only a successful Validate starts it.
+    if: ${{ !cancelled() && needs.validate.result == 'success' }}
     runs-on: windows-latest
     timeout-minutes: 10
     # The protected environment holds the signing key; Validate never receives it.
