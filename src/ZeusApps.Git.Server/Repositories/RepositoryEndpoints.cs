@@ -339,6 +339,7 @@ internal static class RepositoryEndpoints
         });
 
         ChangeEndpoints.Map(app, manager);
+        OpenSpecEndpoints.Map(app, manager, options.Preferences);
         WriteEndpoints.Map(app, manager);
     }
 

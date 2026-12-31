@@ -5,6 +5,8 @@ import { FileListMode } from "../../core/api-client";
 import { Listing } from "../file-list/file-rows";
 import { rowAt } from "../../state/with-graph";
 import { FileList } from "../file-list/file-list";
+import { OpenSpecList } from "../openspec-list/openspec-list";
+import { openSpecMarks } from "../openspec-list/openspec-rows";
 import { Actions } from "../overlays/actions";
 import { CommitBox } from "./commit-box";
 import { KeyHint } from "../keyboard/key-hint";
@@ -18,7 +20,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", ti
 @Component({
   selector: "app-details-panel",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FileList, CommitBox, PersonPicture, KeyHint],
+  imports: [FileList, OpenSpecList, CommitBox, PersonPicture, KeyHint],
   templateUrl: "./details-panel.html",
   styleUrl: "./details-panel.scss",
 })
@@ -81,6 +83,21 @@ export class DetailsPanel {
     return !!item && item.author.time !== item.committer.time;
   });
 
+  protected readonly mode = computed(() => this.store.shownFileListMode());
+  protected readonly openSpec = computed(() => this.store.activeOpenSpec());
+  protected readonly openSpecShown = computed(() => this.mode() === "openspec");
+  protected readonly openSpecReads = computed(() => this.store.openSpecReads()[this.store.activeId() ?? ""] ?? {});
+  protected readonly openSpecFolds = computed(() => this.store.openSpecFolds()[this.store.activeId() ?? ""] ?? {});
+  /** The badges: from the changes that are listed where they are the uncommitted ones, else from the read for this mode. */
+  protected readonly openSpecMarks = computed(() => {
+    if (!this.store.activeWorkingTreeSelected()) return openSpecMarks(this.store.openSpecMarks()[this.store.activeId() ?? ""]);
+    const parts = this.store.activeChanges()?.parts ?? [];
+    // Until the lists of the uncommitted changes are read, those of the selection before may still be here.
+    const [unstaged, staged] = parts[0]?.target.kind === "unstaged" ? parts : [];
+    return openSpecMarks({ unstaged: unstaged?.list?.files ?? [], staged: staged?.list?.files ?? [] });
+  });
+  /** The open file of the OpenSpec folder, by its path below the folder. */
+  protected readonly openSpecChosen = computed(() => this.store.activeDiff()?.file.openSpec ?? null);
   protected readonly allFiles = computed(() => this.store.fileListMode() === "all");
   protected readonly groups = computed(() => groupsOf(this.store.activeChanges(), this.allFiles()));
   /** What All files read of the version under review, once it belongs to the changes that are shown. */
@@ -174,7 +191,7 @@ export class DetailsPanel {
     });
     // The icon rules load when the first row is about to be drawn, and not before. A list that is ready has rows, also in All files on a version without changes.
     effect(() => {
-      if (this.listState() === "ready") untracked(() => this.store.loadFileIcons());
+      if (this.listState() === "ready" || this.openSpecShown()) untracked(() => this.store.loadFileIcons());
     });
     effect(() => {
       const hash = this.selected()?.hash ?? null;
@@ -195,6 +212,16 @@ export class DetailsPanel {
       console.error(error);
       await this.store.setLinks(id, this.store.links()[id] ?? [], signal);
     }
+  }
+
+  protected chooseOpenSpec(path: string): void {
+    const id = this.store.activeId();
+    if (id) void this.store.openOpenSpecFile(id, path);
+  }
+
+  protected foldOpenSpec(change: { key: string; open: boolean }): void {
+    const id = this.store.activeId();
+    if (id) void this.store.setOpenSpecFold(id, change.key, change.open);
   }
 
   protected toggleDetails(): void {

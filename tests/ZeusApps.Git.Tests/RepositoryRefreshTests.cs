@@ -360,7 +360,8 @@ public sealed class RepositoryRefreshTests
         repo.Commit("two");
         fixture.SourceOf(repo).Raise(null);
         await fixture.SettleAsync(id);
-        Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar, ChangeParts.Status], Parts(Assert.Single(await fixture.NoticesAsync())));
+        // A lost event may have been one of the OpenSpec folder.
+        Assert.Equal([ChangeParts.Graph, ChangeParts.Sidebar, ChangeParts.Status, ChangeParts.OpenSpec], Parts(Assert.Single(await fixture.NoticesAsync())));
 
         repo.Commit("three");
         var (status, check) = await fixture.Api.PostAsync($"/api/repositories/{id}/check");

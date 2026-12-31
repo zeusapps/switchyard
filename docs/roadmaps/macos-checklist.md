@@ -280,3 +280,16 @@ Items for [`keep-file-cursor-in-view`](../../openspec/changes/archive/2026-12-30
 - [ ] With the cursor on the last file and its row hidden after the message box grew, the down arrow brings the row into view.
 - [ ] After a key on the list and a scroll away by the touchpad, a change of the window's height leaves the list where it is; the next arrow returns to the cursor.
 - [ ] Known limit to confirm: after a mouse click on Tree the chosen row can end below the edge of the list until the next key. WebKit for Windows showed 32 px.
+
+## OpenSpec view (step 10f)
+
+Items for [`browse-openspec-changes`](../../openspec/changes/browse-openspec-changes/proposal.md). The step's tests passed in WebKit for Windows; that is not a trial on a real Mac. Use a throwaway repository with an `openspec` folder that holds two changes with tasks, and a second one where git ignores the folder and a worktree holds a symbolic link to it.
+
+- [ ] The button OpenSpec stands between Tree and All files only where the checkout has the folder. `O` shows the view, `L` shows All files and `T` switches the flat list and the tree; the buttons show these keys.
+- [ ] The change of the worktree stands first and open, with its task progress. Check a task in `tasks.md` in an editor: the count changes without a reload, in the committed folder and in the ignored one.
+- [ ] Behind the symbolic link: an edit of a file in the link's target shows in the view and in an open file. Rename or remove the target: the view goes away with no error, and comes back with the target.
+- [ ] With the checkout opened through a path that the system resolves to another one, such as a folder below `/tmp`, the view still follows the disk.
+- [ ] On a case-sensitive volume, note what the view shows for a folder `OpenSpec` and for a file `Tasks.md`. The app looks for the names in lowercase.
+- [ ] A link target on a network place: note whether an edit shows at once. The known limit is that it shows when the view is entered or the window comes back to the foreground.
+- [ ] Cmd+0 from the view goes to the uncommitted changes, switches the list to Tree and puts the keyboard on the first changed file.
+- [ ] The icons of the specs, the archive, the other changes and the three plan files are clear in the light and the dark theme.

@@ -270,6 +270,8 @@ export const DEFAULT_KEYS: readonly KeyEntry[] = [
   ...reading("whole-file", "F"),
   ...reading("toggle-layout", "V"),
   ...reading("toggle-tree", "T"),
+  ...reading("show-openspec", "O"),
+  ...reading("show-all-files", "L"),
   ...reading("toggle-markdown", "M"),
   // From anywhere it goes to the message; in the message it commits.
   both("commit", "window", "Mod+Enter"),
@@ -310,7 +312,7 @@ export const DEFAULT_KEYS: readonly KeyEntry[] = [
 /** The groups of the commands, for the shortcuts screen and the key file. A command that no group names is under Other, so that none is left out. */
 export const GROUPS: readonly [string, readonly string[]][] = [
   ["Review and stage", ["go-uncommitted", "go-in", "go-back", "next-change", "previous-change", "scroll-down", "scroll-up", "next-file", "previous-file", "stage-cursor", "stage-change", "discard-cursor", "mark-file", "toggle-line", "stage-all", "unstage-all"]],
-  ["View", ["whole-file", "toggle-layout", "toggle-tree", "toggle-markdown", "close-diff", "end"]],
+  ["View", ["whole-file", "toggle-layout", "toggle-tree", "show-openspec", "show-all-files", "openspec-place", "toggle-markdown", "close-diff", "end"]],
   ["Commit and Git", ["commit", "draft", "fetch", "pull", "push", "create-branch", "stash", "pop", "continue-operation", "abort-operation"]],
   ["Move around", ["panel-sidebar", "panel-main", "panel-files", "panel-message", "panel-next", "panel-previous", "find"]],
   ["App and tabs", ["command-panel", "shortcuts", "open", "close", "next", "previous", "move-tab-left", "move-tab-right", "open-menu", "reload-keys", "open-key-file", "key-hints"]],

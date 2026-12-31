@@ -24,6 +24,17 @@ describe("the default key map", () => {
     expect(DEFAULT_KEYS.filter((found) => !found.windows || !found.mac)).toEqual([]);
   });
 
+  it.each([["Windows", false], ["macOS", true]])("gives the mode OpenSpec the key O on %s, in the places where T switches tree and flat list", (_, mac) => {
+    const places = (stroke: string, command: string) => DEFAULT_KEYS.filter((found) => found.command === command && keyFor(found, mac) === stroke).map((found) => found.place);
+    expect(places("O", "show-openspec")).toEqual(places("T", "toggle-tree"));
+    expect(places("O", "show-openspec")).toEqual(["fileList", "diff"]);
+  });
+
+  it.each([["Windows", false], ["macOS", true]])("gives All files the key L on %s, in the places where T switches tree and flat list", (_, mac) => {
+    const places = (stroke: string, command: string) => DEFAULT_KEYS.filter((found) => found.command === command && keyFor(found, mac) === stroke).map((found) => found.place);
+    expect(places("L", "show-all-files")).toEqual(places("T", "toggle-tree"));
+  });
+
   it("sends nothing to a remote on a single stroke", () => {
     const pushes = DEFAULT_KEYS.filter((found) => found.command === "push");
     expect(pushes.map((found) => kindOf(found.windows))).toEqual(["series"]);

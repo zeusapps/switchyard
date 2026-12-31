@@ -52,6 +52,7 @@ The app can be used by keys alone. `Ctrl` below is `Cmd` on a Mac. These are the
 | Next and previous change, also across files | `Ctrl+Down`, `Ctrl+Up` |
 | Next and previous file | `Alt+Down`, `Alt+Up` |
 | Whole file or only the changes; side by side or one column | `F`; `V` |
+| The file list as a tree or a flat list; OpenSpec; All files | `T`; `O`; `L` |
 | In a picture's preview: zoom in, zoom out, fit, actual size | `=` or `+`, `-`, `0`, `1` |
 | Move inside a zoomed picture | the arrow keys |
 | Scroll the changes down and up, from the file list too | `Ctrl+Shift+Down`, `Ctrl+Shift+Up` |
@@ -68,6 +69,12 @@ The app can be used by keys alone. `Ctrl` below is `Cmd` on a Mac. These are the
 | All shortcuts, with a filter | `F1` or `Ctrl+/` |
 
 Buttons and menu entries show their keys. To change a key, run "Open key file" from the command panel, edit `keymap.json`, and run "Reload key map"; no new build is needed. The details are in ["The keyboard" of the architecture notes](docs/architecture.md).
+
+## OpenSpec
+
+In a checkout that has an OpenSpec folder, the file list has a fourth view, OpenSpec, between Tree and All files. It shows the folder as it is on the disk now, also where git ignores it or where it is a link. The change of the current worktree stands first and open, with its task progress; then come the other changes, the specs and the archive. The change of a worktree is found by name: the name of the worktree's folder, else the branch. A file opens read only, a Markdown file rendered. The list follows the disk, so a task that an agent checks shows without a reload. The view stages and discards nothing; staging stays in List and Tree.
+
+The folder is `openspec` at the top of the checkout. Where it has another place, run "Set the OpenSpec folder" from the command panel and give a path from the top of the checkout. It holds for every worktree of the repository and cannot leave the checkout.
 
 ## SSH keys
 

@@ -45,6 +45,39 @@ function setup(reason: string | null = null) {
   return { store, runs, drafts, message, fixture, inside: fixture.componentInstance as unknown as Inside };
 }
 
+describe("a prompt whose text can be refused", () => {
+  it("stays open with the reason until the typing changes, and closes once the text is accepted", async () => {
+    const store = { activeStashDraftReason: signal(null), draftClientName: signal("Claude Code") };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+    const fixture = TestBed.createComponent(Prompt);
+    const accept = vi.fn(async ({ name }: { name: string }) => (name === "../plans" ? "The folder must be inside the checkout." : null));
+    const confirmed = vi.fn();
+    fixture.componentRef.setInput("prompt", { title: "OpenSpec folder", name: { label: "Path", value: "", optional: true }, confirm: "Set", accept, run: () => undefined } satisfies PromptSpec);
+    fixture.componentInstance.confirmed.subscribe(confirmed);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const input = element.querySelector("input")!;
+    const problem = () => element.querySelector('[data-testid="prompt-problem"]')!.textContent!.trim();
+    const enter = async (text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event("input"));
+      fixture.detectChanges();
+      element.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    await enter("../plans");
+    expect([problem(), confirmed.mock.calls.length]).toEqual(["The folder must be inside the checkout.", 0]);
+    input.value = "plans";
+    input.dispatchEvent(new Event("input"));
+    fixture.detectChanges();
+    expect(problem()).toBe("");
+    await enter("plans");
+    await vi.waitFor(() => expect(confirmed).toHaveBeenCalledWith(expect.objectContaining({ name: "plans" })));
+  });
+});
+
 describe("the draft of a stash message in the prompt", () => {
   it("starts at once when the field is empty, and cannot be confirmed while it runs", () => {
     const { store, inside } = setup();

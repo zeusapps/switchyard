@@ -387,6 +387,28 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     public Task<FileDiff> ReadBehindLinkAsync(string link, string? path, bool force = false, CancellationToken cancellationToken = default) =>
         Reading(token => LinkFiles.ReadAsync(git, Location, link, path, force, token), cancellationToken);
 
+    /// <summary>The overview of the OpenSpec folder of this checkout at a place (null is the default), or null when there is none.</summary>
+    public Task<OpenSpecOverview?> ReadOpenSpecAsync(string? place, CancellationToken cancellationToken = default) =>
+        Reading(async token =>
+        {
+            // Before git, so that a checkout without the folder costs no git process.
+            if (OpenSpecFiles.Find(Location.TopFolder, place) is null)
+            {
+                return null;
+            }
+
+            var head = await ReferenceReader.ReadHeadAsync(git, Location, token);
+            return OpenSpecFiles.Overview(Location.TopFolder, place, head.Branch, token);
+        }, cancellationToken);
+
+    /// <inheritdoc cref="OpenSpecFiles.List"/>
+    public Task<IReadOnlyList<OpenSpecEntry>> ListOpenSpecAsync(string? place, string? folder, CancellationToken cancellationToken = default) =>
+        Reading(token => Task.Run(() => OpenSpecFiles.List(Location.TopFolder, place, folder, token), token), cancellationToken);
+
+    /// <inheritdoc cref="OpenSpecFiles.ReadAsync"/>
+    public Task<FileDiff> ReadOpenSpecFileAsync(string? place, string path, bool force = false, CancellationToken cancellationToken = default) =>
+        Reading(token => OpenSpecFiles.ReadAsync(Location.TopFolder, place, path, force, token), cancellationToken);
+
     /// <summary>One file of the version that a target shows, read without a diff (decision 3 of browsing unchanged files).</summary>
     public Task<FileDiff> ReadVersionFileAsync(ChangeTarget target, string path, bool force = false, CancellationToken cancellationToken = default) =>
         Reading(token => VersionFiles.ReadAsync(git, Location, target, path, force, token), cancellationToken);

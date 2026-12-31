@@ -1,0 +1,52 @@
+@use "../../../styles/list-rows";
+
+:host {
+  @include list-rows.frame;
+}
+
+@include list-rows.rows;
+
+// The name of a change gives way last: the heading of its next task takes what is left of the row.
+.change-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.heading,
+.status-text,
+.target {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.heading {
+  flex: 1 1 0;
+}
+
+.target {
+  margin-left: 8px;
+}
+
+.progress,
+.count {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress.done {
+  color: var(--success);
+}
+
+.chevron-gap {
+  flex: none;
+  width: 12px;
+}

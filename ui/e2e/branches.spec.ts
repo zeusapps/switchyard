@@ -351,12 +351,18 @@ test.describe("the command panel", () => {
       r.git("branch", "other");
       r.write("notes.txt", "dirty\n");
     });
-    const titles = await commandTitles(page, "");
-    for (const wanted of ["Fetch all remotes", "Pull", "Push", "Create branch", "Create tag at the checked-out commit", "Check out other", "Stash changes", "Stash changes with a message"]) {
-      expect(titles).toContain(wanted);
+    // Each action is looked for by its name: with nothing typed the panel lists only the first of all commands.
+    for (const wanted of ["Fetch all remotes", "Pull", "Push", "Create branch", "Create tag at the checked-out commit"]) {
+      expect(await commandTitles(page, wanted)).toContain(wanted);
     }
-    expect(titles).not.toContain("Pop the newest stash");
-    expect(titles).not.toContain("Check out main");
+    // The two that are not offered are looked for together with those that are, so that the search would show them.
+    const checkouts = await commandTitles(page, "Check out");
+    expect(checkouts).toContain("Check out other");
+    expect(checkouts).not.toContain("Check out main");
+    const stashes = await commandTitles(page, "stash");
+    expect(stashes).toContain("Stash changes");
+    expect(stashes).toContain("Stash changes with a message");
+    expect(stashes).not.toContain("Pop the newest stash");
   });
 });
 

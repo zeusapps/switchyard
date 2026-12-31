@@ -1,0 +1,108 @@
+// What the lists of the details panel share: the frame of the list and the look of a row.
+@use "controls";
+
+// For the :host of a list.
+@mixin frame {
+  @include controls.list-focus-ring;
+  display: block;
+  height: 100%;
+  min-height: 0;
+  // The border belongs to the host, so that what a list draws over its rows meets it exactly at any scaling.
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--page);
+  container-type: inline-size;
+}
+
+// The virtual list and its rows.
+@mixin rows {
+  cdk-virtual-scroll-viewport {
+    height: 100%;
+    outline: none;
+    background: var(--page);
+  }
+
+  :host ::ng-deep .cdk-virtual-scroll-content-wrapper {
+    width: 100%;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding-right: 8px;
+    font-size: var(--text-sm);
+    color: var(--text);
+    white-space: nowrap;
+    cursor: default;
+    user-select: none;
+
+    &.file,
+    &.folder {
+      cursor: pointer;
+
+      &:hover {
+        background: var(--hover);
+      }
+    }
+
+    &.chosen {
+      background: var(--accent-bg);
+      box-shadow: inset 2px 0 0 var(--accent);
+    }
+
+    // The keyboard's place is outlined only while the list has focus.
+    &.cursor {
+      cdk-virtual-scroll-viewport:focus-visible & {
+        outline: 1px solid var(--accent);
+        outline-offset: -1px;
+      }
+    }
+
+    &.note {
+      color: var(--muted);
+      font-style: italic;
+    }
+  }
+
+  .badge-gap {
+    flex: none;
+    width: 18px;
+  }
+
+  .note-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &.error {
+      color: var(--danger);
+      font-style: normal;
+    }
+  }
+
+  .folder-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--ink);
+  }
+
+  .path {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tag {
+    flex: none;
+    padding: 0 5px;
+    border-radius: 8px;
+    font-size: var(--text-xs);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+}

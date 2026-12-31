@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test, expect, focusKeys, scrollSettled } from "./app";
+import { test, expect, focusKeys, scrollList, scrollSettled } from "./app";
 import { Repo, Sandbox, git } from "./repository";
 import { selectWorkingTree } from "./writing";
 
@@ -15,6 +15,13 @@ const row = (page: Page, subject: string) => graph(page).locator("app-graph-row"
 const entries = (page: Page) => page.getByTestId("file-entry");
 const entry = (page: Page, name: string) => entries(page).filter({ has: page.getByTestId("file-name").getByText(name, { exact: true }) });
 const folder = (page: Page, name: string) => page.getByTestId("file-folder").filter({ hasText: name });
+
+/**
+ * A click that changes what the diff shows (a layout, also the chosen one, or Whole file) and a new read of the diff put the scroll back to
+ * the line that was read, two frames later. A scroll that a test sets before that is lost. The app asks for its frames first, so they have run
+ * when these two have.
+ */
+const scrollPutBack = (page: Page) => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 
 async function open(page: Page, repo: Repo) {
   await page.request.post("/api/repositories", { data: { path: repo.path } });
@@ -321,6 +328,7 @@ test.describe("the code diff view", () => {
     await loading;
     await reread;
     await expect(page.getByTestId("diff-view")).toHaveAttribute("data-status", "ready");
+    await scrollPutBack(page);
     const viewport = page.getByTestId("diff-viewport");
     await viewport.evaluate((element) => { element.scrollTop = 49 * 20; });
     await expect(page.locator('.unified-line[data-kind="context"] [data-testid="diff-line"][data-old-line="51"]')).toContainText("line50");
@@ -467,6 +475,8 @@ test.describe("the code diff view", () => {
     await page.getByTestId("whole-file").check();
 
     await expect.poll(() => page.getByTestId("diff-row").count()).toBeLessThan(80);
+    await expect.poll(() => page.getByTestId("diff-viewport").evaluate((element) => element.scrollHeight)).toBeGreaterThanOrEqual(100_000 * 20);
+    await scrollPutBack(page);
     await page.getByTestId("diff-viewport").evaluate((element) => { element.scrollTop = element.scrollHeight; });
     await expect(page.locator('[data-testid="diff-line"][data-new-line="100000"]')).toBeVisible();
     await expect.poll(() => page.getByTestId("diff-row").count()).toBeLessThan(80);
@@ -890,6 +900,8 @@ test.describe("the code diff view", () => {
     await expect(page.getByTestId("diff-fold").first()).toBeVisible();
     for (const layout of ["unified", "sideBySide"] as const) {
       await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
+      await expect(page.getByTestId("diff-view")).toHaveAttribute("data-layout", layout);
+      await scrollPutBack(page);
       await viewport.evaluate((element) => { element.scrollTop = 1200; });
       await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBe(1200);
       // Two frames, so that the virtual list has redrawn at the new scroll position before a fold is chosen.
@@ -954,7 +966,10 @@ test.describe("the code diff view", () => {
     await expect(page.getByTestId("diff-fold").first()).toBeVisible();
     for (const layout of ["unified", "sideBySide"] as const) {
       await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
-      await viewport.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+      await expect(page.getByTestId("diff-view")).toHaveAttribute("data-layout", layout);
+      await scrollPutBack(page);
+      // To the end, with the end of the file drawn, so that the last fold is the one of the last run.
+      await scrollList(viewport, 1_000_000);
       const all = page.getByTestId("diff-fold").last().getByRole("button", { name: /^Show all/ });
       await expect(all).toBeVisible();
       await expect.poll(() => viewport.evaluate((element) => element.scrollTop + element.clientHeight >= element.scrollHeight - 1)).toBe(true);
@@ -1001,6 +1016,8 @@ test.describe("the code diff view", () => {
         const viewport = page.getByTestId("diff-viewport");
         await expect(page.getByTestId("diff-fold").first()).toBeVisible();
         await page.getByTestId(layout === "unified" ? "layout-unified" : "layout-side-by-side").click();
+        await expect(page.getByTestId("diff-view")).toHaveAttribute("data-layout", layout);
+        await scrollPutBack(page);
         const last = scenario === "last run";
         await viewport.evaluate((element, toEnd) => { element.scrollTop = toEnd ? element.scrollHeight : 0; }, last);
         const all = (last ? page.getByTestId("diff-fold").last() : page.getByTestId("diff-fold").nth(1)).getByRole("button", { name: /^Show all/ });

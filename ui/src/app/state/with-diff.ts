@@ -3,7 +3,7 @@ import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/si
 import { Highlighter } from "../core/highlighter";
 import { MarkdownPreviewService } from "../core/markdown-preview-service";
 import { HighlightResult } from "../core/highlighting";
-import { RepositoryService } from "../core/repository-service";
+import { ChangeReadError, RepositoryService } from "../core/repository-service";
 import { ChangeTarget, DiffFile, FileDiff } from "../core/repository-types";
 import { FoldDirection, FoldOpen, numberLines, openFold, sidesOf } from "../layout/diff-view/diff-rows";
 import type { MarkdownBlock, MarkdownPreview } from "../layout/diff-view/markdown-preview";
@@ -46,6 +46,10 @@ export function withDiff() {
     withState({ diffs: {} as Record<string, OpenDiff>, showWholeFile: false }),
     withMethods((store, service = inject(RepositoryService), highlighter = inject(Highlighter), markdown = inject(MarkdownPreviewService)) => {
       const running = new Map<string, AbortController>();
+      /** The newest read of each tab, so that a follow of the disk can wait for it. */
+      const reads = new Map<string, Promise<void>>();
+      /** The tabs whose open file follows the disk now, and whether one more read is wanted after it. */
+      const following = new Map<string, boolean>();
 
       function stop(id: string): void {
         running.get(id)?.abort();
@@ -60,26 +64,37 @@ export function withDiff() {
         if (current) patchState(store, { diffs: put(store.diffs(), id, { ...current, ...change }) });
       }
 
-      async function read(id: string, ignoreWhitespace: boolean, allowReuse = false): Promise<void> {
+      /** Reads the open diff. `fetched` is an answer that is there already: what is shown stays until it replaces it. */
+      function read(id: string, ignoreWhitespace: boolean, allowReuse = false, fetched?: FileDiff): Promise<void> {
+        const done = readNow(id, ignoreWhitespace, allowReuse, fetched);
+        reads.set(id, done);
+        return done;
+      }
+
+      async function readNow(id: string, ignoreWhitespace: boolean, allowReuse: boolean, fetched: FileDiff | undefined): Promise<void> {
         const open = store.diffs()[id];
         if (!open) return;
         stop(id);
         const controller = new AbortController();
         running.set(id, controller);
         const { signal } = controller;
-        patchDiff(id, { status: "loading", error: null, tokens: null, nowChanged: false });
+        if (!fetched) patchDiff(id, { status: "loading", error: null, tokens: null, nowChanged: false });
         try {
           const rendered = open.markdownView === "rendered" && isMarkdownPath(open.file.path) && !open.file.conflicted;
           const requestedFilter = rendered ? false : ignoreWhitespace;
           const cached = allowReuse && open.diff?.kind === "text" && open.diffIgnoreWhitespace === requestedFilter ? open.diff : null;
           const link = open.file.link;
-          const diff = cached ?? (link !== undefined
+          const openSpec = open.file.openSpec;
+          const diff = fetched ?? cached ?? (openSpec !== undefined
+            ? await service.openSpecContent(id, openSpec, { force: open.force }, signal)
+            : link !== undefined
             ? await service.linkContent(id, link, open.file.path.slice(link.length + 1), { force: open.force }, signal)
             : open.file.unchanged
             ? await service.fileContent(id, open.target, open.file, { force: open.force }, signal)
             : await service.fileDiff(id, open.target, open.file, { ignoreWhitespace: requestedFilter, force: open.force }, signal));
           if (signal.aborted) return;
-          patchDiff(id, { status: "ready", diff, error: null, diffIgnoreWhitespace: requestedFilter });
+          // The colors of the lines before belong to them.
+          patchDiff(id, { status: "ready", diff, error: null, diffIgnoreWhitespace: requestedFilter, ...(fetched ? { tokens: null } : {}) });
           if (!rendered && diff.kind === "text" && diff.lines.length > 0) void colorize(id, diff);
           if (rendered && diff.kind === "text" && !diff.conflicted && diff.lines.length > 0) {
             const previewKey = `${id}|${open.file.path}`;
@@ -115,6 +130,46 @@ export function withDiff() {
         }
       }
 
+      /**
+       * Reads an open file of the OpenSpec folder once more. The same text leaves the view as it is, with its place and what is
+       * selected in it; another text replaces it without the note of a read; a file that is gone shows why it cannot be read.
+       */
+      async function readDiskOnce(id: string, ignoreWhitespace: boolean): Promise<void> {
+        // A read that runs may have been answered before the change.
+        await reads.get(id);
+        const open = store.diffs()[id];
+        if (open?.file.openSpec === undefined || open.status === "loading") return;
+        let answer: FileDiff | ChangeReadError;
+        try {
+          answer = await service.openSpecContent(id, open.file.openSpec, { force: open.force });
+        } catch (error) {
+          // Without an answer of the backend what is shown stays.
+          if (!(error instanceof ChangeReadError)) {
+            console.error(error);
+            return;
+          }
+          answer = error;
+        }
+        const current = store.diffs()[id];
+        // Another file was opened meanwhile, which is read for itself.
+        if (current?.file !== open.file) return;
+        // Another read of this file began meanwhile, which may show what it had: the disk is read again after it.
+        if (running.has(id) || current.force !== open.force) {
+          following.set(id, true);
+          return;
+        }
+        if (answer instanceof ChangeReadError) {
+          if (current.status === "failed" && current.error === answer.message) return;
+          // A file that is gone is no fault of the app.
+          if (answer.status !== 404) console.error(answer);
+          stop(id);
+          patchDiff(id, { status: "failed", diff: null, error: answer.message, tokens: null, markdownPreview: null });
+          return;
+        }
+        if (current.status === "ready" && JSON.stringify(current.diff) === JSON.stringify(answer)) return;
+        await read(id, ignoreWhitespace, false, answer);
+      }
+
       const isRendered = (open: OpenDiff): boolean => open.markdownView === "rendered" && isMarkdownPath(open.file.path) && !open.file.conflicted;
 
       async function colorize(id: string, diff: FileDiff): Promise<void> {
@@ -138,6 +193,22 @@ export function withDiff() {
 
         /** Reads the open diff again, for example after the whitespace setting changed. */
         rereadDiff: read,
+
+        /** For an open file that is read from the disk: reads it again, one read at a time. Nothing for another file. */
+        async followDisk(id: string, ignoreWhitespace: boolean): Promise<void> {
+          if (following.has(id)) {
+            following.set(id, true);
+            return;
+          }
+          try {
+            do {
+              following.set(id, false);
+              await readDiskOnce(id, ignoreWhitespace);
+            } while (following.get(id));
+          } finally {
+            following.delete(id);
+          }
+        },
 
         /** Reads a file that is over the size limit. */
         async showAnyway(id: string, ignoreWhitespace: boolean): Promise<void> {

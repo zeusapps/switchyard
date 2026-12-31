@@ -152,66 +152,85 @@
   @if (listState() !== "none" && (workingTree() || selected())) {
     <section class="changes" [class.with-box]="workingTree()" data-testid="changes">
       <div class="changes-head">
-        <h3 class="section-title">{{ allFiles() ? "Files" : "Changed files" }}</h3>
+        <h3 class="section-title">{{ openSpecShown() ? "OpenSpec" : allFiles() ? "Files" : "Changed files" }}</h3>
         <span class="modes" role="group" aria-label="File list mode">
-          <button type="button" data-testid="mode-path" [attr.aria-pressed]="store.fileListMode() === 'path'" (click)="setMode('path')">List</button>
-          <button type="button" data-testid="mode-tree" [attr.aria-pressed]="store.fileListMode() === 'tree'" (click)="setMode('tree')">Tree</button>
-          <button type="button" data-testid="mode-all" [attr.aria-pressed]="store.fileListMode() === 'all'" (click)="setMode('all')">All files</button>
-        </span>
-        <app-key-hint command="toggle-tree" />
-      </div>
-      @if (totals(); as total) {
-        <p class="totals" data-testid="change-totals">
-          {{ total.files }} {{ total.files === 1 ? "file" : "files" }} changed
-          <span class="plus">+{{ total.added }}</span>
-          <span class="minus">&minus;{{ total.removed }}</span>
-        </p>
-      }
-      @if (store.fileListMode() !== "path") {
-        <div class="tree-controls" role="group" aria-label="Tree folders">
-          <button type="button" data-testid="expand-all-folders" (click)="setAllFolders(false)">Expand all</button>
-          <button type="button" data-testid="collapse-all-folders" (click)="setAllFolders(true)">Collapse all</button>
-        </div>
-      }
-      @if (!comparisonTarget()) {
-        @if (firstParent(); as parent) {
-        <p class="note" data-testid="first-parent-note">
-          Changes are against the first parent, <code>{{ short(parent) }}</code>.
-        </p>
-        }
-      }
-      @switch (listState()) {
-        @case ("loading") {
-          <p class="note" role="status" aria-busy="true" data-testid="changes-loading">Reading the changed files</p>
-        }
-        @case ("failed") {
-          @for (message of errors(); track $index) {
-            <pre class="note error" role="alert" data-testid="changes-error">{{ message }}</pre>
+          <button type="button" data-testid="mode-path" [attr.aria-pressed]="mode() === 'path'" (click)="setMode('path')">List</button>
+          <button type="button" data-testid="mode-tree" [attr.aria-pressed]="mode() === 'tree'" (click)="setMode('tree')">Tree</button>
+          <app-key-hint command="toggle-tree" />
+          @if (openSpec()) {
+            <button type="button" data-testid="mode-openspec" [attr.aria-pressed]="openSpecShown()" (click)="setMode('openspec')">OpenSpec <app-key-hint command="show-openspec" /></button>
           }
-        }
-        @case ("empty") {
-          <p class="note" data-testid="changes-empty">
-            {{ workingTree() ? "The working tree has no changes." : isStash() ? "This stash saved no files." : comparisonTarget() ? "The compared commits have no differences." : "This commit changed no files." }}
+          <button type="button" data-testid="mode-all" [attr.aria-pressed]="mode() === 'all'" (click)="setMode('all')">All files <app-key-hint command="show-all-files" /></button>
+        </span>
+      </div>
+      @if (openSpecShown()) {
+        <p class="note" data-testid="openspec-caption">Shows the disk as it is now.</p>
+        <app-openspec-list
+          class="list"
+          [folder]="openSpec()!"
+          [listId]="store.activeId()"
+          [reads]="openSpecReads()"
+          [folds]="openSpecFolds()"
+          [marks]="openSpecMarks()"
+          [chosen]="openSpecChosen()"
+          [iconFor]="store.fileIconFor()"
+          (choose)="chooseOpenSpec($event)"
+          (fold)="foldOpenSpec($event)"
+        />
+      } @else {
+        @if (totals(); as total) {
+          <p class="totals" data-testid="change-totals">
+            {{ total.files }} {{ total.files === 1 ? "file" : "files" }} changed
+            <span class="plus">+{{ total.added }}</span>
+            <span class="minus">&minus;{{ total.removed }}</span>
           </p>
         }
-        @case ("ready") {
-          <app-file-list
-            class="list"
-            [groups]="groups()"
-            [mode]="store.fileListMode()"
-            [listId]="store.activeId()"
-            [read]="reads()"
-            [begun]="begunReads()"
-            [chosen]="store.activeChosen()"
-            [collapsed]="store.activeCollapsedFolders()"
-            [listing]="listing()"
-            [working]="pending()"
-            [iconFor]="store.fileIconFor()"
-            (choose)="choose($event)"
-            (act)="writeFiles($event)"
-            (conflictAct)="conflictAct($event)"
-            (folderToggle)="toggleFolder($event)"
-          />
+        @if (mode() !== "path") {
+          <div class="tree-controls" role="group" aria-label="Tree folders">
+            <button type="button" data-testid="expand-all-folders" (click)="setAllFolders(false)">Expand all</button>
+            <button type="button" data-testid="collapse-all-folders" (click)="setAllFolders(true)">Collapse all</button>
+          </div>
+        }
+        @if (!comparisonTarget()) {
+          @if (firstParent(); as parent) {
+          <p class="note" data-testid="first-parent-note">
+            Changes are against the first parent, <code>{{ short(parent) }}</code>.
+          </p>
+          }
+        }
+        @switch (listState()) {
+          @case ("loading") {
+            <p class="note" role="status" aria-busy="true" data-testid="changes-loading">Reading the changed files</p>
+          }
+          @case ("failed") {
+            @for (message of errors(); track $index) {
+              <pre class="note error" role="alert" data-testid="changes-error">{{ message }}</pre>
+            }
+          }
+          @case ("empty") {
+            <p class="note" data-testid="changes-empty">
+              {{ workingTree() ? "The working tree has no changes." : isStash() ? "This stash saved no files." : comparisonTarget() ? "The compared commits have no differences." : "This commit changed no files." }}
+            </p>
+          }
+          @case ("ready") {
+            <app-file-list
+              class="list"
+              [groups]="groups()"
+              [mode]="mode()"
+              [listId]="store.activeId()"
+              [read]="reads()"
+              [begun]="begunReads()"
+              [chosen]="store.activeChosen()"
+              [collapsed]="store.activeCollapsedFolders()"
+              [listing]="listing()"
+              [working]="pending()"
+              [iconFor]="store.fileIconFor()"
+              (choose)="choose($event)"
+              (act)="writeFiles($event)"
+              (conflictAct)="conflictAct($event)"
+              (folderToggle)="toggleFolder($event)"
+            />
+          }
         }
       }
       @if (writeMessage(); as message) {

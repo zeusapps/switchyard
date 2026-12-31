@@ -72,6 +72,11 @@ export interface Prompt {
   draft?: { id: string };
   remotes?: { label: string; names: string[]; selected: string };
   confirm: string;
+  /**
+   * Does what was confirmed while the prompt is still open. A text says why it was refused: the prompt then stays open and shows it
+   * until the typing changes. With null the prompt closes, and `run` follows.
+   */
+  accept?: (result: PromptResult) => Promise<string | null>;
   run: (result: PromptResult) => void;
 }
 

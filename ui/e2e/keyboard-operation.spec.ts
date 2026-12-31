@@ -156,7 +156,7 @@ test("a key changed in the key file applies after a reload, and a faulty entry i
 /** A layout for the left hand through the key file: each key beside its default one. */
 const LEFT_HAND = `// Single keys for the left hand.
 {
-  "panel-main": ["A", "Alt+2"],
+  "panel-main": ["X", "Alt+2"],
   "panel-files": ["D", "Alt+3"],
   "panel-message": ["C", "Alt+4"],
   "next-change": ["S", "Mod+Down"],
@@ -198,7 +198,7 @@ test("single keys and single leaders of the key file run anywhere but in a text 
   await page.keyboard.press("w");
   await expect(page.getByTestId("diff-path")).toHaveText("first.txt");
   await expect(atCursor).toContainText("first");
-  await page.keyboard.press("a");
+  await page.keyboard.press("x");
   await expect(page.getByTestId("diff-viewport")).toBeFocused();
   await page.keyboard.press("d");
   await expect(page.getByTestId("file-list")).toBeFocused();
@@ -208,8 +208,8 @@ test("single keys and single leaders of the key file run anywhere but in a text 
   await page.keyboard.press("c");
   await expect(summary).toBeFocused();
   await expect(summary).toHaveValue("");
-  await summary.pressSequentially("acdeqswg h");
-  await expect(summary).toHaveValue("acdeqswg h");
+  await summary.pressSequentially("xcdeqswg h");
+  await expect(summary).toHaveValue("xcdeqswg h");
   await expect(summary).toBeFocused();
   await expect(strip(page)).toBeHidden();
   await page.getByTestId("sidebar-filter").focus();
@@ -256,8 +256,12 @@ test("Open key file makes a file that changes no key until a line is taken in, a
   await expect(page.getByTestId("search-input")).toBeFocused();
   await page.keyboard.press("Escape");
 
+  // The words about the first read go away first, so that the same words say that this read is in use.
+  const readAgain = page.getByRole("status").filter({ hasText: "The key map was read again." });
+  await expect(readAgain).toBeHidden();
   writeFileSync(file, made.replace('// "find": "Mod+F",', '"find": "Mod+Shift+K",'));
   await command(page, "Reload key map");
+  await expect(readAgain).toBeVisible();
   await expect(page.getByTestId("key-file-notice")).toBeHidden();
   await page.keyboard.press("ControlOrMeta+Shift+k");
   await expect(page.getByTestId("search-input")).toBeFocused();

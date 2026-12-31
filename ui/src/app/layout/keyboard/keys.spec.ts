@@ -323,16 +323,16 @@ describe("a single key for a command of the whole window", () => {
 
   it("runs wherever no text is typed, and not in a text field or behind a dialog", () => {
     const { store, map, overlay } = setup();
-    give(map, [["open", "window", "A"]]);
-    for (const html of [GRAPH, LIST, DIFF, "<button data-focus></button>", '<input type="checkbox" data-focus>']) press("a", {}, focused(html));
-    press("a");
+    give(map, [["open", "window", "J"]]);
+    for (const html of [GRAPH, LIST, DIFF, "<button data-focus></button>", '<input type="checkbox" data-focus>']) press("j", {}, focused(html));
+    press("j");
     expect(store.openWithDialog).toHaveBeenCalledTimes(6);
     for (const html of [SUMMARY, '<textarea data-focus></textarea>', '<div contenteditable="" data-focus></div>', '<app-file-list><input data-focus></app-file-list>']) {
-      expect(press("a", {}, focused(html)).defaultPrevented).toBe(false);
+      expect(press("j", {}, focused(html)).defaultPrevented).toBe(false);
     }
     for (const kind of ["confirm", "menu", "commands", "prompt", "shortcuts"]) {
       overlay.set({ kind });
-      expect(press("a").defaultPrevented).toBe(false);
+      expect(press("j").defaultPrevented).toBe(false);
     }
     expect(store.openWithDialog).toHaveBeenCalledTimes(6);
   });

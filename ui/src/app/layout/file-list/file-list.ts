@@ -9,14 +9,16 @@ import { entryKey } from "../../state/with-writes";
 import { MenuItem } from "../../shared/menu-target";
 import { KeyHint } from "../keyboard/key-hint";
 import { BadgeRoom } from "./badge-room";
+import { SHOW_PAUSE, focusShowsRing, isCursorKey, rowForKey, rowFrom } from "./cursor-keys";
+import { followListSize, revealRow } from "./cursor-scroll";
+import { LinkIcon, RowChevron } from "./row-marks";
 import { mainModifier } from "../../shared/platform";
 import { FILE_ROW_HEIGHT, FileRow, FolderRow, Listing, ListRow, listRows } from "./file-rows";
 import { CHANGE_STATUS, FileStatusBadge } from "../file-status-badge/file-status-badge";
 import { FileIcon } from "../file-icon/file-icon";
 import type { FileIconFor } from "../../state/with-file-icons";
 
-/** How long an arrow waits for the next one before the file it reached is shown, so that a held arrow does not read every file. */
-export const SHOW_PAUSE = 100;
+export { SHOW_PAUSE };
 
 /**
  * The files of one or more groups, as a path list, a folder tree or All files. A virtual list with fixed rows, so thousands of files cost no
@@ -25,7 +27,7 @@ export const SHOW_PAUSE = 100;
 @Component({
   selector: "app-file-list",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, MenuItem, ScrollingModule, FileStatusBadge, FileIcon, KeyHint, BadgeRoom],
+  imports: [NgTemplateOutlet, MenuItem, ScrollingModule, FileStatusBadge, FileIcon, KeyHint, BadgeRoom, LinkIcon, RowChevron],
   templateUrl: "./file-list.html",
   styleUrl: "./file-list.scss",
 })
@@ -223,22 +225,16 @@ export class FileList {
       };
       measure();
       const subscription = viewport.elementScrolled().subscribe(measure);
-      // The library measures the height of the list at start and when the window resizes. The commit message box and the details of a
-      // commit change it without one, so the list measures again here. The height of before is kept here and not asked of the library,
-      // which may have measured a window resize already.
-      let height = 0;
-      const observer = new ResizeObserver(() => {
-        // Only a row that was in view comes back: the user can have scrolled away from it.
-        const inView = this.inView(this.cursor(), height);
-        height = element.clientHeight;
-        viewport.checkViewportSize();
-        if (this.hasKeys && inView) this.revealCursor();
-        measure();
+      const unfollow = followListSize(viewport, {
+        rowHeight: FILE_ROW_HEIGHT,
+        cursor: () => this.cursor(),
+        cover: () => this.cover(),
+        hasKeys: () => this.hasKeys,
+        measured: measure,
       });
-      observer.observe(element);
       onCleanup(() => {
         subscription.unsubscribe();
-        observer.disconnect();
+        unfollow();
       });
     });
     // A file that a command or a button of the list wrote hands the cursor on when it leaves its group. One that leaves in any other
@@ -329,7 +325,7 @@ export class FileList {
 
   /** The keyboard is on the list: the cursor's row shows the badges. */
   protected keyboardCame(): void {
-    if (this.viewport()?.elementRef.nativeElement.matches(":focus-visible")) this.keepRoom();
+    if (focusShowsRing(this.viewport())) this.keepRoom();
   }
 
   private keepRoom(): void {
@@ -497,7 +493,7 @@ export class FileList {
     // Where the cursor's file has left, the keys that move go on from its place; the others have no row to act on.
     const gone = at < 0 && this.gone()?.key === this.cursorKey();
     if (gone) {
-      if (!["ArrowDown", "ArrowUp", "Home", "End", "PageDown", "PageUp"].includes(event.key)) return;
+      if (!isCursorKey(event.key)) return;
       const arrow = event.key === "ArrowUp" || event.key === "ArrowDown";
       at = this.besideGone(rows, event.key === "ArrowUp" || event.key === "PageUp" ? -1 : 1);
       if (arrow && at >= 0) {
@@ -510,43 +506,24 @@ export class FileList {
     }
     if (at < 0) return;
     const row = rows[at];
-    const move = (to: number, step: 1 | -1) => {
-      const next = this.selectable(rows, to, step);
+    const cursorRows = this.cursorRows(rows);
+    const move = (next: number) => {
       if (next >= 0) this.cursorKey.set(rows[next].key);
       // With no row further that way the cursor stays, and its row still comes into view.
       this.reveal(next >= 0 ? next : at);
     };
+    const to = rowForKey(event.key, cursorRows, at, this.viewport(), FILE_ROW_HEIGHT);
+    if (to !== null) {
+      move(to);
+      // With Shift an arrow only marks.
+      if (event.shiftKey && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        clearTimeout(this.showing);
+        this.extendMark(row, rows);
+      } else this.showSoon();
+      event.preventDefault();
+      return;
+    }
     switch (event.key) {
-      case "ArrowDown":
-      case "ArrowUp": {
-        const step = event.key === "ArrowDown" ? 1 : -1;
-        move(at + step, step);
-        // With Shift the arrow only marks.
-        if (event.shiftKey) {
-          clearTimeout(this.showing);
-          this.extendMark(row, rows);
-        } else this.showSoon();
-        break;
-      }
-      case "Home":
-        move(0, 1);
-        this.showSoon();
-        break;
-      case "End":
-        move(rows.length - 1, -1);
-        this.showSoon();
-        break;
-      case "PageDown":
-      case "PageUp": {
-        const step = event.key === "PageDown" ? 1 : -1;
-        // One row of the page before stays in view.
-        const page = Math.max(1, Math.floor((this.viewport()?.getViewportSize() ?? 0) / FILE_ROW_HEIGHT) - 1);
-        const to = Math.max(0, Math.min(rows.length - 1, at + step * page));
-        // Past the last entry that way, the cursor goes to that one.
-        move(this.selectable(rows, to, step) >= 0 ? to : this.selectable(rows, to, step === 1 ? -1 : 1), step);
-        this.showSoon();
-        break;
-      }
       case "Enter":
         // On a file, Enter is left to the key map, which goes into the diff.
         if (row.type === "file") return;
@@ -557,7 +534,7 @@ export class FileList {
         if (!this.treeShaped() || row.type !== "folder") return;
         if (row.collapsed) this.folderToggle.emit({ key: row.key, collapsed: false });
         else {
-          move(at + 1, 1);
+          move(rowFrom(cursorRows, at + 1, 1));
           this.showSoon();
         }
         break;
@@ -811,10 +788,9 @@ export class FileList {
     this.markRange(target);
   }
 
-  /** The nearest row from `from` in a direction that the keyboard can stand on: not a group header or a note. */
-  private selectable(rows: readonly ListRow[], from: number, step: 1 | -1): number {
-    for (let at = from; at >= 0 && at < rows.length; at += step) if (rows[at].type !== "group" && rows[at].type !== "note") return at;
-    return -1;
+  /** The keyboard can stand on every row but a group header and a note. */
+  private cursorRows(rows: readonly ListRow[]) {
+    return { count: rows.length, holds: (at: number) => rows[at].type !== "group" && rows[at].type !== "note" };
   }
 
   /** The group header that stays at the top covers the first row of the view, so a row above that must scroll in below it. */
@@ -822,22 +798,7 @@ export class FileList {
     return this.hasGroups() ? FILE_ROW_HEIGHT : 0;
   }
 
-  /** Whether a row is whole in a view of this height, below the pinned header. A scaled screen can leave a part of a pixel over. */
-  private inView(at: number, height: number): boolean {
-    const viewport = this.viewport();
-    if (!viewport || at < 0) return false;
-    const top = at * FILE_ROW_HEIGHT - viewport.measureScrollOffset();
-    return top > this.cover() - 1 && top + FILE_ROW_HEIGHT < height + 1;
-  }
-
   private reveal(at: number): void {
-    const viewport = this.viewport();
-    if (!viewport) return;
-    const top = at * FILE_ROW_HEIGHT;
-    const cover = this.cover();
-    const offset = viewport.measureScrollOffset();
-    const size = viewport.getViewportSize();
-    if (top < offset + cover) viewport.scrollToOffset(Math.max(0, top - cover));
-    else if (top + FILE_ROW_HEIGHT > offset + size) viewport.scrollToOffset(top + FILE_ROW_HEIGHT - size);
+    revealRow(this.viewport(), at, FILE_ROW_HEIGHT, this.cover());
   }
 }
