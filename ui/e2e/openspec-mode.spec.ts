@@ -211,7 +211,10 @@ test("another place holds for every worktree, and it and the mode OpenSpec are t
     return { context, page };
   };
   const look = async (page: Page, tab: "restarted" | "second") => {
-    await page.getByTestId("tab").filter({ hasText: tab === "second" ? "second" : "main" }).click();
+    const chosen = page.getByTestId("tab").filter({ hasText: tab === "second" ? "second" : "main" });
+    await chosen.click();
+    // Both graphs have this row, so a click before the app has switched selects the commit in the tab that was shown.
+    await expect(chosen.getByRole("tab")).toHaveAttribute("aria-selected", "true");
     await graph(page).getByText("Plans of restarted", { exact: true }).click();
   };
   try {
