@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { CursorTarget, Panels } from "../keyboard/panels";
 import { FileListMode } from "../../core/api-client";
 import { ChangeTarget, FileWriteAction } from "../../core/repository-types";
-import { ChosenFile, FileGroup, FileGroupId, targetKey, writable } from "../../state/with-changes";
+import { ChosenFile, FileGroup, FileGroupId, resolvable, targetKey, writable } from "../../state/with-changes";
 import { entryKey } from "../../state/with-writes";
 import { MenuItem } from "../../shared/menu-target";
 import { KeyHint } from "../keyboard/key-hint";
@@ -374,6 +374,11 @@ export class FileList {
   protected actionsOf(row: ListRow): FileWriteAction[] {
     if (!this.markable(row)) return [];
     return row.group === "unstaged" ? ["stage", "discard"] : ["unstage"];
+  }
+
+  /** Whether a conflicted entry offers Mark resolved. */
+  protected resolvable(row: FileRow): boolean {
+    return resolvable({ group: row.group, conflicted: row.file?.conflicted });
   }
 
   protected resolve(event: Event, action: "open" | "resolve", row: FileRow): void {

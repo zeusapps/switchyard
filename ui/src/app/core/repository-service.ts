@@ -508,6 +508,10 @@ function targetQuery(target: ChangeTarget): URLSearchParams {
     query.set("other", target.other);
     if (target.sinceSplit) query.set("sinceSplit", "true");
   }
+  if (target.kind === "compareWorking") {
+    query.set("base", target.base);
+    if (target.sinceSplit) query.set("sinceSplit", "true");
+  }
   return query;
 }
 

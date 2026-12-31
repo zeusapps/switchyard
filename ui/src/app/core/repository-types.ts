@@ -438,11 +438,15 @@ export interface ChangeList {
   sinceSplitApplied: boolean;
 }
 
-/** What is compared. Hashes are always full. The working tree is two targets, `unstaged` and `staged`. */
+/**
+ * What is compared. Hashes are always full. The working tree is two targets, `unstaged` and `staged`, and `compareWorking` is a
+ * commit against the files on the disk.
+ */
 export type ChangeTarget =
   | { kind: "commit" | "stash"; hash: string }
   | { kind: "unstaged" | "staged" }
-  | { kind: "compare"; base: string; other: string; sinceSplit: boolean };
+  | { kind: "compare"; base: string; other: string; sinceSplit: boolean }
+  | { kind: "compareWorking"; base: string; sinceSplit: boolean };
 
 export type FileDiffKind =
   | "text"

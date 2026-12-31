@@ -386,6 +386,7 @@ export class DiffView {
         case "unstaged": return "In the working folder";
         case "staged": return "In the index";
         case "compare": return `In ${target.other.slice(0, 7)}, the second side of the comparison`;
+        case "compareWorking": return "In the working folder";
       }
     }
     switch (target.kind) {
@@ -402,6 +403,7 @@ export class DiffView {
       case "unstaged": return "Working tree against the index";
       case "staged": return "Index against HEAD";
       case "compare": return `${target.base.slice(0, 7)} against ${target.other.slice(0, 7)}${target.sinceSplit ? " since the split" : ""}`;
+      case "compareWorking": return `${target.base.slice(0, 7)} against the uncommitted changes${target.sinceSplit ? " since the split" : ""}`;
     }
   });
   protected readonly fileKind = computed(() => {

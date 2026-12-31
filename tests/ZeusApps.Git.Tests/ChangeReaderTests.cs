@@ -378,6 +378,7 @@ public sealed class ChangeReaderTests
         await Assert.ThrowsAsync<ArgumentException>(() => open.ReadChangesAsync(ChangeTarget.ForStash(text)));
         await Assert.ThrowsAsync<ArgumentException>(() => open.ReadChangesAsync(ChangeTarget.ForCompare(text, full)));
         await Assert.ThrowsAsync<ArgumentException>(() => open.ReadChangesAsync(ChangeTarget.ForCompare(full, text)));
+        await Assert.ThrowsAsync<ArgumentException>(() => open.ReadChangesAsync(ChangeTarget.ForCompareWorking(text)));
         await Assert.ThrowsAsync<ArgumentException>(() => open.ReadFileDiffAsync(ChangeTarget.ForCommit(text), "file.txt"));
     }
 

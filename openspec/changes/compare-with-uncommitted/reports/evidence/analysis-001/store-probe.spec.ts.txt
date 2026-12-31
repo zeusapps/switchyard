@@ -1,0 +1,115 @@
+import { TestBed } from "@angular/core/testing";
+import { ApiClient } from "../core/api-client";
+import { LiveConnection } from "../core/live-connection";
+import { Highlighter } from "../core/highlighter";
+import { RepositoryService } from "../core/repository-service";
+import { RefActions } from "../layout/overlays/ref-actions";
+import { Actions } from "../layout/overlays/actions";
+import { AppStore } from "./app.store";
+import { changeList, changedFile, fakeService, hashOf, page, tabs } from "./fake-repository-service";
+
+const dirty = { modified: 1, added: 0, deleted: 0, hasChanges: true };
+const references = { version: 1, head: { hash: hashOf(0), branch: "main" }, local: [], remotes: [], tags: [], stashes: [], worktrees: [], brokenReferences: [] };
+const fileDiff = { path: "f.txt", oldPath: null, status: "modified", kind: "text", kinds: "+", lines: ["x"], conflicted: false, untracked: false } as never;
+
+function make(overrides: object) {
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: ApiClient, useValue: { savePreferences: async () => ({}) } },
+      { provide: LiveConnection, useValue: { open: () => undefined, confirmOpenFailed: async () => undefined } },
+      { provide: Highlighter, useValue: { highlight: async () => null, cancel: () => undefined } },
+      { provide: RefActions, useValue: {} },
+      { provide: RepositoryService, useValue: fakeService({ status: async () => dirty, references: async () => references, lookup: async (_i: string, h: string) => parseInt(h, 16), ...overrides } as never) },
+    ],
+  });
+  return TestBed.inject(AppStore);
+}
+
+const out: string[] = [];
+const say = (...a: unknown[]) => out.push(a.join(" "));
+describe("PROBE", () => {
+  afterAll(() => { throw new Error("RESULT\n" + out.join("\n")); });
+  it("P1 graph-only notice with the same HEAD", async () => {
+    const changes = vi.fn(async (_id: string, _target: { kind: string }) => changeList([changedFile("f.txt")]));
+    const diff = vi.fn(async () => fileDiff);
+    let version = 1;
+    const store = make({ changes, fileDiff: diff, graphPage: async (_i: string, s: number, c: number) => page(s, c, 30, version) });
+    store.applyTabList(tabs("a"));
+    await vi.waitFor(() => expect(store.graphs()["a"]?.status).toBe("ready"));
+    await vi.waitFor(() => expect(store.statuses()["a"]).toBeDefined());
+    await store.selectIndex("a", 5);
+    store.compareWorking("a");
+    TestBed.tick();
+    await vi.waitFor(() => expect(store.changes()["a"]?.parts[0].status).toBe("ready"));
+    const target = store.activeTargets()[0];
+    await store.openChosenFile("a", { ...changedFile("f.txt"), group: "files", target } as never);
+    changes.mockClear(); diff.mockClear();
+    for (let n = 0; n < 3; n++) {
+      version++;
+      store.applyChange({ id: "a", version, parts: ["graph", "sidebar"] } as never);
+      TestBed.tick();
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    say("P1 kind", target.kind, "3 graph-only notices, same HEAD -> list reads", changes.mock.calls.length, "diff reads", diff.mock.calls.length);
+    changes.mockClear(); diff.mockClear();
+    version++;
+    store.applyChange({ id: "a", version, parts: ["graph", "sidebar", "status"] } as never);
+    TestBed.tick();
+    await new Promise((r) => setTimeout(r, 20));
+    say("P1 one graph+status notice -> list reads", changes.mock.calls.length, "diff reads", diff.mock.calls.length);
+  });
+
+  for (const [ms, gap] of [[1100, 2000], [2500, 2000], [4500, 2000]]) {
+    it(`P2 list read of ${ms} ms, a notice each ${gap} ms`, async () => {
+      vi.useFakeTimers();
+      try {
+        let slow = false, n = 0, aborted = 0;
+        const changes = vi.fn((_id: string, _t: unknown, signal?: AbortSignal) => {
+          const list = changeList([changedFile(`v${++n}.txt`)]);
+          if (!slow) return Promise.resolve(list);
+          return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => resolve(list), ms);
+            signal?.addEventListener("abort", () => { aborted++; clearTimeout(timer); reject(new Error("aborted")); });
+          });
+        });
+        const store = make({ changes });
+        store.applyTabList(tabs("a"));
+        await vi.waitFor(() => expect(store.graphs()["a"]?.status).toBe("ready"));
+        await vi.waitFor(() => expect(store.statuses()["a"]).toBeDefined());
+        await store.selectIndex("a", 5);
+        store.compareWorking("a");
+        TestBed.tick();
+        await vi.waitFor(() => expect(store.changes()["a"]?.parts[0].status).toBe("ready"));
+        const shown = () => store.changes()["a"].parts[0].list!.files[0].path;
+        const first = shown();
+        slow = true; changes.mockClear();
+        for (let k = 0; k < 15; k++) {
+          store.applyChange({ id: "a", version: 2 + k, parts: ["status"] } as never);
+          await vi.advanceTimersByTimeAsync(gap);
+        }
+        say(`P2 read ${ms} ms: after 30 s of notices, reads begun ${changes.mock.calls.length}, aborted ${aborted}, list changed: ${shown() !== first}`);
+        await vi.advanceTimersByTimeAsync(6000);
+        say(`P2 read ${ms} ms: after the notices stop, list changed: ${shown() !== first}`);
+      } finally { vi.useRealTimers(); }
+    });
+  }
+
+  it("P3 'Compare with selected commit' while the uncommitted changes were chosen first", async () => {
+    const store = make({});
+    store.applyTabList(tabs("a"));
+    await vi.waitFor(() => expect(store.graphs()["a"]?.status).toBe("ready"));
+    await vi.waitFor(() => expect(store.statuses()["a"]).toBeDefined());
+    const actions = TestBed.inject(Actions);
+    const target = { kind: "commit", row: { kind: "commit", hash: hashOf(9), subject: "s" } } as never;
+    store.selectWorkingTree("a");
+    let titles: string[] = [];
+    try { titles = actions.menu(target).map((a) => a.title); } catch (e) { say("menu threw", (e as Error).message); }
+    say("P3 row of uncommitted changes selected alone; offers 'Compare with selected commit':", titles.includes("Compare with selected commit"));
+    await store.compareWith("a", 5);
+    const entry = actions.menu(target).find((a) => a.title === "Compare with selected commit");
+    say("P3 working:", store.comparisons()["a"].working, "selection", store.selections()["a"].index, "offered:", !!entry);
+    entry?.run();
+    await new Promise((r) => setTimeout(r, 20));
+    say("P3 after it on commit 9:", JSON.stringify(store.activeTargets()));
+  });
+});

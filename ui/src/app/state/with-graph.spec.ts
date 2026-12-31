@@ -338,6 +338,68 @@ describe("withGraph", () => {
       expect(store.comparisons()["a"]).toBeUndefined();
       expect(store.selections()["a"]).toBeDefined();
     });
+
+    it("compares a commit with the uncommitted changes in either order, and ending leaves what was chosen first", async () => {
+      const { store } = setup({ status: async () => dirty });
+      await store.loadGraph("a");
+      await store.loadStatus("a");
+      const working = (order: string) => ({ hash: "", index: -1, swapped: false, sinceSplit: false, working: order });
+
+      await store.selectIndex("a", 3);
+      store.compareWorking("a");
+      expect(store.comparisons()["a"]).toEqual(working("second"));
+      expect(store.selections()["a"].index).toBe(3);
+      store.compareWorking("a");
+      expect(store.comparisons()["a"]).toBeUndefined();
+      expect(store.selections()["a"].index).toBe(3);
+
+      store.selectWorkingTree("a");
+      await store.compareWith("a", 5);
+      expect(store.comparisons()["a"]).toEqual(working("first"));
+      expect(store.selections()["a"].index).toBe(5);
+      expect(store.workingTreeSelected()["a"]).toBeUndefined();
+      // The row that was chosen first does nothing again, as the selected commit does.
+      store.compareWorking("a");
+      expect(store.comparisons()["a"]).toEqual(working("first"));
+      // Another commit takes the second side, and it again ends the comparison.
+      await store.compareWith("a", 7);
+      expect(store.selections()["a"].index).toBe(7);
+      await store.compareWith("a", 7);
+      expect(store.comparisons()["a"]).toBeUndefined();
+      expect(store.workingTreeSelected()["a"]).toBe(true);
+    });
+
+    it("keeps a comparison with the uncommitted changes when the working tree becomes clean", async () => {
+      let status = dirty;
+      const { store } = setup({ status: async () => status });
+      await store.loadGraph("a");
+      await store.loadStatus("a");
+      store.selectWorkingTree("a");
+      await store.compareWith("a", 5);
+
+      status = { modified: 0, added: 0, deleted: 0, hasChanges: false };
+      await store.loadStatus("a");
+      expect(store.comparisons()["a"].working).toBe("first");
+
+      // There is no row to go back to, so the commit stays selected.
+      store.endComparison("a");
+      expect(store.comparisons()["a"]).toBeUndefined();
+      expect(store.selections()["a"].index).toBe(5);
+    });
+
+    it("puts a second commit in place of the uncommitted changes, and never swaps them", async () => {
+      const { store } = setup({ status: async () => dirty });
+      await store.loadGraph("a");
+      await store.loadStatus("a");
+      await store.selectIndex("a", 3);
+      store.compareWorking("a");
+
+      store.swapComparison("a");
+      expect(store.comparisons()["a"].swapped).toBe(false);
+
+      await store.compareWith("a", 10);
+      expect(store.comparisons()["a"]).toEqual({ hash: hashOf(10), index: 10, swapped: false, sinceSplit: false });
+    });
   });
 });
 

@@ -1,0 +1,8 @@
+opened while changing every 700 ms: list shown after ms 2488 | reads started 2 finished 1 aborted 0 | panel: M / d0/f2300.txt / +30 / −30
+   after the changes stop, list after ms 11
+   open comparison, 20 s of changes every 700 ms: count before 3507, during 3535, after 3536 | reads started 8, finished 8
+opened while changing every 1200 ms: list shown after ms 2486 | reads started 2 finished 1 aborted 0 | panel: churn-8.txt / untracked / +1 / −0
+   after the changes stop, list after ms 5
+   open comparison, 20 s of changes every 1200 ms: count before 3540, during 3556, after 3557 | reads started 11, finished 11
+baseline uncommitted changes, every 700 ms: count before undefined, during undefined, after undefined | reads 25, finished 21, median 391 ms
+click to diff while changing every 3 s, ms [ 880, 872, 1032, 891, 875, 906 ] errors []

@@ -3,6 +3,7 @@ import { ApiClient } from "../core/api-client";
 import { LiveConnection, LiveHandlers } from "../core/live-connection";
 import { Highlighter } from "../core/highlighter";
 import { RepositoryService } from "../core/repository-service";
+import { ChangeList, ChangeTarget, RepositoryChange } from "../core/repository-types";
 import { AppStore } from "./app.store";
 import { changeList, changedFile, fakeService, hashOf, page, tabs } from "./fake-repository-service";
 
@@ -340,6 +341,89 @@ describe("AppStore and the file list of the selection", () => {
     expect(store.activeTargets()).toEqual([{ kind: "compare", base: hashOf(9), other: hashOf(2), sinceSplit: false }]);
     store.swapComparison("a");
     expect(store.activeTargets()).toEqual([{ kind: "compare", base: hashOf(2), other: hashOf(9), sinceSplit: false }]);
+  });
+
+  /** Answers for the lists of a comparison with the files that each test lets through, and that end as a request does when aborted. */
+  function heldReads() {
+    const held: { base: string; signal: AbortSignal; answer: (path: string) => void }[] = [];
+    const changes = vi.fn((_id: string, target: ChangeTarget, signal?: AbortSignal) => {
+      if (target.kind !== "compareWorking") return Promise.resolve(changeList([]));
+      return new Promise<ChangeList>((resolve, reject) => {
+        held.push({ base: target.base, signal: signal!, answer: (path) => resolve(changeList([changedFile(path)])) });
+        signal!.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+      });
+    });
+    return { held, changes };
+  }
+
+  const changed = (id: string, ...parts: string[]): RepositoryChange => ({ id, version: 1, parts });
+  const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+  it("lets the read of a comparison with the files show its answer while notices come, reads once more, and ends it with another base", async () => {
+    const { held, changes } = heldReads();
+    const { store } = connected({ changes, status: async () => dirty });
+    store.applyTabList(tabs("a"));
+    await vi.waitFor(() => expect(store.statuses()["a"]).toBeDefined());
+    await store.selectIndex("a", 4);
+    store.compareWorking("a");
+    await vi.waitFor(() => expect(held).toHaveLength(1));
+    const shown = () => store.activeChanges()?.parts[0]?.list?.files[0]?.path;
+
+    // The first list is still being read.
+    for (let notice = 0; notice < 3; notice++) {
+      store.applyChange(changed("a", "status"));
+      await settle();
+    }
+    expect(held).toHaveLength(1);
+    expect(held[0].signal.aborted).toBe(false);
+    held[0].answer("first.txt");
+    await vi.waitFor(() => expect(held).toHaveLength(2));
+    expect(shown()).toBe("first.txt");
+    held[1].answer("second.txt");
+    await settle();
+    expect(shown()).toBe("second.txt");
+    expect(held).toHaveLength(2);
+
+    // Another base while a read runs: that read ends, and what follows is of the new base.
+    store.applyChange(changed("a", "status"));
+    await vi.waitFor(() => expect(held).toHaveLength(3));
+    store.applyChange(changed("a", "status"));
+    await settle();
+    await store.selectIndex("a", 6);
+    store.compareWorking("a");
+    await vi.waitFor(() => expect(held).toHaveLength(4));
+    expect(held[2].signal.aborted).toBe(true);
+    expect(held[3].base).toBe(hashOf(6));
+    held[3].answer("new-base.txt");
+    await vi.waitFor(() => expect(held).toHaveLength(5));
+    expect(held[4].base).toBe(hashOf(6));
+    held[4].answer("new-base.txt");
+    await settle();
+    expect(held).toHaveLength(5);
+  });
+
+  it("reads a comparison with the files again after a change of the history only when the checked-out commit changed", async () => {
+    let head = hashOf(0);
+    const changes = vi.fn(async (_id: string, _target: ChangeTarget) => changeList([]));
+    const graphPage = vi.fn(async (_id: string, start: number, count: number) => ({ ...page(start, count, 450), head: { hash: head, branch: "main" } }));
+    const { store } = connected({ changes, graphPage, status: async () => dirty, lookup: async () => 4 });
+    store.applyTabList(tabs("a"));
+    await vi.waitFor(() => expect(store.statuses()["a"]).toBeDefined());
+    await store.selectIndex("a", 4);
+    store.compareWorking("a");
+    const reads = () => changes.mock.calls.filter(([, target]) => target.kind === "compareWorking").length;
+    await vi.waitFor(() => expect(reads()).toBe(1));
+
+    store.applyChange(changed("a", "graph"));
+    await settle();
+    expect(graphPage).toHaveBeenCalledTimes(2);
+    expect(reads()).toBe(1);
+
+    head = hashOf(1);
+    store.applyChange(changed("a", "graph"));
+    await vi.waitFor(() => expect(reads()).toBe(2));
+    await settle();
+    expect(reads()).toBe(2);
   });
 
   it("shows the links of the working folder in the uncommitted changes, and without changes in the checked-out commit alone", async () => {

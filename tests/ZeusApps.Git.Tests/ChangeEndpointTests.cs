@@ -140,6 +140,28 @@ public sealed class ChangeEndpointTests
     }
 
     [Fact]
+    public async Task A_comparison_with_the_working_tree_is_listed_and_shown_without_a_hash_for_line_writes()
+    {
+        using var repo = new GitTestRepo();
+        var commit = repo.Commit("one", "file.txt", content: "old\n");
+        repo.WriteFile("file.txt", "new\n");
+        var (app, api, id) = await OpenAsync(repo);
+        await using var _ = app;
+        var query = $"kind=compareWorking&base={commit}&sinceSplit=true";
+
+        var (_, list) = await api.GetAsync(Changes(id, query));
+        var (_, diff) = await api.GetAsync(Diff(id, query, "file.txt"));
+        var (_, content) = await api.GetAsync($"/api/repositories/{id}/files/content?{query}&path=file.txt");
+
+        Assert.Equal(["file.txt"], Paths(list));
+        Assert.True(list.GetProperty("sinceSplitApplied").GetBoolean());
+        Assert.Equal(commit, list.GetProperty("commonAncestor").GetString());
+        Assert.Equal("-+", diff.GetProperty("kinds").GetString());
+        Assert.Equal(JsonValueKind.Null, diff.GetProperty("hash").ValueKind);
+        Assert.Equal("new", content.GetProperty("lines")[0].GetString());
+    }
+
+    [Fact]
     public async Task A_short_hash_a_revision_expression_and_a_missing_target_are_refused_with_400()
     {
         using var repo = new GitTestRepo();
@@ -155,6 +177,8 @@ public sealed class ChangeEndpointTests
             "kind=commit&hash=--output=x",
             "kind=commit",
             $"kind=compare&base={commit}&other=main",
+            "kind=compareWorking",
+            "kind=compareWorking&base=main",
             "kind=whatever",
             string.Empty,
         })

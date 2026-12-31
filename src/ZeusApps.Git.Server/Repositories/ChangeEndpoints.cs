@@ -54,7 +54,8 @@ internal sealed record FolderEntryDto(string Name, string Path, string Type);
 
 /// <summary>
 /// The changes of a target and one file's diff (decisions 1 to 4 and 10 of the diff change), and the files of the version it shows. The target is given as query fields
-/// <c>kind</c>, <c>hash</c>, <c>base</c>, <c>other</c> and <c>sinceSplit</c>. A refused hash or path is a 400, git's own failure a
+/// <c>kind</c>, <c>hash</c>, <c>base</c>, <c>other</c> and <c>sinceSplit</c>. The kind <c>compareWorking</c> takes <c>base</c> and
+/// <c>sinceSplit</c>. A refused hash or path is a 400, git's own failure a
 /// 500 with its message. Both reads take the request's cancellation token, so an ended request ends the git process.
 /// </summary>
 internal static class ChangeEndpoints
@@ -181,11 +182,12 @@ internal static class ChangeEndpoints
             "unstaged" => ChangeTarget.Unstaged,
             "staged" => ChangeTarget.Staged,
             "compare" => new ChangeTarget(ChangeTargetKind.Compare, Base: baseHash, Other: other, SinceSplit: sinceSplit ?? false),
+            "compareWorking" => new ChangeTarget(ChangeTargetKind.CompareWorking, Base: baseHash, SinceSplit: sinceSplit ?? false),
             _ => null,
         };
 
         return target is null
-            ? Task.FromResult(Results.BadRequest(new { error = "The kind must be commit, stash, unstaged, staged or compare." }))
+            ? Task.FromResult(Results.BadRequest(new { error = "The kind must be commit, stash, unstaged, staged, compare or compareWorking." }))
             : RepositoryEndpoints.WithTab(manager, id, async tab =>
             {
                 try

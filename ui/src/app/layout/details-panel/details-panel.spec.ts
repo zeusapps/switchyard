@@ -7,7 +7,7 @@ import { DetailsPanel } from "./details-panel";
 
 const HASH = "a".repeat(40);
 
-function setup(summary = summaryOf(HASH, { message: "Subject\n\nBody\n\nCo-authored-by: Claude <noreply@anthropic.com>\nCo-authored-by: Bob Stone <bob@example.test>\nCo-authored-by: Pat Nomail" })) {
+function setup(summary = summaryOf(HASH, { message: "Subject\n\nBody\n\nCo-authored-by: Claude <noreply@anthropic.com>\nCo-authored-by: Bob Stone <bob@example.test>\nCo-authored-by: Pat Nomail" }), overrides: object = {}) {
   const sources = signal<Record<string, string>>({ "ada@example.test": "/api/avatars/k1", "noreply@anthropic.com": "agent-pictures/claude.svg" });
   const wantPicture = vi.fn();
   const pictureFor = (email: string) => sources()[email.toLowerCase()] ?? null;
@@ -34,14 +34,31 @@ function setup(summary = summaryOf(HASH, { message: "Subject\n\nBody\n\nCo-autho
     activeFolders: () => undefined,
     activeExpandedFolders: () => ({}),
     loadFileIcons: vi.fn(),
+    keyHints: () => false,
     pictureFor: () => pictureFor,
     wantPicture,
+    ...overrides,
   };
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: Actions, useValue: {} }] });
   const fixture = TestBed.createComponent(DetailsPanel);
   fixture.detectChanges();
   return { fixture, element: fixture.nativeElement as HTMLElement, sources };
 }
+
+describe("DetailsPanel comparison with the uncommitted changes", () => {
+  it("names that side, has the switch for the split and no swap", () => {
+    const { element } = setup(undefined, {
+      activeTargets: () => [{ kind: "compareWorking", base: HASH, sinceSplit: false }],
+      comparisons: () => ({ tab: { hash: "", index: -1, swapped: false, sinceSplit: false, working: "second" } }),
+      selections: () => ({ tab: { hash: HASH, index: 0 } }),
+    });
+    const sides = element.querySelector("[data-testid=comparison-sides]")!;
+    expect(sides.textContent).toContain(HASH.slice(0, 7));
+    expect(sides.textContent).toContain("Uncommitted changes");
+    expect(element.querySelector("[data-testid=comparison-since-split]")).not.toBeNull();
+    expect(element.querySelector("[data-testid=comparison-swap]")).toBeNull();
+  });
+});
 
 const source = (element: Element | null) => element?.querySelector("img")?.getAttribute("src") ?? null;
 

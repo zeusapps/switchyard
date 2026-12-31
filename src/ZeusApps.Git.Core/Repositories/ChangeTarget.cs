@@ -16,6 +16,12 @@ public enum ChangeTargetKind
 
     /// <summary>Two commits, or the second against the merge base of the two.</summary>
     Compare,
+
+    /// <summary>
+    /// A commit, or its merge base with <c>HEAD</c>, against the working tree, with staged, unstaged and untracked changes together.
+    /// The commit is always the base, and nothing of this target can be staged, unstaged or discarded.
+    /// </summary>
+    CompareWorking,
 }
 
 /// <summary>
@@ -35,6 +41,9 @@ public sealed record ChangeTarget(ChangeTargetKind Kind, string? Hash = null, st
     public static ChangeTarget ForCompare(string baseHash, string otherHash, bool sinceSplit = false) =>
         new(ChangeTargetKind.Compare, Base: baseHash, Other: otherHash, SinceSplit: sinceSplit);
 
+    public static ChangeTarget ForCompareWorking(string baseHash, bool sinceSplit = false) =>
+        new(ChangeTargetKind.CompareWorking, Base: baseHash, SinceSplit: sinceSplit);
+
     /// <exception cref="ArgumentException">A hash the target needs is missing or is not a full hash.</exception>
     internal void Validate()
     {
@@ -46,6 +55,9 @@ public sealed record ChangeTarget(ChangeTargetKind Kind, string? Hash = null, st
             case ChangeTargetKind.Compare:
                 RequireHash(Base);
                 RequireHash(Other);
+                break;
+            case ChangeTargetKind.CompareWorking:
+                RequireHash(Base);
                 break;
         }
     }

@@ -1,0 +1,17 @@
+git operations 202 failed 0 reads 69 bad answers 0
+
+
+PASS git commands of the terminal all worked while the comparison was read  0
+PASS every read answered 200  0
+PASS list is the right one at the end  [143,143]
+PASS diff shows the end state
+PASS comparison still shown
+panel: Comparing with uncommitted changes End comparison | cc944c8 Base here → Uncommitted changes
+PASS UI lists untracked late file
+PASS index.lock not left
+delayed 1 released 1 shown ["0last.txt","0live.txt"]
+PASS late list answer of the old base does not show  2
+PASS late diff answer of the old base does not show  [2,0]
+PASS no unexpected console errors  []
+left index copies 1
+failures 0

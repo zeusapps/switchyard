@@ -30,7 +30,7 @@ With one commit selected, Ctrl+click (Cmd+click on macOS) on another commit or s
 ## ADDED Requirements
 
 ### Requirement: Comparison with the files as they are now
-A comparison with the uncommitted changes SHALL list every file that differs between the commit and the working tree, staged, unstaged and untracked changes together, each file once. The commit SHALL be the base, and swapping SHALL be unavailable. Ignored files SHALL NOT be listed.
+A comparison with the uncommitted changes SHALL list every file that differs between the commit and the working tree, staged, unstaged and untracked changes together, each file once. The commit SHALL be the base, and swapping SHALL be unavailable. Ignored files SHALL NOT be listed. A file that the commit has and that is untracked now SHALL be listed as untracked, with its whole content as added.
 
 #### Scenario: Committed, staged, unstaged and untracked
 - **GIVEN** since the chosen commit one file was changed by a later commit, one is staged, one is changed and not staged, and one is untracked

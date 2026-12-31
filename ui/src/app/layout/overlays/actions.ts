@@ -10,7 +10,7 @@ import { errorText } from "../../state/notice";
 import type { WorkingLink } from "../../core/repository-types";
 import { rowAt } from "../../state/with-graph";
 import { MenuTarget } from "../../state/with-overlay";
-import { ChosenFile, FileGroupId, groupsOf, writable } from "../../state/with-changes";
+import { ChosenFile, FileGroupId, groupsOf, resolvable, writable } from "../../state/with-changes";
 import { RefActions, stashIndex } from "./ref-actions";
 import { isMac } from "../../shared/platform";
 import { GROUPS, KEY_LAYOUTS, KeyMap, Place, keyFor, layoutOf } from "./keymap";
@@ -568,7 +568,7 @@ export class Actions {
   /** Stages a conflicted file. Conflict markers that are left in it are asked about first. */
   async markResolved(file: ChosenFile): Promise<void> {
     const id = this.store.activeId();
-    if (!id || !file.conflicted) return;
+    if (!id || !resolvable(file)) return;
     const outcome = await this.store.markResolved(id, file.path, false);
     if (typeof outcome !== "object") return;
     const unreadable = !outcome.markers;
@@ -982,7 +982,7 @@ export class Actions {
     if (selection) actions.push(this.hash(selection.hash));
     if (id && store.activeComparison()) {
       add("History", "end", "End comparison", () => store.endComparison(id));
-      add("History", "swap", "Swap comparison", () => store.swapComparison(id));
+      if (!store.activeComparison()!.working) add("History", "swap", "Swap comparison", () => store.swapComparison(id));
     }
     if (id && store.activeStatus()?.hasChanges) {
       add("History", "working", "Show uncommitted changes", () => {
@@ -999,9 +999,9 @@ export class Actions {
         add("Changes", "unstage-file", "Unstage file", () => this.writeFiles("unstage", [chosen]));
       }
     }
-    if (id && chosen?.conflicted && chosen.group === "conflicted") {
+    if (id && chosen?.conflicted) {
       add("Changes", "open-editor", "Open conflicted file in editor", () => this.openInEditor(chosen));
-      add("Changes", "mark-resolved", "Mark conflicted file resolved", () => void this.markResolved(chosen));
+      if (resolvable(chosen)) add("Changes", "mark-resolved", "Mark conflicted file resolved", () => void this.markResolved(chosen));
     }
     if (id && store.activeWorkingTreeSelected()) {
       const groups = groupsOf(store.activeChanges());
@@ -1140,10 +1140,12 @@ export class Actions {
     const selected = this.store.activeSelection();
     const selectedRow = selected ? rowAt(this.store.activeGraph(), selected.index)?.row : undefined;
     const commit = selected && selectedRow?.kind === "commit" ? selected.hash : refs.head.hash;
+    // With the row of the uncommitted changes chosen first, the commit of the selection is the compared one.
+    const chosenAs = this.store.activeComparison()?.working === "first" ? "compared" : "selected";
     if (buttons.branch.enabled) add("Branch", "create-branch", "Create branch", () => this.refs.createBranch());
     if (commit) {
-      if (selected && commit === selected.hash && commit !== refs.head.hash) add("Branch", "create-branch-here", "Create branch at the selected commit", () => this.refs.createBranch(commit));
-      add("Tag", "create-tag", commit === selected?.hash ? "Create tag at the selected commit" : "Create tag at the checked-out commit", () => this.refs.createTag(commit));
+      if (selected && commit === selected.hash && commit !== refs.head.hash) add("Branch", "create-branch-here", `Create branch at the ${chosenAs} commit`, () => this.refs.createBranch(commit));
+      add("Tag", "create-tag", commit === selected?.hash ? `Create tag at the ${chosenAs} commit` : "Create tag at the checked-out commit", () => this.refs.createTag(commit));
     }
     for (const branch of refs.local) {
       if (!branch.isHead) add("Check out", `checkout-${branch.name}`, `Check out ${branch.name}`, () => this.refs.checkout("local", branch.name, branch.targetHash));
@@ -1371,9 +1373,8 @@ export class Actions {
           write.push({ ...item("unstage", many ? `Unstage ${plural(chosen.length, "file")}` : "Unstage", () => this.writeFiles("unstage", chosen)), shortcut: this.keyOf("stage-cursor") });
         }
       }
-      const conflict: Action[] = file.conflicted
-        ? [item("open-editor", "Open in editor", () => this.openInEditor(file)), item("mark-resolved", "Mark resolved", () => void this.markResolved(file))]
-        : [];
+      const conflict: Action[] = file.conflicted ? [item("open-editor", "Open in editor", () => this.openInEditor(file))] : [];
+      if (resolvable(file)) conflict.push(item("mark-resolved", "Mark resolved", () => void this.markResolved(file)));
       return [
         item("open", file.unchanged ? "Open file" : "Open changes", () => this.store.openChosenFile(id, file)),
         ...write,
@@ -1397,12 +1398,20 @@ export class Actions {
       ? [this.hash(hash), this.copy("short", "Copy short hash", hash.slice(0, 7)), this.copy("subject", "Copy subject", target.row.subject)]
       : [item("jump", "Show in graph", () => this.jump(id, hash)), this.copy("name", "Copy name", target.row.title)];
     const selection = this.store.activeSelection();
-    if (selection && selection.hash !== hash) {
+    // Beside a comparison whose first side is the uncommitted changes, the selection is the compared commit and not a selected one.
+    if (selection && selection.hash !== hash && this.store.activeComparison()?.working !== "first") {
       actions.push(item("compare", "Compare with selected commit", () => {
         this.showGraph(id);
         void this.store.compareHash(id, hash);
       }));
     }
+    actions.push({
+      ...item("compare-working", "Compare with uncommitted changes", () => {
+        this.showGraph(id);
+        void this.store.compareHashWithWorking(id, hash);
+      }),
+      disabled: !this.store.statuses()[id]?.hasChanges,
+    });
     return [...actions, ...this.referenceActions(id, target, hash, item)];
   }
 }

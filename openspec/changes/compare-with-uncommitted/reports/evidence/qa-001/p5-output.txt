@@ -1,0 +1,63 @@
+LIST [
+ "modified .gitignore +1 -0",
+ "modified both.txt +2 -2",
+ "added? cached.txt +2 -0",
+ "deleted cachedign.txt +0 -2",
+ "modified! conflict.txt +null -null",
+ "modified crlf.txt +3 -3",
+ "deleted del.txt +0 -2",
+ "modified mod +1 -1",
+ "renamed old name.txt -> new name.txt +0 -0",
+ "modified pic.png +null -null",
+ "added? readd.txt +1 -0",
+ "added? readdsame.txt +2 -0",
+ "deleted tofolder +0 -2",
+ "added? tofolder/inner.txt +1 -0",
+ "added? untracked/deep/u.txt +1 -0"
+]
+PASS each path once
+PASS ignored not listed
+PASS taken-back change not listed
+PASS one row for readd / readdsame / cached
+DIFF .gitignore 200 {"kind":"text","status":"modified","conflicted":false,"untracked":false,"lines":["*.log","cachedign.txt"]}
+DIFF both.txt 200 {"kind":"text","status":"modified","conflicted":false,"untracked":false,"lines":["both.txt base","second","staged","unstaged"]}
+DIFF cached.txt 200 {"kind":"text","status":"added","conflicted":false,"untracked":true,"lines":["cached.txt base","second"]}
+DIFF cachedign.txt 200 {"kind":"text","status":"deleted","conflicted":false,"untracked":false,"lines":["cachedign.txt base","second"]}
+DIFF conflict.txt 200 {"kind":"text","status":"modified","conflicted":true,"untracked":false,"lines":["conflict.txt base","second","<<<<<<< HEAD","ours","=======","theirs",">>>>>>> side"]}
+DIFF crlf.txt 200 {"kind":"lineEndingsOnly","status":"modified","conflicted":false,"untracked":false,"lines":[]}
+DIFF del.txt 200 {"kind":"text","status":"deleted","conflicted":false,"untracked":false,"lines":["del.txt base","second"]}
+DIFF mod 200 {"kind":"submodule","status":"modified","conflicted":false,"untracked":false,"lines":[]}
+DIFF new name.txt 200 {"kind":"text","status":"renamed","conflicted":false,"untracked":false,"lines":[]}
+DIFF pic.png 200 {"kind":"binary","status":"modified","conflicted":false,"untracked":false,"lines":[]}
+DIFF readd.txt 200 {"kind":"text","status":"added","conflicted":false,"untracked":true,"lines":["different now"]}
+DIFF readdsame.txt 200 {"kind":"text","status":"added","conflicted":false,"untracked":true,"lines":["readdsame.txt base","second"]}
+DIFF tofolder 200 {"kind":"text","status":"deleted","conflicted":false,"untracked":false,"lines":["tofolder base","second"]}
+DIFF tofolder/inner.txt 200 {"kind":"text","status":"added","conflicted":false,"untracked":true,"lines":["inner"]}
+DIFF untracked/deep/u.txt 200 {"kind":"text","status":"added","conflicted":false,"untracked":true,"lines":["u"]}
+PASS no common ancestor: plain comparison, split not applied  {"s":200,"n":15,"a":null,"applied":false}
+-- invalid input
+ERR no base 400 {"error":"A full commit hash is expected."}
+ERR short 400 {"error":"A full commit hash is expected."}
+ERR ref name 400 {"error":"A full commit hash is expected."}
+ERR option 400 {"error":"A full commit hash is expected."}
+ERR unknown hash 500 {"error":"fatal: Not a valid commit name 1111111111111111111111111111111111111111"}
+ERR unknown split 500 {"error":"fatal: Not a valid commit name 1111111111111111111111111111111111111111"}
+ERR blob 500 {"error":"error: object c10ccce14dfeb88dbab3fe88011410cb3c861670 is a blob, not a commit\nfatal: Not a valid commit name c10ccce14dfeb88dbab3fe88011410cb3c861670"}
+ERR bad bool 400 ""
+ERR bad kind 400 {"error":"The kind must be commit, stash, unstaged, staged, compare or compareWorking."}
+DIFFERR nope.txt 200 {"kind":"unchanged","status":"modified","path":"nope.txt","oldPath":null,"oldMode":"000000","newMode":"000000","kinds":"","lines":[],"oldNoFinalNewline":false,"newNoFinalNewline":false,"oldSize":null,
+DIFFERR ../x 400 {"error":"A path inside the repository is expected. (Parameter 'path')"}
+DIFFERR trace.log 200 {"kind":"unchanged","status":"modified","path":"trace.log","oldPath":null,"oldMode":"000000","newMode":"000000","kinds":"","lines":[],"oldNoFinalNewline":false,"newNoFinalNewline":false,"oldSize":null
+DIFFERR back.txt 200 {"kind":"unchanged","status":"modified","path":"back.txt","oldPath":null,"oldMode":"000000","newMode":"000000","kinds":"","lines":[],"oldNoFinalNewline":false,"newNoFinalNewline":false,"oldSize":null,
+DIFFERR .git/config 200 {"kind":"unchanged","status":"modified","path":".git/config","oldPath":null,"oldMode":"000000","newMode":"000000","kinds":"","lines":[],"oldNoFinalNewline":false,"newNoFinalNewline":false,"oldSize":nu
+BASELINE unstaged ["modified .gitignore +1 -0","modified back.txt +1 -1","modified both.txt +1 -1","added? cached.txt +2 -0","modified! conflict.txt +null -null","modified crlf.txt +3 -3","deleted del.txt +0 -2","modified mod +1 -1","modified pic.png +null -null","added? readd.txt +1 -0","added? readdsame.txt +2 -0","deleted tofolder +0 -2","added? tofolder/inner.txt +1 -0","added? untracked/deep/u.txt +1 -0"]
+BASELINE staged ["modified both.txt +1 -1","deleted cached.txt +0 -2","deleted cachedign.txt +0 -2","renamed old name.txt -> new name.txt +0 -0"]
+BASE compare unknown hash 500 compare unknown path {"kind":"unchanged","status":"modified","path":"nope.txt","oldPath":null,"oldMod
+UNKNOWN TAB 404
+PASS state unchanged by all reads (index bytes too)
+STASH BASE ["modified both.txt +2 -1","modified del.txt +1 -2","added? kept-new.txt +1 -0"]
+STASH SPLIT ["modified del.txt +1 -2","added? kept-new.txt +1 -0"] true
+PASS clean tree vs HEAD is empty  []
+UNBORN 200 false ["deleted .gitignore +0 -1","deleted .gitmodules +0 -3","deleted [a]x.txt +0 -2","deleted back.txt +0 -1","deleted both.txt +0 -2","deleted cached.txt +0 -2","deleted cachedign.txt +0 -2","deleted conflict.txt +0 -2","deleted crlf.txt +0 -3","deleted del.txt +0 -2","deleted mod +0 -1","deleted old name.txt +0 -10","added? only.txt +1 -0","deleted pic.png +null -null","deleted readd.txt +0 -2","deleted readdsame.txt +0 -2","deleted tofolder +0 -2","deleted пример файл.txt +0 -2"]
+errors 
+failures 0

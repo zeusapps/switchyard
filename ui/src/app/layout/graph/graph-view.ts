@@ -46,6 +46,10 @@ export class GraphView {
   protected readonly selection = computed<Selection | null>(() => this.store.selections()[this.repositoryId()] ?? null);
   protected readonly comparison = computed<Comparison | undefined>(() => this.store.comparisons()[this.repositoryId()]);
   protected readonly workingTreeSelected = computed(() => this.store.workingTreeSelected()[this.repositoryId()] ?? false);
+  /** The uncommitted changes row is what was chosen first: alone, or as a side of a comparison. The keys go on from it. */
+  protected readonly onWorkingTree = computed(() => this.workingTreeSelected() || this.comparison()?.working === "first");
+  /** The uncommitted changes row is the second side of the comparison. */
+  protected readonly workingTreeCompared = computed(() => this.comparison()?.working === "second");
   protected readonly wip = computed(() => {
     const status = this.status();
     return status?.hasChanges ? status : null;
@@ -136,7 +140,7 @@ export class GraphView {
   protected readonly wipColumn = computed(() => this.data()?.headColumn ?? 0);
 
   protected readonly activeDescendant = computed(() => {
-    if (this.workingTreeSelected() && this.wip()) return "row-wip";
+    if (this.onWorkingTree() && this.wip()) return "row-wip";
     const hash = this.selection()?.hash;
     return hash ? `row-${hash}` : null;
   });
@@ -264,6 +268,20 @@ export class GraphView {
     if (row && (label.kind === "local" || label.kind === "remote")) this.refActions.checkout(label.kind === "remote" ? "remote-branch" : "local", label.name, row.hash);
   }
 
+  /** The row is marked as the selection: the side of a comparison that was chosen first. */
+  protected isSelected(index: number): boolean {
+    if (index < 0) return this.onWorkingTree();
+    return this.comparison()?.working !== "first" && this.selection()?.index === index;
+  }
+
+  /** The row is marked as the second side of the comparison. */
+  protected isCompared(index: number): boolean {
+    const comparison = this.comparison();
+    if (index < 0) return this.workingTreeCompared();
+    if (comparison?.working) return comparison.working === "first" && this.selection()?.index === index;
+    return comparison?.index === index;
+  }
+
   protected select(index: number, event?: MouseEvent): void {
     if (event && mainModifier(event)) void this.store.compareWith(this.repositoryId(), index);
     else void this.store.selectIndex(this.repositoryId(), index);
@@ -274,8 +292,9 @@ export class GraphView {
     if (!this.store.overlay()) this.overflow.set(null);
   }
 
-  protected selectWorkingTree(): void {
-    this.store.selectWorkingTree(this.repositoryId());
+  protected selectWorkingTree(event?: MouseEvent): void {
+    if (event && mainModifier(event)) this.store.compareWorking(this.repositoryId());
+    else this.store.selectWorkingTree(this.repositoryId());
   }
 
   protected setLabelsWidth(width: number): void {
@@ -300,7 +319,7 @@ export class GraphView {
       }
       return;
     }
-    const onWip = this.workingTreeSelected() && !!this.wip();
+    const onWip = this.onWorkingTree() && !!this.wip();
     const current = onWip ? -1 : (this.selection()?.index ?? -1);
     const page = Math.max(1, Math.floor((this.viewport()?.getViewportSize() ?? 0) / ROW_HEIGHT) - 1);
     let next: number;
@@ -336,7 +355,7 @@ export class GraphView {
 
   /** Scrolls the selected commit into view, for the menu that the menu key opens at it. */
   protected revealCursor(): void {
-    const index = this.workingTreeSelected() ? -1 : (this.selection()?.index ?? -1);
+    const index = this.onWorkingTree() && this.wip() ? -1 : (this.selection()?.index ?? -1);
     if (index >= 0) this.reveal(index + this.offset());
   }
 

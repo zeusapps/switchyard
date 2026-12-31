@@ -1,0 +1,26 @@
+first list shown after ms 1410
+count text DETAILS | Comparing with uncommitted changes | End comparison | d39d952 | Oldest one | → | Uncommitted changes |  | Common ancestor: d39d952. |  | Compare since the common ancestor | CHANGED FILES | List | Tree
+opening | list: 1 started, 1 finished, 0 aborted, median 1276 ms, max 1276 ms | diff: 0 started, 0 finished, 0 aborted, median undefined ms, max undefined ms | max at once {"list":1}
+change every 400 ms (16 changes in 25204 ms) | list: 16 started, 0 finished, 15 aborted, median undefined ms, max undefined ms | diff: 16 started, 15 finished, 0 aborted, median 1328 ms, max 1695 ms | max at once {"list":2,"diff":1}
+   ui frame latency max ms 9 git children max seen 1 entries drawn 37 has newest churn file in list count: 3501 files
+   list reads finished while changing: 0
+   rest: requests started more than 4 s after the last change: 0 | last read ended ms after stop: 1236 | git children now 0 | open 0
+change every 1000 ms (13 changes in 26131 ms) | list: 13 started, 12 finished, 0 aborted, median 1883 ms, max 2028 ms | diff: 13 started, 12 finished, 0 aborted, median 428 ms, max 507 ms | max at once {"list":1,"diff":1}
+   ui frame latency max ms 39 git children max seen 1 entries drawn 37 has newest churn file in list count: 3530 files
+   list reads finished while changing: 11
+   rest: requests started more than 4 s after the last change: 0 | last read ended ms after stop: 979 | git children now 0 | open 0
+change every 2000 ms (8 changes in 25096 ms) | list: 8 started, 8 finished, 0 aborted, median 1801 ms, max 1824 ms | diff: 8 started, 8 finished, 0 aborted, median 1283 ms, max 1396 ms | max at once {"list":1,"diff":1}
+   ui frame latency max ms 11 git children max seen 1 entries drawn 37 has newest churn file in list count: 3538 files
+   list reads finished while changing: 7
+   rest: requests started more than 4 s after the last change: 0 | last read ended ms after stop: -586 | git children now 0 | open 0
+change every 4000 ms (5 changes in 24706 ms) | list: 5 started, 5 finished, 0 aborted, median 2079 ms, max 2193 ms | diff: 5 started, 5 finished, 0 aborted, median 651 ms, max 694 ms | max at once {"list":1,"diff":1}
+   ui frame latency max ms 4 git children max seen 1 entries drawn 37 has newest churn file in list count: 3543 files
+   list reads finished while changing: 5
+   rest: requests started more than 4 s after the last change: 0 | last read ended ms after stop: -2023 | git children now 0 | open 0
+click fail f1.txt
+click fail f50.txt
+click fail f100.txt
+click fail f150.txt
+click to diff while changing every 1.5 s, ms [ 40032, 40019, 40028, 40025 ]
+left index copies 2
+console errors []

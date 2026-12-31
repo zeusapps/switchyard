@@ -1,0 +1,16 @@
+PASS uncommitted: conflicted file menu has Mark resolved  ["Open changes","Open in editor","Mark resolved","Copy file path","Copy file name"]
+PASS row first: menu of the compared commit has no 'Compare with selected commit'  ["Copy commit hash","Copy short hash","Copy subject","Compare with uncommitted changes","Create branch here","New worktree from here","Create tag here"]
+PASS row first: menu of another commit has no 'Compare with selected commit'  ["Copy commit hash","Copy short hash","Copy subject","Compare with uncommitted changes","Create branch here","New worktree from here","Create tag here"]
+PASS comparison: conflicted file menu has no Mark resolved, has Open in editor  ["Open changes","Open in editor","Copy file path","Copy file name"]
+   panel 'conflicted' in comparison: [ 'Open conflicted file in editor', 'Find commits for “conflicted”' ]
+PASS comparison: command panel has no Mark resolved  ["Open conflicted file in editor","Find commits for “conflicted”"]
+PASS commit first: menu of another commit offers 'Compare with selected commit'  ["Copy commit hash","Copy short hash","Copy subject","Compare with selected commit","Compare with uncommitted changes","Create branch here","New worktree from here","Create tag here"]
+PASS one commit selected: offered  ["Copy commit hash","Copy short hash","Copy subject","Compare with selected commit","Compare with uncommitted changes","Create branch here","New worktree from here","Create tag here"]
+PASS two commits: offered on a third commit  ["Copy commit hash","Copy short hash","Copy subject","Compare with selected commit","Compare with uncommitted changes","Create branch here","New worktree from here","Create tag here"]
+PASS two commits: offered on the second side  ["Copy commit hash","Copy short hash","Copy subject","Compare with selected commit","Compare with uncommitted changes","Create branch here","New worktree from here","Create tag here"]
+PASS two commits: the entry changes the second side  ["later.txt"]
+PASS uncommitted: command panel has Mark resolved  ["Open conflicted file in editor","Mark conflicted file resolved","Find commits for “conflicted”"]
+PASS Mark resolved works  M  conflict.txt
+
+PASS no console errors  []
+failures 0

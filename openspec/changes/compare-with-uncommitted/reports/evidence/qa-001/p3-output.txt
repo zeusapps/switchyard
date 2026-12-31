@@ -1,0 +1,25 @@
+names []
+PASS scroll place stays  [{"top":3000,"line":"old 100"},{"top":3000,"line":"old 100"}]
+PASS cursor stays on the file  ["M long.txt +200 −200","M long.txt +200 −200"]
+split names [ 'a.txt', 'feat.txt', 'long.txt', 'new-file.txt', 'z.txt' ]
+PASS split: main's work not listed
+after merge [ 'a.txt', 'feat.txt', 'long.txt', 'new-file.txt', 'z.txt' ] Comparing with uncommitted changes End comparison 3c5502e Main work main → Uncommitted changes  Common ancestor: 3c5502e.  Compare since the common ancestor
+PASS split follows the new merge base: main's file is not listed after the merge
+unsplit after merge [ 'a.txt', 'feat.txt', 'long.txt', 'new-file.txt', 'z.txt' ]
+PASS clean: wip row gone, comparison stays
+PASS clean: list still there
+PASS dirty again: followed, wip marked
+after switch to main [] diff open 1
+PASS clean switch of branch is followed  []
+PASS other tab has no comparison
+PASS tab back: comparison and the change made while away  ["a.txt","feat.txt","long.txt","new-file.txt","while-away.txt","z.txt"]
+PASS tab back after commit while away
+empty text: The files are the same as in the commit.
+PASS amend: comparison of the gone commit ends (chosen second)
+PASS amend: ends and returns to uncommitted changes (chosen first)
+after ArrowDown panel 0 wip selected false
+PASS Escape in the graph ends it
+PASS Ctrl+click on the second side again ends it
+PASS chosen first: Ctrl+click on the commit again ends it
+PASS no console errors  []
+failures 0
