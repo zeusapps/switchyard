@@ -218,6 +218,13 @@ Open 0 · deferred 5 · verified 10 · dismissed 0 · duplicate 1
 - PM's hygiene search over what was written after QA 2's report (this ledger, the tasks, the roadmap, the Mac checklist): no hit.
 - Accepted by the PM. Gate B: see User decisions. The change is committed on its branch with its artifacts; `main` with step 10g is then merged into the branch, and the roadmap gets the status and the completion note of step 10f.
 
+### 2026-12-31 01:47 · Committed; `main` merged into the branch; the roadmap
+
+- Change commit `769ee9f` on `change/browse-openspec-changes`: the implementation, the planning files, both pairs of reports, the screenshots and `README.md`. The PM's search of the staged diff for private content had no hit.
+- `main` with step 10g and its records is merged into the branch as `3213453`, with no conflict. The merge changed no file of the reviewed paths, so both final reports cover the merged content.
+- Task 4.4: the roadmap's row of step 10f is done and links the change, and the note "Step 10f: completion" holds what works, the user's decisions of the build, what was checked, the PM's choices, the known limits and the follow-ups. The Mac checklist has a section for the step, from the lists of the developer and of QA. 29 of 29 tasks are done.
+- Next: the push of the branch and its hosted check.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -234,6 +241,6 @@ Open 0 · deferred 5 · verified 10 · dismissed 0 · duplicate 1
 - Acceptance: accepted by the PM on 2026-12-31; gate B passed by the PM in the user's place on 2026-12-31, for the user's review
 - Findings: 10 verified, 5 deferred, 1 duplicate, none open
 - Gaps not verified: macOS and a real Mac; the real window; a network place; an unreadable folder
-- Commit: the change with its artifacts is one commit on `change/browse-openspec-changes`; the closing record on `main` names it and the hosted check
+- Commit: `769ee9f` on `change/browse-openspec-changes`, the change with its artifacts; `main` merged into the branch as `3213453`
 - Trial package: none; the user chose a release without a trial
-- OpenSpec tasks: 28 of 29 done; task 4.4, the roadmap status, follows the merge of `main` into the branch
+- OpenSpec tasks: 29 of 29 done

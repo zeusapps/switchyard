@@ -29,7 +29,7 @@
 - [x] 4.1 Take screenshots in light and dark of: the mode in a worktree with its change open, with task progress and a status line; the mode in a checkout with no change of its own; a plan opened from the mode as a rendered document. Verify that the files are in the change's `screenshots/`.
 - [x] 4.2 Run the format check, the .NET test classes of the touched code, the interface unit tests, and in Edge the browser spec of this change and the specs of the views that hold the file list: `changed-files`, `all-files`, `sticky-group-headers`, `stage-and-commit-files`, `keyboard-operation` and `keyboard-scenario`. Verify that all pass and name them in the handoff.
 - [x] 4.3 Add the mode, its key, the key of All files and the setting for the folder's place to `README.md`; verify that the keys are the keys of the key map.
-- [ ] 4.4 Update the status of step 10f in `docs/roadmaps/v1.md`, with its completion note; verify that the row links the change.
+- [x] 4.4 Update the status of step 10f in `docs/roadmaps/v1.md`, with its completion note; verify that the row links the change.
 
 ## 5. Fix round of the final review
 
