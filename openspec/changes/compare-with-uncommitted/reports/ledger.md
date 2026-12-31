@@ -114,6 +114,13 @@ Open 0 · deferred 5 · verified 6 · dismissed 0 · duplicate 1
 - With a file written every 0.7 to 1.5 s in a repository of 5,000 files, the first list comes after 2.4 to 3.1 s, no read is ended, and the last read ends within 3.7 s after the last change.
 - Not checked: macOS, the real window, and the All files mode and linked folders under repeated changes.
 
+### 2026-12-31 23:30 · Hosted check of `main` failed
+
+- Validate run 53022451284 on `main`, `734f72d`: 2 browser tests failed on Windows, macOS passed. The same code of the app passed on the branch in run 53017411700. The saved recordings point to the tests and not to the app:
+  - `openspec-mode.spec.ts`, "the next and the previous file go through the pictures": it reads the zoom level right after the click on "Width" and gets the old 100%. The picture has the fit to the width at 38%, as it should.
+  - `keyboard-scenario.spec.ts`, "a press on a button of the diff that takes the last change": it presses the key to the uncommitted changes about 0.1 s before the status has arrived.
+- Proposed at gate B: a developer corrects both tests on this branch before the push. No code of the app changes, so the trial build stays valid.
+
 ## Follow-ups
 
 | ID | What | Moved to |
