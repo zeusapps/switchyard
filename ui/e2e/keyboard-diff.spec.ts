@@ -24,7 +24,11 @@ const diffPath = (page: Page) => page.getByTestId("diff-path");
 const cursorName = (page: Page) => page.locator('[data-testid="file-list"] .row.cursor [data-testid="file-name"]');
 /** The text of the line at the cursor of the diff: of a change, its removed line comes first. */
 const cursorLine = (page: Page) => page.locator('[data-testid="diff-viewport"] .cursor-line [data-testid="diff-line"]').last();
-const goToChanges = (page: Page) => page.keyboard.press("ControlOrMeta+" + (mac ? "0" : "Backquote"));
+/** Once the row of the uncommitted changes is there: before the status has arrived the key only says that the repository is being read. */
+async function goToChanges(page: Page) {
+  await expect(page.getByTestId("graph").locator("app-graph-row.wip")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+" + (mac ? "0" : "Backquote"));
+}
 const next = (page: Page) => page.keyboard.press("ControlOrMeta+ArrowDown");
 const previous = (page: Page) => page.keyboard.press("ControlOrMeta+ArrowUp");
 

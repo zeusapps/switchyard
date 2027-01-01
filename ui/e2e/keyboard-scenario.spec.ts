@@ -24,7 +24,11 @@ const cursorName = (page: Page) => page.locator('[data-testid="file-list"] .row.
 const groupCount = (page: Page, group: "unstaged" | "staged") =>
   page.locator('[data-testid="file-group"]').filter({ has: page.locator(`[data-group="${group}"]`) }).getByTestId("group-count");
 
-const goToChanges = (page: Page) => page.keyboard.press("ControlOrMeta+" + (mac ? "0" : "Backquote"));
+/** Once the row of the uncommitted changes is there: before the status has arrived the key only says that the repository is being read. */
+async function goToChanges(page: Page) {
+  await expect(graph(page).locator("app-graph-row.wip")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+" + (mac ? "0" : "Backquote"));
+}
 /** The git series: the leader, then one key. */
 async function git(page: Page, second: string) {
   await page.keyboard.press("ControlOrMeta+g");
