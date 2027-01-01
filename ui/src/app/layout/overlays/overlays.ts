@@ -100,6 +100,8 @@ export class Overlays {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog");
   private previous: HTMLElement | null = null;
   private caret: Caret | null = null;
+  /** The control of the dialog that had the focus when the mouse was last pressed in it. */
+  private held: HTMLElement | null = null;
   private focusTab = false;
   private readonly app = inject(ApplicationRef);
   private readonly removal = viewChild(RemovalWindow);
@@ -284,6 +286,42 @@ export class Overlays {
   protected confirmPrompt(prompt: PromptSpec, result: PromptResult): void {
     this.store.dismissOverlay();
     prompt.run(result);
+  }
+
+  /**
+   * Notes the control that has the focus, and gives a pressed button the focus by hand: WebKit would give it to the dialog, and the
+   * other button would lose its Enter hint and move the pressed one before the release. A press that its target has taken is left.
+   */
+  protected holdFocus(event: MouseEvent): void {
+    const dialog = this.dialog().nativeElement;
+    const active = document.activeElement as HTMLElement;
+    if (active !== dialog && dialog.contains(active)) this.held = active;
+    if (event.button !== 0 || event.defaultPrevented) return;
+    const button = (event.target as Element).closest<HTMLButtonElement>("button:enabled");
+    if (!button) return;
+    event.preventDefault();
+    // No ring, as after any press: a focus by hand would show one.
+    button.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+  }
+
+  /**
+   * A press on text or on an empty part gives the focus to the dialog itself, where Enter does nothing. The control that had it takes
+   * it back when the press ends, so that the text can still be selected. A text field waits while text is selected, which its focus
+   * would drop. The browser ends a selection that was pressed on only after the click, so this looks once the press is handled.
+   */
+  protected returnFocus(): void {
+    setTimeout(() => {
+      const dialog = this.dialog().nativeElement;
+      if (document.activeElement !== dialog) return;
+      const held = this.held;
+      const back = held && dialog.contains(held) && !held.matches(":disabled") ? held : dialog.querySelector<HTMLElement>("[autofocus]");
+      const selection = document.getSelection()!;
+      const { anchorNode, anchorOffset, focusNode, focusOffset, isCollapsed } = selection;
+      if (isTextField(back) && !isCollapsed) return;
+      back?.focus({ preventScroll: true });
+      // WebKit drops the selection of the text when a button takes the focus.
+      if (!isCollapsed) selection.setBaseAndExtent(anchorNode!, anchorOffset, focusNode!, focusOffset);
+    });
   }
 
   protected outside(event: MouseEvent): void {

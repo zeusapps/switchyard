@@ -15,7 +15,8 @@ const menuItem = (page: Page, name: string) => page.getByRole("menuitem", { name
 const commitRow = (page: Page) => graph(page).locator("app-graph-row:not(.wip)").first();
 const confirmation = (page: Page) => page.getByTestId("confirmation");
 const ignoreFile = (repo: Repo) => readFileSync(join(repo.path, ".gitignore"), "utf8");
-const status = (repo: Repo) => repo.git("status", "--porcelain", "--untracked-files=all").split("\n").filter(Boolean).sort();
+// Takes no lock: a poll must not make the write that it waits for fail on index.lock.
+const status = (repo: Repo) => repo.git("--no-optional-locks", "status", "--porcelain", "--untracked-files=all").split("\n").filter(Boolean).sort();
 
 /** A repository with one commit of the given files. */
 function committed(name: string, files: Record<string, string> = { "a.txt": "one\n", "b.txt": "one\n" }): Repo {

@@ -9,6 +9,7 @@
 - [x] 2.1 Add "Ignore" to the menu of untracked files, for one and for several (decision 3). Verify with unit tests.
 - [x] 2.2 Add the menu of the uncommitted changes in the graph, by mouse and by keyboard (decision 5). Verify with unit tests for each entry that is and is not available.
 - [x] 2.3 Add the question before all untracked files are ignored. Verify with a unit test.
+- [x] 2.4 In dialogs, keep Enter with its button after a click on the text, and make a button as wide as what it shows. Verify in the browser specs of the dialogs.
 
 ## 3. Proof
 

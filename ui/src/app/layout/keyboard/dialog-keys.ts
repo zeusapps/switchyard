@@ -10,8 +10,9 @@ const SUBMITTING = "input:not([type=button]):not([type=submit]),select";
  * The key hints of a button of a dialog (design decision 6). Escape and Enter there are the dialog's own keys and no entries of the
  * key map, so the hints are drawn from what the keys do: `escape` marks the button that cancels or closes, and Enter stands on the
  * button that it would press now, which is the focused one, or the submit button while the focus is in a field of its form. A button
- * that keeps Enter from itself `refuses` it. The room of the hint is kept, so that nothing moves with the focus; a small button, such
- * as a chip, has it `floating` over its corner instead. Hidden from screen readers, so that the button keeps its name.
+ * that keeps Enter from itself `refuses` it. No room is kept for a hint that is not shown, so a button is as wide as what it shows; a
+ * small button, such as a chip, has its hint `floating` over its corner instead. Hidden from screen readers, so that the button keeps
+ * its name.
  */
 @Component({
   selector: "app-dialog-keys",
@@ -20,18 +21,23 @@ const SUBMITTING = "input:not([type=button]):not([type=submit]),select";
   template: `
     @if (hints()) {
       @if (escape()) {<app-keys key="Escape" />}
-      @if (!refuses()) {<app-keys class="enter" key="Enter" [class.off]="!enter()" />}
+      @if (entered()) {<app-keys class="enter" key="Enter" />}
     }
   `,
   host: {
     "aria-hidden": "true",
     "[class.floating]": "floating()",
-    "[hidden]": "!hints() || (refuses() && !escape()) || (floating() && !enter())",
+    "[hidden]": "!hints() || (!escape() && !entered())",
     "(document:focusin)": "look()",
     "(document:focusout)": "look()",
   },
   styles: `
-    :host { display: inline-flex; flex: none; gap: 3px; margin-inline-start: 2px; color: var(--muted); font-size: 10px; line-height: 12px; }
+    /*
+     * A press moves the focus, and the Enter hint with it, before the release. What the pressed button gains beside its Escape hint
+     * (the gap in here and the cap) has to equal what the other button loses with its only hint (the button's gap, this margin and the
+     * cap), or the pressed button moves under the pointer and gets no click.
+     */
+    :host { --lead: 2px; display: inline-flex; flex: none; gap: calc(var(--space-1) + var(--lead)); margin-inline-start: var(--lead); color: var(--muted); font-size: 10px; line-height: 12px; }
     :host([hidden]) { display: none; }
     :host(.floating) {
       position: absolute;
@@ -43,7 +49,6 @@ const SUBMITTING = "input:not([type=button]):not([type=submit]),select";
       pointer-events: none;
     }
     app-keys { line-height: inherit; }
-    .off { visibility: hidden; }
   `,
 })
 export class DialogKeys {
@@ -55,7 +60,8 @@ export class DialogKeys {
   protected readonly hints = computed(() => !!this.store.keyHints?.());
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly document = inject(DOCUMENT);
-  protected readonly enter = signal(false);
+  private readonly enter = signal(false);
+  protected readonly entered = computed(() => this.enter() && !this.refuses());
 
   constructor() {
     // A button can become disabled, or a field's form can appear, without the focus moving.

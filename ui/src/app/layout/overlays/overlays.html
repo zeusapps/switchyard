@@ -1,5 +1,5 @@
 @let overlay = store.overlay();
-<dialog #dialog aria-labelledby="overlay-title" (cancel)="cancel($event)" (keydown.escape)="cancel($event)" (keydown)="cycleFocus($event)" (click)="outside($event)">
+<dialog #dialog aria-labelledby="overlay-title" (cancel)="cancel($event)" (keydown.escape)="cancel($event)" (keydown)="cycleFocus($event)" (click)="outside($event)" (mousedown)="holdFocus($event)" (mouseup)="returnFocus()">
   @if (tab(); as closing) {
     <section class="question">
       <div class="body">

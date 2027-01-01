@@ -6,10 +6,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2027-01-01 15:18
+- Updated (UTC): 2027-01-01 17:45
 - Stage: 5. Accept, gate B
-- Target: `head=1b1fc6b baseline=566b787 files=24 diff=d44797784b36 untracked=0/e3b0c44298fc`
-- Waiting for the user: the trial and the approval of push, merge and archive
+- Target: `head=d6170e0 baseline=566b787 files=30 diff=424f1806081f untracked=0/e3b0c44298fc`
+- Waiting for the user: the third trial and the approval of push, merge and archive
 - Next: task 3.3, push, hosted check, merge and archive, after the approval
 
 ## Current orchestrator
@@ -25,6 +25,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- |
 | 2027-01-01 13:09 | Gate A: the user approved the plan after an outline of the two menus, the one `.gitignore` at the top of the checkout, and what is left out; the build starts at once, before step 10j is merged | The change starts from the branch of step 10j and merges after it |
 | 2027-01-01 15:08 | In the trial the user said that the keys on the Cancel button of the question before ignoring look wrong | Enter confirms "Ignore", because nothing is lost; Cancel keeps Escape only |
+| 2027-01-01 15:22 | In the second trial the user said that a click on the dialog makes the Enter hint go, and asked why Cancel is so wide | The click keeps the focus on the button, in every dialog. The width is agreed behavior of step 10h, so the PM asks before it changes |
+| 2027-01-01 15:47 | The user chose, after the PM gave both options, that the buttons of all dialogs are as wide as what they show, and accepts that they change their width with Tab | The requirement "Key hints in dialogs" of step 10h changes; the spec delta has it |
 
 ## Runs
 
@@ -41,13 +43,26 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | analysis-002 | code analyzer | Claude Code / opus (role default) | none | Recheck of ANALYSIS-001, 002 and 003 | `566b787`, `diff=bae33b83a001` | 2027-01-01 14:43 | 2027-01-01 14:56 | handed off | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-060 |
 | dev-006 | developer | Claude Code / sonnet (role default) | none | The keys and the singular text of the question before ignoring | `902b2d1` | 2027-01-01 15:08 | 2027-01-01 15:13 | handed off | the question, its tests and pictures | none |
 | qa-003 | QA | Claude Code / sonnet (role default) | none | Light recheck of the question before ignoring | `566b787`, `diff=d44797784b36` | 2027-01-01 15:13 | 2027-01-01 15:18 | handed off | `reports/qa-003.md`, `reports/evidence/qa-003/` | QA-061 to QA-070 |
+| dev-007 | developer | Claude Code / sonnet (role default) | none | A click on a dialog keeps the focus on its control | `d6170e0` | 2027-01-01 15:22 | 2027-01-01 15:46 | handed off | the dialog and its tests | none |
+| dev-008 | developer | Claude Code / sonnet (role default) | none | Task 2.4, the width of dialog buttons | `d6170e0`, `diff=a551298e6ae2` | 2027-01-01 15:47 | 2027-01-01 15:54 | partial | the hint of dialog buttons, its tests and pictures | none |
+| dev-009 | developer | Claude Code / sonnet (role default) | none | Task 2.4, the rest: the space between the hints, tests, pictures | `d6170e0`, `diff=7c56179ebd1b` | 2027-01-01 15:54 | 2027-01-01 16:04 | handed off | the hint of dialog buttons, its tests and pictures | none |
+| qa-004 | QA | Claude Code / sonnet (role default) | none | Task 2.4 and the click on a dialog, with the full browser suite | `566b787`, `diff=29db931bec00` | 2027-01-01 16:04 | 2027-01-01 16:51 | handed off | `reports/qa-004.md`, `reports/evidence/qa-004/` | QA-071 to QA-090 |
+| analysis-003 | code analyzer | Claude Code / opus (role default) | none | The same changes, source reading | `566b787`, `diff=29db931bec00` | 2027-01-01 16:04 | 2027-01-01 16:45 | handed off | `reports/analysis-003.md` | ANALYSIS-061 to ANALYSIS-080 |
+| dev-010 | developer | Claude Code / sonnet (role default) | none | The fix of ANALYSIS-061 | `d6170e0`, `diff=29db931bec00` | 2027-01-01 16:51 | 2027-01-01 17:15 | handed off | the press on a dialog button, its tests | none |
+| qa-005 | QA | Claude Code / sonnet (role default) | none | Recheck of ANALYSIS-061 | `566b787`, `diff=eaf4649dee05` | 2027-01-01 17:15 | 2027-01-01 17:31 | handed off | `reports/qa-004.md`, Re-verification | QA-073 to QA-090 |
+| dev-011 | developer | Claude Code / sonnet (role default) | none | The fix of QA-073 | `d6170e0`, `diff=eaf4649dee05` | 2027-01-01 17:31 | 2027-01-01 17:38 | handed off | the return of the focus in a dialog, its tests | none |
+| qa-006 | QA | Claude Code / sonnet (role default) | none | Recheck of QA-073 | `566b787`, `diff=424f1806081f` | 2027-01-01 17:38 | 2027-01-01 17:45 | handed off | `reports/qa-004.md`, Re-verification | QA-074 to QA-090 |
 
 ## Findings
 
-Open 0 · deferred 6 · verified 4 · dismissed 0 · duplicate 1
+Open 0 · deferred 7 · verified 6 · dismissed 0 · duplicate 2
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| ANALYSIS-061 | [analysis-003](analysis-003.md) | 2.4 / Key hints in dialogs | warning | yes: in WebKit a press on the left part of a button can click nothing, and macOS uses that engine | verified | developer | qa-005 |
+| QA-071 | [qa-004](qa-004.md) | 2.4 / Key hints in dialogs | warning | yes, as ANALYSIS-061 | duplicate of ANALYSIS-061 | developer | pending |
+| QA-072 | [qa-004](qa-004.md) | 2.4 / A click on a dialog keeps the focus | suggestion | no: older than the change | deferred | PM | |
+| QA-073 | [qa-004](qa-004.md), Re-verification | 2.4 / A click on a dialog keeps the focus | warning | yes: in WebKit the selected text of a question loses its selection on the release, and the requirement says that text stays selectable | verified | developer | qa-006 |
 | ANALYSIS-001 | [analysis-001](analysis-001.md) | 2.2, design decision 5 | warning | yes: a menu that comes late takes the focus, and the next Enter can stage everything | verified | dev-005 | [analysis-002](analysis-002.md) |
 | ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.1 / The ignore file stays as it was otherwise | warning | yes: a line of another program can be lost | verified | dev-005 | [analysis-002](analysis-002.md) |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | When the ignore file cannot be written | suggestion | yes: the app has to say why, also when another tab is in view | verified | dev-005 | [analysis-002](analysis-002.md) |
@@ -141,6 +156,56 @@ Open 0 · deferred 6 · verified 4 · dismissed 0 · duplicate 1
 
 - qa-003: no finding. On Windows: three spec files in Edge and in WebKit (36 passed and 2 skipped in each) and 1,444 interface unit tests passed. The hygiene check passed.
 - The PM commits the correction and makes a new trial package of it, in a folder of its own.
+
+### 2027-01-01 15:22 · Two remarks from the second trial
+
+- A click on a part of a dialog that takes no focus moved the focus to the dialog itself, so Enter did nothing and its hint went. This is older than the step and shows in every dialog; the PM takes it here, because the user met it in this question.
+- The free room in the buttons is the requirement "Key hints in dialogs" of step 10h.
+
+### 2027-01-01 15:46 · The click on a dialog corrected
+
+- dev-007: after a click on a part of a dialog that takes no focus, the control that had the focus gets it back, so Enter and its hint stay. Text in a dialog can still be selected. Both new tests failed with the old code. On Windows: 1,444 interface unit tests, the Release build, the format check and 38 spec files in Edge (611 passed, 35 skipped) passed.
+- Known limit: in the windows that remove, clean up and create worktrees, a click on text inside a scrolling part still gives the focus to that part.
+- QA's recheck waits for the user's answer about the width of the buttons, so that one run covers both.
+
+### 2027-01-01 15:54 · The width of dialog buttons: a click could miss
+
+- dev-008 stopped, as the assignment asked: without the free room, "Cancel" moved 3 px while the mouse pressed it, and a press at its left edge clicked nothing. With 6 px in place of 3 between the two hints no click missed in the dialogs that it tried.
+- The PM accepts the 6 px (design decision 6). dev-009 finishes the task.
+
+### 2027-01-01 16:04 · Task 2.4 handed off, review started
+
+- dev-009: the two spaces are one value in the styles, so they cannot come apart. 256 presses near the edges in the push question and the update panel reached their button. On Windows: 1,444 interface unit tests, the Release build, the format check and nine spec files in Edge (130 passed) passed.
+- Known limit: when the buttons of a question wrap onto two rows, and a branch name has one of a few exact lengths, a press at the edge can click nothing. It clicks no other button, and the next click works.
+- Every dialog changed, so QA runs the full browser suite once more on this target, and the code analyzer reads the new code. No .NET code changed since qa-002.
+
+### 2027-01-01 16:45 · Analyzer's report on the dialogs triaged
+
+- analysis-003: one finding. WebKit does not focus a button that is pressed, so the hint leaves the other button and the pressed one moves 18 px. The fix goes to the developer after the end of the QA run.
+
+### 2027-01-01 16:51 · QA's report on the dialogs triaged
+
+- qa-004 on Windows: the full browser suite in Edge passed (803 passed, 139 skipped), with 1,444 interface unit tests, the Release build, the format check and hygiene. In WebKit five spec files gave 71 passed, 4 skipped and 1 failed: the press at the left edge of a button.
+- QA-071 is the same defect as ANALYSIS-061. QA-072 is a suggestion about older behavior and is deferred.
+
+### 2027-01-01 17:15 · ANALYSIS-061 fixed
+
+- dev-010: a press on an enabled button of a dialog focuses that button in both engines. The test at the left edge failed in WebKit before and passes now. On Windows, eight spec files gave 120 passed and 8 skipped in each engine.
+- One test of the change, "Discard all asks", failed now and then, because the test read the status with Git while the app discarded. The app refused the discard and changed nothing. The test now reads without a lock: 30 of 30 passed.
+
+### 2027-01-01 17:31 · ANALYSIS-061 verified, QA-073 opened
+
+- qa-005 on Windows: eight spec files gave 127 passed and 18 skipped in each engine, and the presses at the edges reached their buttons. In the stash prompt the long run in WebKit ended early, because the page of the probe crashed; a short one passed.
+- QA reported one defect with no ID; the PM gave it QA-073. The return of the focus (dev-007) drops the selected text of a question in WebKit. Edge keeps it. First fix round.
+
+### 2027-01-01 17:38 · QA-073 fixed
+
+- dev-011: the button takes the focus back and the selection is put back, so both stay. The new test failed in WebKit before. On Windows, four spec files gave 66 passed and 4 skipped in each engine.
+
+### 2027-01-01 17:45 · QA-073 verified, the corrections accepted
+
+- qa-006 on Windows: three spec files gave 41 passed and 2 skipped in each engine, and the selected text of a question can be copied in both. No finding is open.
+- The full browser suite ran in qa-004, before the fixes of ANALYSIS-061 and QA-073. Both touch only the press and the focus in a dialog, and the specs of the dialogs ran after them; the hosted check runs the full suite after the push.
 
 ## Follow-ups
 

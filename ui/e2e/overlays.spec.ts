@@ -634,3 +634,131 @@ test("review pictures of the question with the raccoon and of a light preview in
   await shot("dark-mode-previewing-light");
   await input(page).press("Escape");
 });
+
+test("a button of a dialog keeps no room for a hint that it does not show", async ({ signedIn: page }) => {
+  await history(page, "button-width");
+  await page.keyboard.press("ControlOrMeta+w");
+  const confirm = page.getByTestId("confirm-close");
+  await expect(confirm).toBeFocused();
+  const cancel = dialog(page).getByRole("button", { name: "Cancel" });
+  await expect(confirm.locator("app-keys.enter")).toBeVisible();
+  // The space before the name of a button and after the last thing that it shows.
+  const spaces = (button: Locator) => button.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(element.firstChild!);
+    const shown = Array.from(element.querySelectorAll("app-keys"), (keys) => keys.getBoundingClientRect().right);
+    return { before: range.getBoundingClientRect().left - box.left, after: box.right - Math.max(range.getBoundingClientRect().right, ...shown) };
+  });
+  for (const button of [cancel, confirm]) {
+    const { before, after } = await spaces(button);
+    expect(Math.abs(after - before)).toBeLessThan(1);
+  }
+});
+
+test("a press at the left edge of a button reaches it while the Enter hint comes over from the other button", async ({ signedIn: page }) => {
+  await history(page, "press-at-edge");
+  await page.keyboard.press("ControlOrMeta+w");
+  await expect(page.getByTestId("confirm-close").locator("app-keys.enter")).toBeVisible();
+  const cancel = dialog(page).getByRole("button", { name: "Cancel" });
+  const box = (await cancel.boundingBox())!;
+
+  await page.mouse.move(box.x + 1.5, box.y + box.height / 2);
+  await page.mouse.down();
+  // The hint has moved before the release.
+  await expect(cancel.locator("app-keys.enter")).toBeVisible();
+  await page.mouse.up();
+
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.getByTestId("tab")).toHaveCount(1);
+});
+
+// Takes the press where no control is: the text, or an empty part of the dialog.
+const pressText = (target: Locator) => target.click({ position: { x: 5, y: 5 } });
+
+test("a click on the text of a question leaves the focus, its hint and Enter on the button", async ({ signedIn: page }) => {
+  const { repo } = await history(page, "click-in-question");
+  await page.keyboard.press("ControlOrMeta+w");
+  const confirm = page.getByTestId("confirm-close");
+  await expect(confirm).toBeFocused();
+
+  await pressText(dialog(page).getByRole("heading"));
+
+  await expect(confirm).toBeFocused();
+  await expect(confirm.locator("app-keys.enter")).toBeVisible();
+  // The control that had the focus has it again, not the one the question started on.
+  const cancel = dialog(page).getByRole("button", { name: "Cancel" });
+  await page.keyboard.press("Tab");
+  await pressText(dialog(page).getByText(repo.path));
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press("Tab");
+
+  await page.keyboard.press("Enter");
+
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.getByTestId("tab")).toHaveCount(0);
+});
+
+test("text of a question stays selected after the release, while Enter stays with its button", async ({ signedIn: page }) => {
+  await history(page, "select-in-question");
+  await page.keyboard.press("ControlOrMeta+w");
+  const confirm = page.getByTestId("confirm-close");
+  await expect(confirm).toBeFocused();
+  const box = (await dialog(page).getByRole("heading").boundingBox())!;
+  const middle = box.y + box.height / 2;
+  const selection = () => page.evaluate(() => document.getSelection()!.toString());
+
+  // A drag in each direction.
+  for (const [from, to] of [[box.x + 1, box.x + box.width - 1], [box.x + box.width - 1, box.x + 1]] as const) {
+    await page.mouse.move(from, middle);
+    await page.mouse.down();
+    await page.mouse.move(to, middle, { steps: 4 });
+    await page.mouse.up();
+    await expect(confirm).toBeFocused();
+    expect(await selection()).toContain("Close");
+    await page.mouse.click(box.x + box.width - 1, box.y + box.height + 2);
+    await expect.poll(selection).toBe("");
+    await expect(confirm).toBeFocused();
+  }
+
+  await page.mouse.dblclick(box.x + 10, middle);
+  await expect(confirm).toBeFocused();
+  expect((await selection()).trim()).toBe("Close");
+  await expect(confirm.locator("app-keys.enter")).toBeVisible();
+
+  // A plain click ends the selection, also one on the selected text.
+  await page.mouse.click(box.x + 10, middle);
+  await expect.poll(selection).toBe("");
+  await expect(confirm).toBeFocused();
+});
+
+test("a click or a selection in a prompt keeps the caret of its field, and the text can still be selected", async ({ signedIn: page }) => {
+  await history(page, "click-in-prompt");
+  await command(page, "Create branch");
+  const name = page.getByTestId("prompt-name");
+  const heading = dialog(page).getByRole("heading");
+  await name.fill("topic");
+  await name.evaluate((el: HTMLInputElement) => el.setSelectionRange(2, 2));
+
+  await pressText(heading);
+  await expect(name).toBeFocused();
+  await page.keyboard.type("-");
+  await expect(name).toHaveValue("to-pic");
+
+  // A drag over the text selects it, and it stays selected so that it can be copied.
+  const box = (await heading.boundingBox())!;
+  await page.mouse.move(box.x + 1, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  const selection = () => page.evaluate(() => document.getSelection()!.toString());
+  expect(await selection()).toContain("branch");
+  // The next click, also one on the selected text, gives the field its focus back.
+  await heading.click();
+  await expect(name).toBeFocused();
+  await page.keyboard.type("-");
+  await expect(name).toHaveValue("to--pic");
+
+  await page.keyboard.press("Enter");
+  await expect(dialog(page)).toHaveCount(0);
+});
