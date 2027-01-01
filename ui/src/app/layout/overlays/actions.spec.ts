@@ -1321,6 +1321,20 @@ describe("ignoring untracked files and the menu of the uncommitted changes", () 
     expect(store.dismissNotice).toHaveBeenCalledExactlyOnceWith("a");
   });
 
+  it("asks about one untracked file in the singular", () => {
+    const { store, rowMenu } = setup();
+    const changes = lists([fresh("new.txt")]);
+    store.shownWorkingChanges.mockReturnValue(changes);
+
+    rowMenu(changes).find((action) => action.id === "ignore-untracked")!.run();
+
+    expect(store.askConfirmation.mock.calls[0][0]).toMatchObject({
+      title: "Ignore 1 untracked file?",
+      lines: [".gitignore at the top of the checkout gets a line for it."],
+      after: ["The file stays on the disk."],
+    });
+  });
+
   it("asks before all untracked files are ignored, with their number and names, and leaves out .gitignore", async () => {
     const { store, rowMenu } = setup();
     const names = Array.from({ length: 11 }, (_, index) => `n${index}.txt`);
@@ -1329,10 +1343,10 @@ describe("ignoring untracked files and the menu of the uncommitted changes", () 
 
     rowMenu(changes).find((action) => action.id === "ignore-untracked")!.run();
 
-    const asked = store.askConfirmation.mock.calls[0][0] as { title: string; lines: string[]; items: string[]; after: string[]; primaryConfirm?: boolean; run: () => void };
+    const asked = store.askConfirmation.mock.calls[0][0] as { title: string; lines: string[]; items: string[]; after: string[]; defaultConfirm?: boolean; run: () => void };
     expect(asked.title).toBe("Ignore 11 untracked files?");
     expect(asked.lines).toEqual([".gitignore at the top of the checkout gets a line for each."]);
-    expect(asked.primaryConfirm).toBe(true);
+    expect(asked.defaultConfirm).toBe(true);
     expect(asked.items).toEqual([...names.slice(0, 10), "and 1 more"]);
     expect(asked.after).toEqual(["The files stay on the disk."]);
     expect(store.ignoreFiles).not.toHaveBeenCalled();

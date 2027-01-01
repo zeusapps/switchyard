@@ -6,9 +6,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2027-01-01 14:57
+- Updated (UTC): 2027-01-01 15:18
 - Stage: 5. Accept, gate B
-- Target: `902b2d1`, the same files as `head=40aa295 baseline=566b787 files=24 diff=bae33b83a001 untracked=6/0564978e28fa`
+- Target: `head=1b1fc6b baseline=566b787 files=24 diff=d44797784b36 untracked=0/e3b0c44298fc`
 - Waiting for the user: the trial and the approval of push, merge and archive
 - Next: task 3.3, push, hosted check, merge and archive, after the approval
 
@@ -24,6 +24,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Date (UTC) | Decision | Effect |
 | --- | --- | --- |
 | 2027-01-01 13:09 | Gate A: the user approved the plan after an outline of the two menus, the one `.gitignore` at the top of the checkout, and what is left out; the build starts at once, before step 10j is merged | The change starts from the branch of step 10j and merges after it |
+| 2027-01-01 15:08 | In the trial the user said that the keys on the Cancel button of the question before ignoring look wrong | Enter confirms "Ignore", because nothing is lost; Cancel keeps Escape only |
 
 ## Runs
 
@@ -38,6 +39,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | dev-005 | developer | Claude Code / sonnet (role default) | none | Fix round 1: ANALYSIS-001, 002, 003 and QA-001 | `566b787`, `diff=bdb4005dbbb5` | 2027-01-01 14:33 | 2027-01-01 14:43 | handed off | the fixes and their tests | none |
 | qa-002 | QA | Claude Code / sonnet (role default) | none | Recheck of QA-001, QA-002 and the new writer, regression, the full .NET suite on the last target | `566b787`, `diff=bae33b83a001` | 2027-01-01 14:43 | 2027-01-01 14:56 | handed off | `reports/qa-002.md`, `reports/evidence/qa-002/` | QA-031 to QA-060 |
 | analysis-002 | code analyzer | Claude Code / opus (role default) | none | Recheck of ANALYSIS-001, 002 and 003 | `566b787`, `diff=bae33b83a001` | 2027-01-01 14:43 | 2027-01-01 14:56 | handed off | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-060 |
+| dev-006 | developer | Claude Code / sonnet (role default) | none | The keys and the singular text of the question before ignoring | `902b2d1` | 2027-01-01 15:08 | 2027-01-01 15:13 | handed off | the question, its tests and pictures | none |
+| qa-003 | QA | Claude Code / sonnet (role default) | none | Light recheck of the question before ignoring | `566b787`, `diff=d44797784b36` | 2027-01-01 15:13 | 2027-01-01 15:18 | handed off | `reports/qa-003.md`, `reports/evidence/qa-003/` | QA-061 to QA-070 |
 
 ## Findings
 
@@ -124,6 +127,20 @@ Open 0 · deferred 6 · verified 4 · dismissed 0 · duplicate 1
 ### 2027-01-01 14:57 · Waiting at gate B
 
 - The change is committed as `902b2d1`. The trial package is a development build of it, with a sample repository of its own and a data folder of its own. The PM did not start its window.
+
+### 2027-01-01 15:08 · The user's first remark from the trial
+
+- The PM had kept the focus on Cancel. Since step 10h, Enter stands on Cancel only in a question that loses work, and this one loses nothing. dev-006 corrects it, and the text for one file.
+
+### 2027-01-01 15:13 · The correction handed off
+
+- dev-006: "Ignore" has the focus and Enter, Cancel has Escape only, and the text is right for one file. A held Enter or Space from the menu does not confirm the question. On Windows: 1,444 interface unit tests, the Release build, the format check and four spec files in Edge (40 passed) passed.
+- No .NET code changed since qa-002, so its .NET results carry forward.
+
+### 2027-01-01 15:18 · The correction rechecked, waiting at gate B again
+
+- qa-003: no finding. On Windows: three spec files in Edge and in WebKit (36 passed and 2 skipped in each) and 1,444 interface unit tests passed. The hygiene check passed.
+- The PM commits the correction and makes a new trial package of it, in a folder of its own.
 
 ## Follow-ups
 

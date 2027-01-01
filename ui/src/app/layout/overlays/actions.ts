@@ -621,12 +621,12 @@ export class Actions {
     if (files.length === 0) return;
     this.store.askConfirmation({
       title: `Ignore ${plural(files.length, "untracked file")}?`,
-      lines: [".gitignore at the top of the checkout gets a line for each."],
+      lines: [`.gitignore at the top of the checkout gets a line for ${files.length === 1 ? "it" : "each"}.`],
       items: firstListed(files.map((file) => file.path)),
-      after: ["The files stay on the disk."],
+      after: [files.length === 1 ? "The file stays on the disk." : "The files stay on the disk."],
       confirm: "Ignore",
-      // Nothing is lost, so the button is not the red one; the focus stays on Cancel.
-      primaryConfirm: true,
+      // Nothing is lost, so the button is not the red one, and Enter chooses it.
+      defaultConfirm: true,
       run: () => void this.ignore(id, "file", files),
     });
   }

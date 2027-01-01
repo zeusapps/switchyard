@@ -261,7 +261,7 @@ test.describe("ignoring untracked files", () => {
     await expect(confirmation(page)).toContainText("Ignore 3 untracked files?");
     await expect(confirmation(page)).toContainText(".gitignore at the top of the checkout gets a line for each.");
     await expect(page.getByTestId("confirmation-confirm")).toHaveClass(/primary/);
-    await expect(page.getByTestId("confirmation-cancel")).toBeFocused();
+    await expect(page.getByTestId("confirmation-confirm")).toBeFocused();
     await expect(page.getByTestId("confirmation-items").getByRole("listitem")).toHaveText(["sub/z.tmp", "x.tmp", "y.tmp"]);
     await page.getByTestId("confirmation-cancel").click();
     await expect(confirmation(page)).toHaveCount(0);
@@ -281,6 +281,27 @@ test.describe("ignoring untracked files", () => {
     await expect(entry(page, "unstaged", ".gitignore")).toBeVisible();
   });
 
+  test("is not answered by the held Enter that chose the entry, and is by a new press", async ({ signedIn: page }) => {
+    const repo = committed("ignore-held-enter");
+    repo.write("x.tmp", "x\n");
+    await openAtCommit(page, repo);
+    await openRowMenu(page);
+    await menuItem(page, "Ignore the untracked files").focus();
+
+    await page.keyboard.down("Enter");
+    await expect(page.getByTestId("confirmation-confirm")).toBeFocused();
+    // A key that is still down repeats.
+    await page.keyboard.down("Enter");
+    await page.keyboard.down("Enter");
+    await page.keyboard.up("Enter");
+    await expect(confirmation(page)).toBeVisible();
+    expect(existsSync(join(repo.path, ".gitignore"))).toBe(false);
+
+    await page.keyboard.press("Enter");
+
+    await expect.poll(() => existsSync(join(repo.path, ".gitignore"))).toBe(true);
+  });
+
   test("does not ignore a .gitignore that is untracked itself", async ({ signedIn: page }) => {
     const repo = committed("ignore-new-gitignore");
     repo.write(".gitignore", "*.bak\n");
@@ -291,6 +312,7 @@ test.describe("ignoring untracked files", () => {
     await openRowMenu(page);
     await menuItem(page, "Ignore the untracked files").click();
     await expect(confirmation(page)).toContainText("Ignore 1 untracked file?");
+    await expect(confirmation(page)).toContainText("The file stays on the disk.");
     await page.getByTestId("confirmation-confirm").click();
 
     await expect(entry(page, "unstaged", "other.txt")).toHaveCount(0);
