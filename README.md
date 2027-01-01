@@ -1,6 +1,6 @@
 # Switchyard
 
-A small desktop git client for personal use. It shows a commit graph with author pictures and a sidebar of branches, remotes, worktrees, stashes and tags; reviews code and rendered Markdown changes; stages by file, hunk and line and commits, with messages that Claude Code or Codex can draft from the staged diff; fetches, pulls and pushes; and manages branches, tags and stashes, with merges and rebases by drag and drop. It has light and dark looks and VS Code color themes. It runs as a native window on Windows and macOS, with an Angular interface and a C# backend, and uses the git that is installed on the computer.
+A small desktop git client for personal use. It shows a commit graph with author pictures and a sidebar of branches, remotes, worktrees, stashes and tags; reviews code and rendered Markdown changes; ignores untracked files, stages by file, hunk and line and commits, with messages that Claude Code or Codex can draft from the staged diff; fetches, pulls and pushes; and manages branches, tags and stashes, with merges and rebases by drag and drop. It has light and dark looks and VS Code color themes. It runs as a native window on Windows and macOS, with an Angular interface and a C# backend, and uses the git that is installed on the computer.
 
 ## Pictures
 

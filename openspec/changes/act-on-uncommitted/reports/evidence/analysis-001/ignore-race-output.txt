@@ -1,0 +1,4 @@
+temporary file and replacement (the change): ours written 166, refused 1334, lost 0; theirs written 4033, refused 39712, LOST 122; listings with a temporary file 363023
+append in the open file (the proposal): ours written 1500, refused 0, lost 0; theirs written 501, refused 10418, LOST 0; listings with a temporary file 0
+hidden after the change's write: False
+hidden after the proposal's write: True

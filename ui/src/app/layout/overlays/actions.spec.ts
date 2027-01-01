@@ -5,7 +5,7 @@ import { tab } from "../../state/fake-repository-service";
 import { Actions, COMMANDS, matches } from "./actions";
 import { CursorTarget, Panels } from "../keyboard/panels";
 import { Navigation } from "../keyboard/navigation";
-import type { ChosenFile, FileGroup } from "../../state/with-changes";
+import type { ChangesData, ChosenFile, FileGroup } from "../../state/with-changes";
 import { FileList } from "../file-list/file-list";
 import { Keys } from "../keyboard/keys";
 import { KeyMap } from "./keymap";
@@ -198,7 +198,7 @@ describe("marking a conflicted file resolved", () => {
 describe("Discard all", () => {
   const entry = (path: string, untracked = false, overrides: Record<string, unknown> = {}) => ({ path, untracked, conflicted: false, group: "unstaged", unchanged: false, ...overrides });
   const setup = () => {
-    const store = { activeId: () => "tab", tabs: () => [{ id: "tab", path: "/work/app" }], activeChanges: () => null, loadAgents: vi.fn(), askConfirmation: vi.fn(), writeFiles: vi.fn() };
+    const store = { activeId: () => "tab", tabs: () => [{ id: "tab", path: "/work/app" }], activeChanges: () => null, loadAgents: vi.fn(), askConfirmation: vi.fn(), writeFiles: vi.fn(), writes: () => ({}), notices: () => ({}) };
     TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: RefActions, useValue: {} }] });
     return { store, actions: TestBed.inject(Actions) };
   };
@@ -947,7 +947,7 @@ describe("the commands on the list's cursor and the commit command", () => {
       activeId: () => "a", tabs: () => [tab("a")], activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none,
       activeStatus: status, activeChosen: none, activeWorkingTreeSelected: wip, activeDraftRunning: () => false, activeDraftReason: none, references: () => ({}),
       operations: () => ({}), integrating: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
-      writeFiles: vi.fn(async () => true), askConfirmation: vi.fn(), selectWorkingTree: vi.fn(),
+      writeFiles: vi.fn(async () => true), askConfirmation: vi.fn(), selectWorkingTree: vi.fn(), writes: () => ({}), notices: () => ({}),
     };
     TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
     const actions = TestBed.inject(Actions);
@@ -1144,5 +1144,200 @@ describe("the commands on the list's cursor and the commit command", () => {
     status.set({ hasChanges: false });
     expect(actions.command("commit").unavailable).toBe("There are no changes.");
     expect(actions.command("panel-message").unavailable).toBe("There are no changes.");
+  });
+});
+
+describe("ignoring untracked files and the menu of the uncommitted changes", () => {
+  const changed = (path: string, overrides: Record<string, unknown> = {}) => ({ path, oldPath: null, status: "modified", untracked: false, conflicted: false, ...overrides });
+  const fresh = (path: string) => changed(path, { status: "added", untracked: true });
+  const lists = (unstaged: unknown[], staged: unknown[] = []) =>
+    ({ key: "unstaged|staged", parts: [{ target: { kind: "unstaged" }, status: "ready", list: { files: unstaged } }, { target: { kind: "staged" }, status: "ready", list: { files: staged } }] }) as unknown as ChangesData;
+  const entry = (file: ReturnType<typeof changed>, group = "unstaged") => ({ ...file, group, target: { kind: group } }) as unknown as ChosenFile;
+
+  function setup() {
+    const activeId = signal("a");
+    const stash = signal(true);
+    const store = {
+      activeId, tabs: () => [{ id: "a", path: "/work/app" }], writes: () => ({}), activeChanges: () => null, activeSelection: () => null, statuses: () => ({}), references: () => ({}),
+      activeToolbar: () => ({ buttons: { stash: { enabled: stash() } } }),
+      shownWorkingChanges: vi.fn((): ChangesData | null => null), readWorkingChanges: vi.fn(async () => lists([])),
+      writeFiles: vi.fn(async () => true), ignoreFiles: vi.fn(async () => true), loadAgents: vi.fn(), askConfirmation: vi.fn(),
+      workingTreeSelected: (): Record<string, boolean> => ({}), activeWorkingTreeSelected: () => false, dismissWriteMessage: vi.fn(),
+      notices: (): Record<string, unknown> => ({}), setNotice: vi.fn(), dismissNotice: vi.fn(),
+    };
+    const refs = { stash: vi.fn(), stashWithMessage: vi.fn() };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: RefActions, useValue: refs }] });
+    const actions = TestBed.inject(Actions);
+    const list = { cursorFile: () => null, toFile: vi.fn(), cursorTarget: () => null, hold: vi.fn(), leaving: vi.fn(), wrote: vi.fn(), stayed: vi.fn(), waits: () => false };
+    TestBed.inject(Panels).registerList(list);
+    const fileMenu = (file: ChosenFile, files?: ChosenFile[]) => actions.menu({ kind: "file", file, files }).filter((action) => action.title.startsWith("Ignore"));
+    const rowMenu = (changes: ChangesData | null) => actions.menu({ kind: "uncommitted", changes });
+    return { activeId, stash, store, refs, actions, list, fileMenu, rowMenu };
+  }
+
+  it("offers to ignore an untracked file, its folder and its ending, as far as it has them", () => {
+    const { fileMenu } = setup();
+    const titles = (path: string) => fileMenu(entry(fresh(path))).map((action) => action.title);
+
+    expect(titles("logs/app/run.log")).toEqual(["Ignore file", "Ignore folder logs/app/", "Ignore *.log"]);
+    expect(titles("a.tar.gz")).toEqual(["Ignore file", "Ignore *.gz"]);
+    expect(titles(".env")).toEqual(["Ignore file"]);
+    expect(titles("bin/README")).toEqual(["Ignore file", "Ignore folder bin/"]);
+    // A nested repository.
+    expect(titles("libs/tool.v2/")).toEqual(["Ignore folder libs/tool.v2/", "Ignore folder libs/"]);
+  });
+
+  it("offers one entry for several untracked files, and none where a chosen file is tracked or not of the working tree", () => {
+    const { fileMenu } = setup();
+    const a = entry(fresh("a.log"));
+    const b = entry(fresh("b.log"));
+    const tracked = entry(changed("c.log"));
+
+    expect(fileMenu(a, [a, b]).map((action) => action.title)).toEqual(["Ignore 2 files"]);
+    expect(fileMenu(a, [a, tracked])).toEqual([]);
+    expect(fileMenu(tracked)).toEqual([]);
+    expect(fileMenu(entry(changed("s.log", { status: "added" }), "staged"))).toEqual([]);
+    // A comparison, a commit and a stash list their files in the group "files".
+    expect(fileMenu(entry(fresh("d.log"), "files"))).toEqual([]);
+  });
+
+  it("ignores what an entry names without a question, and tells the list that the files leave as discarded ones do", async () => {
+    const { store, list, fileMenu } = setup();
+    const file = entry(fresh("logs/run.log"));
+
+    fileMenu(file).find((action) => action.id === "ignore-ending")!.run();
+    await Promise.resolve();
+
+    expect(store.ignoreFiles).toHaveBeenCalledWith("a", [{ path: "logs/run.log", kind: "ending" }], [file]);
+    expect(list.leaving).toHaveBeenCalledWith("discard", [file]);
+    expect(list.wrote).toHaveBeenCalledWith([file]);
+    expect(store.askConfirmation).not.toHaveBeenCalled();
+  });
+
+  it("shows every entry of the row's menu, each unavailable when it has nothing to act on", () => {
+    const { stash, rowMenu } = setup();
+    const available = (changes: ChangesData | null) => rowMenu(changes).filter((action) => !action.disabled).map((action) => action.title);
+
+    expect(rowMenu(null).map((action) => action.title)).toEqual(["Stage all", "Unstage all", "Stash changes", "Stash with a message…", "Ignore the untracked files", "Discard all"]);
+    expect(available(lists([fresh("new.txt")], [changed("s.txt")]))).toHaveLength(6);
+    expect(available(lists([changed("m.txt")]))).toEqual(["Stage all", "Stash changes", "Stash with a message…", "Discard all"]);
+    expect(available(lists([], [changed("s.txt")]))).toEqual(["Unstage all", "Stash changes", "Stash with a message…"]);
+    expect(available(lists([fresh(".gitignore")]))).toEqual(["Stage all", "Stash changes", "Stash with a message…", "Discard all"]);
+    expect(available(lists([changed("c.txt", { conflicted: true })]))).toEqual(["Stash changes", "Stash with a message…"]);
+    stash.set(false);
+    expect(available(null)).toEqual([]);
+  });
+
+  it("reads the lists again when a commit is selected, and acts on what was read", async () => {
+    const { store, refs, rowMenu } = setup();
+    const run = async (id: string) => {
+      rowMenu(lists([changed("old.txt")], [changed("old-staged.txt")])).find((action) => action.id === id)!.run();
+      await Promise.resolve();
+    };
+    store.readWorkingChanges.mockResolvedValue(lists([changed("now.txt")], [changed("now-staged.txt")]));
+
+    await run("stage-all");
+    await run("unstage-all");
+    await run("discard-all");
+    await run("stash");
+    await run("stash-message");
+
+    expect(store.writeFiles.mock.calls.map((call: unknown[]) => [call[1], (call[2] as ChosenFile[]).map((file) => file.path)])).toEqual([["stage", ["now.txt"]], ["unstage", ["now-staged.txt"]]]);
+    expect(store.askConfirmation.mock.calls[0][0]).toMatchObject({ title: "Discard changes to 1 file?", items: ["now.txt"] });
+    expect([refs.stash.mock.calls.length, refs.stashWithMessage.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it("does nothing when another tab is in view by the time the lists are read", async () => {
+    const { activeId, store, rowMenu } = setup();
+    store.readWorkingChanges.mockResolvedValue(lists([changed("now.txt")]));
+
+    rowMenu(lists([changed("old.txt")])).find((action) => action.id === "discard-all")!.run();
+    activeId.set("b");
+    await Promise.resolve();
+
+    expect(store.askConfirmation).not.toHaveBeenCalled();
+  });
+
+  it("asks no question when the user pressed the mouse or a key while the lists were read, and still stages", async () => {
+    const { store, rowMenu } = setup();
+    store.readWorkingChanges.mockResolvedValue(lists([fresh("now.txt")]));
+    const choose = async (id: string) => {
+      rowMenu(lists([fresh("old.txt")])).find((action) => action.id === id)!.run();
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+      await Promise.resolve();
+    };
+
+    await choose("discard-all");
+    await choose("ignore-untracked");
+    await choose("stage-all");
+
+    expect(store.askConfirmation).not.toHaveBeenCalled();
+    expect(store.writeFiles).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a refusal in a tab that is not in view as its notice, unless that tab shows the uncommitted lists", async () => {
+    const { activeId, store, rowMenu } = setup();
+    const changes = lists([changed("m.txt")]);
+    store.shownWorkingChanges.mockReturnValue(changes);
+    store.writeFiles.mockResolvedValue(false);
+    store.writes = () => ({ a: { pending: [], message: { group: "unstaged", action: "stage", text: "index.lock exists" } } });
+    const stage = async () => {
+      activeId.set("a");
+      const action = rowMenu(changes).find((candidate) => candidate.id === "stage-all")!;
+      action.run();
+      activeId.set("b");
+      await new Promise((resolve) => setTimeout(resolve));
+    };
+
+    store.workingTreeSelected = () => ({ a: true });
+    await stage();
+    expect(store.setNotice).not.toHaveBeenCalled();
+
+    store.workingTreeSelected = () => ({});
+    await stage();
+    expect(store.setNotice).toHaveBeenCalledWith("a", expect.objectContaining({ text: "Could not stage: index.lock exists" }));
+    expect(store.dismissWriteMessage).toHaveBeenCalledWith("a");
+  });
+
+  it("takes the notice of a refused write away when a later write of files works, and no other notice", async () => {
+    const { store, rowMenu } = setup();
+    const changes = lists([changed("m.txt")]);
+    store.shownWorkingChanges.mockReturnValue(changes);
+    store.writes = () => ({ a: { pending: [], message: { group: "unstaged", action: "stage", text: "index.lock exists" } } });
+    let notices: Record<string, unknown> = { a: { kind: "message", text: "Fetch failed." } };
+    store.notices = () => notices;
+    store.setNotice.mockImplementation((id: string, notice: unknown) => (notices = { [id]: notice }));
+    const stage = async () => {
+      rowMenu(changes).find((action) => action.id === "stage-all")!.run();
+      await new Promise((resolve) => setTimeout(resolve));
+    };
+
+    await stage();
+    expect(store.dismissNotice).not.toHaveBeenCalled();
+
+    store.writeFiles.mockResolvedValueOnce(false);
+    await stage();
+    await stage();
+    expect(store.dismissNotice).toHaveBeenCalledExactlyOnceWith("a");
+  });
+
+  it("asks before all untracked files are ignored, with their number and names, and leaves out .gitignore", async () => {
+    const { store, rowMenu } = setup();
+    const names = Array.from({ length: 11 }, (_, index) => `n${index}.txt`);
+    const changes = lists([changed("m.txt"), fresh(".gitignore"), ...names.map(fresh)]);
+    store.shownWorkingChanges.mockReturnValue(changes);
+
+    rowMenu(changes).find((action) => action.id === "ignore-untracked")!.run();
+
+    const asked = store.askConfirmation.mock.calls[0][0] as { title: string; lines: string[]; items: string[]; after: string[]; primaryConfirm?: boolean; run: () => void };
+    expect(asked.title).toBe("Ignore 11 untracked files?");
+    expect(asked.lines).toEqual([".gitignore at the top of the checkout gets a line for each."]);
+    expect(asked.primaryConfirm).toBe(true);
+    expect(asked.items).toEqual([...names.slice(0, 10), "and 1 more"]);
+    expect(asked.after).toEqual(["The files stay on the disk."]);
+    expect(store.ignoreFiles).not.toHaveBeenCalled();
+    asked.run();
+    await Promise.resolve();
+    expect((store.ignoreFiles.mock.calls[0] as unknown[])[1]).toEqual(names.map((path) => ({ path, kind: "file" })));
   });
 });

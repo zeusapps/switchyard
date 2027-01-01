@@ -29,12 +29,17 @@ The menu of an untracked file SHALL offer to ignore that file, the folder that h
 - **THEN** it does not offer to ignore the file
 
 ### Requirement: Ignore several untracked files
-Untracked files that are marked together SHALL be ignored together, one line for each. Ignoring all untracked files SHALL ask first, with their number and their names as the question of "Discard all" lists them.
+Untracked files that are marked together SHALL be ignored together, one line for each. Ignoring all untracked files SHALL ask first, with their number and their names as the question of "Discard all" lists them, and SHALL leave out the `.gitignore` at the top of the checkout when that file is untracked itself.
 
 #### Scenario: All untracked files
 - **GIVEN** three untracked files and one modified file
 - **WHEN** the user chooses to ignore the untracked files in the menu of the uncommitted changes and confirms
 - **THEN** `.gitignore` has three new lines, and the list holds the modified file and `.gitignore`
+
+#### Scenario: A new ignore file is not ignored
+- **GIVEN** `.gitignore` is untracked, beside one other untracked file
+- **WHEN** the user ignores the untracked files in the menu of the uncommitted changes and confirms
+- **THEN** the other file is gone from the list, and `.gitignore` stays in it
 
 ### Requirement: The ignore file stays as it was otherwise
 The app SHALL add its lines at the end of `.gitignore` and SHALL keep every other byte, the line ends of the file included. A line that is already there SHALL NOT be added again. A name with characters that have a meaning in `.gitignore` SHALL be written so that it means that name only.

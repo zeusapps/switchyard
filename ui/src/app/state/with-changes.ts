@@ -80,6 +80,8 @@ export function targetKey(targets: readonly ChangeTarget[]): string {
   return targets.map(key).join("|");
 }
 
+const WORKING_TREE: readonly ChangeTarget[] = [{ kind: "unstaged" }, { kind: "staged" }];
+
 function totals(files: readonly ChangedFile[]): { added: number; removed: number } {
   let added = 0;
   let removed = 0;
@@ -378,6 +380,18 @@ export function withChanges() {
           });
           reading.set(id, done);
           await done;
+        },
+
+        /** The lists of a tab's uncommitted changes when they are the shown ones, read in full and not being read again; else null. */
+        shownWorkingChanges(id: string): ChangesData | null {
+          const data = store.changes()[id];
+          return data?.key === targetKey(WORKING_TREE) && !reading.has(id) && data.parts.every((part) => part.status === "ready") ? data : null;
+        },
+
+        /** Reads the lists of the uncommitted changes beside what is shown, which stays, as does the selection. */
+        async readWorkingChanges(id: string): Promise<ChangesData> {
+          const parts = await Promise.all(WORKING_TREE.map(async (target): Promise<ChangePart> => ({ target, status: "ready", list: await service.changes(id, target), error: null })));
+          return { key: targetKey(WORKING_TREE), parts };
         },
 
         /** The end of the read of a tab's lists that runs now, or undefined while none runs. */

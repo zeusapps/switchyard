@@ -227,6 +227,10 @@ public sealed class OpenRepository(GitClient git, RepositoryLocation location)
     public Task DiscardAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken = default) =>
         WriteAsync(async () => { await RepositoryWriter.DiscardAsync(git, Location, paths); return 0; }, cancellationToken);
 
+    /// <summary>Adds a line for each entry at the end of <c>.gitignore</c> at the top of this checkout, without staging it.</summary>
+    public Task IgnoreAsync(IReadOnlyList<IgnoreEntry> entries, CancellationToken cancellationToken = default) =>
+        WriteAsync(() => { IgnoreWriter.Add(Location, entries); return Task.FromResult(0); }, cancellationToken);
+
     /// <summary>
     /// Stages, unstages or discards chosen lines of a text diff (decision 4). <paramref name="hash"/> is <see cref="PatchGuard.Hash"/>
     /// of the diff that the lines were chosen in, and <paramref name="lines"/> are indexes into its kinds.

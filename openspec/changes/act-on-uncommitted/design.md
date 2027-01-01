@@ -15,11 +15,11 @@
 1. **"Ignore all" means `.gitignore`.** The user's word was read as ignoring untracked files and not as discarding changes, and the user was told so.
 2. **`.gitignore` at the top of the checkout** only, also when a folder has one of its own. One place is easy to find and to undo by hand. PM's choice.
 3. **The lines.** A file: `/` and its path. A folder: `/`, its path and `/`. An ending: `*` and the last part of the name from its last dot; a name without a dot, or with only a leading one, offers no ending. Special characters, a leading `#` or `!` and spaces at the end are escaped.
-4. **The write** runs in the queue of the repository. It reads the bytes, adds the lines with the line end that the file uses most, writes a temporary file beside it and replaces the old one, after a check that the file did not change meanwhile. It does not stage `.gitignore`, so the user sees the change and can discard it.
+4. **The write** runs in the queue of the repository. It opens the file once, reads it, and writes only the new lines at its end, with the line end that the file uses most. While the file is open, no other program can write it on Windows. When the write fails half way, the file gets its old length back. A replacement by a temporary file was built first and dropped: a line that another program added between the check and the replacement was lost. It does not stage `.gitignore`, so the user sees the change and can discard it.
 5. **The menu of the row** does not select the row. It reads the lists first when they are not shown, and "Discard all" lists what it read.
 
 ## Risks / Trade-offs
 
-- [Another program writes `.gitignore` at the same time] -> the check before the replacement; on a difference it reads again once and else says that nothing was changed.
+- [Another program writes `.gitignore` at the same time] -> one open file for the read and the write; when another program holds it, the app tries once more and else says that nothing was changed. On macOS another program is not kept out, so a very short window stays.
 - [An ending can hide more than the user sees] -> the entry names the pattern, such as "Ignore *.log".
 - [A rule further down in a nested `.gitignore` brings the file back] -> known limitation: the file stays in the list.

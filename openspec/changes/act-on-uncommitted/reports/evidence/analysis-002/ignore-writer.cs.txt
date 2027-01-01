@@ -1,0 +1,56 @@
+using ZeusApps.Git.Repositories;
+
+// Probe of analysis-002 on the corrected IgnoreWriter. The assembly has the name of the test project, so it sees internal classes.
+var root = Path.Combine(Path.GetTempPath(), "a002-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(root);
+var file = Path.Combine(root, ".gitignore");
+var location = new RepositoryLocation(root, root, root);
+void Add(string name) => IgnoreWriter.Add(location, [new IgnoreEntry(name, IgnoreKind.File)]);
+
+// 1. Another program appends all the time, and a third one lists the folder.
+File.WriteAllText(file, "start\n");
+var stop = false;
+int theirs = 0, second = 0, ours = 0, refused = 0;
+var other = new Thread(() =>
+{
+    while (!Volatile.Read(ref stop))
+    {
+        try { File.AppendAllText(file, $"theirs{theirs}\n"); theirs++; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        Thread.SpinWait(20000);
+    }
+});
+var lister = new Thread(() => { while (!Volatile.Read(ref stop)) if (Directory.GetFiles(root).Length > 1) second++; });
+other.Start(); lister.Start();
+var kept = new List<int>();
+for (var i = 0; i < 1000; i++)
+{
+    try { Add($"ours{i}"); ours++; kept.Add(i); }
+    catch (WriteRefusedException) { refused++; }
+}
+Volatile.Write(ref stop, true); other.Join(); lister.Join();
+var lines = File.ReadAllLines(file);
+var set = lines.ToHashSet();
+Console.WriteLine($"load: ours written {ours}, refused {refused}, lost {kept.Count(i => !set.Contains($"/ours{i}"))}; theirs written {theirs}, lost {Enumerable.Range(0, theirs).Count(i => !set.Contains($"theirs{i}"))}; broken or double lines {lines.Length - 1 - ours - theirs}; listings with a second file {second}");
+
+// 2. Another program holds the file for a moment, then for long.
+foreach (var hold in new[] { 40, 1500 })
+{
+    File.WriteAllText(file, "a\n");
+    var held = new FileStream(file, FileMode.Open, FileAccess.Write, FileShare.Read);
+    var release = Task.Run(async () => { await Task.Delay(hold); held.Dispose(); });
+    string outcome;
+    try { Add("x"); outcome = "written"; }
+    catch (WriteRefusedException e) { outcome = "refused, says that nothing was changed: " + e.Message.Contains("Nothing was changed"); }
+    release.Wait();
+    Console.WriteLine($"held for {hold} ms: {outcome}; content {File.ReadAllText(file).Replace("\n", "\\n")}");
+}
+
+// 3. A hidden file, a reader that has it open, and no file.
+File.SetAttributes(file, FileAttributes.Hidden);
+using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) Add("hidden");
+Console.WriteLine($"hidden and open for reading: content {File.ReadAllText(file).Replace("\n", "\\n")}, still hidden {(File.GetAttributes(file) & FileAttributes.Hidden) != 0}");
+File.SetAttributes(file, FileAttributes.Normal); File.Delete(file);
+Add("new");
+Console.WriteLine($"no file before: content {File.ReadAllText(file).Replace("\n", "\\n")}");
+Directory.Delete(root, true);
