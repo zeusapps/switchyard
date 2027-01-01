@@ -6,9 +6,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2027-01-01 14:56
+- Updated (UTC): 2027-01-01 14:57
 - Stage: 5. Accept, gate B
-- Target: `head=40aa295 baseline=566b787 files=24 diff=bae33b83a001 untracked=6/0564978e28fa`
+- Target: `902b2d1`, the same files as `head=40aa295 baseline=566b787 files=24 diff=bae33b83a001 untracked=6/0564978e28fa`
 - Waiting for the user: the trial and the approval of push, merge and archive
 - Next: task 3.3, push, hosted check, merge and archive, after the approval
 
@@ -120,6 +120,10 @@ Open 0 · deferred 6 · verified 4 · dismissed 0 · duplicate 1
 - Not checked: macOS, the real window, a write that fails half way, `.gitignore` as a symbolic link of a file, and the full browser suite after the fixes.
 - QA saw that the list of the uncommitted changes does not show an untracked repository inside another one. This is older than the step, so it is no finding here; it goes into the completion note.
 - The PM accepts the change and commits it on its branch.
+
+### 2027-01-01 14:57 · Waiting at gate B
+
+- The change is committed as `902b2d1`. The trial package is a development build of it, with a sample repository of its own and a data folder of its own. The PM did not start its window.
 
 ## Follow-ups
 
