@@ -1,0 +1,409 @@
+
+Running 10 tests using 1 worker
+
+  ✓   1 e2e\keyboard-diff.spec.ts:41:5 › a commit is read change by change across its files, with a picture as one stop (5.2s)
+  ✘   2 e2e\keyboard-diff.spec.ts:160:5 › a step shows its change in the middle, a tall one from its header, and keys scroll the diff from the list (15.8s)
+  ✘   3 e2e\keyboard-diff.spec.ts:226:5 › a step shows a rendered passage that is taller than the view from its top (16.1s)
+  ✘   4 e2e\keyboard-diff.spec.ts:245:5 › each step from the changed files list marks its change, which is on the screen already (16.1s)
+  ✘   5 e2e\keyboard-diff.spec.ts:273:5 › a part of a file is staged by keys, and then the whole file with the next one shown (16.1s)
+  ✘   6 e2e\keyboard-diff.spec.ts:367:7 › from the diff, Next file and then Space with no wait stage the next file, which the page shows (16.1s)
+  ✘   7 e2e\keyboard-diff.spec.ts:367:7 › from the list, Next file and then Space with no wait stage the next file, which the page shows (16.1s)
+  ✘   8 e2e\keyboard-diff.spec.ts:405:5 › discarding the last change leaves the focus in the history (16.1s)
+  ✘   9 e2e\keyboard-diff.spec.ts:427:5 › a Markdown file is switched between rendered and source with the focus and the choice kept (16.1s)
+  ✘  10 e2e\keyboard-diff.spec.ts:466:5 › the hunk buttons are whole in a narrow diff, without badges, and keep them where there is room (16.1s)
+
+
+  1) e2e\keyboard-diff.spec.ts:160:5 › a step shows its change in the middle, a tall one from its header, and keys scroll the diff from the list 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByTestId('diff-path')
+    Expected: "a.txt"
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByTestId('diff-path') with timeout 15000ms
+      - waiting for getByTestId('diff-path')
+
+
+      179 |   await open(page, repo, 1);
+      180 |   await goToChanges(page);
+    > 181 |   await expect(diffPath(page)).toHaveText("a.txt");
+          |                                ^
+      182 |   await expect(list(page)).toBeFocused();
+      183 |   const height = await viewport(page).evaluate((element) => element.clientHeight);
+      184 |   // The tall change is about three times as tall as the view.
+        at ui\e2e\keyboard-diff.spec.ts:181:32
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-a-step-shows-8c384-roll-the-diff-from-the-list\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\results\keyboard-diff-a-step-shows-8c384-roll-the-diff-from-the-list\error-context.md
+
+    Error Context: test-results\results\keyboard-diff-a-step-shows-8c384-roll-the-diff-from-the-list\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-a-step-shows-8c384-roll-the-diff-from-the-list\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\results\keyboard-diff-a-step-shows-8c384-roll-the-diff-from-the-list\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) e2e\keyboard-diff.spec.ts:226:5 › a step shows a rendered passage that is taller than the view from its top 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByTestId('markdown-change-count')
+    Expected: "1 of 2"
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByTestId('markdown-change-count') with timeout 15000ms
+      - waiting for getByTestId('markdown-change-count')
+
+
+      235 |   await goToChanges(page);
+      236 |   const rendered = page.getByTestId("markdown-document");
+    > 237 |   await expect(page.getByTestId("markdown-change-count")).toHaveText("1 of 2");
+          |                                                           ^
+      238 |   await next(page);
+      239 |   await expect(page.getByTestId("markdown-change-count")).toHaveText("2 of 2");
+      240 |   const passage = rendered.locator('[aria-current="location"]').first();
+        at ui\e2e\keyboard-diff.spec.ts:237:59
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-a-step-shows-8a3b3--than-the-view-from-its-top\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-a-step-shows-8a3b3--than-the-view-from-its-top\test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\results\keyboard-diff-a-step-shows-8a3b3--than-the-view-from-its-top\error-context.md
+
+    Error Context: test-results\results\keyboard-diff-a-step-shows-8a3b3--than-the-view-from-its-top\error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-a-step-shows-8a3b3--than-the-view-from-its-top\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\results\keyboard-diff-a-step-shows-8a3b3--than-the-view-from-its-top\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) e2e\keyboard-diff.spec.ts:245:5 › each step from the changed files list marks its change, which is on the screen already 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByTestId('diff-path')
+    Expected: "a.ts"
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByTestId('diff-path') with timeout 15000ms
+      - waiting for getByTestId('diff-path')
+
+
+      252 |   await open(page, repo, 1);
+      253 |   await goToChanges(page);
+    > 254 |   await expect(diffPath(page)).toHaveText("a.ts");
+          |                                ^
+      255 |   await expect(list(page)).toBeFocused();
+      256 |
+      257 |   const marked = page.locator('[data-testid="diff-viewport"] .unified-line.cursor-line');
+        at ui\e2e\keyboard-diff.spec.ts:254:32
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-each-step-fr-d6906-ch-is-on-the-screen-already\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-each-step-fr-d6906-ch-is-on-the-screen-already\test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\results\keyboard-diff-each-step-fr-d6906-ch-is-on-the-screen-already\error-context.md
+
+    Error Context: test-results\results\keyboard-diff-each-step-fr-d6906-ch-is-on-the-screen-already\error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-each-step-fr-d6906-ch-is-on-the-screen-already\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\results\keyboard-diff-each-step-fr-d6906-ch-is-on-the-screen-already\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) e2e\keyboard-diff.spec.ts:273:5 › a part of a file is staged by keys, and then the whole file with the next one shown 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByTestId('diff-path')
+    Expected: "a.txt"
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByTestId('diff-path') with timeout 15000ms
+      - waiting for getByTestId('diff-path')
+
+
+      282 |
+      283 |   await goToChanges(page);
+    > 284 |   await expect(diffPath(page)).toHaveText("a.txt");
+          |                                ^
+      285 |   await page.keyboard.press("Enter");
+      286 |   await expect(viewport(page)).toBeFocused();
+      287 |   await expect(cursorLine(page)).toHaveText("line 5");
+        at ui\e2e\keyboard-diff.spec.ts:284:32
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-a-part-of-a--9703f-ile-with-the-next-one-shown\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-a-part-of-a--9703f-ile-with-the-next-one-shown\test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\results\keyboard-diff-a-part-of-a--9703f-ile-with-the-next-one-shown\error-context.md
+
+    Error Context: test-results\results\keyboard-diff-a-part-of-a--9703f-ile-with-the-next-one-shown\error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-a-part-of-a--9703f-ile-with-the-next-one-shown\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\results\keyboard-diff-a-part-of-a--9703f-ile-with-the-next-one-shown\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) e2e\keyboard-diff.spec.ts:367:7 › from the diff, Next file and then Space with no wait stage the next file, which the page shows 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByTestId('diff-path')
+    Expected: "a.txt"
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByTestId('diff-path') with timeout 15000ms
+      - waiting for getByTestId('diff-path')
+
+
+      374 |
+      375 |     await goToChanges(page);
+    > 376 |     await expect(diffPath(page)).toHaveText("a.txt");
+          |                                  ^
+      377 |     await expect(list(page)).toBeFocused();
+      378 |     await expect(viewport(page).getByText("changed 5", { exact: true })).toBeVisible();
+      379 |     if (from === "diff") {
+        at ui\e2e\keyboard-diff.spec.ts:376:34
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-from-the-dif-6c3c9-t-file-which-the-page-shows\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-from-the-dif-6c3c9-t-file-which-the-page-shows\test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\results\keyboard-diff-from-the-dif-6c3c9-t-file-which-the-page-shows\error-context.md
+
+    Error Context: test-results\results\keyboard-diff-from-the-dif-6c3c9-t-file-which-the-page-shows\error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-from-the-dif-6c3c9-t-file-which-the-page-shows\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\results\keyboard-diff-from-the-dif-6c3c9-t-file-which-the-page-shows\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) e2e\keyboard-diff.spec.ts:367:7 › from the list, Next file and then Space with no wait stage the next file, which the page shows 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByTestId('diff-path')
+    Expected: "a.txt"
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByTestId('diff-path') with timeout 15000ms
+      - waiting for getByTestId('diff-path')
+
+
+      374 |
+      375 |     await goToChanges(page);
+    > 376 |     await expect(diffPath(page)).toHaveText("a.txt");
+          |                                  ^
+      377 |     await expect(list(page)).toBeFocused();
+      378 |     await expect(viewport(page).getByText("changed 5", { exact: true })).toBeVisible();
+      379 |     if (from === "diff") {
+        at ui\e2e\keyboard-diff.spec.ts:376:34
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-from-the-lis-ca875-t-file-which-the-page-shows\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-from-the-lis-ca875-t-file-which-the-page-shows\test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\results\keyboard-diff-from-the-lis-ca875-t-file-which-the-page-shows\error-context.md
+
+    Error Context: test-results\results\keyboard-diff-from-the-lis-ca875-t-file-which-the-page-shows\error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-from-the-lis-ca875-t-file-which-the-page-shows\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\results\keyboard-diff-from-the-lis-ca875-t-file-which-the-page-shows\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) e2e\keyboard-diff.spec.ts:405:5 › discarding the last change leaves the focus in the history ──
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByTestId('diff-path')
+    Expected: "a.txt"
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByTestId('diff-path') with timeout 15000ms
+      - waiting for getByTestId('diff-path')
+
+
+      412 |
+      413 |   await goToChanges(page);
+    > 414 |   await expect(diffPath(page)).toHaveText("a.txt");
+          |                                ^
+      415 |   await page.keyboard.press("Enter");
+      416 |   await expect(viewport(page)).toBeFocused();
+      417 |   // The first stroke only marks a change until the diff has its cursor.
+        at ui\e2e\keyboard-diff.spec.ts:414:32
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-discarding-t-b7b93-es-the-focus-in-the-history\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-discarding-t-b7b93-es-the-focus-in-the-history\test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\results\keyboard-diff-discarding-t-b7b93-es-the-focus-in-the-history\error-context.md
+
+    Error Context: test-results\results\keyboard-diff-discarding-t-b7b93-es-the-focus-in-the-history\error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-discarding-t-b7b93-es-the-focus-in-the-history\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\results\keyboard-diff-discarding-t-b7b93-es-the-focus-in-the-history\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) e2e\keyboard-diff.spec.ts:427:5 › a Markdown file is switched between rendered and source with the focus and the choice kept 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByTestId('diff-path')
+    Expected: "a.md"
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByTestId('diff-path') with timeout 15000ms
+      - waiting for getByTestId('diff-path')
+
+
+      437 |
+      438 |   await goToChanges(page);
+    > 439 |   await expect(diffPath(page)).toHaveText("a.md");
+          |                                ^
+      440 |   await page.keyboard.press("Enter");
+      441 |   const rendered = page.getByTestId("markdown-document");
+      442 |   await expect(rendered).toBeFocused();
+        at ui\e2e\keyboard-diff.spec.ts:439:32
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-a-Markdown-f-d83f0-e-focus-and-the-choice-kept\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-a-Markdown-f-d83f0-e-focus-and-the-choice-kept\test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\results\keyboard-diff-a-Markdown-f-d83f0-e-focus-and-the-choice-kept\error-context.md
+
+    Error Context: test-results\results\keyboard-diff-a-Markdown-f-d83f0-e-focus-and-the-choice-kept\error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-a-Markdown-f-d83f0-e-focus-and-the-choice-kept\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\results\keyboard-diff-a-Markdown-f-d83f0-e-focus-and-the-choice-kept\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9) e2e\keyboard-diff.spec.ts:466:5 › the hunk buttons are whole in a narrow diff, without badges, and keep them where there is room 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByTestId('diff-path')
+    Expected: "a.txt"
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByTestId('diff-path') with timeout 15000ms
+      - waiting for getByTestId('diff-path')
+
+
+      472 |   await open(page, repo, 1);
+      473 |   await goToChanges(page);
+    > 474 |   await expect(diffPath(page)).toHaveText("a.txt");
+          |                                ^
+      475 |   await page.keyboard.press("Enter");
+      476 |   await expect(viewport(page)).toBeFocused();
+      477 |
+        at ui\e2e\keyboard-diff.spec.ts:474:32
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-the-hunk-but-3a2f3-ep-them-where-there-is-room\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-the-hunk-but-3a2f3-ep-them-where-there-is-room\test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\results\keyboard-diff-the-hunk-but-3a2f3-ep-them-where-there-is-room\error-context.md
+
+    Error Context: test-results\results\keyboard-diff-the-hunk-but-3a2f3-ep-them-where-there-is-room\error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\results\keyboard-diff-the-hunk-but-3a2f3-ep-them-where-there-is-room\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\results\keyboard-diff-the-hunk-but-3a2f3-ep-them-where-there-is-room\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9 failed
+    e2e\keyboard-diff.spec.ts:160:5 › a step shows its change in the middle, a tall one from its header, and keys scroll the diff from the list 
+    e2e\keyboard-diff.spec.ts:226:5 › a step shows a rendered passage that is taller than the view from its top 
+    e2e\keyboard-diff.spec.ts:245:5 › each step from the changed files list marks its change, which is on the screen already 
+    e2e\keyboard-diff.spec.ts:273:5 › a part of a file is staged by keys, and then the whole file with the next one shown 
+    e2e\keyboard-diff.spec.ts:367:7 › from the diff, Next file and then Space with no wait stage the next file, which the page shows 
+    e2e\keyboard-diff.spec.ts:367:7 › from the list, Next file and then Space with no wait stage the next file, which the page shows 
+    e2e\keyboard-diff.spec.ts:405:5 › discarding the last change leaves the focus in the history ───
+    e2e\keyboard-diff.spec.ts:427:5 › a Markdown file is switched between rendered and source with the focus and the choice kept 
+    e2e\keyboard-diff.spec.ts:466:5 › the hunk buttons are whole in a narrow diff, without badges, and keep them where there is room 
+  1 passed (3.1m)

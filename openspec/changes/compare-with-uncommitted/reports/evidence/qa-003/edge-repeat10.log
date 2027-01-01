@@ -1,0 +1,25 @@
+
+Running 20 tests using 2 workers
+
+  ✓   2 e2e\keyboard-scenario.spec.ts:398:5 › a press on a button of the diff that takes the last change moves no cursor, and no key writes until it is moved (3.5s)
+  ✓   1 e2e\openspec-mode.spec.ts:880:5 › the next and the previous file go through the pictures of a folder, by key and by button, at one zoom (4.8s)
+  ✓   3 e2e\keyboard-scenario.spec.ts:398:5 › a press on a button of the diff that takes the last change moves no cursor, and no key writes until it is moved (3.3s)
+  ✓   4 e2e\openspec-mode.spec.ts:880:5 › the next and the previous file go through the pictures of a folder, by key and by button, at one zoom (4.8s)
+  ✓   5 e2e\keyboard-scenario.spec.ts:398:5 › a press on a button of the diff that takes the last change moves no cursor, and no key writes until it is moved (3.2s)
+  ✓   6 e2e\openspec-mode.spec.ts:880:5 › the next and the previous file go through the pictures of a folder, by key and by button, at one zoom (4.5s)
+  ✓   7 e2e\keyboard-scenario.spec.ts:398:5 › a press on a button of the diff that takes the last change moves no cursor, and no key writes until it is moved (3.4s)
+  ✓   8 e2e\openspec-mode.spec.ts:880:5 › the next and the previous file go through the pictures of a folder, by key and by button, at one zoom (4.7s)
+  ✓   9 e2e\keyboard-scenario.spec.ts:398:5 › a press on a button of the diff that takes the last change moves no cursor, and no key writes until it is moved (3.3s)
+  ✓  10 e2e\openspec-mode.spec.ts:880:5 › the next and the previous file go through the pictures of a folder, by key and by button, at one zoom (4.9s)
+  ✓  11 e2e\keyboard-scenario.spec.ts:398:5 › a press on a button of the diff that takes the last change moves no cursor, and no key writes until it is moved (3.4s)
+  ✓  13 e2e\keyboard-scenario.spec.ts:398:5 › a press on a button of the diff that takes the last change moves no cursor, and no key writes until it is moved (3.4s)
+  ✓  12 e2e\openspec-mode.spec.ts:880:5 › the next and the previous file go through the pictures of a folder, by key and by button, at one zoom (5.0s)
+  ✓  14 e2e\openspec-mode.spec.ts:880:5 › the next and the previous file go through the pictures of a folder, by key and by button, at one zoom (4.8s)
+  ✓  15 e2e\keyboard-scenario.spec.ts:398:5 › a press on a button of the diff that takes the last change moves no cursor, and no key writes until it is moved (3.4s)
+  ✓  16 e2e\openspec-mode.spec.ts:880:5 › the next and the previous file go through the pictures of a folder, by key and by button, at one zoom (4.6s)
+  ✓  17 e2e\keyboard-scenario.spec.ts:398:5 › a press on a button of the diff that takes the last change moves no cursor, and no key writes until it is moved (3.3s)
+  ✓  18 e2e\openspec-mode.spec.ts:880:5 › the next and the previous file go through the pictures of a folder, by key and by button, at one zoom (4.7s)
+  ✓  19 e2e\keyboard-scenario.spec.ts:398:5 › a press on a button of the diff that takes the last change moves no cursor, and no key writes until it is moved (3.5s)
+  ✓  20 e2e\openspec-mode.spec.ts:880:5 › the next and the previous file go through the pictures of a folder, by key and by button, at one zoom (4.4s)
+
+  20 passed (1.5m)

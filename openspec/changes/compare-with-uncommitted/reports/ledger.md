@@ -6,24 +6,25 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-31 23:18
-- Stage: 5 Accept, gate B
-- Target: `734f72d`; after fix round 1: `head=45320ed files=32 diff=8effb17316dc untracked=1/db0aa134dd3d`
-- Waiting for the user: the trial and the approval of push and merge
-- Next: task 3.3, push, hosted check, merge and archive, after the approval
+- Updated (UTC): 2027-01-01 13:07
+- Stage: 6. Close; the hosted check of the branch
+- Target: `head=21933af baseline=734f72d files=35 diff=e565cf34dd81 untracked=0`
+- Waiting for the user: nothing; gate B is approved
+- Next: when the hosted check is green, merge into `main` and archive
 
 ## Current orchestrator
 
 - Client / version: Claude Code
-- Session identity: c45c6a5b-1c38-4ff5-a145-44edb177377d
-- Since (UTC): 2026-12-31 19:11
-- Previous owner: none
+- Session identity: 3f419c04-2a97-4e18-be5a-9089026d4375
+- Since (UTC): 2027-01-01 12:45
+- Previous owner: Claude Code, c45c6a5b-1c38-4ff5-a145-44edb177377d
 
 ## User decisions
 
 | Date (UTC) | Decision | Effect |
 | --- | --- | --- |
 | 2026-12-31 19:11 | Gate A: the user approved the start of step 10j after an outline: Ctrl+click on the row of the uncommitted changes compares, untracked files included; "Since the split" shows all the work of a branch; the comparison only reads | The build starts from `main` after the merge of step 10i |
+| 2027-01-01 12:45 | Gate B: the user tried the step and approved closing it, after the PM proposed to correct the two tests, push, merge after a green hosted check, and archive; step 10k comes next | The correction starts; then push, merge and archive |
 
 ## Runs
 
@@ -37,13 +38,19 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | dev-004 | developer | Claude Code / sonnet (role default) | none | Fix round 1: QA-001, QA-002, ANALYSIS-001, 003, 004, 007, and the arrow | `734f72d`, `diff=081824c274d4` | 2026-12-31 21:16 | 2026-12-31 21:37 | handed off | the fixes and their tests | none |
 | qa-002 | QA | Claude Code / sonnet (role default) | none | Recheck of QA-001 and QA-002, regression, WebKit and the full suites on the last target | `734f72d`, `diff=8effb17316dc` | 2026-12-31 21:37 | 2026-12-31 23:17 | handed off | `reports/qa-002.md`, `reports/evidence/qa-002/` | QA-031 to QA-060 |
 | analysis-002 | code analyzer | Claude Code / opus (role default) | none | Recheck of ANALYSIS-001, 003, 004, 007 and the new code that follows the files | `734f72d`, `diff=8effb17316dc` | 2026-12-31 21:37 | 2026-12-31 21:53 | handed off | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-060 |
+| dev-005 | developer | Claude Code / sonnet (role default) | none | CI-001 and CI-002, tests only | `734f72d`, `diff=f431805b6f8e` | 2027-01-01 12:45 | 2027-01-01 12:51 | handed off | the two specs | none |
+| dev-006 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | CI-003, the same race in a third spec; dev-005 continued | `734f72d`, `diff=e2f220515534` | 2027-01-01 12:51 | 2027-01-01 12:52 | handed off | `keyboard-diff.spec.ts` | none |
+| qa-003 | QA | Claude Code / sonnet (role default) | none | Light recheck of CI-001 to CI-003, tests only, and hygiene of the change | `734f72d`, `diff=e565cf34dd81` | 2027-01-01 12:52 | 2027-01-01 13:07 | handed off | `reports/qa-003.md`, `reports/evidence/qa-003/` | QA-061 to QA-070 |
 
 ## Findings
 
-Open 0 · deferred 5 · verified 6 · dismissed 0 · duplicate 1
+Open 0 · deferred 7 · verified 9 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| CI-001 | Validate run 53022451284, Windows | `openspec-mode.spec.ts`, a test of an earlier step | warning | yes: a red hosted check | verified | dev-005 | [qa-003](qa-003.md) |
+| CI-002 | Validate run 53022451284, Windows | `keyboard-scenario.spec.ts`, a test of an earlier step | warning | yes: a red hosted check | verified | dev-005 | [qa-003](qa-003.md) |
+| CI-003 | handoff of dev-005 | `keyboard-diff.spec.ts`, a test of an earlier step | warning | yes: the race of CI-002, which can turn the hosted check red | verified | dev-006 | [qa-003](qa-003.md) |
 | ANALYSIS-001 | [analysis-001](analysis-001.md) | 2.1, 2.4 / Choosing two commits | warning | yes: a menu entry does something else than it says | verified | developer | [analysis-002](analysis-002.md) |
 | ANALYSIS-002 | [analysis-001](analysis-001.md) | 2.3 / The comparison follows the disk | warning | yes: the list stands still while files change again and again in a large repository | duplicate of QA-001 | none | none |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 2.3 | warning | yes: each commit in another worktree and each fetch reads everything again | verified | developer | [analysis-002](analysis-002.md) |
@@ -56,6 +63,8 @@ Open 0 · deferred 5 · verified 6 · dismissed 0 · duplicate 1
 | ANALYSIS-031 | [analysis-002](analysis-002.md) | 2.3 | suggestion | no | deferred | none | none |
 | QA-001 | [qa-001](qa-001.md) | 2.3 / The comparison follows the disk | warning | yes: with changes that go on all the time the list never updates, or never appears | verified | developer | [qa-002](qa-002.md) |
 | QA-002 | [qa-001](qa-001.md) | 3.3 | suggestion | no; one line in the architecture document, taken | verified | developer | [qa-002](qa-002.md) |
+| QA-061 | [qa-003](qa-003.md) | `keyboard-scenario.spec.ts:243`, a test of an earlier step | warning | no: seen only with a delay of 1 s | deferred | none | none |
+| QA-062 | [qa-003](qa-003.md) | `keyboard-scenario.spec.ts:149`, a test of step 10a | warning | no: seen once | deferred | none | none |
 
 ## History
 
@@ -121,11 +130,40 @@ Open 0 · deferred 5 · verified 6 · dismissed 0 · duplicate 1
   - `keyboard-scenario.spec.ts`, "a press on a button of the diff that takes the last change": it presses the key to the uncommitted changes about 0.1 s before the status has arrived.
 - Proposed at gate B: a developer corrects both tests on this branch before the push. No code of the app changes, so the trial build stays valid.
 
+### 2027-01-01 12:45 · Gate B approved, the two tests assigned
+
+- A new session took over at the user's word. The two failures of the hosted check are CI-001 (the zoom level) and CI-002 (the key to the uncommitted changes). dev-005 corrects the tests only.
+
+### 2027-01-01 12:51 · CI-001 and CI-002 handed off, CI-003 assigned
+
+- dev-005: both failures are races of the tests and not defects of the app. With a temporary delay the old tests failed as in the hosted run and the new ones passed. On Windows in Edge: both spec files (38 passed) and the two tests ten times each (20 passed). Not run: WebKit, macOS.
+- The PM read the diff. `keyboard-diff.spec.ts` has its own copy of the helper with the race of CI-002; the PM takes it now as CI-003, tests only.
+
+### 2027-01-01 12:52 · CI-003 handed off, recheck started
+
+- dev-006: the helper of `keyboard-diff.spec.ts` waits for the row of the uncommitted changes, which every test that uses it has. On Windows in Edge: 10 passed. Not run: WebKit, macOS.
+- Since qa-002 only three spec files changed, so its results and those of analysis-002 for the app carry forward. qa-003 checks the three specs in Edge and WebKit; the full suites do not run again here, and the hosted check runs them after the push.
+
+### 2027-01-01 13:07 · QA's recheck, records for the merge
+
+- qa-003: CI-001 to CI-003 are verified. On Windows: the three specs in Edge (48 passed) and in WebKit (48 passed), and the two failed tests ten times each in Edge (20 passed). With the status delayed by 1 s the old helper fails and the corrected one passes. The hygiene check passed.
+- QA-061 and QA-062 are deferred: they are in older tests, break nothing that this step agreed, and were not seen without the delay. If one of them turns a hosted check red, it gets a fix then.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| ANALYSIS-005 | What a tab shows is worked out in four places | Roadmap, completion note of step 10j |
+| ANALYSIS-006 | An empty hash and the index -1 stand for "no commit" | Roadmap, completion note of step 10j |
+| ANALYSIS-008 | The diff of one file starts two git processes that it does not use | Roadmap, completion note of step 10j |
+| ANALYSIS-009 | Some rules are tested in the unit tests and again in the browser | Roadmap, completion note of step 10j |
+| ANALYSIS-031 | A read after a change of the history never has work to do | Roadmap, completion note of step 10j |
+| QA-061, QA-062 | Two older tests of the keys can fail on a slow machine | Roadmap, completion note of step 10j |
 
 ## Completion
 
-- Not complete.
+- Current reports: `qa-003.md` on the last target, tests only; `qa-002.md` and `analysis-002.md` on the app code, which did not change after them
+- Acceptance: accepted by the PM on 2026-12-31; gate B passed by the user on 2027-01-01
+- Findings: 9 verified, 7 deferred, 1 duplicate, none open
+- Gaps not verified: macOS and a real Mac; the real window was not seen by the reviewers
+- OpenSpec tasks: 8 of 8 done
