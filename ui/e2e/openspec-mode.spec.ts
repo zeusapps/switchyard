@@ -930,6 +930,8 @@ test("the next and the previous file go through the pictures of a folder, by key
 
   // The fit to the width stays as well, and the step to the next change goes on to the next picture.
   await page.getByTestId("zoom-width").click();
+  // The fit is drawn after the click: the level is read once it has left the actual size.
+  await expect(level).not.toHaveText("100%");
   const width = await level.textContent();
   await page.keyboard.press(keyOf("next-change"));
   await expectShown(page, inFolder("c.png"));

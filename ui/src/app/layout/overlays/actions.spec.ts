@@ -117,7 +117,7 @@ describe("integration menus", () => {
     const feature = { name: "feature", targetHash: "a".repeat(40), isHead: false, upstream: null, ahead: 0, behind: 0, upstreamGone: false };
     const store = {
       activeId: () => "tab", references: () => ({ tab: { head: { hash: "b", branch: "main" }, local: [feature], remotes: [], tags: [], stashes: [], worktrees: [], brokenReferences: [] } }), activeSelection: () => null,
-      branchMenu: () => branchMenu, activeRunKind: () => null, calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true, activeToolbar: () => ({ buttons: { pull: { enabled: false }, push: { enabled: false } } }),
+      branchMenu: () => branchMenu, statuses: () => ({}), activeRunKind: () => null, calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true, activeToolbar: () => ({ buttons: { pull: { enabled: false }, push: { enabled: false } } }),
     };
     TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: RefActions, useValue: refs }] });
     return { actions: TestBed.inject(Actions), refs };
@@ -179,7 +179,7 @@ describe("marking a conflicted file resolved", () => {
   const ask = async (markers: boolean, text: string) => {
     const store = { activeId: () => "tab", markResolved: vi.fn(async () => ({ ask: text, markers })), askConfirmation: vi.fn() };
     TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: RefActions, useValue: {} }] });
-    await TestBed.inject(Actions).markResolved({ path: "f.txt", conflicted: true } as never);
+    await TestBed.inject(Actions).markResolved({ path: "f.txt", conflicted: true, group: "conflicted" } as never);
     return store.askConfirmation.mock.calls[0][0] as { title: string; lines: string[] };
   };
 
@@ -332,7 +332,7 @@ it("asks about a branch that another worktree holds from the command panel, the 
   const off = { enabled: false };
   const store = {
     activeId: () => "tab", tabs: () => [], references: () => ({ tab: refs }), askConfirmation: vi.fn(), checkoutBranch: vi.fn(), checkoutRemoteBranch: vi.fn(),
-    activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none, branchMenu: none,
+    activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none, branchMenu: none, statuses: () => ({}),
     activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: () => "no", calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
     activeRunKind: () => null, activeToolbar: () => ({ buttons: { fetch: off, updateAll: off, pull: off, push: off, branch: off, stash: off, pop: off } }),
   };
@@ -476,7 +476,7 @@ describe("updating a branch that is not checked out", () => {
     const off = { enabled: false };
     const none = () => null;
     const store = {
-      activeId: () => "tab", tabs: () => [], references: () => ({ tab: references }), activeSelection: none, branchMenu: none, activeRunKind: () => running, activeChanges: none, activeDiff: none,
+      activeId: () => "tab", tabs: () => [], references: () => ({ tab: references }), activeSelection: none, branchMenu: none, statuses: () => ({}), activeRunKind: () => running, activeChanges: none, activeDiff: none,
       activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: () => "no",
       calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
       activeToolbar: () => ({ buttons: { fetch: off, pull: off, updateAll: { enabled: !running }, push: off, branch: off, stash: off, pop: off } }),
@@ -508,6 +508,69 @@ describe("updating a branch that is not checked out", () => {
     const { actions, menu } = setup({ kind: "fetch" });
     expect(ownTitles(menu("free"))).toEqual(["Check out", "Delete"]);
     expect(actions.commands().filter((action) => action.group === "Sync")).toEqual([]);
+  });
+});
+
+describe("comparing with the uncommitted changes", () => {
+  const HASH = "a".repeat(40);
+  const conflicted = { path: "f.txt", conflicted: true, untracked: false, group: "files", target: { kind: "compareWorking", base: HASH, sinceSplit: false } };
+  const setup = (overrides: object = {}) => {
+    const none = () => null;
+    const store = {
+      activeId: () => "a", tabs: () => [tab("a")], activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none,
+      activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: none, calmMode: () => false,
+      automaticUpdateChecks: () => true, authorPictures: () => true, operations: () => ({}), integrating: () => ({}), branchMenu: none, activeRunKind: none,
+      activeToolbar: () => ({ buttons: { fetch: {}, pull: {}, push: {}, updateAll: {}, branch: {}, stash: {}, pop: {} } }),
+      references: () => ({ a: { head: { hash: null, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [] } }),
+      statuses: () => ({ a: { hasChanges: true } }), compareHashWithWorking: vi.fn(), chooseFile: vi.fn(), closeDiff: vi.fn(),
+      ...overrides,
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }, { provide: RefActions, useValue: {} }] });
+    return { store, actions: TestBed.inject(Actions) };
+  };
+  const rows = [
+    { kind: "commit" as const, row: { kind: "commit", hash: HASH, subject: "s" } as never },
+    { kind: "commit" as const, row: { kind: "stash", hash: HASH, subject: "s" } as never },
+    ...["local", "remote-branch", "tag", "stash"].map((kind) => ({ kind: "reference" as const, row: { hash: HASH, title: "x", kind } })),
+  ];
+  const entry = (actions: Actions, target: (typeof rows)[number]) => actions.menu(target as never).find((action) => action.title === "Compare with uncommitted changes")!;
+
+  it("is offered by the menu of a commit, a stash, a branch and a tag while the working tree has changes", () => {
+    const { store, actions } = setup();
+    for (const target of rows) expect(entry(actions, target).disabled).toBe(false);
+    entry(actions, rows[2]).run();
+    expect(store.compareHashWithWorking).toHaveBeenCalledWith("a", HASH);
+  });
+
+  it("cannot be chosen while the working tree is clean", () => {
+    const { actions } = setup({ statuses: () => ({ a: { hasChanges: false } }) });
+    for (const target of rows) expect(entry(actions, target).disabled).toBe(true);
+  });
+
+  it("does not offer or name a selected commit while the uncommitted changes were chosen first", () => {
+    const other = "b".repeat(40);
+    const overrides = {
+      activeSelection: () => ({ hash: HASH, index: 0 }),
+      activeGraph: () => undefined,
+      references: () => ({ a: { head: { hash: other, branch: null }, local: [], remotes: [], tags: [], stashes: [], worktrees: [] } }),
+    };
+    const titlesOf = (working: "first" | "second") => {
+      TestBed.resetTestingModule();
+      const { actions } = setup({ ...overrides, activeComparison: () => ({ working }) });
+      return actions.menu({ kind: "commit", row: { kind: "commit", hash: other, subject: "s" } as never }).map((action) => action.title);
+    };
+
+    expect(titlesOf("second")).toContain("Compare with selected commit");
+    expect(titlesOf("first")).not.toContain("Compare with selected commit");
+  });
+
+  it("offers nothing that writes a file of the comparison, and no swap", () => {
+    const { actions } = setup({ activeChosen: () => conflicted, activeComparison: () => ({ working: "second" }) });
+    expect(actions.menu({ kind: "file", file: conflicted as never }).map((action) => action.id)).toEqual(["open", "open-editor", "path", "name"]);
+    const commands = actions.commands().map((action) => action.id);
+    for (const id of ["stage-file", "discard-file", "unstage-file", "mark-resolved", "stage-all", "discard-all", "unstage-all", "swap"]) expect(commands).not.toContain(id);
+    expect(commands).toContain("open-editor");
+    expect(commands).toContain("end");
   });
 });
 

@@ -358,6 +358,11 @@ dd {
     line-height: 1;
   }
 
+  // The uncommitted changes have no hash, so the arrow takes its place beside the name.
+  .uncommitted .direction {
+    grid-column: 1;
+  }
+
   .note {
     color: var(--text);
   }

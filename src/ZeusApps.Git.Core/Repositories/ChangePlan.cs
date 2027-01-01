@@ -2,7 +2,7 @@ namespace ZeusApps.Git.Repositories;
 
 /// <summary>
 /// One <c>git diff</c> over a pair of sides. The revisions are the arguments between the options and the paths: two hashes, or
-/// <c>--cached</c>, or nothing for the index against the working tree.
+/// <c>--cached</c>, or nothing for the index against the working tree, or one hash for that commit against the working tree.
 /// </summary>
 internal sealed record DiffPass(string[] Revisions, bool Untracked = false, bool WorkingTree = false);
 
@@ -43,6 +43,15 @@ internal sealed record ChangePlan(IReadOnlyList<DiffPass> Passes, bool IncludeUn
                 return new ChangePlan([new DiffPass([], WorkingTree: true)], true, null, false);
             case ChangeTargetKind.Staged:
                 return new ChangePlan([new DiffPass(["--cached"])], false, null, false);
+            case ChangeTargetKind.CompareWorking:
+                {
+                    // Before the first commit of a branch there is no HEAD to split from, so the plain comparison is made.
+                    var head = await ReadHeadCommitAsync(git, location, cancellationToken);
+                    var ancestor = head is null ? null : await ReadMergeBaseAsync(git, location, target.Base!, head, cancellationToken);
+                    var applied = target.SinceSplit && ancestor is not null;
+                    return new ChangePlan([new DiffPass([applied ? ancestor! : target.Base!], WorkingTree: true)], true, ancestor, applied);
+                }
+
             default:
                 {
                     var ancestor = await ReadMergeBaseAsync(git, location, target.Base!, target.Other!, cancellationToken);
@@ -63,6 +72,23 @@ internal sealed record ChangePlan(IReadOnlyList<DiffPass> Passes, bool IncludeUn
         }
 
         return (ids[0], ids[1..]);
+    }
+
+    /// <summary>The commit of <c>HEAD</c>, or null when it names none.</summary>
+    private static async Task<string?> ReadHeadCommitAsync(GitClient git, RepositoryLocation location, CancellationToken cancellationToken)
+    {
+        var result = await git.RunAsync(location.TopFolder, GitCommands.HeadCommit, cancellationToken);
+        if (result.ExitCode == 1)
+        {
+            return null;
+        }
+
+        if (result.ExitCode != 0)
+        {
+            throw new GitException(result.StandardErrorText.Trim(), result.ExitCode, "rev-parse");
+        }
+
+        return result.StandardOutputText.Trim();
     }
 
     /// <summary>The merge base of the two commits (git's first one when there are several), or null when they have none.</summary>

@@ -92,6 +92,10 @@ public static class StatusReader
         }
     }
 
+    /// <summary>The paths with unresolved conflicts.</summary>
+    internal static IEnumerable<string> ConflictedPaths(string text) =>
+        ChangedEntries(text).Where(entry => entry.Record[0] == 'u').Select(entry => entry.Path);
+
     private static IEnumerable<(string Path, string Record)> ChangedEntries(string text)
     {
         var fields = text.Split('\0');

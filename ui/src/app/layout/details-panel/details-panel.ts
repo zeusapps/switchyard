@@ -36,8 +36,10 @@ export class DetailsPanel {
   protected readonly workingTree = computed(() => this.store.activeWorkingTreeSelected());
   protected readonly comparisonTarget = computed(() => {
     const target = this.store.activeTargets()[0];
-    return target?.kind === "compare" ? target : null;
+    return target?.kind === "compare" || target?.kind === "compareWorking" ? target : null;
   });
+  /** One side is the uncommitted changes: the commit is the base then, and there is nothing to swap. */
+  protected readonly comparesDisk = computed(() => this.comparisonTarget()?.kind === "compareWorking");
   protected readonly comparisonSides = computed(() => {
     const id = this.store.activeId();
     const comparison = this.store.comparisons()[id ?? ""];
@@ -48,11 +50,15 @@ export class DetailsPanel {
       const row = rowAt(graph, index)?.row;
       return {
         hash,
+        working: false,
         subject: row?.subject ?? "Reading commit",
         labels: row?.labels.map((label) => label.name) ?? [],
         stashName: row?.stashName ?? null,
       };
     };
+    if (comparison.working) {
+      return [describe(selection.hash, selection.index), { hash: "", working: true, subject: "Uncommitted changes", labels: [], stashName: null }];
+    }
     const [older, newer] = selection.index >= comparison.index ? [selection, comparison] : [comparison, selection];
     const [base, other] = comparison.swapped ? [newer, older] : [older, newer];
     return [describe(base.hash, base.index), describe(other.hash, other.index)];
@@ -175,7 +181,8 @@ export class DetailsPanel {
     () => {
       const id = this.store.activeId();
       if (!id || !this.allFiles() || !this.store.activeShowsLinks()) return null;
-      const read = this.store.workingTreeSelected()[id] ? this.store.changesRead()[id] : this.store.activeStatus();
+      const onDisk = this.store.workingTreeSelected()[id] || this.comparesDisk();
+      const read = onDisk ? this.store.changesRead()[id] : this.store.activeStatus();
       return read === undefined ? null : { id, read };
     },
     { equal: (a, b) => a?.id === b?.id && a?.read === b?.read },

@@ -32,13 +32,21 @@ export interface Selection {
   index: number;
 }
 
-/** The second commit of a comparison, chosen with Ctrl+click or Cmd+click. `swapped` flips which side is the base. */
+/**
+ * The second side of a comparison, chosen with Ctrl+click or Cmd+click: a commit, or the uncommitted changes. `swapped` flips which of
+ * two commits is the base.
+ */
 export interface Comparison {
   hash: string;
   index: number;
   swapped: boolean;
   /** Compare from the commits' merge base, not from the base commit itself. */
   sinceSplit: boolean;
+  /**
+   * Set when one side is the uncommitted changes: whether their row was chosen first or second. The commit is then the tab's
+   * selection in both orders and always the base, and `hash` and `index` name nothing.
+   */
+  working?: "first" | "second";
 }
 
 /** The row at the top of the visible list, kept for each tab. `hash` is null when the list is at its very top, so new commits show. */
@@ -207,7 +215,7 @@ export function withGraph() {
         const [selected, top, second] = await Promise.all([
           selection ? lookupAt(id, selection.hash, version) : Promise.resolve(undefined),
           place?.hash ? lookupAt(id, place.hash, version) : Promise.resolve(undefined),
-          comparison ? lookupAt(id, comparison.hash, version) : Promise.resolve(undefined),
+          comparison && !comparison.working ? lookupAt(id, comparison.hash, version) : Promise.resolve(undefined),
         ]);
         if (generation(id) !== loaded) return;
         if (selected === "stale" || top === "stale" || second === "stale") {
@@ -229,6 +237,8 @@ export function withGraph() {
               });
             } else {
               clearSelection(id);
+              // The uncommitted changes row was chosen first: the selection goes back to it.
+              if (comparison?.working === "first") selectWorkingTree(id);
             }
           } else {
             patchState(store, { selections: put(store.selections(), id, { hash: selection.hash, index: selected }) });
@@ -363,24 +373,70 @@ export function withGraph() {
         });
       }
 
-      /** Makes a second commit the other side of a comparison with the selected one. Without a selected commit it only selects. */
+      /** Ends the comparison. What was chosen first stays selected; the uncommitted changes row only while it is there. */
+      function endComparison(id: string): void {
+        if (store.comparisons()[id]?.working === "first" && store.statuses()[id]?.hasChanges) selectWorkingTree(id);
+        else patchState(store, { comparisons: drop(store.comparisons(), id) });
+      }
+
+      const workingComparison = (order: "first" | "second"): Comparison => ({ hash: "", index: -1, swapped: false, sinceSplit: false, working: order });
+
+      /** Selects the commit at an index as the base of a comparison with the uncommitted changes, whose row was chosen as `order` says. */
+      async function compareBase(id: string, index: number, hash: string, order: "first" | "second"): Promise<void> {
+        clearWorkingTreeSelection(id);
+        patchState(store, {
+          selections: put(store.selections(), id, { hash, index }),
+          comparisons: put(store.comparisons(), id, workingComparison(order)),
+        });
+        requestScroll(id, index, "reveal");
+        await loadSummary(id, hash);
+      }
+
+      /** Makes a commit the other side of a comparison with what is selected. With nothing selected it only selects. */
       async function compareWith(id: string, index: number): Promise<void> {
         const existing = store.comparisons()[id];
-        if (existing?.index === index && existing.hash === rowAt(store.graphs()[id], index)?.row.hash) {
-          patchState(store, { comparisons: drop(store.comparisons(), id) });
+        if (existing && !existing.working && existing.index === index && existing.hash === rowAt(store.graphs()[id], index)?.row.hash) {
+          endComparison(id);
           return;
         }
-        const selection = store.selections()[id];
-        if (!selection) return selectIndex(id, index);
+        if (!store.selections()[id] && !store.workingTreeSelected()[id]) return selectIndex(id, index);
         await ensureRows(id, index, index);
         const view = rowAt(store.graphs()[id], index);
-        if (!view || view.row.hash === selection.hash) return;
-        if (store.comparisons()[id]?.hash === view.row.hash) {
-          patchState(store, { comparisons: drop(store.comparisons(), id) });
+        if (!view) return;
+        const hash = view.row.hash;
+        if (store.workingTreeSelected()[id]) return compareBase(id, index, hash, "first");
+        const selection = store.selections()[id];
+        const comparison = store.comparisons()[id];
+        if (!selection) return;
+        if (comparison?.working === "first") {
+          // The commit is the second side here: again it ends the comparison, and another one takes its place.
+          if (hash === selection.hash) endComparison(id);
+          else await compareBase(id, index, hash, "first");
           return;
         }
-        patchState(store, { comparisons: put(store.comparisons(), id, { hash: view.row.hash, index, swapped: false, sinceSplit: false }) });
+        if (hash === selection.hash) return;
+        if (comparison?.hash === hash) {
+          endComparison(id);
+          return;
+        }
+        patchState(store, { comparisons: put(store.comparisons(), id, { hash, index, swapped: false, sinceSplit: false }) });
         requestScroll(id, index, "reveal");
+      }
+
+      /** Ctrl+click or Cmd+click on the uncommitted changes row: with a commit selected, it becomes the other side. */
+      function compareWorking(id: string): void {
+        const comparison = store.comparisons()[id];
+        if (comparison?.working) {
+          if (comparison.working === "second") endComparison(id);
+        } else if (!store.selections()[id]) selectWorkingTree(id);
+        else if (store.statuses()[id]?.hasChanges) patchState(store, { comparisons: put(store.comparisons(), id, workingComparison("second")) });
+      }
+
+      /** Compares a commit, by hash, with the uncommitted changes, whatever is selected. For the menus. */
+      async function compareHashWithWorking(id: string, hash: string): Promise<void> {
+        const index = await lookupNow(id, hash);
+        if (index === null || !store.statuses()[id]?.hasChanges) return;
+        await compareBase(id, index, hash, "second");
       }
 
       /** Resolves a sidebar reference before making it the second comparison side. */
@@ -411,11 +467,13 @@ export function withGraph() {
         selectWorkingTree,
         compareWith,
         compareHash,
+        compareWorking,
+        compareHashWithWorking,
 
         /** Flips which of the two compared commits is the base. */
         swapComparison(id: string): void {
           const comparison = store.comparisons()[id];
-          if (comparison) patchState(store, { comparisons: put(store.comparisons(), id, { ...comparison, swapped: !comparison.swapped }) });
+          if (comparison && !comparison.working) patchState(store, { comparisons: put(store.comparisons(), id, { ...comparison, swapped: !comparison.swapped }) });
         },
 
         setSinceSplit(id: string, sinceSplit: boolean): void {
@@ -423,9 +481,7 @@ export function withGraph() {
           if (comparison) patchState(store, { comparisons: put(store.comparisons(), id, { ...comparison, sinceSplit }) });
         },
 
-        endComparison(id: string): void {
-          patchState(store, { comparisons: drop(store.comparisons(), id) });
-        },
+        endComparison,
 
         /** Selects a commit by hash, for example a parent. Does nothing when the commit is not in the graph. */
         async selectHash(id: string, hash: string): Promise<void> {

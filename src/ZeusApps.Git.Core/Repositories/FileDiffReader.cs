@@ -59,7 +59,11 @@ public static class FileDiffReader
             }
         }
 
-        if (found is null && plan.IncludeUntrackedFiles)
+        if (target.Kind == ChangeTargetKind.CompareWorking)
+        {
+            found = await AdjustForCommitAsync(git, location, found, path, cancellationToken);
+        }
+        else if (found is null && plan.IncludeUntrackedFiles)
         {
             found = await FindUntrackedAsync(git, location, path, cancellationToken);
         }
@@ -267,10 +271,33 @@ public static class FileDiffReader
             return null;
         }
 
+        return Untracked(location, path);
+    }
+
+    private static Found Untracked(RepositoryLocation location, string path)
+    {
         var (mode, _, _) = UntrackedFiles.Describe(location.TopFolder, path);
         var zero = new string('0', 40);
         var record = new DiffRecord('A', 0, DiffRecord.NoMode, mode, zero, zero, path, null, null, null, false);
         return new Found(record, [], true, true, true, false);
+    }
+
+    /// <summary>
+    /// What <see cref="ChangeReader"/> does for the list of a commit against the working tree, for one path: one that the commit has
+    /// and that is untracked now is shown as untracked, and a conflicted one is marked.
+    /// </summary>
+    private static async Task<Found?> AdjustForCommitAsync(GitClient git, RepositoryLocation location, Found? found, string path, CancellationToken cancellationToken)
+    {
+        var status = await git.RunCheckedAsync(location.TopFolder, GitCommands.StatusOf(path), cancellationToken);
+        var text = status.StandardOutputText;
+        if ((found is null || found.Record.Status == 'D') && StatusReader.UntrackedPaths(text).Contains(path, StringComparer.Ordinal))
+        {
+            return Untracked(location, path);
+        }
+
+        return found is not null && StatusReader.ConflictedPaths(text).Contains(path, StringComparer.Ordinal)
+            ? found with { Conflicted = true }
+            : found;
     }
 
     private static bool IsZero(string id) => id.All(c => c == '0');

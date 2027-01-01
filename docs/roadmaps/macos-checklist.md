@@ -293,3 +293,10 @@ Items for [`browse-openspec-changes`](../../openspec/changes/archive/2026-12-31-
 - [ ] A link target on a network place: note whether an edit shows at once. The known limit is that it shows when the view is entered or the window comes back to the foreground.
 - [ ] Cmd+0 from the view goes to the uncommitted changes, switches the list to Tree and puts the keyboard on the first changed file.
 - [ ] The icons of the specs, the archive, the other changes and the three plan files are clear in the light and the dark theme.
+
+## Comparison with the uncommitted changes (step 10j)
+
+Items for [`compare-with-uncommitted`](../../openspec/changes/compare-with-uncommitted/proposal.md). The step's tests passed in WebKit for Windows; that is not a trial on a real Mac. Use a throwaway repository with a few commits, a changed file and an untracked file.
+
+- [ ] With a commit selected, Cmd+click on the row of the uncommitted changes compares the two, and the untracked file is in the list.
+- [ ] An edit in an editor shows in the list and in the open diff without a reload.

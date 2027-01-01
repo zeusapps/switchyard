@@ -1,0 +1,32 @@
+F1 list 1100 diff 300 ms, notice each 2000 ms for 30 s: list 15 begun 15 answered 0 aborted 0 failed; diff 15 begun 15 answered 0 aborted 0 failed | then list 15 begun 15 answered 0 aborted 0 failed; diff 15 begun 15 answered 0 aborted 0 failed; last list began 0 ms after the last notice, rest after 1100 ms; lists overlap: false
+F1 list 2500 diff 700 ms, notice each 2000 ms for 30 s: list 13 begun 12 answered 0 aborted 0 failed; diff 13 begun 12 answered 0 aborted 0 failed | then list 13 begun 13 answered 0 aborted 0 failed; diff 13 begun 13 answered 0 aborted 0 failed; last list began 2000 ms after the last notice, rest after 4500 ms; lists overlap: false
+F1 list 4500 diff 900 ms, notice each 2000 ms for 30 s: list 7 begun 6 answered 0 aborted 0 failed; diff 7 begun 7 answered 0 aborted 0 failed | then list 8 begun 8 answered 0 aborted 0 failed; diff 8 begun 8 answered 0 aborted 0 failed; last list began 3500 ms after the last notice, rest after 8000 ms; lists overlap: false
+F1 list 2100 diff 1300 ms, notice each 700 ms for 30 s: list 15 begun 14 answered 0 aborted 0 failed; diff 15 begun 14 answered 0 aborted 0 failed | then list 16 begun 16 answered 0 aborted 0 failed; diff 16 begun 16 answered 0 aborted 0 failed; last list began 2100 ms after the last notice, rest after 4200 ms; lists overlap: false
+F2 another commit: old reads aborted,aborted; the new target compareWorking:0000000000000000000000000000000000000009:false began after 0 ms
+F2 another commit: later list 2 begun 2 answered 0 aborted 0 failed; diff 0 begun 0 answered 0 aborted 0 failed; keys compareWorking:0000000000000000000000000000000000000009:false
+F2 since the split: old reads aborted,aborted; the new target compareWorking:0000000000000000000000000000000000000005:true began after 0 ms
+F2 since the split: later list 2 begun 2 answered 0 aborted 0 failed; diff 0 begun 0 answered 0 aborted 0 failed; keys compareWorking:0000000000000000000000000000000000000005:true
+F2 end: old reads aborted,aborted; the new target commit:0000000000000000000000000000000000000005 began after 0 ms
+F2 end: later list 1 begun 1 answered 0 aborted 0 failed; diff 0 begun 0 answered 0 aborted 0 failed; keys commit:0000000000000000000000000000000000000005
+F2 one commit: old reads aborted,aborted; the new target commit:0000000000000000000000000000000000000007 began after 0 ms
+F2 one commit: later list 1 begun 1 answered 0 aborted 0 failed; diff 0 begun 0 answered 0 aborted 0 failed; keys commit:0000000000000000000000000000000000000007
+F2 uncommitted changes: old reads aborted,aborted; the new target unstaged began after 0 ms
+F2 uncommitted changes: later list 2 begun 2 answered 0 aborted 0 failed; diff 0 begun 0 answered 0 aborted 0 failed; keys unstaged staged
+F3 both fail, one more notice meanwhile: list 2 begun 0 answered 0 aborted 2 failed; diff 2 begun 0 answered 0 aborted 2 failed; list failed
+F3 next notice: list 1 begun 1 answered 0 aborted 0 failed; diff 1 begun 1 answered 0 aborted 0 failed; list ready
+F3 to tab b with a read running, a notice there: list 1 begun 1 answered 0 aborted 0 failed; diff 1 begun 1 answered 0 aborted 0 failed
+F3 back to a: list 1 begun 1 answered 0 aborted 0 failed; diff 1 begun 1 answered 0 aborted 0 failed
+F3 closed with a notice pending: list 1 begun 0 answered 1 aborted 0 failed; diff 1 begun 0 answered 1 aborted 0 failed; left in the store: ; reading undefined undefined
+F3 the same tab id again, one notice: list 1 begun 1 answered 0 aborted 0 failed; diff 0 begun 0 answered 0 aborted 0 failed
+F4 uncommitted changes, list 2500 ms, 5 notices each 2000 ms: list 10 begun 0 answered 8 aborted 0 failed; diff 0 begun 0 answered 0 aborted 0 failed
+F4 then a comparison: running reads of before 0; compareWorking:0000000000000000000000000000000000000005:false began after 0 ms
+F4 comparison in All files, folder 3000 ms, 10 notices each 2000 ms: list 5 begun 5 answered 0 aborted 0 failed; diff 0 begun 0 answered 0 aborted 0 failed; folders 10 begun 0 aborted; lists at 0,5500,11000,16500,22000
+F5 400 random runs of 40 actions, 11833 reads: 0 bad, 0 reads without a notice
+      Tests  8 passed (8)
+   Duration  45.17s (transform 1.84s, setup 1.36s, import 2.44s, tests 17.12s, environment 23.16s)
+
+The two new tests of app.store.spec.ts, each with { repeats: 100 }: 26 passed, 0 failed (tests 59.66 s).
+
+app.store.spec.ts without the follow-up in the graph branch of applyChange: 25 passed, 1 failed, the test
+"reads a comparison with the files again after a change of the history only when the checked-out commit changed"
+(its last part sends a notice with "graph" alone and another HEAD).

@@ -66,7 +66,9 @@ export function withDiff() {
 
       /** Reads the open diff. `fetched` is an answer that is there already: what is shown stays until it replaces it. */
       function read(id: string, ignoreWhitespace: boolean, allowReuse = false, fetched?: FileDiff): Promise<void> {
-        const done = readNow(id, ignoreWhitespace, allowReuse, fetched);
+        const done: Promise<void> = readNow(id, ignoreWhitespace, allowReuse, fetched).finally(() => {
+          if (reads.get(id) === done) reads.delete(id);
+        });
         reads.set(id, done);
         return done;
       }
@@ -193,6 +195,11 @@ export function withDiff() {
 
         /** Reads the open diff again, for example after the whitespace setting changed. */
         rereadDiff: read,
+
+        /** The end of the read of a tab's diff that runs now, or undefined while none runs. */
+        diffReading(id: string): Promise<void> | undefined {
+          return reads.get(id);
+        },
 
         /** For an open file that is read from the disk: reads it again, one read at a time. Nothing for another file. */
         async followDisk(id: string, ignoreWhitespace: boolean): Promise<void> {

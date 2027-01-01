@@ -1,0 +1,40 @@
+PASS 1 other commit: old list never shows after mid was chosen  ["-","mid"]
+PASS 1 reads after the change are of mid only  list:compareWorking:13c7ffe
+PASS 1b quick changes end on the last target  ["-","old"]
+PASS 1b reads after are of old only  list:compareWorking:11bed6e
+PASS 2 split on: side's file not listed, under churn  1
+PASS 2 split off: listed again
+PASS 2 rapid switching ends on the last state  ["churn.txt","live.txt"]
+PASS 3 uncommitted: no comparison, no old list  ["-"]
+PASS 3 no comparison read after the switch  list:unstaged:, list:staged:
+PASS 3 the uncommitted changes are followed  4
+PASS 4 plain commit: comparison ended, commit's list shown  DETAILS Commit 35 AE Ada Example Dec 31, 2026, 11:08:34 PM 42150f3 Copy hash Show commit details CHANGED FILES List Tree All files 100 files changed +3000−3000 
+PASS 4 no comparison read after  list:commit:
+PASS 5 end: comparison gone and nothing read on  list:commit:
+PASS 6 f100.txt shown
+PASS 6 f1000.txt shown
+PASS 6 f1050.txt shown
+PASS 6 f1100.txt shown
+PASS 6 no late diff of another file  []
+PASS 7 white space on: diff reads use it, and the diff shows  [2,["true"]]
+PASS 7 white space off again: diff reads follow
+   opening moved to the new tab
+PASS 8 background tab reads nothing on  none 0
+PASS 8 the other tab shows its own  DETAILS Nothing selected.
+PASS 8 back: the comparison follows again  2
+FAIL 9 the tab is closed  [2,2]
+   reads begun after the click: list+2547ms diff+2548ms list+5001ms diff+5004ms list+8252ms diff+8255ms
+FAIL 9 tab closed: nothing reads on  list:compareWorking:11bed6e, diff:compareWorking:11bed6e
+PASS git state unchanged so far, no write request  []
+PASS 10 amend, commit chosen first: comparison ends, nothing reads on  none
+PASS 10 amend, row chosen first: ends, back to the uncommitted changes, nothing reads on  list:unstaged:, list:staged:
+PASS 11 before: side's file not listed
+PASS 11 status same, comparison updated after the new commit of HEAD  {"same":true,"shown":true,"reads":"list:compareWorking:a142ad1:split, list:null:"}
+PASS 12 commit in another worktree: no comparison read  list:null:
+PASS 12 fetch: no comparison read  list:null:
+PASS 12 the fetch was seen
+FAIL open reads at the end  2
+PASS no write request  []
+PASS no console errors  []
+app stderr: 
+failures 3

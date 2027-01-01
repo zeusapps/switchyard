@@ -1,0 +1,8 @@
+opened while changing every 700 ms: list shown after ms never within 30 s | reads started 34 finished 0 aborted 33 | panel: Tree / All files /  / Reading the changed files
+   after the changes stop, list after ms 1940
+   open comparison, 20 s of changes every 700 ms: count before 3546, during 3546, after 3574 | reads started 24, finished 1
+opened while changing every 1200 ms: list shown after ms never within 30 s | reads started 26 finished 0 aborted 25 | panel: Tree / All files /  / Reading the changed files
+   after the changes stop, list after ms 1342
+   open comparison, 20 s of changes every 1200 ms: count before 3601, during 3601, after 3618 | reads started 16, finished 0
+baseline uncommitted changes, every 700 ms: count before undefined, during undefined, after undefined | reads 23, finished 22, median 539 ms
+click to diff while changing every 3 s, ms [ 372, 926, 879, 875, 1487, 372 ] errors []

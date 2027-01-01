@@ -29,7 +29,8 @@ internal sealed record VersionSource(VersionSourceKind Kind, string? Tree = null
 /// <summary>
 /// Decision 1 of browsing unchanged files: the one place that maps a change target to the version that the list and the reader
 /// show, so both always agree. A commit shows its own tree, a stash the stash commit with the tree of its untracked files, a
-/// comparison its second side, the staged group the index and the unstaged group the working folder.
+/// comparison its second side, the staged group the index, and the unstaged group and a comparison with the files as they are now
+/// the working folder.
 /// </summary>
 internal static class VersionSources
 {

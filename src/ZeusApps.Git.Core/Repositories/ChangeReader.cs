@@ -19,8 +19,17 @@ public static class ChangeReader
         if (plan.IncludeUntrackedFiles)
         {
             var status = await git.RunCheckedAsync(location.TopFolder, GitCommands.Status, cancellationToken);
-            AddStatusOnlyFiles(files, status.StandardOutputText);
-            foreach (var path in StatusReader.UntrackedPaths(status.StandardOutputText))
+            var untracked = StatusReader.UntrackedPaths(status.StandardOutputText).ToList();
+            if (target.Kind == ChangeTargetKind.CompareWorking)
+            {
+                AdjustForCommit(files, untracked, status.StandardOutputText);
+            }
+            else
+            {
+                AddStatusOnlyFiles(files, status.StandardOutputText);
+            }
+
+            foreach (var path in untracked)
             {
                 var (mode, lines, binary) = UntrackedFiles.Describe(location.TopFolder, path);
                 var zero = new string('0', 40);
@@ -46,6 +55,24 @@ public static class ChangeReader
         'T' => ChangeKind.TypeChanged,
         _ => ChangeKind.Modified,
     };
+
+    /// <summary>
+    /// A diff of a commit against the working tree knows the index's paths only. So a path that the commit has and that is untracked
+    /// now comes as deleted; it is taken out, to be listed once, as untracked. Such a diff marks no conflict either, so status does.
+    /// </summary>
+    private static void AdjustForCommit(List<ChangedFile> files, List<string> untracked, string statusText)
+    {
+        var onDisk = new HashSet<string>(untracked, StringComparer.Ordinal);
+        files.RemoveAll(file => file.Status == ChangeKind.Deleted && onDisk.Contains(file.Path));
+        var conflicted = new HashSet<string>(StatusReader.ConflictedPaths(statusText), StringComparer.Ordinal);
+        for (var i = 0; i < files.Count; i++)
+        {
+            if (conflicted.Contains(files[i].Path))
+            {
+                files[i] = files[i] with { Added = null, Removed = null, Conflicted = true };
+            }
+        }
+    }
 
     /// <summary>
     /// A file that git's status lists as changed but the diff leaves out (its recorded size or time is stale and its content is the

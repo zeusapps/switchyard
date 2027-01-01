@@ -11,8 +11,8 @@ import { withGitStatus } from "./with-git-status";
 import { ChosenFile, targetKey, withChanges } from "./with-changes";
 import { messageOf, withWrites } from "./with-writes";
 import { draftReason, stashDraftReason, withDrafts } from "./with-drafts";
-import { withDiff } from "./with-diff";
-import { GraphData, rowAt, withGraph } from "./with-graph";
+import { OpenDiff, withDiff } from "./with-diff";
+import { Comparison, GraphData, Selection, rowAt, withGraph } from "./with-graph";
 import { withOverlay } from "./with-overlay";
 import { withColorThemes } from "./with-color-themes";
 import { withFileIcons } from "./with-file-icons";
@@ -47,6 +47,17 @@ const worktrees = signalStoreFeature(withRemoval(), withCreation(), withAgents()
 const referencesAndSync = signalStoreFeature(withReferences(), withSync(), withRefWrites(), withIntegration(), worktrees);
 // The file icons follow the color mode, so they are joined with the color themes.
 const colorThemesAndFileIcons = signalStoreFeature({ state: type<{ theme: Theme; lightTheme: string; darkTheme: string }>() }, withColorThemes(), withFileIcons());
+
+/**
+ * What a comparison reads. Two commits are compared from the older (the larger row index) to the newer unless swapped; with the
+ * uncommitted changes the commit, which is the selection then, is always the base.
+ */
+function comparisonTargetOf(selection: Selection, comparison: Comparison): ChangeTarget {
+  if (comparison.working) return { kind: "compareWorking", base: selection.hash, sinceSplit: comparison.sinceSplit };
+  const [older, newer] = selection.index >= comparison.index ? [selection, comparison] : [comparison, selection];
+  const [base, other] = comparison.swapped ? [newer, older] : [older, newer];
+  return { kind: "compare", base: base.hash, other: other.hash, sinceSplit: comparison.sinceSplit };
+}
 
 export const AppStore = signalStore(
   { providedIn: "root" },
@@ -152,7 +163,7 @@ export const AppStore = signalStore(
        */
       activeShowsLinks: computed(() => {
         const id = store.activeId() ?? "";
-        if (store.workingTreeSelected()[id]) return true;
+        if (store.workingTreeSelected()[id] || store.comparisons()[id]?.working) return true;
         const selection = store.selections()[id];
         return !!selection && !store.comparisons()[id] && store.statuses()[id]?.hasChanges === false && store.graphs()[id]?.head.hash === selection.hash;
       }),
@@ -167,11 +178,7 @@ export const AppStore = signalStore(
         const selection = store.selections()[id];
         if (!selection) return [];
         const comparison = store.comparisons()[id];
-        if (comparison) {
-          const [older, newer] = selection.index >= comparison.index ? [selection, comparison] : [comparison, selection];
-          const [base, other] = comparison.swapped ? [newer, older] : [older, newer];
-          return [{ kind: "compare", base: base.hash, other: other.hash, sinceSplit: comparison.sinceSplit }];
-        }
+        if (comparison) return [comparisonTargetOf(selection, comparison)];
         const kind = rowAt(store.graphs()[id], selection.index)?.row.kind ?? "commit";
         return [{ kind, hash: selection.hash }];
       }, { equal: (a, b) => targetKey(a) === targetKey(b) }),
@@ -194,6 +201,8 @@ export const AppStore = signalStore(
   }),
   withMethods((store, service = inject(RepositoryService)) => {
     const searchTimers = new Map<string, ReturnType<typeof setTimeout>>();
+    /** The tabs whose comparison with the files is being followed, and whether a notice came while its read ran. */
+    const followed = new Map<string, boolean>();
     /** The searches whose first match waits for the graph to read the snapshot that the match belongs to. */
     const waitingForSnapshot = new Set<string>();
 
@@ -218,7 +227,7 @@ export const AppStore = signalStore(
       if (!tab || tab.state !== "ready") return;
       if (!store.graphs()[tab.id]) void store.loadGraph(tab.id);
       if (!store.statuses()[tab.id]) {
-        if (store.workingTreeSelected()[tab.id]) void refreshWorkingTree(tab.id);
+        if (followsDisk(tab.id)) void refreshWorkingTree(tab.id);
         else void store.loadStatus(tab.id);
       }
       if (!(tab.id in store.operations())) void store.loadOperation(tab.id);
@@ -319,8 +328,17 @@ export const AppStore = signalStore(
       if (active && !change.summary?.ownWrite) store.noticeOutsideChange(change);
       if (parts.has("graph")) {
         // The active tab reads again at once, keeping its place. A tab in the background is read when it becomes active.
-        if (active) void store.loadGraph(tab.id);
-        else store.dropGraph(tab.id);
+        if (active) {
+          const head = store.graphs()[tab.id]?.head.hash;
+          const loaded = store.loadGraph(tab.id);
+          // Without a change of the status, a comparison with the files changes only with the checked-out commit.
+          if (!parts.has("status") && store.comparisons()[tab.id]?.working) {
+            void loaded.then(() => {
+              if (store.graphs()[tab.id]?.head.hash !== head) return followComparison(tab.id);
+              return undefined;
+            });
+          }
+        } else store.dropGraph(tab.id);
       }
       if (parts.has("status")) {
         if (active) void refreshWorkingTree(tab.id);
@@ -349,7 +367,14 @@ export const AppStore = signalStore(
       const open = store.diffs()[id];
       // A file of the OpenSpec folder follows the disk on its own, also with another selection.
       const diff = open?.file.openSpec === undefined ? open : undefined;
-      await store.loadStatus(id);
+      const status = store.loadStatus(id);
+      // A comparison with the files does not need the status, so a slow one does not hold it back.
+      if (store.comparisons()[id]?.working) {
+        await Promise.all([status, followComparison(id)]);
+        return;
+      }
+      await status;
+      if (store.comparisons()[id]?.working) return followComparison(id);
       if (!store.workingTreeSelected()[id]) {
         if (wasSelected && !store.statuses()[id]?.hasChanges && diff && (diff.target.kind === "unstaged" || diff.target.kind === "staged")) {
           await store.rereadDiff(id, store.ignoreWhitespace());
@@ -362,11 +387,61 @@ export const AppStore = signalStore(
       await Promise.all(reads);
       // The commit box reads what git says about committing once for each completed refresh: a merge can start or end outside.
       void store.loadCommitState(id);
-      // A file that was read as unchanged may have a change now. The view says so, and offers to close.
+      noticeNowChanged(id, diff);
+    }
+
+    /** A file that was read as unchanged may have a change now. The view says so, and offers to close. */
+    function noticeNowChanged(id: string, diff: OpenDiff | undefined): void {
       if (diff?.file.unchanged && store.diffs()[id]?.file.path === diff.file.path) {
         const part = store.changes()[id]?.parts.find((candidate) => targetKey([candidate.target]) === targetKey([diff.target]));
         if (part?.list?.files.some((file) => file.path === diff.file.path)) store.markNowChanged(id);
       }
+    }
+
+    /** Whether what a tab shows changes with the files on the disk. */
+    function followsDisk(id: string): boolean {
+      return !!store.workingTreeSelected()[id] || !!store.comparisons()[id]?.working;
+    }
+
+    /**
+     * Follows the files for a comparison with the uncommitted changes, one read at a time: a notice does not end a read of the same
+     * target, which shows its answer, and one more read follows. A change of the target ends the read where the target is changed.
+     */
+    async function followComparison(id: string): Promise<void> {
+      if (followed.has(id)) {
+        followed.set(id, true);
+        return;
+      }
+      followed.set(id, false);
+      try {
+        do {
+          // Also the first list and a diff that was just opened are waited for.
+          for (let running = readsOf(id); running.length > 0; running = readsOf(id)) await Promise.all(running);
+          // A notice that came up to now is served by the read that starts here.
+          followed.set(id, false);
+          await readComparison(id);
+        } while (followed.get(id));
+      } finally {
+        followed.delete(id);
+      }
+    }
+
+    function readsOf(id: string): Promise<void>[] {
+      return [store.changesReading(id), store.diffReading(id)].filter((read) => read !== undefined);
+    }
+
+    /** Reads the list and the open diff of a comparison with the uncommitted changes again. */
+    async function readComparison(id: string): Promise<void> {
+      const selection = store.selections()[id];
+      const comparison = store.comparisons()[id];
+      if (!selection || !comparison?.working) return;
+      const target = comparisonTargetOf(selection, comparison);
+      const open = store.diffs()[id];
+      const diff = open && open.file.openSpec === undefined && targetKey([open.target]) === targetKey([target]) ? open : undefined;
+      const reads: Promise<void>[] = [store.loadChanges(id, [target], true)];
+      if (diff) reads.push(store.rereadDiff(id, store.ignoreWhitespace()));
+      await Promise.all(reads);
+      noticeNowChanged(id, diff);
     }
 
     /** Reads again what the backend may have changed while the connection was down. */
@@ -374,7 +449,7 @@ export const AppStore = signalStore(
       const tab = store.activeTab();
       if (tab?.state === "ready") {
         void store.loadGraph(tab.id);
-        if (store.workingTreeSelected()[tab.id]) void refreshWorkingTree(tab.id);
+        if (followsDisk(tab.id)) void refreshWorkingTree(tab.id);
         else void store.loadStatus(tab.id);
         void store.loadReferences(tab.id);
         void store.loadOperation(tab.id);
@@ -664,11 +739,8 @@ export const AppStore = signalStore(
               const selection = selections[id];
               if (selection) {
                 const comparison = comparisons[id];
-                if (comparison) {
-                  const [older, newer] = selection.index >= comparison.index ? [selection, comparison] : [comparison, selection];
-                  const [base, other] = comparison.swapped ? [newer, older] : [older, newer];
-                  targets = [{ kind: "compare", base: base.hash, other: other.hash, sinceSplit: comparison.sinceSplit }];
-                } else {
+                if (comparison) targets = [comparisonTargetOf(selection, comparison)];
+                else {
                   const kind = rowAt(graphs[id], selection.index)?.row.kind ?? "commit";
                   targets = [{ kind, hash: selection.hash }];
                 }

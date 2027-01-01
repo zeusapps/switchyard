@@ -1,0 +1,12 @@
+tabs before [ 'repo r-closeother-YuCVCG', 'repo r-p4-hmTThQ' ] open reads [ 'list' ]
+dialog: Close repo? <scratch>\r-p4-hmTThQ\repo The repository itself will not change. Cancel Close tab | buttons [ 'Cancel', 'Close tab' ]
+tabs after [ 'repo' ] writes/posts [ 'DELETE /api/repositories/<id>' ] dialogs 0
+PASS close 1: tab gone  ["repo"]
+PASS close 1: no comparison read begins after the close, none stays open  {"begun":[],"open":0,"ended":["list:false"]}
+tabs before [ 'repo r-closeother-YuCVCG', 'repo r-p4-hmTThQ' ] open reads [ 'list' ]
+dialog: Close repo? <scratch>\r-p4-hmTThQ\repo The repository itself will not change. Cancel Close tab | buttons [ 'Cancel', 'Close tab' ]
+tabs after [ 'repo' ] writes/posts [ 'DELETE /api/repositories/<id>' ] dialogs 0
+PASS close 2: tab gone  ["repo"]
+FAIL close 2: no comparison read begins after the close, none stays open  {"begun":["list+6","diff+6"],"open":0,"ended":["list:true"]}
+PASS no console errors  []
+failures 1

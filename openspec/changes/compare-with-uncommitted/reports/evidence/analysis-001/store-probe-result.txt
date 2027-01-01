@@ -1,0 +1,13 @@
+Result of store-probe.spec.ts.txt, run once in a copy without .git, Windows, jsdom, fake service.
+
+P1 kind compareWorking 3 graph-only notices, same HEAD -> list reads 3 diff reads 3
+P1 one graph+status notice -> list reads 1 diff reads 1
+P2 read 1100 ms: after 30 s of notices, reads begun 15, aborted 0, list changed: true
+P2 read 1100 ms: after the notices stop, list changed: true
+P2 read 2500 ms: after 30 s of notices, reads begun 15, aborted 14, list changed: false
+P2 read 2500 ms: after the notices stop, list changed: true
+P2 read 4500 ms: after 30 s of notices, reads begun 15, aborted 14, list changed: false
+P2 read 4500 ms: after the notices stop, list changed: true
+P3 row of uncommitted changes selected alone; offers 'Compare with selected commit': false
+P3 working: first selection 5 offered: true
+P3 after it on commit 9: [{"kind":"compareWorking","base":"0000000000000000000000000000000000000009","sinceSplit":false}]

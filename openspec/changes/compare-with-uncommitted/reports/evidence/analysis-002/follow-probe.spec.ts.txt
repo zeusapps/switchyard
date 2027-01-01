@@ -1,0 +1,219 @@
+import { TestBed } from "@angular/core/testing";
+import { ApiClient } from "../core/api-client";
+import { LiveConnection } from "../core/live-connection";
+import { Highlighter } from "../core/highlighter";
+import { RepositoryService } from "../core/repository-service";
+import { AppStore } from "./app.store";
+import { targetKey } from "./with-changes";
+import { changeList, changedFile, fakeService, hashOf, page, tabs } from "./fake-repository-service";
+
+const dirty = { modified: 1, added: 0, deleted: 0, hasChanges: true };
+const references = { version: 1, head: { hash: hashOf(0), branch: "main" }, local: [], remotes: [], tags: [], stashes: [], worktrees: [], brokenReferences: [] };
+const text = { oldPath: null, status: "modified", kind: "text", kinds: "+", lines: ["x"], conflicted: false, untracked: false };
+
+interface Call { kind: "list" | "diff"; id: string; key: string; at: number; end: "running" | "answered" | "failed" | "aborted"; endAt: number }
+
+/** A backend whose lists and diffs take the time that the test says, and that ends a read when it is aborted. */
+function make(time: { list: () => number; diff: () => number; fail?: () => boolean; folder?: () => number }, overrides: object = {}) {
+  const calls: Call[] = [];
+  const held = <T>(kind: Call["kind"], id: string, target: never, ms: number, value: T, signal?: AbortSignal) => {
+    const call: Call = { kind, id, key: targetKey([target]), at: Date.now(), end: "running", endAt: 0 };
+    calls.push(call);
+    return new Promise<T>((resolve, reject) => {
+      const over = (end: Call["end"]) => { call.end = end; call.endAt = Date.now(); };
+      const timer = setTimeout(() => {
+        if (time.fail?.()) { over("failed"); reject(new Error("git failed")); } else { over("answered"); resolve(value); }
+      }, ms);
+      signal?.addEventListener("abort", () => { if (call.end !== "running") return; clearTimeout(timer); over("aborted"); reject(new DOMException("aborted", "AbortError")); });
+    });
+  };
+  let n = 0;
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: ApiClient, useValue: { savePreferences: async () => ({}) } },
+      { provide: LiveConnection, useValue: { open: () => undefined, confirmOpenFailed: async () => undefined } },
+      { provide: Highlighter, useValue: { highlight: async () => null, cancel: () => undefined } },
+      { provide: RepositoryService, useValue: fakeService({
+        status: async () => dirty, references: async () => references, lookup: async (_i: string, h: string) => parseInt(h, 16),
+        graphPage: async (_i: string, s: number, c: number) => page(s, c, 30, 1),
+        changes: (id: string, target: never, signal?: AbortSignal) => held("list", id, target, time.list(), changeList([changedFile("f.txt"), changedFile("d/g.md"), changedFile(`v${++n}`)]), signal),
+        fileDiff: (id: string, target: never, file: { path: string }, _o: unknown, signal?: AbortSignal) => held("diff", id, target, time.diff(), { ...text, path: file.path } as never, signal),
+        ...overrides,
+      } as never) },
+    ],
+  });
+  return { store: TestBed.inject(AppStore), calls };
+}
+type Store = ReturnType<typeof make>["store"];
+
+const out: string[] = [];
+const say = (...a: unknown[]) => out.push(a.join(" "));
+const go = async (ms: number) => { TestBed.tick(); await vi.advanceTimersByTimeAsync(ms); TestBed.tick(); await vi.advanceTimersByTimeAsync(0); };
+const notice = (store: Store, id: string, ...parts: string[]) => store.applyChange({ id, version: 1, parts } as never);
+const count = (calls: Call[], kind: string, end?: string) => calls.filter((c) => c.kind === kind && (!end || c.end === end)).length;
+const sum = (calls: Call[]) => ["list", "diff"].map((k) => `${k} ${count(calls, k)} begun ${count(calls, k, "answered")} answered ${count(calls, k, "aborted")} aborted ${count(calls, k, "failed")} failed`).join("; ");
+
+async function comparing(store: Store, index = 5) {
+  store.applyTabList(tabs("a", "b"));
+  await go(10);
+  await store.selectIndex("a", index);
+  store.compareWorking("a");
+  await go(10_000);
+}
+const open = (store: Store, path: string, id = "a") => void store.openChosenFile(id, { ...changedFile(path), group: "files", target: store.activeTargets()[0] } as never);
+
+describe("PROBE", () => {
+  beforeEach(() => { vi.useFakeTimers(); vi.spyOn(console, "error").mockImplementation(() => undefined); });
+  afterEach(() => vi.useRealTimers());
+  afterAll(() => { throw new Error("RESULT\n" + out.join("\n")); });
+
+  for (const [list, diff, gap] of [[1100, 300, 2000], [2500, 700, 2000], [4500, 900, 2000], [2100, 1300, 700]]) {
+    it(`F1 ${list}/${diff}/${gap}`, async () => {
+      let slow = false;
+      const { store, calls } = make({ list: () => (slow ? list : 1), diff: () => (slow ? diff : 1) });
+      await comparing(store);
+      open(store, "d/g.md");
+      await go(100);
+      slow = true; calls.length = 0;
+      let last = 0;
+      for (let at = 0; at < 30_000; at += gap) { notice(store, "a", "status"); last = Date.now(); await go(gap); }
+      const during = sum(calls);
+      await go(30_000);
+      const rest = Math.max(...calls.map((c) => c.endAt)) - last;
+      const lists = calls.filter((c) => c.kind === "list");
+      const overlap = lists.some((c, i) => i > 0 && c.at < lists[i - 1].endAt);
+      say(`F1 list ${list} diff ${diff} ms, notice each ${gap} ms for 30 s: ${during} | then ${sum(calls)}; last list began ${lists.at(-1)!.at - last} ms after the last notice, rest after ${rest} ms; lists overlap: ${overlap}`);
+    });
+  }
+
+  it("F2 a change of the target while a list and a diff run", async () => {
+    const acts: [string, (s: Store) => unknown][] = [
+      ["another commit", (s) => s.compareHashWithWorking("a", hashOf(9))],
+      ["since the split", (s) => s.setSinceSplit("a", true)],
+      ["end", (s) => s.endComparison("a")],
+      ["one commit", (s) => s.selectIndex("a", 7)],
+      ["uncommitted changes", (s) => s.selectWorkingTree("a")],
+    ];
+    for (const [name, act] of acts) {
+      TestBed.resetTestingModule();
+      let slow = false;
+      const { store, calls } = make({ list: () => (slow ? 5000 : 1), diff: () => (slow ? 5000 : 1) });
+      await comparing(store);
+      open(store, "f.txt"); await go(100);
+      slow = true; calls.length = 0;
+      notice(store, "a", "status"); await go(500); notice(store, "a", "status"); await go(500);
+      const at = Date.now();
+      void act(store); await go(0); await go(100);
+      const old = calls.filter((c) => c.at < at);
+      const first = calls.find((c) => c.at >= at);
+      say(`F2 ${name}: old reads ${old.map((c) => c.end).join(",")}; the new target ${first?.key} began after ${first ? first.at - at : "-"} ms`);
+      await go(60_000);
+      say(`F2 ${name}: later ${sum(calls.filter((c) => c.at >= at))}; keys ${[...new Set(calls.filter((c) => c.at >= at).map((c) => c.key))].join(" ")}`);
+    }
+  });
+
+  it("F3 errors, a closed tab and a tab in the background", async () => {
+    let failing = false;
+    const { store, calls } = make({ list: () => 1000, diff: () => 1000, fail: () => failing });
+    await comparing(store);
+    open(store, "f.txt"); await go(5000);
+    failing = true; calls.length = 0;
+    notice(store, "a", "status"); await go(300); notice(store, "a", "status"); await go(10_000);
+    say(`F3 both fail, one more notice meanwhile: ${sum(calls)}; list ${store.changes()["a"].parts[0].status}`);
+    failing = false; calls.length = 0;
+    notice(store, "a", "status"); await go(10_000);
+    say(`F3 next notice: ${sum(calls)}; list ${store.changes()["a"].parts[0].status}`);
+    calls.length = 0;
+    notice(store, "a", "status"); await go(300);
+    store.applyTabList({ ...tabs("a", "b"), activeId: "b" }); await go(100);
+    notice(store, "a", "status"); await go(10_000);
+    say(`F3 to tab b with a read running, a notice there: ${sum(calls.filter((c) => c.id === "a"))}`);
+    const back = Date.now();
+    store.applyTabList(tabs("a", "b")); await go(10_000);
+    say(`F3 back to a: ${sum(calls.filter((c) => c.id === "a" && c.at >= back))}`);
+    calls.length = 0;
+    notice(store, "a", "status"); await go(300); notice(store, "a", "status");
+    store.applyTabList(tabs("b")); await go(10_000);
+    say(`F3 closed with a notice pending: ${sum(calls)}; left in the store: ${["changes", "diffs", "comparisons"].filter((k) => "a" in (store as never as Record<string, () => object>)[k]())}; reading ${store.changesReading("a")} ${store.diffReading("a")}`);
+    calls.length = 0;
+    await comparing(store); calls.length = 0;
+    notice(store, "a", "status"); await go(10_000);
+    say(`F3 the same tab id again, one notice: ${sum(calls)}`);
+  });
+
+  it("F4 the uncommitted changes, then a comparison while both lists run; folders", async () => {
+    let slow = false;
+    let folders = 0, foldersAborted = 0;
+    const folder = (_i: string, _t: unknown, _f: string, signal?: AbortSignal) => new Promise((resolve, reject) => {
+      folders++;
+      const timer = setTimeout(() => resolve([]), slow ? 3000 : 1);
+      signal?.addEventListener("abort", () => { foldersAborted++; clearTimeout(timer); reject(new DOMException("aborted", "AbortError")); });
+    });
+    const { store, calls } = make({ list: () => (slow ? 2500 : 1), diff: () => 1 }, { folder });
+    store.applyTabList(tabs("a")); await go(10);
+    store.selectWorkingTree("a"); await go(100);
+    slow = true; calls.length = 0;
+    for (let k = 0; k < 5; k++) { notice(store, "a", "status"); await go(2000); }
+    say(`F4 uncommitted changes, list 2500 ms, 5 notices each 2000 ms: ${sum(calls)}`);
+    const at = Date.now();
+    await store.compareWith("a", 5); await go(0);
+    const first = calls.find((c) => c.at >= at)!;
+    say(`F4 then a comparison: running reads of before ${calls.filter((c) => c.at < at && c.end === "running").length}; ${first.key} began after ${first.at - at} ms`);
+    await go(20_000);
+    store.setFileListMode("all"); await go(20_000);
+    calls.length = 0; folders = 0; foldersAborted = 0;
+    const from = Date.now();
+    for (let k = 0; k < 10; k++) { notice(store, "a", "status"); await go(2000); }
+    await go(30_000);
+    say(`F4 comparison in All files, folder 3000 ms, 10 notices each 2000 ms: ${sum(calls)}; folders ${folders} begun ${foldersAborted} aborted; lists at ${calls.map((c) => c.at - from).join(",")}`);
+  });
+
+  it("F5 random actions", async () => {
+    let bad = 0, checks = 0, begun = 0, extra = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      TestBed.resetTestingModule();
+      let state = seed * 7919;
+      const random = (n: number) => { state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff; return Math.floor((state / 0x80000000) * n); };
+      let failures = true;
+      const { store, calls } = make({ list: () => 50 + random(3000), diff: () => 50 + random(1500), fail: () => failures && random(8) === 0 });
+      await comparing(store);
+      let active = "a";
+      for (let step = 0; step < 40; step++) {
+        switch (random(12)) {
+          case 0: void store.compareHashWithWorking("a", hashOf(1 + random(5))); break;
+          case 1: store.setSinceSplit("a", random(2) === 0); break;
+          case 2: if (active === "a" && store.activeTargets()[0]) open(store, ["f.txt", "d/g.md"][random(2)]); break;
+          case 3: store.closeDiff("a"); break;
+          case 4: active = active === "a" ? "b" : "a"; store.applyTabList({ ...tabs("a", "b"), activeId: active }); break;
+          case 5: notice(store, "a", "graph", "status"); break;
+          case 6: store.selectWorkingTree("a"); break;
+          default: notice(store, "a", "status");
+        }
+        if (random(3)) await go(random(1200)); else await vi.advanceTimersByTimeAsync(0);
+      }
+      failures = false;
+      if (active !== "a") store.applyTabList(tabs("a", "b"));
+      await go(10);
+      void store.compareHashWithWorking("a", hashOf(8)); await go(100);
+      open(store, "f.txt"); await go(random(2000));
+      notice(store, "a", "status"); await go(random(2000));
+      const last = Date.now();
+      notice(store, "a", "status");
+      await go(30_000);
+      begun += calls.length;
+      const key = targetKey(store.activeTargets());
+      const fresh = (kind: string) => calls.some((c) => c.kind === kind && c.key === key && c.at >= last && c.end === "answered");
+      const ok = fresh("list") && fresh("diff") && calls.every((c) => c.end !== "running") && !store.changesReading("a") && !store.diffReading("a")
+        && store.changes()["a"].key === key && store.changes()["a"].parts[0].status === "ready" && store.diffs()["a"]?.status === "ready";
+      const before = calls.length;
+      notice(store, "a", "status"); await go(30_000);
+      const one = calls.length - before === 2;
+      const quiet = calls.length;
+      await go(60_000);
+      checks++;
+      if (!ok || !one || calls.length !== quiet) { bad++; say(`F5 seed ${seed}: fresh ${ok}, one more ${calls.length - before}, quiet ${calls.length === quiet}`); }
+      extra += calls.length - quiet;
+    }
+    say(`F5 ${checks} random runs of 40 actions, ${begun} reads: ${bad} bad, ${extra} reads without a notice`);
+  }, 300_000);
+});

@@ -1,9 +1,10 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./app";
-import { Repo, Sandbox, createDemoRepository } from "./repository";
-import { waitForWorkingTreeRow, wipRow } from "./writing";
+import { keyOf } from "./keys";
+import { createReadmeDemoRepository, Repo, Sandbox } from "./repository";
+import { selectWorkingTree, waitForWorkingTreeRow, wipRow } from "./writing";
 
 const sandbox = new Sandbox();
 test.afterAll(async () => sandbox.dispose());
@@ -144,14 +145,186 @@ test.describe("commit comparison", () => {
     await expect(page.getByTestId("changes-empty")).toHaveText("The compared commits have no differences.");
   });
 
-  test("does not put the uncommitted changes row into a comparison", async ({ signedIn: page }) => {
-    const repo = createDemoRepository(sandbox, "compare-wip-row");
+  test("follows the disk: another file appears, the open diff follows, and it stays after a commit until it is ended", async ({ signedIn: page }) => {
+    const repo = sandbox.create("compare-follows");
+    repo.write("kept.txt", "one\n");
+    repo.git("add", "kept.txt");
+    repo.git("commit", "--quiet", "-m", "Start here");
+    repo.commit("Later commit");
+    repo.write("kept.txt", "one\ntwo\n");
     await open(page, repo);
     await waitForWorkingTreeRow(page);
-    await row(page, "Prepare version 1.1").click();
+    await row(page, "Start here").click();
     await wipRow(page).click({ modifiers: ["ControlOrMeta"] });
+    await fileEntry(page, "kept.txt").click();
+    const diff = page.getByTestId("diff-view");
+    await expect(diff).toContainText("two");
+
+    // Another program goes on working.
+    repo.write("new.txt", "new\n");
+    repo.write("kept.txt", "one\ntwo\nthree\n");
+    await expect(fileEntry(page, "new.txt")).toBeVisible();
+    await expect(diff).toContainText("three");
+    await expect(page.getByTestId("comparison-panel")).toBeVisible();
+
+    repo.git("add", "--all");
+    repo.git("commit", "--quiet", "-m", "Commit it all");
+    await expect(wipRow(page)).toHaveCount(0);
+    await expect(page.getByTestId("comparison-panel")).toBeVisible();
+    await expect(fileEntry(page, "new.txt")).toBeVisible();
+    await expect(diff).toContainText("three");
+
+    await page.getByTestId("comparison-end").click();
     await expect(page.getByTestId("comparison-panel")).toHaveCount(0);
-    await expect(wipRow(page)).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("subject")).toHaveText("Start here");
+  });
+});
+
+/** Everything that a write of this view could change: the commit that is checked out, the index, the files and the stashes. */
+function written(repo: Repo): string {
+  const files = ["kept.txt", "other.txt", "untracked.txt"].map((file) => readFileSync(join(repo.path, file), "utf8"));
+  return JSON.stringify([repo.git("rev-parse", "HEAD"), repo.git("ls-files", "--stage"), repo.git("diff"), repo.git("ls-files", "--others"), repo.git("stash", "list"), files]);
+}
+
+test.describe("comparison with the uncommitted changes", () => {
+  test("takes the uncommitted changes row as either side, and no key, command or menu of it stages, unstages or discards", async ({ signedIn: page }) => {
+    const repo = sandbox.create("compare-only-reads");
+    const lines = (first: string, last: string) => [first, "two", "three", "four", "five", "six", "seven", "eight", "nine", last].join("\n") + "\n";
+    repo.write("kept.txt", lines("one", "ten"));
+    repo.write("other.txt", "other\n");
+    repo.git("add", "--all");
+    repo.git("commit", "--quiet", "-m", "Start here");
+    repo.commit("Later commit");
+    repo.write("kept.txt", lines("one staged", "ten"));
+    repo.git("add", "kept.txt");
+    repo.write("kept.txt", lines("one staged", "ten not staged"));
+    repo.write("other.txt", "other changed\n");
+    repo.write("untracked.txt", "untracked\n");
+    const before = written(repo);
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "GET" && /\/api\/repositories\/[^/]+\/(stage|unstage|discard|commit|operation)/.test(request.url())) writes.push(request.url());
+    });
+    await open(page, repo);
+    const sides = page.getByTestId("comparison-sides");
+
+    // From the uncommitted changes to a commit.
+    await selectWorkingTree(page);
+    await row(page, "Start here").click({ modifiers: ["ControlOrMeta"] });
+    await expect(page.getByRole("heading", { name: "Comparing with uncommitted changes" })).toBeVisible();
+    await expect(wipRow(page)).toHaveClass(/selected/);
+    await expect(row(page, "Start here").getByTestId("comparison-mark")).toBeVisible();
+    await expect(sides).toContainText("Start here");
+    const fromWorkingTree = await sides.innerText();
+
+    // And the other way round: the same comparison.
+    await row(page, "Later commit").click();
+    await row(page, "Start here").click();
+    await wipRow(page).click({ modifiers: ["ControlOrMeta"] });
+    await expect(row(page, "Start here")).toHaveClass(/selected/);
+    await expect(wipRow(page).getByTestId("comparison-mark")).toBeVisible();
+    await expect.poll(() => sides.innerText()).toBe(fromWorkingTree);
+    await row(page, "Start here").click();
+    await selectWorkingTree(page);
+    await row(page, "Start here").click({ modifiers: ["ControlOrMeta"] });
+
+    // The keys, from the file list, from the diff and from anywhere. Each says why it does nothing, so each was taken.
+    const says = (verb: string) => expect(page.getByRole("status").filter({ hasText: `Open the uncommitted changes to ${verb}.` })).toBeVisible();
+    await fileEntry(page, "kept.txt").click();
+    await expect(page.getByTestId("diff-view")).toContainText("ten not staged");
+    await expect(page.getByTestId("file-list")).toBeFocused();
+    await page.keyboard.press(keyOf("stage-cursor"));
+    await says("stage");
+    await page.keyboard.press(keyOf("discard-cursor"));
+    await says("discard");
+    await page.keyboard.press(keyOf("unstage-all"));
+    await says("unstage");
+    await page.getByTestId("diff-viewport").focus();
+    for (const [command, verb] of [["stage-change", "stage"], ["discard-cursor", "discard"], ["stage-cursor", "stage"], ["unstage-all", "unstage"], ["stage-all", "stage"]]) {
+      await page.keyboard.press(keyOf(command));
+      await says(verb);
+    }
+
+    // No button of a file, a hunk or a line.
+    for (const id of ["stage-file", "unstage-file", "discard-file", "hunk-stage", "hunk-discard", "line-gutter"]) await expect(page.getByTestId(id)).toHaveCount(0);
+
+    // No entry of the file's menu.
+    await fileEntry(page, "kept.txt").click({ button: "right" });
+    await expect(page.getByRole("menuitem", { name: "Open changes", exact: true })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: /stage|discard|resolved/i })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
+
+    // No entry of the command panel. Swapping is not there either.
+    await page.keyboard.press(keyOf("command-panel"));
+    const input = page.getByRole("combobox");
+    // An entry's name starts with its group, so the titles are read.
+    const titles = page.getByRole("listbox", { name: "Commands" }).locator(".title");
+    for (const query of ["stage", "discard", "swap"]) {
+      await input.fill(query);
+      await expect(titles.filter({ hasText: /^(Stage|Unstage|Discard|Swap)/ })).toHaveCount(0);
+    }
+    await input.fill("End comparison");
+    await expect(titles.filter({ hasText: /^End comparison/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("comparison-swap")).toHaveCount(0);
+
+    expect(writes).toEqual([]);
+    expect(written(repo)).toBe(before);
+  });
+
+  test("compares a branch from its menu with committed, staged, unstaged and untracked files, also only since the split", async ({ signedIn: page }) => {
+    const repo = sandbox.create("compare-working-branch");
+    repo.write("kept.txt", "kept\n");
+    repo.git("add", "kept.txt");
+    repo.git("commit", "--quiet", "-m", "Shared base");
+    repo.git("switch", "--quiet", "-c", "feature/review");
+    repo.commit("First of the branch", { file: "committed.txt" });
+    repo.commit("Second of the branch", { file: "second.txt" });
+    repo.git("switch", "--quiet", "main");
+    repo.commit("Later on main", { file: "main.txt" });
+    repo.git("switch", "--quiet", "feature/review");
+    repo.write("staged.txt", "staged text\n");
+    repo.git("add", "staged.txt");
+    repo.write("kept.txt", "kept\nnot staged text\n");
+    repo.write("untracked.txt", "untracked text\n");
+    await open(page, repo);
+    await waitForWorkingTreeRow(page);
+
+    await page.locator('[data-testid="sidebar-row"][data-kind="local"][data-name="main"]').click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Compare with uncommitted changes", exact: true }).click();
+
+    await expect(row(page, "Later on main")).toHaveClass(/selected/);
+    await expect(wipRow(page).getByTestId("comparison-mark")).toBeVisible();
+    const names = page.getByTestId("file-entry").getByTestId("file-name");
+    await expect(names).toHaveText(["committed.txt", "kept.txt", "main.txt", "second.txt", "staged.txt", "untracked.txt"]);
+    for (const [file, text] of [["committed.txt", "First of the branch"], ["staged.txt", "staged text"], ["kept.txt", "not staged text"], ["untracked.txt", "untracked text"]]) {
+      await fileEntry(page, file).click();
+      await expect(page.getByTestId("diff-view")).toContainText(text);
+    }
+
+    await page.getByTestId("comparison-since-split").check();
+    await expect(names).toHaveText(["committed.txt", "kept.txt", "second.txt", "staged.txt", "untracked.txt"]);
+  });
+
+  test("the menu of a commit offers the comparison only while the working tree has changes", async ({ signedIn: page }) => {
+    const repo = sandbox.create("compare-working-menu");
+    repo.commit("Start here");
+    repo.commit("Later commit");
+    await open(page, repo);
+    const entry = page.getByRole("menuitem", { name: "Compare with uncommitted changes", exact: true });
+
+    await row(page, "Start here").click({ button: "right" });
+    await expect(entry).toBeDisabled();
+    await page.keyboard.press("Escape");
+
+    repo.write("new.txt", "new\n");
+    await waitForWorkingTreeRow(page);
+    await row(page, "Start here").click({ button: "right" });
+    await entry.click();
+    await expect(page.getByTestId("comparison-sides")).toContainText("Start here");
+    await expect(wipRow(page).getByTestId("comparison-mark")).toBeVisible();
+    await expect(fileEntry(page, "new.txt")).toBeVisible();
   });
 });
 
@@ -169,6 +342,44 @@ test.describe("comparison screenshots", () => {
       const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"]!;
       mkdirSync(folder, { recursive: true });
       await page.screenshot({ path: join(folder, `dev-d6-comparison-${theme}.png`) });
+    });
+  }
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`${theme} comparison with the uncommitted changes`, async ({ openApp }) => {
+      const page = await openApp(undefined, { colorScheme: theme });
+      const repo = createReadmeDemoRepository(sandbox, `notes-${theme}`);
+      // One more commit on the other branch, so that the split changes the list: without it that file counts as deleted here.
+      const other = join(sandbox.root, `notes-${theme}-export`);
+      repo.git("worktree", "add", "--quiet", other, "feature/export");
+      writeFileSync(join(other, "docs/export.md"), "# Export\n\nAll notes go into one Markdown file.\n");
+      repo.git("-C", other, "add", "--all");
+      repo.git("-C", other, "commit", "--quiet", "-m", "Describe the export");
+      repo.git("worktree", "remove", other);
+      await open(page, repo);
+      await waitForWorkingTreeRow(page);
+      await row(page, "Describe the export").click();
+      await wipRow(page).click({ modifiers: ["ControlOrMeta"] });
+      await expect(wipRow(page).getByTestId("comparison-mark")).toBeVisible();
+      await expect(page.getByTestId("file-entry").filter({ hasText: "export.ts" })).toContainText("untracked");
+      const folder = process.env["SWITCHYARD_SCREENSHOT_DIR"]!;
+      mkdirSync(folder, { recursive: true });
+      const picture = async (name: string) => {
+        await page.mouse.move(0, 0);
+        await page.screenshot({ path: join(folder, `step10j-${name}-${theme}.png`) });
+      };
+      await expect(page.getByTestId("file-entry").filter({ hasText: "export.md" })).toBeVisible();
+      await picture("comparison");
+      await page.getByTestId("file-entry").filter({ hasText: "search.ts" }).click();
+      await expect(page.getByTestId("diff-line").first()).toBeVisible();
+      await picture("diff");
+      await page.getByTestId("comparison-since-split").check();
+      await expect(page.getByTestId("file-entry")).toHaveCount(5); // without docs/export.md
+      await picture("since-split");
+      // The switch changes what is compared, so the diff is opened again.
+      await page.getByTestId("file-entry").filter({ hasText: "search.ts" }).click();
+      await expect(page.getByTestId("diff-line").first()).toBeVisible();
+      await picture("since-split-diff");
     });
   }
 });

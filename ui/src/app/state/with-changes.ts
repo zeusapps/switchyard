@@ -68,9 +68,16 @@ export interface FolderData {
 }
 
 export function targetKey(targets: readonly ChangeTarget[]): string {
-  return targets
-    .map((target) => (target.kind === "compare" ? `compare:${target.base}:${target.other}:${target.sinceSplit}` : "hash" in target ? `${target.kind}:${target.hash}` : target.kind))
-    .join("|");
+  const key = (target: ChangeTarget) => {
+    switch (target.kind) {
+      case "compare": return `compare:${target.base}:${target.other}:${target.sinceSplit}`;
+      case "compareWorking": return `compareWorking:${target.base}:${target.sinceSplit}`;
+      case "commit":
+      case "stash": return `${target.kind}:${target.hash}`;
+      default: return target.kind;
+    }
+  };
+  return targets.map(key).join("|");
 }
 
 function totals(files: readonly ChangedFile[]): { added: number; removed: number } {
@@ -140,6 +147,11 @@ export function linkAbove(links: readonly WorkingLink[] | undefined, folder: str
   return links?.find((link) => opens(link) && (folder === link.path || folder.startsWith(`${link.path}/`)));
 }
 
+/** Whether a file can be marked as resolved, which stages it: only a conflicted one of the uncommitted changes. */
+export function resolvable(file: { group: FileGroupId; conflicted?: boolean }): boolean {
+  return file.group === "conflicted" && !!file.conflicted;
+}
+
 /**
  * A link with changes starts open in All files only while it has at most this many folders with changes, because each open folder
  * behind a link is a read of its own.
@@ -176,6 +188,8 @@ export function withChanges() {
     withMethods((store, service = inject(RepositoryService)) => {
       /** A newer request for a tab ends the older one: its answer is thrown away and its git process stopped. */
       const running = new Map<string, AbortController>();
+      /** The newest `loadChanges` of a tab that reads, from its start to its end. */
+      const reading = new Map<string, Promise<void>>();
 
       function stop(id: string): void {
         running.get(id)?.abort();
@@ -353,11 +367,22 @@ export function withChanges() {
           }
           const serial = (store.changesBegun()[id] ?? 0) + 1;
           patchState(store, { changesBegun: put(store.changesBegun(), id, serial) });
-          await Promise.all(targets.map((target, index) => readPart(id, key, index, target, controller.signal)));
-          if (running.get(id) === controller) running.delete(id);
-          if (!controller.signal.aborted) patchState(store, { changesRead: put(store.changesRead(), id, serial) });
-          // A refresh reads the open folders again too, keeping their rows until the answers come.
-          if (same && reread && !controller.signal.aborted) await refreshFolders(id);
+          const done: Promise<void> = (async () => {
+            await Promise.all(targets.map((target, index) => readPart(id, key, index, target, controller.signal)));
+            if (running.get(id) === controller) running.delete(id);
+            if (!controller.signal.aborted) patchState(store, { changesRead: put(store.changesRead(), id, serial) });
+            // A refresh reads the open folders again too, keeping their rows until the answers come.
+            if (same && reread && !controller.signal.aborted) await refreshFolders(id);
+          })().finally(() => {
+            if (reading.get(id) === done) reading.delete(id);
+          });
+          reading.set(id, done);
+          await done;
+        },
+
+        /** The end of the read of a tab's lists that runs now, or undefined while none runs. */
+        changesReading(id: string): Promise<void> | undefined {
+          return reading.get(id);
         },
 
         /**
