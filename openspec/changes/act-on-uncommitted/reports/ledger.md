@@ -6,10 +6,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2027-01-01 17:45
+- Updated (UTC): 2027-01-01 20:07
 - Stage: 5. Accept, gate B
-- Target: `head=d6170e0 baseline=566b787 files=30 diff=424f1806081f untracked=0/e3b0c44298fc`
-- Waiting for the user: the third trial and the approval of push, merge and archive
+- Target: `head=e263052 baseline=566b787 files=33 diff=89e7303ea73d untracked=1/df9468cb11e5`
+- Waiting for the user: the fourth trial and the approval of push, merge and archive
 - Next: task 3.3, push, hosted check, merge and archive, after the approval
 
 ## Current orchestrator
@@ -27,6 +27,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2027-01-01 15:08 | In the trial the user said that the keys on the Cancel button of the question before ignoring look wrong | Enter confirms "Ignore", because nothing is lost; Cancel keeps Escape only |
 | 2027-01-01 15:22 | In the second trial the user said that a click on the dialog makes the Enter hint go, and asked why Cancel is so wide | The click keeps the focus on the button, in every dialog. The width is agreed behavior of step 10h, so the PM asks before it changes |
 | 2027-01-01 15:47 | The user chose, after the PM gave both options, that the buttons of all dialogs are as wide as what they show, and accepts that they change their width with Tab | The requirement "Key hints in dialogs" of step 10h changes; the spec delta has it |
+| 2027-01-01 19:03 | In the third trial the user said that the Enter hint still goes while the mouse button is down on the dialog, and asked why | The hint stays during the press too |
 
 ## Runs
 
@@ -52,10 +53,15 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | qa-005 | QA | Claude Code / sonnet (role default) | none | Recheck of ANALYSIS-061 | `566b787`, `diff=eaf4649dee05` | 2027-01-01 17:15 | 2027-01-01 17:31 | handed off | `reports/qa-004.md`, Re-verification | QA-073 to QA-090 |
 | dev-011 | developer | Claude Code / sonnet (role default) | none | The fix of QA-073 | `d6170e0`, `diff=eaf4649dee05` | 2027-01-01 17:31 | 2027-01-01 17:38 | handed off | the return of the focus in a dialog, its tests | none |
 | qa-006 | QA | Claude Code / sonnet (role default) | none | Recheck of QA-073 | `566b787`, `diff=424f1806081f` | 2027-01-01 17:38 | 2027-01-01 17:45 | handed off | `reports/qa-004.md`, Re-verification | QA-074 to QA-090 |
+| dev-012 | developer | Claude Code / sonnet (role default) | none | The Enter hint stays while the mouse is down on a dialog | `e263052` | 2027-01-01 19:03 | 2027-01-01 19:22 | handed off | the focus in a dialog, its tests | none |
+| qa-007 | QA | Claude Code / sonnet (role default) | none | Recheck: the Enter hint during a press | `566b787`, `diff=27a20f14b960` | 2027-01-01 19:22 | 2027-01-01 19:33 | handed off | `reports/qa-004.md`, Re-verification | QA-074 to QA-090 |
+| analysis-004 | code analyzer | Claude Code / opus (role default) | none | The same correction, source reading | `566b787`, `diff=27a20f14b960` | 2027-01-01 19:22 | 2027-01-01 19:29 | handed off | `reports/analysis-003.md`, Re-verification | ANALYSIS-062 to ANALYSIS-080 |
+| dev-013 | developer | Claude Code / sonnet (role default) | none | The fixes of ANALYSIS-062, ANALYSIS-063 and QA-074 | `e263052`, `diff=27a20f14b960` | 2027-01-01 19:33 | 2027-01-01 19:46 | handed off | the ring during a press, its tests | none |
+| qa-008 | QA | Claude Code / sonnet (role default) | none | Recheck of ANALYSIS-062, ANALYSIS-063 and QA-074 | `566b787`, `diff=89e7303ea73d`, `untracked=1/df9468cb11e5` | 2027-01-01 19:46 | 2027-01-01 20:07 | handed off | `reports/qa-004.md`, Re-verification | QA-075 to QA-090 |
 
 ## Findings
 
-Open 0 · deferred 7 · verified 6 · dismissed 0 · duplicate 2
+Open 0 · deferred 9 · verified 9 · dismissed 0 · duplicate 2
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -63,6 +69,11 @@ Open 0 · deferred 7 · verified 6 · dismissed 0 · duplicate 2
 | QA-071 | [qa-004](qa-004.md) | 2.4 / Key hints in dialogs | warning | yes, as ANALYSIS-061 | duplicate of ANALYSIS-061 | developer | pending |
 | QA-072 | [qa-004](qa-004.md) | 2.4 / A click on a dialog keeps the focus | suggestion | no: older than the change | deferred | PM | |
 | QA-073 | [qa-004](qa-004.md), Re-verification | 2.4 / A click on a dialog keeps the focus | warning | yes: in WebKit the selected text of a question loses its selection on the release, and the requirement says that text stays selectable | verified | developer | qa-006 |
+| ANALYSIS-062 | [analysis-003](analysis-003.md), Re-verification | 2.4 / A click on a dialog keeps the focus | warning | yes: a press in a second field shows two rings until the release | verified | developer | qa-008 |
+| ANALYSIS-063 | [analysis-003](analysis-003.md), Re-verification | 2.4 / A click on a dialog keeps the focus | warning | yes: a field gets its focus back without its ring after text was selected | verified | developer | qa-008 |
+| ANALYSIS-064 | [analysis-003](analysis-003.md), Re-verification | 2.4 / A click on a dialog keeps the focus | suggestion | no | deferred | PM | |
+| QA-074 | [qa-004](qa-004.md), Re-verification | 2.4 / A click on a dialog keeps the focus | warning | yes: the ring of some controls changes its distance during a press | verified | developer | qa-008 |
+| QA-075 | [qa-004](qa-004.md), Re-verification | 2.4 / A click on a dialog keeps the focus | suggestion | no: seen only when forced | deferred | PM | |
 | ANALYSIS-001 | [analysis-001](analysis-001.md) | 2.2, design decision 5 | warning | yes: a menu that comes late takes the focus, and the next Enter can stage everything | verified | dev-005 | [analysis-002](analysis-002.md) |
 | ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.1 / The ignore file stays as it was otherwise | warning | yes: a line of another program can be lost | verified | dev-005 | [analysis-002](analysis-002.md) |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | When the ignore file cannot be written | suggestion | yes: the app has to say why, also when another tab is in view | verified | dev-005 | [analysis-002](analysis-002.md) |
@@ -206,6 +217,34 @@ Open 0 · deferred 7 · verified 6 · dismissed 0 · duplicate 2
 
 - qa-006 on Windows: three spec files gave 41 passed and 2 skipped in each engine, and the selected text of a question can be copied in both. No finding is open.
 - The full browser suite ran in qa-004, before the fixes of ANALYSIS-061 and QA-073. Both touch only the press and the focus in a dialog, and the specs of the dialogs ran after them; the hosted check runs the full suite after the push.
+
+### 2027-01-01 19:03 · A remark from the third trial
+
+- The corrections are committed as `e263052`, and the user tried the package of it. The focus comes back only on the release of the mouse, so the Enter hint goes for the time of the press. The PM sends it to the developer.
+
+### 2027-01-01 19:22 · The hint during a press handed off
+
+- dev-012: the focus still moves during a press, because in Edge a drag selects no text when the button takes the focus back at once. The hints and the ring are drawn for the control that gets the focus back. On Windows, six spec files gave 105 passed and 6 skipped in each engine. The new test failed with the old code.
+- Known limits: Enter does nothing while the mouse is down, and a text field of a prompt is without focus while text of the dialog is selected.
+
+### 2027-01-01 19:29 · Analyzer's reading of the press triaged
+
+- analysis-004 confirms ANALYSIS-061 by reading. ANALYSIS-062 and ANALYSIS-063 are changes of the ring that a user sees, the kind of fault that the user reported, so both get a fix after the end of the QA run. ANALYSIS-064 works today and is deferred.
+- Known limit: when another window takes the focus during a press, the hint can stay until the next click although Enter does nothing.
+
+### 2027-01-01 19:33 · QA's recheck of the press triaged
+
+- qa-007 on Windows: the hint and the width of the buttons stay during a press. Five spec files gave 82 passed and 4 skipped in each engine. QA-074 is a third fault of the ring; one run fixes all three, the first fix round of each.
+
+### 2027-01-01 19:46 · The three faults of the ring fixed
+
+- dev-013: the control's own ring is noted at the press and drawn while the dialog has the focus. On Windows, five spec files gave 99 passed and 6 skipped in each engine. The new tests of QA-074 and ANALYSIS-063 failed with the old code in both engines; the one of ANALYSIS-062 was tried with the old rule in WebKit only.
+- No test covers that a button that gets the focus through `autofocus` shows no new ring; QA looks at it.
+
+### 2027-01-01 20:07 · The ring verified, waiting at gate B again
+
+- qa-008 on Windows: five spec files gave 81 passed and 4 skipped in each engine, and the ring of every control that QA tried stays the same during a press. QA-075 is deferred: a held button that is disabled during a press and had a ring passes the ring to "Cancel".
+- The PM commits the correction and makes a fourth trial package, in a folder of its own. The full browser suite did not run after it; the hosted check runs it after the push.
 
 ## Follow-ups
 

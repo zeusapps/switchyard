@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { join } from "node:path";
 import { test, expect } from "./app";
+import { ringsOf } from "./rings";
 import { Sandbox, createLongHistory, createSidebarRepository, git } from "./repository";
 
 const sandbox = new Sandbox();
@@ -730,6 +731,47 @@ test("text of a question stays selected after the release, while Enter stays wit
   await page.mouse.click(box.x + 10, middle);
   await expect.poll(selection).toBe("");
   await expect(confirm).toBeFocused();
+});
+
+test("nothing changes while the mouse is down on the text of a question or of a prompt", async ({ signedIn: page }) => {
+  await history(page, "press-and-hold");
+  /** What the user sees: the hints and widths of both buttons, and every ring in the dialog. */
+  const look = (buttons: Locator) => Promise.all([
+    buttons.evaluateAll((found) => found.map((button) => `${button.getBoundingClientRect().width} ${Array.from(button.querySelectorAll("app-dialog-keys:not([hidden]) app-keys"), (keys) => keys.getAttribute("aria-label")).join("+")}`)),
+    ringsOf(dialog(page)),
+  ]);
+  const holdOnText = async (buttons: Locator) => {
+    const box = (await dialog(page).getByRole("heading").boundingBox())!;
+    const before = await look(buttons);
+    expect(before[0].join()).toContain("Enter");
+    await page.mouse.move(box.x + 5, box.y + box.height / 2);
+    await page.mouse.down();
+    expect(await look(buttons)).toEqual(before);
+    // A drag that selects the text.
+    await page.mouse.move(box.x + box.width - 5, box.y + box.height / 2, { steps: 4 });
+    expect(await page.evaluate(() => document.getSelection()!.toString())).not.toBe("");
+    expect(await look(buttons)).toEqual(before);
+    await page.mouse.up();
+    // A plain click ends the selection, and the focus is back, with its ring.
+    await page.mouse.click(box.x + 5, box.y + box.height / 2);
+    await expect.poll(() => look(buttons)).toEqual(before);
+  };
+
+  await page.keyboard.press("ControlOrMeta+w");
+  const close = page.getByTestId("confirm-close");
+  await expect(close).toBeFocused();
+  await holdOnText(dialog(page).locator("footer button"));
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Escape");
+
+  await command(page, "Create branch");
+  const name = page.getByTestId("prompt-name");
+  await name.fill("topic");
+  await expect(page.getByTestId("prompt-confirm")).toBeEnabled();
+  await holdOnText(dialog(page).locator("footer button"));
+  await expect(name).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog(page)).toHaveCount(0);
 });
 
 test("a click or a selection in a prompt keeps the caret of its field, and the text can still be selected", async ({ signedIn: page }) => {

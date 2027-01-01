@@ -54,6 +54,13 @@ button {
   outline-offset: 1px;
 }
 
+// While the mouse is down on the text of a dialog, the dialog has the focus, and the control that gets it back keeps its own ring,
+// as noted at the press. It can be in any dialog.
+dialog:focus [data-held] {
+  outline: var(--held-ring);
+  outline-offset: var(--held-ring-offset);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

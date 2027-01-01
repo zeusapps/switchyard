@@ -1,10 +1,19 @@
 import { DOCUMENT } from "@angular/common";
-import { ChangeDetectionStrategy, Component, ElementRef, afterEveryRender, booleanAttribute, computed, inject, input, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ElementRef, Injectable, afterEveryRender, booleanAttribute, computed, effect, inject, input, signal } from "@angular/core";
 import { AppStore } from "../../state/app.store";
 import { Keycaps } from "./keycaps";
 
 /** The fields from which Enter submits their form. */
 const SUBMITTING = "input:not([type=button]):not([type=submit]),select";
+
+/**
+ * While the mouse is down on the text or an empty part of a dialog, the focus is on the dialog itself. This names the control that gets
+ * it back at the release: the hints stay as they are for it.
+ */
+@Injectable({ providedIn: "root" })
+export class DialogPress {
+  readonly held = signal<HTMLElement | null>(null);
+}
 
 /**
  * The key hints of a button of a dialog (design decision 6). Escape and Enter there are the dialog's own keys and no entries of the
@@ -60,12 +69,15 @@ export class DialogKeys {
   protected readonly hints = computed(() => !!this.store.keyHints?.());
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly document = inject(DOCUMENT);
+  private readonly press = inject(DialogPress);
   private readonly enter = signal(false);
   protected readonly entered = computed(() => this.enter() && !this.refuses());
 
   constructor() {
     // A button can become disabled, or a field's form can appear, without the focus moving.
     afterEveryRender(() => this.look());
+    // The press can end with no move of the focus: a field waits while text of the dialog is selected.
+    effect(() => this.look());
   }
 
   protected look(): void {
@@ -76,7 +88,9 @@ export class DialogKeys {
   private pressed(): boolean {
     const button = this.host.nativeElement.closest("button");
     if (!button || button.disabled) return false;
-    const active = this.document.activeElement;
+    const held = this.press.held();
+    const focused = this.document.activeElement;
+    const active = held && focused?.nodeName === "DIALOG" ? held : focused;
     if (active === button) return true;
     return button.type === "submit" && !!button.form && !!active?.matches(SUBMITTING) && (active as HTMLInputElement).form === button.form;
   }

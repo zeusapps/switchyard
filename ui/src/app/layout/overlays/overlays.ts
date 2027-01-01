@@ -19,7 +19,7 @@ import { CreateWindow } from "./create-window";
 import { Shortcuts } from "./shortcuts";
 import { Panels } from "../keyboard/panels";
 import { Keycaps, KeyWords } from "../keyboard/keycaps";
-import { DialogKeys } from "../keyboard/dialog-keys";
+import { DialogKeys, DialogPress } from "../keyboard/dialog-keys";
 
 /**
  * Focus through the menu so the first arrow moves from the focused entry. The menu starts on its first entry; a drop menu on the
@@ -89,6 +89,8 @@ function restoreCaret(element: HTMLElement | null, left: Caret | null): void {
   imports: [CleanupWindow, CreateWindow, RemovalWindow, ExplainWindow, HistoryPicture, CommandPanel, DraftSettings, UpdatePanel, Shortcuts, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu, Keycaps, KeyWords, DialogKeys],
   templateUrl: "./overlays.html",
   styleUrl: "./overlays.scss",
+  // The release of a press that began in the dialog can be anywhere, and a drag of selected text ends with no mouseup.
+  host: { "(document:mouseup)": "returnFocus()", "(document:dragend)": "returnFocus()" },
 })
 export class Overlays {
   protected readonly store = inject(AppStore);
@@ -102,6 +104,8 @@ export class Overlays {
   private caret: Caret | null = null;
   /** The control of the dialog that had the focus when the mouse was last pressed in it. */
   private held: HTMLElement | null = null;
+  private ringVisible = false;
+  private readonly press = inject(DialogPress);
   private focusTab = false;
   private readonly app = inject(ApplicationRef);
   private readonly removal = viewChild(RemovalWindow);
@@ -291,17 +295,33 @@ export class Overlays {
   /**
    * Notes the control that has the focus, and gives a pressed button the focus by hand: WebKit would give it to the dialog, and the
    * other button would lose its Enter hint and move the pressed one before the release. A press that its target has taken is left.
+   * Any other press can give the focus to the dialog: until the release, the control keeps its hint and, if it showed one, its ring.
    */
   protected holdFocus(event: MouseEvent): void {
     const dialog = this.dialog().nativeElement;
     const active = document.activeElement as HTMLElement;
-    if (active !== dialog && dialog.contains(active)) this.held = active;
-    if (event.button !== 0 || event.defaultPrevented) return;
-    const button = (event.target as Element).closest<HTMLButtonElement>("button:enabled");
-    if (!button) return;
+    const control = active !== dialog && dialog.contains(active) ? active : null;
+    if (control) this.held = control;
+    if (event.defaultPrevented) return;
+    const button = event.button === 0 ? (event.target as Element).closest<HTMLButtonElement>("button:enabled") : null;
+    if (!button) {
+      if (!control) return;
+      this.press.held.set(control);
+      this.noteRing(control);
+      return;
+    }
     event.preventDefault();
     // No ring, as after any press: a focus by hand would show one.
     button.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+  }
+
+  /** Notes the ring of the control as it looks before the focus leaves it; `styles.scss` draws it while the dialog has the focus. */
+  private noteRing(control: HTMLElement): void {
+    const ring = getComputedStyle(control);
+    control.style.setProperty("--held-ring", `${ring.outlineWidth} ${ring.outlineStyle} ${ring.outlineColor}`);
+    control.style.setProperty("--held-ring-offset", ring.outlineOffset);
+    control.setAttribute("data-held", "");
+    this.ringVisible = control.matches(":focus-visible");
   }
 
   /**
@@ -311,6 +331,12 @@ export class Overlays {
    */
   protected returnFocus(): void {
     setTimeout(() => {
+      // The control has the focus again below, before anything is painted, or it does not get it and loses its hint.
+      const ringed = this.press.held();
+      ringed?.removeAttribute("data-held");
+      ringed?.style.removeProperty("--held-ring");
+      ringed?.style.removeProperty("--held-ring-offset");
+      this.press.held.set(null);
       const dialog = this.dialog().nativeElement;
       if (document.activeElement !== dialog) return;
       const held = this.held;
@@ -318,7 +344,9 @@ export class Overlays {
       const selection = document.getSelection()!;
       const { anchorNode, anchorOffset, focusNode, focusOffset, isCollapsed } = selection;
       if (isTextField(back) && !isCollapsed) return;
-      back?.focus({ preventScroll: true });
+      // With no press to go by, as after a selection, the browser rings a field as it always does, and a button gets no new ring.
+      const focusVisible = ringed ? this.ringVisible : isTextField(back) ? undefined : false;
+      back?.focus({ preventScroll: true, focusVisible } as FocusOptions);
       // WebKit drops the selection of the text when a button takes the focus.
       if (!isCollapsed) selection.setBaseAndExtent(anchorNode!, anchorOffset, focusNode!, focusOffset);
     });
