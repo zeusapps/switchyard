@@ -296,7 +296,7 @@ Items for [`browse-openspec-changes`](../../openspec/changes/archive/2026-12-31-
 
 ## Comparison with the uncommitted changes (step 10j)
 
-Items for [`compare-with-uncommitted`](../../openspec/changes/compare-with-uncommitted/proposal.md). The step's tests passed in WebKit for Windows; that is not a trial on a real Mac. Use a throwaway repository with a few commits, a changed file and an untracked file.
+Items for [`compare-with-uncommitted`](../../openspec/changes/archive/2027-01-01-compare-with-uncommitted/proposal.md). The step's tests passed in WebKit for Windows; that is not a trial on a real Mac. Use a throwaway repository with a few commits, a changed file and an untracked file.
 
 - [ ] With a commit selected, Cmd+click on the row of the uncommitted changes compares the two, and the untracked file is in the list.
 - [ ] An edit in an editor shows in the list and in the open diff without a reload.
