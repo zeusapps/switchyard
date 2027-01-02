@@ -311,3 +311,14 @@ Items for [`act-on-uncommitted`](../../openspec/changes/archive/2027-01-02-act-o
 - [ ] Text in a dialog can be selected and copied, and Enter still acts from the button with the hint.
 - [ ] A drag that starts in a dialog and ends beside it does not close the dialog. A click beside it does.
 - [ ] In All files, open a folder behind a link, delete a folder inside its target in a terminal, and click the folder's row at once: the row closes. The hosted Mac check of 2027-01-02 failed here once (`worktree-creation.spec.ts`, "a link to a folder opens like a folder"): the row stayed open after the click. The cause is not known.
+
+## Key words and key hints (step 10l)
+
+Items for [`tidy-keys-and-selectors`](../../openspec/changes/tidy-keys-and-selectors/proposal.md). The step's tests passed in WebKit for Windows; that is not a trial on a real Mac. The words for a Mac were checked on Windows only, with a replaced platform name.
+
+- [ ] In the empty main view, the hint on "Open repository" and its tooltip name the key as a Mac writes it, and the hint lights up while Cmd is held.
+- [ ] The tooltips of the three search buttons of the graph name their keys as a Mac writes them.
+- [ ] A prompt for a branch name and the window for a new worktree say "Press Tab to complete" when a completion is offered.
+- [ ] The hints of Commit, Draft and Commands have the size, the color and the place that they had before.
+- [ ] The keys that go to the panels still reach each panel.
+- [ ] A question with a dangerous confirmation, a question with a primary one, and the rows of linked folders in the file list look as before.

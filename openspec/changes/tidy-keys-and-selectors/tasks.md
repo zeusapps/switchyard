@@ -16,4 +16,4 @@
 
 ## 3. Close
 
-- [ ] 3.1 Update the status of step 10l in `docs/roadmaps/v1.md` with its completion note. Verify that the row links the change.
+- [x] 3.1 Update the status of step 10l in `docs/roadmaps/v1.md` with its completion note. Verify that the row links the change.

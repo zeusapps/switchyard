@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2027-01-02 12:52
+- Updated (UTC): 2027-01-02 12:53
 - Stage: 6. Close; the round is verified, and the delivery is approved at gate B
-- Target: `34dac73`, `files=59 diff=ad9deb428db1`, reviewed by qa-003 and analysis-003; the commit of the round follows
+- Target: `34dac73`, `head=53cf79f files=59 diff=ad9deb428db1`, the reviewed tree; the records commit follows it
 - Waiting for the user: nothing
-- Next: the commit of the round; task 3.1 with the roadmap; the push of the branch; the hosted check Validate; the merge into `main` and its push; the archive and its push; the clean-up
+- Next: the push of the branch; the hosted check Validate on its head; the merge into `main` and its push; the archive and its push; the clean-up
 
 ## Current orchestrator
 
@@ -163,6 +163,13 @@ Open 0 · deferred 0 · verified 3 · dismissed 0 · duplicate 1
 - The PM read both reports: every check is marked, and automated tests, observations and trials are labeled apart.
 - No finding is open and none is deferred, so the change has no follow-up from its findings.
 
+### 2027-01-02 12:53 · The round committed, task 3.1 done
+
+- The round is committed as `53cf79f`, with the reports of qa-003 and analysis-003. The identity of the committed tree is `diff=ad9deb428db1`, the one that both reports cover.
+- Task 3.1: the roadmap row of step 10l links the change and says done. The completion note names what was built, the gap that the review found, what was checked on Windows and what was not. The Mac checklist has six items for this step.
+- The Completion section above was brought up to date: the two findings of the round are verified, so it names no deferred finding, and the Follow-ups table stays empty.
+- The developer of the round left pictures in the session's temporary folder. They are outside the repository, and the PM removes them at the clean-up.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -172,9 +179,9 @@ None.
 
 ## Completion
 
-- Current reports: for the whole change, [qa-001](qa-001.md) and [analysis-001](analysis-001.md) on `diff=98f2436278da`; for fix round 1 and its regression, [qa-002](qa-002.md) and [analysis-002](analysis-002.md) on the accepted target, `diff=aeae5ce9c7e8`. The History entry of the acceptance says what carries forward.
-- Acceptance: the four scenarios of "Keys named in text" hold on Windows, by browser specs, unit tests and a probe of the built app with no window (qa-001; the PM ran the probe again on the accepted target). Tasks 1.1 to 2.4 hold (qa-001, and qa-002 for 2.1, 2.2 and 2.4). 18 pairs of pictures of before and after, in light and dark, are in `screenshots/`.
-- Findings: 1 verified (ANALYSIS-001), 1 duplicate (QA-001), 2 deferred (ANALYSIS-002, ANALYSIS-003). None is open.
-- Gaps not verified: nothing ran on a Mac; the words for a Mac are checked on Windows only, by a unit test and by a probe with a replaced platform name. The full browser suite in Edge did not run after fix round 1; the specs of the touched views did. One test of the full suite, `worktree-removal.spec.ts:186`, ran out of time once in the full run before the fix, and passed alone and in WebKit; nobody ran it on the base commit. The look of the buttons before the fix is derived from the rules, not measured. The user's trial at gate B is open.
-- Commit: `212d590` on the change branch, not pushed, and its CI run: not run
-- OpenSpec tasks: 8 of 9 done; 3.1 follows gate B
+- Current reports: for the whole change, [qa-001](qa-001.md) and [analysis-001](analysis-001.md) on `diff=98f2436278da`; for fix round 1, [qa-002](qa-002.md) and [analysis-002](analysis-002.md) on `diff=aeae5ce9c7e8`; for the round at the user's request, [qa-003](qa-003.md) and [analysis-003](analysis-003.md) on the committed tree, `diff=ad9deb428db1`. The History entries of the acceptance and of the round say what carries forward.
+- Acceptance: the four scenarios of "Keys named in text" hold on Windows, by browser specs, unit tests and a probe of the built app with no window (qa-001; the PM ran the probe again after fix round 1). Tasks 1.1 to 2.4 hold (qa-001, qa-002 for 2.1, 2.2 and 2.4, qa-003 for the regression of the last round). Task 3.1 is done with the records commit. 18 pairs of pictures of before and after, in light and dark, are in `screenshots/`.
+- Findings: 3 verified (ANALYSIS-001, ANALYSIS-002, ANALYSIS-003), 1 duplicate (QA-001). None is open and none is deferred.
+- Gaps not verified: nothing ran on a Mac; the words for a Mac are checked on Windows only, by a unit test and by a probe with a replaced platform name. The full browser suite in Edge did not run after the two fix rounds; the specs of the touched views did, and the hosted check runs the full suite after the push. One test of the full suite, `worktree-removal.spec.ts:186`, ran out of time once in the full run before the fixes, and passed alone and in WebKit; nobody ran it on the base commit. The look of the buttons before fix round 1 is derived from the rules, not measured. The user reported no trial of the package, and approved the delivery at gate B.
+- Commit: `212d590` and `53cf79f` on the change branch, with the records commit after them; not pushed yet, and its CI run: not run yet
+- OpenSpec tasks: 9 of 9 done
