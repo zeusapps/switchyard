@@ -15,4 +15,4 @@
 
 - [x] 3.1 Add a browser spec for the scenarios of the two spec files, with real git. Verify that it passes in Edge.
 - [x] 3.2 Take screenshots in light and dark of the two menus and the question. Verify that they are in the change's `screenshots/`.
-- [ ] 3.3 Update `docs/architecture.md`, and the status of step 10k in `docs/roadmaps/v1.md` with its completion note. Verify that the row links the change.
+- [x] 3.3 Update `docs/architecture.md`, and the status of step 10k in `docs/roadmaps/v1.md` with its completion note. Verify that the row links the change.
