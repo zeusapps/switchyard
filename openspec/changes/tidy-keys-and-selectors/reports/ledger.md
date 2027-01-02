@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2027-01-02 12:03
-- Stage: 5. Accept; the change is accepted, and the PM commits it and makes the trial package
-- Target: `34dac73`, `head=86d37dd files=58 diff=aeae5ce9c7e8 untracked=2/2b8dc39edf6a`
-- Waiting for the user: nothing
-- Next: the change commit on the change branch, the trial package, then gate B
+- Updated (UTC): 2027-01-02 12:07
+- Stage: Gate B; the change is committed as `212d590`, and the trial package is ready
+- Target: `34dac73`, committed as `212d590`; reviewed as `head=86d37dd files=58 diff=aeae5ce9c7e8 untracked=2/2b8dc39edf6a`
+- Waiting for the user: the trial of the package, and the decision on the push and the merge
+- Next: after the user's approval: task 3.1 (the roadmap status, the completion note and the Mac checklist), the push, the hosted check, the merge; then the question about the archive
 
 ## Current orchestrator
 
@@ -124,6 +124,13 @@ Open 0 · deferred 2 · verified 1 · dismissed 0 · duplicate 1
 - Coverage that carries forward from qa-001 and analysis-001 to the accepted target: everything that fix round 1 did not touch. The fix changed three style rules of the question, three of the file list, four lines of two templates, the check script with its test, one sentence of the document and the picture spec. The full .NET suite ran again on the accepted target.
 - The PM accepts the change. Tasks 1.1 to 2.4 are checked. Task 3.1, the roadmap status with the completion note, follows the user's decision at gate B, because the note says what the user tried.
 
+### 2027-01-02 12:07 · Waiting at gate B
+
+- The change is committed on its branch as `212d590`: 56 changed files and 2 new files of the implementation, and the records of the change (the reports, their evidence, 36 pictures, the task boxes and the ledger). The PM compared the list of the commit with the reviewed files. The identity of the committed tree is `head=212d590 baseline=34dac73 files=58 diff=34c550328c54 untracked=0/e3b0c44298fc`. Its numbers differ from the reviewed ones only because the two new files are tracked now: the working tree did not change between the reviewers' last identity and the commit.
+- The PM's hygiene search over every added line and every new file of the change found no personal or machine value, no secret and no residue. The hits are the names of the patterns in the two QA reports and the example identity of the probes. The pictures have no text chunks.
+- The trial package is a development build of `212d590` in a temporary folder, with a sample repository of its own and an empty data folder of its own. The PM did not start its window. A search finds the new attribute in the packaged interface.
+- Named to the user at gate B: the two deferred suggestions (ANALYSIS-002 and ANALYSIS-003); the two observations of analysis-002; the test that ran out of time once in the full run; and that nothing ran on a Mac.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -137,5 +144,5 @@ None.
 - Acceptance: the four scenarios of "Keys named in text" hold on Windows, by browser specs, unit tests and a probe of the built app with no window (qa-001; the PM ran the probe again on the accepted target). Tasks 1.1 to 2.4 hold (qa-001, and qa-002 for 2.1, 2.2 and 2.4). 18 pairs of pictures of before and after, in light and dark, are in `screenshots/`.
 - Findings: 1 verified (ANALYSIS-001), 1 duplicate (QA-001), 2 deferred (ANALYSIS-002, ANALYSIS-003). None is open.
 - Gaps not verified: nothing ran on a Mac; the words for a Mac are checked on Windows only, by a unit test and by a probe with a replaced platform name. The full browser suite in Edge did not run after fix round 1; the specs of the touched views did. One test of the full suite, `worktree-removal.spec.ts:186`, ran out of time once in the full run before the fix, and passed alone and in WebKit; nobody ran it on the base commit. The look of the buttons before the fix is derived from the rules, not measured. The user's trial at gate B is open.
-- Commit: not yet committed, and its CI run: not run
+- Commit: `212d590` on the change branch, not pushed, and its CI run: not run
 - OpenSpec tasks: 8 of 9 done; 3.1 follows gate B
