@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2027-01-02 01:30
-- Stage: 6. Close; push and hosted check
+- Updated (UTC): 2027-01-02 02:26
+- Stage: 6. Close; second hosted check
 - Target: `head=8f9bda8 baseline=566b787 files=39 diff=df1d6bcc0183 untracked=0/e3b0c44298fc`
 - Waiting for the user: nothing
-- Next: push, hosted check, merge, archive, cleanup
+- Next: hosted check, merge, archive, cleanup
 
 ## Current orchestrator
 
@@ -68,13 +68,17 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | analysis-006 | code analyzer | Claude Code / opus (role default) | none | Recheck of ANALYSIS-065, ANALYSIS-066 and ANALYSIS-068 | `566b787`, `diff=42ae43b3f307` | 2027-01-01 22:55 | 2027-01-01 23:44 | handed off | `reports/analysis-003.md`, Re-verification | ANALYSIS-069 to ANALYSIS-080 |
 | dev-016 | developer | Claude Code / sonnet (role default) | none | ANALYSIS-069, ANALYSIS-070 and QA-081 | `8f9bda8`, `diff=42ae43b3f307` | 2027-01-01 23:44 | 2027-01-02 00:06 | handed off | the focus in dialogs, the refusal of Enter, tests | none |
 | qa-011 | QA | Claude Code / sonnet (role default) | none | Recheck of ANALYSIS-069, ANALYSIS-070 and QA-081 | `566b787`, `diff=df1d6bcc0183` | 2027-01-02 00:06 | 2027-01-02 01:28 | handed off | `reports/qa-004.md`, Re-verification | QA-083 to QA-090 |
+| dev-017 | developer | Claude Code / sonnet (role default) | none | The fix of CI-001, a test only | `90c2736` | 2027-01-02 02:20 | 2027-01-02 02:20 | handed off | `ui/e2e/repository-tabs.spec.ts` | none |
+| qa-012 | QA | Claude Code / sonnet (role default) | none | Light recheck of CI-001, a test only | `90c2736`, `diff=fa3e289c12b9` | 2027-01-02 02:20 | 2027-01-02 02:26 | handed off | `reports/qa-004.md`, Re-verification | QA-083 to QA-090 |
 
 ## Findings
 
-Open 0 · deferred 8 · verified 21 · dismissed 3 · duplicate 3
+Open 0 · deferred 9 · verified 22 · dismissed 3 · duplicate 3
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| CI-001 | Validate run 53229629249, Windows | none: an older test of the tab colors | warning | yes: the hosted check has to pass | verified | developer | qa-012 |
+| CI-002 | Validate run 53229629249, macOS | none: an older test of links in All files | warning | no: a Mac failure does not hold a close | deferred | PM | |
 | ANALYSIS-061 | [analysis-003](analysis-003.md) | 2.4 / Key hints in dialogs | warning | yes: in WebKit a press on the left part of a button can click nothing, and macOS uses that engine | verified | developer | qa-005 |
 | QA-071 | [qa-004](qa-004.md) | 2.4 / Key hints in dialogs | warning | yes, as ANALYSIS-061 | duplicate of ANALYSIS-061 | developer | pending |
 | QA-072 | [qa-004](qa-004.md) | 2.4 / A click on a dialog keeps the focus | suggestion | yes, since the spec names it | verified | developer | qa-010 |
@@ -317,10 +321,21 @@ Open 0 · deferred 8 · verified 21 · dismissed 3 · duplicate 3
 - The full browser suite ran in qa-010, before the last three fixes. Those touch only dialogs, whose specs ran again; the hosted check runs the full suite after the push. No .NET code changed since qa-002, so its .NET results carry forward.
 - Under the approval of gate B the PM commits, pushes and merges after the hosted check.
 
+### 2027-01-02 02:20 · The hosted check failed on Windows
+
+- Validate run 53229629249 on `90c2736`: 813 browser tests passed, 139 were skipped and one failed, "a repository opened alone has no color until one is chosen" in `repository-tabs.spec.ts`. The steps before it passed, among them the .NET tests; the steps after it did not run.
+- CI-001: after a reload the test measures the tabs without waiting for the name of the app, which the page gets from the backend. The recorded page shows an empty name just before the measurement and the name after it. The tabs then stand 2 px further right. The app is right, and step 10k does not touch the tab bar. The PM has the test corrected here, as in step 10j, and does not repeat the check without a correction.
+- CI-002: in the same run the macOS job gave 808 passed, 144 skipped and one failed, "a link to a folder opens like a folder in All files" in `worktree-creation.spec.ts`. A row stays open after a click, just after a folder behind the link was deleted. Step 10k does not change the file list, and the macOS job of step 10j passed; the cause is not known. It goes on the macOS checklist.
+
+### 2027-01-02 02:26 · CI-001 verified
+
+- dev-017: the helper that measures the tabs waits for the name of the app. qa-012 on Windows: with the name arriving between the two measurements the old test fails and the corrected one passes, and a color that moves the tabs still fails it. The spec file gave 44 passed and 12 skipped in Edge; in the developer's run also in WebKit.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| CI-002 | A click on a linked folder did not close it once in the hosted Mac check | macOS checklist, section of step 10k |
 | ANALYSIS-004 | The menu reads the lists again where the headers and the panel use the shown ones | Roadmap, completion note of step 10k |
 | ANALYSIS-005 | With a commit selected, the lists are read a second time when an entry is chosen; kept as the safer choice | Roadmap, completion note of step 10k |
 | ANALYSIS-006 | The method that ignores files is a copy of the one that writes files | Roadmap, completion note of step 10k |

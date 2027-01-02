@@ -310,3 +310,4 @@ Items for [`act-on-uncommitted`](../../openspec/changes/act-on-uncommitted/propo
 - [ ] In the question before all untracked files are ignored, the Enter hint stays on "Ignore" while the mouse presses "Cancel" or the text, and after a release beside the button.
 - [ ] Text in a dialog can be selected and copied, and Enter still acts from the button with the hint.
 - [ ] A drag that starts in a dialog and ends beside it does not close the dialog. A click beside it does.
+- [ ] In All files, open a folder behind a link, delete a folder inside its target in a terminal, and click the folder's row at once: the row closes. The hosted Mac check of 2027-01-02 failed here once (`worktree-creation.spec.ts`, "a link to a folder opens like a folder"): the row stayed open after the click. The cause is not known.
