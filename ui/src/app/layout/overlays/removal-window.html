@@ -38,7 +38,7 @@
         }
         <footer>
           <button autofocus type="button" data-testid="removal-cancel" (click)="close()">Cancel<app-dialog-keys escape /></button>
-          <button type="button" [class.danger]="asked.losesWork" [class.go]="!asked.losesWork" data-testid="removal-confirm" (keydown.enter)="keepFromEnter($event, asked)" (click)="confirm(asked)">{{ confirmWords(asked) }}<app-dialog-keys [refuses]="asked.losesWork" /></button>
+          <button type="button" [class.danger]="asked.losesWork" [class.go]="!asked.losesWork" data-testid="removal-confirm" (keydown)="keepFromEnter($event, asked)" (click)="confirm(asked)">{{ confirmWords(asked) }}<app-dialog-keys [refuses]="asked.losesWork" /></button>
         </footer>
       }
     }

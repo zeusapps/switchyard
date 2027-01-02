@@ -112,8 +112,9 @@ export class RemovalWindow implements OnInit {
   }
 
   /** Enter must not remove work. Space and a click do. */
-  protected keepFromEnter(event: Event, question: RemovalQuestion): void {
-    if (question.losesWork) event.preventDefault();
+  protected keepFromEnter(event: KeyboardEvent, question: RemovalQuestion): void {
+    // Every Enter, also with a modifier, which `keydown.enter` would not match.
+    if (event.key === "Enter" && question.losesWork) event.preventDefault();
   }
 
   protected async remove(question: RemovalQuestion): Promise<void> {

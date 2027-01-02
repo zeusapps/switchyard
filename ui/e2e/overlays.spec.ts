@@ -1,7 +1,10 @@
 import type { Locator, Page } from "@playwright/test";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "./app";
+import { menuItem, sidebarRow } from "./branches";
 import { ringsOf } from "./rings";
+import { addSquashMerged, addWorktree, createProject, inside, openTabs, worktreeRow } from "./removal";
 import { Sandbox, createLongHistory, createSidebarRepository, git } from "./repository";
 
 const sandbox = new Sandbox();
@@ -657,48 +660,8 @@ test("a button of a dialog keeps no room for a hint that it does not show", asyn
   }
 });
 
-test("a press at the left edge of a button reaches it while the Enter hint comes over from the other button", async ({ signedIn: page }) => {
-  await history(page, "press-at-edge");
-  await page.keyboard.press("ControlOrMeta+w");
-  await expect(page.getByTestId("confirm-close").locator("app-keys.enter")).toBeVisible();
-  const cancel = dialog(page).getByRole("button", { name: "Cancel" });
-  const box = (await cancel.boundingBox())!;
-
-  await page.mouse.move(box.x + 1.5, box.y + box.height / 2);
-  await page.mouse.down();
-  // The hint has moved before the release.
-  await expect(cancel.locator("app-keys.enter")).toBeVisible();
-  await page.mouse.up();
-
-  await expect(dialog(page)).toHaveCount(0);
-  await expect(page.getByTestId("tab")).toHaveCount(1);
-});
-
 // Takes the press where no control is: the text, or an empty part of the dialog.
 const pressText = (target: Locator) => target.click({ position: { x: 5, y: 5 } });
-
-test("a click on the text of a question leaves the focus, its hint and Enter on the button", async ({ signedIn: page }) => {
-  const { repo } = await history(page, "click-in-question");
-  await page.keyboard.press("ControlOrMeta+w");
-  const confirm = page.getByTestId("confirm-close");
-  await expect(confirm).toBeFocused();
-
-  await pressText(dialog(page).getByRole("heading"));
-
-  await expect(confirm).toBeFocused();
-  await expect(confirm.locator("app-keys.enter")).toBeVisible();
-  // The control that had the focus has it again, not the one the question started on.
-  const cancel = dialog(page).getByRole("button", { name: "Cancel" });
-  await page.keyboard.press("Tab");
-  await pressText(dialog(page).getByText(repo.path));
-  await expect(cancel).toBeFocused();
-  await page.keyboard.press("Tab");
-
-  await page.keyboard.press("Enter");
-
-  await expect(dialog(page)).toHaveCount(0);
-  await expect(page.getByTestId("tab")).toHaveCount(0);
-});
 
 test("text of a question stays selected after the release, while Enter stays with its button", async ({ signedIn: page }) => {
   await history(page, "select-in-question");
@@ -733,46 +696,244 @@ test("text of a question stays selected after the release, while Enter stays wit
   await expect(confirm).toBeFocused();
 });
 
-test("nothing changes while the mouse is down on the text of a question or of a prompt", async ({ signedIn: page }) => {
-  await history(page, "press-and-hold");
-  /** What the user sees: the hints and widths of both buttons, and every ring in the dialog. */
-  const look = (buttons: Locator) => Promise.all([
-    buttons.evaluateAll((found) => found.map((button) => `${button.getBoundingClientRect().width} ${Array.from(button.querySelectorAll("app-dialog-keys:not([hidden]) app-keys"), (keys) => keys.getAttribute("aria-label")).join("+")}`)),
-    ringsOf(dialog(page)),
-  ]);
-  const holdOnText = async (buttons: Locator) => {
-    const box = (await dialog(page).getByRole("heading").boundingBox())!;
-    const before = await look(buttons);
-    expect(before[0].join()).toContain("Enter");
-    await page.mouse.move(box.x + 5, box.y + box.height / 2);
-    await page.mouse.down();
-    expect(await look(buttons)).toEqual(before);
-    // A drag that selects the text.
-    await page.mouse.move(box.x + box.width - 5, box.y + box.height / 2, { steps: 4 });
-    expect(await page.evaluate(() => document.getSelection()!.toString())).not.toBe("");
-    expect(await look(buttons)).toEqual(before);
-    await page.mouse.up();
-    // A plain click ends the selection, and the focus is back, with its ring.
-    await page.mouse.click(box.x + 5, box.y + box.height / 2);
-    await expect.poll(() => look(buttons)).toEqual(before);
+/** What the user sees of a dialog: every button's width and hints, and every ring. Read after the page has drawn. */
+const look = async (page: Page) => {
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
+  return {
+    buttons: await page.locator("dialog button").evaluateAll((found) => found.map((button) => `${button.textContent!.trim()} ${button.getBoundingClientRect().width} ${Array.from(button.querySelectorAll("app-dialog-keys:not([hidden]) app-keys"), (keys) => keys.getAttribute("aria-label")).join("+")}`)),
+    rings: await ringsOf(page.locator("dialog")),
   };
+};
 
-  await page.keyboard.press("ControlOrMeta+w");
-  const close = page.getByTestId("confirm-close");
-  await expect(close).toBeFocused();
-  await holdOnText(dialog(page).locator("footer button"));
-  await expect(close).toBeFocused();
-  await page.keyboard.press("Escape");
+interface Press {
+  name: string;
+  /** Where the mouse goes down. Without it, an empty part: the padding at the corner of the dialog. */
+  target?: () => Locator;
+  /** Brings the focus from where the dialog opens to where this press is about. */
+  before?: () => Promise<void>;
+  /** A place that the drag passes over on its way to the release. */
+  over?: () => Locator;
+  /** The release, or the press, is beside the dialog. */
+  beside?: "release" | "press";
+  /** The field that must keep the focus through all of it. */
+  keeps?: () => Locator;
+  /** What Enter does after it, when not what it does in this dialog. */
+  enter?: () => Promise<void>;
+}
 
-  await command(page, "Create branch");
-  const name = page.getByTestId("prompt-name");
-  await name.fill("topic");
-  await expect(page.getByTestId("prompt-confirm")).toBeEnabled();
-  await holdOnText(dialog(page).locator("footer button"));
-  await expect(name).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(dialog(page)).toHaveCount(0);
+interface PressedDialog {
+  name: string;
+  /** Opens the dialog, with the focus on the control that Enter is to stay with. */
+  open: () => Promise<void>;
+  /** The places to press. Without a target it is an empty part: the padding at the corner of the dialog. */
+  targets: Press[];
+  /** Presses Enter and looks that it did what its hint said; then leaves no dialog open. */
+  enter: () => Promise<void>;
+}
+
+test("no press, hold, release or click of the mouse moves Enter in a dialog", async ({ signedIn: page }) => {
+  test.slow();
+  const repo = createProject(sandbox, "mouse-rule");
+  addWorktree(sandbox, repo, "work");
+  repo.write("../mouse-rule-work/new.txt", "new\n");
+  // A finished worktree whose branch cannot be deleted: its cleanup has a disabled checkbox.
+  repo.withRemote("mouse-rule-origin.git", "main");
+  addSquashMerged(sandbox, repo, "squash");
+  await openTabs(page, repo.path, inside(sandbox, join(sandbox.root, "mouse-rule-work")));
+  await page.getByTestId("tab").first().getByRole("tab").click();
+  const window = page.locator("dialog");
+  const button = (name: string | RegExp) => () => window.getByRole("button", { name });
+  const heading = { name: "text", target: () => window.getByRole("heading") };
+  const empty = { name: "an empty part" };
+  let branches = 0;
+  let tags = 0;
+  let typed = "";
+  const prompt = (name: string, value: () => string, targets: PressedDialog["targets"]): PressedDialog => ({
+    name,
+    open: async () => {
+      await command(page, "Create branch");
+      typed = value();
+      await page.getByTestId("prompt-name").fill(typed);
+      if (typed) await expect(page.getByTestId("prompt-confirm")).toBeEnabled();
+    },
+    targets,
+    enter: async () => {
+      if (typed) {
+        await expect(window).toBeHidden();
+        await expect(sidebarRow(page, "local", typed)).toBeVisible();
+      } else {
+        await expect(window).toBeVisible();
+        await page.keyboard.press("Escape");
+      }
+    },
+  });
+  const dialogs: PressedDialog[] = [
+    {
+      name: "question",
+      open: async () => {
+        await page.keyboard.press("ControlOrMeta+w");
+        await expect(page.getByTestId("confirm-close")).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
+        await expect(button("Cancel")()).toBeFocused();
+      },
+      targets: [{ name: "Cancel", target: button("Cancel") }, { name: "the confirmation", target: () => page.getByTestId("confirm-close") }, heading, empty],
+      enter: async () => {
+        await expect(window).toBeHidden();
+        await expect(page.getByTestId("tab")).toHaveCount(2);
+      },
+    },
+    prompt("prompt with a field", () => `topic-${++branches}`, [{ name: "Cancel", target: button("Cancel") }, { name: "the confirmation", target: () => page.getByTestId("prompt-confirm") }, heading, empty, { name: "a drag past the edge", target: heading.target, beside: "release" }, { name: "a drag into the dialog", target: heading.target, beside: "press" }]),
+    prompt("prompt with an empty field", () => "", [{ name: "the disabled button", target: () => page.getByTestId("prompt-confirm"), keeps: () => page.getByTestId("prompt-name") }]),
+    {
+      name: "tag prompt",
+      open: async () => {
+        await command(page, "Create tag at the checked-out commit");
+        await page.getByTestId("prompt-name").fill(`v-${++tags}`);
+        await expect(page.getByTestId("prompt-confirm")).toBeEnabled();
+      },
+      targets: [{ name: "a drag from the text across a field", target: () => window.locator("p.line"), over: () => page.getByTestId("prompt-message") }],
+      enter: async () => await expect(window).toBeHidden(),
+    },
+    {
+      name: "worktree window",
+      open: async () => {
+        await worktreeRow(page, "mouse-rule-work").click({ button: "right" });
+        await menuItem(page, "Remove worktree").click();
+        await expect(page.getByTestId("removal-confirm")).toBeVisible();
+        await expect(page.getByTestId("removal-cancel")).toBeFocused();
+      },
+      targets: [
+        { name: "Cancel", target: () => page.getByTestId("removal-cancel") },
+        { name: "the confirmation", target: () => page.getByTestId("removal-confirm") },
+        heading,
+        empty,
+        { name: "a scrolling part", target: () => window.locator(".scroll") },
+      ],
+      enter: async () => await expect(window).toBeHidden(),
+    },
+    {
+      name: "cleanup window",
+      open: async () => {
+        await command(page, "Clean up worktrees");
+        await expect(page.getByTestId("cleanup-branches")).toBeDisabled();
+        await expect(page.getByTestId("cleanup-cancel")).toBeFocused();
+      },
+      targets: [
+        { name: "a disabled checkbox", target: () => page.getByTestId("cleanup-branches"), keeps: () => page.getByTestId("cleanup-cancel") },
+        { name: "the label of a disabled checkbox", target: () => window.getByText("Also delete their merged branches") },
+      ],
+      enter: async () => await expect(window).toBeHidden(),
+    },
+    {
+      name: "draft settings",
+      open: async () => {
+        await command(page, "Choose the AI client for commit message drafts");
+        await expect(page.getByTestId("draft-settings-save")).toBeEnabled();
+        await page.getByTestId("draft-settings-cancel").focus();
+      },
+      targets: [{ name: "Cancel", target: () => page.getByTestId("draft-settings-cancel") }, { name: "Save", target: () => page.getByTestId("draft-settings-save") }, heading, empty],
+      enter: async () => await expect(window).toBeHidden(),
+    },
+  ];
+
+  for (const dialog of dialogs) {
+    for (const press of dialog.targets) {
+      await test.step(`${dialog.name}: ${press.name}`, async () => {
+        const { name, target } = press;
+        await dialog.open();
+        await press.before?.();
+        const before = await look(page);
+        expect(before.buttons.join()).toContain("Esc");
+        const unchanged = async () => {
+          expect(await look(page)).toEqual(before);
+          if (press.keeps) await expect(press.keeps()).toBeFocused();
+        };
+        const box = (await (target ? target() : window).boundingBox())!;
+        const [x, y] = target ? [box.x + 5, box.y + Math.min(box.height / 2, 17)] : [box.x + 4, box.y + 4];
+        await page.mouse.move(...(press.beside === "press" ? [5, 5] as const : [x, y] as const));
+        await page.mouse.down();
+        await unchanged();
+        // Away from the target, and still in the dialog: on its title, which a drag from the text selects.
+        const title = (await window.getByRole("heading").boundingBox())!;
+        if (press.over) {
+          const over = (await press.over().boundingBox())!;
+          await page.mouse.move(over.x + over.width / 2, over.y + over.height / 2);
+          await unchanged();
+        }
+        await page.mouse.move(...(press.beside === "release" ? [5, 5] as const : [title.x + title.width / 2, title.y + title.height / 2] as const), { steps: 3 });
+        await unchanged();
+        await page.mouse.up();
+        await expect(window).toBeVisible();
+        await unchanged();
+        // A whole click and a double click, where they do not carry a button out.
+        if (!press.beside && !name.startsWith("Cancel") && !name.startsWith("Save") && name !== "the confirmation") {
+          await page.mouse.click(x, y);
+          await unchanged();
+          if (press.keeps) {
+            await page.mouse.dblclick(x, y);
+            await unchanged();
+            expect(await page.evaluate(() => document.getSelection()!.toString())).toBe("");
+          }
+        }
+        await page.keyboard.press("Enter");
+        await (press.enter ?? dialog.enter)();
+      });
+    }
+  }
 });
+
+test("Enter while the mouse is down does not run a removal that refuses Enter", async ({ signedIn: page }) => {
+  const repo = createProject(sandbox, "refuse-held");
+  const path = addWorktree(sandbox, repo, "work");
+  repo.write("../refuse-held-work/new.txt", "new\n");
+  await openTabs(page, repo.path, path);
+  await worktreeRow(page, "refuse-held-work").click({ button: "right" });
+  await menuItem(page, "Remove worktree").click();
+  const confirm = page.getByTestId("removal-confirm");
+  await expect(confirm).toHaveText("Remove and lose this work");
+  await page.keyboard.press("Tab");
+  while (!(await confirm.evaluate((element) => element === document.activeElement))) await page.keyboard.press("Tab");
+  const box = (await dialog(page).getByRole("heading").boundingBox())!;
+  await page.mouse.move(box.x + 5, box.y + box.height / 2);
+  await page.mouse.down();
+
+  await page.keyboard.press("Enter");
+
+  await expect(confirm).toBeFocused();
+  await expect(confirm).toBeVisible();
+  await page.mouse.up();
+  expect(existsSync(path)).toBe(true);
+});
+
+for (const keys of ["Shift+Enter", "Control+Enter"]) {
+  for (const view of ["removal", "cleanup"] as const) {
+    test(`${keys} does not run a ${view} that loses work`, async ({ signedIn: page }) => {
+      const repo = createProject(sandbox, `${view}-${keys.split("+")[0]!.toLowerCase()}`);
+      const path = addWorktree(sandbox, repo, "work", { merged: true });
+      repo.write(`../${view}-${keys.split("+")[0]!.toLowerCase()}-work/new.txt`, "new\n");
+      const name = `${view}-${keys.split("+")[0]!.toLowerCase()}-work`;
+      await openTabs(page, repo.path);
+      if (view === "removal") {
+        await worktreeRow(page, name).click({ button: "right" });
+        await menuItem(page, "Remove worktree").click();
+      } else {
+        await command(page, "Clean up worktrees");
+        await page.locator(`dialog [data-name="${name}"]`).getByRole("checkbox").check();
+      }
+      const confirm = page.getByTestId(`${view}-confirm`);
+      await expect(confirm).toContainText("lose");
+      await page.keyboard.press("Tab");
+      while (!(await confirm.evaluate((element) => element === document.activeElement))) await page.keyboard.press("Tab");
+
+      await page.keyboard.press(keys);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
+
+      expect(await confirm.count()).toBe(1);
+      await expect(confirm).toBeFocused();
+      expect(existsSync(path)).toBe(true);
+    });
+  }
+}
 
 test("a click or a selection in a prompt keeps the caret of its field, and the text can still be selected", async ({ signedIn: page }) => {
   await history(page, "click-in-prompt");
@@ -801,6 +962,45 @@ test("a click or a selection in a prompt keeps the caret of its field, and the t
   await page.keyboard.type("-");
   await expect(name).toHaveValue("to--pic");
 
+  // Tab goes on from the field too, while text is selected.
+  const focused = () => page.evaluate(() => `${document.activeElement!.getAttribute("data-testid")} ${document.activeElement!.getAttribute("aria-label")}`);
+  await page.keyboard.press("Tab");
+  const next = await focused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(name).toBeFocused();
+  await page.mouse.move(box.x + 1, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  expect(await selection()).toContain("branch");
+  await page.keyboard.press("Tab");
+  expect(await focused()).toBe(next);
+  await page.keyboard.press("Shift+Tab");
+  await expect(name).toBeFocused();
+
+  // Enter submits while the text is still selected, and the hint says so.
+  await page.mouse.move(box.x + 1, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  expect(await selection()).toContain("branch");
+  await expect(page.getByTestId("prompt-confirm").locator("app-keys.enter")).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(dialog(page)).toHaveCount(0);
+  await expect(sidebarRow(page, "local", "to--pic")).toBeVisible();
+});
+
+test("Enter works while the mouse is still down on the text of a question", async ({ signedIn: page }) => {
+  await history(page, "enter-while-down");
+  await page.keyboard.press("ControlOrMeta+w");
+  await expect(page.getByTestId("confirm-close")).toBeFocused();
+  const box = (await dialog(page).getByRole("heading").boundingBox())!;
+  await page.mouse.move(box.x + 5, box.y + box.height / 2);
+  await page.mouse.down();
+
+  await page.keyboard.press("Enter");
+
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.getByTestId("tab")).toHaveCount(0);
+  await page.mouse.up();
 });

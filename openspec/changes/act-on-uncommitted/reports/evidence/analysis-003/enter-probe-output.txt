@@ -1,0 +1,40 @@
+edge, as built: focus on plain, mouse down on text, Enter: plain clicked; focus on plain
+edge, as built: focus on refuses, mouse down on text, Enter: LOSES WORK; focus on refuses
+edge, as built: focus on panel, mouse down on text, Enter: nothing; focus on panel
+edge, as built: focus on name, mouse down on text, Enter: submitted; focus on name
+edge, as built: focus on select, mouse down on text, Enter: submitted; focus on select
+edge, as built: focus on panel, text selected, Enter: nothing; focus on panel
+edge, as built: focus on panel, text selected, Tab: nothing; focus on first
+edge, as built: focus on name, text selected, Enter: submitted; focus on name
+edge, as built: focus on name, text selected, Tab: nothing; focus on first
+edge, as built: drag from text to a place outside the dialog: DIALOG CLOSED; focus on DIALOG
+edge, as built: drag from name to a place outside the dialog: DIALOG CLOSED; focus on name
+edge, general: focus on plain, mouse down on text, Enter: plain clicked; focus on plain
+edge, general: focus on refuses, mouse down on text, Enter: nothing; focus on refuses
+edge, general: focus on panel, mouse down on text, Enter: panel ran; focus on panel
+edge, general: focus on name, mouse down on text, Enter: submitted; focus on name
+edge, general: focus on select, mouse down on text, Enter: submitted; focus on select
+edge, general: focus on panel, text selected, Enter: panel ran; focus on panel
+edge, general: focus on panel, text selected, Tab: nothing; focus on name
+edge, general: focus on name, text selected, Enter: submitted; focus on name
+edge, general: focus on name, text selected, Tab: nothing; focus on submit
+webkit, as built: focus on plain, mouse down on text, Enter: plain clicked; focus on plain
+webkit, as built: focus on refuses, mouse down on text, Enter: LOSES WORK; focus on refuses
+webkit, as built: focus on panel, mouse down on text, Enter: nothing; focus on panel
+webkit, as built: focus on name, mouse down on text, Enter: submitted; focus on name
+webkit, as built: focus on select, mouse down on text, Enter: submitted; focus on select
+webkit, as built: focus on panel, text selected, Enter: nothing; focus on panel
+webkit, as built: focus on panel, text selected, Tab: nothing; focus on first
+webkit, as built: focus on name, text selected, Enter: submitted; focus on name
+webkit, as built: focus on name, text selected, Tab: nothing; focus on first
+webkit, as built: drag from text to a place outside the dialog: DIALOG CLOSED; focus on DIALOG
+webkit, as built: drag from name to a place outside the dialog: nothing; focus on name
+webkit, general: focus on plain, mouse down on text, Enter: plain clicked; focus on plain
+webkit, general: focus on refuses, mouse down on text, Enter: nothing; focus on refuses
+webkit, general: focus on panel, mouse down on text, Enter: panel ran; focus on panel
+webkit, general: focus on name, mouse down on text, Enter: submitted; focus on name
+webkit, general: focus on select, mouse down on text, Enter: submitted; focus on select
+webkit, general: focus on panel, text selected, Enter: panel ran; focus on panel
+webkit, general: focus on panel, text selected, Tab: nothing; focus on name
+webkit, general: focus on name, text selected, Enter: submitted; focus on name
+webkit, general: focus on name, text selected, Tab: nothing; focus on submit

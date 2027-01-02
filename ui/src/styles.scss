@@ -54,12 +54,17 @@ button {
   outline-offset: 1px;
 }
 
-// While the mouse is down on the text of a dialog, the dialog has the focus, and the control that gets it back keeps its own ring,
-// as noted at the press. It can be in any dialog.
+// While the mouse has left the focus on a dialog, the control that gets it back keeps its own ring, as noted at the press.
 dialog:focus [data-held] {
   outline: var(--held-ring);
   outline-offset: var(--held-ring-offset);
 }
+
+// A disabled control gets no event, yet a press on it moves the focus: without the pointer the press is one on the dialog.
+dialog :disabled { pointer-events: none; }
+
+// While the mouse is down on something else, a drag of text passes over the fields: Edge would give one the focus.
+dialog[data-pressing] :is(input, select, textarea) { pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *,

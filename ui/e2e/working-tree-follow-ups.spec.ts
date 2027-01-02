@@ -158,6 +158,8 @@ test.describe("the stash prompt while a draft runs", () => {
   test("shows Cancel and the thinking raccoon, and Cancel leaves the field as it was and the prompt open", async ({ signedIn: page, fake }) => {
     fake.set({ claude: { delayMs: 60_000 } });
     await openStashPrompt(page, "stash-draft-cancel");
+    // The button that has the focus goes away under the click: the dialog takes it, so Enter presses nothing.
+    await draftButton(page).focus();
 
     await draftButton(page).click();
 
@@ -168,12 +170,40 @@ test.describe("the stash prompt while a draft runs", () => {
     await expect(raccoon).toBeVisible();
     await expect(prompt(page).locator(".figure")).toHaveAttribute("data-phase", "idle");
 
+    await expect(page.locator("dialog")).toBeFocused();
+
     await page.getByTestId("stash-draft-cancel").click();
 
     await expect(draftButton(page)).toBeVisible();
+    await expect(page.locator("dialog")).toBeFocused();
     await expect(field(page)).toHaveValue("");
     await expect(prompt(page)).toBeVisible();
     await expect(prompt(page).getByTestId("mascot")).toHaveCount(0);
+  });
+
+  test("Enter twice on Draft starts the draft and keeps the prompt with its name", async ({ signedIn: page, fake }) => {
+    fake.set({ claude: { delayMs: 60_000 } });
+    await openStashPrompt(page, "stash-draft-twice");
+    await field(page).fill("my name");
+    await page.keyboard.press("Tab");
+    await expect(draftButton(page)).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    // The typed name makes the prompt ask first.
+    await page.getByTestId("stash-draft-replace-confirm").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("stash-draft-cancel")).toBeVisible();
+    await page.keyboard.press("Enter");
+
+    await expect(page.getByTestId("stash-draft-cancel")).toBeVisible();
+    await expect(field(page)).toHaveValue("my name");
+    await expect(page.locator("dialog")).toBeFocused();
+    await expect(page.locator("dialog app-keys.enter")).toHaveCount(0);
+    // Tab still reaches the controls, and Escape still closes.
+    await page.keyboard.press("Tab");
+    await expect(field(page)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(prompt(page)).toHaveCount(0);
   });
 
   test("closing the prompt ends the draft, and the next prompt starts empty", async ({ signedIn: page, fake }) => {

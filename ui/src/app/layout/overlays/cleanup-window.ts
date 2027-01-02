@@ -122,8 +122,9 @@ export class CleanupWindow implements OnInit {
     return this.listed.find((tree) => samePath(tree.path, path))?.question.branchChoice?.name ?? null;
   }
 
-  protected keepFromEnter(event: Event): void {
-    if (this.losesWork()) event.preventDefault();
+  protected keepFromEnter(event: KeyboardEvent): void {
+    // Every Enter, also with a modifier, which `keydown.enter` would not match.
+    if (event.key === "Enter" && this.losesWork()) event.preventDefault();
   }
 
   protected async remove(): Promise<void> {

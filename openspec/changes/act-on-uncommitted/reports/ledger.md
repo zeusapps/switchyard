@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2027-01-01 20:07
-- Stage: 5. Accept, gate B
-- Target: `head=e263052 baseline=566b787 files=33 diff=89e7303ea73d untracked=1/df9468cb11e5`
-- Waiting for the user: the fourth trial and the approval of push, merge and archive
-- Next: task 3.3, push, hosted check, merge and archive, after the approval
+- Updated (UTC): 2027-01-02 01:30
+- Stage: 6. Close; push and hosted check
+- Target: `head=8f9bda8 baseline=566b787 files=39 diff=df1d6bcc0183 untracked=0/e3b0c44298fc`
+- Waiting for the user: nothing
+- Next: push, hosted check, merge, archive, cleanup
 
 ## Current orchestrator
 
@@ -28,6 +28,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2027-01-01 15:22 | In the second trial the user said that a click on the dialog makes the Enter hint go, and asked why Cancel is so wide | The click keeps the focus on the button, in every dialog. The width is agreed behavior of step 10h, so the PM asks before it changes |
 | 2027-01-01 15:47 | The user chose, after the PM gave both options, that the buttons of all dialogs are as wide as what they show, and accepts that they change their width with Tab | The requirement "Key hints in dialogs" of step 10h changes; the spec delta has it |
 | 2027-01-01 19:03 | In the third trial the user said that the Enter hint still goes while the mouse button is down on the dialog, and asked why | The hint stays during the press too |
+| 2027-01-01 20:21 | In the fourth trial the user rejected that the Enter hint jumps to "Cancel" while the mouse presses it, and asked for a proper solution | One rule in place of the single corrections: the mouse does not move Enter (design decision 7, the spec delta) |
+| 2027-01-01 20:59 | Gate B: the user approved to merge and close the step once it is ready, with no further trial. The approval was given while the last review ran | Push, merge and archive follow when no needed finding is open and the PM has looked at the pictures of the press |
 
 ## Runs
 
@@ -58,22 +60,45 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | analysis-004 | code analyzer | Claude Code / opus (role default) | none | The same correction, source reading | `566b787`, `diff=27a20f14b960` | 2027-01-01 19:22 | 2027-01-01 19:29 | handed off | `reports/analysis-003.md`, Re-verification | ANALYSIS-062 to ANALYSIS-080 |
 | dev-013 | developer | Claude Code / sonnet (role default) | none | The fixes of ANALYSIS-062, ANALYSIS-063 and QA-074 | `e263052`, `diff=27a20f14b960` | 2027-01-01 19:33 | 2027-01-01 19:46 | handed off | the ring during a press, its tests | none |
 | qa-008 | QA | Claude Code / sonnet (role default) | none | Recheck of ANALYSIS-062, ANALYSIS-063 and QA-074 | `566b787`, `diff=89e7303ea73d`, `untracked=1/df9468cb11e5` | 2027-01-01 19:46 | 2027-01-01 20:07 | handed off | `reports/qa-004.md`, Re-verification | QA-075 to QA-090 |
+| dev-014 | developer | Claude Code / sonnet (role default) | none | Task 2.4: the mouse does not move Enter, and QA-072 | `8f9bda8` | 2027-01-01 20:21 | 2027-01-01 20:43 | handed off | the focus in a dialog, its tests | none |
+| qa-009 | QA | Claude Code / sonnet (role default) | none | The rule for the mouse in every dialog, with the full browser suite | `566b787`, `diff=16f082906368` | 2027-01-01 20:43 | 2027-01-01 21:45 | handed off | `reports/qa-004.md`, Re-verification | QA-076 to QA-090 |
+| analysis-005 | code analyzer | Claude Code / opus (role default) | none | The same rule, source reading | `566b787`, `diff=16f082906368` | 2027-01-01 20:43 | 2027-01-01 21:19 | handed off | `reports/analysis-003.md`, Re-verification | ANALYSIS-065 to ANALYSIS-080 |
+| dev-015 | developer | Claude Code / sonnet (role default) | none | The findings of qa-009 and analysis-005 | `8f9bda8`, `diff=16f082906368` | 2027-01-01 21:45 | 2027-01-01 22:55 | handed off | the focus in dialogs, its tests | none |
+| qa-010 | QA | Claude Code / sonnet (role default) | none | Recheck of the eight fixes | `566b787`, `diff=42ae43b3f307` | 2027-01-01 22:55 | 2027-01-01 23:39 | handed off | `reports/qa-004.md`, Re-verification | QA-081 to QA-090 |
+| analysis-006 | code analyzer | Claude Code / opus (role default) | none | Recheck of ANALYSIS-065, ANALYSIS-066 and ANALYSIS-068 | `566b787`, `diff=42ae43b3f307` | 2027-01-01 22:55 | 2027-01-01 23:44 | handed off | `reports/analysis-003.md`, Re-verification | ANALYSIS-069 to ANALYSIS-080 |
+| dev-016 | developer | Claude Code / sonnet (role default) | none | ANALYSIS-069, ANALYSIS-070 and QA-081 | `8f9bda8`, `diff=42ae43b3f307` | 2027-01-01 23:44 | 2027-01-02 00:06 | handed off | the focus in dialogs, the refusal of Enter, tests | none |
+| qa-011 | QA | Claude Code / sonnet (role default) | none | Recheck of ANALYSIS-069, ANALYSIS-070 and QA-081 | `566b787`, `diff=df1d6bcc0183` | 2027-01-02 00:06 | 2027-01-02 01:28 | handed off | `reports/qa-004.md`, Re-verification | QA-083 to QA-090 |
 
 ## Findings
 
-Open 0 · deferred 9 · verified 9 · dismissed 0 · duplicate 2
+Open 0 · deferred 8 · verified 21 · dismissed 3 · duplicate 3
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | ANALYSIS-061 | [analysis-003](analysis-003.md) | 2.4 / Key hints in dialogs | warning | yes: in WebKit a press on the left part of a button can click nothing, and macOS uses that engine | verified | developer | qa-005 |
 | QA-071 | [qa-004](qa-004.md) | 2.4 / Key hints in dialogs | warning | yes, as ANALYSIS-061 | duplicate of ANALYSIS-061 | developer | pending |
-| QA-072 | [qa-004](qa-004.md) | 2.4 / A click on a dialog keeps the focus | suggestion | no: older than the change | deferred | PM | |
+| QA-072 | [qa-004](qa-004.md) | 2.4 / A click on a dialog keeps the focus | suggestion | yes, since the spec names it | verified | developer | qa-010 |
 | QA-073 | [qa-004](qa-004.md), Re-verification | 2.4 / A click on a dialog keeps the focus | warning | yes: in WebKit the selected text of a question loses its selection on the release, and the requirement says that text stays selectable | verified | developer | qa-006 |
 | ANALYSIS-062 | [analysis-003](analysis-003.md), Re-verification | 2.4 / A click on a dialog keeps the focus | warning | yes: a press in a second field shows two rings until the release | verified | developer | qa-008 |
 | ANALYSIS-063 | [analysis-003](analysis-003.md), Re-verification | 2.4 / A click on a dialog keeps the focus | warning | yes: a field gets its focus back without its ring after text was selected | verified | developer | qa-008 |
-| ANALYSIS-064 | [analysis-003](analysis-003.md), Re-verification | 2.4 / A click on a dialog keeps the focus | suggestion | no | deferred | PM | |
+| ANALYSIS-064 | [analysis-003](analysis-003.md), Re-verification | 2.4 / A click on a dialog keeps the focus | suggestion | no | dismissed: the code is gone | PM | analysis-005 |
 | QA-074 | [qa-004](qa-004.md), Re-verification | 2.4 / A click on a dialog keeps the focus | warning | yes: the ring of some controls changes its distance during a press | verified | developer | qa-008 |
-| QA-075 | [qa-004](qa-004.md), Re-verification | 2.4 / A click on a dialog keeps the focus | suggestion | no: seen only when forced | deferred | PM | |
+| QA-075 | [qa-004](qa-004.md), Re-verification | 2.4 / A click on a dialog keeps the focus | suggestion | no: seen only when forced | verified | developer | qa-009 |
+| ANALYSIS-065 | [analysis-003](analysis-003.md), Run analysis-005 | 2.4 / The mouse does not move Enter | warning | yes: Enter during a press confirms a button that refuses Enter because work would be lost | verified | developer | analysis-006, qa-010 |
+| ANALYSIS-066 | [analysis-003](analysis-003.md), Run analysis-005 | 2.4 / The mouse does not move Enter | suggestion | yes: after a selection Tab starts from the wrong place, so the mouse has moved it | verified | developer | analysis-006, qa-010 |
+| ANALYSIS-067 | [analysis-003](analysis-003.md), Run analysis-005 | 2.4 / The mouse does not move Enter | suggestion | no | dismissed: withdrawn by the analyzer | PM | analysis-006 |
+| ANALYSIS-068 | [analysis-003](analysis-003.md), Run analysis-005 | 2.4 / The mouse does not move Enter | suggestion | yes: a drag that leaves the dialog closes it, and typed text is lost; older than the change, but the new requirement covers a drag | verified | developer | analysis-006, qa-010 |
+| QA-076 | [qa-004](qa-004.md), Re-verification | 2.4 / The mouse does not move Enter | warning | yes: in Edge a drag across a field moves Enter into it | verified | developer | qa-010 |
+| QA-077 | [qa-004](qa-004.md), Re-verification | 2.4 / The mouse does not move Enter | warning | yes: Enter goes to "Install update" or "Cancel" when the focused button is disabled or removed | verified | developer | qa-010 |
+| QA-078 | [qa-004](qa-004.md), Re-verification | 2.4 / The mouse does not move Enter | warning | yes: in Edge a press on the link to the release notes takes Enter | verified | developer | qa-010 |
+| QA-079 | [qa-004](qa-004.md), Re-verification | 2.4 / The mouse does not move Enter | warning | no: a button that fills a field is meant to put the cursor there | dismissed: intended, the requirement names it now | PM | |
+| QA-080 | [qa-004](qa-004.md), Re-verification | 2.4 / The mouse does not move Enter | warning | yes, as ANALYSIS-068 | duplicate of ANALYSIS-068 | developer | pending |
+| QA-081 | [qa-004](qa-004.md), Re-verification | 2.4 / Enter does not pass to another action | warning | yes: after "Draft" by Enter the next Enter closes the stash prompt, and a typed name is lost; new with dev-015 | verified | developer | qa-011 |
+| QA-082 | [qa-004](qa-004.md), Re-verification | 2.4 / Enter does not pass to another action | warning | no: older than the change and rarely met; a held Enter makes a stash, and nothing is lost | deferred | PM | |
+| ANALYSIS-069 | [analysis-003](analysis-003.md), Run analysis-006 | 2.4 / Enter does not pass to another action | warning | yes: Shift+Enter confirms a removal that loses work; older than the change | verified | developer | qa-011 |
+| ANALYSIS-070 | [analysis-003](analysis-003.md), Run analysis-006 | 2.4 / The mouse does not move Enter | warning | yes: a press on a disabled checkbox takes Enter away | verified | developer | qa-011 |
+| ANALYSIS-071 | [analysis-003](analysis-003.md), Run analysis-006 | 2.4 / The mouse does not move Enter | suggestion | no | deferred | PM | |
+| ANALYSIS-072 | [analysis-003](analysis-003.md), Run analysis-006 | 2.4 / the requirements | suggestion | no | verified: the PM corrected the text of the requirement | PM | PM |
 | ANALYSIS-001 | [analysis-001](analysis-001.md) | 2.2, design decision 5 | warning | yes: a menu that comes late takes the focus, and the next Enter can stage everything | verified | dev-005 | [analysis-002](analysis-002.md) |
 | ANALYSIS-002 | [analysis-001](analysis-001.md) | 1.1 / The ignore file stays as it was otherwise | warning | yes: a line of another program can be lost | verified | dev-005 | [analysis-002](analysis-002.md) |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | When the ignore file cannot be written | suggestion | yes: the app has to say why, also when another tab is in view | verified | dev-005 | [analysis-002](analysis-002.md) |
@@ -246,10 +271,64 @@ Open 0 · deferred 9 · verified 9 · dismissed 0 · duplicate 2
 - qa-008 on Windows: five spec files gave 81 passed and 4 skipped in each engine, and the ring of every control that QA tried stays the same during a press. QA-075 is deferred: a held button that is disabled during a press and had a ring passes the ring to "Cancel".
 - The PM commits the correction and makes a fourth trial package, in a folder of its own. The full browser suite did not run after it; the hosted check runs it after the push.
 
+### 2027-01-01 20:21 · The rule for the mouse changed
+
+- The PM had accepted that a pressed button takes the focus (ANALYSIS-061). The checks then looked at whether the click reaches the button, and not at the hint that jumps. The new rule removes the cause, and QA checks a table of every mouse action on every part of a dialog.
+
+### 2027-01-01 20:43 · One rule for the mouse handed off
+
+- dev-014: a press on a button moves no focus, so the pressed button never gets the hint. Focusing the pressed button, the shared press state and the equal spaces are gone. On Windows, ten spec files gave 151 passed and 10 skipped in each engine; the table of mouse actions failed on `8f9bda8`.
+- A disabled button of a dialog shows no tooltip any more. Only "Draft" of the stash prompt had one, and its text stands below the button too.
+
+### 2027-01-01 21:19 · The analyzer's reading of the rule triaged
+
+- analysis-005: one simple rule, and no sound design with clearly fewer parts that keeps the text selectable. ANALYSIS-065 is a question of safety. ANALYSIS-066 and ANALYSIS-068 break the new requirement, so they get a fix too, after the end of the QA run.
+
+### 2027-01-01 21:45 · QA's attempt to break the rule triaged
+
+- qa-009 on Windows: the full browser suite in Edge (805 passed, 139 skipped), eleven spec files in WebKit (190 passed, 22 skipped) and 1,444 interface unit tests passed. The press on "Cancel" is right in both engines. The PM compared the pictures: only the mascot and the tint of the pressed button change.
+- QA still broke the rule in the stash and tag prompts, the update panel and on disabled buttons. One run fixes these with the findings of analysis-005.
+- QA-079 is intended: the chip of a branch group, "Draft" and the switch of a theme page put the cursor into the field that the user needs next. The PM wrote that into the requirement.
+
+### 2027-01-01 22:55 · The gaps in the rule fixed
+
+- dev-015: all seven items pass in both engines, and the probes of qa-009 find no change in eleven dialogs. On Windows, ten spec files gave 156 passed and 10 skipped in each engine.
+- Changed behavior: when a draft of the stash message starts from the focused "Draft", the focus waits on "Cancel" and not in the name field.
+
+### 2027-01-01 23:39 · QA's recheck of the rule triaged
+
+- qa-010 on Windows: no change by the mouse in 26 dialogs and views, in both engines. The full browser suite in Edge (809 passed, 139 skipped), eleven spec files in WebKit (194 passed, 22 skipped), 1,444 interface unit tests, the Release build, the format check and hygiene passed.
+- QA-081 comes from the choice to give a lost focus to "Cancel". It goes to the dialog with no hint instead. QA-082 is deferred.
+- QA removed temporary folders that may have belonged to the running probe of analysis-006, so the PM checks that run's report for it.
+
+### 2027-01-01 23:44 · The analyzer's recheck triaged
+
+- analysis-006 confirms its three findings as fixed, and finds no fault in the plan for QA-081. The first run of its probe was broken by QA's cleanup, so only the second run counts.
+- ANALYSIS-069 is older than the change, but it can lose work, and this change states the rule that it breaks. It gets a fix.
+
+### 2027-01-02 00:06 · The three last fixes handed off
+
+- dev-016: all three pass in both engines. On Windows, ten spec files gave 161 passed and 10 skipped in each engine.
+
+### 2027-01-02 01:28 · The last recheck, accepted by the PM
+
+- qa-011 on Windows: ANALYSIS-069, ANALYSIS-070 and QA-081 are verified, with no new finding. In 26 dialogs and views, 1,616 mouse actions changed nothing in each engine. Six spec files gave 111 passed and 8 skipped in each engine; 1,444 interface unit tests, the Release build, the format check and hygiene passed.
+- The PM looked at the pictures of the question before ignoring: the Enter hint stays on "Ignore" before a press, with the mouse held on "Cancel" and on the text, and after the release.
+- The full browser suite ran in qa-010, before the last three fixes. Those touch only dialogs, whose specs ran again; the hosted check runs the full suite after the push. No .NET code changed since qa-002, so its .NET results carry forward.
+- Under the approval of gate B the PM commits, pushes and merges after the hosted check.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| ANALYSIS-004 | The menu reads the lists again where the headers and the panel use the shown ones | Roadmap, completion note of step 10k |
+| ANALYSIS-005 | With a commit selected, the lists are read a second time when an entry is chosen; kept as the safer choice | Roadmap, completion note of step 10k |
+| ANALYSIS-006 | The method that ignores files is a copy of the one that writes files | Roadmap, completion note of step 10k |
+| ANALYSIS-007 | Small copies of one rule in the lists of the uncommitted changes | Roadmap, completion note of step 10k |
+| ANALYSIS-008 | The writer checks for requests that the app never sends | Roadmap, completion note of step 10k |
+| ANALYSIS-031 | A counter that drops older menus has no work any more | Roadmap, completion note of step 10k |
+| ANALYSIS-071 | One line of style can replace the check of the place of a disabled button | Roadmap, completion note of step 10k |
+| QA-082 | A held Enter on "Draft" or on "Stash changes with a message" makes a stash at once; older than the step | Roadmap, completion note of step 10k |
 
 ## Completion
 
