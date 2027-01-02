@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2027-01-01 13:07
-- Stage: 6. Close; the hosted check of the branch
-- Target: `head=21933af baseline=734f72d files=35 diff=e565cf34dd81 untracked=0`
-- Waiting for the user: nothing; gate B is approved
-- Next: when the hosted check is green, merge into `main` and archive
+- Updated (UTC): 2027-01-01 13:59
+- Stage: 6. Close; closed
+- Target: `566b787`, merged into `main` with `875506f`
+- Waiting for the user: nothing
+- Next: nothing
 
 ## Current orchestrator
 
@@ -149,6 +149,10 @@ Open 0 · deferred 7 · verified 9 · dismissed 0 · duplicate 1
 - qa-003: CI-001 to CI-003 are verified. On Windows: the three specs in Edge (48 passed) and in WebKit (48 passed), and the two failed tests ten times each in Edge (20 passed). With the status delayed by 1 s the old helper fails and the corrected one passes. The hygiene check passed.
 - QA-061 and QA-062 are deferred: they are in older tests, break nothing that this step agreed, and were not seen without the delay. If one of them turns a hosted check red, it gets a fix then.
 
+### 2027-01-01 13:59 · Merged and archived
+
+- The hosted check passed on Windows and macOS at its first attempt. The change is merged, the two main specs have its requirements, and it is archived.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -167,3 +171,5 @@ Open 0 · deferred 7 · verified 9 · dismissed 0 · duplicate 1
 - Findings: 9 verified, 7 deferred, 1 duplicate, none open
 - Gaps not verified: macOS and a real Mac; the real window was not seen by the reviewers
 - OpenSpec tasks: 8 of 8 done
+- Commits on `change/compare-with-uncommitted`: `2dfe02e`, the change; `8e18282`, the three tests; `566b787`, the records; merged into `main` with `875506f`
+- Hosted check: Validate run 53142770475 on `566b787`, Windows and macOS passed
