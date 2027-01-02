@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2027-01-02 02:26
-- Stage: 6. Close; second hosted check
-- Target: `head=8f9bda8 baseline=566b787 files=39 diff=df1d6bcc0183 untracked=0/e3b0c44298fc`
+- Updated (UTC): 2027-01-02 03:11
+- Stage: 6. Close; closed
+- Target: `cdd4615`, merged into `main` with `27d4859`
 - Waiting for the user: nothing
-- Next: hosted check, merge, archive, cleanup
+- Next: nothing
 
 ## Current orchestrator
 
@@ -331,6 +331,11 @@ Open 0 · deferred 9 · verified 22 · dismissed 3 · duplicate 3
 
 - dev-017: the helper that measures the tabs waits for the name of the app. qa-012 on Windows: with the name arriving between the two measurements the old test fails and the corrected one passes, and a color that moves the tabs still fails it. The spec file gave 44 passed and 12 skipped in Edge; in the developer's run also in WebKit.
 
+### 2027-01-02 03:11 · Merged and archived
+
+- Validate run 53235652379 on `cdd4615`: every step of the Windows job passed, the full browser suite, the smoke tests and the release package included. The macOS job still ran at the merge, which does not wait for it.
+- Merged into `main` with `27d4859`. The three spec deltas are in the main specs, and the change is archived.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -347,4 +352,10 @@ Open 0 · deferred 9 · verified 22 · dismissed 3 · duplicate 3
 
 ## Completion
 
-- Not complete.
+- Current reports: `qa-004.md` with its rechecks up to qa-012, `analysis-003.md` with its rechecks up to analysis-006; `qa-002.md` and `analysis-002.md` for the .NET code, which did not change after them
+- Acceptance: accepted by the PM on 2027-01-02; gate B passed by the user on 2027-01-01, with no trial of the last build
+- Findings: 22 verified, 9 deferred, 3 dismissed, 3 duplicates, none open
+- Gaps not verified: a real Mac; the last build in the real window by a person
+- OpenSpec tasks: 8 of 8 done
+- Commits on `change/act-on-uncommitted`: `902b2d1`, the change; `d6170e0`, `e263052`, `8f9bda8` and `591c581`, the corrections of the dialogs; `90c2736`, the records; `cdd4615`, the test of the tab colors; merged into `main` with `27d4859`
+- Hosted check: Validate run 53235652379 on `cdd4615`, Windows passed; the earlier run 53229629249 failed (CI-001, CI-002)

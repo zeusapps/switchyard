@@ -2,7 +2,7 @@
 
 ## Why
 
-The actions for all uncommitted changes stand only in the group headers of the file list, where the user did not find them, and nothing in the app can ignore a file (reported on 2026-12-31). Roadmap step 10k, [docs/roadmaps/v1.md](../../../docs/roadmaps/v1.md).
+The actions for all uncommitted changes stand only in the group headers of the file list, where the user did not find them, and nothing in the app can ignore a file (reported on 2026-12-31). Roadmap step 10k, [docs/roadmaps/v1.md](../../../../docs/roadmaps/v1.md).
 
 ## What Changes
 

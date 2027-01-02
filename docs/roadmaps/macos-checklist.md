@@ -303,7 +303,7 @@ Items for [`compare-with-uncommitted`](../../openspec/changes/archive/2027-01-01
 
 ## Ignore, the menu of the uncommitted changes and dialogs (step 10k)
 
-Items for [`act-on-uncommitted`](../../openspec/changes/act-on-uncommitted/proposal.md). The step's tests passed in WebKit for Windows; that is not a trial on a real Mac. Use a throwaway repository with a changed file and a few untracked files, some of them in a folder.
+Items for [`act-on-uncommitted`](../../openspec/changes/archive/2027-01-02-act-on-uncommitted/proposal.md). The step's tests passed in WebKit for Windows; that is not a trial on a real Mac. Use a throwaway repository with a changed file and a few untracked files, some of them in a folder.
 
 - [ ] A right click and Ctrl+click on the row of the uncommitted changes open its menu, and each entry does what it says.
 - [ ] "Ignore" on an untracked file, its folder and its ending adds one line to `.gitignore`, and the files leave the list.
