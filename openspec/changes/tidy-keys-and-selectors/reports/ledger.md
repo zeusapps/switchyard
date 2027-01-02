@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2027-01-02 12:07
-- Stage: Gate B; the change is committed as `212d590`, and the trial package is ready
-- Target: `34dac73`, committed as `212d590`; reviewed as `head=86d37dd files=58 diff=aeae5ce9c7e8 untracked=2/2b8dc39edf6a`
-- Waiting for the user: the trial of the package, and the decision on the push and the merge
-- Next: after the user's approval: task 3.1 (the roadmap status, the completion note and the Mac checklist), the push, the hosted check, the merge; then the question about the archive
+- Updated (UTC): 2027-01-02 12:52
+- Stage: 6. Close; the round is verified, and the delivery is approved at gate B
+- Target: `34dac73`, `files=59 diff=ad9deb428db1`, reviewed by qa-003 and analysis-003; the commit of the round follows
+- Waiting for the user: nothing
+- Next: the commit of the round; task 3.1 with the roadmap; the push of the branch; the hosted check Validate; the merge into `main` and its push; the archive and its push; the clean-up
 
 ## Current orchestrator
 
@@ -25,6 +25,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- |
 | 2027-01-02 09:15 | The user agreed that the PM plans step 10l now, up to the approval of its plan | Planning only; no build before gate A |
 | 2027-01-02 09:31 | Gate A: the user approved the plan after a summary of the four corrections, the two visible changes (one word in a tooltip, a new tooltip on "Open repository" in the empty view), the corrected counts and what is left out | Groups 1 and 2 may be built, one after the other |
+| 2027-01-02 12:15 | Gate B: the user allowed one more round for the small leftovers that the PM named at the gate, then told the PM to close the change and to start the next one. The PM's question had named the two actions of closing: the push of the branch with the merge into `main` after the hosted check, and the archive with its commit and push. The PM reads the answer as the approval of both. The user did not say that they tried the package | One fix round for ANALYSIS-002, ANALYSIS-003 and the two observations of analysis-002, with rechecks. Then the push, the merge after the hosted check, the archive and the clean-up. Then the plan of step 10m, up to gate A; its plan is not approved |
 
 ## Runs
 
@@ -37,15 +38,18 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | dev-003 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round 1 for ANALYSIS-001 (QA-001 is the same defect) | `34dac73`, `diff=98f2436278da` | 2027-01-02 11:19 | 2027-01-02 11:35 | handed off | the fix in the two style files, their templates, the check and its test, `docs/architecture.md`, `screenshots/step10l-fix-*` | none |
 | qa-002 | QA | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-001 (ANALYSIS-001) with the regression of fix round 1; the full .NET suite on the last target | `34dac73`, `diff=aeae5ce9c7e8` | 2027-01-02 11:36 | 2027-01-02 12:01 | handed off | `reports/qa-002.md`, `reports/evidence/qa-002/`, `screenshots/qa-002-*` | QA-031 to QA-050 |
 | analysis-002 | code analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-001 with the regression of fix round 1 | `34dac73`, `diff=aeae5ce9c7e8` | 2027-01-02 11:36 | 2027-01-02 11:38 | handed off | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-050 |
+| dev-004 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round at the user's request: ANALYSIS-002, ANALYSIS-003 and the two observations of analysis-002 | `34dac73`, `head=85c1909`, `diff=34c550328c54` | 2027-01-02 12:15 | 2027-01-02 12:25 | handed off | the four small corrections in `ui/src/app/layout/keyboard/`, `ui/src/app/layout/overlays/`, `ui/scripts/` and two browser specs | none |
+| qa-003 | QA | Claude Code / claude-sonnet-5-6 (role default) | none | Regression of the round at the user's request; the full .NET suite before the push | `34dac73`, `head=85c1909`, `diff=ad9deb428db1` | 2027-01-02 12:25 | 2027-01-02 12:50 | handed off | `reports/qa-003.md`, `reports/evidence/qa-003/` | QA-051 to QA-070 |
+| analysis-003 | code analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-002, ANALYSIS-003 and the two observations of analysis-002 | `34dac73`, `head=85c1909`, `diff=ad9deb428db1` | 2027-01-02 12:25 | 2027-01-02 12:27 | handed off | `reports/analysis-003.md` | ANALYSIS-051 to ANALYSIS-070 |
 
 ## Findings
 
-Open 0 · deferred 2 · verified 1 · dismissed 0 · duplicate 1
+Open 0 · deferred 0 · verified 3 · dismissed 0 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-002 | [analysis-001](analysis-001.md) | 2.3; design decision 6 | suggestion | no | deferred | none | not applicable |
-| ANALYSIS-003 | [analysis-001](analysis-001.md) | 2.1; design decision 4 | suggestion | no | deferred | none | not applicable |
+| ANALYSIS-002 | [analysis-001](analysis-001.md) | 2.3; design decision 6 | suggestion | no | verified | dev-004 | [analysis-003](analysis-003.md), [qa-003](qa-003.md) |
+| ANALYSIS-003 | [analysis-001](analysis-001.md) | 2.1; design decision 4 | suggestion | no | verified | dev-004 | [analysis-003](analysis-003.md), [qa-003](qa-003.md) |
 | ANALYSIS-001 | [analysis-001](analysis-001.md) | 2.1, 2.2, 2.4; design decisions 4 and 5 | warning | yes: the plan says that test ids are for tests only, and six style rules select by one | verified | dev-003 | [analysis-002](analysis-002.md), [qa-002](qa-002.md) |
 | QA-001 | [qa-001](qa-001.md) | 2.1, 2.2, 2.4; design decisions 4 and 5 | warning | yes, through ANALYSIS-001 | duplicate of ANALYSIS-001 | dev-003, with ANALYSIS-001 | [qa-002](qa-002.md), with ANALYSIS-001 |
 
@@ -130,6 +134,34 @@ Open 0 · deferred 2 · verified 1 · dismissed 0 · duplicate 1
 - The PM's hygiene search over every added line and every new file of the change found no personal or machine value, no secret and no residue. The hits are the names of the patterns in the two QA reports and the example identity of the probes. The pictures have no text chunks.
 - The trial package is a development build of `212d590` in a temporary folder, with a sample repository of its own and an empty data folder of its own. The PM did not start its window. A search finds the new attribute in the packaged interface.
 - Named to the user at gate B: the two deferred suggestions (ANALYSIS-002 and ANALYSIS-003); the two observations of analysis-002; the test that ran out of time once in the full run; and that nothing ran on a Mac.
+
+### 2027-01-02 12:15 · Gate B: one more round, then close
+
+- The user's decision is in User decisions. The `triage` policy defers a suggestion unless the user asks for its fix. The user asked, so ANALYSIS-002 and ANALYSIS-003 leave the deferred state and go to the developer.
+- The round, to dev-004, has four items. ANALYSIS-002: the fallback of the key layout and the three `!!` go. ANALYSIS-003: the place "graph" of the key handler has one selector. From the observations of analysis-002, which have no finding ID: the class `primary` of the confirm button goes, and the two browser specs that read it check that the button has no danger class; and the message of the check names a class for a style file.
+- After the round: the analyzer rechecks its two findings and its two observations. QA checks the regression with the unit tests, the related browser specs in Edge and in WebKit for Windows, and the full .NET suite, which the profile asks for before the push when no new package is made. The user asked for no new trial.
+
+### 2027-01-02 12:25 · The round at the user's request handed off, rechecks started
+
+- dev-004: all four items are done. ANALYSIS-002: the fallback of the key layout and the three `!!` went, and the hint of a dialog reads the store's signal; no unit spec needed a new member. ANALYSIS-003: the place "graph" is the component's selector; the attribute stays in the template, because the panels and the navigation read it. The class `primary` went from the confirm button, and its two readers, both browser specs, check that the button has no danger class. The check has a message of its own for a style file.
+- On Windows, by the developer: the unit tests of the interface (1450), the Release build and the format command passed. In Edge with two workers, the eight named browser specs passed (109). Not run: the full browser suite, WebKit, the .NET tests, macOS.
+- The PM read the whole diff of the round, eight files and about ten changed lines, and the identity, which matches the handoff. Nothing outside the four items changed.
+- The developer left pictures of its run in the session's temporary folder. The PM removes them at the clean-up.
+- qa-003 checks the regression: the unit tests, the related browser specs in Edge and in WebKit for Windows, and the full .NET suite before the push. analysis-003 rechecks its two findings and its two observations by reading.
+
+### 2027-01-02 12:27 · analysis-003 returned
+
+- analysis-003, ANALYSIS-002 and ANALYSIS-003: the analyzer reports both as corrected, with no new finding. The identity is the same before and after. By the store's types and its defaults at load, no removed fallback could be reached. Only the template of the graph view carries the part "graph", and its two other readers still find it. The two observations of analysis-002 are done: on this button the class `danger` was the exact opposite of `primary`, so the two browser specs check the same state, and the check prints a message of its own for a style file. No dead code is left, and nothing outside the four items changed. It worked by reading, and ran the check and its four tests.
+- The PM waits for qa-003 before it marks the two findings verified.
+
+### 2027-01-02 12:52 · qa-003 returned, the round is verified
+
+- qa-003: passed, with no finding. The identity is the same before and after, and the same as analysis-003 recorded. It wrote its report and no evidence file. All checks ran on Windows; none ran on a Mac.
+- Checks of qa-003: the Release build; the full .NET suite, 1340 passed; the unit tests of the interface, 1450, with 17 script tests; nine browser specs in Edge, 111 passed and 6 picture tests skipped; the picture spec alone, 6 passed; the same nine specs in WebKit for Windows, 111 passed and 6 skipped; the format check; the hygiene search and the reading for private context over the files of the round and the new parts of this ledger. Not run: the full browser suite, which the hosted check runs after the push.
+- qa-003 notes one limit: the key hints of a dialog with the setting off are covered by a unit test, not by a browser spec.
+- ANALYSIS-002, ANALYSIS-003: verified. The reporter rechecked both in analysis-003, and qa-003 found no regression on the same target. The two observations of analysis-002 had no finding ID; analysis-003 found both done.
+- The PM read both reports: every check is marked, and automated tests, observations and trials are labeled apart.
+- No finding is open and none is deferred, so the change has no follow-up from its findings.
 
 ## Follow-ups
 

@@ -261,7 +261,7 @@ test.describe("ignoring untracked files", () => {
     await menuItem(page, "Ignore the untracked files").click();
     await expect(confirmation(page)).toContainText("Ignore 3 untracked files?");
     await expect(confirmation(page)).toContainText(".gitignore at the top of the checkout gets a line for each.");
-    await expect(page.getByTestId("confirmation-confirm")).toHaveClass(/primary/);
+    await expect(page.getByTestId("confirmation-confirm")).not.toHaveClass(/danger/);
     await expect(page.getByTestId("confirmation-confirm")).toBeFocused();
     await expect(page.getByTestId("confirmation-items").getByRole("listitem")).toHaveText(["sub/z.tmp", "x.tmp", "y.tmp"]);
     await page.getByTestId("confirmation-cancel").click();

@@ -233,7 +233,7 @@ export class Actions {
 
   constructor() {
     // The saved choice of the layout, which arrives with the preferences, and every later one.
-    effect(() => this.keys.layout.set(this.store.keyLayout() ?? KEY_LAYOUTS[0].id));
+    effect(() => this.keys.layout.set(this.store.keyLayout()));
   }
 
   /** The choices of the key layout, for the command panel and the shortcuts screen. */

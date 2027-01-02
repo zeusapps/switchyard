@@ -44,7 +44,7 @@
         @if (question.alternate; as other) {
           <button type="button" class="confirm" [class.danger]="other.danger" data-testid="confirmation-alternate" [title]="other.label" [attr.aria-label]="other.label" (click)="confirmAlternate()"><span class="label">{{ other.label }}</span><app-dialog-keys /></button>
         }
-        <button [attr.autofocus]="question.defaultConfirm ? '' : null" type="button" class="confirm" [class.primary]="question.defaultConfirm || question.primaryConfirm" [class.danger]="!(question.defaultConfirm || question.primaryConfirm)" data-testid="confirmation-confirm" [title]="question.confirm" [attr.aria-label]="question.confirm" (click)="confirmAction()"><span class="label">{{ question.confirm }}</span><app-dialog-keys /></button>
+        <button [attr.autofocus]="question.defaultConfirm ? '' : null" type="button" class="confirm" [class.danger]="!(question.defaultConfirm || question.primaryConfirm)" data-testid="confirmation-confirm" [title]="question.confirm" [attr.aria-label]="question.confirm" (click)="confirmAction()"><span class="label">{{ question.confirm }}</span><app-dialog-keys /></button>
       </footer>
     </section>
   } @else if (overlay && overlay.kind === "prompt") {

@@ -79,7 +79,7 @@ for (const scheme of ["light", "dark"] as const) {
       await selectWorkingTree(page);
       await wipRow(page).click({ button: "right" });
       await page.getByRole("menuitem", { name: "Ignore the untracked files" }).click();
-      await expect(page.getByTestId("confirmation-confirm")).toHaveClass(/primary/);
+      await expect(page.getByTestId("confirmation-confirm")).not.toHaveClass(/danger/);
       await picture("question-primary");
       await cancel();
 

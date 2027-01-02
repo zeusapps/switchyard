@@ -22,7 +22,7 @@ export class SidePanels {
   private together: readonly Side[] | null = null;
 
   collapsed(side: Side): boolean {
-    return side === "sidebar" ? !!this.store.sidebarCollapsed() : !!this.store.detailsCollapsed();
+    return side === "sidebar" ? this.store.sidebarCollapsed() : this.store.detailsCollapsed();
   }
 
   set(side: Side, collapsed: boolean): void {

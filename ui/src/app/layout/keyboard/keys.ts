@@ -12,7 +12,7 @@ const PANELS: readonly [Place, string][] = [
   ["commitMessage", '[data-part="commit-box"]'],
   ["fileList", "app-file-list, app-openspec-list"],
   ["diff", '[data-part="diff"]'],
-  ["graph", 'app-graph-view, [data-part="graph"]'],
+  ["graph", "app-graph-view"],
   ["sidebar", "app-sidebar"],
 ];
 

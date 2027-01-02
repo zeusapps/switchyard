@@ -28,6 +28,7 @@ function* sources(folder, wanted) {
 
 const backend = [];
 const testIds = [];
+const styleTestIds = [];
 for (const file of sources(root, isCode)) {
   const name = relative(root, file).split(sep);
   const text = readFileSync(file, "utf8");
@@ -36,11 +37,12 @@ for (const file of sources(root, isCode)) {
   for (const pattern of forbidden) if (pattern.test(text)) backend.push(`${name.join("/")}: ${pattern}`);
 }
 for (const file of sources(styleRoot, isStyle)) {
-  if (byTestId.test(readFileSync(file, "utf8"))) testIds.push(relative(styleRoot, file).split(sep).join("/"));
+  if (byTestId.test(readFileSync(file, "utf8"))) styleTestIds.push(relative(styleRoot, file).split(sep).join("/"));
 }
 
 const report = (rule, lines) => lines.length > 0 && console.error(`${rule}:\n` + lines.map((line) => "  " + line).join("\n"));
 report("Components must use the store, not the backend services", backend);
 report("Code must find its parts by data-part, not by a test id", testIds);
-if (backend.length > 0 || testIds.length > 0) process.exit(1);
+report("A style rule must select by a class or by the structure, not by a test id", styleTestIds);
+if (backend.length > 0 || testIds.length > 0 || styleTestIds.length > 0) process.exit(1);
 console.log("Components and shared code do not reach the backend directly, and no code or style selects by a test id.");
