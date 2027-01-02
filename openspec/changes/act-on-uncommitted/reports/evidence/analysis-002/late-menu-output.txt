@@ -1,0 +1,10 @@
+ ✓ |ui| src/app/layout/overlays/context-menus.spec.ts > the menu of the uncommitted changes that waits for its read > after a held key that repeats and the release of the keys opens 1 time(s) 36ms
+ ✓ |ui| src/app/layout/overlays/context-menus.spec.ts > the menu of the uncommitted changes that waits for its read > after a later press of the mouse opens 0 time(s) 18ms
+ ✓ |ui| src/app/layout/overlays/context-menus.spec.ts > the menu of the uncommitted changes that waits for its read > after a later press of a key opens 0 time(s) 16ms
+ ✓ |ui| src/app/layout/overlays/recheck.spec.ts > as built > opens once when the same press asks twice (Mac Ctrl+click, a contextmenu on key release), and leaves no listener 57ms
+ ✓ |ui| src/app/layout/overlays/recheck.spec.ts > as built > drops the waiting menu when another one is asked for, also when the answer comes after that one 13ms
+ ✓ |ui| src/app/layout/overlays/recheck.spec.ts > as built > does not count the key that opens the menu, which the app handles at the document before the page 19ms
+ ✓ |ui| src/app/layout/overlays/recheck.spec.ts > without the counter > opens once when the same press asks twice (Mac Ctrl+click, a contextmenu on key release), and leaves no listener 13ms
+ ✓ |ui| src/app/layout/overlays/recheck.spec.ts > without the counter > drops the waiting menu when another one is asked for, also when the answer comes after that one 14ms
+ ✓ |ui| src/app/layout/overlays/recheck.spec.ts > without the counter > does not count the key that opens the menu, which the app handles at the document before the page 16ms
+      Tests  9 passed (9)

@@ -1,0 +1,6 @@
+webkit: pressed Cancel: focus on dialog during the press, left edge 667.2 -> 685.2, width 77.8 -> 77.8; clicked at 20 places, missed at 6 (px from the left: 1 4 7 10 13 16)
+webkit, with the proposed fix: pressed Cancel: focus on cancel during the press, left edge 667.2 -> 667.2, width 77.8 -> 95.8; clicked at 26 places, missed at 0 (px from the left: none)
+webkit: pressed the text: focus on dialog during the press, on confirm after it
+edge: pressed Cancel: focus on cancel during the press, left edge 655.3 -> 655.3, width 84 -> 102; clicked at 28 places, missed at 0 (px from the left: none)
+edge, with the proposed fix: pressed Cancel: focus on cancel during the press, left edge 655.3 -> 655.3, width 84 -> 102; clicked at 28 places, missed at 0 (px from the left: none)
+edge: pressed the text: focus on dialog during the press, on confirm after it

@@ -1,7 +1,7 @@
 import { inject } from "@angular/core";
 import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/signals";
 import { RepositoryService } from "../core/repository-service";
-import { CommitState, FileWriteAction, LineWrite } from "../core/repository-types";
+import { CommitState, FileWriteAction, IgnoreEntry, LineWrite } from "../core/repository-types";
 import { drop, put } from "./keyed";
 import { errorText } from "./notice";
 import type { FileGroupId } from "./with-changes";
@@ -19,7 +19,7 @@ export const entryKey = (file: { group: FileGroupId; path: string }): string => 
 /** The writes of a tab: what is running (entry keys, `lines` for chosen lines, `commit`) and git's message of the last one that failed. */
 export interface WriteState {
   pending: string[];
-  message: { group: FileGroupId | "commit"; text: string; /** What was tried, when it was a file write. */ action?: FileWriteAction } | null;
+  message: { group: FileGroupId | "commit"; text: string; /** What was tried, when it was a file write. */ action?: FileWriteAction | "ignore" } | null;
 }
 
 /** The commit message that is being typed, kept for the tab while the app runs. */
@@ -135,6 +135,21 @@ export function withWrites() {
             failure = errorText(error);
           }
           end(id, keys, failure === null ? null : { group, text: failure, action });
+          return failure === null;
+        },
+
+        /** Adds lines to `.gitignore` for these untracked files, which show that they work, as for any write of a file. */
+        async ignoreFiles(id: string, entries: IgnoreEntry[], files: readonly WriteFile[]): Promise<boolean> {
+          const keys = files.map(entryKey);
+          begin(id, keys);
+          let failure: string | null = null;
+          try {
+            await service.ignore(id, entries);
+          } catch (error) {
+            console.error(error);
+            failure = errorText(error);
+          }
+          end(id, keys, failure === null ? null : { group: "unstaged", text: failure, action: "ignore" });
           return failure === null;
         },
 

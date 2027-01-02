@@ -12,6 +12,8 @@ dialog, .menu, .toast {
   font-size: var(--text-md);
 }
 
+// A press on its text focuses the dialog until the press ends: it is no control and shows no ring.
+dialog:focus { outline: none; }
 dialog::backdrop { background: rgb(0 0 0 / 28%); }
 // His steam is wider than the box and swells while he moves. It drifts out over the edge, so the box must not scroll for it.
 dialog:has(.question), dialog:has(.prompt .company) { overflow: visible; }
@@ -33,7 +35,8 @@ dialog:has(app-shortcuts) { margin: min(6vh, 56px) auto auto; }
   footer { margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
   button { @include controls.button-plain; flex: 0 1 auto; min-width: 0; max-width: 100%; }
   [data-testid="confirmation-cancel"] { flex: none; }
-  .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  // The plain button's line is as high as its letters, and the overflow that the ellipsis needs would cut off what hangs below them.
+  .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
   .confirm { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
   .items { margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4); background: var(--surface-muted); border-radius: var(--radius-sm); font-size: var(--text-sm); max-height: 200px; overflow: auto; }
   [data-testid="confirmation-confirm"] { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }

@@ -244,7 +244,8 @@ export class GraphView {
   }
 
   protected commitTarget(index: number) {
-    const row = index >= 0 ? this.viewFor(index)?.row : null;
+    if (index < 0) return { kind: "uncommitted" as const };
+    const row = this.viewFor(index)?.row;
     return row ? { kind: "commit" as const, row } : null;
   }
 
@@ -353,9 +354,10 @@ export class GraphView {
     this.select(Math.min(Math.max(next, 0), data.rowCount - 1));
   }
 
-  /** Scrolls the selected commit into view, for the menu that the menu key opens at it. */
+  /** Scrolls the row that the keyboard is on into view, for the menu that the menu key opens at it. */
   protected revealCursor(): void {
-    const index = this.onWorkingTree() && this.wip() ? -1 : (this.selection()?.index ?? -1);
+    if (this.onWorkingTree() && this.wip()) return this.reveal(0);
+    const index = this.selection()?.index ?? -1;
     if (index >= 0) this.reveal(index + this.offset());
   }
 

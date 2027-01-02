@@ -11,6 +11,11 @@ namespace ZeusApps.Git.Server.Repositories;
 /// </summary>
 internal sealed record FileWriteRequest(string[]? Paths, string? Path, string? OldPath, string? Hash, int[]? Lines);
 
+/// <summary>An untracked file and what of it to ignore: <c>file</c>, <c>folder</c> or <c>ending</c>.</summary>
+internal sealed record IgnoreEntryRequest(string? Path, string? Kind);
+
+internal sealed record IgnoreRequest(IgnoreEntryRequest?[]? Entries);
+
 internal sealed record CommitRequest(string? Message, bool? Amend);
 
 internal sealed record CommitResponse(string Hash);
@@ -38,6 +43,9 @@ internal static class WriteEndpoints
         app.MapPost("/api/repositories/{id}/discard", (string id, FileWriteRequest request, CancellationToken cancellationToken) =>
             Write(manager, id, request, LineAction.Discard, (repository, paths) => repository.DiscardAsync(paths, cancellationToken), cancellationToken));
 
+        app.MapPost("/api/repositories/{id}/ignore", (string id, IgnoreRequest request, CancellationToken cancellationToken) =>
+            Ignore(manager, id, request, cancellationToken));
+
         app.MapPost("/api/repositories/{id}/commit", (string id, CommitRequest request, CancellationToken cancellationToken) =>
             request.Message is null
                 ? Task.FromResult(Results.BadRequest(new { error = "A message is needed." }))
@@ -52,6 +60,35 @@ internal static class WriteEndpoints
 
         app.MapGet("/api/repositories/{id}/commit/pushed", (string id, CancellationToken cancellationToken) =>
             RepositoryEndpoints.WithTab(manager, id, async tab => Results.Ok(new PushedDto(await tab.Repository!.ReadPushedAsync(cancellationToken)))));
+    }
+
+    private static Task<IResult> Ignore(RepositoryManager manager, string id, IgnoreRequest request, CancellationToken cancellationToken)
+    {
+        var entries = new List<IgnoreEntry>();
+        foreach (var entry in request.Entries ?? [])
+        {
+            IgnoreKind? kind = entry?.Kind switch
+            {
+                "file" => IgnoreKind.File,
+                "folder" => IgnoreKind.Folder,
+                "ending" => IgnoreKind.Ending,
+                _ => null,
+            };
+            if (kind is null || string.IsNullOrEmpty(entry!.Path))
+            {
+                return Task.FromResult(Results.BadRequest(new { error = "Each entry needs a path and a kind: file, folder or ending." }));
+            }
+
+            entries.Add(new IgnoreEntry(entry.Path, kind.Value));
+        }
+
+        return entries.Count == 0
+            ? Task.FromResult(Results.BadRequest(new { error = "At least one entry is needed." }))
+            : Guarded(manager, id, async repository =>
+            {
+                await repository.IgnoreAsync(entries, cancellationToken);
+                return Results.NoContent();
+            });
     }
 
     private static Task<IResult> Write(

@@ -57,7 +57,7 @@
       <footer>
         <button autofocus type="button" data-testid="cleanup-cancel" (click)="close()">{{ now.worktrees.length === 0 ? "Close" : "Cancel" }}<app-dialog-keys escape /></button>
         @if (now.worktrees.length > 0) {
-          <button type="button" [class.danger]="losesWork()" [class.go]="!losesWork()" data-testid="cleanup-confirm" [disabled]="count() === 0" (keydown.enter)="keepFromEnter($event)" (click)="remove()">{{ confirmWords() }}<app-dialog-keys [refuses]="losesWork()" /></button>
+          <button type="button" [class.danger]="losesWork()" [class.go]="!losesWork()" data-testid="cleanup-confirm" [disabled]="count() === 0" (keydown)="keepFromEnter($event)" (click)="remove()">{{ confirmWords() }}<app-dialog-keys [refuses]="losesWork()" /></button>
         }
       </footer>
     }

@@ -300,3 +300,14 @@ Items for [`compare-with-uncommitted`](../../openspec/changes/archive/2027-01-01
 
 - [ ] With a commit selected, Cmd+click on the row of the uncommitted changes compares the two, and the untracked file is in the list.
 - [ ] An edit in an editor shows in the list and in the open diff without a reload.
+
+## Ignore, the menu of the uncommitted changes and dialogs (step 10k)
+
+Items for [`act-on-uncommitted`](../../openspec/changes/act-on-uncommitted/proposal.md). The step's tests passed in WebKit for Windows; that is not a trial on a real Mac. Use a throwaway repository with a changed file and a few untracked files, some of them in a folder.
+
+- [ ] A right click and Ctrl+click on the row of the uncommitted changes open its menu, and each entry does what it says.
+- [ ] "Ignore" on an untracked file, its folder and its ending adds one line to `.gitignore`, and the files leave the list.
+- [ ] In the question before all untracked files are ignored, the Enter hint stays on "Ignore" while the mouse presses "Cancel" or the text, and after a release beside the button.
+- [ ] Text in a dialog can be selected and copied, and Enter still acts from the button with the hint.
+- [ ] A drag that starts in a dialog and ends beside it does not close the dialog. A click beside it does.
+- [ ] In All files, open a folder behind a link, delete a folder inside its target in a terminal, and click the folder's row at once: the row closes. The hosted Mac check of 2027-01-02 failed here once (`worktree-creation.spec.ts`, "a link to a folder opens like a folder"): the row stayed open after the click. The cause is not known.

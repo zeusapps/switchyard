@@ -1,0 +1,80 @@
+import { Component, Type, signal } from "@angular/core";
+import { TestBed } from "@angular/core/testing";
+import { MenuItem } from "../../shared/menu-target";
+import { AppStore } from "../../state/app.store";
+import { ContextMenus } from "./context-menus";
+import { ContextMenus as Simple } from "./context-menus-simple";
+
+// Probe of analysis-002: the corrected menu, and the same without the counter `asked`.
+const template = `<div appContextMenus><div class="wip" [menuTarget]="target"></div><div class="tab" [menuTarget]="tab"></div><input /></div>`;
+@Component({ selector: "app-now", imports: [ContextMenus, MenuItem], template })
+class Now { readonly target = { kind: "uncommitted" as const }; readonly tab = { kind: "mascot" as const }; }
+@Component({ selector: "app-simple", imports: [Simple, MenuItem], template })
+class WithoutCounter { readonly target = { kind: "uncommitted" as const }; readonly tab = { kind: "mascot" as const }; }
+
+const mouse = (type: string, button = 0) => new MouseEvent(type, { bubbles: true, button });
+const tick = () => new Promise((resolve) => setTimeout(resolve));
+
+describe.each([["as built", Now as Type<unknown>], ["without the counter", WithoutCounter as Type<unknown>]])("%s", (_, component) => {
+  async function setup() {
+    vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
+    const answers: ((value: unknown) => void)[] = [];
+    const overlay = signal<unknown>(null);
+    const store = {
+      activeId: () => "a", overlay, tabs: () => [], shownWorkingChanges: () => null, showMenu: vi.fn((target: unknown) => overlay.set({ kind: "menu", target })), setNotice: vi.fn(), dismissOverlay: vi.fn(),
+      readWorkingChanges: () => new Promise((resolve) => answers.push(resolve)),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
+    const fixture = TestBed.createComponent(component);
+    document.body.append(fixture.nativeElement);
+    await fixture.whenStable();
+    const added = vi.spyOn(document, "addEventListener");
+    const removed = vi.spyOn(document, "removeEventListener");
+    const at = (selector: string) => fixture.nativeElement.querySelector(selector) as HTMLElement;
+    const watchers = () => [added, removed].map((spy) => spy.mock.calls.filter((call) => call[0] === "keydown" || call[0] === "mousedown").length);
+    return { store, answers, at, watchers, done: () => { fixture.destroy(); fixture.nativeElement.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); } };
+  }
+
+  it("opens once when the same press asks twice (Mac Ctrl+click, a contextmenu on key release), and leaves no listener", async () => {
+    const { store, answers, at, watchers, done } = await setup();
+    at(".wip").dispatchEvent(mouse("mousedown", 2));
+    at(".wip").dispatchEvent(mouse("contextmenu", 2));
+    at(".wip").dispatchEvent(mouse("contextmenu", 2));
+    expect(answers).toHaveLength(2);
+    answers[0]({ parts: [] });
+    await tick();
+    answers[1]({ parts: [] });
+    await tick();
+    expect(store.showMenu).toHaveBeenCalledTimes(1);
+    expect(watchers()).toEqual([4, 4]);
+    done();
+  });
+
+  it("drops the waiting menu when another one is asked for, also when the answer comes after that one", async () => {
+    const { store, answers, at, done } = await setup();
+    at(".wip").dispatchEvent(mouse("mousedown", 2));
+    at(".wip").dispatchEvent(mouse("contextmenu", 2));
+    at(".tab").dispatchEvent(mouse("mousedown", 2));
+    at(".tab").dispatchEvent(mouse("contextmenu", 2));
+    store.overlay.set(null);
+    answers[0]({ parts: [] });
+    await tick();
+    expect(store.showMenu.mock.calls.map((call) => (call[0] as { kind: string }).kind)).toEqual(["mascot"]);
+    done();
+  });
+
+  it("does not count the key that opens the menu, which the app handles at the document before the page", async () => {
+    const { store, answers, at, done } = await setup();
+    const key = () => at(".wip").dispatchEvent(new Event("appmenu", { bubbles: true }));
+    at("input").focus();
+    Object.defineProperty(document, "activeElement", { configurable: true, get: () => at(".wip") });
+    document.addEventListener("keydown", key, { capture: true, once: true });
+    at("input").dispatchEvent(new KeyboardEvent("keydown", { key: "F10", shiftKey: true, bubbles: true }));
+    delete (document as { activeElement?: unknown }).activeElement;
+    expect(answers).toHaveLength(1);
+    answers[0]({ parts: [] });
+    await tick();
+    expect(store.showMenu).toHaveBeenCalledTimes(1);
+    done();
+  });
+});

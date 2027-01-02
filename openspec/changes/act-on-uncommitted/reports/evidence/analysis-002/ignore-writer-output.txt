@@ -1,0 +1,5 @@
+load: ours written 999, refused 1, lost 0; theirs written 6803, lost 0; broken or double lines 0; listings with a second file 0
+held for 40 ms: written; content a\n/x\n
+held for 1500 ms: refused, says that nothing was changed: True; content a\n
+hidden and open for reading: content a\n/hidden\n, still hidden True
+no file before: content /new\n

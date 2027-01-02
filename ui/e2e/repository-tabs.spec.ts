@@ -951,13 +951,16 @@ test.describe("the color of a single tab", () => {
       };
     });
   /** Where the tabs and their names stand in the bar. A menu that gives the focus back can scroll the bar by a pixel, which does not count. */
-  const boxes = (page: Page) =>
-    tabs(page).evaluateAll((elements) =>
+  const boxes = async (page: Page) => {
+    // The app's name comes from the backend, after a reload too. It is wider than the room kept for it, so the tabs move when it shows.
+    await expect(page.getByTestId("app-name")).toHaveText("Switchyard");
+    return tabs(page).evaluateAll((elements) =>
       elements.map((element) => [element, element.querySelector(".label")!].map((part) => {
         const box = part.getBoundingClientRect();
         return [box.x, box.y + element.closest('[data-testid="tab-list"]')!.scrollTop, box.width, box.height];
       })),
     );
+  };
   const clear = "rgba(0, 0, 0, 0)";
 
   test("a repository opened alone has no color until one is chosen, and No color takes it away", async ({ signedIn: page }) => {

@@ -1,0 +1,41 @@
+import { Component, signal } from "@angular/core";
+import { TestBed } from "@angular/core/testing";
+import { AppStore } from "../../state/app.store";
+import { MenuItem } from "../../shared/menu-target";
+import { ContextMenus } from "./context-menus";
+
+// Probe of analysis-001: does a menu of the uncommitted changes that waits for its read still open after the user went on?
+@Component({ selector: "app-probe", imports: [ContextMenus, MenuItem], template: `<div appContextMenus><div id="wip" [menuTarget]="target"></div><div id="commit"></div><input id="field" /></div>` })
+class Probe {
+  readonly target = { kind: "uncommitted" as const };
+}
+
+describe("a late menu of the uncommitted changes", () => {
+  it.each(["nothing", "click on a commit", "typing in a field"])("after: %s", async (what) => {
+    vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
+    let answer!: (value: unknown) => void;
+    const showMenu = vi.fn();
+    const store = {
+      activeId: () => "a", overlay: signal(null), tabs: () => [], shownWorkingChanges: () => null, showMenu, setNotice: vi.fn(), dismissOverlay: vi.fn(),
+      readWorkingChanges: () => new Promise((resolve) => (answer = resolve)),
+    };
+    TestBed.configureTestingModule({ imports: [Probe], providers: [{ provide: AppStore, useValue: store }] });
+    const fixture = TestBed.createComponent(Probe);
+    document.body.append(fixture.nativeElement);
+    await fixture.whenStable();
+    const at = (id: string) => fixture.nativeElement.querySelector(`#${id}`) as HTMLElement;
+
+    at("wip").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 2 }));
+    at("wip").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, button: 2 }));
+    if (what === "click on a commit") for (const type of ["mousedown", "mouseup", "click"]) at("commit").dispatchEvent(new MouseEvent(type, { bubbles: true }));
+    if (what === "typing in a field") {
+      at("field").focus();
+      at("field").dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+    }
+    answer({ key: "unstaged|staged", parts: [] });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect({ what, opened: showMenu.mock.calls.length }).toEqual({ what, opened: what === "nothing" ? 1 : 0 });
+    fixture.destroy();
+  });
+});
+

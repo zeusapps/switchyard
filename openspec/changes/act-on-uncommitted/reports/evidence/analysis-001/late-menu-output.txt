@@ -1,0 +1,8 @@
+ ✓ |ui| src/app/layout/overlays/late-menu.spec.ts > a late menu of the uncommitted changes > after: nothing 36ms
+ × |ui| src/app/layout/overlays/late-menu.spec.ts > a late menu of the uncommitted changes > after: click on a commit 35ms
+ × |ui| src/app/layout/overlays/late-menu.spec.ts > a late menu of the uncommitted changes > after: typing in a field 8ms
+-   "opened": 0,
++   "opened": 1,
+-   "opened": 0,
++   "opened": 1,
+      Tests  2 failed | 1 passed (3)

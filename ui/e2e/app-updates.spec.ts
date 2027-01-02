@@ -76,6 +76,53 @@ test("an offer shows in the status bar and the panel shows its notes link and In
   await expect(page.getByTestId("update-automatic")).toBeChecked();
 });
 
+test("a press on the release notes link moves no Enter", async ({ openApp }) => {
+  const stub: Stub = { state: { ...base, offer }, calls: [], restart: { status: 200 } };
+  const page = await openApp((p) => stubUpdates(p, stub));
+  await open(page);
+  const install = page.getByTestId("update-install");
+  await expect(install).toBeVisible();
+  await install.focus();
+  const hint = install.locator("app-keys.enter");
+  await expect(hint).toBeVisible();
+
+  const box = (await page.getByTestId("update-notes").boundingBox())!;
+  await page.mouse.move(box.x + 5, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect(install).toBeFocused();
+  await expect(hint).toBeVisible();
+  await page.mouse.move(box.x + 5, box.y - 30);
+  await page.mouse.up();
+
+  await expect(install).toBeFocused();
+  await expect(hint).toBeVisible();
+  expect(stub.calls).not.toContain("POST /notes");
+});
+
+// The button with Enter is disabled, then removed, by the click on it: Enter passes to no button that acts.
+for (const [pressed, gone] of [["Check for updates", "disabled"], ["Install update", "removed"]] as const) {
+  test(`Enter passes to no other action when the button that has it is ${gone}`, async ({ openApp }) => {
+    const stub: Stub = { state: { ...base, offer }, calls: [], restart: { status: 200 } };
+    const page = await openApp((p) => stubUpdates(p, stub));
+    await open(page);
+    if (gone === "disabled") {
+      // The check never answers, so the button stays disabled.
+      await page.route(/\/api\/updates\/check$/, (route) => { stub.calls.push("POST /check"); });
+    }
+    const check = page.getByTestId("update-check");
+    await expect(check).toBeVisible();
+    await check.focus();
+
+    await page.getByRole("button", { name: pressed }).click();
+
+    await expect.poll(() => stub.calls.filter((call) => call.startsWith("POST")).length).toBe(1);
+    await expect(gone === "disabled" ? check : page.getByTestId("update-cancel")).toBeVisible();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    expect(stub.calls.filter((call) => !call.startsWith("GET"))).toHaveLength(1);
+  });
+}
+
 test("Install update shows the progress and Cancel, and Cancel returns to the offer", async ({ openApp }) => {
   const stub: Stub = { state: { ...base, offer }, calls: [], restart: { status: 200 } };
   const page = await openApp((p) => stubUpdates(p, stub));

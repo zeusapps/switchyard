@@ -1,6 +1,6 @@
 import { workingLine } from "../../core/agent-sessions";
 import { CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio } from "@angular/cdk/menu";
-import { ApplicationRef, ChangeDetectionStrategy, Component, Directive, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, untracked, viewChild } from "@angular/core";
+import { ApplicationRef, ChangeDetectionStrategy, Component, Directive, ElementRef, afterEveryRender, afterNextRender, afterRenderEffect, computed, effect, inject, untracked, viewChild } from "@angular/core";
 import { tabName } from "../../core/tab-name";
 import { AppStore } from "../../state/app.store";
 import { Actions, Action } from "./actions";
@@ -89,6 +89,8 @@ function restoreCaret(element: HTMLElement | null, left: Caret | null): void {
   imports: [CleanupWindow, CreateWindow, RemovalWindow, ExplainWindow, HistoryPicture, CommandPanel, DraftSettings, UpdatePanel, Shortcuts, Mascot, Prompt, CdkContextMenuTrigger, CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuItemRadio, FocusMenu, Keycaps, KeyWords, DialogKeys],
   templateUrl: "./overlays.html",
   styleUrl: "./overlays.scss",
+  // The release of a press that began in the dialog can be anywhere, and a drag of selected text ends with no mouseup.
+  host: { "(document:mouseup)": "returnFocus($event)", "(document:dragend)": "returnFocus($event)" },
 })
 export class Overlays {
   protected readonly store = inject(AppStore);
@@ -100,6 +102,10 @@ export class Overlays {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog");
   private previous: HTMLElement | null = null;
   private caret: Caret | null = null;
+  /** Whether the press and the release of the mouse were both beside the dialog: only then does the click close it. */
+  private beside = false;
+  /** A part that only scrolls, while the mouse is down on it without its place in the tab order. */
+  private untabbed: { element: Element; index: string } | null = null;
   private focusTab = false;
   private readonly app = inject(ApplicationRef);
   private readonly removal = viewChild(RemovalWindow);
@@ -130,6 +136,16 @@ export class Overlays {
   });
 
   constructor() {
+    // The control that had the focus can go or be disabled: Enter must not pass to another action, so the dialog takes the focus,
+    // with no hint. A view with a button of its own for Enter gives that one the focus itself.
+    afterEveryRender(() => {
+      const dialog = this.dialog().nativeElement;
+      const active = document.activeElement;
+      if (!dialog.open || (active && active !== document.body && !(dialog.contains(active) && active.matches(":disabled")))) return;
+      dialog.querySelector("[data-held]")?.removeAttribute("data-held");
+      dialog.focus({ preventScroll: true });
+    });
+
     effect(() => {
       if (this.tab() === undefined) this.store.dismissOverlay();
     });
@@ -232,6 +248,15 @@ export class Overlays {
       event.preventDefault();
       return;
     }
+    // The mouse can leave the focus on the dialog, during a press or while text is selected. Enter and Tab act from the control that
+    // had it; for Enter its own handler decides first, as when the key is pressed on it, and some refuse it.
+    if ((event.key === "Enter" || event.key === "Tab") && event.target === this.dialog().nativeElement) {
+      const back = this.giveBack();
+      if (event.key === "Enter") {
+        if (back && !back.dispatchEvent(new KeyboardEvent("keydown", event))) event.preventDefault();
+        return;
+      }
+    }
     if (event.key !== "Tab" || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
     event.preventDefault();
     const controls = Array.from(this.dialog().nativeElement.querySelectorAll<HTMLElement>('button:enabled, input:enabled, textarea:enabled, select:enabled, [tabindex="0"]'));
@@ -286,8 +311,81 @@ export class Overlays {
     prompt.run(result);
   }
 
+  /**
+   * The mouse does not move Enter. A press on a button or a link moves no focus, and the click still arrives. A press elsewhere can
+   * give the focus to the dialog, which the text needs for its selection: until the control that had the focus takes it back, that
+   * control keeps its hint and its ring (`data-held`). For the time of such a press a part that only scrolls takes no focus, and
+   * neither does a field that a drag passes over (`data-pressing`).
+   */
+  protected holdFocus(event: MouseEvent): void {
+    this.endPress();
+    const dialog = this.dialog().nativeElement;
+    const target = event.target as Element;
+    this.beside = target === dialog;
+    if (event.defaultPrevented) return;
+    // A disabled control gets no event: the press arrives at what is under it, so its place says that it was meant.
+    const onDisabled = Array.from(dialog.querySelectorAll(":disabled")).some((control) => {
+      const box = control.getBoundingClientRect();
+      return event.clientX >= box.left && event.clientX < box.right && event.clientY >= box.top && event.clientY < box.bottom;
+    });
+    if (onDisabled || target.closest("button, a[href]")) {
+      event.preventDefault();
+      return;
+    }
+    const active = document.activeElement as HTMLElement;
+    const control = active !== dialog && dialog.contains(active) ? active : null;
+    if (control) this.hold(control);
+    const part = target.closest("[tabindex]");
+    if (part && part !== control && part !== dialog) {
+      this.untabbed = { element: part, index: part.getAttribute("tabindex")! };
+      part.removeAttribute("tabindex");
+    }
+    if (!target.closest("input, select, textarea")) dialog.setAttribute("data-pressing", "");
+  }
+
+  /** Marks the control that Enter stays with and notes its ring as it looks now; `styles.scss` draws it while the dialog has the focus. */
+  private hold(control: HTMLElement): void {
+    this.dialog().nativeElement.querySelector("[data-held]")?.removeAttribute("data-held");
+    const ring = getComputedStyle(control);
+    control.style.setProperty("--held-ring", `${ring.outlineWidth} ${ring.outlineStyle} ${ring.outlineColor}`);
+    control.style.setProperty("--held-ring-offset", ring.outlineOffset);
+    control.setAttribute("data-held", control.matches(":focus-visible") ? "visible" : "");
+  }
+
+  private endPress(): void {
+    this.untabbed?.element.setAttribute("tabindex", this.untabbed.index);
+    this.untabbed = null;
+    this.dialog().nativeElement.removeAttribute("data-pressing");
+  }
+
+  /**
+   * At the end of a press the control takes the focus back. A text field waits while text is selected, which its focus would drop.
+   * The browser ends a selection that was pressed on only after the click, so this looks once the press is handled.
+   */
+  protected returnFocus(event: Event): void {
+    this.beside &&= event.target === this.dialog().nativeElement;
+    this.endPress();
+    setTimeout(() => {
+      if (document.activeElement !== this.dialog().nativeElement) return;
+      const selection = document.getSelection()!;
+      const { anchorNode, anchorOffset, focusNode, focusOffset, isCollapsed } = selection;
+      if (!isCollapsed && isTextField(this.dialog().nativeElement.querySelector("[data-held]"))) return;
+      this.giveBack();
+      // WebKit drops the selection of the text when a button takes the focus.
+      if (!isCollapsed) selection.setBaseAndExtent(anchorNode!, anchorOffset, focusNode!, focusOffset);
+    });
+  }
+
+  /** Gives the focus back to the control that had it before the mouse, if it can still take it, and answers with it. */
+  private giveBack(): HTMLElement | null {
+    const held = this.dialog().nativeElement.querySelector<HTMLElement>("[data-held]");
+    if (!held || held.matches(":disabled")) return null;
+    held.focus({ preventScroll: true, focusVisible: held.dataset["held"] === "visible" } as FocusOptions);
+    return held;
+  }
+
   protected outside(event: MouseEvent): void {
-    if (event.target === this.dialog().nativeElement) this.cancel();
+    if (this.beside && event.target === this.dialog().nativeElement) this.cancel();
   }
 
   protected menuClosed(): void {

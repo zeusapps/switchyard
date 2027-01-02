@@ -1,0 +1,16 @@
+edge, as built: field one has the focus, press on text: rings on one, focus on dialog; after the release: rings on one, mouseup came 1 time(s)
+edge, as built: field one has the focus, press on two: rings on one+two, focus on two; after the release: rings on two, mouseup came 1 time(s)
+edge, as built: field one has the focus, press on scroll: rings on one, focus on scroll; after the release: rings on none, mouseup came 1 time(s)
+edge, as built: field one has the focus, press on select: rings on one+select, focus on select; after the release: rings on select, mouseup came 1 time(s)
+edge, as built: before rings on one; selected "Instructions fo" with the focus on dialog; after the next click: focus on one, rings on none
+edge, as built, focusVisible left out when no press state is there: before rings on one; selected "Instructions fo" with the focus on dialog; after the next click: focus on one, rings on one
+edge, proposed: field one has the focus, press on text: rings on one, focus on dialog; after the release: rings on one, mouseup came 1 time(s)
+edge, proposed: field one has the focus, press on two: rings on two, focus on two; after the release: rings on two, mouseup came 1 time(s)
+edge, proposed: field one has the focus, press on scroll: rings on none, focus on scroll; after the release: rings on none, mouseup came 1 time(s)
+edge, proposed: field one has the focus, press on select: rings on select, focus on select; after the release: rings on select, mouseup came 1 time(s)
+edge, proposed: before rings on one; selected "Instructions fo" with the focus on dialog; after the next click: focus on one, rings on none
+edge, proposed, focusVisible left out when no press state is there: before rings on one; selected "Instructions fo" with the focus on dialog; after the next click: focus on one, rings on one
+webkit, as built: field one has the focus, press on text: rings on one, focus on dialog; after the release: rings on one, mouseup came 1 time(s)
+webkit, as built: field one has the focus, press on two: rings on one+two, focus on two; after the release: rings on two, mouseup came 1 time(s)
+webkit, as built: field one has the focus, press on scroll: rings on one, focus on scroll; after the release: rings on none, mouseup came 1 time(s)
+webkit, as built: field one has the focus, press on select: rings on one+select, focus on select; after the release: rings on select, mouseup came 1 time(s)

@@ -1,7 +1,7 @@
 import { patchState, signalStoreFeature, withMethods, withState } from "@ngrx/signals";
 import type { GraphRow, IntegrationOptions, RepositoryTab, Worktree, WorktreeStart, WorkingLink } from "../core/repository-types";
 import type { ThemeKind } from "../core/themes/theme-mapping";
-import type { ChosenFile } from "./with-changes";
+import type { ChangesData, ChosenFile } from "./with-changes";
 
 export type MenuTarget =
   | { kind: "mascot" }
@@ -9,6 +9,8 @@ export type MenuTarget =
   /** The menu of a group of worktrees, by the group's key: its entries follow the tabs as they are now. */
   | { kind: "group"; key: string }
   | { kind: "commit"; row: GraphRow }
+  /** The row of the uncommitted changes in the graph. `changes` are its lists as read for the menu; null when that failed. */
+  | { kind: "uncommitted"; changes?: ChangesData | null }
   | { kind: "reference"; row: ReferenceRow }
   /**
    * The menu where a branch was dropped on another (step 10): its entries come from what the backend said the two may do in `tab`,

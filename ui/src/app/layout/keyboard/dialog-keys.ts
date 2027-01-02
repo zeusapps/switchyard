@@ -10,8 +10,9 @@ const SUBMITTING = "input:not([type=button]):not([type=submit]),select";
  * The key hints of a button of a dialog (design decision 6). Escape and Enter there are the dialog's own keys and no entries of the
  * key map, so the hints are drawn from what the keys do: `escape` marks the button that cancels or closes, and Enter stands on the
  * button that it would press now, which is the focused one, or the submit button while the focus is in a field of its form. A button
- * that keeps Enter from itself `refuses` it. The room of the hint is kept, so that nothing moves with the focus; a small button, such
- * as a chip, has it `floating` over its corner instead. Hidden from screen readers, so that the button keeps its name.
+ * that keeps Enter from itself `refuses` it. No room is kept for a hint that is not shown, so a button is as wide as what it shows; a
+ * small button, such as a chip, has its hint `floating` over its corner instead. Hidden from screen readers, so that the button keeps
+ * its name.
  */
 @Component({
   selector: "app-dialog-keys",
@@ -20,13 +21,13 @@ const SUBMITTING = "input:not([type=button]):not([type=submit]),select";
   template: `
     @if (hints()) {
       @if (escape()) {<app-keys key="Escape" />}
-      @if (!refuses()) {<app-keys class="enter" key="Enter" [class.off]="!enter()" />}
+      @if (entered()) {<app-keys class="enter" key="Enter" />}
     }
   `,
   host: {
     "aria-hidden": "true",
     "[class.floating]": "floating()",
-    "[hidden]": "!hints() || (refuses() && !escape()) || (floating() && !enter())",
+    "[hidden]": "!hints() || (!escape() && !entered())",
     "(document:focusin)": "look()",
     "(document:focusout)": "look()",
   },
@@ -43,7 +44,6 @@ const SUBMITTING = "input:not([type=button]):not([type=submit]),select";
       pointer-events: none;
     }
     app-keys { line-height: inherit; }
-    .off { visibility: hidden; }
   `,
 })
 export class DialogKeys {
@@ -55,7 +55,8 @@ export class DialogKeys {
   protected readonly hints = computed(() => !!this.store.keyHints?.());
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly document = inject(DOCUMENT);
-  protected readonly enter = signal(false);
+  private readonly enter = signal(false);
+  protected readonly entered = computed(() => this.enter() && !this.refuses());
 
   constructor() {
     // A button can become disabled, or a field's form can appear, without the focus moving.
@@ -70,7 +71,9 @@ export class DialogKeys {
   private pressed(): boolean {
     const button = this.host.nativeElement.closest("button");
     if (!button || button.disabled) return false;
-    const active = this.document.activeElement;
+    const focused = this.document.activeElement;
+    // While the mouse has left the focus on the dialog, Enter stays with the control that had it (`Overlays`).
+    const active = focused?.nodeName === "DIALOG" ? focused.querySelector("[data-held]") : focused;
     if (active === button) return true;
     return button.type === "submit" && !!button.form && !!active?.matches(SUBMITTING) && (active as HTMLInputElement).form === button.form;
   }

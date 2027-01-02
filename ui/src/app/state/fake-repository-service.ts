@@ -156,6 +156,7 @@ export function fakeService(overrides: Partial<FakeService> = {}): FakeService {
     fileContent: fail("fileContent"),
     writeFiles: async () => undefined,
     writeLines: async () => undefined,
+    ignore: async () => undefined,
     commit: async () => "c".repeat(40),
     commitState: async () => ({ inProgress: null, hasCommit: true, detached: false, preparedMessage: null, lastMessage: "Last subject\n\nLast body" }),
     pushedBranches: async () => [],

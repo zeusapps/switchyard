@@ -1,0 +1,35 @@
+edge | 1 "Remove and lose this work", focus removal-confirm (ring), hint none, Enter: refused
+edge | 1 "Remove and lose this work", focus DIALOG:Remove worktree ui, hint none, mouse down on text, Enter: refused
+edge | 1 "Remove and lose this work", focus removal-confirm (ring), hint none, Shift+Enter: REMOVAL SENT
+edge | 1 "Remove and lose this work", focus DIALOG:Remove worktree ui, hint none, mouse down on text, Shift+Enter: REMOVAL SENT
+edge | 1 "Remove and lose this work", focus removal-confirm (ring), hint none, Control+Enter: refused
+edge | 1 "Remove and lose this work", focus DIALOG:Remove worktree ui, hint none, mouse down on text, Control+Enter: refused
+edge | 1 "Remove and lose this work", focus removal-confirm (ring), hint none, Alt+Enter: refused
+edge | 1 "Remove and lose this work", focus DIALOG:Remove worktree ui, hint none, mouse down on text, Alt+Enter: refused
+edge | 2 cleanup, branches, as built press on a disabled checkbox: before focus cleanup-cancel (ring), hint button cleanup-cancel; down focus DIALOG:Clean up worktrees, hint none; after focus DIALOG:Clean up worktrees, hint none
+edge | 2 cleanup, in the list (disabled by the probe), as built press on a disabled checkbox: before focus cleanup-cancel, hint button cleanup-cancel; down focus DIV:Finished worktrees, hint none; after focus DIV:Finished worktrees, hint none
+edge | 2 cleanup, branches, with the rule for every disabled control press on a disabled checkbox: before focus cleanup-cancel, hint button cleanup-cancel; down focus DIALOG:Clean up worktrees, hint button cleanup-cancel; after focus cleanup-cancel, hint button cleanup-cancel
+edge | 2 cleanup, in the list (disabled by the probe), with the rule for every disabled control press on a disabled checkbox: before focus cleanup-cancel, hint button cleanup-cancel; down focus DIALOG:Clean up worktrees, hint button cleanup-cancel; after focus cleanup-cancel, hint button cleanup-cancel
+edge | 3 after a lost release: first click on the name: prompt-name (ring) ; second click: prompt-name (ring)
+edge | 5 as built: after Draft by Enter: focus prompt-cancel (ring), hint button prompt-cancel; second Enter: dialogs open 0; closed: dialogs 0, focus BODY:Switchyardothersec
+edge | 5 script changed: 1
+edge | 5 plan: after Draft by Enter: focus DIALOG:Stash with a messa (ring), hint none; second Enter: dialogs open 1; draft there: focus prompt-name (ring), hint button prompt-confirm, value drafted line; closed: dialogs 0, focus BODY:Switchyardothersec
+edge | 4 disabled button, no rule | double click selects "branch" | drag to the text selects "elect\n\n\nCancel Create " | drag in the text selects "e text to s"
+edge | 4 disabled button, user-select: none | double click selects "" | drag to the text selects "" | drag in the text selects "e text to s"
+webkit | 1 "Remove and lose this work", focus removal-confirm (ring), hint none, Enter: refused
+webkit | 1 "Remove and lose this work", focus DIALOG:Remove worktree ui, hint none, mouse down on text, Enter: refused
+webkit | 1 "Remove and lose this work", focus removal-confirm (ring), hint none, Shift+Enter: REMOVAL SENT
+webkit | 1 "Remove and lose this work", focus DIALOG:Remove worktree ui, hint none, mouse down on text, Shift+Enter: REMOVAL SENT
+webkit | 1 "Remove and lose this work", focus removal-confirm (ring), hint none, Control+Enter: refused
+webkit | 1 "Remove and lose this work", focus DIALOG:Remove worktree ui, hint none, mouse down on text, Control+Enter: refused
+webkit | 1 "Remove and lose this work", focus removal-confirm (ring), hint none, Alt+Enter: refused
+webkit | 1 "Remove and lose this work", focus DIALOG:Remove worktree ui, hint none, mouse down on text, Alt+Enter: refused
+webkit | 2 cleanup, branches, as built press on a disabled checkbox: before focus cleanup-cancel (ring), hint button cleanup-cancel; down focus DIALOG:Clean up worktrees, hint none; after focus DIALOG:Clean up worktrees, hint none
+webkit | 2 cleanup, in the list (disabled by the probe), as built press on a disabled checkbox: before focus cleanup-cancel, hint button cleanup-cancel; down focus DIV:Finished worktrees, hint none; after focus DIV:Finished worktrees, hint none
+webkit | 2 cleanup, branches, with the rule for every disabled control press on a disabled checkbox: before focus cleanup-cancel, hint button cleanup-cancel; down focus DIALOG:Clean up worktrees, hint button cleanup-cancel; after focus cleanup-cancel, hint button cleanup-cancel
+webkit | 2 cleanup, in the list (disabled by the probe), with the rule for every disabled control press on a disabled checkbox: before focus cleanup-cancel, hint button cleanup-cancel; down focus DIALOG:Clean up worktrees, hint button cleanup-cancel; after focus cleanup-cancel, hint button cleanup-cancel
+webkit | 3 after a lost release: first click on the name: prompt-name (ring) ; second click: prompt-name (ring)
+webkit | 5 as built: after Draft by Enter: focus prompt-cancel (ring), hint button prompt-cancel; second Enter: dialogs open 0; closed: dialogs 0, focus BODY:Switchyardothersec
+webkit | 5 script changed: 1
+webkit | 5 plan: after Draft by Enter: focus DIALOG:Stash with a messa (ring), hint none; second Enter: dialogs open 1; draft there: focus prompt-name (ring), hint button prompt-confirm, value drafted line; closed: dialogs 0, focus BODY:Switchyardothersec
+webkit: part 4 did not run; the plain page gave no place for its button.

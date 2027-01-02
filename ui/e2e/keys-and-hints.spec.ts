@@ -124,13 +124,10 @@ test("the buttons of dialogs show Escape and Enter, which follows the focus", as
   await expect(cancel).toBeFocused();
   await expectHints(cancel, "Esc", "Enter");
   await expectHints(confirm);
-  const sizes = () => Promise.all([cancel.boundingBox(), confirm.boundingBox()]);
-  const before = await sizes();
   await page.keyboard.press(focusKeys.next);
   await expect(confirm).toBeFocused();
   await expectHints(confirm, "Enter");
   await expectHints(cancel, "Esc");
-  expect(await sizes()).toEqual(before);
   await page.keyboard.press("Escape");
 
   // A prompt, from its name field: the button that confirms, once it can be pressed.

@@ -523,6 +523,23 @@ describe("withChanges", () => {
     });
   });
 
+  it("reads the uncommitted changes beside a selected commit, and gives the shown lists only while they are current", async () => {
+    const changes = vi.fn(async () => changeList([changedFile("a.ts")]));
+    const { store } = setup({ changes });
+    await store.loadChanges("a", [commit]);
+    const shown = store.changes()["a"];
+
+    expect(store.shownWorkingChanges("a")).toBeNull();
+    expect(groupsOf(await store.readWorkingChanges("a")).map((group) => group.id)).toEqual(["unstaged", "staged"]);
+    expect(store.changes()["a"]).toBe(shown);
+
+    await store.loadChanges("a", workingTree);
+    expect(store.shownWorkingChanges("a")).toBe(store.changes()["a"]);
+    const reread = store.loadChanges("a", workingTree, true);
+    expect(store.shownWorkingChanges("a")).toBeNull();
+    await reread;
+  });
+
   describe("writes", () => {
     const unstaged = (path: string, oldPath: string | null = null) => ({ path, oldPath, group: "unstaged" as const });
 
@@ -571,6 +588,19 @@ describe("withChanges", () => {
       fail = false;
       expect(await store.writeFiles("a", "stage", [unstaged("a.txt")], "unstaged")).toBe(true);
       expect(store.writes()["a"].message).toBeNull();
+    });
+
+    it("sends what to ignore, and keeps the reason of a refusal under the unstaged changes", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const ignore = vi.fn(async () => {
+        throw new WriteError("'.gitignore' is read-only. Nothing was changed.");
+      });
+      const { store } = setup({ ignore });
+
+      expect(await store.ignoreFiles("a", [{ path: "a.log", kind: "ending" }], [unstaged("a.log")])).toBe(false);
+
+      expect(ignore).toHaveBeenCalledWith("a", [{ path: "a.log", kind: "ending" }]);
+      expect(store.writes()["a"]).toEqual({ pending: [], message: { group: "unstaged", action: "ignore", text: "'.gitignore' is read-only. Nothing was changed." } });
     });
 
     it("answers the message of a refused line choice and keeps it out of the group messages", async () => {

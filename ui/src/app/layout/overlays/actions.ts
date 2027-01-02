@@ -1,16 +1,18 @@
 import { ApplicationRef, Injectable, computed, effect, inject, signal } from "@angular/core";
 import { bundledThemesInfo } from "shiki/themes";
 import type { DiffLayout, FileListMode, KeyFileContent, MarkdownView } from "../../core/api-client";
-import type { FileWriteAction, IntegrationAction, IntegrationOptions, LocalBranch, References, RepositoryTab, Stash } from "../../core/repository-types";
+import type { FileWriteAction, IgnoreEntry, IntegrationAction, IntegrationOptions, LocalBranch, References, RepositoryTab, Stash } from "../../core/repository-types";
 import type { ThemeKind } from "../../core/themes/theme-mapping";
 import { GROUP_COLORS } from "../../core/group-colors";
 import { tabName } from "../../core/tab-name";
 import { AppStore } from "../../state/app.store";
 import { errorText } from "../../state/notice";
+import { watchPresses } from "../../shared/watch-presses";
 import type { WorkingLink } from "../../core/repository-types";
 import { rowAt } from "../../state/with-graph";
 import { MenuTarget } from "../../state/with-overlay";
-import { ChosenFile, FileGroupId, groupsOf, resolvable, writable } from "../../state/with-changes";
+import { ChangesData, ChosenFile, FileGroupId, groupsOf, resolvable, writable } from "../../state/with-changes";
+import { entryKey } from "../../state/with-writes";
 import { RefActions, stashIndex } from "./ref-actions";
 import { isMac } from "../../shared/platform";
 import { GROUPS, KEY_LAYOUTS, KeyMap, Place, keyFor, layoutOf } from "./keymap";
@@ -20,9 +22,10 @@ import type { PictureControls } from "../diff-view/raster-view";
 import { PanelId, Panels } from "../keyboard/panels";
 import { Side, SidePanels } from "../keyboard/side-panels";
 
-/** How many files the question of Discard all names before it says how many more there are. */
-const DISCARD_ALL_LISTED = 10;
+/** How many files a question about all files names before it says how many more there are. */
+const ALL_LISTED = 10;
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+const firstListed = (names: string[]) => (names.length > ALL_LISTED ? [...names.slice(0, ALL_LISTED), `and ${names.length - ALL_LISTED} more`] : names);
 
 /** What a key that writes does in the open diff, or why it does nothing. */
 export type DiffKeyAction = { reason: string } | { run: () => void };
@@ -496,9 +499,28 @@ export class Actions {
     const discarded = new Set(files.map((file) => `${file.group}:${file.path}`));
     const last = listed.length > 0 && listed.every((key) => discarded.has(key));
     this.panels.list()?.leaving(action, files);
-    if (!(await this.store.writeFiles(id, action, files, group))) return void this.panels.list()?.stayed(files);
+    if (!(await this.store.writeFiles(id, action, files, group))) return this.refused(id, files);
     this.panels.list()?.wrote(files);
+    this.clearRefusal(id);
     if (last) this.navigation.afterDiscard(id);
+  }
+
+  /**
+   * A refused write of files. Its message stands under the lists of the uncommitted changes. When the tab of the write does not show
+   * them (the write came from the menu of their row), it becomes the notice of that tab, above the graph.
+   */
+  private refused(id: string, files: readonly ChosenFile[]): void {
+    this.panels.list()?.stayed(files);
+    const message = this.store.writes()[id]?.message;
+    if (!message || (this.store.workingTreeSelected()[id] && !this.sides.collapsed("details"))) return;
+    this.store.setNotice(id, { kind: "message", text: `Could not ${message.action ?? "change"}: ${message.text}`, ofFiles: true });
+    this.store.dismissWriteMessage(id);
+  }
+
+  /** A write of files worked, so the notice of an earlier refused one is out of date. Other notices stay. */
+  private clearRefusal(id: string): void {
+    const notice = this.store.notices()[id];
+    if (notice?.kind === "message" && notice.ofFiles) this.store.dismissNotice(id);
   }
 
   /** Every change of the working tree was discarded from the diff. */
@@ -542,7 +564,7 @@ export class Actions {
     if (!id || entries.length === 0) return;
     const created = entries.filter((file) => file.untracked);
     const listed = [...created, ...entries.filter((file) => !file.untracked)];
-    const shown = listed.slice(0, DISCARD_ALL_LISTED).map((file) => (file.untracked ? `${file.path} (new file, will be deleted)` : file.path));
+    const names = listed.map((file) => (file.untracked ? `${file.path} (new file, will be deleted)` : file.path));
     // Beside the question, which does not wait for it: the line comes when the list does.
     void this.store.loadAgents();
     this.store.askConfirmation({
@@ -552,11 +574,119 @@ export class Actions {
         `Every unstaged change in the working folder will be lost: ${plural(entries.length, "file")}.`,
         ...(created.length > 0 ? [`${plural(created.length, "new file")} will be deleted permanently.`] : []),
       ],
-      items: listed.length > DISCARD_ALL_LISTED ? [...shown, `and ${listed.length - DISCARD_ALL_LISTED} more`] : shown,
+      items: firstListed(names),
       after: ["Staged changes stay. This cannot be undone."],
       confirm: "Discard all",
       run: () => void this.write(id, "discard", entries, "unstaged"),
     });
+  }
+
+  /**
+   * What "all" acts on in the uncommitted changes, for the command panel and for the menu of their row. An action with nothing to act
+   * on is null. `untracked` is what "Ignore the untracked files" takes: not a new `.gitignore`, which holds the lines.
+   */
+  private all(id: string, changes: ChangesData | null | undefined) {
+    const groups = groupsOf(changes ?? undefined);
+    const entries = (group: FileGroupId): ChosenFile[] => {
+      const found = groups.find((candidate) => candidate.id === group);
+      return (found?.files ?? []).map((file) => ({ ...file, group, target: found!.target }));
+    };
+    const unstaged = entries("unstaged");
+    const staged = entries("staged");
+    // As their buttons, which are disabled then: a second stroke would send the same files again.
+    const write = (action: FileWriteAction, group: FileGroupId, files: ChosenFile[]) => () => {
+      if (!this.store.writes()[id]?.pending.some((key) => key.startsWith(`${group}:`))) this.writeFiles(action, files);
+    };
+    return {
+      stage: unstaged.length > 0 ? write("stage", "unstaged", unstaged) : null,
+      unstage: staged.length > 0 ? write("unstage", "staged", staged) : null,
+      discard: unstaged.length > 0 ? () => this.discardAll(unstaged) : null,
+      untracked: unstaged.filter((file) => file.untracked && file.path !== ".gitignore"),
+    };
+  }
+
+  /** Adds lines to `.gitignore`. The files leave the list as discarded ones do, so its cursor is told in the same way. */
+  private async ignore(id: string, kind: IgnoreEntry["kind"], files: readonly ChosenFile[]): Promise<void> {
+    const pending = this.store.writes()[id]?.pending ?? [];
+    if (files.some((file) => pending.includes(entryKey(file)))) return;
+    this.panels.list()?.leaving("discard", files);
+    const entries = files.map((file) => ({ path: file.path, kind }));
+    if (!(await this.store.ignoreFiles(id, entries, files))) return this.refused(id, files);
+    this.panels.list()?.wrote(files);
+    this.clearRefusal(id);
+  }
+
+  /** Ignoring every untracked file asks first, and lists them as Discard all does. */
+  private askIgnoreAll(id: string, files: readonly ChosenFile[]): void {
+    if (files.length === 0) return;
+    this.store.askConfirmation({
+      title: `Ignore ${plural(files.length, "untracked file")}?`,
+      lines: [`.gitignore at the top of the checkout gets a line for ${files.length === 1 ? "it" : "each"}.`],
+      items: firstListed(files.map((file) => file.path)),
+      after: [files.length === 1 ? "The file stays on the disk." : "The files stay on the disk."],
+      confirm: "Ignore",
+      // Nothing is lost, so the button is not the red one, and Enter chooses it.
+      defaultConfirm: true,
+      run: () => void this.ignore(id, "file", files),
+    });
+  }
+
+  /** The entries that ignore the chosen files, when every one of them is an untracked file of the uncommitted changes. */
+  private ignoreEntries(id: string, chosen: readonly ChosenFile[], item: (id: string, title: string, run: () => void) => Action): Action[] {
+    if (!chosen.every((file) => writable(file) && file.group === "unstaged" && file.untracked)) return [];
+    const entry = (name: string, title: string, kind: IgnoreEntry["kind"]) => item(name, title, () => void this.ignore(id, kind, chosen));
+    if (chosen.length > 1) return [entry("ignore-file", `Ignore ${plural(chosen.length, "file")}`, "file")];
+    // A nested repository is listed as a folder, with a "/" at its end.
+    const path = chosen[0].path;
+    const repository = path.endsWith("/");
+    const parts = (repository ? path.slice(0, -1) : path).split("/");
+    const name = parts.pop()!;
+    const dot = name.lastIndexOf(".");
+    return [
+      entry("ignore-file", repository ? `Ignore folder ${path}` : "Ignore file", "file"),
+      ...(parts.length > 0 ? [entry("ignore-folder", `Ignore folder ${parts.join("/")}/`, "folder")] : []),
+      // A name without a dot, or with only a leading one, has no ending.
+      ...(!repository && dot > 0 ? [entry("ignore-ending", `Ignore *${name.slice(dot)}`, "ending")] : []),
+    ];
+  }
+
+  /**
+   * The menu of the row of the uncommitted changes. `changes` say which entries have something to act on. A chosen entry acts on the
+   * lists as they are then: the shown ones, else a new read, and not when another tab is in view by then. An entry that asks first
+   * also does nothing when the user pressed the mouse or a key during that read.
+   */
+  private uncommittedEntries(id: string, changes: ChangesData | null, item: (id: string, title: string, run: () => void) => Action): Action[] {
+    const now = this.all(id, changes);
+    const act = (run: (all: ReturnType<Actions["all"]>) => void, asks = false) => () => {
+      const shown = this.store.shownWorkingChanges(id);
+      if (shown) return run(this.all(id, shown));
+      const presses = watchPresses();
+      void this.store.readWorkingChanges(id).then(
+        (read) => {
+          presses.stop();
+          if (this.store.activeId() === id && !(asks && presses.pressed())) run(this.all(id, read));
+        },
+        (error) => {
+          presses.stop();
+          console.error(error);
+          this.say(errorText(error));
+        },
+      );
+    };
+    const entry = (name: string, title: string, available: unknown, run: () => void, command?: string): Action => ({
+      ...item(name, title, run),
+      disabled: !available,
+      shortcut: command ? this.keyOf(command) : undefined,
+    });
+    const stash = this.store.activeToolbar().buttons.stash.enabled;
+    return [
+      entry("stage-all", "Stage all", now.stage, act((all) => all.stage?.()), "stage-all"),
+      entry("unstage-all", "Unstage all", now.unstage, act((all) => all.unstage?.()), "unstage-all"),
+      entry("stash", "Stash changes", stash, () => this.refs.stash(), "stash"),
+      entry("stash-message", "Stash with a message…", stash, () => this.refs.stashWithMessage()),
+      entry("ignore-untracked", "Ignore the untracked files", now.untracked.length > 0, act((all) => this.askIgnoreAll(id, all.untracked), true)),
+      entry("discard-all", "Discard all", now.discard, act((all) => all.discard?.(), true)),
+    ];
   }
 
   /** Opens a conflicted file with the system's default application for its type. */
@@ -1004,19 +1134,10 @@ export class Actions {
       if (resolvable(chosen)) add("Changes", "mark-resolved", "Mark conflicted file resolved", () => void this.markResolved(chosen));
     }
     if (id && store.activeWorkingTreeSelected()) {
-      const groups = groupsOf(store.activeChanges());
-      const asEntries = (group: FileGroupId): ChosenFile[] => {
-        const found = groups.find((candidate) => candidate.id === group);
-        return (found?.files ?? []).map((file) => ({ ...file, group, target: found!.target }));
-      };
-      // As their buttons, which are disabled then: a second stroke would send the same files again.
-      const writing = (group: FileGroupId) => !!store.writes()[id]?.pending.some((key) => key.startsWith(`${group}:`));
-      const all = (action: FileWriteAction, group: FileGroupId) => () => {
-        if (!writing(group)) this.writeFiles(action, asEntries(group));
-      };
-      if (asEntries("unstaged").length > 0) add("Changes", "stage-all", "Stage all", all("stage", "unstaged"));
-      if (asEntries("unstaged").length > 0) add("Changes", "discard-all", "Discard all", () => this.discardAll(asEntries("unstaged")));
-      if (asEntries("staged").length > 0) add("Changes", "unstage-all", "Unstage all", all("unstage", "staged"));
+      const all = this.all(id, store.activeChanges());
+      if (all.stage) add("Changes", "stage-all", "Stage all", all.stage);
+      if (all.discard) add("Changes", "discard-all", "Discard all", all.discard);
+      if (all.unstage) add("Changes", "unstage-all", "Unstage all", all.unstage);
     }
     const operation = id ? store.operations?.()[id] : undefined;
     if (id && operation && !store.integrating()[id]) {
@@ -1356,6 +1477,7 @@ export class Actions {
     if (target.kind === "stash-button") return [item("stash-message", "Stash with a message…", () => this.refs.stashWithMessage())];
     if (target.kind === "pull-button") return [item("update-all", "Update all branches", () => this.refs.updateAll())];
     if (target.kind === "drop") return this.dropEntries(target.options, target.tab, item);
+    if (target.kind === "uncommitted") return this.uncommittedEntries(id, target.changes ?? null, item);
     if (target.kind === "file") {
       const file = target.file;
       // A link with no content of its own in this list.
@@ -1378,6 +1500,7 @@ export class Actions {
       return [
         item("open", file.unchanged ? "Open file" : "Open changes", () => this.store.openChosenFile(id, file)),
         ...write,
+        ...this.ignoreEntries(id, chosen, item),
         ...conflict,
         this.copy("path", "Copy file path", file.path),
         this.copy("name", "Copy file name", file.path.split("/").pop()!),

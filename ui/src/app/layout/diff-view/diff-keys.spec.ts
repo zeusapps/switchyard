@@ -39,7 +39,7 @@ describe("the diff by keys", () => {
     const layout = signal("unified");
     const store = {
       activeDiff, activeChosen: chosen, activeChanges: changes, activeId: () => "a", tabs: () => [], calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true, activeSelection: () => null, activeGraph: () => null,
-      activeComparison: () => null, activeStatus: () => null, activeDraftRunning: () => false, activeDraftReason: () => null, references: () => ({}), operations: () => ({}), integrating: () => ({}), codeThemes: () => ({ light: null, dark: null }), overlay: () => null, writes: () => ({}),
+      activeComparison: () => null, activeStatus: () => null, activeDraftRunning: () => false, activeDraftReason: () => null, references: () => ({}), operations: () => ({}), integrating: () => ({}), codeThemes: () => ({ light: null, dark: null }), overlay: () => null, writes: () => ({}), notices: () => ({}),
       diffLayout: layout, ignoreWhitespace: () => false, loadFileIcons: vi.fn(), fileIconFor: () => () => null, fileListMode: () => "path", activeCollapsedFolders: () => [], activeSummary: () => null,
       activeWorkingTreeSelected: () => true, keyHints: () => true, askConfirmation: vi.fn(), writeLines: vi.fn(async () => null),
       setDiffLayout: vi.fn((value: string) => layout.set(value)),

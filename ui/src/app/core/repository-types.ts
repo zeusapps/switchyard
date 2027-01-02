@@ -523,6 +523,12 @@ export interface CommitState {
 
 export type FileWriteAction = "stage" | "unstage" | "discard";
 
+/** An untracked file, by its path in the change list, and what of it to ignore. The backend builds the line. */
+export interface IgnoreEntry {
+  path: string;
+  kind: "file" | "folder" | "ending";
+}
+
 /** Chosen lines of one file: the indexes into the diff's `kinds`, with the hash the diff came with. */
 export interface LineWrite {
   path: string;

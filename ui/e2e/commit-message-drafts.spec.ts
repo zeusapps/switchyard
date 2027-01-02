@@ -1,8 +1,9 @@
 import { join } from "node:path";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./app";
 import { keysOf } from "./keys";
 import { Repo, Sandbox } from "./repository";
+import { ringsOf } from "./rings";
 import { commitAll, openWorkingTree } from "./writing";
 
 // The backend of these tests finds fake Claude Code and Codex programs first on its PATH (fake-clients.ts), so no real client runs.
@@ -51,6 +52,43 @@ async function open(page: Page, repo: Repo): Promise<void> {
 }
 
 test.describe("drafting a commit message", () => {
+  test("keeps each control's own ring, and only one, while the mouse is down in the settings", async ({ signedIn: page }) => {
+    await open(page, staged("rings"));
+    await page.getByTestId("draft-settings-open").click();
+    const dialog = page.locator("dialog");
+    const all = page.getByTestId("draft-instructions-all");
+    const automatic = page.getByTestId("draft-client-automatic");
+    await expect(automatic).toBeFocused();
+    const hold = async (target: Locator) => {
+      const box = (await target.boundingBox())!;
+      await page.mouse.move(box.x + 5, box.y + 5);
+      await page.mouse.down();
+      return await ringsOf(dialog);
+    };
+
+    // A field, whose ring is its own, and a switch that the keyboard came to.
+    for (const control of [all, automatic]) {
+      await control.focus();
+      if (control === automatic) {
+        await page.keyboard.press("Shift+Tab");
+        await page.keyboard.press("Tab");
+      }
+      await expect(control).toBeFocused();
+      const before = await ringsOf(dialog);
+      expect(before).toHaveLength(1);
+      expect(await hold(dialog.getByRole("heading"))).toEqual(before);
+      await page.mouse.up();
+      await expect(control).toBeFocused();
+      expect(await ringsOf(dialog)).toEqual(before);
+    }
+
+    await all.focus();
+    const during = await hold(page.getByTestId("draft-instructions-repository"));
+    expect(during).toHaveLength(1);
+    expect(during[0]).toContain("draft-instructions-repository");
+    await page.mouse.up();
+  });
+
   test("fills the summary and the description from the staged changes and commits nothing", async ({ signedIn: page, fake }) => {
     const repo = staged("fills");
     const head = repo.git("rev-parse", "HEAD");

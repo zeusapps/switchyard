@@ -8,7 +8,7 @@ import {
   CommitSummary,
   DiffFile,
   FileDiff,
-  FileWriteAction,
+  FileWriteAction, IgnoreEntry,
   CreateWorktree,
   CreatedWorktree,
   NewWorktree,
@@ -337,6 +337,11 @@ export class RepositoryService {
   /** Stage, unstage or discard whole files. A renamed file names both paths. */
   async writeFiles(id: string, action: FileWriteAction, paths: string[]): Promise<void> {
     await this.write(`/api/repositories/${enc(id)}/${action}`, { paths });
+  }
+
+  /** Adds a line for each entry to `.gitignore` at the top of the checkout. A refusal throws with the reason. */
+  async ignore(id: string, entries: IgnoreEntry[]): Promise<void> {
+    await this.write(`/api/repositories/${enc(id)}/ignore`, { entries });
   }
 
   /** Stage, unstage or discard chosen lines of one file, with the hash of the diff they were chosen in. */

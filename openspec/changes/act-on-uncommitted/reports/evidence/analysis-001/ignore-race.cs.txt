@@ -1,0 +1,72 @@
+using System.Diagnostics;
+using System.Reflection;
+using System.Text;
+using ZeusApps.Git.Repositories;
+
+// The assembly has the name of the test project, so it sees the internal classes.
+var append = typeof(IgnoreWriter).GetMethod("Append", BindingFlags.NonPublic | BindingFlags.Static)!;
+var root = Path.Combine(Path.GetTempPath(), "a001-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(root);
+var file = Path.Combine(root, ".gitignore");
+var location = new RepositoryLocation(root, root, root);
+const int Rounds = 1500;
+
+void InPlace(string line)
+{
+    for (var tries = 0; ; tries++)
+    {
+        try
+        {
+            using var stream = new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
+            var before = new byte[stream.Length];
+            stream.ReadExactly(before);
+            if (append.Invoke(null, [before, new[] { line }]) is byte[] after) stream.Write(after.AsSpan(before.Length));
+            return;
+        }
+        catch (IOException) when (tries < 1) { }
+    }
+}
+
+foreach (var (name, write) in new (string, Action<string>)[]
+{
+    ("temporary file and replacement (the change)", line => IgnoreWriter.Add(location, [new IgnoreEntry(line[1..], IgnoreKind.File)])),
+    ("append in the open file (the proposal)", InPlace),
+})
+{
+    File.WriteAllText(file, "start\n");
+    var stop = false;
+    int theirs = 0, refusedTheirs = 0, leftovers = 0;
+    // The other program appends one line at a time, as "echo x >> .gitignore" does.
+    var other = new Thread(() =>
+    {
+        while (!Volatile.Read(ref stop))
+        {
+            try { File.AppendAllText(file, $"theirs{theirs}\n"); theirs++; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { refusedTheirs++; }
+            Thread.SpinWait(20000);
+        }
+    });
+    // Another program lists the folder, as "git add -A" does.
+    var lister = new Thread(() => { while (!Volatile.Read(ref stop)) if (Directory.GetFiles(root).Length > 1) leftovers++; });
+    other.Start(); lister.Start();
+    int ours = 0, refusedOurs = 0;
+    for (var i = 0; i < Rounds; i++)
+    {
+        try { write($"/ours{i}"); ours++; }
+        catch (Exception e) when (e is WriteRefusedException or IOException or UnauthorizedAccessException) { refusedOurs++; }
+    }
+    Volatile.Write(ref stop, true); other.Join(); lister.Join();
+    var lines = File.ReadAllLines(file).ToHashSet();
+    var lostTheirs = Enumerable.Range(0, theirs).Count(i => !lines.Contains($"theirs{i}"));
+    Console.WriteLine($"{name}: ours written {ours}, refused {refusedOurs}, lost {Enumerable.Range(0, Rounds).Count(i => !lines.Contains($"/ours{i}")) - refusedOurs}; theirs written {theirs}, refused {refusedTheirs}, LOST {lostTheirs}; listings with a temporary file {leftovers}");
+}
+
+File.WriteAllText(file, "a\n");
+File.SetAttributes(file, FileAttributes.Hidden);
+IgnoreWriter.Add(location, [new IgnoreEntry("x", IgnoreKind.File)]);
+Console.WriteLine($"hidden after the change's write: {(File.GetAttributes(file) & FileAttributes.Hidden) != 0}");
+File.SetAttributes(file, FileAttributes.Hidden);
+InPlace("/y");
+Console.WriteLine($"hidden after the proposal's write: {(File.GetAttributes(file) & FileAttributes.Hidden) != 0}");
+File.SetAttributes(file, FileAttributes.Normal);
+Directory.Delete(root, true);

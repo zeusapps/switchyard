@@ -1,0 +1,12 @@
+// Run with QA_WORKTREE=<top of the worktree> and B=webkit or B=edge. Enter and Tab after selected text.
+import { start } from "./probe-common-qa-010.mjs";
+const { B, page, dlg, open, end, who, sleep, close, git, p, command, tab } = await start();
+const active = () => page.evaluate(() => { const e = document.activeElement; const m = document.querySelector("dialog[open] [aria-selected=true], dialog[open] .active, dialog[open] .selected"); return (m?.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 40); });
+const sel = async () => { const l = dlg.locator("p, .group-title, li, h2, h3, span").filter({ hasText: /\w{4,}/ }).first(); const b = await l.boundingBox(); await page.mouse.move(b.x + 2, b.y + b.height / 2); await page.mouse.down(); await page.mouse.move(b.x + Math.min(b.width - 2, 90), b.y + b.height / 2, { steps: 5 }); await page.mouse.up(); await sleep(300); return (await page.evaluate(() => document.getSelection().toString())).slice(0, 20); };
+for (const [kind, tabs] of [["tag", 0], ["tag", 1], ["stash", 1], ["remote", 0]]) { await open(kind); for (let i = 0; i < tabs; i++) { await page.keyboard.press("Tab"); await sleep(90); } const f0 = await who(); const s = await sel(); const f1 = await who(); await page.keyboard.press("Tab"); await sleep(200); console.log(B, "066", kind, "| from", f0, "| selected", JSON.stringify(s), "| after selection", f1.slice(0, 20), "| Tab goes to", await who()); await close(); }
+await open("tag"); await page.keyboard.type("v9"); await sel(); await page.keyboard.press("Shift+Tab"); await sleep(200); console.log(B, "066 Shift+Tab from name after selection ->", await who()); await close();
+await page.keyboard.press("Control+p"); await sleep(800); await page.keyboard.type("theme"); await sleep(500);
+let b = await dlg.boundingBox(); console.log(B, "065 panel open", await dlg.count(), "| focus", await who(), "| marked", await active(), "| text", (await dlg.innerText()).replace(/\s+/g, " ").slice(0, 120));
+const s = await sel(); console.log(B, "065 panel selected", JSON.stringify(s), "| open", await dlg.count(), "| focus", (await who()).slice(0, 30));
+if (await dlg.count()) { await page.keyboard.press("Enter"); await sleep(900); console.log(B, "065 panel Enter after selection: open", await dlg.count(), "| focus", await who(), "|", (await dlg.count()) ? (await dlg.innerText()).replace(/\s+/g, " ").slice(0, 80) : "-"); }
+await end();

@@ -30,7 +30,8 @@ export interface SyncRun {
  * task 4.2 (Pull, Force push) builds on it, so it keeps what the force-push question needs.
  */
 export type RepoNotice =
-  | { kind: "message"; text: string }
+  /** `ofFiles`: a refused write of files. A later write of files of the tab that works takes it away. */
+  | { kind: "message"; text: string; ofFiles?: boolean }
   /**
    * A pull that found the branch diverged. For the checked-out branch the notice offers Pull and merge, and Pull and rebase (step
    * 10); for another one (`branch`), Check out, or the worktree that holds it.
