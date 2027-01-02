@@ -25,6 +25,7 @@ it("offers only commands that can run with the current selection and tab", () =>
   const running = signal(false);
   const reason = signal<string | null>("Stage changes to draft a message.");
   const store = {
+    openSpecs: () => ({}), activeOpenSpec: () => null, detailsCollapsed: () => false, sidebarCollapsed: () => false,
     activeId, activeSelection: selected, activeChanges: none, activeDiff: none, activeGraph: none,
     activeComparison: none, activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => workingTree(), activeDraftRunning: () => running(), activeDraftReason: () => reason(), references: () => ({}), tabs: () => [], operations: () => ({}), integrating: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
   };
@@ -48,6 +49,7 @@ it("offers Draft only in the working tree view while it can start, Cancel while 
   const reason = signal<string | null>(null);
   const none = () => null;
   const store = {
+    openSpecs: () => ({}), activeOpenSpec: () => null, detailsCollapsed: () => false, sidebarCollapsed: () => false,
     activeId, activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none,
     activeWorkingTreeSelected: workingTree, activeDraftRunning: running, activeDraftReason: reason, references: () => ({}), tabs: () => [], operations: () => ({}), integrating: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
     requestDraft: vi.fn(), cancelDraft: vi.fn(), showDraftSettings: vi.fn(),
@@ -82,6 +84,7 @@ it("offers Remove worktree for linked worktrees only, and Clean up worktrees onl
   const tabs = [tab("main", { path: "/app", isMain: true, mainPath: "/app" }), tab("one", { path: "/one", mainPath: "/app", isMain: false })];
   const none = () => null;
   const store = {
+    openSpecs: () => ({}), activeOpenSpec: () => null, detailsCollapsed: () => false, sidebarCollapsed: () => false,
     activeId: () => "main", tabs: () => tabs, references, activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none,
     activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: none, calmMode: () => false, operations: () => ({}), integrating: () => ({}),
     automaticUpdateChecks: () => true, authorPictures: () => true, activeRunKind: none, branchMenu: none,
@@ -260,6 +263,7 @@ describe("update commands", () => {
   it("offers Check for updates, which opens the panel and asks, and the automatic-check switch", () => {
     const none = () => null;
     const store = {
+      detailsCollapsed: () => false, sidebarCollapsed: () => false,
       activeId: none, activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none,
       activeComparison: none, activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false,
       activeDraftReason: () => null, references: () => ({}), tabs: () => [], calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
@@ -282,6 +286,7 @@ it("offers the author pictures switch, titled for what it does in each state", (
   const authorPictures = signal(true);
   const none = () => null;
   const store = {
+    detailsCollapsed: () => false, sidebarCollapsed: () => false,
     activeId: none, activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none,
     activeComparison: none, activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false,
     activeDraftReason: () => null, references: () => ({}), tabs: () => [], calmMode: () => false, automaticUpdateChecks: () => true,
@@ -305,6 +310,7 @@ it("names the project and the worktree of a tab of a group, and offers Open main
   const tabs = signal([tab("main", { name: "Project", group: "g", groupName: "Project", shortName: "Main" }), removed]);
   const none = () => null;
   const store = {
+    openSpecs: () => ({}), activeOpenSpec: () => null, detailsCollapsed: () => false, sidebarCollapsed: () => false, operations: () => ({}),
     activeId: () => "one", tabs, activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none,
     activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: () => "no", references: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
     openMain: vi.fn(), unopened: none, syncRuns: () => ({}),
@@ -331,6 +337,7 @@ it("asks about a branch that another worktree holds from the command panel, the 
   const none = () => null;
   const off = { enabled: false };
   const store = {
+    openSpecs: () => ({}), activeOpenSpec: () => null, detailsCollapsed: () => false, sidebarCollapsed: () => false, operations: () => ({}),
     activeId: () => "tab", tabs: () => [], references: () => ({ tab: refs }), askConfirmation: vi.fn(), checkoutBranch: vi.fn(), checkoutRemoteBranch: vi.fn(),
     activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none, branchMenu: none, statuses: () => ({}),
     activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: () => "no", calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
@@ -446,6 +453,7 @@ it("offers Rename with the name in the command panel, sends a single tab to the 
   const activeId = signal("one");
   const none = () => null;
   const store = {
+    openSpecs: () => ({}), activeOpenSpec: () => null, detailsCollapsed: () => false, sidebarCollapsed: () => false, operations: () => ({}),
     activeId, tabs, activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none,
     activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: () => "no", references: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
     unopened: none, syncRuns: () => ({}), askRename: vi.fn(),
@@ -476,6 +484,7 @@ describe("updating a branch that is not checked out", () => {
     const off = { enabled: false };
     const none = () => null;
     const store = {
+      openSpecs: () => ({}), activeOpenSpec: () => null, detailsCollapsed: () => false, sidebarCollapsed: () => false, operations: () => ({}),
       activeId: () => "tab", tabs: () => [], references: () => ({ tab: references }), activeSelection: none, branchMenu: none, statuses: () => ({}), activeRunKind: () => running, activeChanges: none, activeDiff: none,
       activeGraph: none, activeComparison: none, activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: () => "no",
       calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
@@ -517,6 +526,7 @@ describe("comparing with the uncommitted changes", () => {
   const setup = (overrides: object = {}) => {
     const none = () => null;
     const store = {
+      openSpecs: () => ({}), activeOpenSpec: () => null, detailsCollapsed: () => false, sidebarCollapsed: () => false,
       activeId: () => "a", tabs: () => [tab("a")], activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none,
       activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: none, calmMode: () => false,
       automaticUpdateChecks: () => true, authorPictures: () => true, operations: () => ({}), integrating: () => ({}), branchMenu: none, activeRunKind: none,
@@ -578,6 +588,7 @@ describe("the commands of the key map", () => {
   function setup(overrides: object = {}) {
     const none = () => null;
     const store = {
+      openSpecs: () => ({}), activeOpenSpec: () => null, detailsCollapsed: () => false, sidebarCollapsed: () => false, overlay: () => null,
       activeId: () => "a", tabs: () => [tab("a"), tab("b")], activeSelection: none, activeChanges: none, activeDiff: signal<object | null>(null), activeGraph: none,
       activeComparison: none, activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: none,
       references: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true, diffLayout: () => "unified", ignoreWhitespace: () => false,
@@ -675,7 +686,7 @@ describe("the commands of the key map", () => {
     const { actions, listed } = setup({ showCommands: vi.fn() });
     actions.command("command-panel").run();
     const list = document.createElement("div");
-    list.dataset["testid"] = "file-list";
+    list.dataset["part"] = "file-list";
     const marked = vi.fn();
     list.addEventListener("togglemark", marked);
     expect(actions.command("mark-file", list).unavailable).toBeTruthy();
@@ -700,6 +711,7 @@ describe("the key file and the key hints", () => {
     const hints = signal(true);
     const layout = signal("default");
     const store = {
+      openSpecs: () => ({}), activeOpenSpec: () => null, detailsCollapsed: () => false, sidebarCollapsed: () => false,
       keyLayout: layout, setKeyLayout: (id: string) => layout.set(id), showCommands: vi.fn(),
       activeId: () => "a", tabs: () => [tab("a")], activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none,
       activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: none, references: () => ({}),
@@ -800,16 +812,17 @@ describe("the commands of the side panels", () => {
     };
     const none = () => null;
     const store = {
+      openSpecs: () => ({}), activeOpenSpec: () => null,
       activeId: () => "a", tabs: () => [tab("a")], activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none,
       activeStatus: () => ({ hasChanges: true }), activeChosen: none, activeWorkingTreeSelected: () => true, activeDraftRunning: () => false, activeDraftReason: none,
       references: () => ({}), operations: () => ({}), integrating: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
-      keyHints: () => true, overlay: none, sidebarCollapsed: sidebar, detailsCollapsed: details,
+      keyHints: () => true, keyLayout: () => "default", overlay: none, sidebarCollapsed: sidebar, detailsCollapsed: details,
       setSidebarCollapsed: flag(sidebar, "app-sidebar"), setDetailsCollapsed: flag(details, "app-details-panel"),
     };
     TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
     document.body.innerHTML = `<app-main-view><button id="main">m</button></app-main-view>
-<app-sidebar><div data-testid="sidebar-tree" tabindex="0" id="sidebar"></div></app-sidebar>
-<app-details-panel>${files ? '<div data-testid="file-list" tabindex="0" id="files"></div>' : ""}<div data-testid="commit-box"><input data-testid="commit-summary" id="summary"></div></app-details-panel>`;
+<app-sidebar><div data-part="sidebar-tree" tabindex="0" id="sidebar"></div></app-sidebar>
+<app-details-panel>${files ? '<div data-part="file-list" tabindex="0" id="files"></div>' : ""}<div data-part="commit-box"><input data-part="commit-summary" id="summary"></div></app-details-panel>`;
     const actions = TestBed.inject(Actions);
     const titles = () => actions.commands().filter((action) => action.id.startsWith("toggle-") && action.group === "View").map((action) => action.title);
     const collapsed = () => [sidebar(), details()];
@@ -851,6 +864,7 @@ describe("the commands of the OpenSpec folder", () => {
     const none = () => null;
     const activeOpenSpec = signal(folder);
     const store = {
+      detailsCollapsed: () => false, sidebarCollapsed: () => false,
       activeId: () => "a", tabs: () => [tab("a")], activeSelection: none, activeChanges: () => ({ parts: [] }), activeDiff: none, activeGraph: none, activeComparison: none,
       activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: none, references: () => ({}),
       operations: () => ({}), integrating: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
@@ -908,6 +922,7 @@ describe("the command All files", () => {
   function setup(listed: boolean) {
     const none = () => null;
     const store = {
+      openSpecs: () => ({}), activeOpenSpec: () => null, sidebarCollapsed: () => false, detailsCollapsed: () => false,
       activeId: () => "a", tabs: () => [tab("a")], activeSelection: none, activeChanges: () => (listed ? { parts: [] } : null), activeDiff: none, activeGraph: none, activeComparison: none,
       activeStatus: none, activeChosen: none, activeWorkingTreeSelected: () => false, activeDraftRunning: () => false, activeDraftReason: none, references: () => ({}),
       operations: () => ({}), integrating: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
@@ -944,10 +959,11 @@ describe("the commands on the list's cursor and the commit command", () => {
     const wip = signal(true);
     const status = signal<{ hasChanges: boolean } | null>({ hasChanges: true });
     const store = {
+      openSpecs: () => ({}), activeOpenSpec: () => null, sidebarCollapsed: () => false, detailsCollapsed: () => false,
       activeId: () => "a", tabs: () => [tab("a")], activeSelection: none, activeChanges: none, activeDiff: none, activeGraph: none, activeComparison: none,
       activeStatus: status, activeChosen: none, activeWorkingTreeSelected: wip, activeDraftRunning: () => false, activeDraftReason: none, references: () => ({}),
       operations: () => ({}), integrating: () => ({}), calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true,
-      writeFiles: vi.fn(async () => true), askConfirmation: vi.fn(), selectWorkingTree: vi.fn(), writes: () => ({}), notices: () => ({}),
+      writeFiles: vi.fn(async () => true), askConfirmation: vi.fn(), selectWorkingTree: vi.fn(), writes: () => ({}), notices: () => ({}), keyLayout: () => "default",
     };
     TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
     const actions = TestBed.inject(Actions);
@@ -967,7 +983,7 @@ describe("the commands on the list's cursor and the commit command", () => {
       readonly store = inject(AppStore);
       readonly groups = groups;
     }
-    TestBed.overrideTemplate(FileList, '<div data-testid="file-list" tabindex="0"></div>');
+    TestBed.overrideTemplate(FileList, '<div data-part="file-list" tabindex="0"></div>');
     const { store, actions } = setup();
     const chosen = signal(file("a.txt"));
     Object.assign(store, { activeChosen: chosen, activeDiff: () => ({ status: "ready" }), writes: () => ({}), overlay: () => null, activeToolbar: () => ({ buttons: {} }) });
@@ -976,12 +992,12 @@ describe("the commands on the list's cursor and the commit command", () => {
     document.body.append(fixture.nativeElement);
     fixture.detectChanges();
     const diff = document.body.appendChild(document.createElement("div"));
-    diff.dataset["testid"] = "diff-view";
+    diff.dataset["part"] = "diff";
     const stop = TestBed.inject(Keys).listen();
     const press = (target: Element, key: string, code: string, altKey = false) => target.dispatchEvent(new KeyboardEvent("keydown", { key, code, altKey, bubbles: true, cancelable: true }));
 
     press(diff, "ArrowDown", "ArrowDown", true);
-    press(fixture.nativeElement.querySelector('[data-testid="file-list"]'), " ", "Space");
+    press(fixture.nativeElement.querySelector('[data-part="file-list"]'), " ", "Space");
 
     expect(store.writeFiles.mock.calls.map((call: unknown[]) => call[2])).toMatchObject([[{ path: "b.txt" }]]);
     stop();
@@ -1158,7 +1174,7 @@ describe("ignoring untracked files and the menu of the uncommitted changes", () 
     const activeId = signal("a");
     const stash = signal(true);
     const store = {
-      activeId, tabs: () => [{ id: "a", path: "/work/app" }], writes: () => ({}), activeChanges: () => null, activeSelection: () => null, statuses: () => ({}), references: () => ({}),
+      activeId, keyLayout: () => "default", detailsCollapsed: () => false, tabs: () => [{ id: "a", path: "/work/app" }], writes: () => ({}), activeChanges: () => null, activeSelection: () => null, statuses: () => ({}), references: () => ({}),
       activeToolbar: () => ({ buttons: { stash: { enabled: stash() } } }),
       shownWorkingChanges: vi.fn((): ChangesData | null => null), readWorkingChanges: vi.fn(async () => lists([])),
       writeFiles: vi.fn(async () => true), ignoreFiles: vi.fn(async () => true), loadAgents: vi.fn(), askConfirmation: vi.fn(),

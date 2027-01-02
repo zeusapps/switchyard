@@ -12,13 +12,13 @@ afterEach(() => {
 
 const WINDOW = `
 <app-tab-bar><header><button role="tab" aria-selected="true" id="tab">one</button></header></app-tab-bar>
-<app-sidebar><div data-testid="sidebar-tree" tabindex="0" id="sidebar"></div></app-sidebar>
+<app-sidebar><div data-part="sidebar-tree" tabindex="0" id="sidebar"></div></app-sidebar>
 <app-main-view>
   <app-repo-toolbar><button id="fetch">Fetch</button></app-repo-toolbar>
-  <app-graph-view><div class="list"><div data-testid="graph" tabindex="0" id="graph"></div></div></app-graph-view>
+  <app-graph-view><div class="list"><div data-part="graph" tabindex="0" id="graph"></div></div></app-graph-view>
 </app-main-view>
-<app-details-panel><app-file-list><div data-testid="file-list" tabindex="0" id="files"></div></app-file-list>
-  <div data-testid="commit-box"><input data-testid="commit-summary" id="summary"></div>
+<app-details-panel><app-file-list><div data-part="file-list" tabindex="0" id="files"></div></app-file-list>
+  <div data-part="commit-box"><input data-part="commit-summary" id="summary"></div>
 </app-details-panel>`;
 
 /** The store's two flags, and the `inert` that the workspace gives a collapsed panel. */

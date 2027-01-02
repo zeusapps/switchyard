@@ -1,0 +1,24 @@
+qa-002, 2027-01-02, Windows. No run on a Mac. Every build and test through scripts/quiet.ps1 without -Full.
+
+dotnet build -c Release --no-restore           -> exit 0, 0 warnings, 0 errors
+dotnet test -c Release --no-build --no-restore -> exit 0, 1340 passed, 0 failed, 0 skipped, 6 m 18 s
+npm test (ui/)                                 -> exit 0, boundary check passed, 17 of 17 script tests, 1450 of 1450 unit tests in 97 files
+Edge, 8 specs, --workers=2 (listed: 142)       -> exit 0, 142 passed, 6.7 m
+WebKit for Windows, 7 specs, --workers=2 (listed: 136) -> exit 0, 128 passed, 8 skipped, 5.8 m
+./scripts/format.ps1 -Verify                   -> exit 0
+
+Skipped in WebKit (tests that the specs skip there): branch-trial-fixes.spec.ts:303 and :353, linked-folders.spec.ts:111, overlays.spec.ts:578 and :610.
+
+Specs: uncommitted-menu, branch-trial-fixes, overlays, all-files, linked-folders, worktree-creation, openspec-mode; in Edge also key-badges-screenshots,
+with SWITCHYARD_SCREENSHOT_DIR set to a temporary folder outside the repository.
+
+Pictures of "after", retaken, against the stored ones (pixels that differ, largest difference of a color channel):
+  link-rows-dark          same bytes
+  link-rows-light         12 px, 5 of 255, at the edges
+  link-rows-narrow-dark   10 px, 7 of 255, at the edges
+  link-rows-narrow-light  12 px, 5 of 255, at the edges
+  question-danger-*       same bytes
+  question-alternate-*    2353 px, all in x 297-356, the mascot (not drawn in the retaken picture)
+  question-primary-*      2353 px, all in x 297-356, the mascot (not drawn in the retaken picture)
+Stored pairs before/after: 8 of 10 the same bytes. link-rows-narrow-dark: 10 px, 7 of 255, at the edges.
+question-primary-light: 2353 px, all in x 297-356, the mascot.

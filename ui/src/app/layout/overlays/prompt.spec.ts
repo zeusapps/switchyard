@@ -21,6 +21,7 @@ function setup(reason: string | null = null) {
   const drafts = signal<Record<string, string>>({});
   const message = signal<string | null>(null);
   const store = {
+    keyHints: () => false,
     draftRuns: runs,
     stashDrafts: drafts,
     activeStashDraftReason: signal(reason),
@@ -70,7 +71,7 @@ describe("the key hints of a prompt", () => {
 
 describe("a prompt whose text can be refused", () => {
   it("stays open with the reason until the typing changes, and closes once the text is accepted", async () => {
-    const store = { activeStashDraftReason: signal(null), draftClientName: signal("Claude Code") };
+    const store = { keyHints: () => false, activeStashDraftReason: signal(null), draftClientName: signal("Claude Code") };
     TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
     const fixture = TestBed.createComponent(Prompt);
     const accept = vi.fn(async ({ name }: { name: string }) => (name === "../plans" ? "The folder must be inside the checkout." : null));

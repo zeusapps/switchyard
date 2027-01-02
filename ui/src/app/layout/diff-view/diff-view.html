@@ -1,5 +1,5 @@
 @if (open(); as item) {
-  <section class="viewer" tabindex="-1" data-testid="diff-view" [attr.data-layout]="sideBySide() ? 'sideBySide' : 'unified'" [attr.data-status]="item.status" [attr.data-unchanged]="unchanged() ? 'true' : null" [class.unchanged-view]="unchanged()" [class.stepped]="stepped()" (keydown)="pictureArrows($event)">
+  <section class="viewer" tabindex="-1" data-testid="diff-view" data-part="diff" [attr.data-layout]="sideBySide() ? 'sideBySide' : 'unified'" [attr.data-status]="item.status" [attr.data-unchanged]="unchanged() ? 'true' : null" [class.unchanged-view]="unchanged()" [class.stepped]="stepped()" (keydown)="pictureArrows($event)">
     <header class="toolbar">
       <div class="file-heading">
         <div class="path-row">
@@ -89,7 +89,7 @@
         }
       </div>
       @if (lineError(); as message) {
-        <div class="choice-error" role="alert" data-testid="lines-error">
+        <div class="choice-error" role="alert" data-testid="lines-error" data-part="notice">
           <pre>{{ message }}</pre>
           <button type="button" class="quiet" data-testid="lines-error-dismiss" aria-label="Dismiss the message" (click)="dismissLineError()">Dismiss</button>
         </div>
@@ -131,7 +131,7 @@
                 </nav>
                 }
                 <div class="markdown-reading-area">
-                  <article #markdownViewport class="markdown-document" tabindex="0" data-testid="markdown-document" aria-label="Rendered Markdown changes" (scroll)="markdownScrolled($event)">
+                  <article #markdownViewport class="markdown-document" tabindex="0" data-testid="markdown-document" data-part="markdown" aria-label="Rendered Markdown changes" (scroll)="markdownScrolled($event)">
                     <div #markdownContent class="markdown-content">
                       @for (block of preview.root; track block.id) {
                         <app-markdown-block-view [block]="block" [change]="activeMarkdownChange()" />

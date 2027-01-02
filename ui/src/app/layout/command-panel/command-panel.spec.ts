@@ -16,6 +16,7 @@ describe("CommandPanel", () => {
     const run = vi.fn();
     const find = (text = ""): Action => ({ id: "find-query", group: "Search", title: `Find commits for “${text}”`, run: () => run(text) });
     const store = {
+      keyHints: () => false,
       darkTheme: () => "switchyard", lightTheme: () => "switchyard", shownKind: () => "dark",
       previewColorTheme: vi.fn(), clearColorThemePreview: () => {}, dismissOverlay: () => {},
     };

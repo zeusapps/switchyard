@@ -1,0 +1,19 @@
+Windows. node probe.cjs <worktree root>, through scripts/quiet.ps1. Headless Edge, the Release build with --no-window and a disposable --data-dir.
+"MacIntel" is Edge on Windows with navigator.platform replaced. It is not a trial on a Mac.
+
+Win32 empty view title: Open repository (Ctrl+O) | tab bar title: Open repository (Ctrl+O)
+Win32 badge words: Ctrl+O visible true aria-hidden true
+Win32 lit with Control held: true
+Win32 hints off: visible badges 0 | title Open repository (Ctrl+O)
+Win32 search-previous Previous match (Shift+Enter)
+Win32 search-next Next match (Enter)
+Win32 search-close Close search (Esc)
+Win32 prompt status: Press Tab to complete feature/
+MacIntel empty view title: Open repository (Command+O) | tab bar title: Open repository (Command+O)
+MacIntel badge words: Command+O visible true aria-hidden true
+MacIntel lit with Meta held: true
+MacIntel hints off: visible badges 0 | title Open repository (Command+O)
+MacIntel search-previous Previous match (Shift+Enter)
+MacIntel search-next Next match (Enter)
+MacIntel search-close Close search (Esc)
+MacIntel prompt status: Press Tab to complete feature/

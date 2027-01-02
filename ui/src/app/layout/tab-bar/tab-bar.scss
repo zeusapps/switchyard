@@ -120,9 +120,9 @@ svg {
   @include controls.button-plain;
   margin-left: auto;
 
-  app-keys {
+  app-key-hint {
     margin-left: var(--space-2);
-    color: var(--muted);
+    font-size: inherit;
   }
 }
 
@@ -155,7 +155,7 @@ svg {
 
 @media (max-width: 950px) {
   header { gap: var(--space-2); }
-  .commands app-keys, .open app-key-hint, .panel app-key-hint { display: none; }
+  .commands app-key-hint, .open app-key-hint, .panel app-key-hint { display: none; }
 }
 
 .cdk-drag-preview {

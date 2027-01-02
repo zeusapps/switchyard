@@ -2,7 +2,7 @@
   <div class="filter">
     <input
       type="text"
-      data-testid="sidebar-filter"
+      data-testid="sidebar-filter" data-part="sidebar-filter"
       aria-label="Filter branches, tags, stashes and worktrees"
       placeholder="Filter"
       autocomplete="off"
@@ -30,7 +30,7 @@
         role="tree"
         tabindex="0"
         aria-label="Branches, remotes, worktrees, stashes and tags"
-        data-testid="sidebar-tree"
+        data-testid="sidebar-tree" data-part="sidebar-tree"
         data-drag-scroll
         [attr.aria-activedescendant]="activeDescendant()"
         (keydown)="keydown($event)"

@@ -38,6 +38,7 @@ describe("the diff by keys", () => {
     const changes = signal({ parts: [{ target: { kind: "unstaged" }, status: "ready", list: { files: files.map((path) => ({ path, status: "modified", conflicted: false })), added: 0, removed: 0 } }] });
     const layout = signal("unified");
     const store = {
+      keyLayout: () => "default", sidebarCollapsed: () => false, detailsCollapsed: () => false, activeOpenSpec: () => null, openSpecs: () => ({}),
       activeDiff, activeChosen: chosen, activeChanges: changes, activeId: () => "a", tabs: () => [], calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true, activeSelection: () => null, activeGraph: () => null,
       activeComparison: () => null, activeStatus: () => null, activeDraftRunning: () => false, activeDraftReason: () => null, references: () => ({}), operations: () => ({}), integrating: () => ({}), codeThemes: () => ({ light: null, dark: null }), overlay: () => null, writes: () => ({}), notices: () => ({}),
       diffLayout: layout, ignoreWhitespace: () => false, loadFileIcons: vi.fn(), fileIconFor: () => () => null, fileListMode: () => "path", activeCollapsedFolders: () => [], activeSummary: () => null,
@@ -98,8 +99,8 @@ describe("the diff by keys", () => {
     const closeDiff = vi.fn();
     Object.assign(store, { chooseFile: vi.fn(), closeDiff });
     const outside = document.body.appendChild(document.createElement("div"));
-    outside.innerHTML = '<app-graph-view><div class="list"><div data-testid="graph" tabindex="0"></div></div></app-graph-view><input>';
-    const [graph, field] = [outside.querySelector<HTMLElement>('[data-testid="graph"]')!, outside.querySelector("input")!];
+    outside.innerHTML = '<app-graph-view><div class="list"><div data-part="graph" tabindex="0"></div></div></app-graph-view><input>';
+    const [graph, field] = [outside.querySelector<HTMLElement>('[data-part="graph"]')!, outside.querySelector("input")!];
     actions.command("close-diff", field).run();
     expect(closeDiff).toHaveBeenCalledWith("a");
     expect(document.activeElement).toBe(graph);

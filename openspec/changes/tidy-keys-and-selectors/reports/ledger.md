@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2027-01-02 09:24
-- Stage: Gate A; the plan waits for the user
-- Target: none yet; the base commit is `34dac73`
-- Waiting for the user: approval of the plan
-- Next: after the approval, group 1 goes to the developer
+- Updated (UTC): 2027-01-02 12:03
+- Stage: 5. Accept; the change is accepted, and the PM commits it and makes the trial package
+- Target: `34dac73`, `head=86d37dd files=58 diff=aeae5ce9c7e8 untracked=2/2b8dc39edf6a`
+- Waiting for the user: nothing
+- Next: the change commit on the change branch, the trial package, then gate B
 
 ## Current orchestrator
 
@@ -24,19 +24,30 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Date (UTC) | Decision | Effect |
 | --- | --- | --- |
 | 2027-01-02 09:15 | The user agreed that the PM plans step 10l now, up to the approval of its plan | Planning only; no build before gate A |
+| 2027-01-02 09:31 | Gate A: the user approved the plan after a summary of the four corrections, the two visible changes (one word in a tooltip, a new tooltip on "Open repository" in the empty view), the corrected counts and what is left out | Groups 1 and 2 may be built, one after the other |
 
 ## Runs
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-
-No run has started.
+| dev-001 | developer | Claude Code / sonnet (role default) | none | Group 1, tasks 1.1-1.4 | `34dac73`, `diff=e3b0c44298fc` (no change yet) | 2027-01-02 09:33 | 2027-01-02 09:45 | handed off | the code of group 1, `screenshots/` | none |
+| dev-002 | developer | Claude Code / sonnet (role default) | none | Group 2, tasks 2.1-2.4 | `34dac73`, `diff=140e0b58597a` | 2027-01-02 09:45 | 2027-01-02 10:12 | handed off | the code of group 2, `docs/architecture.md` | none |
+| qa-001 | QA | Claude Code / claude-sonnet-5-6 (role default) | none | Final review of the finished change, with the full suites and WebKit | `34dac73`, `diff=98f2436278da` | 2027-01-02 10:12 | 2027-01-02 11:13 | handed off | `reports/qa-001.md`, `reports/evidence/qa-001/`, `screenshots/qa-001-*` | QA-001 to QA-030 |
+| analysis-001 | code analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Final review of the finished change | `34dac73`, `diff=98f2436278da` | 2027-01-02 10:12 | 2027-01-02 10:17 | handed off | `reports/analysis-001.md` | ANALYSIS-001 to ANALYSIS-030 |
+| dev-003 | developer | Claude Code / claude-sonnet-5-6 (role default) | none | Fix round 1 for ANALYSIS-001 (QA-001 is the same defect) | `34dac73`, `diff=98f2436278da` | 2027-01-02 11:19 | 2027-01-02 11:35 | handed off | the fix in the two style files, their templates, the check and its test, `docs/architecture.md`, `screenshots/step10l-fix-*` | none |
+| qa-002 | QA | Claude Code / claude-sonnet-5-6 (role default) | none | Recheck of QA-001 (ANALYSIS-001) with the regression of fix round 1; the full .NET suite on the last target | `34dac73`, `diff=aeae5ce9c7e8` | 2027-01-02 11:36 | 2027-01-02 12:01 | handed off | `reports/qa-002.md`, `reports/evidence/qa-002/`, `screenshots/qa-002-*` | QA-031 to QA-050 |
+| analysis-002 | code analyzer | Claude Code / claude-opus-5-6, effort high (role default) | none | Recheck of ANALYSIS-001 with the regression of fix round 1 | `34dac73`, `diff=aeae5ce9c7e8` | 2027-01-02 11:36 | 2027-01-02 11:38 | handed off | `reports/analysis-002.md` | ANALYSIS-031 to ANALYSIS-050 |
 
 ## Findings
 
-Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
+Open 0 · deferred 2 · verified 1 · dismissed 0 · duplicate 1
 
-No review has run yet.
+| ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ANALYSIS-002 | [analysis-001](analysis-001.md) | 2.3; design decision 6 | suggestion | no | deferred | none | not applicable |
+| ANALYSIS-003 | [analysis-001](analysis-001.md) | 2.1; design decision 4 | suggestion | no | deferred | none | not applicable |
+| ANALYSIS-001 | [analysis-001](analysis-001.md) | 2.1, 2.2, 2.4; design decisions 4 and 5 | warning | yes: the plan says that test ids are for tests only, and six style rules select by one | verified | dev-003 | [analysis-002](analysis-002.md), [qa-002](qa-002.md) |
+| QA-001 | [qa-001](qa-001.md) | 2.1, 2.2, 2.4; design decisions 4 and 5 | warning | yes, through ANALYSIS-001 | duplicate of ANALYSIS-001 | dev-003, with ANALYSIS-001 | [qa-002](qa-002.md), with ANALYSIS-001 |
 
 ## History
 
@@ -47,6 +58,72 @@ No review has run yet.
 - Counted on the base commit while planning: five texts with a key written by hand, four copied badges, five files of product code that select by a test id (the panels alone about twenty ids), and ten optional calls that exist for the specs. The roadmap note of the review named nine of the ten, and fewer places with test ids; the plan has the counts of the code.
 - Two small things in the plan are the PM's choices and are named at gate A: "Open repository" in the empty main view gets a tooltip with its key, because the shared badge is hidden from screen readers; and the check before the unit tests learns the rule on test ids.
 
+### 2027-01-02 09:33 · Build started
+
+- The plan is committed on the change branch as `86d37dd`. It holds records only.
+- dev-001 gets group 1. Its browser specs in Edge: the search, the completion of a name (in the prompt and in the window for a new worktree), the commit box with its drafts, the keyboard operation, the hints, the key layouts, and the new spec for the pictures.
+
+### 2027-01-02 09:45 · Group 1 handed off
+
+- dev-001: tasks 1.1 to 1.4 are built. On Windows: the restore, the Release build, the unit tests of the interface (1450) and the format check passed. In Edge with two workers, the seven named browser specs and the new spec for the pictures passed. Not run: the full browser suite, WebKit, the .NET tests, macOS.
+- The PM read the diff and the identity, which matches the handoff. The five texts use `keyWords`. The four buttons use `app-key-hint`, and the shared badge itself did not change. The empty main view has the tooltip of the tab bar's button.
+- Pictures: the PM compared the eight pairs byte for byte. Seven are the same. The empty view in dark differs; the developer says that the difference lies only inside the animated mascot, above the badge. QA checks this pair.
+- Two notes of the developer, both accepted: a badge that the setting hides keeps its element, so one line of a browser spec that counted the element of Commit's badge went, and the line before it covers the case; the words on a Mac have a unit test for "Open repository" only, and the tooltips of the search are checked in Edge on Windows, because the graph view has no unit spec.
+- dev-002 gets group 2. Its browser specs in Edge: the keyboard operation, the keyboard scenario, the diff by keyboard, the hints, the side panels, the OpenSpec mode, the tabs, the removal of a worktree and the overlays.
+
+### 2027-01-02 10:12 · Group 2 handed off, final review started
+
+- dev-002: tasks 2.1 to 2.4 are built. On Windows: the check, 16 tests of the scripts, the unit tests of the interface (1450), the Release build and the format check passed. In Edge with two workers, the nine named browser specs passed. Not run: the full browser suite, WebKit, the .NET tests, macOS.
+- The PM read the product side of the diff and the identity, which matches the handoff. A search finds no selector by test id and no optional call on the store or the panels service in product code. Eight notices carry `data-part="notice"`. The active tab is found by the tab bar's selector and the role.
+- 17 unit specs got store members. Six specs also changed their stand-in pages from test ids to `data-part`; the developer says that no expected value changed. QA checks this.
+- The check script takes the folder as an argument, so that its test can give it small folders. Accepted.
+- Seen by the PM while reading, left to the analyzer: the key layout still has a fallback value after its optional call went.
+- qa-001 runs the full .NET suite, the unit tests, the full browser suite in Edge and the specs of the changed views in WebKit. analysis-001 runs only single tests. No visible check applies.
+
+### 2027-01-02 10:17 · Analyzer's report triaged
+
+- analysis-001: the identity is the same before and after. The analyzer ran no test; its findings come from reading.
+- ANALYSIS-001, gated: two style files of the app select by a test id in six rules, the check reads only `.ts` files, and the new sentence of `docs/architecture.md` is therefore false for styles. The rules are older than the change; the plan counted only code files, which was the PM's miss. The fix is clear and inside the scope: the rules use classes, the look stays, and the check reads the style files too. The other choice, to narrow the sentence of the document, would leave the plan's own statement half done. The fix waits for QA's report, because a write now would change QA's target.
+- The PM narrows the analyzer's proposal in one point: the class `primary` of the confirm button stays, so that no spec loses an expected value.
+- ANALYSIS-002, deferred by the `triage` policy (a suggestion, and `review.suggestions` is `defer`): four fallbacks stayed after their optional calls went. They do no harm. Named at gate B, so that the user can ask for them.
+- ANALYSIS-003, deferred in the same way: the place "graph" of the key handler has a second selector that can never match by itself.
+- The analyzer had no finding on the repeated names of the parts, the folder argument of the check, or the repeated defaults in the specs. It names for step 10o that the tooltip "name (key)" is written by hand in five places.
+
+### 2027-01-02 11:19 · QA's report triaged, fix round 1 assigned
+
+- qa-001: the identity is the same before and after. All checks ran on Windows. Passed: the Release build, the full .NET suite (1340), the unit tests of the interface (1450, and 16 tests of the scripts), the format check, and 14 specs in WebKit for Windows (229 passed, 20 skipped). The four scenarios hold. The words for a Mac are checked only on Windows, by a unit test and by a probe with a replaced platform name. The macOS check is open.
+- The full browser suite in Edge: 813 passed, 141 skipped, 1 failed. The failed test is `worktree-removal.spec.ts:186`, the cleanup of finished worktrees. It ran out of its 60 seconds in the full run, which took 38.7 minutes with two workers. It passed alone in Edge in 11 seconds and in the WebKit run. The change touches neither the backend nor the cleanup window. QA did not run it on the base commit. The PM's decision: it is not a finding of this change, and it gets no ID. It is named at gate B as a test that can run out of time under load.
+- QA-001: a duplicate of ANALYSIS-001. QA found the same six style rules and the same gap in the check before it read the analyzer's report. ANALYSIS-001 is the canonical finding, and both reports stay.
+- The picture pair of the empty main view in dark: QA counted 857 different pixels, all inside the mascot, with at most 2 of 255 in one channel. The heading, the button and the badge are the same. Accepted.
+- QA confirms two notes of the build: no expected value changed in the unit specs, and the line that went from a browser spec is still covered by the line before it.
+- ANALYSIS-001, fix round 1, to dev-003: the six rules select by a class, with the same look; the check reads the style files for the rule on test ids, with a case in its test; the sentence of `docs/architecture.md` is true. The class `primary` of the confirm button stays. Pictures of the touched states before and after, in light and dark, prove the look.
+- The rechecks after the fix: the analyzer rechecks ANALYSIS-001, and QA rechecks QA-001 with the regression. QA runs the unit tests, the browser specs of the touched views in Edge and in WebKit for Windows, and the full .NET suite, because this is the last target before the trial package. The full browser suite does not run again: the fix changes three style rules of the question, three of the file list and the check script, and the profile gives a recheck of a small fix only the related tests. The coverage of qa-001 carries forward for the rest of the suite.
+
+### 2027-01-02 11:36 · Fix round 1 handed off, rechecks started
+
+- dev-003, ANALYSIS-001 and QA-001: the six style rules select by classes. In the question, Cancel has the class `cancel`, and the confirm button has `danger` when it is not primary, so the two rules by test id went and the older rule for `danger` gives the look. The class `primary` keeps its condition. In the file list, the target of a link in a file row has `file-link-target`, and the tag of the entry type has `entry-type`. The check reads the style files for the rule on test ids: those of the given folder, and without an argument all of `ui/src`, the five shared style files included. Its test has a case for a style file. The sentence of `docs/architecture.md` names the style files.
+- On Windows, by the developer: the unit tests of the interface (1450, and 17 tests of the scripts), the Release build and the format check passed. In Edge with two workers, the seven named browser specs passed (128 passed, 8 skipped picture tests), and the picture spec passed. Not run: the full browser suite, WebKit, the .NET tests, macOS.
+- The PM read the fix and the identity, which matches the handoff: `files=58 diff=aeae5ce9c7e8 untracked=2/2b8dc39edf6a`. No style file of `ui/src` names a test id, and the check passes on the app. The PM compared the weight of the rules: the new rule for the danger look weighs more than the old one, but less than the plain button's rules for hover and for a pressed button, so these states look as before. It weighs more than the rule for a disabled button; the confirm button is never disabled. QA probes the states.
+- Pictures: 20 new ones, ten pairs of before and after, for a question with a danger button, a primary button and an alternate button, and for the rows of a link at normal width and in a narrow list, in light and dark. The PM compared the pairs byte for byte: eight are the same. The primary question in light differs because the picture of before has no mascot yet; the buttons look the same. The narrow list in dark differs in a few pixels at the edge, by the developer's count ten. QA judges both pairs. The 16 earlier pictures were not written again.
+- qa-002 rechecks QA-001 and the regression: the unit tests, the seven browser specs of the touched views in Edge and in WebKit for Windows, the pictures, a probe of the buttons' states, and the full .NET suite. analysis-002 rechecks ANALYSIS-001 by reading and runs no heavy test.
+
+### 2027-01-02 11:39 · analysis-002 returned
+
+- analysis-002, ANALYSIS-001: the analyzer reports the finding as corrected, with no new finding. The identity is the same before and after. It ran the check on the app (passes), on a temporary folder with the two style files of the base commit (fails and names both), and the four tests of the script (pass). It compared the weight and the order of the rules by reading: the buttons of a question look the same at rest, on hover, pressed and with the focus. Only a disabled button would differ, and no button of a question can be disabled. The rules for the rows of a link keep their weight, order and declarations. The new class names collide with no other rule.
+- Two observations of the analyzer with no finding: the class `primary` of the confirm button has no style rule any more and only browser specs read it, which the PM decided; and the message of the check names `data-part` also for a style file, where a class is meant. The message names the right file.
+- The PM waits for qa-002, which measures the states in a browser and compares the pictures, before it marks ANALYSIS-001 verified.
+
+### 2027-01-02 12:03 · Rechecks triaged, the change accepted
+
+- qa-002: the identity is the same before and after. On Windows: the Release build, the full .NET suite (1340), the unit tests of the interface (1450, and 17 tests of the scripts), eight specs in Edge (142 passed), the seven specs of the touched views in WebKit for Windows (128 passed, 8 that the specs skip there) and the format check passed. No finding. QA repeated the reproduction of QA-001: the check fails on a style file that selects by a test id and names it, also for a shared style file.
+- The buttons of a question, measured by QA in the built app in Edge, in light and dark: Cancel, a danger confirm button, a primary confirm button and an alternate button with danger have the colors of their rules at rest, and the plain button's backgrounds on hover and while pressed. That this is the same as before the fix is derived from the rules, by QA and by the analyzer; nobody built the base commit to measure it. An alternate button without danger was not opened; its rules did not change.
+- Pictures: QA confirms that eight of the ten pairs are the same byte for byte. The narrow list in dark differs in 10 pixels at the edges, by at most 7 of 255, which is smoothing. The primary question in light differs only in the place of the mascot, which the picture of before does not have. QA took the pictures of after again: the danger questions are the same bytes, and the others differ at the edges or in the mascot only. So the picture spec can take a question before the mascot is drawn. This is a limit of the picture spec and not of the app. No finding; the PM leaves it and names it in the completion note.
+- QA also found: no expected value of an existing spec changed in fix round 1, no test id left a template, and the hygiene check passes over the files of the fix, the 20 pictures, the ledger, and its own report and evidence.
+- ANALYSIS-001: verified by the PM, with analysis-002 and qa-002 as independent evidence. QA-001 closes with it as its duplicate.
+- The PM's own look at the result: the probe of qa-001 ran again on the accepted target, with the built app and no window. It reads "Open repository (Ctrl+O)" in the empty main view and in the tab bar, also with the key hints off; the badge with its words; the three tooltips of the search, with "Esc"; and "Press Tab to complete" with the name. With a replaced platform name it reads "Command+O". The PM viewed pictures of the commit box, the empty main view, the questions and the rows of a link.
+- Coverage that carries forward from qa-001 and analysis-001 to the accepted target: everything that fix round 1 did not touch. The fix changed three style rules of the question, three of the file list, four lines of two templates, the check script with its test, one sentence of the document and the picture spec. The full .NET suite ran again on the accepted target.
+- The PM accepts the change. Tasks 1.1 to 2.4 are checked. Task 3.1, the roadmap status with the completion note, follows the user's decision at gate B, because the note says what the user tried.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -56,9 +133,9 @@ None.
 
 ## Completion
 
-- Current reports: none
-- Acceptance: not started
-- Findings: none
-- Gaps not verified: everything; nothing is built
+- Current reports: for the whole change, [qa-001](qa-001.md) and [analysis-001](analysis-001.md) on `diff=98f2436278da`; for fix round 1 and its regression, [qa-002](qa-002.md) and [analysis-002](analysis-002.md) on the accepted target, `diff=aeae5ce9c7e8`. The History entry of the acceptance says what carries forward.
+- Acceptance: the four scenarios of "Keys named in text" hold on Windows, by browser specs, unit tests and a probe of the built app with no window (qa-001; the PM ran the probe again on the accepted target). Tasks 1.1 to 2.4 hold (qa-001, and qa-002 for 2.1, 2.2 and 2.4). 18 pairs of pictures of before and after, in light and dark, are in `screenshots/`.
+- Findings: 1 verified (ANALYSIS-001), 1 duplicate (QA-001), 2 deferred (ANALYSIS-002, ANALYSIS-003). None is open.
+- Gaps not verified: nothing ran on a Mac; the words for a Mac are checked on Windows only, by a unit test and by a probe with a replaced platform name. The full browser suite in Edge did not run after fix round 1; the specs of the touched views did. One test of the full suite, `worktree-removal.spec.ts:186`, ran out of time once in the full run before the fix, and passed alone and in WebKit; nobody ran it on the base commit. The look of the buttons before the fix is derived from the rules, not measured. The user's trial at gate B is open.
 - Commit: not yet committed, and its CI run: not run
-- OpenSpec tasks: 0 of 9 done
+- OpenSpec tasks: 8 of 9 done; 3.1 follows gate B

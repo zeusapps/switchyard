@@ -5,6 +5,7 @@ import { AppStore } from "../../state/app.store";
 import type { Prompt as PromptSpec, PromptResult } from "../../state/with-overlay";
 import { NameAnswer, nameState } from "./prompt-validation";
 import { DialogKeys } from "../keyboard/dialog-keys";
+import { KeyWords } from "../keyboard/keycaps";
 
 /** How long the typing has to pause before the name is sent to the backend. */
 export const NAME_CHECK_DELAY_MS = 200;
@@ -15,7 +16,7 @@ export const NAME_CHECK_DELAY_MS = 200;
  */
 @Component({
   selector: "app-prompt",
-  imports: [Mascot, DialogKeys],
+  imports: [Mascot, DialogKeys, KeyWords],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./prompt.html",
   styleUrl: "./prompt.scss",

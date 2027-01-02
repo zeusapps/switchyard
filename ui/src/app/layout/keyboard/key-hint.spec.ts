@@ -12,6 +12,7 @@ function toolbar() {
   const on = { enabled: true, reason: null, working: false };
   const hints = signal(true);
   const store = {
+    keyLayout: () => "default",
     keyHints: hints, activeWaiting: () => null,
     activeToolbar: () => ({ ahead: 0, behind: 0, buttons: { fetch: on, pull: on, push: on, updateAll: on, branch: on, stash: on, pop: on } }),
   };

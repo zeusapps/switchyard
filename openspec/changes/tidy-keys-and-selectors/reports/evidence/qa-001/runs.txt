@@ -1,0 +1,33 @@
+Windows. Results of the runs, through scripts/quiet.ps1 without -Full.
+
+dotnet test -c Release --no-build --no-restore
+Passed!  - Failed:     0, Passed:  1340, Skipped:     0, Total:  1340, Duration: 4 m 47 s - ZeusApps.Git.Tests.dll (net10.0)
+DOTNET=0
+
+npm test
+ℹ tests 16
+ℹ pass 16
+ℹ fail 0
+ Test Files  97 passed (97)
+UNIT=0
+
+npx playwright test --workers=2 (Edge)
+  1 failed
+    e2e\worktree-removal.spec.ts:186:5 › finished worktrees are marked, and the cleanup removes the ones without anything to lose 
+  141 skipped
+  813 passed (38.7m)
+E2E=1
+
+npx playwright test worktree-removal\.spec --workers=2 (Edge, rerun)
+  ✓   7 e2e\worktree-removal.spec.ts:186:5 › finished worktrees are marked, and the cleanup removes the ones without anything to lose (11.0s)
+  10 passed (1.1m)
+
+SWITCHYARD_BROWSER=webkit, --list
+Total: 249 tests in 14 files
+SWITCHYARD_BROWSER=webkit, run
+
+  20 skipped
+  229 passed (10.6m)
+WEBKIT=0
+
+./scripts/format.ps1 -Verify -> exit 0

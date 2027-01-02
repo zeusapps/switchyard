@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 function setup(key: string, hint = true) {
-  TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: { overlay: () => null } }, { provide: RefActions, useValue: {} }] });
+  TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: { overlay: () => null, keyLayout: () => "default" } }, { provide: RefActions, useValue: {} }] });
   stop = TestBed.inject(Keys).listen();
   const fixture = TestBed.createComponent(Keycaps);
   fixture.componentRef.setInput("key", key);

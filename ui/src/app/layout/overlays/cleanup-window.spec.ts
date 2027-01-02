@@ -15,6 +15,7 @@ it("chooses only what loses nothing, removes the chosen ones with one confirmati
     tree("/work/locked", "merged", { refusal: { message: "The worktree is locked in git." } }),
   ];
   const store = {
+    keyHints: () => false,
     activeId: () => "main",
     tabs: () => [tab("main", { path: "/work/app", isMain: true, mainPath: "/work/app", group: "g", groupName: "app" })],
     readFinishedWorktrees: vi.fn(async () => listed),
@@ -62,6 +63,7 @@ it("offers nothing that needs git when the last tab of the repository has gone",
   const tabs = signal([tab("wt", { path: "/work/only", mainPath: "/work/app", isMain: false, group: "g", groupName: "app" })]);
   const listed = [tree("/work/only", "merged"), tree("/work/busy", "merged")];
   const store = {
+    keyHints: () => false,
     activeId: () => "wt",
     tabs,
     readFinishedWorktrees: vi.fn(async () => listed),
@@ -91,6 +93,7 @@ async function cleanup(listed: ReturnType<typeof tree>[], ...answers: ReturnType
   const removeWorktrees = vi.fn();
   for (const answer of answers) removeWorktrees.mockResolvedValueOnce(answer);
   const store = {
+    keyHints: () => false,
     activeId: () => "main",
     tabs: () => [tab("main", { path: "/work/app", isMain: true, mainPath: "/work/app", group: "g", groupName: "app" })],
     readFinishedWorktrees: vi.fn(async () => listed),

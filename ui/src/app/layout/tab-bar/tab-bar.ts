@@ -3,7 +3,6 @@ import { CdkScrollable } from "@angular/cdk/scrolling";
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, inject, untracked, viewChild } from "@angular/core";
 import { ThemePicker } from "../../shared/theme-picker/theme-picker";
 import { MenuItem } from "../../shared/menu-target";
-import { Keycaps } from "../keyboard/keycaps";
 import { KeyHint } from "../keyboard/key-hint";
 import { Side, SidePanels } from "../keyboard/side-panels";
 import { AppStore } from "../../state/app.store";
@@ -17,7 +16,7 @@ import { TabItem } from "./tab-item";
 @Component({
   selector: "app-tab-bar",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuItem, NameField, TabItem, ThemePicker, DragDropModule, CdkScrollable, KeyHint, Keycaps, RowKeys],
+  imports: [MenuItem, NameField, TabItem, ThemePicker, DragDropModule, CdkScrollable, KeyHint, RowKeys],
   templateUrl: "./tab-bar.html",
   styleUrl: "./tab-bar.scss",
 })
@@ -30,7 +29,6 @@ export class TabBar {
     { side: "details", command: "toggle-details", name: "Details panel", word: "details panel", edge: 10 },
   ];
   protected readonly commandsShortcut = computed(() => this.keys.text("command-panel"));
-  protected readonly commandsKey = computed(() => this.keys.key("command-panel"));
   protected readonly shortcut = computed(() => this.keys.text("open"));
   protected readonly items = computed(() => barItems(this.store.tabs()));
   private readonly list = viewChild.required<ElementRef<HTMLElement>>("list");

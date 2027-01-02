@@ -28,6 +28,7 @@ function setup() {
   const references = { local: [], remotes: [], tags: [], stashes: [], worktrees: [], head: { hash: null, branch: null } };
   const panels = { sidebarCollapsed: signal(false), detailsCollapsed: signal(false) };
   const store = {
+    keyLayout: () => "default", activeOpenSpec: () => null, openSpecs: () => ({}),
     ...panels,
     setSidebarCollapsed: (collapsed: boolean) => panels.sidebarCollapsed.set(collapsed),
     setDetailsCollapsed: (collapsed: boolean) => panels.detailsCollapsed.set(collapsed),
@@ -55,9 +56,9 @@ function focused(html: string): HTMLElement {
 }
 
 const GRAPH = '<app-graph-view><div data-focus tabindex="0"></div></app-graph-view>';
-const LIST = '<app-file-list><div data-testid="file-list" aria-activedescendant="row" data-focus tabindex="0"></div></app-file-list>';
-const DIFF = '<div data-testid="diff-view"><div class="diff-viewport" aria-activedescendant="line" data-focus tabindex="0"></div></div>';
-const SUMMARY = '<div data-testid="commit-box"><input data-focus></div>';
+const LIST = '<app-file-list><div data-part="file-list" aria-activedescendant="row" data-focus tabindex="0"></div></app-file-list>';
+const DIFF = '<div data-part="diff"><div class="diff-viewport" aria-activedescendant="line" data-focus tabindex="0"></div></div>';
+const SUMMARY = '<div data-part="commit-box"><input data-focus></div>';
 
 function press(key: string, options: KeyboardEventInit = {}, target: Element = document.body): KeyboardEvent {
   const code = /^[a-z]$/i.test(key) ? "Key" + key.toUpperCase() : key === " " ? "Space" : key;
@@ -125,7 +126,7 @@ describe("the keys that worked before", () => {
   it("leaves Escape in a text field to the field", () => {
     const { store, diff } = setup();
     diff.set({ status: "loading", file: {} });
-    const fields = [SUMMARY, '<div data-testid="commit-box"><textarea data-focus></textarea></div>', '<app-graph-view><input type="text" data-focus></app-graph-view>'];
+    const fields = [SUMMARY, '<div data-part="commit-box"><textarea data-focus></textarea></div>', '<app-graph-view><input type="text" data-focus></app-graph-view>'];
     for (const html of fields) expect(press("Escape", {}, focused(html)).defaultPrevented).toBe(false);
     expect(store.closeDiff).not.toHaveBeenCalled();
     // A check box is not a place where the user types.
@@ -159,8 +160,8 @@ describe("the keys that worked before", () => {
 
   it("takes Space in a diff without lines to choose, to say why, and leaves it to a button of the diff", () => {
     setup();
-    expect(press(" ", {}, focused('<div data-testid="diff-view"><div class="diff-viewport" data-focus></div></div>')).defaultPrevented).toBe(true);
-    expect(press(" ", {}, focused('<div data-testid="diff-view"><button data-focus></button></div>')).defaultPrevented).toBe(false);
+    expect(press(" ", {}, focused('<div data-part="diff"><div class="diff-viewport" data-focus></div></div>')).defaultPrevented).toBe(true);
+    expect(press(" ", {}, focused('<div data-part="diff"><button data-focus></button></div>')).defaultPrevented).toBe(false);
   });
 
   it("opens the menu with the menu key and Shift+F10, not in a field", () => {
@@ -247,9 +248,9 @@ describe("the panel keys", () => {
   it("move the focus before the next key arrives, so that it is not typed into the field that was left", () => {
     const { store, keys } = setup();
     store.activeWorkingTreeSelected = () => true;
-    const field = focused('<app-sidebar><input data-testid="sidebar-filter" data-focus></app-sidebar>');
+    const field = focused('<app-sidebar><input data-part="sidebar-filter" data-focus></app-sidebar>');
     const diff = focused(`<app-main-view>${DIFF}</app-main-view>`);
-    const summary = focused(`<app-details-panel>${SUMMARY.replace("<input", '<input data-testid="commit-summary"')}</app-details-panel>`);
+    const summary = focused(`<app-details-panel>${SUMMARY.replace("<input", '<input data-part="commit-summary"')}</app-details-panel>`);
     for (const [key, options, to] of [["2", { altKey: true, code: "Digit2" }, diff], ["4", { altKey: true, code: "Digit4" }, summary], ["F6", {}, diff]] as const) {
       field.focus();
       // No timer runs between the key and the look at the focus.

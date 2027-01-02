@@ -9,10 +9,10 @@ import { Panels } from "./panels";
 
 /** The panels by what holds them. The first that holds the focus is the place of the key. */
 const PANELS: readonly [Place, string][] = [
-  ["commitMessage", '[data-testid="commit-box"]'],
+  ["commitMessage", '[data-part="commit-box"]'],
   ["fileList", "app-file-list, app-openspec-list"],
-  ["diff", '[data-testid="diff-view"]'],
-  ["graph", 'app-graph-view, [data-testid="graph"]'],
+  ["diff", '[data-part="diff"]'],
+  ["graph", 'app-graph-view, [data-part="graph"]'],
   ["sidebar", "app-sidebar"],
 ];
 

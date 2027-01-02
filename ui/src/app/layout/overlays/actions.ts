@@ -233,7 +233,7 @@ export class Actions {
 
   constructor() {
     // The saved choice of the layout, which arrives with the preferences, and every later one.
-    effect(() => this.keys.layout.set(this.store.keyLayout?.() ?? KEY_LAYOUTS[0].id));
+    effect(() => this.keys.layout.set(this.store.keyLayout() ?? KEY_LAYOUTS[0].id));
   }
 
   /** The choices of the key layout, for the command panel and the shortcuts screen. */
@@ -290,7 +290,7 @@ export class Actions {
   setFileList(mode: FileListMode): void {
     this.sides.open("details");
     this.panels.list()?.hold(true);
-    const before = this.panels.current?.() === "files" ? this.panels.entry("files") : null;
+    const before = this.panels.current() === "files" ? this.panels.entry("files") : null;
     this.store.setFileListMode(mode);
     if (!before) return;
     const follow = () => {
@@ -774,7 +774,7 @@ export class Actions {
       ...action,
       run: () => {
         action.run();
-        if (this.store.overlay?.()) this.app.tick();
+        if (this.store.overlay()) this.app.tick();
       },
     };
   }
@@ -796,7 +796,7 @@ export class Actions {
       case "mark-file":
       case "toggle-line": {
         // The control has the focus itself, not one of its buttons, and its keyboard stands on a row or a line.
-        const control = id === "mark-file" ? '[data-testid="file-list"]' : ".diff-viewport";
+        const control = id === "mark-file" ? '[data-part="file-list"]' : ".diff-viewport";
         if (!element?.matches(`${control}[aria-activedescendant]`)) return cannot("Nothing can be chosen here.");
         return can(() => element.dispatchEvent(new Event(id === "mark-file" ? "togglemark" : "toggleline")));
       }
@@ -876,7 +876,7 @@ export class Actions {
       case "commit": {
         const box = this.commitControls();
         // From the command panel, which has the focus, the panel that had it before counts.
-        const inMessage = element ? !!element.closest('[data-testid="commit-box"]') : this.panels.current() === "message";
+        const inMessage = element ? !!element.closest('[data-part="commit-box"]') : this.panels.current() === "message";
         if (!box || !inMessage) return this.toMessage(can, cannot, !!element);
         const reason = box.reason();
         return reason === null || box.drafts() ? can(() => box.commit()) : cannot(reason);
@@ -900,7 +900,7 @@ export class Actions {
   /** Whether a command acts in the diff: what has the focus is in it, or, from the command panel, the main view had it before. */
   private inDiff(element: HTMLElement | null): boolean {
     if (!this.store.activeDiff()) return false;
-    return element ? !!element.closest('[data-testid="diff-view"]') : this.panels.current() === "main";
+    return element ? !!element.closest('[data-part="diff"]') : this.panels.current() === "main";
   }
 
   /** Stages or unstages the whole file that the diff shows (design decision 12). */
@@ -1024,9 +1024,9 @@ export class Actions {
     const add = (group: string, command: string, run: () => void) => actions.push({ group, id: command, title: commandOf(command)!.title, run, shortcut: this.keys.key(command) });
     if (!id) return actions;
     // As the other modes, it needs a file list to show.
-    if (store.activeOpenSpec?.() && store.activeChanges()) add("Files", "show-openspec", () => this.setFileList("openspec"));
+    if (store.activeOpenSpec() && store.activeChanges()) add("Files", "show-openspec", () => this.setFileList("openspec"));
     // The overview says what the setting is now, which the prompt starts from.
-    if (store.openSpecs?.()[id]) add("Repository", "openspec-place", () => this.askOpenSpecPlace(id));
+    if (store.openSpecs()[id]) add("Repository", "openspec-place", () => this.askOpenSpecPlace(id));
     return actions;
   });
 
@@ -1139,7 +1139,7 @@ export class Actions {
       if (all.discard) add("Changes", "discard-all", "Discard all", all.discard);
       if (all.unstage) add("Changes", "unstage-all", "Unstage all", all.unstage);
     }
-    const operation = id ? store.operations?.()[id] : undefined;
+    const operation = id ? store.operations()[id] : undefined;
     if (id && operation && !store.integrating()[id]) {
       if (operation.conflicted === 0) add("Sync", "continue-operation", "Continue the merge or rebase", () => void store.continueOperation(id));
       add("Sync", "abort-operation", "Abort the merge or rebase", () => this.abortOperation(id));

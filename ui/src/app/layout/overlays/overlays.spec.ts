@@ -64,6 +64,7 @@ describe("a question that Escape closes", () => {
   function setup() {
     const overlay = signal<object | null>(null);
     const store = {
+      keyHints: () => false,
       overlay, activeId: () => null, activeTab: () => null, tabs: () => [], preparedForcePush: () => ({}), references: () => ({}), branchMenu: () => null,
       clearUnopened: vi.fn(), startRename: vi.fn(), agentsAt: () => [], dismissOverlay: () => overlay.set(null),
     };

@@ -11,13 +11,13 @@ afterEach(() => {
 
 const WINDOW = `
 <app-tab-bar><header><button role="tab" aria-selected="false">one</button><button role="tab" aria-selected="true" id="tab">two</button></header></app-tab-bar>
-<app-sidebar><div data-testid="sidebar-tree" tabindex="0" id="sidebar"></div></app-sidebar>
+<app-sidebar><div data-part="sidebar-tree" tabindex="0" id="sidebar"></div></app-sidebar>
 <app-main-view>
   <app-repo-toolbar><button id="fetch">Fetch</button><button>Pull</button></app-repo-toolbar>
-  <app-graph-view><div class="list"><div data-testid="graph" tabindex="0" id="graph"></div></div></app-graph-view>
+  <app-graph-view><div class="list"><div data-part="graph" tabindex="0" id="graph"></div></div></app-graph-view>
 </app-main-view>
-<app-details-panel><button id="mode">List</button><app-file-list><div data-testid="file-list" tabindex="0" id="files"></div></app-file-list>
-  <div data-testid="commit-box"><input data-testid="commit-summary" id="summary"><textarea data-testid="commit-description" id="description"></textarea></div>
+<app-details-panel><button id="mode">List</button><app-file-list><div data-part="file-list" tabindex="0" id="files"></div></app-file-list>
+  <div data-part="commit-box"><input data-part="commit-summary" id="summary"><textarea data-part="commit-description" id="description"></textarea></div>
 </app-details-panel>`;
 
 function setup() {
@@ -42,7 +42,7 @@ describe("the walk of the panels", () => {
 
   it("skips a panel that is not shown", () => {
     const { panels, focus, walk } = setup();
-    document.querySelector('[data-testid="commit-box"]')!.remove();
+    document.querySelector('[data-part="commit-box"]')!.remove();
     document.querySelector("app-repo-toolbar")!.setAttribute("hidden", "");
     focus("files");
     expect(walk(3)).toEqual(["tab", "sidebar", "graph"]);
@@ -52,7 +52,7 @@ describe("the walk of the panels", () => {
 
   it("puts the OpenSpec list at the place of the changed files", () => {
     const { focus, walk } = setup();
-    document.querySelector("app-file-list")!.outerHTML = '<app-openspec-list><div data-testid="openspec-list" tabindex="0" id="openspec"></div></app-openspec-list>';
+    document.querySelector("app-file-list")!.outerHTML = '<app-openspec-list><div data-part="openspec-list" tabindex="0" id="openspec"></div></app-openspec-list>';
     focus("graph");
     expect(walk(2)).toEqual(["openspec", "summary"]);
   });
@@ -60,7 +60,7 @@ describe("the walk of the panels", () => {
   it("takes a shown notice as the first panel, at its first offered action, and never goes there by itself", () => {
     const { focus, walk, at } = setup();
     focus("graph");
-    document.querySelector("app-main-view")!.insertAdjacentHTML("afterbegin", '<div data-testid="repo-notice"><button id="pull">Pull</button><button id="force">Force push</button></div>');
+    document.querySelector("app-main-view")!.insertAdjacentHTML("afterbegin", '<div data-part="notice"><button id="pull">Pull</button><button id="force">Force push</button></div>');
     expect(at()).toBe("graph");
     focus("description");
     expect(walk(2)).toEqual(["pull", "tab"]);
@@ -72,10 +72,10 @@ describe("the walk of the panels", () => {
   it("moves the focus on when the notice that held it changes or goes: to the new notice's first button, else to the main view", async () => {
     const { focus, at } = setup();
     // Without the commit box: a wait for it that another spec left behind then takes nothing.
-    document.querySelector('[data-testid="commit-box"]')!.remove();
+    document.querySelector('[data-part="commit-box"]')!.remove();
     const main = document.querySelector("app-main-view")!;
     const notice = (id: string) => {
-      main.insertAdjacentHTML("afterbegin", `<div data-testid="repo-notice" id="n-${id}"><button id="${id}">${id}</button></div>`);
+      main.insertAdjacentHTML("afterbegin", `<div data-part="notice" id="n-${id}"><button id="${id}">${id}</button></div>`);
       return () => document.getElementById(`n-${id}`)!.remove();
     };
     const first = notice("pull");
@@ -119,7 +119,7 @@ describe("the walk of the panels", () => {
     document.querySelector("app-graph-view")!.classList.add("hidden");
     document.querySelector("app-main-view")!.insertAdjacentHTML(
       "beforeend",
-      '<div data-testid="diff-view" tabindex="-1"><button id="unified">Unified</button><input type="checkbox" id="whole"><article data-testid="markdown-document" tabindex="0" id="document"></article><div class="diff-viewport" tabindex="0" id="diff"><button id="hunk">Stage hunk</button></div></div>',
+      '<div data-part="diff" tabindex="-1"><button id="unified">Unified</button><input type="checkbox" id="whole"><article data-part="markdown" tabindex="0" id="document"></article><div class="diff-viewport" tabindex="0" id="diff"><button id="hunk">Stage hunk</button></div></div>',
     );
     for (const other of ["unified", "whole", "hunk"]) {
       focus(other);
@@ -128,7 +128,7 @@ describe("the walk of the panels", () => {
       expect(at()).toBe("diff");
     }
     // A click on the header of a diff puts the focus on its frame, where the arrows do nothing.
-    const frame = document.querySelector<HTMLElement>('[data-testid="diff-view"]')!;
+    const frame = document.querySelector<HTMLElement>('[data-part="diff"]')!;
     frame.focus();
     expect(document.activeElement).toBe(frame);
     focus("files");
@@ -143,7 +143,7 @@ describe("the walk of the panels", () => {
 
   it("gives the commit message back to the summary or the description only, never to Amend or a button of the box", () => {
     const { panels, focus, at } = setup();
-    document.querySelector('[data-testid="commit-box"]')!.insertAdjacentHTML("beforeend", '<input type="checkbox" id="amend"><button id="commit">Commit</button>');
+    document.querySelector('[data-part="commit-box"]')!.insertAdjacentHTML("beforeend", '<input type="checkbox" id="amend"><button id="commit">Commit</button>');
     for (const other of ["amend", "commit"]) {
       focus(other);
       focus("graph");
@@ -158,7 +158,7 @@ describe("the walk of the panels", () => {
 
   it("goes to the sidebar's tree also after the raccoon or the filter had the focus in the sidebar", () => {
     const { panels, focus, at, walk } = setup();
-    document.querySelector("app-sidebar")!.insertAdjacentHTML("afterbegin", '<input data-testid="sidebar-filter" id="filter">');
+    document.querySelector("app-sidebar")!.insertAdjacentHTML("afterbegin", '<input data-part="sidebar-filter" id="filter">');
     document.querySelector("app-sidebar")!.insertAdjacentHTML("beforeend", '<button data-testid="mascot" id="mascot">Raccoon</button>');
     for (const other of ["mascot", "filter"]) {
       focus(other);
@@ -170,7 +170,7 @@ describe("the walk of the panels", () => {
       expect(walk(1)).toEqual(["sidebar"]);
     }
     // Without a tree the filter is the entry, and never the raccoon.
-    document.querySelector('[data-testid="sidebar-tree"]')!.remove();
+    document.querySelector('[data-part="sidebar-tree"]')!.remove();
     focus("mascot");
     panels.focus("sidebar");
     expect(at()).toBe("filter");
@@ -180,7 +180,7 @@ describe("the walk of the panels", () => {
     const { panels, focus, at } = setup();
     focus("graph");
     document.querySelector("app-graph-view")!.classList.add("hidden");
-    document.querySelector("app-main-view")!.insertAdjacentHTML("beforeend", '<div data-testid="diff-view" tabindex="-1"><div class="diff-viewport" tabindex="-1" id="diff"></div></div>');
+    document.querySelector("app-main-view")!.insertAdjacentHTML("beforeend", '<div data-part="diff" tabindex="-1"><div class="diff-viewport" tabindex="-1" id="diff"></div></div>');
     panels.focus("main");
     expect(at()).toBe("diff");
   });

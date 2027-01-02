@@ -52,7 +52,7 @@ export class DialogKeys {
   readonly refuses = input(false);
   private readonly store = inject(AppStore);
   /** The setting that hides the hints of buttons hides these too. */
-  protected readonly hints = computed(() => !!this.store.keyHints?.());
+  protected readonly hints = computed(() => !!this.store.keyHints());
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly document = inject(DOCUMENT);
   private readonly enter = signal(false);

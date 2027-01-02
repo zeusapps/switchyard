@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
-import { test, expect } from "./app";
+import { test, expect, keycaps } from "./app";
 import { keysOf } from "./keys";
 import { Repo, Sandbox } from "./repository";
 import { ringsOf } from "./rings";
@@ -458,10 +458,10 @@ test.describe("the message box after the user's trial", () => {
     await page.setViewportSize({ width: 900, height: 700 });
     await expectAligned(page);
     // The box is empty and Draft is available, so Ctrl+Enter drafts: the shown key says so.
-    await expect(page.getByTestId("draft-key")).toHaveAttribute("aria-label", /^(Ctrl|Command)\+Enter$/);
+    await expect(keycaps(page.getByTestId("draft-key"))).toHaveAttribute("aria-label", /^(Ctrl|Command)\+Enter$/);
     await summary(page).fill("Fix it");
-    await expect(page.getByTestId("draft-key")).toHaveAttribute("aria-label", /^(Ctrl\+Shift|Shift\+Command)\+Enter$/);
-    await expect(page.getByTestId("commit-key")).toHaveAttribute("aria-label", /^(Ctrl|Command)\+Enter$/);
+    await expect(keycaps(page.getByTestId("draft-key"))).toHaveAttribute("aria-label", /^(Ctrl\+Shift|Shift\+Command)\+Enter$/);
+    await expect(keycaps(page.getByTestId("commit-key"))).toHaveAttribute("aria-label", /^(Ctrl|Command)\+Enter$/);
   });
 
   for (const [lines, width, height] of [

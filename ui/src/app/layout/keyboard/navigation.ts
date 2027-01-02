@@ -66,7 +66,7 @@ export class Navigation {
       () => {
         // The list of the commit selected before can still be there while the files of this one are read.
         if (this.store.activeChanges()?.parts.some((part) => part.status === "loading")) return null;
-        return this.panels.entry("files") ?? (this.document.querySelector('[data-testid="changes-empty"]') ? this.document.body : null);
+        return this.panels.entry("files") ?? (this.document.querySelector('[data-part="changes-empty"]') ? this.document.body : null);
       },
       (list) => {
         if (list === this.document.body) return;
@@ -201,7 +201,7 @@ export class Navigation {
   toGraph(id: string, byKey = false, enter: (graph: HTMLElement) => void = focusShown): void {
     this.store.chooseFile(id, null);
     this.store.closeDiff(id);
-    this.when(() => this.document.querySelector<HTMLElement>('app-graph-view:not(.hidden) .list:not(.hidden) [data-testid="graph"]'), enter, byKey);
+    this.when(() => this.document.querySelector<HTMLElement>('app-graph-view:not(.hidden) .list:not(.hidden) [data-part="graph"]'), enter, byKey);
   }
 
   /**

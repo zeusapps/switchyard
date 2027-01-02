@@ -215,7 +215,7 @@ export class Overlays {
           trigger.close();
           // What had the focus can be gone, such as the tab of a removed worktree: then the active tab takes it.
           const gone = this.focusTab || (!!this.previous && !this.previous.isConnected);
-          const back = gone ? document.querySelector<HTMLElement>('[data-testid="tab"].active [role="tab"]') : this.previous;
+          const back = gone ? document.querySelector<HTMLElement>('app-tab-bar [role="tab"][aria-selected="true"]') : this.previous;
           // A panel that was collapsed meanwhile takes no focus: it goes to the main view.
           if (back?.closest("[inert]")) this.panels.focus("main");
           else back?.focus({ preventScroll: true });

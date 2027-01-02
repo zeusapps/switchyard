@@ -31,13 +31,13 @@
       (keydown)="searchKey($event)"
     />
     <span class="result" data-testid="search-result" role="status" aria-live="polite">{{ searchText() }}</span>
-    <button type="button" data-testid="search-previous" aria-label="Previous match" title="Previous match (Shift+Enter)" [disabled]="found.rows.length === 0" (click)="step(-1)">
+    <button type="button" data-testid="search-previous" aria-label="Previous match" [title]="'Previous match (' + ('Shift+Enter' | keyWords) + ')'" [disabled]="found.rows.length === 0" (click)="step(-1)">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" /></svg>
     </button>
-    <button type="button" data-testid="search-next" aria-label="Next match" title="Next match (Enter)" [disabled]="found.rows.length === 0" (click)="step(1)">
+    <button type="button" data-testid="search-next" aria-label="Next match" [title]="'Next match (' + ('Enter' | keyWords) + ')'" [disabled]="found.rows.length === 0" (click)="step(1)">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
     </button>
-    <button type="button" data-testid="search-close" aria-label="Close search" title="Close search (Escape)" (click)="closeSearch()">
+    <button type="button" data-testid="search-close" aria-label="Close search" [title]="'Close search (' + ('Escape' | keyWords) + ')'" (click)="closeSearch()">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
     </button>
   </div>
@@ -67,7 +67,7 @@
   aria-label="Commits"
   [attr.aria-activedescendant]="activeDescendant()"
   [attr.aria-rowcount]="items().length"
-  data-testid="graph"
+  data-testid="graph" data-part="graph"
   data-drag-scroll
   [style.--graph-columns]="columns()"
   (keydown)="keydown($event)"

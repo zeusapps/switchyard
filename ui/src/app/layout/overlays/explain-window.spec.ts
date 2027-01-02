@@ -12,7 +12,7 @@ const options = (source: string, target: string, sourceCommits: number, targetCo
 
 function open(pull: boolean, refs: unknown) {
   const explanation: Explanation = { id: "tab", head: "feature", name: "other", intoHead: options("other", "feature", 2, 1), headOnto: options("feature", "other", 1, 2), pull };
-  TestBed.configureTestingModule({ providers: [{ provide: RefActions, useValue: refs }, { provide: AppStore, useValue: {} }] });
+  TestBed.configureTestingModule({ providers: [{ provide: RefActions, useValue: refs }, { provide: AppStore, useValue: { keyHints: () => false } }] });
   const fixture = TestBed.createComponent(ExplainWindow);
   fixture.componentRef.setInput("explanation", explanation);
   fixture.detectChanges();

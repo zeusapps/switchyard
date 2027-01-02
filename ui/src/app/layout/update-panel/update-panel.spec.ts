@@ -24,6 +24,7 @@ const tab = (id: string, name: string): RepositoryTab => ({ id, name, path: `/x/
 
 function setup(initial: UpdateState | null, extra: { drafts?: Record<string, { summary: string; description: string }>; syncRuns?: Record<string, { kind: string }> } = {}) {
   const store = {
+    keyHints: () => false,
     updates: signal(initial),
     updateChecking: signal(false),
     updateRefusal: signal<string | null>(null),

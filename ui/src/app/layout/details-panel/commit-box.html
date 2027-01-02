@@ -1,10 +1,10 @@
-<section class="commit-box" data-testid="commit-box" aria-label="Commit message">
+<section class="commit-box" data-testid="commit-box" data-part="commit-box" aria-label="Commit message">
   <div class="message" [class.drafting]="drafting()" data-testid="commit-message">
     <input
       type="text"
       class="summary"
       #summary
-      data-testid="commit-summary"
+      data-testid="commit-summary" data-part="commit-summary"
       aria-label="Summary"
       placeholder="Commit message"
       autocomplete="off"
@@ -16,7 +16,7 @@
     <textarea
       class="description"
       #description
-      data-testid="commit-description"
+      data-testid="commit-description" data-part="commit-description"
       aria-label="Description"
       placeholder="Description"
       rows="3"
@@ -40,13 +40,13 @@
           <button type="button" class="draft cancel running" data-testid="draft-cancel" [disabled]="cancelling()" (click)="cancelDraft()">Cancel</button>
         } @else {
           <button type="button" class="draft" data-testid="draft-button" aria-describedby="draft-reason" [attr.aria-keyshortcuts]="draftAria()" [attr.title]="draftReason()" [disabled]="!!draftReason() || working()" (click)="makeDraft()">
-            Draft @if (store.keyHints() && draftKey(); as key) { <app-keys hint data-testid="draft-key" [key]="key" /> }
+            Draft <app-key-hint data-testid="draft-key" [command]="draftCommand()" />
           </button>
         }
         <button type="button" class="commit" data-testid="commit-button" aria-describedby="commit-reason" [attr.aria-keyshortcuts]="commitAria()" [disabled]="!!reason() || working()" [attr.aria-busy]="working() ? 'true' : null" (click)="commit()">
           {{ working() ? "Committing" : label() }}
-          @if (!working() && store.keyHints() && commitKey()) {
-            <app-keys hint data-testid="commit-key" [key]="commitKey()!" />
+          @if (commitHinted()) {
+            <app-key-hint data-testid="commit-key" command="commit" />
           }
         </button>
       </div>
@@ -64,13 +64,13 @@
     }
   </div>
   @if (draftFailure(); as text) {
-    <div class="failure" role="alert" data-testid="draft-error">
+    <div class="failure" role="alert" data-testid="draft-error" data-part="notice">
       <pre>{{ text }}</pre>
       <button type="button" aria-label="Dismiss the message" data-testid="draft-error-dismiss" (click)="dismissDraftMessage()">Dismiss</button>
     </div>
   }
   @if (failure(); as text) {
-    <div class="failure" role="alert" data-testid="commit-error">
+    <div class="failure" role="alert" data-testid="commit-error" data-part="notice">
       <pre>{{ text }}</pre>
       <button type="button" aria-label="Dismiss the message" data-testid="commit-error-dismiss" (click)="dismiss()">Dismiss</button>
     </div>

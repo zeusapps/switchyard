@@ -10,16 +10,17 @@ const LATER = "2".repeat(40);
 
 const link: OfferedLink = { id: "docs-id", path: "docs", target: "/work/shared", kind: "junction", missing: false, ignored: true, selected: true };
 
-async function setup(options: { fetchRemote?: string; links?: Promise<OfferedLink[]> } = {}) {
+async function setup(options: { fetchRemote?: string; links?: Promise<OfferedLink[]>; branches?: string[] } = {}) {
   const read: NewWorktree = { start: { label: "feature", commit: SHOWN, subject: "Shown", fetchRemote: options.fetchRemote ?? null }, name: "" };
   // The start moved after the window read it: the check of the name sees the later commit.
   const check: WorktreeName = { action: "new", commit: LATER, source: null, holder: null, problem: null, folder: "/work/app-worktrees/x", folderProblem: null };
   const created: CreatedWorktree = { outcome: "changed", path: "/work/app-worktrees/x", message: "The branches changed; look again.", tabId: null, linksNotMade: [], left: [] };
   let endFetch!: (failure: string | null) => void;
   const store = {
+    keyHints: () => false,
     tabs: () => [tab("main", { path: "/work/app", isMain: true, mainPath: "/work/app" })],
     activeId: () => "main",
-    references: () => ({}),
+    references: () => (options.branches ? { main: { local: options.branches.map((name) => ({ name })), remotes: [] } } : {}),
     loadReferences: vi.fn(async () => undefined),
     readNewWorktree: vi.fn(async () => read),
     readNewWorktreeLinks: vi.fn(() => options.links ?? Promise.resolve([])),
@@ -65,6 +66,16 @@ it("starts a new branch at the commit that it shows, and keeps the reason of a r
   expect(at("create-error")!.textContent).toContain("look again");
   await type("xy");
   expect(at("create-error")).toBeNull();
+});
+
+it("tells a screen reader which key completes the name", async () => {
+  const { fixture, at } = await setup({ branches: ["feature/one"] });
+  const input = at<HTMLInputElement>("create-name")!;
+  input.value = "fea";
+  input.dispatchEvent(new Event("input"));
+  await fixture.whenStable();
+
+  expect(fixture.nativeElement.querySelector("#create-completion").textContent).toBe("Press Tab to complete feature/");
 });
 
 it("takes a name while the links are read, and creates with the chosen ones when they are there", async () => {

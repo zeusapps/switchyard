@@ -81,7 +81,7 @@ test("the hints of a held modifier light up without moving anything", async ({ s
 
   await page.keyboard.down(main);
   await expect(fetch).toHaveClass(/\blit\b/);
-  await expect(page.getByTestId("commit-key")).toHaveClass(/\blit\b/);
+  await expect(page.getByTestId("commit-key").locator("app-keys")).toHaveClass(/\blit\b/);
   await expect(page.getByTestId("commands").locator("app-keys")).toHaveClass(/\blit\b/);
   await expect(file).not.toHaveClass(/\blit\b/);
   expect(await places()).toEqual(before);

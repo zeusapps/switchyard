@@ -1,0 +1,6 @@
+Windows. ui/src/app copied to a temporary folder outside the repository; node ui/scripts/check-boundaries.mjs <copy>.
+
+copy unchanged                                          -> exit 0, passes
+keys.ts: [data-part="commit-box"] -> [data-testid=...]  -> exit 1, names layout/keyboard/keys.ts
+added probe.scss with [data-testid="x"] { }             -> exit 0, passes (QA-001)
+added probe.ts with e.dataset["testid"]                 -> exit 0, passes (no such code in the app; no finding)

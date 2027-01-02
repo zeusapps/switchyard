@@ -210,7 +210,7 @@
             }
           }
           @case ("empty") {
-            <p class="note" data-testid="changes-empty">
+            <p class="note" data-testid="changes-empty" data-part="changes-empty">
               {{ workingTree() ? "The working tree has no changes." : comparesDisk() ? "The files are the same as in the commit." : comparisonTarget() ? "The compared commits have no differences." : isStash() ? "This stash saved no files." : "This commit changed no files." }}
             </p>
           }
@@ -236,7 +236,7 @@
         }
       }
       @if (writeMessage(); as message) {
-        <div class="write-message" role="alert" data-testid="write-message">
+        <div class="write-message" role="alert" data-testid="write-message" data-part="notice">
           <pre><strong>Could not {{ message.action ?? "change" }} ({{ groupPlace(message.group) }}):</strong> {{ message.text }}</pre>
           <button type="button" aria-label="Dismiss the message" data-testid="write-message-dismiss" (click)="dismissWriteMessage()">Dismiss</button>
         </div>

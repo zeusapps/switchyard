@@ -15,8 +15,8 @@ const part = (kind: "unstaged" | "staged", paths: string[]) => ({ target: { kind
 const changes = (unstaged: string[], staged: string[] = []) => ({ key: "k", parts: [part("unstaged", unstaged), part("staged", staged)] }) as unknown as ChangesData;
 
 const WINDOW = `
-<app-main-view><app-graph-view><div class="list"><div data-testid="graph" tabindex="0" id="graph"></div></div></app-graph-view></app-main-view>
-<app-details-panel><app-file-list><div data-testid="file-list" tabindex="0" id="files"></div></app-file-list></app-details-panel>`;
+<app-main-view><app-graph-view><div class="list"><div data-part="graph" tabindex="0" id="graph"></div></div></app-graph-view></app-main-view>
+<app-details-panel><app-file-list><div data-part="file-list" tabindex="0" id="files"></div></app-file-list></app-details-panel>`;
 
 function setup(data = changes(["src/a.ts", "b.ts"], ["c.ts"]), hasChanges = true) {
   const diff = signal<{ status: string } | null>(null);
@@ -28,8 +28,8 @@ function setup(data = changes(["src/a.ts", "b.ts"], ["c.ts"]), hasChanges = true
   const openDiff = () => {
     diff.set({ status: "ready" });
     document.querySelector("app-graph-view")!.classList.add("hidden");
-    if (!document.querySelector('[data-testid="diff-view"]')) {
-      document.querySelector("app-main-view")!.insertAdjacentHTML("beforeend", '<div data-testid="diff-view" tabindex="-1" id="diff"></div>');
+    if (!document.querySelector('[data-part="diff"]')) {
+      document.querySelector("app-main-view")!.insertAdjacentHTML("beforeend", '<div data-part="diff" tabindex="-1" id="diff"></div>');
     }
   };
   const store = {
@@ -50,7 +50,7 @@ function setup(data = changes(["src/a.ts", "b.ts"], ["c.ts"]), hasChanges = true
     setFileListMode: vi.fn((next: string) => {
       mode.set(next);
       // The list of the mode goes, and the changed files list comes in its place.
-      document.querySelector("app-openspec-list")?.replaceWith(Object.assign(document.createElement("app-file-list"), { innerHTML: '<div data-testid="file-list" tabindex="0" id="files"></div>' }));
+      document.querySelector("app-openspec-list")?.replaceWith(Object.assign(document.createElement("app-file-list"), { innerHTML: '<div data-part="file-list" tabindex="0" id="files"></div>' }));
     }),
     activeCollapsedFolders: () => ["unstaged:src"],
     setFolderCollapsed: vi.fn(),
@@ -62,7 +62,7 @@ function setup(data = changes(["src/a.ts", "b.ts"], ["c.ts"]), hasChanges = true
     chooseFile: vi.fn((_id: string, value: ChosenFile | null) => chosen.set(value)),
     closeDiff: vi.fn(() => {
       diff.set(null);
-      document.querySelector('[data-testid="diff-view"]')?.remove();
+      document.querySelector('[data-part="diff"]')?.remove();
       document.querySelector("app-graph-view")!.classList.remove("hidden");
     }),
   };
@@ -78,7 +78,7 @@ function setup(data = changes(["src/a.ts", "b.ts"], ["c.ts"]), hasChanges = true
   /** The list shows OpenSpec, which stands where the changed files stand. */
   const openSpec = () => {
     mode.set("openspec");
-    document.querySelector("app-file-list")!.outerHTML = '<app-openspec-list><div data-testid="openspec-list" tabindex="0" id="openspec"></div></app-openspec-list>';
+    document.querySelector("app-file-list")!.outerHTML = '<app-openspec-list><div data-part="openspec-list" tabindex="0" id="openspec"></div></app-openspec-list>';
   };
   return { store, navigation, panels, cursor, toFile, at, focus, selection, diff, wip, detailsCollapsed, mode, openSpec };
 }
@@ -230,7 +230,7 @@ describe("by a key", () => {
 });
 
 describe("go to the commit message", () => {
-  const BOX = '<div data-testid="commit-box"><input data-testid="commit-summary" id="summary"></div>';
+  const BOX = '<div data-part="commit-box"><input data-part="commit-summary" id="summary"></div>';
 
   it("selects the uncommitted changes when needed", async () => {
     const { store, navigation, at } = setup();
@@ -273,7 +273,7 @@ describe("the cursor of the list after a move into it", () => {
 
   /** The real list, whose cursor stands on the third file, and the focus elsewhere. */
   async function listed() {
-    TestBed.overrideTemplate(FileList, '<div data-testid="file-list" tabindex="0" id="files"></div>');
+    TestBed.overrideTemplate(FileList, '<div data-part="file-list" tabindex="0" id="files"></div>');
     const made = setup(changes(PATHS));
     document.querySelector("app-details-panel")!.innerHTML = "";
     made.wip.set(true);

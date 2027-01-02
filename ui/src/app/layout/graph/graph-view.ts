@@ -10,6 +10,7 @@ import { DEFAULT_LABELS_WIDTH } from "../../state/with-preferences";
 import { Comparison, GraphData, Selection, rowAt } from "../../state/with-graph";
 import { GRAPH_MAX_SHARE, ROW_HEIGHT, graphWidth, lineFrom, lineTo } from "./graph-geometry";
 import { RefActions } from "../overlays/ref-actions";
+import { KeyWords } from "../keyboard/keycaps";
 import { DisplayLabel } from "./label-fit";
 import { GraphRow, OverflowHover } from "./graph-row";
 
@@ -28,7 +29,7 @@ const POPOVER_WIDTH = 360;
 @Component({
   selector: "app-graph-view",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuItem, ScrollingModule, GraphRow, ResizeHandle],
+  imports: [MenuItem, ScrollingModule, GraphRow, ResizeHandle, KeyWords],
   templateUrl: "./graph-view.html",
   styleUrl: "./graph-view.scss",
   host: { "(document:keydown.escape)": "dismissPopover()" },

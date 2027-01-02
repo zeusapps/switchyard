@@ -5,7 +5,7 @@
   tabindex="0"
   [attr.role]="treeShaped() ? 'tree' : 'listbox'"
   [attr.aria-label]="mode() === 'all' ? 'All files' : 'Changed files'"
-  data-testid="file-list"
+  data-testid="file-list" data-part="file-list"
   [attr.aria-activedescendant]="activeId()"
   (keydown)="keydown($event)"
   (focus)="keyboardCame()"
@@ -81,16 +81,16 @@
             <span class="old-path" data-testid="old-path">&larr; {{ oldPath }}</span>
           }
           @if (row.link; as link) {
-            <span class="old-path" data-testid="link-target">&rarr; {{ link.target }}</span>
+            <span class="old-path file-link-target" data-testid="link-target">&rarr; {{ link.target }}</span>
           }
         </span>
         @if (row.link?.missing) {
           <span class="tag conflicted" data-testid="link-missing">missing</span>
         }
         @if (row.entryType === "symbolicLink" || row.link) {
-          <span class="tag" data-testid="entry-type">link</span>
+          <span class="tag entry-type" data-testid="entry-type">link</span>
         } @else if (row.entryType === "submodule") {
-          <span class="tag" data-testid="entry-type">submodule</span>
+          <span class="tag entry-type" data-testid="entry-type">submodule</span>
         }
         @if (row.file; as file) {
           @if (file.untracked) {

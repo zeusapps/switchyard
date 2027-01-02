@@ -9,14 +9,12 @@ export const PANEL_ORDER = ["notice", "tabs", "sidebar", "toolbar", "main", "fil
 export type PanelId = (typeof PANEL_ORDER)[number];
 
 /** The notices that stay until the user answers them. The focus reaches them by the panel keys and never by itself. */
-const NOTICES = ["repo-notice", "key-file-notice", "open-message", "broken-refs", "write-message", "commit-error", "draft-error", "lines-error"]
-  .map((id) => `[data-testid="${id}"]`)
-  .join(",");
+const NOTICES = '[data-part="notice"]';
 
 /** What holds each panel. The first that holds an element is its panel: a notice lies inside another panel. */
 const ROOTS: readonly [PanelId, string][] = [
   ["notice", NOTICES],
-  ["message", '[data-testid="commit-box"]'],
+  ["message", '[data-part="commit-box"]'],
   ["tabs", "app-tab-bar"],
   ["sidebar", "app-sidebar"],
   ["toolbar", "app-repo-toolbar"],
@@ -28,11 +26,11 @@ const ROOTS: readonly [PanelId, string][] = [
 const ENTRIES: Record<PanelId, readonly string[]> = {
   notice: ["button:not(:disabled)"],
   tabs: ['[role="tab"][aria-selected="true"]', "button"],
-  sidebar: ['[data-testid="sidebar-tree"]', '[data-testid="sidebar-filter"]'],
+  sidebar: ['[data-part="sidebar-tree"]', '[data-part="sidebar-filter"]'],
   toolbar: ["button"],
-  main: [".diff-viewport", '[data-testid="markdown-document"]', '[data-testid="diff-view"] .special', '[data-testid="diff-view"]', '[data-testid="graph"]', "button:not(:disabled)"],
-  files: ['[data-testid="file-list"]', '[data-testid="openspec-list"]'],
-  message: ['[data-testid="commit-summary"]'],
+  main: [".diff-viewport", '[data-part="markdown"]', '[data-part="diff"] .special', '[data-part="diff"]', '[data-part="graph"]', "button:not(:disabled)"],
+  files: ['[data-part="file-list"]', '[data-part="openspec-list"]'],
+  message: ['[data-part="commit-summary"]'],
 };
 
 /**
@@ -40,7 +38,7 @@ const ENTRIES: Record<PanelId, readonly string[]> = {
  * or a view switch, is not one: the arrows do nothing there (design decision 16).
  */
 const CONTENT: Partial<Record<PanelId, string>> = {
-  message: '[data-testid="commit-summary"],[data-testid="commit-description"]',
+  message: '[data-part="commit-summary"],[data-part="commit-description"]',
 };
 
 /** Focuses with the ring shown: a chord of the panel keys does not show it by itself after a click. */
@@ -185,6 +183,6 @@ export class Panels {
   }
 
   private key(panel: PanelId): string {
-    return `${panel === "tabs" ? "" : this.store.activeId?.() ?? ""}|${panel}`;
+    return `${panel === "tabs" ? "" : this.store.activeId() ?? ""}|${panel}`;
   }
 }

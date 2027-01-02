@@ -28,7 +28,7 @@
               }
             </span>
           </label>
-          <span id="create-completion" class="visually-hidden" role="status">{{ completion() ? "Press Tab to complete " + name() + completion() : "" }}</span>
+          <span id="create-completion" class="visually-hidden" role="status">{{ completion() ? "Press " + ('Tab' | keyWords) + " to complete " + name() + completion() : "" }}</span>
           @if (groups().length > 0) {
             <div class="groups" role="group" aria-label="Branch name groups of this repository">
               <span class="groups-label" aria-hidden="true">Groups:</span>

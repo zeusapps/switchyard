@@ -9,12 +9,12 @@ import { RepoToolbar } from "../repo-toolbar/repo-toolbar";
 import { OperationBar } from "../operation-bar/operation-bar";
 import { RefActions } from "../overlays/ref-actions";
 import { KeyMap } from "../overlays/keymap";
-import { Keycaps } from "../keyboard/keycaps";
+import { KeyHint } from "../keyboard/key-hint";
 
 @Component({
   selector: "app-main-view",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [GitMissing, GraphView, DiffView, Mascot, OperationBar, RepoToolbar, Keycaps],
+  imports: [GitMissing, GraphView, DiffView, Mascot, OperationBar, RepoToolbar, KeyHint],
   templateUrl: "./main-view.html",
   styleUrl: "./main-view.scss",
 })
@@ -25,7 +25,7 @@ export class MainView {
   /** Set only when the user chose Check again, so that a check after a reconnect never says "still not found". */
   protected readonly checkedAgain = signal(false);
   protected readonly keys = inject(KeyMap);
-  protected readonly shortcut = computed(() => this.keys.key("open"));
+  protected readonly shortcut = computed(() => this.keys.text("open"));
 
   /**
    * The branch that the notice is about when it is not checked out here, with the other worktree that holds it. Null for a notice

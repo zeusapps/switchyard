@@ -1,0 +1,9 @@
+qa-002, Windows. Copies of ui/scripts/check-boundaries.mjs and ui/src in a temporary folder outside the repository.
+
+git grep -n "data-testid" -- 'ui/src/*.scss' 'ui/src/*.css'               -> no hit (exit 1)
+git grep -nE '\[\s*data-testid' -- ui/src ':!*.spec.ts'                   -> no hit (exit 1)
+unchanged copy, no argument                                              -> exit 0, "... no code or style selects by a test id."
+reproduction of QA-001: copy of ui/src/app with layout/probe.scss that holds [data-testid="x"] { }
+  node check-boundaries.mjs <copy>/app                                    -> exit 1, names layout/probe.scss
+no argument, selector [ data-testid^="row"] added to styles/_controls.scss -> exit 1, names styles/_controls.scss
+no argument, selector *[data-testid] added to styles.scss                  -> exit 1, names styles.scss

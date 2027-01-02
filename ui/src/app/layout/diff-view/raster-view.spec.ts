@@ -31,6 +31,7 @@ describe("the zoom of an image preview", () => {
   function setup(first = openOf("shot.png")) {
     const activeDiff = signal<OpenDiff | null>(first);
     const store = {
+      keyLayout: () => "default", sidebarCollapsed: () => false, detailsCollapsed: () => false, activeOpenSpec: () => null, openSpecs: () => ({}),
       activeDiff, activeChosen: () => null, activeChanges: () => null, activeId: () => "a", tabs: () => [], calmMode: () => false, automaticUpdateChecks: () => true, authorPictures: () => true, activeSelection: () => null, activeGraph: () => null,
       activeComparison: () => null, activeStatus: () => null, activeDraftRunning: () => false, activeDraftReason: () => null, references: () => ({}), operations: () => ({}), integrating: () => ({}), codeThemes: () => ({ light: null, dark: null }), overlay: () => null, writes: () => ({}),
       diffLayout: () => "unified", ignoreWhitespace: () => false, loadFileIcons: vi.fn(), fileIconFor: () => () => null, fileListMode: () => "path", activeCollapsedFolders: () => [], activeSummary: () => null,

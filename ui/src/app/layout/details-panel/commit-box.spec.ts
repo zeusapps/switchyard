@@ -2,6 +2,7 @@ import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { AppStore } from "../../state/app.store";
 import { Keys } from "../keyboard/keys";
+import { keysIn } from "../keyboard/keys-in";
 import { Navigation } from "../keyboard/navigation";
 import { emptyDraft } from "../../state/with-writes";
 import { commitReason, CommitBox } from "./commit-box";
@@ -59,7 +60,7 @@ describe("CommitBox drafting", () => {
       chooseFile: vi.fn(),
       closeDiff: vi.fn(),
     };
-    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: { ...store, overlay: () => null, activeDraftRunning: () => false } }] });
+    TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: { ...store, overlay: () => null, keyLayout: () => "default", activeDraftRunning: () => false } }] });
     // A test that sets up twice must not leave the first handler on the document, which other specs share.
     stop();
     stop = TestBed.inject(Keys).listen();
@@ -140,15 +141,23 @@ describe("CommitBox drafting", () => {
   it("shows the keys: Ctrl+Enter commits and Ctrl+Shift+Enter drafts once something is written", () => {
     const { query } = setup({ summary: "Fix" });
 
-    expect(query("commit-key")!.getAttribute("aria-label")).toBe("Ctrl+Enter");
-    expect(query("draft-key")!.getAttribute("aria-label")).toBe("Ctrl+Shift+Enter");
+    expect(keysIn(query("commit-key")!)).toBe("Ctrl+Enter");
+    expect(keysIn(query("draft-key")!)).toBe("Ctrl+Shift+Enter");
   });
 
   it("says that Ctrl+Enter drafts while the box is empty and Draft is available", () => {
     const { query } = setup();
 
-    expect(query("draft-key")!.getAttribute("aria-label")).toBe("Ctrl+Enter");
+    expect(keysIn(query("draft-key")!)).toBe("Ctrl+Enter");
     expect(query("commit-key")).toBeNull();
+  });
+
+  it("shows no badge with the key hints turned off", () => {
+    const { store, host, fixture } = setup({ summary: "Fix" });
+    store.keyHints.set(false);
+    fixture.detectChanges();
+
+    expect(keysIn(host)).toBe("");
   });
 
   it("drafts on Ctrl+Enter in an empty box and never commits in the same press", () => {
@@ -207,6 +216,7 @@ describe("CommitBox drafting", () => {
 describe("CommitBox after a commit", () => {
   function setup(committed: boolean, after_?: { summary: string; prepared: string | null }) {
     const store = {
+      keyLayout: () => "default",
       activeId: signal("a"), drafts: signal({ a: { ...emptyDraft, summary: "Fix" } }), commitStates: signal({}), writes: signal({}),
       activeChanges: signal({ parts: [{ target: { kind: "staged" }, list: { files: [{ path: "f" }] } }] }), activeDraftReason: signal(null), keyHints: signal(true),
       draftRuns: signal({}), draftMessages: signal({}), draftClients: signal({}), draftClientName: signal("Claude Code"),

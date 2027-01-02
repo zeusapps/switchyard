@@ -108,14 +108,13 @@ test("buttons, menus and the command panel show the keys, and the badges can be 
   // A keycap for each key, with a sign where a key has a common one.
   const caps = (testid: string) => page.getByTestId(testid).locator("[data-cap]").evaluateAll((all) => all.map((cap) => cap.getAttribute("data-cap")));
   await page.getByTestId("commit-summary").fill("Fix it");
-  await expect(page.getByTestId("draft-key")).toHaveAttribute("aria-label", mac ? "Shift+Command+Enter" : "Ctrl+Shift+Enter");
+  await expect(keycaps(page.getByTestId("draft-key"))).toHaveAttribute("aria-label", mac ? "Shift+Command+Enter" : "Ctrl+Shift+Enter");
   expect(await caps("draft-key")).toEqual(mac ? ["⇧", "⌘", "↵"] : ["Ctrl", "⇧", "↵"]);
   await page.getByTestId("file-entry").first().click();
   await expect(keycaps(badge(page, "close-diff"))).toHaveAttribute("aria-label", "Esc");
 
   await command(page, "Show or hide the key hints");
   await expect(page.locator("app-key-hint:visible")).toHaveCount(0);
-  await expect(page.getByTestId("commit-key")).toHaveCount(0);
   await page.getByTestId("tab").click({ button: "right" });
   await expect(keycaps(close)).toHaveAttribute("aria-label", chord("W"));
 });

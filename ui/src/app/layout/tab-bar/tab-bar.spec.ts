@@ -3,6 +3,7 @@ import { TestBed } from "@angular/core/testing";
 import type { RepositoryTab } from "../../core/repository-types";
 import { AppStore } from "../../state/app.store";
 import { tab } from "../../state/fake-repository-service";
+import { keysIn } from "../keyboard/keys-in";
 import { TabBar } from "./tab-bar";
 
 const member = (id: string, shortName: string, overrides: Partial<RepositoryTab> = {}) =>
@@ -12,7 +13,8 @@ function setup(tabs: RepositoryTab[], panels: object = {}) {
   // jsdom has no ResizeObserver.
   vi.stubGlobal("ResizeObserver", class { observe = () => undefined; disconnect = () => undefined; });
   const store = {
-    tabs: signal(tabs), activeId: signal(tabs[0]?.id ?? null), name: () => "Switchyard", theme: () => "system", shownKind: () => "dark", overlay: () => null, renaming: () => null, agentsAt: () => [], keyHints: () => true, ...panels,
+    keyLayout: () => "default",
+    tabs: signal(tabs), activeId: signal(tabs[0]?.id ?? null), name: () => "Switchyard", theme: () => "system", shownKind: () => "dark", overlay: () => null, renaming: () => null, agentsAt: () => [], keyHints: () => true, sidebarCollapsed: () => false, detailsCollapsed: () => false, ...panels,
   };
   TestBed.configureTestingModule({ providers: [{ provide: AppStore, useValue: store }] });
   const fixture = TestBed.createComponent(TabBar);
@@ -58,6 +60,14 @@ it("colors a single tab that has a color, and leaves the tabs of a group to thei
   const tabs = all(root, '[data-testid="tab"]') as HTMLElement[];
   expect(tabs.map((element) => element.getAttribute("data-color"))).toEqual([null, "5", null]);
   expect(tabs.map((element) => element.classList.contains("colored"))).toEqual([false, true, false]);
+});
+
+it("shows the key of the command panel on Commands, and no badge with the key hints turned off", () => {
+  const commands = (root: HTMLElement) => keysIn(root.querySelector('[data-testid="commands"]')!);
+
+  expect(commands(setup([tab("one")]))).toBe("Ctrl+P");
+  TestBed.resetTestingModule();
+  expect(commands(setup([tab("one")], { keyHints: () => false }))).toBe("");
 });
 
 it("has a button for each side panel that says whether it is open and collapses it", () => {

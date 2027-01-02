@@ -17,6 +17,7 @@ const found: DraftClients = {
 function setup(tab: { id: string; name: string } | null = { id: "t", name: "demo" }, instructions: () => Promise<string> = async () => "Be brief.") {
   const clients = signal<DraftClients | null>(found);
   const store = {
+    keyHints: () => false,
     draftClients: clients,
     activeTab: signal(tab),
     loadDraftClients: vi.fn(async () => undefined),

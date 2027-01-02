@@ -67,6 +67,9 @@ test.describe("searching the graph", () => {
     await search(page, "lee@example.test"); // newest first: "Speed up the start of the application", then "Fix the layout of the header"
     await expect(result(page)).toHaveText("1 of 2");
     await expect(selected(page)).toContainText("Speed up the start of the application");
+    await expect(page.getByTestId("search-previous")).toHaveAttribute("title", "Previous match (Shift+Enter)");
+    await expect(page.getByTestId("search-next")).toHaveAttribute("title", "Next match (Enter)");
+    await expect(page.getByTestId("search-close")).toHaveAttribute("title", "Close search (Esc)");
 
     await input(page).press("Enter");
     await expect(result(page)).toHaveText("2 of 2");

@@ -32,7 +32,7 @@
         }
       </span>
     </label>
-    <span id="prompt-completion" class="visually-hidden" role="status" data-testid="prompt-completion">{{ completion() ? "Press Tab to complete " + name() + completion() : "" }}</span>
+    <span id="prompt-completion" class="visually-hidden" role="status" data-testid="prompt-completion">{{ completion() ? "Press " + ('Tab' | keyWords) + " to complete " + name() + completion() : "" }}</span>
     @if (groups().length > 0) {
       <div class="groups" role="group" aria-label="Branch name groups of this repository" data-testid="prompt-groups">
         <span class="groups-label" aria-hidden="true">Groups:</span>

@@ -50,6 +50,10 @@ p {
 .hint {
   margin-top: var(--space-2);
   font-size: var(--text-sm);
+
+  app-key-hint {
+    font-size: inherit;
+  }
 }
 
 .path {
